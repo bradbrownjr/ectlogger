@@ -4,7 +4,7 @@ summary: Words this site uses in a particular way, including a few that mean som
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-01
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/glossary/
@@ -57,7 +57,7 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 : FEMA's Activity Log form: what a unit did, who was assigned, and when the notable things happened. Net control opens a closed net's ICS-214 from **Reports**, already filled in from the net's log. See [The ICS-214 activity log](/docs/net-control/ics-214/).
 
 **ICS-309**
-: FEMA's Communications Log form, and the format a net's closure log can be exported in, listing every check-in (except In person ones) and message in a standard incident-management layout instead of ECTLogger's plain log. It also lists traffic handled on the net and accepted off-net log entries.
+: The ICS 309 Communications Log, the community form ARES groups use (rev. Dec 2017; FEMA does not publish an ICS 309), and the format a net's closure log can be exported in, listing every check-in (except In person ones) and message in a standard incident-management layout instead of ECTLogger's plain log. It also lists traffic handled on the net and accepted off-net log entries.
 
 **Off-net log**
 : A net's record of what its stations did away from the net, such as a check-in to another net or a Winlink message sent to another county. Each accepted entry is a line on the net's ICS-309. See [Logging off-net activity](/docs/net-control/off-net-log/).

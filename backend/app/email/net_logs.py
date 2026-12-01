@@ -22,6 +22,9 @@ from typing import Optional
 from jinja2 import DictLoader, Environment
 
 from app.config import settings
+from app.services.ics309_log import (
+    ICS309_LABELS, ICS309_REVISION, ICS309_TITLE, ics309_csv, ics309_prepared_by, ics309_radio_net_name,
+)
 from app.email.logo_svg import LOGO_SVG
 from app.email.markdown import markdown_to_email_html
 from app.email.base import (
@@ -344,10 +347,11 @@ _ICS309_TEMPLATE = _env.from_string(_compact("""
             th, td { border: 1px solid #000; padding: 4px; text-align: left; }
             th { background-color: #e0e0e0; font-weight: bold; font-size: 10px; }
             .log-table th { text-align: center; }
-            .time-col { width: 80px; text-align: center; }
+            .time-col { width: 70px; text-align: center; }
             .callsign-col { width: 80px; }
+            .msgnum-col { width: 50px; }
             .subject-col { width: auto; }
-            .page-num { text-align: right; font-size: 10px; margin-top: 5px; }
+            .log-title { text-align: left; font-size: 11px; }
             .ics-footer { font-size: 9px; color: #666; margin-top: 10px; }
             @media print {
                 .container { max-width: 100%; }
@@ -360,8 +364,7 @@ _ICS309_TEMPLATE = _env.from_string(_compact("""
             <!-- ICS-309 Header -->
             <table class="form-header" role="presentation">
                 <tr>
-                    <td><div class="form-title">COMMUNICATIONS LOG</div></td>
-                    <td class="form-number-cell"><div class="form-number">ICS 309</div></td>
+                    <td><div class="form-number">{{ title }}</div></td>
                 </tr>
             </table>
 
@@ -369,25 +372,25 @@ _ICS309_TEMPLATE = _env.from_string(_compact("""
             <table class="header-grid" role="presentation">
                 <tr>
                     <td class="header-cell">
-                        <div class="header-label">1. Incident Name:</div>
+                        <div class="header-label">{{ labels.incident }}:</div>
                         <div class="header-value">{{ net_name }}</div>
                     </td>
                     <td class="grid-gap" width="5" aria-hidden="true"></td>
                     <td class="header-cell">
-                        <div class="header-label">2. Operational Period:</div>
-                        <div class="header-value">{{ started_at }} to {{ closed_at }}</div>
+                        <div class="header-label">{{ labels.period }}:</div>
+                        <div class="header-value">From: {{ started_at }} To: {{ closed_at }}</div>
                     </td>
                 </tr>
                 <tr><td class="grid-gap" width="5" aria-hidden="true"></td><td class="grid-gap" width="5" aria-hidden="true"></td><td class="grid-gap" width="5" aria-hidden="true"></td></tr>
                 <tr>
                     <td class="header-cell">
-                        <div class="header-label">3. Radio Operator Name/Callsign:</div>
-                        <div class="header-value">{{ radio_operator }}</div>
+                        <div class="header-label">{{ labels.net }}:</div>
+                        <div class="header-value">{{ radio_net_name }}</div>
                     </td>
                     <td class="grid-gap" width="5" aria-hidden="true"></td>
                     <td class="header-cell">
-                        <div class="header-label">4. Radio Channel/Frequency:</div>
-                        <div class="header-value">{{ frequencies }}</div>
+                        <div class="header-label">{{ labels.operator }}:</div>
+                        <div class="header-value">{{ radio_operator }}</div>
                     </td>
                 </tr>
             </table>
@@ -395,11 +398,18 @@ _ICS309_TEMPLATE = _env.from_string(_compact("""
             <!-- Log Table -->
             <table class="log-table">
                 <thead>
+                    <tr><th class="log-title" colspan="6">{{ labels.log }}</th></tr>
                     <tr>
-                        <th class="time-col">5. TIME</th>
-                        <th class="callsign-col">6. FROM</th>
-                        <th class="callsign-col">7. TO</th>
-                        <th class="subject-col">8. SUBJECT/MESSAGE</th>
+                        <th class="time-col" rowspan="2">Time (24:00)</th>
+                        <th colspan="2">FROM</th>
+                        <th colspan="2">TO</th>
+                        <th class="subject-col" rowspan="2">Message</th>
+                    </tr>
+                    <tr>
+                        <th class="callsign-col">Call Sign/ID</th>
+                        <th class="msgnum-col">Msg #</th>
+                        <th class="callsign-col">Call Sign/ID</th>
+                        <th class="msgnum-col">Msg #</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -407,29 +417,34 @@ _ICS309_TEMPLATE = _env.from_string(_compact("""
                     <tr>
                         <td class="time-col">{{ entry.time }}</td>
                         <td class="callsign-col">{{ entry.from_station }}</td>
+                        <td class="msgnum-col">{{ entry.from_msg_number }}</td>
                         <td class="callsign-col">{{ entry.to_station }}</td>
+                        <td class="msgnum-col">{{ entry.to_msg_number }}</td>
                         <td class="subject-col">{{ entry.message }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
 
-            <!-- Footer Grid: two columns, 5px gap -->
+            <!-- Footer Grid: blocks 6, 7 and 8, 5px gaps -->
             <table class="footer-grid" role="presentation">
                 <tr>
                     <td class="header-cell">
-                        <div class="header-label">9. Prepared By:</div>
-                        <div class="header-value">{{ app_name }} - Automated Log</div>
+                        <div class="header-label">{{ labels.prepared_by }}:</div>
+                        <div class="header-value">{{ prepared_by }}</div>
                     </td>
                     <td class="grid-gap" width="5" aria-hidden="true"></td>
                     <td class="header-cell">
-                        <div class="header-label">10. Date/Time:</div>
+                        <div class="header-label">{{ labels.prepared_at }}:</div>
                         <div class="header-value">{{ closed_at }}</div>
+                    </td>
+                    <td class="grid-gap" width="5" aria-hidden="true"></td>
+                    <td class="header-cell">
+                        <div class="header-label">{{ labels.page }} 1 of 1</div>
                     </td>
                 </tr>
             </table>
-
-            <div class="page-num">Page 1 of 1</div>{% include "figures.html" %}{% include "topic.html" %}{% include "poll.html" %}{% include "coverage_pairs.html" %}{% include "site_roster.html" %}{% include "site_coverage.html" %}{% include "traffic.html" %}{% include "announcements.html" %}{% include "report_link.html" %}
+            <div class="ics-footer">{{ revision }}</div>{% include "figures.html" %}{% include "topic.html" %}{% include "poll.html" %}{% include "coverage_pairs.html" %}{% include "site_roster.html" %}{% include "site_coverage.html" %}{% include "traffic.html" %}{% include "announcements.html" %}{% include "report_link.html" %}
 
             <div class="ics-footer">
                 <p>ICS 309 - Communications Log generated by {{ app_name }}</p>
@@ -784,7 +799,8 @@ def build_ics309_log_email(
     net_date: the day the net was on, for the subject ("Thu, Dec 3", from
     utils.net_date_label), so each week's log threads on its own.
 
-    log_entries: the log's {time, from_station, to_station, message} rows,
+    log_entries: the log's {time, from_station, from_msg_number, to_station,
+    to_msg_number, message} rows,
     built by services/ics309_log.py::build_ics309_rows, the same builder as
     the ICS-309 export. check_ins is still needed for the detailed check-in
     CSV attachment, which adds the frequency each station checked in on and
@@ -815,6 +831,8 @@ def build_ics309_log_email(
     # caller passes the callsign list as both values (there is no single name to
     # show), so print it once instead of "WO1J, NB1T / WO1J, NB1T".
     radio_operator = ncs_name if ncs_name == ncs_callsign else f"{ncs_name} / {ncs_callsign}"
+    radio_net_name = ics309_radio_net_name(net_name, freq_list)
+    prepared_by = ics309_prepared_by(radio_operator, settings.app_name)
 
     html_content = _ICS309_TEMPLATE.render(
         app_name=settings.app_name,
@@ -822,6 +840,11 @@ def build_ics309_log_email(
         ncs_name=ncs_name,
         ncs_callsign=ncs_callsign,
         radio_operator=radio_operator,
+        radio_net_name=radio_net_name,
+        prepared_by=prepared_by,
+        title=ICS309_TITLE,
+        revision=ICS309_REVISION,
+        labels=ICS309_LABELS,
         started_at=started_at,
         closed_at=closed_at,
         frequencies=freq_list,
@@ -834,33 +857,17 @@ def build_ics309_log_email(
         **context,
     )
 
-    # Generate ICS-309 CSV format
-    output = io.StringIO()
-    writer = csv.writer(output)
-
-    # ICS-309 header info
-    writer.writerow(["ICS-309 COMMUNICATIONS LOG"])
-    writer.writerow([""])
-    writer.writerow(["1. Incident Name:", net_name])
-    writer.writerow(["2. Operational Period:", f"{started_at} to {closed_at}"])
-    writer.writerow(["3. Radio Operator:", radio_operator])
-    writer.writerow(["4. Channel/Frequency:", freq_list])
-    writer.writerow([""])
-    writer.writerow(["TIME", "FROM", "TO", "SUBJECT/MESSAGE"])
-
-    for entry in log_entries:
-        writer.writerow([
-            entry.get('time', ''),
-            entry.get('from_station', ''),
-            entry.get('to_station', ''),
-            entry.get('message', '')
-        ])
-
-    writer.writerow([""])
-    writer.writerow(["9. Prepared By:", f"{settings.app_name} - Automated Log"])
-    writer.writerow(["10. Date/Time:", closed_at])
-
-    csv_data = output.getvalue()
+    # The ICS-309 CSV: the same blocks and columns as the export's
+    csv_data = ics309_csv(
+        incident_name=net_name,
+        period_from=started_at,
+        period_to=closed_at,
+        radio_net_name=radio_net_name,
+        radio_operator=radio_operator,
+        entries=log_entries,
+        prepared_by=prepared_by,
+        prepared_at=closed_at,
+    )
     csv_filename = f"ICS309_{net_name.replace(' ', '_')}_{closed_at.split()[0]}.csv"
 
     # Also generate detailed check-in CSV

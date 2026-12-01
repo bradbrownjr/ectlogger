@@ -173,7 +173,7 @@ def test_plain_email_order():
 
 def test_ics309_email_keeps_the_form_first():
     html = build_ics309_log_email(**_full_kwargs(sections=set(SECTION_KEYS), ncs_callsign="W1PINE", log_entries=[])).html
-    assert html.index("ICS 309") < html.index("SUBJECT/MESSAGE") < html.index("Field Day") < html.index("View the full report")
+    assert html.index("ICS 309") < html.index("Call Sign/ID") < html.index("Field Day") < html.index("View the full report")
 
 
 def test_left_out_sections_give_the_old_email():

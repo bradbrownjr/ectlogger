@@ -143,7 +143,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { exportElementToPdf, exportElementToPng, exportToPng } from '../utils/pdfExport';
 import { computeCheckInTimeline } from '../utils/checkInTimeline';
 import CardActionButton from '../components/CardActionButton';
-import ReportPaper from '../components/report/ReportPaper';
+import ReportPaper, { REPORT_PAPER_PADDING_PX } from '../components/report/ReportPaper';
+import { PRINT_PAGE_HEIGHT_WITH_FOOTER, PRINT_PAGE_WIDTH } from '../components/traffic/print/printStyles';
 import ReportPageHeader from '../components/report/ReportPageHeader';
 import { getScreenReportAccent } from '../components/report/ReportAccent';
 import { MAP_TILE_URL, MAP_TILE_ATTRIBUTION, getMapTileClassName } from '../utils/mapTiles';
@@ -1764,15 +1765,29 @@ const NetReport: React.FC = () => {
             one accurate rendering of this form, not a second approximation
             built from checkIns/net directly. See TRAFFIC-HANDLING-DESIGN.md
             section 4.5. */}
+        {/* In the PDF the form starts on a page of its own and every page of
+            it repeats blocks 1-4, the column headings and blocks 6-7: the
+            view draws page-sized sheets (data-pdf-page) at the PDF's content
+            width and page height, which utils/pdfExport.ts::exportToPdf puts
+            on pages of their own (GitHub #23). The section title stays on
+            screen only; the form carries its own, and in the PDF this title
+            would be left at the foot of the page before. */}
         {allowed('ics309') && net.ics309_enabled && ics309LogData && (
           <>
-            <ReportSectionTitle sx={{ mb: 2 }}>
-              ICS-309 Communications Log
-            </ReportSectionTitle>
+            <Box data-export-hide>
+              <ReportSectionTitle sx={{ mb: 2 }}>
+                ICS-309 Communications Log
+              </ReportSectionTitle>
+            </Box>
 
-            <Paper variant="outlined" sx={{ p: 2, mb: 3, overflowX: 'auto' }}>
-              <ICS309PrintView id="net-report-ics309-view" data={ics309LogData} />
-            </Paper>
+            <Box sx={{ mb: 3, overflowX: 'auto' }}>
+              <ICS309PrintView
+                id="net-report-ics309-view"
+                data={ics309LogData}
+                width={PRINT_PAGE_WIDTH - 2 * REPORT_PAPER_PADDING_PX}
+                pageHeight={PRINT_PAGE_HEIGHT_WITH_FOOTER}
+              />
+            </Box>
           </>
         )}
 

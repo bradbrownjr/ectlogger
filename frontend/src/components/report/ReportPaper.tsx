@@ -14,6 +14,11 @@ import { ReportAccentProvider, getReportAccent, getScreenReportAccent, reportExp
 // Provides the report's accent colors to everything inside it. `id` is what
 // the PDF export captures.
 
+// px; the page's side padding from the sm breakpoint up. A PDF is laid out
+// at PRINT_PAGE_WIDTH (above sm), so a form drawn inside the report for the
+// PDF (the ICS-309) is PRINT_PAGE_WIDTH less twice this wide.
+export const REPORT_PAPER_PADDING_PX = 32;
+
 interface ReportPaperProps {
   id: string;
   accentColors?: string[] | null;
@@ -31,7 +36,7 @@ const ReportPaper: React.FC<ReportPaperProps> = ({ id, accentColors, children })
         sx={{
           bgcolor: 'background.paper',
           color: 'text.primary',
-          p: { xs: 2, sm: 4 },
+          p: { xs: 2, sm: `${REPORT_PAPER_PADDING_PX}px` },
           borderRadius: 1,
         }}
       >

@@ -7,7 +7,18 @@ also feeds the PDF) and by the ICS-309 closing email
 rows from the same data, so a row source added to one could be missed by the
 other.
 
-Rows are {time, from_station, to_station, message} dicts, sorted by time.
+Rows are {time, from_station, from_msg_number, to_station, to_msg_number,
+message} dicts, sorted by time. A Msg # is the message number the form's
+FROM/TO "Msg #" columns carry: a traffic hop's message number (the
+originator's NR) and an off-net entry's message ID, both on the FROM side;
+blank otherwise. Nothing ECTLogger records is the receiving station's own
+number, so the TO side is always blank for now.
+
+The form these rows go on is the community ICS 309 Communications Log
+(rev. Dec 2017), which ARES groups use; FEMA publishes no ICS 309. Its
+block labels and log columns live here once (ICS309_LABELS,
+ICS309_CSV_COLUMNS) for the CSV export, the closing email and its CSV; the
+printed form (frontend ICS309PrintView.tsx) uses the same wording.
 Sources, each with its own rule:
   - check-ins, never one checked in In person (CheckIn.in_person): the
     ICS-309 logs radio traffic, and an in-person station had no radio
@@ -19,6 +30,8 @@ Sources, each with its own rule:
 """
 from __future__ import annotations
 
+import csv
+import io
 from typing import Iterable, List, Optional
 
 from sqlalchemy import select
@@ -37,6 +50,79 @@ from app.utils import (
     redact_contact_info,
     to_display_tz,
 )
+
+
+# ========== THE FORM (ICS 309, rev. Dec 2017) ==========
+ICS309_TITLE = "ICS 309 Communications Log"
+ICS309_REVISION = "ICS 309 (rev. Dec 2017)"
+ICS309_LABELS = {
+    "incident": "1. Incident Name and Activation Number",
+    "period": "2. Operational Period (Date/Time)",
+    "net": "3. Radio Net Name (for NCS) or Position/Tactical Call",
+    "operator": "4. Radio Operator (Name, Call Sign)",
+    "log": "5. Communications Log",
+    "prepared_by": "6. Prepared By (Name, Call Sign)",
+    "prepared_at": "7. Date & Time Prepared",
+    "page": "8. Page",
+}
+ICS309_CSV_COLUMNS = [
+    "Time (24:00)", "From Call Sign/ID", "From Msg #", "To Call Sign/ID", "To Msg #", "Message",
+]
+
+
+def ics309_radio_net_name(net_name: str, channel: Optional[str]) -> str:
+    """Block 3 for a net log kept by net control: the net's name and its channel."""
+    return f"{net_name} ({channel})" if channel else net_name
+
+
+def ics309_prepared_by(radio_operator: Optional[str], app_name: str) -> str:
+    """Block 6, "Prepared By (Name, Call Sign)": net control keeps the log, so
+    the net's credited NCS (the same value as block 4). A net with no NCS on
+    record says it was prepared by the app instead of naming nobody."""
+    from app.services.ncs_attribution import NCS_NOT_RECORDED
+    if radio_operator and radio_operator != NCS_NOT_RECORDED:
+        return radio_operator
+    return f"{app_name} - Automated Log"
+
+
+def ics309_csv(
+    *,
+    incident_name: str,
+    period_from: Optional[str],
+    period_to: Optional[str],
+    radio_net_name: str,
+    radio_operator: str,
+    entries: Iterable[dict],
+    prepared_by: str,
+    prepared_at: Optional[str],
+) -> str:
+    """The ICS-309 as a spreadsheet: the form's blocks in order, block 5 with
+    the form's columns. Shared by the ICS-309 CSV export and the closing
+    email's attachment."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([ICS309_TITLE])
+    writer.writerow([""])
+    writer.writerow([f"{ICS309_LABELS['incident']}:", incident_name])
+    writer.writerow([f"{ICS309_LABELS['period']}:", f"From: {period_from or ''}", f"To: {period_to or ''}"])
+    writer.writerow([f"{ICS309_LABELS['net']}:", radio_net_name])
+    writer.writerow([f"{ICS309_LABELS['operator']}:", radio_operator])
+    writer.writerow([""])
+    writer.writerow([ICS309_LABELS["log"]])
+    writer.writerow(ICS309_CSV_COLUMNS)
+    for entry in entries:
+        writer.writerow([
+            entry.get('time', ''),
+            entry.get('from_station', ''),
+            entry.get('from_msg_number', ''),
+            entry.get('to_station', ''),
+            entry.get('to_msg_number', ''),
+            entry.get('message', ''),
+        ])
+    writer.writerow([""])
+    writer.writerow([f"{ICS309_LABELS['prepared_by']}:", prepared_by])
+    writer.writerow([f"{ICS309_LABELS['prepared_at']}:", prepared_at or ''])
+    return output.getvalue()
 
 
 async def get_accepted_off_net_entries(db: AsyncSession, net_id: int) -> List[OffNetLogEntry]:
@@ -96,7 +182,9 @@ def build_ics309_rows(
         rows.append({
             'time': check_in_time_for_net(check_in, tz, started_at, closed_at),
             'from_station': check_in.callsign,
+            'from_msg_number': '',
             'to_station': 'NET',
+            'to_msg_number': '',
             'message': f"Check-in{location_info}{weather_info}",
         })
 
@@ -109,7 +197,9 @@ def build_ics309_rows(
         rows.append({
             'time': when(msg.created_at),
             'from_station': callsign,
+            'from_msg_number': '',
             'to_station': 'NET',
+            'to_msg_number': '',
             'message': scrub(chat_message_log_text(msg.message)),
         })
 
@@ -117,7 +207,9 @@ def build_ics309_rows(
         rows.append({
             'time': when(entry.occurred_at),
             'from_station': traffic_from_station(entry.form, entry),
+            'from_msg_number': entry.form.message_number or '',
             'to_station': traffic_to_station(entry),
+            'to_msg_number': '',
             'message': format_traffic_ics309_message(entry.form, entry),
         })
 
@@ -125,7 +217,9 @@ def build_ics309_rows(
         rows.append({
             'time': when(entry.occurred_at),
             'from_station': entry.from_station,
+            'from_msg_number': entry.message_id or '',
             'to_station': entry.to_station,
+            'to_msg_number': '',
             'message': scrub(off_net_ics309_message(entry)),
         })
 

@@ -1,28 +1,37 @@
-import React from 'react';
-import { printPageStyle, gridTableStyle, cellStyle, labelCaptionStyle } from './printStyles';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import {
+  PRINT_PAGE_HEIGHT, PRINT_PAGE_WIDTH, printPageStyle, gridTableStyle, cellStyle, labelCaptionStyle,
+} from './printStyles';
+import { Ics309Page, splitIcs309Pages } from '../../../utils/ics309';
 
 // ========== ICS309PrintView ==========
-// A pixel-accurate replica of FEMA's ICS 309 Communications Log, for
-// form-accurate PDF export. Fed by GET /nets/{id}/export/ics309?format=json
-// (netApi.getIcs309Log), which draws from the exact same
-// _build_ics309_data() the CSV download uses -- see nets_export.py -- so the
-// two formats never diverge. Captured off-screen by utils/pdfExport.ts, same
-// pipeline as RadiogramPrintView/ICS213PrintView.
+// The ICS 309 Communications Log as ARES groups print it: the community form,
+// "ICS 309 (rev. Dec 2017)". FEMA publishes no ICS 309. Labels and columns
+// follow that form exactly, and the backend's CSV and closing email use the
+// same wording (backend/app/services/ics309_log.py::ICS309_LABELS).
+// Fed by GET /nets/{id}/export/ics309?format=json (netApi.getIcs309Log),
+// built by the same _build_ics309_data() as the CSV download.
 //
-// Used both standalone (NetView's "PDF" button beside the existing CSV
-// download) and inside the full NetReport PDF, so there is exactly one
-// accurate rendering of this form, not two.
+// One renderer for both PDFs: the Reports menu's ICS-309 PDF (NetView,
+// exportPagesToPdf) and the ICS-309 pages of the net report's PDF
+// (NetReport, exportToPdf).
 //
-// The FEMA form splits FROM/TO into Call Sign/ID + Msg # sub-columns; our
-// check-in and chat rows have no per-entry message number (only Assisted
-// Traffic Handling rows do, and that's already folded into the message
-// text), so FROM/TO are rendered as single columns rather than inventing an
-// empty sub-column no row would ever populate.
+// Each page is a full form (GitHub #23): blocks 1-4 at the top, block 5's
+// log, blocks 6, 7 and 8 ("Page x of y", counted within this form) at the
+// foot, and a row is never split across pages. Like ICS214PrintView, it
+// renders every block and row once to measure them, splits the rows into
+// pages (utils/ics309.ts::splitIcs309Pages), then draws each page
+// `pageHeight` px tall and marked data-pdf-page, with the space under the
+// last row left as blank log, as on the paper form. The page is laid out
+// at `width` so the measuring pass wraps rows exactly as the export does.
 
 export interface Ics309LogEntry {
   time: string;
   from_station: string;
+  /** The form's FROM "Msg #": a traffic message number or an off-net message ID */
+  from_msg_number?: string;
   to_station: string;
+  to_msg_number?: string;
   message: string;
 }
 
@@ -40,85 +49,196 @@ export interface Ics309LogData {
 interface Ics309PrintViewProps {
   id: string;
   data: Ics309LogData;
+  /** px; the form's width, also its width in the export (default: a full Letter page) */
+  width?: number;
+  /** px; each page's height (default: a Letter page with no running footer) */
+  pageHeight?: number;
+  /** Called once the pages are drawn */
+  onReady?: () => void;
 }
 
-const blockLabelStyle: React.CSSProperties = { ...cellStyle, fontWeight: 700, fontSize: 10 };
+const label: React.CSSProperties = { ...cellStyle, fontWeight: 700, fontSize: 10, borderBottom: 0 };
+const value: React.CSSProperties = { ...cellStyle, borderTop: 0, height: 18 };
+const head: React.CSSProperties = { ...cellStyle, fontWeight: 700, fontSize: 10, textAlign: 'center', verticalAlign: 'middle' };
+const entryCell: React.CSSProperties = { ...cellStyle, fontSize: 10, overflowWrap: 'anywhere' };
+// The column widths, as on the form
+const COLUMNS = ['10%', '14%', '8%', '14%', '8%', '46%'];
+// Slack for rounding between the measuring pass and the pages
+const SAFETY_PX = 6;
 
-const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({ id, data }) => {
-  return (
-    <div id={id} style={printPageStyle}>
-      <div style={{ textAlign: 'center', fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
-        Communications Log (ICS 309)
-      </div>
+const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
+  id, data, width = PRINT_PAGE_WIDTH, pageHeight = PRINT_PAGE_HEIGHT, onReady,
+}) => {
+  const pageStyle: React.CSSProperties = { ...printPageStyle, width };
+  // The pages, kept with the data and size they were measured for
+  const [layout, setLayout] = useState<{ data: Ics309LogData; width: number; pageHeight: number; pages: Ics309Page[] } | null>(null);
+  const measure = useRef<HTMLDivElement>(null);
+  const pages = layout && layout.data === data && layout.width === width && layout.pageHeight === pageHeight
+    ? layout.pages : null;
 
+  // ========== BLOCKS 1-4 ==========
+  const top = (
+    <>
       <table style={gridTableStyle}>
         <tbody>
           <tr>
-            <td style={{ ...blockLabelStyle, width: '60%' }}>1. Incident Name</td>
-            <td style={{ ...blockLabelStyle, width: '40%' }}>2. Operational Period</td>
+            <td style={{ ...cellStyle, fontWeight: 700, fontSize: 13, textAlign: 'center', padding: '5px 6px' }}>
+              ICS 309 Communications Log
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <table style={{ ...gridTableStyle, marginTop: -1 }}>
+        <tbody>
+          <tr>
+            <td style={{ ...label, width: '55%' }}>1. Incident Name and Activation Number</td>
+            <td style={{ ...label, width: '45%' }}>2. Operational Period (Date/Time)</td>
           </tr>
           <tr>
-            <td style={cellStyle}>{data.incident_name}</td>
-            <td style={cellStyle}>
+            <td style={value}>{data.incident_name}</td>
+            <td style={value}>
               From: {data.operational_period_from || ''}<br />
               To: {data.operational_period_to || ''}
             </td>
           </tr>
-          <tr>
-            <td style={blockLabelStyle}>3. Radio Net Name</td>
-            <td style={blockLabelStyle}>4. Radio Operator (Name, Call Sign)</td>
-          </tr>
-          <tr>
-            <td style={cellStyle}>{data.incident_name}{data.channel ? ` (${data.channel})` : ''}</td>
-            <td style={cellStyle}>{data.radio_operator}</td>
-          </tr>
         </tbody>
       </table>
-
-      <table style={{ ...gridTableStyle, marginTop: -1 }}>
-        <thead>
-          <tr>
-            <td style={{ ...blockLabelStyle, width: '12%', textAlign: 'center' }}>Time (24:00)</td>
-            <td style={{ ...blockLabelStyle, width: '18%', textAlign: 'center' }}>From</td>
-            <td style={{ ...blockLabelStyle, width: '18%', textAlign: 'center' }}>To</td>
-            <td style={{ ...blockLabelStyle, width: '52%', textAlign: 'center' }}>Message</td>
-          </tr>
-        </thead>
-        <tbody>
-          {data.entries.map((entry, i) => (
-            <tr key={i}>
-              <td style={{ ...cellStyle, fontSize: 10, whiteSpace: 'nowrap' }}>{entry.time}</td>
-              <td style={{ ...cellStyle, fontSize: 10 }}>{entry.from_station}</td>
-              <td style={{ ...cellStyle, fontSize: 10 }}>{entry.to_station}</td>
-              <td style={{ ...cellStyle, fontSize: 10 }}>{entry.message}</td>
-            </tr>
-          ))}
-          {data.entries.length === 0 && (
-            <tr>
-              <td style={cellStyle} colSpan={4}>&nbsp;</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-
       <table style={{ ...gridTableStyle, marginTop: -1 }}>
         <tbody>
           <tr>
-            <td style={{ ...blockLabelStyle, width: '40%' }}>6. Prepared By (Name, Position)</td>
-            <td style={{ ...blockLabelStyle, width: '35%' }}>Signature</td>
-            <td style={{ ...blockLabelStyle, width: '25%' }}>7. Date &amp; Time Prepared</td>
+            <td style={{ ...label, width: '50%' }}>3. Radio Net Name (for NCS) or Position/Tactical Call</td>
+            <td style={{ ...label, width: '50%' }}>4. Radio Operator (Name, Call Sign)</td>
           </tr>
           <tr>
-            <td style={cellStyle}>{data.prepared_by}</td>
-            <td style={cellStyle}>&nbsp;</td>
-            <td style={cellStyle}>{data.prepared_at || ''}</td>
+            <td style={value}>{data.incident_name}{data.channel ? ` (${data.channel})` : ''}</td>
+            <td style={value}>{data.radio_operator}</td>
           </tr>
         </tbody>
       </table>
+    </>
+  );
 
-      <div style={{ fontSize: 8, marginTop: 4, color: '#000000' }}>
-        <span style={labelCaptionStyle as React.CSSProperties}>ICS 309</span>
+  // ========== BLOCK 5: COMMUNICATIONS LOG ==========
+  const logHead = (
+    <thead>
+      <tr>
+        <td colSpan={6} style={{ ...cellStyle, fontWeight: 700, fontSize: 11, backgroundColor: '#e6e6e6', position: 'relative', textAlign: 'center' }}>
+          <span style={{ position: 'absolute', left: 6 }}>5.</span>
+          COMMUNICATIONS LOG
+        </td>
+      </tr>
+      <tr>
+        <td rowSpan={2} style={{ ...head, width: COLUMNS[0] }}>Time<br />(24:00)</td>
+        <td colSpan={2} style={head}>FROM</td>
+        <td colSpan={2} style={head}>TO</td>
+        <td rowSpan={2} style={{ ...head, width: COLUMNS[5], textAlign: 'left' }}>Message</td>
+      </tr>
+      <tr>
+        <td style={{ ...head, width: COLUMNS[1] }}>Call Sign/ID</td>
+        <td style={{ ...head, width: COLUMNS[2] }}>Msg #</td>
+        <td style={{ ...head, width: COLUMNS[3] }}>Call Sign/ID</td>
+        <td style={{ ...head, width: COLUMNS[4] }}>Msg #</td>
+      </tr>
+    </thead>
+  );
+
+  const entryRow = (i: number) => {
+    const entry = data.entries[i];
+    return (
+      <tr key={i}>
+        <td style={{ ...entryCell, whiteSpace: 'nowrap' }}>{entry.time}</td>
+        <td style={entryCell}>{entry.from_station}</td>
+        <td style={entryCell}>{entry.from_msg_number || ''}</td>
+        <td style={entryCell}>{entry.to_station}</td>
+        <td style={entryCell}>{entry.to_msg_number || ''}</td>
+        <td style={entryCell}>{entry.message}</td>
+      </tr>
+    );
+  };
+
+  const logTable = (rows: number[], filler?: number) => (
+    <table style={{ ...gridTableStyle, marginTop: -1 }}>
+      <colgroup>{COLUMNS.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
+      {logHead}
+      <tbody>
+        {rows.map(entryRow)}
+        {/* The rest of the page: the form's empty log, columns ruled to the foot */}
+        {filler !== undefined && filler > 0 && (
+          <tr style={{ height: filler }}>
+            {COLUMNS.map((_, i) => <td key={i} style={{ ...cellStyle, padding: 0 }} />)}
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
+
+  // ========== BLOCKS 6-8 ==========
+  const footer = (page: number, total: number) => (
+    <>
+      <table style={{ ...gridTableStyle, marginTop: -1 }}>
+        <tbody>
+          <tr>
+            <td style={{ ...label, width: '45%' }}>6. Prepared By (Name, Call Sign)</td>
+            <td style={{ ...label, width: '30%' }}>7. Date &amp; Time Prepared</td>
+            <td style={{ ...label, width: '25%' }}>8.</td>
+          </tr>
+          <tr>
+            <td style={value}>{data.prepared_by}</td>
+            <td style={value}>{data.prepared_at || ''}</td>
+            <td style={{ ...value, fontWeight: 700 }}>Page {page + 1} of {total}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style={{ marginTop: 6, color: '#000000' }}>
+        <span style={{ ...(labelCaptionStyle as React.CSSProperties), fontWeight: 400, fontSize: 9 }}>ICS 309 (rev. Dec 2017)</span>
       </div>
+    </>
+  );
+
+  // ========== MEASURE, THEN SPLIT INTO PAGES ==========
+  useLayoutEffect(() => {
+    const root = measure.current;
+    if (!root || pages) return;
+    const height = (name: string) => (root.querySelector(`[data-measure="${name}"]`) as HTMLElement | null)?.offsetHeight ?? 0;
+    // The log is measured with its headings, which set the column widths, so
+    // each row wraps as it will on the page
+    const rows = Array.from(root.querySelectorAll('[data-measure="log"] tbody tr'), (tr) => (tr as HTMLElement).offsetHeight);
+    const logHeadHeight = (root.querySelector('[data-measure="log"] thead') as HTMLElement | null)?.offsetHeight ?? 0;
+    const pagePadding = (printPageStyle.padding as number) * 2;
+    const fixed = pagePadding + height('top') + logHeadHeight + height('footer') + SAFETY_PX;
+    setLayout({ data, width, pageHeight, pages: splitIcs309Pages(rows, pageHeight - fixed) });
+  }, [pages, data, width, pageHeight]);
+
+  useLayoutEffect(() => {
+    if (pages) onReady?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages]);
+
+  if (!pages) {
+    // ========== MEASURING PASS (never exported) ==========
+    return (
+      <div ref={measure} style={pageStyle}>
+        <div data-measure="top">{top}</div>
+        <div data-measure="log">{logTable(data.entries.map((_, i) => i))}</div>
+        <div data-measure="footer">{footer(0, 1)}</div>
+      </div>
+    );
+  }
+
+  // ========== THE PAGES ==========
+  return (
+    <div id={id}>
+      {pages.map((page, p) => (
+        <div
+          key={p}
+          data-pdf-page
+          style={{ ...pageStyle, height: pageHeight, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+        >
+          {top}
+          {logTable(page.rows, page.filler)}
+          <div style={{ marginTop: 'auto' }}>{footer(p, pages.length)}</div>
+        </div>
+      ))}
     </div>
   );
 };

@@ -73,7 +73,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { netApi, checkInApi, netRoleApi, templateApi, canHearApi, offNetLogApi } from '../services/api';
 import { activeSiteNames, reportingSites } from '../utils/coverageSites';
 import api from '../services/api';
-import { exportElementToPdf } from '../utils/pdfExport';
+import { exportPagesToPdf } from '../utils/pdfExport';
 import ICS309PrintView, { Ics309LogData } from '../components/traffic/print/ICS309PrintView';
 import { exportNetDocPdf } from '../utils/markdownDocsPdf';
 import { useAuth } from '../contexts/AuthContext';
@@ -1293,15 +1293,15 @@ const NetView: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (!ics309PrintData) return;
-    exportElementToPdf('ics309-print-view', {
+  // The view lays out its own pages (blocks 1-4 and 6-7 on each), then
+  // calls this; each page becomes one PDF page.
+  const exportIcs309Pages = () => {
+    exportPagesToPdf('ics309-print-view', {
       filename: `ICS309_${net?.name.replace(/ /g, '_') || 'net'}`,
     })
       .catch((error) => console.error('Failed to export ICS-309 PDF:', error))
       .finally(() => setIcs309PrintData(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ics309PrintData]);
+  };
 
   // Combined PDF of the net's three Markdown documents (script, the
   // schedule's announcements, the net's notes) -- the same print layout each
@@ -1852,10 +1852,10 @@ const NetView: React.FC = () => {
 
       {/* Off-screen form-accurate ICS-309 print view, mounted only while
           handleExportICS309Pdf's fetch is resolving/exporting -- see the
-          effect above that captures it via exportElementToPdf. */}
+          view's onReady, which captures its pages via exportPagesToPdf. */}
       {ics309PrintData && (
         <Box sx={{ position: 'fixed', top: 0, left: -9999, width: 0, height: 0, overflow: 'hidden' }}>
-          <ICS309PrintView id="ics309-print-view" data={ics309PrintData} />
+          <ICS309PrintView id="ics309-print-view" data={ics309PrintData} onReady={exportIcs309Pages} />
         </Box>
       )}
 

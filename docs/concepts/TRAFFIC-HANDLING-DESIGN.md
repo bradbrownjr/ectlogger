@@ -995,7 +995,7 @@ Deep-link query params drive the pre-filtered entry points: `/traffic?net_id=123
 | `TrafficInbox.tsx` | Pending list with age emphasis and the "Log handoff" CTA. |
 | `ImportPreview.tsx` | The parse-review screen: per-field confidence, warnings (especially the check mismatch), unparsed lines, and a Confirm that hands off to `FormRenderer`. Paste or drag-and-drop a text file onto the same box (2026-08-03) — both populate the same `text` state; there is no separate upload path. |
 | `TrafficPanel.tsx` | The embeddable per-net panel. Reused verbatim by NetView. |
-| `print/RadiogramPrintView.tsx`, `print/ICS213PrintView.tsx`, `print/ICS309PrintView.tsx` | Form-accurate print layouts (real box/rule grids matching the ARRL Radiogram pad and FEMA ICS-213/309 forms), added 2026-08-03. See section 4.6. |
+| `print/RadiogramPrintView.tsx`, `print/ICS213PrintView.tsx`, `print/ICS309PrintView.tsx` | Form-accurate print layouts (real box/rule grids matching the ARRL Radiogram pad, FEMA's ICS-213, and the community ICS 309 rev. Dec 2017, since FEMA publishes no ICS 309), added 2026-08-03. See section 4.6. |
 | `print/RRIStripPrintView.tsx` | Shared print view for WXOBS/GYX-CAR-SKYWARN/RRI_STRIP_OTHER (canonical string + generic field grid, not a box/rule replica), added 2026-08-04. See section 4.6. |
 
 ### 4.4 `hooks/`
@@ -1075,8 +1075,8 @@ nothing like a real radiogram or ICS-213 pad, PDF export moved entirely client-s
   "THIS RADIO MESSAGE WAS RECEIVED AT"/REC'D-SENT strip; ICS-213 blocks 8-10, Approved
   by/Reply/Replied by) print blank and ruled, exactly as they'd appear on a hand-filled paper
   copy, rather than being invented or omitted.
-- `components/traffic/print/ICS309PrintView.tsx` is the equivalent replica of FEMA's ICS-309
-  Communications Log, fed by a new `?format=json` option on `GET /nets/{id}/export/ics309`
+- `components/traffic/print/ICS309PrintView.tsx` is the equivalent replica of the ICS 309
+  Communications Log (the community form, rev. Dec 2017; FEMA publishes no ICS 309), fed by a new `?format=json` option on `GET /nets/{id}/export/ics309`
   (`Ics309LogResponse` in `schemas.py`) that returns the exact same header info and log rows the
   CSV already wrote — both formats now come from one shared builder,
   `nets_export.py::_build_ics309_data()`, so they can never diverge. This view is used both by a

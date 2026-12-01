@@ -18,8 +18,13 @@ All notable changes to ECTLogger are documented here.
 
 # December 1, 2026
 
+## Improvements
+
+* **ICS-309: The full form, page by page** — The ICS-309 now follows the ICS 309 form ARES groups use (rev. Dec 2017), with Msg # columns, and each page is a full form with its header boxes and Page x of y.
+
 ## Bug Fixes
 
+* **Reports: PDF tables no longer cut off** — The check-in log, the ICS-309 and the coverage tables in a net report's PDF now fit the page, and a page breaks between rows instead of through one.
 * **Check-in: Corrected callsigns fill in the station** — When you fix a misheard callsign in the check-in list, the station's saved name, location and spotter number now fill in, as they do when you first log a station.
 * **Email: This week's net email, not last week's** — Net reminders, the Net Active notice and the net log now carry the net's date in the subject, so your mail app no longer groups them with last week's and opens the old one.
 * **Reports: Chat photos in the ICS-309** — A photo posted in chat now shows as [Photo] in the ICS-309 and the closing email's chat log, instead of a line of code.

@@ -15,7 +15,7 @@
 
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import { PRINT_PAGE_WIDTH } from '../components/traffic/print/printStyles';
+import { PRINT_PAGE_WIDTH, RUNNING_FOOTER_MM } from '../components/traffic/print/printStyles';
 import { DARK_TILE_LAYER_CLASS } from './mapTiles';
 
 export interface PdfExportOptions {
@@ -46,7 +46,7 @@ export interface PdfExportOptions {
 }
 
 // Height reserved above the bottom margin for the running footer, in mm.
-const PAGE_FOOTER_BAND_MM = 7;
+const PAGE_FOOTER_BAND_MM = RUNNING_FOOTER_MM;
 
 // US Letter, in mm. A4 until 2026-10-04; the clubs using this print on Letter.
 const LETTER_MM = { width: 215.9, height: 279.4 };
@@ -276,48 +276,175 @@ const applyLightModeStyles = (element: HTMLElement): void => {
 };
 
 /**
- * Compute page cut boundaries that avoid splitting rows, images, lines of
- * text and elements marked with break-avoid (see measureAvoidRanges).  Instead of cutting at a fixed interval,
- * we scan upward from the natural cut point until we find a gap between
- * two avoid-break elements.
- *
- * @param totalHeight  Total canvas height in px
- * @param pageHeight   Natural page height in px
- * @param avoidRanges  Elements whose interior must not be cut
- * @returns Array of Y cut positions: [0, cut1, cut2, ..., totalHeight]
+ * Make every box that scrolls sideways fit the page instead. A box with
+ * overflow-x auto/scroll only shows its left part on paper, which is how the
+ * net report's ICS-309 (a form drawn PRINT_PAGE_WIDTH px wide, inside a
+ * padded card that is narrower) and a wide check-in log lost their right
+ * columns in the PDF (GitHub #23). Inside such a box, anything wider than the
+ * box is held to the box's width and table cells wrap their text rather than
+ * holding a line, so text keeps its size and the table gets taller. Outer
+ * boxes go first, since fitting one changes what its inner boxes measure.
  */
-export const computeSmartBoundaries = (
+const fitWideContent = (root: HTMLElement): void => {
+  const view = root.ownerDocument.defaultView!;
+  // A frozen table's box (data-export-unbound) scrolled on screen too; by now
+  // it is overflow: visible, so it is found by its attribute, and measured
+  // against the box around it.
+  const scrollers = [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))].filter((el) => {
+    const overflowX = view.getComputedStyle(el).overflowX;
+    return overflowX === 'auto' || overflowX === 'scroll' || el.hasAttribute(EXPORT_UNBOUND_ATTR);
+  });
+  scrollers.forEach((box) => {
+    const tooWide = box.scrollWidth > box.clientWidth + 1
+      || (box.parentElement !== null && box.offsetWidth > box.parentElement.clientWidth + 1);
+    if (!tooWide) return;
+    box.style.maxWidth = '100%';
+    box.querySelectorAll<HTMLElement>('*').forEach((el) => {
+      if (el.offsetWidth > box.clientWidth) el.style.maxWidth = '100%';
+    });
+    box.querySelectorAll<HTMLElement>('table').forEach((table) => {
+      table.style.maxWidth = '100%';
+    });
+    // break-word, not anywhere: it leaves a column's minimum width at its
+    // longest word, so a callsign stays whole and only a word wider than any
+    // column could be is broken
+    box.querySelectorAll<HTMLElement>('th, td').forEach((cell) => {
+      Object.assign(cell.style, { whiteSpace: 'normal', overflowWrap: 'break-word', minWidth: '0' });
+    });
+    // A grid with more columns than a page can hold even wrapped (net 137's
+    // 17-column site coverage grid needs about twice the page) prints in
+    // column groups, each repeating its first column, so every column shows
+    // at full size. Scaling it to fit would take its text under 8 px.
+    box.querySelectorAll<HTMLTableElement>('table').forEach((table) => {
+      if (table.scrollWidth > box.clientWidth + 1) splitTableColumns(table, box.clientWidth);
+    });
+  });
+};
+
+/**
+ * Split columns 1..n (column 0 is the row label, repeated in every group)
+ * into groups whose widths, with column 0's, fit `available`. A column wider
+ * than the page on its own still gets a group. Returns each group's column
+ * indexes, column 0 first.
+ */
+export const groupTableColumns = (widths: number[], available: number): number[][] => {
+  const groups: number[][] = [];
+  let current: number[] = [0];
+  let used = widths[0] ?? 0;
+  for (let col = 1; col < widths.length; col++) {
+    if (current.length > 1 && used + widths[col] > available) {
+      groups.push(current);
+      current = [0];
+      used = widths[0];
+    }
+    current.push(col);
+    used += widths[col];
+  }
+  groups.push(current);
+  return groups;
+};
+
+/**
+ * Replace a too-wide table with one copy per column group (groupTableColumns),
+ * stacked. Only a plain grid: a table with merged cells is left as it is.
+ */
+const splitTableColumns = (table: HTMLTableElement, available: number): void => {
+  const rows = Array.from(table.rows);
+  if (rows.length === 0 || table.querySelector('[colspan]:not([colspan="1"]), [rowspan]:not([rowspan="1"])')) return;
+  // A table too wide for its box lays its columns out at their narrowest
+  const widths = Array.from(rows[0].cells, (cell) => cell.getBoundingClientRect().width);
+  const groups = groupTableColumns(widths, available - 2);
+  if (groups.length < 2) return;
+  groups.forEach((group, g) => {
+    const part = table.cloneNode(true) as HTMLTableElement;
+    Array.from(part.rows).forEach((row) => {
+      for (let col = row.cells.length - 1; col >= 0; col--) {
+        if (!group.includes(col)) row.deleteCell(col);
+      }
+    });
+    if (g > 0) part.style.marginTop = '16px';
+    table.parentElement!.insertBefore(part, table);
+  });
+  table.remove();
+};
+
+/** A vertical extent of the capture, in canvas px. */
+export interface PdfRange { top: number; bottom: number }
+
+/**
+ * A table whose heading row is drawn again at the top of every page its body
+ * runs on to: `top`-`headBottom` is the heading, `bottom` the table's end.
+ */
+export interface PdfRepeatHead { top: number; headBottom: number; bottom: number }
+
+/** One PDF page: the slice of the capture it shows, after a repeated heading if any. */
+export interface PdfPageSlice { top: number; bottom: number; head?: PdfRange }
+
+/**
+ * Plan the pages of a PDF cut from one tall capture. This is the one place
+ * the report PDF decides where a page ends:
+ *
+ * - A cut never passes through an avoid range (a table row, an image, a line
+ *   of text, a data-pdf-avoid-break block): it moves up to just above it.
+ *   A range taller than a page is cut anyway, since moving above it would
+ *   only leave a near-empty page.
+ * - `breaks` are forced page breaks (the top and bottom of every
+ *   data-pdf-page sheet, see measureLayout): a page ends there even if it
+ *   has room left, so a sheet that lays out its own page (the ICS-309) gets
+ *   a page to itself.
+ * - When a page starts inside the body of a table in `repeatHeads`, the
+ *   page first shows that table's heading row, and holds that much less.
+ */
+export const planPageSlices = (
   totalHeight: number,
   pageHeight: number,
-  avoidRanges: { top: number; bottom: number }[]
-): number[] => {
-  const cuts: number[] = [0];
+  avoidRanges: PdfRange[],
+  breaks: number[] = [],
+  repeatHeads: PdfRepeatHead[] = []
+): PdfPageSlice[] => {
+  const pages: PdfPageSlice[] = [];
   let cursor = 0;
   while (cursor < totalHeight) {
-    let cutEnd = Math.min(cursor + pageHeight, totalHeight);
-    // Walk up from the natural cut to find a gap between avoid-break elements
+    // The innermost table this page continues, if any
+    const continued = repeatHeads
+      .filter((r) => cursor >= r.headBottom && cursor < r.bottom)
+      .sort((a, b) => b.top - a.top)[0];
+    const head = continued ? { top: continued.top, bottom: continued.headBottom } : undefined;
+    const room = pageHeight - (head ? head.bottom - head.top : 0);
+    let cutEnd = Math.min(cursor + Math.max(room, 1), totalHeight);
+    const forced = breaks.filter((b) => b > cursor && b < cutEnd);
+    if (forced.length) cutEnd = Math.min(...forced);
+    // Walk up from the cut to find a gap between avoid-break elements
     let adjusted = true;
     let safety = 0;
     while (adjusted && safety < avoidRanges.length + 1) {
       adjusted = false;
       safety++;
       for (const range of avoidRanges) {
-        // Something taller than a page has to be cut somewhere; moving the
-        // cut above it would only leave a near-empty page.
-        if (range.bottom - range.top >= pageHeight) continue;
+        if (range.bottom - range.top >= room) continue;
         if (range.top >= cursor && range.top < cutEnd && range.bottom > cutEnd) {
-          // The cut would slice through this element; move cut to just before it
           cutEnd = Math.max(cursor + 1, range.top);
           adjusted = true;
           break;
         }
       }
     }
-    cuts.push(cutEnd);
+    pages.push({ top: cursor, bottom: cutEnd, ...(head && { head }) });
     cursor = cutEnd;
   }
-  return cuts;
+  return pages;
 };
+
+/**
+ * Page cut positions [0, cut1, ..., totalHeight] for a capture with no
+ * repeated headings (see planPageSlices).
+ */
+export const computeSmartBoundaries = (
+  totalHeight: number,
+  pageHeight: number,
+  avoidRanges: PdfRange[],
+  breaks: number[] = []
+): number[] => [0, ...planPageSlices(totalHeight, pageHeight, avoidRanges, breaks).map((p) => p.bottom)];
 
 /**
  * Extract an arbitrary vertical slice from a canvas (not necessarily page-sized)
@@ -325,7 +452,8 @@ export const computeSmartBoundaries = (
 const getCanvasSlice = (
   sourceCanvas: HTMLCanvasElement,
   sliceTop: number,
-  sliceHeight: number
+  sliceHeight: number,
+  head?: PdfRange
 ): HTMLCanvasElement => {
   const sliceCanvas = document.createElement('canvas');
   const ctx = sliceCanvas.getContext('2d');
@@ -336,21 +464,27 @@ const getCanvasSlice = (
 
   // Calculate the source Y position and height for this slice
   const sourceHeight = Math.min(sliceHeight, sourceCanvas.height - sliceTop);
-  
+  // A continued table's heading row, drawn above the slice
+  const headHeight = head ? Math.round(head.bottom - head.top) : 0;
+
   // Set the slice canvas size
   sliceCanvas.width = sourceCanvas.width;
-  sliceCanvas.height = sourceHeight;
+  sliceCanvas.height = sourceHeight + headHeight;
 
   // Fill with white background
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+
+  if (head && headHeight > 0) {
+    ctx.drawImage(sourceCanvas, 0, Math.round(head.top), sourceCanvas.width, headHeight, 0, 0, sourceCanvas.width, headHeight);
+  }
 
   // Draw only the portion of the source canvas that belongs on this slice
   ctx.drawImage(
     sourceCanvas,
     0, sliceTop,                         // Source x, y
     sourceCanvas.width, sourceHeight,    // Source width, height
-    0, 0,                                // Destination x, y
+    0, headHeight,                       // Destination x, y
     sourceCanvas.width, sourceHeight     // Destination width, height
   );
 
@@ -472,10 +606,17 @@ const captureMaps = async (element: HTMLElement, scale: number): Promise<(string
     })
   );
 
-interface CapturedElement {
-  canvas: HTMLCanvasElement;
+interface PageLayout {
   /** Vertical extents (canvas px) of rows and other blocks a page cut must not split. */
-  avoidRanges: { top: number; bottom: number }[];
+  avoidRanges: PdfRange[];
+  /** Forced page breaks: the top and bottom of every data-pdf-page sheet. */
+  breaks: number[];
+  /** Tables whose heading row repeats on each page they run on to. */
+  repeatHeads: PdfRepeatHead[];
+}
+
+interface CapturedElement extends PageLayout {
+  canvas: HTMLCanvasElement;
 }
 
 // What a page cut must not pass through: table rows, images, anything a
@@ -485,7 +626,13 @@ interface CapturedElement {
 // so a paragraph or list item can break between its lines but never through
 // one. Until 2026-11-15 only rows were protected, so the net script PDF cut a
 // list item in half across pages.
-const measureAvoidRanges = (root: HTMLElement, pxScale: number) => {
+//
+// A data-pdf-page element is a sheet that lays out its own page, repeating
+// its own form header (ICS309PrintView): it gets a page to itself. Every
+// other table with a heading row repeats that row on each page its body runs
+// on to (GitHub #23: the check-in log broke across pages with no heading),
+// and its heading is kept on the same page as its first row.
+const measureLayout = (root: HTMLElement, pxScale: number): PageLayout => {
   const rootTop = root.getBoundingClientRect().top;
   const toRange = (r: DOMRect) => ({ top: (r.top - rootTop) * pxScale, bottom: (r.bottom - rootTop) * pxScale });
   const ranges = Array.from(root.querySelectorAll('tr, img, [data-pdf-avoid-break]'), (el) => toRange(el.getBoundingClientRect()));
@@ -499,7 +646,21 @@ const measureAvoidRanges = (root: HTMLElement, pxScale: number) => {
       if (rect.height > 0) ranges.push(toRange(rect));
     }
   }
-  return ranges;
+
+  const breaks = Array.from(root.querySelectorAll('[data-pdf-page]'), (el) => toRange(el.getBoundingClientRect()))
+    .flatMap((r) => [r.top, r.bottom]);
+
+  const repeatHeads: PdfRepeatHead[] = [];
+  root.querySelectorAll('thead').forEach((thead) => {
+    const table = thead.closest('table');
+    if (!table || thead.closest('[data-pdf-page]')) return;
+    const head = toRange(thead.getBoundingClientRect());
+    const firstRow = table.querySelector('tbody tr');
+    repeatHeads.push({ top: head.top, headBottom: head.bottom, bottom: toRange(table.getBoundingClientRect()).bottom });
+    if (firstRow) ranges.push({ top: head.top, bottom: toRange(firstRow.getBoundingClientRect()).bottom });
+  });
+
+  return { avoidRanges: ranges, breaks, repeatHeads };
 };
 
 /**
@@ -521,7 +682,7 @@ const captureElementAsCanvas = async (
   await waitForMapTiles(element);
   if (captureMode === 'live') {
     const canvas = await html2canvas(element, html2canvasOptions(scale));
-    return { canvas, avoidRanges: measureAvoidRanges(element, scale) };
+    return { canvas, ...measureLayout(element, scale) };
   }
 
   const width = Math.round(layoutWidth ?? element.offsetWidth);
@@ -607,10 +768,11 @@ const captureElementAsCanvas = async (
     // Let the copy's images and fonts finish before measuring or capturing
     await Promise.all(Array.from(clone.querySelectorAll('img'), (img) => img.decode().catch(() => undefined)));
     await doc.fonts?.ready;
+    fitWideContent(clone);
     frame.style.height = `${Math.ceil(clone.getBoundingClientRect().height)}px`;
 
     const canvas = await html2canvas(clone, html2canvasOptions(scale));
-    return { canvas, avoidRanges: measureAvoidRanges(clone, canvas.width / clone.offsetWidth) };
+    return { canvas, ...measureLayout(clone, canvas.width / clone.offsetWidth) };
   } finally {
     frame.remove();
   }
@@ -650,7 +812,7 @@ export const exportToPdf = async (
 
     // Lay the copy out at the page's own width, so text prints at a
     // readable size and the PDF is the same from any screen
-    const { canvas, avoidRanges } = await captureElementAsCanvas(
+    const { canvas, avoidRanges, breaks, repeatHeads } = await captureElementAsCanvas(
       element, scale, captureMode, contentWidth * PAPER_PX_PER_MM
     );
 
@@ -665,25 +827,24 @@ export const exportToPdf = async (
     // Calculate page height in pixels (at the scale we captured)
     const pageHeightPx = (contentHeight / imgHeightMm) * imgHeightPx;
 
-    // Compute smart cut boundaries that avoid splitting table rows
-    const boundaries = computeSmartBoundaries(imgHeightPx, pageHeightPx, avoidRanges);
+    // Plan the pages: cuts between rows, sheets on pages of their own,
+    // continued tables headed again (planPageSlices)
+    const slices = planPageSlices(imgHeightPx, pageHeightPx, avoidRanges, breaks, repeatHeads);
     // A last slice of a few pixels is only bottom padding and a card's
     // closing border; don't spend a page on it
-    if (boundaries.length > 2 && boundaries[boundaries.length - 1] - boundaries[boundaries.length - 2] < pageHeightPx * 0.03) {
-      boundaries.pop();
+    const last = slices[slices.length - 1];
+    if (slices.length > 1 && !last.head && last.bottom - last.top < pageHeightPx * 0.03) {
+      slices.pop();
     }
 
-    // Generate each page from the smart slice boundaries
-    for (let i = 0; i < boundaries.length - 1; i++) {
+    // Generate each page from its slice
+    slices.forEach((slice, i) => {
       if (i > 0) {
         pdf.addPage();
       }
 
-      const sliceTop = boundaries[i];
-      const sliceHeight = boundaries[i + 1] - sliceTop;
-
       // Extract just this page's portion of the canvas
-      const pageCanvas = getCanvasSlice(canvas, sliceTop, sliceHeight);
+      const pageCanvas = getCanvasSlice(canvas, slice.top, slice.bottom - slice.top, slice.head);
       // Use JPEG (0.85 quality) — dramatically smaller than PNG with minimal
       // visible quality loss for text/table content (~70-80% size reduction).
       const pageImgData = pageCanvas.toDataURL('image/jpeg', 0.85);
@@ -693,7 +854,7 @@ export const exportToPdf = async (
 
       // Add the slice to the PDF at the top margin
       pdf.addImage(pageImgData, 'JPEG', margin, margin, contentWidth, sliceHeightMm);
-    }
+    });
 
     if (pageFooter) {
       drawPageFooters(pdf, pageFooter, pageWidth, pageHeight, margin);

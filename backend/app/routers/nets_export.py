@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.audit import record_net_event
@@ -40,7 +41,9 @@ from app.services.check_in_columns import (
     load_field_definitions,
     net_log_fields,
 )
-from app.services.ics309_log import build_ics309_rows, get_accepted_off_net_entries
+from app.services.ics309_log import (
+    build_ics309_rows, get_accepted_off_net_entries, ics309_csv, ics309_prepared_by, ics309_radio_net_name,
+)
 from app.services.net_closure import close_net_and_notify
 from app.traffic.formatters import format_form
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
@@ -482,6 +485,7 @@ async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[
         redact=redact,
     )
 
+    radio_operator = f"{ncs_name} / {ncs_callsign}" if ncs_name else ncs_callsign
     return {
         'incident_name': net.name,
         'operational_period_from': started_at,
@@ -489,10 +493,10 @@ async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[
         # "Cory / KU1U" when a single named NCS ran the net; just the callsign
         # list when there are several (or no name on file), since repeating the
         # list on both sides of the slash reads as an error on the form.
-        'radio_operator': f"{ncs_name} / {ncs_callsign}" if ncs_name else ncs_callsign,
+        'radio_operator': radio_operator,
         'channel': freq_list,
         'entries': log_entries,
-        'prepared_by': "ECTLogger - Automated Log",
+        'prepared_by': ics309_prepared_by(radio_operator, settings.app_name),
         'prepared_at': closed_at,
         'display_started_at': display_started_at,
     }
@@ -533,40 +537,25 @@ async def export_net_ics309(
     if format == "json":
         return Ics309LogResponse(**{k: v for k, v in data.items() if k != 'display_started_at'})
 
-    # Create ICS-309 CSV
-    output = io.StringIO()
-    writer = csv.writer(output)
-
-    # ICS-309 header info
-    writer.writerow(["ICS-309 COMMUNICATIONS LOG"])
-    writer.writerow([""])
-    writer.writerow(["1. Incident Name:", data['incident_name']])
-    writer.writerow(["2. Operational Period:", f"{data['operational_period_from']} to {data['operational_period_to']}"])
-    writer.writerow(["3. Radio Operator:", data['radio_operator']])
-    writer.writerow(["4. Channel/Frequency:", data['channel']])
-    writer.writerow([""])
-    writer.writerow(["TIME", "FROM", "TO", "SUBJECT/MESSAGE"])
-
-    for entry in data['entries']:
-        writer.writerow([
-            entry.get('time', ''),
-            entry.get('from_station', ''),
-            entry.get('to_station', ''),
-            entry.get('message', '')
-        ])
-
-    writer.writerow([""])
-    writer.writerow(["9. Prepared By:", data['prepared_by']])
-    writer.writerow(["10. Date/Time:", data['prepared_at']])
+    # The form's blocks and columns, shared with the closing email's CSV
+    csv_text = ics309_csv(
+        incident_name=data['incident_name'],
+        period_from=data['operational_period_from'],
+        period_to=data['operational_period_to'],
+        radio_net_name=ics309_radio_net_name(data['incident_name'], data['channel']),
+        radio_operator=data['radio_operator'],
+        entries=data['entries'],
+        prepared_by=data['prepared_by'],
+        prepared_at=data['prepared_at'],
+    )
 
     # Prepare response
-    output.seek(0)
     display_started_at = data['display_started_at']
     date_str = display_started_at.strftime('%Y%m%d') if display_started_at else 'draft'
     filename = f"ICS309_{net.name.replace(' ', '_')}_{date_str}.csv"
 
     return StreamingResponse(
-        iter([output.getvalue()]),
+        iter([csv_text]),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )

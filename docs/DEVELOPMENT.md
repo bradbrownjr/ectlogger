@@ -612,6 +612,34 @@ exports) can't repeat a header. A net with a drill plan prints the shared
 `ExerciseMarking` at the top and bottom of every page. Recording which copy
 was handed to an agency is the Incident Log's job, not this page's.
 
+## ICS-309 form and the report PDF's pages
+
+The ICS-309 follows the community ICS 309 Communications Log (rev. Dec 2017);
+FEMA publishes no ICS 309. Its block labels, log columns and CSV live once in
+`backend/app/services/ics309_log.py` (`ICS309_LABELS`, `ICS309_CSV_COLUMNS`,
+`ics309_csv`), used by the CSV export and the closing email and its CSV.
+`build_ics309_rows` adds `from_msg_number` (a traffic message's NR, an
+off-net entry's message ID) and `to_msg_number` (always blank: nothing
+records the receiving station's number) beside the original keys. Block 6
+is the credited NCS (`ics309_prepared_by`), or the app when none is recorded.
+
+`components/traffic/print/ICS309PrintView.tsx` is the one printed form, for
+both the Reports menu's ICS-309 PDF (`exportPagesToPdf`) and the net report
+PDF. It pages itself like the ICS-214 (`utils/ics309.ts::splitIcs309Pages`
+over `splitPages`): every page is a full form with blocks 1-4, block 5 and
+blocks 6-8 ("Page x of y" within the form), and the space under the last row
+is drawn as blank log. In the report it is laid out at the report's content
+width and `PRINT_PAGE_HEIGHT_WITH_FOOTER`, so it measures the way it prints.
+
+`utils/pdfExport.ts::exportToPdf` cuts the report's one tall capture with
+`planPageSlices`: a cut never passes through a row, an image, a line of text
+or a `data-pdf-avoid-break` block; every `[data-pdf-page]` sheet gets a page
+to itself (forced breaks at its top and bottom); and a page that starts
+inside a table's body first repeats that table's `thead`. Before capture,
+`fitWideContent` holds anything inside a sideways-scrolling box (or a frozen
+table's `data-export-unbound` box) to the page width and lets its cells
+wrap, which is what clipped the ICS-309 and the check-in log (GitHub #23).
+
 ## ICS-205 communications plan
 
 The "Build an ICS-205" switch on the Communication Plan tab

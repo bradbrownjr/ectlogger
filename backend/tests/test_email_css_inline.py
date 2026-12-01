@@ -66,8 +66,9 @@ def test_text_part_is_made_from_the_html_before_inlining(monkeypatch):
 
 def test_ics309_header_reads_as_lines_in_the_text_part():
     _, text = _html_and_text(base._build_message("a@example.com", "Log", _ics309_html()))
-    assert "COMMUNICATIONS LOG\n\nICS 309\n" in text
-    assert "1. Incident Name:\n\nTuesday Evening Club Net\n\n2. Operational Period:" in text
+    assert "ICS 309 Communications Log\n" in text
+    assert ("1. Incident Name and Activation Number:\n\nTuesday Evening Club Net\n\n"
+            "2. Operational Period (Date/Time):") in text
     # The spacer cells between the boxes add no " | ".
     assert not re.search(r"^\|", text, re.M)
 

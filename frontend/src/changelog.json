@@ -1,14 +1,29 @@
 {
-  "version": "2026.12.01b",
+  "version": "2026.12.01c",
   "entries": [
     {
-      "version": "2026.12.01b",
+      "version": "2026.12.01c",
       "date": "2026-12-01",
       "sections": [
+        {
+          "title": "Improvements",
+          "type": "improvement",
+          "items": [
+            {
+              "text": "ICS-309: The full form, page by page — The ICS-309 now follows the ICS 309 form ARES groups use (rev. Dec 2017), with Msg # columns, and each page is a full form with its header boxes and Page x of y.",
+              "userImpact": true,
+              "docs": "/docs/net-managers/reports-and-exports/"
+            }
+          ]
+        },
         {
           "title": "Bug Fixes",
           "type": "bugfix",
           "items": [
+            {
+              "text": "Reports: PDF tables no longer cut off — The check-in log, the ICS-309 and the coverage tables in a net report's PDF now fit the page, and a page breaks between rows instead of through one.",
+              "userImpact": true
+            },
             {
               "text": "Check-in: Corrected callsigns fill in the station — When you fix a misheard callsign in the check-in list, the station's saved name, location and spotter number now fill in, as they do when you first log a station.",
               "userImpact": true,

@@ -3470,7 +3470,11 @@ class Ics309LogEntryResponse(BaseModel):
     instead of comma-joined."""
     time: str
     from_station: str
+    # The form's FROM/TO "Msg #" columns (services/ics309_log.py); blank when
+    # the row has no message number
+    from_msg_number: str = ''
     to_station: str
+    to_msg_number: str = ''
     message: str
 
 
