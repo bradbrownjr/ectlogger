@@ -332,6 +332,16 @@ async def edit_message(
     if message.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to edit this message")
 
+    # A photo (a message with a linked ChatImage row) has no text to edit. The
+    # chat panel offers no Edit on one; this refuses a hand-made request too,
+    # so a photo's stored text always matches the row guests are shown
+    # (utils.guest_chat_text).
+    image_result = await db.execute(
+        select(ChatImage.id).where(ChatImage.message_id == message.id).limit(1)
+    )
+    if image_result.scalar_one_or_none() is not None:
+        raise HTTPException(status_code=400, detail="A photo can't be edited. Delete it and send a new one instead.")
+
     reply_parent = None
     if message.reply_to_message_id is not None:
         parent_result = await db.execute(

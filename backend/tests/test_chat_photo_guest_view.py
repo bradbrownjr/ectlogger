@@ -195,3 +195,35 @@ async def test_plain_text_still_redacted_for_guests_only(client, db, owner):
     assert signed_in_copy["message"] == "call me at 207-555-1234"
     assert (await _list(client, net_id))[sent["id"]]["message"] == "call me at [redacted]"
     assert (await _list(client, net_id, owner))[sent["id"]]["message"] == "call me at 207-555-1234"
+
+
+@pytest.mark.asyncio
+async def test_photo_message_cannot_be_edited(client, db, owner):
+    """The chat panel hides Edit on a photo; the server refuses a hand-made
+    edit too, so the stored text never drifts from the image row."""
+    net_id = await _net(client, owner)
+    row = await _uploaded_image(db, net_id, owner)
+    sent, _, _ = await _send(client, net_id, owner, _genuine_marker(net_id, row))
+
+    resp = await client.put(
+        f"/api/chat/nets/{net_id}/messages/{sent['id']}",
+        json={"message": "call me at 207-555-1234"},
+        headers=auth_headers(owner),
+    )
+    assert resp.status_code == 400
+    assert (await _list(client, net_id, owner))[sent["id"]]["message"] == sent["message"]
+
+
+@pytest.mark.asyncio
+async def test_plain_message_can_still_be_edited(client, db, owner):
+    net_id = await _net(client, owner)
+    sent, _, _ = await _send(client, net_id, owner, "first wording")
+
+    with patch("app.main.manager.broadcast", new_callable=AsyncMock):
+        resp = await client.put(
+            f"/api/chat/nets/{net_id}/messages/{sent['id']}",
+            json={"message": "second wording"},
+            headers=auth_headers(owner),
+        )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["message"] == "second wording"
