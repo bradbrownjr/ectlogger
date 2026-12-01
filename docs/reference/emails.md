@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-19
+revised: 2026-12-01
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -56,6 +56,25 @@ Most of these respect two layers of preference: the "Enable email notifications"
 </div>
 
 The closure log arrives as a full ICS-309 form if the net itself has ICS-309 enabled, or if you personally prefer ICS-309 ("Use ICS-309 format" in Profile settings, off by default) even when the net doesn't — otherwise it's the plain check-in log. The plain log lists the net's frequencies in its summary at the top. Only a net with more than one adds columns for the frequency each station checked in on and the ones they could reach; on a one-frequency net those would repeat the summary on every row, so the attached spreadsheet carries it instead.
+
+**Subjects carry the net's date**, so each week's email for a weekly net is its own conversation in your mail app. The date is the day the net is on in its schedule's time zone (a net with no schedule uses its manager's time zone, or UTC):
+
+<div class="table-scroll" markdown="1">
+
+| Email | Subject |
+|---|---|
+| Net starting | Net Active: *net* - Thu, Dec 3 |
+| Net closure log | Net Log: *net* - Thu, Dec 3, or ICS-309 Communications Log: *net* - Thu, Dec 3 |
+| Net log waiting to be sent | Net log waiting to be sent: *net* - Thu, Dec 3 |
+| Who ran this net? | Who ran *net* - Thu, Dec 3? |
+| Duty reminder (NCS) | NCS Reminder: *net* - Thursday, December 03, 2026 |
+| Duty reminder (staff) | NCS Reminder: *net* starts in 1 hour - Thu, Dec 3 at 07:00 PM |
+| Subscriber reminder | Reminder: *net* starting soon - Thu, Dec 3 at 07:00 PM |
+| Distribution list reminder | Reminder: *net* - Thursday, December 03, 2026 at 07:00 PM EST |
+| Duty roster changed | NCS Schedule Correction: *net* - Thursday, December 03, 2026 |
+| Net cancelled | Net Cancelled: *net* - Thursday, December 03, 2026, or NCS Duty Cancelled for the operator on duty |
+
+</div>
 
 **Who "NCS on duty" names**, in the reminders and the net starting email: whoever has taken NCS on that net. If nobody has yet, a schedule with nobody but its manager on its staff list and NCS rotation names the manager, since nobody else can take it. Any other schedule names nobody until someone takes NCS, and the line is left out.
 

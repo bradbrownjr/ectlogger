@@ -38,7 +38,7 @@ from app.services.net_figures import net_figures
 from app.services.report_sections import is_legacy, sections_for_recipient
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
 from app.traffic.log import compute_net_traffic_counts
-from app.utils import check_in_time_for_net, display_callsign, format_time_for_net, redact_contact_info, resolve_display_tz, to_display_tz
+from app.utils import check_in_time_for_net, display_callsign, format_time_for_net, net_date_label, net_time_zone, redact_contact_info, resolve_display_tz, to_display_tz
 
 logger = logging.getLogger(__name__)
 
@@ -278,10 +278,9 @@ async def _send_list_copy(db: AsyncSession, net: Net, log: "NetLog") -> None:
     (NetLog.payload's redact), in the net's own format and the schedule's
     time zone, with a footer that names no account."""
     from app.email.base import get_distribution_list_footer
-    from app.services.distribution_list import list_time_zone
     try:
         fmt, sections = sections_for_recipient(net, log.has_sites, False)
-        kwargs = log.email_kwargs(await list_time_zone(db, net), fmt, sections, redact=True)
+        kwargs = log.email_kwargs(await net_time_zone(db, net), fmt, sections, redact=True)
         kwargs['footer_html'] = get_distribution_list_footer()
         email_service = EmailService()
         if fmt == "ics309":
@@ -381,6 +380,10 @@ class NetLog:
     # Where the report link points; the net's report page unless set (the
     # preview's made-up net has no report).
     report_url: Optional[str] = None
+    # The net's own zone (utils.net_time_zone), for the date in the subject.
+    # Each recipient's body follows their own display zone; the subject
+    # names the day the net was on where it ran, the same for everyone.
+    time_zone: Any = None
     _payload_cache: dict = dataclass_field(default_factory=dict)
 
     @property
@@ -517,6 +520,7 @@ class NetLog:
         payload = self.payload(tz, redact)
         chat_messages_data = payload['chat_messages']
         configured = not is_legacy(source)
+        net_date = net_date_label(net, self.time_zone)
 
         # The sections only a set-up net can have. A never-set-up net's
         # email (report_sections null) is the long-standing one.
@@ -539,6 +543,7 @@ class NetLog:
         if fmt == "ics309":
             kwargs = dict(
                 net_name=net.name,
+                net_date=net_date,
                 net_description=net.description or "",
                 ncs_name=self.ncs_name,
                 ncs_callsign=self.ncs_callsign,
@@ -573,6 +578,7 @@ class NetLog:
 
         kwargs = dict(
             net_name=net.name,
+            net_date=net_date,
             net_description=net.description or "",
             ncs_name=self.ncs_name,
             check_ins=payload['check_ins'],
@@ -757,4 +763,5 @@ async def load_net_log(db: AsyncSession, net: Net, source=None) -> NetLog:
         ncs_name=ncs_name,
         has_sites=has_sites,
         schedule_announcements=schedule_announcements,
+        time_zone=await net_time_zone(db, net),
     )

@@ -41,6 +41,7 @@ async def test_send_net_log_includes_traffic_summary_when_provided(monkeypatch):
     await send_net_log(
         email="ncs@example.com",
         net_name="Test Net",
+        net_date="Mon, Aug 3",
         net_description="",
         ncs_name="KC1OWN",
         check_ins=[],
@@ -68,6 +69,7 @@ async def test_send_net_log_omits_traffic_summary_when_disabled(monkeypatch):
     await send_net_log(
         email="ncs@example.com",
         net_name="Test Net",
+        net_date="Mon, Aug 3",
         net_description="",
         ncs_name="KC1OWN",
         check_ins=[],
@@ -92,6 +94,7 @@ async def test_send_ics309_log_includes_traffic_rows(monkeypatch):
     await send_ics309_log(
         email="ncs@example.com",
         net_name="Test Net",
+        net_date="Mon, Aug 3",
         net_description="",
         ncs_name="KC1OWN",
         ncs_callsign="KC1OWN",

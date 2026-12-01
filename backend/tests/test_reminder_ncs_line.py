@@ -35,7 +35,8 @@ def sent(monkeypatch):
 async def _send(**extra):
     await reminders.send_subscriber_reminder(
         to_email="joel@example.com", recipient_name="Joel", recipient_callsign="AA1GM",
-        net_name="Weekly ARES Net", net_date="Tuesday, November 03, 2026", net_time="08:00 PM",
+        net_name="Weekly ARES Net", net_date="Tuesday, November 03, 2026",
+        net_short_date="Tue, Nov 3", net_time="08:00 PM",
         frequencies=[], net_url="https://example.com/nets/1", **extra,
     )
 
@@ -112,9 +113,9 @@ async def test_net_started_email_names_the_ncs(monkeypatch):
         mails.append(kwargs)
 
     monkeypatch.setattr(net_lifecycle, "send_email", fake_send_email)
-    await net_lifecycle.send_net_notification(["kc1jmh@example.com"], "Office Hours", 1,
+    await net_lifecycle.send_net_notification(["kc1jmh@example.com"], "Office Hours", 1, "Thu, Oct 29",
                                               ncs_name="Brian", ncs_callsign="W1BKW")
-    await net_lifecycle.send_net_notification(["kc1jmh@example.com"], "Office Hours", 1)
+    await net_lifecycle.send_net_notification(["kc1jmh@example.com"], "Office Hours", 1, "Thu, Oct 29")
     assert "NCS on duty:</strong> Brian (W1BKW)" in mails[0]["html_content"]
     assert "NCS on duty" not in mails[1]["html_content"]
 

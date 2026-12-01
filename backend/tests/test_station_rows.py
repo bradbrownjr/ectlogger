@@ -188,7 +188,7 @@ async def test_closing_email_lists_one_row_per_station_and_every_check_in_in_the
     stations = [{"time": "08:17", "callsign": "KD1OM", "check_in_count": 2,
                  "frequency": "147.090 FM, 155.760 FM (offline)", "frequencies": "", "fields": {}}]
     await send_net_log(
-        email="ncs@example.com", net_name="SET", net_description="", ncs_name="WS1EC",
+        email="ncs@example.com", net_name="SET", net_date="Sat, Oct 3", net_description="", ncs_name="WS1EC",
         check_ins=check_ins, stations=stations, started_at="2026-10-24 08:00:00", closed_at="2026-10-24 12:40:00",
         frequencies=["147.090 FM", "155.760 FM"],
     )

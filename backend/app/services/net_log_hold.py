@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.logger import logger
 from app.models import Net, NetStatus, NetTemplate, TemplateStaff, User
-from app.utils import display_callsign, resolve_display_tz, to_display_tz
+from app.utils import display_callsign, net_date_label, net_time_zone, resolve_display_tz, to_display_tz
 
 REMINDER_INTERVAL = timedelta(hours=24)
 # How long auto-close waits for someone to say who ran the net.
@@ -95,6 +95,7 @@ async def _email_managers(db: AsyncSession, net: Net, ncs_needed: bool = False) 
     """The held-log email to each of the net's managers (log_hold_recipients)."""
     from app.email_service import EmailService
 
+    net_date = net_date_label(net, await net_time_zone(db, net))
     for user in await log_hold_recipients(db, net):
         try:
             tz = resolve_display_tz(user)
@@ -106,6 +107,7 @@ async def _email_managers(db: AsyncSession, net: Net, ncs_needed: bool = False) 
                 to_email=user.email,
                 recipient_name=user.name or display_callsign(user),
                 net_name=net.name,
+                net_date=net_date,
                 closed_on=closed_local.strftime("%B %-d, %Y"),
                 net_url=f"{settings.frontend_url}/nets/{net.id}",
                 unsubscribe_token=getattr(user, "unsubscribe_token", None),

@@ -586,6 +586,7 @@ def _chat_log_attachment(net_name: str, closed_at: str, chat_messages: list,
 
 def build_net_log_email(
     net_name: str,
+    net_date: str,
     net_description: str,
     ncs_name: str,
     check_ins: list,
@@ -614,6 +615,9 @@ def build_net_log_email(
     footer_html: str = None,
 ) -> RenderedEmail:
     """The net log email, with the check-ins table, CSV attachment, and chat log.
+
+    net_date: the day the net was on, for the subject ("Thu, Dec 3", from
+    utils.net_date_label), so each week's log threads on its own.
 
     footer_html replaces the account footer (unsubscribe link, profile
     settings) for a copy that goes to no account: the distribution list's.
@@ -723,7 +727,7 @@ def build_net_log_email(
             context['poll_results'], context['total_poll_responses'],
         ))
 
-    return RenderedEmail(subject=f"📻 Net Log: {net_name}", html=html_content, attachments=attachments)
+    return RenderedEmail(subject=f"📻 Net Log: {net_name} - {net_date}", html=html_content, attachments=attachments)
 
 
 async def send_net_log(email: str, *args, unsubscribe_token: str = None, **kwargs):
@@ -734,6 +738,7 @@ async def send_net_log(email: str, *args, unsubscribe_token: str = None, **kwarg
 
 def build_ics309_log_email(
     net_name: str,
+    net_date: str,
     net_description: str,
     ncs_name: str,
     ncs_callsign: str,
@@ -764,6 +769,9 @@ def build_ics309_log_email(
     footer_html: str = None,
 ) -> RenderedEmail:
     """The ICS-309 Communications Log email.
+
+    net_date: the day the net was on, for the subject ("Thu, Dec 3", from
+    utils.net_date_label), so each week's log threads on its own.
 
     log_entries: the log's {time, from_station, to_station, message} rows,
     built by services/ics309_log.py::build_ics309_rows, the same builder as
@@ -885,7 +893,7 @@ def build_ics309_log_email(
         ))
 
     return RenderedEmail(
-        subject=f"📋 ICS-309 Communications Log: {net_name}", html=html_content, attachments=attachments,
+        subject=f"📋 ICS-309 Communications Log: {net_name} - {net_date}", html=html_content, attachments=attachments,
     )
 
 

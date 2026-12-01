@@ -205,6 +205,7 @@ async def send_subscriber_reminder(
     recipient_callsign: str,
     net_name: str,
     net_date: str,
+    net_short_date: str,
     net_time: str,
     frequencies: list,
     net_url: str,
@@ -213,6 +214,9 @@ async def send_subscriber_reminder(
     ncs_callsign: str = None,
 ):
     """Send net reminder to subscriber 1 hour before net starts.
+
+    net_date is the long form for the body, net_short_date the short one
+    for the subject (utils.format_net_date).
 
     ncs_name/ncs_callsign: who is on duty as NCS, when the net has one (the
     same line the staff reminder shows).
@@ -239,7 +243,7 @@ async def send_subscriber_reminder(
     
     await send_email(
         to_email=to_email,
-        subject=f"📻 Reminder: {net_name} starting soon - {net_time}",
+        subject=f"📻 Reminder: {net_name} starting soon - {net_short_date} at {net_time}",
         html_content=html_content,
         unsubscribe_token=unsubscribe_token
     )
@@ -396,6 +400,7 @@ async def send_staff_reminder(
     recipient_callsign: str,
     net_name: str,
     net_date: str,
+    net_short_date: str,
     net_time: str,
     frequencies: list,
     net_url: str,
@@ -406,6 +411,9 @@ async def send_staff_reminder(
     net_is_open: bool = False
 ):
     """Send net-start reminder to template staff 1 hour before the net
+
+    net_date is the long form for the body, net_short_date the short one
+    for the subject (utils.format_net_date).
 
     net_is_open: True once the net's lobby has opened or the net has gone active.
     Gates the "Check Into Net" button, since there's nothing to check into while
@@ -510,7 +518,7 @@ async def send_staff_reminder(
 
     await send_email(
         to_email=to_email,
-        subject=f"📻 NCS Reminder: {net_name} starts in 1 hour — {net_time}",
+        subject=f"📻 NCS Reminder: {net_name} starts in 1 hour - {net_short_date} at {net_time}",
         html_content=html_content,
         unsubscribe_token=unsubscribe_token
     )

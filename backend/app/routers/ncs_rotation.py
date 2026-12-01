@@ -35,6 +35,7 @@ from app.dependencies import get_current_user, get_current_user_optional
 from app.email_service import EmailService
 from app.config import settings
 from app.logger import logger
+from app.utils import format_net_date
 from app.permissions import can_manage_schedule_team, check_template_permission
 from app.routers.ncs_schedule import (
     calculate_schedule_dates,
@@ -300,7 +301,7 @@ async def resync_pending_duty_ncs(
         if background_tasks is None:
             continue
 
-        net_date = local_dt.strftime('%A, %B %d, %Y')
+        net_date = format_net_date(local_dt, long=True)
 
         for user_id, is_new in ((old_user_id, False), (new_user_id, True)):
             if user_id is None:
@@ -763,7 +764,7 @@ async def create_schedule_override(
         net_time = config.get('time', '19:00')
         
         # Format date nicely
-        net_date = override_data.scheduled_date.strftime('%A, %B %d, %Y')
+        net_date = format_net_date(override_data.scheduled_date, long=True)
         scheduler_url = f"{settings.frontend_url}/scheduler"
         
         # Send notification to original NCS

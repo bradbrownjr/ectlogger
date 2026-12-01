@@ -14,7 +14,6 @@ and every change is written to the activity log (Brad, 2026-11-19).
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, List, Optional
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +22,7 @@ from sqlalchemy.orm import selectinload
 from app.audit import record_net_event, record_schedule_event
 from app.config import settings
 from app.models import Net, NetStatus, NetTemplate, User
-from app.utils import resolve_display_tz
+from app.utils import format_net_date, net_time_zone
 
 logger = logging.getLogger(__name__)
 
@@ -42,19 +41,6 @@ def record_distribution_list_change(db: AsyncSession, actor: Optional[User], tar
         record_schedule_event(db, "schedule.distribution_list_changed", actor, target, details=details)
     else:
         record_net_event(db, "net.distribution_list_changed", actor, target, details=details)
-
-
-async def list_time_zone(db: AsyncSession, net: Net) -> Optional[ZoneInfo]:
-    """The time zone a list's copy shows times in: the schedule's, since a
-    group has no profile. A net with no schedule uses its manager's display
-    zone, or UTC."""
-    if net.template_id:
-        from app.routers.ncs_schedule import _template_local_tz
-        template = await db.get(NetTemplate, net.template_id)
-        if template is not None:
-            return _template_local_tz(template)
-    owner = await db.get(User, net.owner_id) if net.owner_id else None
-    return resolve_display_tz(owner)
 
 
 async def find_list_reminder_candidates(db: AsyncSession, now: datetime) -> List[Net]:
@@ -83,7 +69,7 @@ async def send_list_reminder(db: AsyncSession, net: Net) -> None:
     from app.ncs_reminder_service import _reminder_frequencies
     from app.services.ncs_attribution import ncs_on_duty
 
-    tz = await list_time_zone(db, net)
+    tz = await net_time_zone(db, net)
     start = net.scheduled_start_time
     if start.tzinfo is None:
         start = start.replace(tzinfo=timezone.utc)
@@ -93,7 +79,7 @@ async def send_list_reminder(db: AsyncSession, net: Net) -> None:
         await EmailService.send_list_reminder(
             to_email=net.distribution_list,
             net_name=net.name,
-            net_date=local.strftime("%A, %B %d, %Y"),
+            net_date=format_net_date(local, long=True),
             net_time=local.strftime("%I:%M %p %Z"),
             frequencies=_reminder_frequencies(net),
             net_url=f"{settings.frontend_url}/nets/{net.id}",

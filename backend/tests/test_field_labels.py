@@ -35,7 +35,7 @@ async def test_closing_email_uses_the_admins_label(monkeypatch):
 
     monkeypatch.setattr("app.email.net_logs.send_email_with_attachment", _fake_send)
     await send_net_log(
-        email="ncs@example.com", net_name="SET", net_description="", ncs_name="KC1OWN",
+        email="ncs@example.com", net_name="SET", net_date="Sat, Oct 3", net_description="", ncs_name="KC1OWN",
         check_ins=[{"time": "10:00", "callsign": "KC1HILL", "fields": {"power": "50"}}],
         started_at="2026-10-03 10:00:00", closed_at="2026-10-03 11:00:00",
         log_fields=[LogField("power", "Power (W)")],

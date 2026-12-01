@@ -7,7 +7,8 @@ from app.config import settings
 from app.email.logo_svg import LOGO_SVG
 from app.email.base import get_unsubscribe_footer, send_email
 
-async def send_net_notification(emails: List[str], net_name: str, net_id: int, unsubscribe_tokens: dict = None, self_checkin_enabled: bool = True,
+async def send_net_notification(emails: List[str], net_name: str, net_id: int, net_date: str,
+                                unsubscribe_tokens: dict = None, self_checkin_enabled: bool = True,
                                 ncs_name: str = None, ncs_callsign: str = None):
     """Send notification that a net has started, with magic link for instant login
 
@@ -15,6 +16,9 @@ async def send_net_notification(emails: List[str], net_name: str, net_id: int, u
         emails: List of email addresses to notify
         net_name: Name of the net
         net_id: ID of the net
+        net_date: the day the net is on, for the subject ("Thu, Dec 3", from
+            utils.net_date_label). Without it every week's email had the
+            same subject and mail apps threaded them together (GitHub #19).
         unsubscribe_tokens: Optional dict mapping email -> unsubscribe_token
         self_checkin_enabled: Whether this net allows self check-in. When False,
             the "Check-in to Net" button is omitted — these recipients are plain
@@ -87,7 +91,7 @@ async def send_net_notification(emails: List[str], net_name: str, net_id: int, u
             
             await send_email(
                 to_email=email,
-                subject=f"📻 Net Active: {net_name}",
+                subject=f"📻 Net Active: {net_name} - {net_date}",
                 html_content=html_content,
                 unsubscribe_token=unsub_token
             )

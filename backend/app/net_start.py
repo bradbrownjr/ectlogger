@@ -78,9 +78,11 @@ async def send_net_start_notifications(db: AsyncSession, net: Net) -> None:
 
         if emails_to_notify:
             from app.services.ncs_attribution import ncs_on_duty
+            from app.utils import net_date_label, net_time_zone
             ncs_name, ncs_callsign = await ncs_on_duty(db, net.id, net.template_id)
             await EmailService.send_net_notification(
-                emails_to_notify, net.name, net.id, unsubscribe_tokens,
+                emails_to_notify, net.name, net.id,
+                net_date_label(net, await net_time_zone(db, net)), unsubscribe_tokens,
                 self_checkin_enabled=net.self_checkin_enabled is not False,
                 ncs_name=ncs_name, ncs_callsign=ncs_callsign,
             )

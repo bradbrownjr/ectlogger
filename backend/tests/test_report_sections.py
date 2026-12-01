@@ -9,6 +9,7 @@ That equivalence was checked against every closed net in beta's copy of
 production when this shipped; the tests here hold the rules behind it.
 """
 import json
+import re
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -112,7 +113,7 @@ def _check_ins():
 
 def _full_kwargs(**overrides):
     kwargs = dict(
-        net_name="Tuesday Evening Club Net", net_description="Weekly", ncs_name="W1PINE",
+        net_name="Tuesday Evening Club Net", net_date="Tue, Nov 10", net_description="Weekly", ncs_name="W1PINE",
         check_ins=_check_ins(), started_at="2026-11-10 19:00:00", closed_at="2026-11-10 19:45:00",
         chat_messages=[{'timestamp': '19:01', 'callsign': 'K1COVE', 'message': 'Hello', 'user_id': 5}],
         topic_of_week_enabled=True, topic_of_week_prompt="Your antenna",
@@ -419,7 +420,8 @@ async def test_net_preview(client, db, owner, other, no_sending):
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["source"] == "net" and body["format"] == "plain"
-    assert body["subject"] == "📻 Net Log: Tuesday Evening Club Net"
+    # The net's date follows its name (utils.net_date_label), e.g. "- Tue, Nov 10"
+    assert re.fullmatch(r"📻 Net Log: Tuesday Evening Club Net - \w{3}, \w{3} \d{1,2}", body["subject"])
     assert "Unique Operators" in body["html"] and "The swap meet is Saturday." in body["html"]
     assert "W1PINE" in body["html"]
     # The stored value is untouched

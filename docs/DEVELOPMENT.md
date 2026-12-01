@@ -1948,6 +1948,29 @@ to real users with nothing else in the way. `EMAIL_ENABLED=false` stops the
 send before any connection is attempted and is independent of SMTP config, so
 the two together are belt and braces. Keep both in place on alpha and beta.
 
+### How every email is built (headers, text part, dated subjects)
+
+All four senders in `app/email/base.py` go through `_build_message()`; never
+build headers in a sender of its own.
+
+- **Message-ID** is `email.utils.make_msgid(domain=<From domain>)`, so it is
+  unique per message and in `SMTP_FROM_EMAIL`'s domain, and **Date** is
+  `email.utils.formatdate(usegmt=True)`. Until 2026-12-01 there was no Date
+  and the ID was `hash(to + subject)` in the SMTP host's domain, so every send
+  of one subject to one person shared an ID (GitHub #22, a closing log lost at
+  Outlook.com after our relay accepted it).
+- **Body** is multipart/alternative: a text/plain copy made from the HTML by
+  `html_to_text()` (stdlib `html.parser`), then the HTML. With attachments,
+  that alternative is the first part of a multipart/mixed.
+- **A per-net subject names the net's date** (GitHub #19: weekly emails with
+  identical subjects threaded together, and a subscriber read last week's NCS).
+  Use `utils.net_date_label(net, await utils.net_time_zone(db, net))` for the
+  short form ("Thu, Dec 3"), or `utils.format_net_date(local_dt, long=True)`
+  when you already hold a schedule-local datetime. `net_time_zone` is the
+  schedule's zone, else the net manager's display zone, else UTC; it is the
+  rule the distribution list's copies have used since they shipped. Never
+  write `strftime("%A, %B %d, %Y")` again.
+
 ---
 
 ## Changelog (user-facing)

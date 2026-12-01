@@ -1,9 +1,12 @@
+import re
 from email import encoders
-from fnmatch import fnmatchcase
 from email.mime.base import MIMEBase
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formatdate, make_msgid
+from fnmatch import fnmatchcase
+from html.parser import HTMLParser
 from typing import Optional
 
 import aiosmtplib
@@ -101,6 +104,178 @@ def get_unsubscribe_footer(unsubscribe_token: str, list_name: Optional[str] = No
         <p>To manage your notification preferences, visit your <a href="{settings.frontend_url}/profile" style="color: #666;">profile settings</a>.</p>
     </div>
     '''
+# ========== PLAIN-TEXT PART ==========
+# Every email carries a text/plain copy of its HTML, made here from the HTML
+# itself so it never drifts from what the HTML says. Stdlib html.parser
+# only: the emails are our own simple Jinja templates, so a small walker is
+# enough and adds no dependency.
+
+# Elements whose start or end begins a new line of text.
+_BLOCK_TAGS = {
+    "address", "article", "blockquote", "br", "dd", "div", "dl", "dt", "footer",
+    "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "ol", "p", "pre",
+    "section", "table", "tbody", "thead", "tfoot", "tr", "ul",
+}
+# Elements whose content is never text a reader sees.
+_SKIP_TAGS = {"head", "script", "style", "svg", "title"}
+
+
+class _TextExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts: list = []
+        self._skip = 0
+        self._href: list = []
+        self._link_start = 0
+        self._cells_in_row = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in _SKIP_TAGS:
+            self._skip += 1
+            return
+        if self._skip:
+            return
+        attrs = dict(attrs)
+        if tag in _BLOCK_TAGS:
+            self.parts.append("\n")
+        if tag == "tr":
+            self._cells_in_row = 0
+        elif tag in ("td", "th"):
+            if self._cells_in_row:
+                if self.parts:
+                    self.parts[-1] = self.parts[-1].rstrip()
+                self.parts.append(" | ")
+            self._cells_in_row += 1
+        elif tag == "li":
+            self.parts.append("- ")
+        elif tag == "img" and attrs.get("alt"):
+            self.parts.append(attrs["alt"])
+        elif tag == "a":
+            self._href.append(attrs.get("href") or "")
+            self._link_start = len(self.parts)
+
+    def handle_endtag(self, tag):
+        if tag in _SKIP_TAGS:
+            self._skip = max(0, self._skip - 1)
+            return
+        if self._skip:
+            return
+        if tag == "a" and self._href:
+            href = self._href.pop()
+            text = "".join(self.parts[self._link_start:]).strip()
+            if href.startswith(("http://", "https://", "mailto:")) and href not in text:
+                self.parts.append(f" ({href.removeprefix('mailto:')})" if text else href)
+        # A table row ends at the next row's start, so rows sit on
+        # consecutive lines instead of a blank line apart.
+        if tag in _BLOCK_TAGS and tag != "tr":
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.parts.append(re.sub(r"\s+", " ", data))
+
+
+def html_to_text(html: str) -> str:
+    """A readable plain-text copy of *html*: paragraphs and table rows on
+    their own lines, cells split by " | ", each link's address after its
+    words, styles and the inline logo left out."""
+    parser = _TextExtractor()
+    parser.feed(html)
+    parser.close()
+    lines = [line.strip() for line in "".join(parser.parts).splitlines()]
+    text = "\n".join(lines)
+    return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
+
+
+# ========== MESSAGE ASSEMBLY ==========
+
+def _from_domain() -> str:
+    """The domain of the From address, for Message-ID. A Message-ID in the
+    sender's own domain, not the relay's, is what a receiver expects from a
+    message that says it is from that domain."""
+    return settings.smtp_from_email.rpartition("@")[2] or "localhost"
+
+
+def _build_message(to_email: str, subject: str, html_content: str,
+                   unsubscribe_token: Optional[str] = None,
+                   unsubscribe_list: Optional[str] = None,
+                   attachments: Optional[list] = None) -> MIMEMultipart:
+    """One email, as every send path builds it.
+
+    Body: multipart/alternative of a text/plain copy (html_to_text) and the
+    HTML, plainest first as RFC 2046 section 5.1.4 orders them. With
+    attachments (MIME parts) the alternative goes first inside a
+    multipart/mixed, so a mail app shows the body and lists the files.
+
+    Headers: a Message-ID unique to this message in the From domain
+    (email.utils.make_msgid), a Date (email.utils.formatdate, UTC), and
+    List-Unsubscribe. Until 2026-12 there was no Date, and the Message-ID was
+    a hash of address and subject in the SMTP host's domain: every send of
+    the same subject to the same person had one ID (GitHub #22).
+    """
+    unsubscribe_url = get_unsubscribe_url(unsubscribe_token, unsubscribe_list) if unsubscribe_token else None
+
+    plain_text = html_to_text(html_content)
+    if unsubscribe_url and unsubscribe_url not in plain_text:
+        plain_text += f"\nTo unsubscribe: {unsubscribe_url}\n"
+    body = MIMEMultipart("alternative")
+    body.attach(MIMEText(plain_text, "plain"))
+    body.attach(MIMEText(html_content, "html"))
+
+    if attachments:
+        message = MIMEMultipart("mixed")
+        message.attach(body)
+        for part in attachments:
+            message.attach(part)
+    else:
+        message = body
+
+    message["Subject"] = subject
+    message["From"] = f"{settings.smtp_from_name} <{settings.smtp_from_email}>"
+    message["To"] = to_email
+    message["Reply-To"] = settings.smtp_from_email
+    message["Date"] = formatdate(localtime=False, usegmt=True)
+    message["Message-ID"] = make_msgid(domain=_from_domain())
+    message["X-Mailer"] = "ECTLogger"
+    if unsubscribe_url:
+        message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
+        message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    else:
+        message["List-Unsubscribe"] = f"<mailto:{settings.smtp_from_email}?subject=unsubscribe>"
+    return message
+
+
+def _file_part(data: bytes, filename: str, mime_type: str = "application/octet-stream") -> MIMEBase:
+    """An attachment part. image/* goes in a MIMEImage so mail apps can
+    preview it; anything else is a base64 blob of *mime_type*."""
+    maintype, _, subtype = mime_type.partition("/")
+    if maintype == "image":
+        part = MIMEImage(data, _subtype=subtype or "octet-stream")
+    else:
+        part = MIMEBase(maintype or "application", subtype or "octet-stream")
+        part.set_payload(data)
+        encoders.encode_base64(part)
+    part.add_header("Content-Disposition", f"attachment; filename={filename}")
+    return part
+
+
+async def _deliver(message: MIMEMultipart) -> None:
+    """Hand *message* to the SMTP relay. Port 465 uses TLS, 587 STARTTLS."""
+    use_tls = settings.smtp_port == 465
+    ssl_mode = 'TLS (port 465)' if use_tls else 'STARTTLS (port 587)' if settings.smtp_port == 587 else 'Plain'
+    logger.debug("SMTP", f"Connecting with {ssl_mode}...")
+    await aiosmtplib.send(
+        message,
+        hostname=settings.smtp_host,
+        port=settings.smtp_port,
+        username=settings.smtp_user,
+        password=settings.smtp_password,
+        use_tls=use_tls,
+        start_tls=(settings.smtp_port == 587),
+        timeout=30,
+    )
+
+
 async def send_email(to_email: str, subject: str, html_content: str,
                      unsubscribe_token: str = None,
                      unsubscribe_list: Optional[str] = None):
@@ -118,65 +293,11 @@ async def send_email(to_email: str, subject: str, html_content: str,
     logger.debug("EMAIL", f"From: {settings.smtp_from_name} <{settings.smtp_from_email}>")
     logger.debug("SMTP", f"Host: {settings.smtp_host}:{settings.smtp_port}")
     logger.debug("SMTP", f"Username: {settings.smtp_user}")
-    
-    message = MIMEMultipart("alternative")
-    message["Subject"] = subject
-    message["From"] = f"{settings.smtp_from_name} <{settings.smtp_from_email}>"
-    message["To"] = to_email
-    message["Reply-To"] = settings.smtp_from_email
-    # Add headers to improve deliverability and reduce spam score
-    message["Message-ID"] = f"<{hash(to_email + subject)}.ectlogger@{settings.smtp_host}>"
-    message["X-Mailer"] = "ECTLogger"
-    
-    # Add List-Unsubscribe header - use token-based URL if available, otherwise mailto
-    if unsubscribe_token:
-        unsubscribe_url = get_unsubscribe_url(unsubscribe_token, unsubscribe_list)
-        message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
-        message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-    else:
-        message["List-Unsubscribe"] = f"<mailto:{settings.smtp_from_email}?subject=unsubscribe>"
 
-    # Add plain text version to reduce spam score
-    plain_text = f"""
-{subject}
-
-This is an automated email from {settings.app_name}.
-
-If you cannot view this email properly, please enable HTML in your email client.
-
----
-{settings.app_name}
-This is an automated message, please do not reply.
-"""
-    if unsubscribe_token:
-        plain_text += f"\nTo unsubscribe: {get_unsubscribe_url(unsubscribe_token, unsubscribe_list)}"
-        
-    text_part = MIMEText(plain_text, "plain")
-    html_part = MIMEText(html_content, "html")
-    
-    message.attach(text_part)
-    message.attach(html_part)
-
+    message = _build_message(to_email, subject, html_content, unsubscribe_token, unsubscribe_list)
     try:
-        # Port 465 uses SSL, port 587 uses STARTTLS
-        use_tls = settings.smtp_port == 465
-        
-        ssl_mode = 'TLS (port 465)' if use_tls else 'STARTTLS (port 587)' if settings.smtp_port == 587 else 'Plain'
-        logger.debug("SMTP", f"Connecting with {ssl_mode}...")
-        
-        await aiosmtplib.send(
-            message,
-            hostname=settings.smtp_host,
-            port=settings.smtp_port,
-            username=settings.smtp_user,
-            password=settings.smtp_password,
-            use_tls=use_tls,
-            start_tls=(settings.smtp_port == 587),
-            timeout=30,
-        )
-
+        await _deliver(message)
         logger.info("EMAIL", f"Email sent successfully to {to_email}")
-        
     except aiosmtplib.SMTPException as e:
         logger.error("SMTP", f"SMTP error: {type(e).__name__}: {str(e)}")
         logger.info("SMTP", "Check SMTP credentials in .env file")
@@ -188,51 +309,18 @@ This is an automated message, please do not reply.
         raise
 
 async def send_email_with_attachment(to_email: str, subject: str, html_content: str, attachment_data: str, attachment_filename: str, attachment_type: str = "text/csv", unsubscribe_token: str = None):
-    """Send an email with an attachment"""
+    """Send an email with one text attachment (a CSV export).
+
+    Sent as application/octet-stream whatever attachment_type says, as it
+    always has been."""
     if _send_suppressed(to_email, subject, "email with attachment"):
         return
 
     logger.info("EMAIL", f"Sending email with attachment to {to_email}")
-    
-    message = MIMEMultipart("mixed")
-    message["Subject"] = subject
-    message["From"] = f"{settings.smtp_from_name} <{settings.smtp_from_email}>"
-    message["To"] = to_email
-    message["Reply-To"] = settings.smtp_from_email
-    message["Message-ID"] = f"<{hash(to_email + subject)}.ectlogger@{settings.smtp_host}>"
-    message["X-Mailer"] = "ECTLogger"
-    
-    # Add List-Unsubscribe header
-    if unsubscribe_token:
-        unsubscribe_url = get_unsubscribe_url(unsubscribe_token)
-        message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
-        message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-    else:
-        message["List-Unsubscribe"] = f"<mailto:{settings.smtp_from_email}?subject=unsubscribe>"
-
-    # Create the HTML part
-    html_part = MIMEText(html_content, "html")
-    message.attach(html_part)
-
-    # Create the attachment
-    attachment = MIMEBase("application", "octet-stream")
-    attachment.set_payload(attachment_data.encode())
-    encoders.encode_base64(attachment)
-    attachment.add_header("Content-Disposition", f"attachment; filename={attachment_filename}")
-    message.attach(attachment)
-
+    message = _build_message(to_email, subject, html_content, unsubscribe_token,
+                             attachments=[_file_part(attachment_data.encode(), attachment_filename)])
     try:
-        use_tls = settings.smtp_port == 465
-        await aiosmtplib.send(
-            message,
-            hostname=settings.smtp_host,
-            port=settings.smtp_port,
-            username=settings.smtp_user,
-            password=settings.smtp_password,
-            use_tls=use_tls,
-            start_tls=(settings.smtp_port == 587),
-            timeout=30,
-        )
+        await _deliver(message)
         logger.info("EMAIL", f"Email with attachment sent successfully to {to_email}")
     except Exception as e:
         logger.error("EMAIL", f"Failed to send email with attachment: {str(e)}")
@@ -254,103 +342,29 @@ async def send_email_with_binary_attachment(to_email: str, subject: str, html_co
         return
 
     logger.info("EMAIL", f"Sending email with binary attachment to {to_email}")
-
-    message = MIMEMultipart("mixed")
-    message["Subject"] = subject
-    message["From"] = f"{settings.smtp_from_name} <{settings.smtp_from_email}>"
-    message["To"] = to_email
-    message["Reply-To"] = settings.smtp_from_email
-    message["Message-ID"] = f"<{hash(to_email + subject)}.ectlogger@{settings.smtp_host}>"
-    message["X-Mailer"] = "ECTLogger"
-
-    if unsubscribe_token:
-        unsubscribe_url = get_unsubscribe_url(unsubscribe_token)
-        message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
-        message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-    else:
-        message["List-Unsubscribe"] = f"<mailto:{settings.smtp_from_email}?subject=unsubscribe>"
-
-    html_part = MIMEText(html_content, "html")
-    message.attach(html_part)
-
-    maintype, _, subtype = attachment_mime.partition("/")
-    if maintype == "image":
-        attachment = MIMEImage(attachment_bytes, _subtype=subtype or "octet-stream")
-    else:
-        attachment = MIMEBase(maintype or "application", subtype or "octet-stream")
-        attachment.set_payload(attachment_bytes)
-        encoders.encode_base64(attachment)
-    attachment.add_header("Content-Disposition", f"attachment; filename={attachment_filename}")
-    message.attach(attachment)
-
+    message = _build_message(to_email, subject, html_content, unsubscribe_token,
+                             attachments=[_file_part(attachment_bytes, attachment_filename, attachment_mime)])
     try:
-        use_tls = settings.smtp_port == 465
-        await aiosmtplib.send(
-            message,
-            hostname=settings.smtp_host,
-            port=settings.smtp_port,
-            username=settings.smtp_user,
-            password=settings.smtp_password,
-            use_tls=use_tls,
-            start_tls=(settings.smtp_port == 587),
-            timeout=30,
-        )
+        await _deliver(message)
         logger.info("EMAIL", f"Email with binary attachment sent successfully to {to_email}")
     except Exception as e:
         logger.error("EMAIL", f"Failed to send email with binary attachment: {str(e)}")
         raise
 
 async def send_email_with_attachments(to_email: str, subject: str, html_content: str, attachments: list, unsubscribe_token: str = None):
-    """Send an email with multiple attachments
-    attachments: list of tuples (data, filename, mime_type)
+    """Send an email with multiple text attachments.
+    attachments: list of tuples (data, filename, mime_type); each is sent as
+    application/octet-stream, as it always has been.
     """
     if _send_suppressed(to_email, subject, f"email with {len(attachments)} attachments"):
         return
 
     logger.info("EMAIL", f"Sending email with {len(attachments)} attachments to {to_email}")
-    
-    message = MIMEMultipart("mixed")
-    message["Subject"] = subject
-    message["From"] = f"{settings.smtp_from_name} <{settings.smtp_from_email}>"
-    message["To"] = to_email
-    message["Reply-To"] = settings.smtp_from_email
-    message["Message-ID"] = f"<{hash(to_email + subject)}.ectlogger@{settings.smtp_host}>"
-    message["X-Mailer"] = "ECTLogger"
-    
-    # Add List-Unsubscribe header
-    if unsubscribe_token:
-        unsubscribe_url = get_unsubscribe_url(unsubscribe_token)
-        message["List-Unsubscribe"] = f"<{unsubscribe_url}>"
-        message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-    else:
-        message["List-Unsubscribe"] = f"<mailto:{settings.smtp_from_email}?subject=unsubscribe>"
-
-    # Create the HTML part
-    html_part = MIMEText(html_content, "html")
-    message.attach(html_part)
-
-    # Add attachments
-    for data, filename, mime_type in attachments:
-        attachment = MIMEBase("application", "octet-stream")
-        attachment.set_payload(data.encode())
-        encoders.encode_base64(attachment)
-        attachment.add_header("Content-Disposition", f"attachment; filename={filename}")
-        message.attach(attachment)
-
+    message = _build_message(to_email, subject, html_content, unsubscribe_token,
+                             attachments=[_file_part(data.encode(), filename) for data, filename, _ in attachments])
     try:
-        use_tls = settings.smtp_port == 465
-        await aiosmtplib.send(
-            message,
-            hostname=settings.smtp_host,
-            port=settings.smtp_port,
-            username=settings.smtp_user,
-            password=settings.smtp_password,
-            use_tls=use_tls,
-            start_tls=(settings.smtp_port == 587),
-            timeout=30,
-        )
+        await _deliver(message)
         logger.info("EMAIL", f"Email with attachments sent successfully to {to_email}")
     except Exception as e:
         logger.error("EMAIL", f"Failed to send email with attachments: {str(e)}")
         raise
-

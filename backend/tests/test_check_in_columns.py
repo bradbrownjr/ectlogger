@@ -129,7 +129,7 @@ async def test_closing_email_escapes_check_in_text(monkeypatch):
 
     monkeypatch.setattr("app.email.net_logs.send_email_with_attachment", _fake_send)
     await send_net_log(
-        email="ncs@example.com", net_name="SET", net_description="", ncs_name="KC1OWN",
+        email="ncs@example.com", net_name="SET", net_date="Sat, Oct 3", net_description="", ncs_name="KC1OWN",
         check_ins=[{"time": "10:00", "callsign": "KC1HILL", "fields": {"notes": "<b>hi</b>"}}],
         started_at="2026-10-03 10:00:00", closed_at="2026-10-03 11:00:00",
         log_fields=[LogField("notes", "Notes")],
@@ -154,7 +154,7 @@ async def test_a_one_frequency_net_lists_it_in_the_summary(monkeypatch):
     check_in = {"time": "20:01", "callsign": "KC1HILL", "frequency": "NEDECN TG8801",
                 "frequencies": "NEDECN TG8801", "fields": {}}
     await send_net_log(
-        email="ncs@example.com", net_name="Office Hours", net_description="", ncs_name="W1BKW",
+        email="ncs@example.com", net_name="Office Hours", net_date="Thu, Oct 29", net_description="", ncs_name="W1BKW",
         check_ins=[check_in], started_at="2026-10-29 20:00:00", closed_at="2026-10-29 20:45:00",
         frequencies=["NEDECN TG8801"],
     )

@@ -288,6 +288,47 @@ def to_display_tz(dt: Optional[datetime], tz: Optional[ZoneInfo]) -> Optional[da
     return aware.astimezone(tz).replace(tzinfo=None)
 
 
+# The two ways an email names the day a net is on. The long form is the one
+# the reminder and cancellation bodies have always shown; the short form goes
+# in subjects, so each week's email threads on its own in a mail app
+# (GitHub #19: weekly nets with identical subjects collapsed into one thread).
+def format_net_date(local_dt, *, long: bool = False) -> str:
+    """*local_dt* (a date, or a datetime already in the net's zone) as
+    "Thu, Dec 3", or with long=True "Thursday, December 03, 2026"."""
+    if long:
+        return local_dt.strftime("%A, %B %d, %Y")
+    return f"{local_dt.strftime('%a, %b')} {local_dt.day}"
+
+
+def net_date_label(net, tz: Optional[ZoneInfo], *, long: bool = False) -> str:
+    """The day *net* is on, in *tz* (None means UTC), for an email subject.
+
+    Uses the scheduled start, else when it started (an ad hoc net has no
+    scheduled time), else when it was created. Empty when it has none.
+    *tz* is normally net_time_zone(db, net)."""
+    instant = (getattr(net, "scheduled_start_time", None) or getattr(net, "started_at", None)
+               or getattr(net, "created_at", None))
+    if instant is None:
+        return ""
+    aware = instant if instant.tzinfo else instant.replace(tzinfo=dt_timezone.utc)
+    return format_net_date(aware.astimezone(tz or dt_timezone.utc), long=long)
+
+
+async def net_time_zone(db, net) -> Optional[ZoneInfo]:
+    """The zone a net's own times are shown in when no single reader's
+    preference applies (a group address, a subject line): its schedule's
+    zone, or for a net with no schedule its manager's display zone, or None
+    (UTC)."""
+    from app.models import NetTemplate, User
+    if net.template_id:
+        from app.routers.ncs_schedule import _template_local_tz
+        template = await db.get(NetTemplate, net.template_id)
+        if template is not None:
+            return _template_local_tz(template)
+    owner = await db.get(User, net.owner_id) if net.owner_id else None
+    return resolve_display_tz(owner)
+
+
 def format_time_for_net(
     timestamp: datetime,
     net_started_at: datetime,

@@ -14,7 +14,7 @@ from app.database import AsyncSessionLocal
 from app.net_start import auto_open_lobby, lobby_open_due
 from app.services.callsign_people import duty_ncs_role
 from app.services.ncs_attribution import ncs_on_duty
-from app.utils import display_callsign
+from app.utils import display_callsign, format_net_date
 from app.audit import record_net_event
 from app.models import CheckIn, ChatMessage, NetTemplate, NCSRotationMember, NCSReminderLog, NCSScheduleOverride, User, NetTemplateSubscription, Net, NetStatus, TemplateStaff
 from app.email_service import EmailService
@@ -521,7 +521,8 @@ class NCSReminderService:
                             recipient_name=user.name or display_callsign(user) or "Operator",
                             recipient_callsign=display_callsign(user) or "N/A",
                             net_name=template.name,
-                            net_date=next_local.strftime("%A, %B %d, %Y"),
+                            net_date=format_net_date(next_local, long=True),
+                            net_short_date=format_net_date(next_local),
                             net_time=next_local.strftime("%I:%M %p"),
                             frequencies=frequencies,
                             net_url=net_url,
@@ -738,7 +739,7 @@ class NCSReminderService:
                 operator_name=operator_name,
                 operator_callsign=operator_callsign,
                 net_name=template.name,
-                net_date=scheduled_local.strftime("%A, %B %d, %Y"),
+                net_date=format_net_date(scheduled_local, long=True),
                 net_time=scheduled_local.strftime("%I:%M %p"),
                 frequencies=frequencies,
                 hours_until=hours_until,
@@ -886,7 +887,8 @@ class NCSReminderService:
             recipient_name=recipient_name,
             recipient_callsign=recipient_callsign,
             net_name=template.name,
-            net_date=scheduled_local.strftime("%A, %B %d, %Y"),
+            net_date=format_net_date(scheduled_local, long=True),
+            net_short_date=format_net_date(scheduled_local),
             net_time=scheduled_local.strftime("%I:%M %p"),
             frequencies=frequencies,
             net_url=net_url,

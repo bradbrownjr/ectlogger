@@ -78,12 +78,16 @@ async def send_log_hold_reminder(
     to_email: str,
     recipient_name: str,
     net_name: str,
+    net_date: str,
     closed_on: str,
     net_url: str,
     unsubscribe_token: str = None,
     ncs_needed: bool = False,
     send_on: str = None,
 ):
+    """net_date: the day the net was on, for the subject ("Thu, Dec 3", from
+    utils.net_date_label), so two held nets with the same name don't thread
+    together."""
     logger.info("EMAIL", f"Sending held-log {'NCS question' if ncs_needed else 'reminder'} to {to_email} for {net_name}")
     from markupsafe import Markup
     html_content = _TEMPLATE.render(
@@ -98,7 +102,8 @@ async def send_log_hold_reminder(
     )
     await send_email(
         to_email=to_email,
-        subject=f"Who ran {net_name}?" if ncs_needed else f"Net log waiting to be sent: {net_name}",
+        subject=(f"Who ran {net_name} - {net_date}?" if ncs_needed
+                 else f"Net log waiting to be sent: {net_name} - {net_date}"),
         html_content=html_content,
         unsubscribe_token=unsubscribe_token,
     )
