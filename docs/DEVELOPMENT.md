@@ -1948,7 +1948,7 @@ to real users with nothing else in the way. `EMAIL_ENABLED=false` stops the
 send before any connection is attempted and is independent of SMTP config, so
 the two together are belt and braces. Keep both in place on alpha and beta.
 
-### How every email is built (headers, text part, dated subjects)
+### How every email is built (headers, text part, inlined CSS, dated subjects)
 
 All four senders in `app/email/base.py` go through `_build_message()`; never
 build headers in a sender of its own.
@@ -1962,6 +1962,31 @@ build headers in a sender of its own.
 - **Body** is multipart/alternative: a text/plain copy made from the HTML by
   `html_to_text()` (stdlib `html.parser`), then the HTML. With attachments,
   that alternative is the first part of a multipart/mixed.
+- **CSS is inlined once, in `_build_message()`** (`inline_css()`, the
+  [css-inline](https://pypi.org/project/css-inline/) package): every
+  `<style>` rule is copied into the `style` attribute of each element it
+  matches, so a forwarded email keeps its look (many mail apps drop a
+  `<style>` block on forward or ignore it, see
+  [caniemail](https://www.caniemail.com/features/html-style/); GitHub #22).
+  The `<style>` block stays, `@media` rules included, for apps that honour
+  it, and remote stylesheets are never fetched. The text part is made from
+  the HTML before inlining. If inlining raises, the error is logged and the
+  HTML goes out as the template wrote it, so inlining never stops a send.
+  Write templates with a normal `<style>` block; never hand-inline.
+- **Email layouts are tables, never flexbox or CSS grid.** Classic Outlook
+  for Windows renders neither, inlined or not
+  ([flex](https://www.caniemail.com/features/css-display-flex/),
+  [grid](https://www.caniemail.com/features/css-display-grid/)). The
+  ICS-309 header is a table for this reason; its 5px gaps are spacer cells
+  with `aria-hidden="true"`, which `html_to_text()` skips.
+  `tests/test_email_css_inline.py` fails on `display: flex` or `grid` in
+  `app/email/`.
+- **Mind the size.** Gmail clips a message's HTML at about 102 KB
+  (unverified against Google's own documentation; the figure comes from
+  sender help pages such as SendGrid's). Inlining adds roughly 40 to 100
+  per cent, so `net_logs.py` strips its templates' indentation at compile
+  time (`_compact()`, the template text only, never a value put into it).
+  The largest real closing email on 2026-12-01 was about 70 KB.
 - **A per-net subject names the net's date** (GitHub #19: weekly emails with
   identical subjects threaded together, and a subscriber read last week's NCS).
   Use `utils.net_date_label(net, await utils.net_time_zone(db, net))` for the

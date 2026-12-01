@@ -10,6 +10,7 @@ from html.parser import HTMLParser
 from typing import Optional
 
 import aiosmtplib
+import css_inline
 
 from app.config import settings
 from app.logger import logger
@@ -141,7 +142,14 @@ class _TextExtractor(HTMLParser):
         if tag == "tr":
             self._cells_in_row = 0
         elif tag in ("td", "th"):
-            if self._cells_in_row:
+            # A layout spacer (the ICS-309 header's grid gaps) is not a
+            # column of the table.
+            if attrs.get("aria-hidden") == "true":
+                return
+            # A cell whose content ended in a block (the ICS-309 header's
+            # label and value) already ends its line, so the next cell
+            # starts a line of its own rather than after a " | ".
+            if self._cells_in_row and not self._at_line_start():
                 if self.parts:
                     self.parts[-1] = self.parts[-1].rstrip()
                 self.parts.append(" | ")
@@ -153,6 +161,14 @@ class _TextExtractor(HTMLParser):
         elif tag == "a":
             self._href.append(attrs.get("href") or "")
             self._link_start = len(self.parts)
+
+    def _at_line_start(self) -> bool:
+        """True when nothing but spaces follows the last line break."""
+        for part in reversed(self.parts):
+            stripped = part.rstrip(" ")
+            if stripped:
+                return stripped.endswith("\n")
+        return False
 
     def handle_endtag(self, tag):
         if tag in _SKIP_TAGS:
@@ -187,6 +203,32 @@ def html_to_text(html: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
+# ========== CSS INLINING ==========
+# Many mail apps drop a <style> block in <head> when a message is forwarded,
+# and some ignore it altogether (https://www.caniemail.com/features/html-style/).
+# Each rule is therefore copied into the style attribute of every element it
+# matches, once, here, so every email gets it. The <style> block stays (with
+# its @media rules) for the apps that honour it. css-inline
+# (https://pypi.org/project/css-inline/) parses with Servo's html5ever.
+# Remote stylesheets are never fetched: our emails have none, and an inliner
+# that dials out from a send path is a risk with no use.
+_INLINER = css_inline.CSSInliner(
+    keep_style_tags=True,
+    load_remote_stylesheets=False,
+    minify_css=True,
+)
+
+
+def inline_css(html: str) -> str:
+    """*html* with its <style> rules copied into style attributes. Never
+    fails a send: on any error the HTML goes out as it was."""
+    try:
+        return _INLINER.inline(html)
+    except Exception as exc:
+        logger.error("EMAIL", f"CSS inlining failed, sending the email without it: {exc!r}")
+        return html
+
+
 # ========== MESSAGE ASSEMBLY ==========
 
 def _from_domain() -> str:
@@ -203,7 +245,9 @@ def _build_message(to_email: str, subject: str, html_content: str,
     """One email, as every send path builds it.
 
     Body: multipart/alternative of a text/plain copy (html_to_text) and the
-    HTML, plainest first as RFC 2046 section 5.1.4 orders them. With
+    HTML with its CSS inlined (inline_css), plainest first as RFC 2046
+    section 5.1.4 orders them. The text copy is made from the HTML as the
+    template wrote it, so inlining can never change what it says. With
     attachments (MIME parts) the alternative goes first inside a
     multipart/mixed, so a mail app shows the body and lists the files.
 
@@ -220,7 +264,7 @@ def _build_message(to_email: str, subject: str, html_content: str,
         plain_text += f"\nTo unsubscribe: {unsubscribe_url}\n"
     body = MIMEMultipart("alternative")
     body.attach(MIMEText(plain_text, "plain"))
-    body.attach(MIMEText(html_content, "html"))
+    body.attach(MIMEText(inline_css(html_content), "html"))
 
     if attachments:
         message = MIMEMultipart("mixed")

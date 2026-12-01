@@ -15,6 +15,7 @@ byte for byte what it was before the Reports tab.
 """
 import csv
 import io
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -217,11 +218,22 @@ _PARTIALS = {
         </style>{% endif %}""",
 }
 
-_env = Environment(loader=DictLoader(_PARTIALS))
+def _compact(source: str) -> str:
+    """*source* without the indentation at the start of each line. The
+    indentation is only for reading this file; in a 70-station log it was
+    about a third of the email, and inlining the CSS makes the email larger
+    still (Gmail cuts a message off at about 102 KB). Only the template
+    text is trimmed, never a value put into it, so a code block in a net's
+    announcements keeps its spacing. A line break stays where each line
+    ended, so the email reads and renders as before."""
+    return re.sub(r"\n[ \t]+", "\n", source)
+
+
+_env = Environment(loader=DictLoader({name: _compact(text) for name, text in _PARTIALS.items()}))
 
 
 # ========== PLAIN NET LOG TEMPLATE ==========
-_PLAIN_TEMPLATE = _env.from_string("""
+_PLAIN_TEMPLATE = _env.from_string(_compact("""
     <!DOCTYPE html>
     <html>
     <head>
@@ -296,38 +308,36 @@ _PLAIN_TEMPLATE = _env.from_string("""
         </div>
     </body>
     </html>
-    """)
+    """))
 
 
 # ========== ICS-309 TEMPLATE ==========
-_ICS309_TEMPLATE = _env.from_string("""
+_ICS309_TEMPLATE = _env.from_string(_compact("""
     <!DOCTYPE html>
     <html>
     <head>
         <style>
             body { font-family: Arial, sans-serif; line-height: 1.4; color: #000; background: #fff; }
             .container { max-width: 800px; margin: 0 auto; padding: 10px; }
-            .form-header { 
-                display: flex; 
-                justify-content: space-between; 
-                border-bottom: 2px solid #000; 
-                padding-bottom: 5px;
-                margin-bottom: 10px;
-            }
+            /* Layout is tables, never flexbox or CSS grid: classic Outlook
+               for Windows renders neither (docs/DEVELOPMENT.md "How every
+               email is built"). The grids keep their 5px gaps with spacer
+               cells (aria-hidden, so html_to_text skips them). */
+            .form-header { border-collapse: collapse; margin: 0 0 10px 0; }
+            .form-header td { border: 0; border-bottom: 2px solid #000; padding: 0 0 5px 0; vertical-align: top; }
+            .form-header td.form-number-cell { text-align: right; }
             .form-title { font-size: 14px; font-weight: bold; }
             .form-number { font-size: 18px; font-weight: bold; }
-            .header-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 5px;
-                border: 1px solid #000;
-                margin-bottom: 10px;
-            }
+            .header-grid, .footer-grid { border: 1px solid #000; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+            .header-grid { margin: 0 0 10px 0; }
+            .footer-grid { margin: 10px 0 0 0; }
             .header-cell {
                 border: 1px solid #000;
                 padding: 5px;
                 font-size: 11px;
+                vertical-align: top;
             }
+            .grid-gap { border: 0; padding: 0; width: 5px; height: 5px; font-size: 0; line-height: 0; }
             .header-label { font-weight: bold; font-size: 10px; }
             .header-value { font-size: 12px; }
             table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 11px; }
@@ -337,13 +347,6 @@ _ICS309_TEMPLATE = _env.from_string("""
             .time-col { width: 80px; text-align: center; }
             .callsign-col { width: 80px; }
             .subject-col { width: auto; }
-            .footer-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 5px;
-                border: 1px solid #000;
-                margin-top: 10px;
-            }
             .page-num { text-align: right; font-size: 10px; margin-top: 5px; }
             .ics-footer { font-size: 9px; color: #666; margin-top: 10px; }
             @media print {
@@ -355,34 +358,39 @@ _ICS309_TEMPLATE = _env.from_string("""
     <body>
         <div class="container">
             <!-- ICS-309 Header -->
-            <div class="form-header">
-                <div>
-                    <div class="form-title">COMMUNICATIONS LOG</div>
-                </div>
-                <div>
-                    <div class="form-number">ICS 309</div>
-                </div>
-            </div>
+            <table class="form-header" role="presentation">
+                <tr>
+                    <td><div class="form-title">COMMUNICATIONS LOG</div></td>
+                    <td class="form-number-cell"><div class="form-number">ICS 309</div></td>
+                </tr>
+            </table>
 
-            <!-- Header Information Grid -->
-            <div class="header-grid">
-                <div class="header-cell">
-                    <div class="header-label">1. Incident Name:</div>
-                    <div class="header-value">{{ net_name }}</div>
-                </div>
-                <div class="header-cell">
-                    <div class="header-label">2. Operational Period:</div>
-                    <div class="header-value">{{ started_at }} to {{ closed_at }}</div>
-                </div>
-                <div class="header-cell">
-                    <div class="header-label">3. Radio Operator Name/Callsign:</div>
-                    <div class="header-value">{{ radio_operator }}</div>
-                </div>
-                <div class="header-cell">
-                    <div class="header-label">4. Radio Channel/Frequency:</div>
-                    <div class="header-value">{{ frequencies }}</div>
-                </div>
-            </div>
+            <!-- Header Information Grid: two columns, 5px gaps -->
+            <table class="header-grid" role="presentation">
+                <tr>
+                    <td class="header-cell">
+                        <div class="header-label">1. Incident Name:</div>
+                        <div class="header-value">{{ net_name }}</div>
+                    </td>
+                    <td class="grid-gap" width="5" aria-hidden="true"></td>
+                    <td class="header-cell">
+                        <div class="header-label">2. Operational Period:</div>
+                        <div class="header-value">{{ started_at }} to {{ closed_at }}</div>
+                    </td>
+                </tr>
+                <tr><td class="grid-gap" width="5" aria-hidden="true"></td><td class="grid-gap" width="5" aria-hidden="true"></td><td class="grid-gap" width="5" aria-hidden="true"></td></tr>
+                <tr>
+                    <td class="header-cell">
+                        <div class="header-label">3. Radio Operator Name/Callsign:</div>
+                        <div class="header-value">{{ radio_operator }}</div>
+                    </td>
+                    <td class="grid-gap" width="5" aria-hidden="true"></td>
+                    <td class="header-cell">
+                        <div class="header-label">4. Radio Channel/Frequency:</div>
+                        <div class="header-value">{{ frequencies }}</div>
+                    </td>
+                </tr>
+            </table>
 
             <!-- Log Table -->
             <table class="log-table">
@@ -406,17 +414,20 @@ _ICS309_TEMPLATE = _env.from_string("""
                 </tbody>
             </table>
 
-            <!-- Footer Grid -->
-            <div class="footer-grid">
-                <div class="header-cell">
-                    <div class="header-label">9. Prepared By:</div>
-                    <div class="header-value">{{ app_name }} - Automated Log</div>
-                </div>
-                <div class="header-cell">
-                    <div class="header-label">10. Date/Time:</div>
-                    <div class="header-value">{{ closed_at }}</div>
-                </div>
-            </div>
+            <!-- Footer Grid: two columns, 5px gap -->
+            <table class="footer-grid" role="presentation">
+                <tr>
+                    <td class="header-cell">
+                        <div class="header-label">9. Prepared By:</div>
+                        <div class="header-value">{{ app_name }} - Automated Log</div>
+                    </td>
+                    <td class="grid-gap" width="5" aria-hidden="true"></td>
+                    <td class="header-cell">
+                        <div class="header-label">10. Date/Time:</div>
+                        <div class="header-value">{{ closed_at }}</div>
+                    </td>
+                </tr>
+            </table>
 
             <div class="page-num">Page 1 of 1</div>{% include "figures.html" %}{% include "topic.html" %}{% include "poll.html" %}{% include "coverage_pairs.html" %}{% include "site_roster.html" %}{% include "site_coverage.html" %}{% include "traffic.html" %}{% include "announcements.html" %}{% include "report_link.html" %}
 
@@ -430,7 +441,7 @@ _ICS309_TEMPLATE = _env.from_string("""
         </div>
     </body>
     </html>
-    """)
+    """))
 
 
 def _poll_results(check_ins: list) -> list:
