@@ -76,6 +76,7 @@ import { canOpenLobby } from '../../utils/netStart';
 import type { TopicPollAction } from './NetControlDialogs';
 import { canArchiveNet, isLogOpen } from '../../utils/netLog';
 import { formatHeaderFrequencyChip } from '../../utils/frequencyList';
+import WatchersChip from './WatchersChip';
 
 // ========== NET VIEW HEADER ==========
 // Title row (name, description, status/stat/frequency chips) plus a full-width
@@ -216,6 +217,9 @@ interface NetViewHeaderProps {
   userNetRole: any;
   userActiveCheckIn: any;
   netStats: any;
+  // Opens the profile popup (UserProfileDialog) for a station in the
+  // watchers list (WatchersChip).
+  onShowProfile: (userId: number) => void;
   // Names of the net's sites with a station on right now; null on a net with no sites.
   activeSites: string[] | null;
   countdownTime: string | null;
@@ -354,6 +358,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
   userNetRole,
   userActiveCheckIn,
   netStats,
+  onShowProfile,
   activeSites,
   countdownTime,
   lobbyOpensCountdown,
@@ -1079,7 +1084,13 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
               {(netStats.recheck_count ?? 0) > 0 && (
                 <Chip label={`${netStats.recheck_count} Rechecks`} size="small" color="warning" variant="outlined" />
               )}
-              <Chip label={`${netStats.online_count} Online`} size="small" color="success" variant="outlined" />
+              <WatchersChip
+                netId={Number(netId)}
+                onlineCount={netStats.online_count}
+                canSeeWatchers={actions.see_watchers}
+                statsTick={netStats}
+                onShowProfile={onShowProfile}
+              />
               {netStats.guest_count > 0 && (
                 <Chip label={`${netStats.guest_count} ${netStats.guest_count === 1 ? 'Guest' : 'Guests'}`} size="small" color="default" variant="outlined" />
               )}

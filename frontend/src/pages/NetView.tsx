@@ -1789,6 +1789,7 @@ const NetView: React.FC = () => {
         userNetRole={userNetRole}
         userActiveCheckIn={userActiveCheckIn}
         netStats={netStats}
+        onShowProfile={(userId: number) => { setProfileCallsign(null); setProfileUserId(userId); }}
         activeSites={reportingSites(siteCoverage.sites).length > 0 ? activeSiteNames(checkIns, siteCoverage.sites) : null}
         countdownTime={countdownTime}
         lobbyOpensCountdown={lobbyOpensCountdown}

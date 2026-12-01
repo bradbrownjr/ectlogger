@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-01
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -85,7 +85,7 @@ This does **not** depend on whether the net already has an active NCS. Several e
 
 ## The grid
 
-Read this as: given the row's action, which of the columns can do it. "Net manager" and "Admin" can do everything in this grid; they're included to show the rows where somebody *else* also can.
+Read this as: given the row's action, which of the columns can do it. "Net manager" and "Admin" can do everything in this grid except see who is watching a net, which a net manager can do only while holding NCS on it; they're included to show the rows where somebody *else* also can.
 
 <div class="table-scroll" markdown="1">
 
@@ -108,6 +108,7 @@ Read this as: given the row's action, which of the columns can do it. "Net manag
 | Step down your own active NCS role | — | — | — | Yes⁶ | — | — | — | — |
 | Mute a station net-wide in chat | No | No | No | Yes | Yes | No | Yes | Yes |
 | Remove and block a station from the net | No | No | No | Yes | Yes | No | Yes | Yes |
+| See who is watching a net without checking in | No | No | No | Yes | No | No | No¹⁰ | Yes |
 | Record which stations another station can hear (coverage logging nets only) | No⁸ | No⁸ | No⁸ | Yes | Yes | Yes | Yes | Yes |
 | Log off-net activity for any station, on the ICS-309 without review | No⁹ | No⁹ | No⁹ | Yes | Yes | Yes | Yes | Yes |
 | Accept, reject, or change a station's off-net entry | No | No | No | Yes | Yes | No | Yes | Yes |
@@ -128,5 +129,6 @@ Read this as: given the row's action, which of the columns can do it. "Net manag
 7. Being an admin does not help on these two rows. Self-grant on check-in is drawn from the schedule's own staff and rotation, and an admin is in neither. An admin can assign themselves the role in the Manage Net Control Staff dialog.
 8. Anyone checked in can record what their own station hears, unless the net's manager turned off **Allow stations to self-report**. Recording it for somebody else needs an active NCS, Logger, or Relay role on this net; schedule staff and co-managers take one by checking in as NCS or Logger first. See [Station coverage](/docs/net-control/station-coverage/).
 9. Anyone signed in and checked into the net can log their own off-net activity. It waits for an active NCS or Logger, or the net's manager, to accept it before it goes on the ICS-309. See [Logging off-net activity](/docs/net-control/off-net-log/).
+10. Only while holding an active NCS role on that net, like anyone else. The list names signed-in stations; a station that turned on **Hide my callsign while watching a net** in its profile is counted, not named, and guests are only counted. See [Who's watching](/docs/net-control/logging-check-ins/#whos-watching).
 
 For who gets emailed about a role or a net's lifecycle, see [Emails we send](/docs/reference/emails/).

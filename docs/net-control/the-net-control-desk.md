@@ -4,7 +4,7 @@ summary: Every control on the net view, what it does, and which ones you'll use.
 kind: Explanation
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-01
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/the-net-control-desk/
@@ -65,7 +65,9 @@ Every button is gated by who you are and what state the net is in, so a Standard
 
 ## The title row
 
-Above the command bar, the net's name and description sit next to a row of status chips: the net's current status (LOBBY or ACTIVE), how long it's been running, a station count, and, when the net has more than one working frequency, a chip per frequency. What clicking a frequency chip does, and what the colors mean, is on its own page: [Frequencies and multiple net controls](/docs/net-control/frequencies-and-multi-ncs/).
+Above the command bar, the net's name and description sit next to a row of status chips: the net's current status (LOBBY or ACTIVE), how long it's been running, a station count, how many people are online and how many are guests, and, when the net has more than one working frequency, a chip per frequency. What clicking a frequency chip does, and what the colors mean, is on its own page: [Frequencies and multiple net controls](/docs/net-control/frequencies-and-multi-ncs/).
+
+As NCS, click **Online** to see who has the net open without checking in. See [Who's watching](/docs/net-control/logging-check-ins/#whos-watching).
 
 If nobody who holds an active NCS role is present on the net, a blue border frames the whole browser window and a banner reads "Net Control has stepped away — this net has been paused until they return." That's covered in [Roles and stepping away](/docs/net-control/roles-and-stepping-away/), along with what "paused" means for the net's timer.
 

@@ -21,6 +21,7 @@ export interface NetActions {
   review_off_net_log: boolean; // Off-net log: accept, reject, edit any entry
   block_station: boolean;     // Remove and block a station from the net
   prepare_ics214: boolean;    // ICS-214: open, edit and download (closed nets)
+  see_watchers: boolean;      // Online chip: who is watching without checking in
 }
 
 const NO_ACTIONS: NetActions = {
@@ -38,6 +39,7 @@ const NO_ACTIONS: NetActions = {
   review_off_net_log: false,
   block_station: false,
   prepare_ics214: false,
+  see_watchers: false,
 };
 
 interface WithActions {

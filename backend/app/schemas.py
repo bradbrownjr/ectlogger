@@ -179,6 +179,7 @@ class UserUpdate(BaseModel):
     notify_whats_new: Optional[bool] = None
     timezone: Optional[str] = Field(None, max_length=64)
     show_activity_in_chat: Optional[bool] = None
+    hide_while_watching: Optional[bool] = None
     location_awareness: Optional[bool] = None
     sms_gateway: Optional[str] = Field(None, max_length=100)
     skywarn_number: Optional[str] = Field(None, max_length=50)
@@ -199,6 +200,14 @@ class UserUpdate(BaseModel):
             if values.get(field) == '':
                 values[field] = None
         return values
+
+    @field_validator('hide_while_watching')
+    @classmethod
+    def hide_while_watching_not_null(cls, v: Optional[bool]) -> Optional[bool]:
+        # The column is NOT NULL; leave the field out to keep it unchanged.
+        if v is None:
+            raise ValueError('hide_while_watching must be true or false')
+        return v
 
     @field_validator('callsign')
     @classmethod
@@ -269,6 +278,7 @@ class UserResponse(UserBase):
     notify_whats_new: bool = False
     timezone: Optional[str] = None
     show_activity_in_chat: bool = True
+    hide_while_watching: bool = False
     location_awareness: bool = False
     gmrs_callsign: Optional[str] = None
     skywarn_number: Optional[str] = None
@@ -820,6 +830,25 @@ class NetActions(BaseModel):
     review_off_net_log: bool = False # Off-net log: accept, reject, edit any entry
     block_station: bool = False      # Remove and block a station from the net
     prepare_ics214: bool = False     # ICS-214: open, edit and download (closed nets)
+    see_watchers: bool = False       # Online chip: who is watching without checking in
+
+
+class NetWatcher(BaseModel):
+    """One signed-in viewer of a net who has not checked in on it."""
+    user_id: int
+    callsign: str
+    name: Optional[str] = None
+
+
+class NetWatchersResponse(BaseModel):
+    """GET /nets/{id}/watchers (routers/net_watchers.py). Only for an active
+    NCS on the net or an admin (permissions.may_see_watchers)."""
+    watchers: List[NetWatcher] = []
+    # Watching, not checked in, with User.hide_while_watching on: counted,
+    # never named.
+    hidden_count: int = 0
+    # Signed-out viewers.
+    guest_count: int = 0
 
 
 class NetResponse(NetBase):

@@ -160,6 +160,9 @@ class User(Base):
     timezone = Column(String(64), nullable=True)  # IANA timezone (e.g. "America/New_York") used to schedule per-user emails. Falls back to PST when unset.
     unsubscribe_token = Column(String(64), unique=True, index=True, nullable=True)  # Token for one-click email unsubscribe
     show_activity_in_chat = Column(Boolean, default=True)  # Show check-in/out activity in chat
+    # Counted but not named in net control's list of people watching a net
+    # without checking in (services/net_watchers.py). Off by default. Migration 106.
+    hide_while_watching = Column(Boolean, default=False, nullable=False, server_default="0")
     location_awareness = Column(Boolean, default=False)  # Enable browser geolocation for grid square
     sms_gateway = Column(String(255))  # email-to-sms gateway address
     skywarn_number = Column(String(50))

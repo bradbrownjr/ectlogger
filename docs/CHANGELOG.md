@@ -18,6 +18,10 @@ All notable changes to ECTLogger are documented here.
 
 # December 1, 2026
 
+## New Features
+
+* **Net View: See who's watching** — The net's NCS can click the Online count to see who has the net open without checking in, and help them find the check-in button. A Profile setting hides your callsign from that list.
+
 ## Improvements
 
 * **ICS-309: The full form, page by page** — The ICS-309 now follows the ICS 309 form ARES groups use (rev. Dec 2017), with Msg # columns, and each page is a full form with its header boxes and Page x of y.

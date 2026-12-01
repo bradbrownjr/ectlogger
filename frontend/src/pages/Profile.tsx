@@ -117,6 +117,7 @@ const Profile: React.FC = () => {
     website_url: user?.website_url || '',
     prefer_utc: user?.prefer_utc || false,
     show_activity_in_chat: user?.show_activity_in_chat ?? true,
+    hide_while_watching: user?.hide_while_watching ?? false,
     location_awareness: user?.location_awareness ?? false,
     email_notifications: user?.email_notifications ?? true,
     notify_net_start: user?.notify_net_start ?? true,

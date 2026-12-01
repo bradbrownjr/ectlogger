@@ -46,6 +46,16 @@ Every viewer sees the flash, and nothing flashes when you open or reload the net
 
 A station with an ECTLogger account has a small dot on its avatar: green while they have the net open, grey when they don't. A station with no dot has no account, such as a station you logged by voice, so it has no profile to open. Click an avatar for that station's profile popup; see [Your account and profile](/docs/operators/account-and-profile/#what-other-people-see-about-you).
 
+### Who's watching
+
+Someone can have the net open without checking in, sometimes because they can't find the **Check in** button. As NCS you can see who they are. The **Online** chip in the title row counts everyone signed in with the net open, checked in or not. Click it for a list headed **Watching, not checked in**:
+
+- The callsign of each signed-in station watching without a check-in. Click one for their profile popup.
+- **N others**: stations that turned on **Hide my callsign while watching a net** in their profile. They're counted, not named.
+- **N guests**: people watching without signing in. ECTLogger has no name for them.
+
+The list refreshes every 10 seconds while it's open. A station drops off it once it checks in, including when you log it by callsign. Only an active NCS on this net, or an admin in admin mode, can open the list; everyone else sees only the count. A Logger or the net's manager who wants it checks in as NCS.
+
 ## Editing a row in place
 
 Click anywhere on a check-in's row (Callsign, Name, Location, whatever's shown) and it opens for inline editing in the table.

@@ -270,6 +270,9 @@ export const netApi = {
   get: (id: number, background = false) =>
     api.get(`/nets/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
   update: (id: number, data: any) => api.put(`/nets/${id}`, data),
+  // Who is watching without checking in; active NCS only (actions.see_watchers).
+  getWatchers: (id: number, background = false) =>
+    api.get(`/nets/${id}/watchers`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
   start: (id: number) => api.post(`/nets/${id}/start`),
   openLobby: (id: number) => api.post(`/nets/${id}/open-lobby`),
   // holdLog closes without emailing the log; sendLog sends it later.

@@ -18,6 +18,7 @@ interface User {
   // creating a net or schedule
   schedule_age_bypass?: boolean;
   show_activity_in_chat?: boolean;
+  hide_while_watching?: boolean;
   location_awareness?: boolean;
   live_location?: string;
   live_location_updated?: string;

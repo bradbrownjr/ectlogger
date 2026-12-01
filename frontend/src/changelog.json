@@ -1,10 +1,21 @@
 {
-  "version": "2026.12.01c",
+  "version": "2026.12.01d",
   "entries": [
     {
-      "version": "2026.12.01c",
+      "version": "2026.12.01d",
       "date": "2026-12-01",
       "sections": [
+        {
+          "title": "New Features",
+          "type": "feature",
+          "items": [
+            {
+              "text": "Net View: See who's watching — The net's NCS can click the Online count to see who has the net open without checking in, and help them find the check-in button. A Profile setting hides your callsign from that list.",
+              "userImpact": true,
+              "docs": "/docs/net-control/logging-check-ins/#whos-watching"
+            }
+          ]
+        },
         {
           "title": "Improvements",
           "type": "improvement",

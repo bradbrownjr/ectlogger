@@ -137,6 +137,23 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
           </Typography>
         </Box>
 
+        {/* Off by default: net control's watchers list (WatchersChip) names you
+            until you check in. On, you are counted there but not named. */}
+        <Box sx={{ mb: 2 }}>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={formData.hide_while_watching}
+                onChange={(e) => setFormData({ ...formData, hide_while_watching: e.target.checked })}
+              />
+            }
+            label="Hide my callsign while watching a net"
+          />
+          <Typography variant="body2" color="text.secondary" sx={{ ml: 4 }}>
+            Until you check in, net control and admins see you counted, not named.
+          </Typography>
+        </Box>
+
         <Box sx={{ mb: 2 }}>
           <FormControlLabel
             control={

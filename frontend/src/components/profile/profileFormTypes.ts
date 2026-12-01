@@ -11,6 +11,7 @@ export interface ProfileFormData {
   website_url: string;
   prefer_utc: boolean;
   show_activity_in_chat: boolean;
+  hide_while_watching: boolean;
   location_awareness: boolean;
   email_notifications: boolean;
   notify_net_start: boolean;

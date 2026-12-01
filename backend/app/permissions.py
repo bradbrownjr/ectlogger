@@ -359,6 +359,17 @@ def may_prepare_ics214(a: NetAccess) -> bool:
     return may_close_net(a)
 
 
+def may_see_watchers(a: NetAccess) -> bool:
+    """GET /nets/{id}/watchers: the names of signed-in people watching the
+    net without checking in (GitHub #20). An active NCS on this net, who is
+    the one able to talk them through checking in, and an admin (admin mode
+    open, is_admin). Deliberately not Logger, Relay, the net's manager or
+    the schedule's staff (Brad, 2026-12-01): it names people who have not
+    chosen to take part, so it goes no wider than the person running the
+    net. A manager or Logger who wants it checks in as NCS."""
+    return "NCS" in a.active_roles or a.is_admin
+
+
 def net_actions(a: NetAccess) -> Dict[str, bool]:
     """Every per-action rule for one NetAccess, keyed as NetResponse.actions
     (schemas.NetActions) sends them to the app."""
@@ -377,6 +388,7 @@ def net_actions(a: NetAccess) -> Dict[str, bool]:
         "review_off_net_log": may_review_off_net_log(a),
         "block_station": may_block_station(a),
         "prepare_ics214": may_prepare_ics214(a),
+        "see_watchers": may_see_watchers(a),
     }
 
 

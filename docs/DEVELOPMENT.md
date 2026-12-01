@@ -1829,6 +1829,31 @@ accounts, so the filter changes nothing on screen. Never return the raw set from
 read, and never add viewer ids to a WebSocket payload; a new presence feature gets its own
 endpoint behind a `may_*` rule.
 
+**Who's watching (GitHub #20).** `GET /nets/{id}/watchers` (`routers/net_watchers.py`,
+list built by `services/net_watchers.py::list_watchers`) is the one place a watcher is
+named. Gated by `permissions.py::may_see_watchers`: an active NCS on the net, or an admin
+with admin mode open (`is_admin`); never Logger, Relay, the net's manager or schedule
+staff (Brad, 2026-12-01). The app gets the same answer as `actions.see_watchers`, which
+makes the header's **Online** chip open a popover (`components/netview/WatchersChip.tsx`).
+Response:
+
+```json
+{"watchers": [{"user_id": 12, "callsign": "W1AW", "name": "Pat"}], "hidden_count": 1, "guest_count": 2}
+```
+
+- A watcher is a signed-in account with a socket open on the net; several tabs count once,
+  and the requester is left out.
+- Anyone with a check-in row on the net (any status) is not a watcher, matched by
+  `user_id` and by every callsign in `utils.user_callsigns`, so a station logged by
+  callsign without its account linked is not listed.
+- `User.hide_while_watching` (migration 106, off by default, Profile > Settings) moves an
+  account from `watchers` to `hidden_count`.
+- `callsign` falls back to the GMRS callsign, then the name, then "No callsign"; never
+  `display_callsign`, which falls back to the email address.
+
+There is no WebSocket message for it: the popover refetches when the 10 s stats poll
+(`useNetData.ts`) updates `netStats` while it is open.
+
 ### Reconnect and resync
 
 Broadcasts are fire-and-forget. `ConnectionManager` sends to whoever is connected at
