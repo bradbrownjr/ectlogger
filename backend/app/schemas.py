@@ -1532,10 +1532,10 @@ def build_reply_preview(parent, redact: bool = False) -> Optional[dict]:
     which the UI renders as a reply with no quote rather than an error."""
     if parent is None:
         return None
-    from app.utils import redact_contact_info
-    text = parent.message or ''
-    if redact:
-        text = redact_contact_info(text)
+    from app.utils import guest_chat_text
+    # A guest's copy of a quoted photo comes from its image row (needs
+    # parent.images eager-loaded), the same as the message itself.
+    text = (guest_chat_text(parent) if redact else parent.message) or ''
     if len(text) > REPLY_PREVIEW_MAX_CHARS:
         text = text[:REPLY_PREVIEW_MAX_CHARS] + '...'
     return {
@@ -1641,7 +1641,7 @@ class ChatMessageResponse(BaseModel):
 
     @classmethod
     def from_orm(cls, obj, redact: bool = False):
-        from app.utils import get_avatar_url, redact_contact_info
+        from app.utils import get_avatar_url, guest_chat_text
         # emoji -> user_ids, and emoji -> callsigns in the same order
         reactions, reactors = build_reaction_maps(getattr(obj, 'reactions', None))
 
@@ -1659,7 +1659,7 @@ class ChatMessageResponse(BaseModel):
             'net_id': obj.net_id,
             'user_id': obj.user_id,
             'callsign': chat_user_label(obj.user, obj.is_system),
-            'message': redact_contact_info(obj.message) if redact else obj.message,
+            'message': guest_chat_text(obj) if redact else obj.message,
             'is_system': obj.is_system if hasattr(obj, 'is_system') else False,
             'created_at': obj.created_at,
             'edited_at': getattr(obj, 'edited_at', None),

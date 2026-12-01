@@ -451,8 +451,9 @@ def redact_contact_info(text: Optional[str]) -> Optional[str]:
 
 # A pasted chat photo is stored as the message text: this prefix followed by a
 # JSON payload (type, id, image_url, thumb_url, width, height; there is no
-# caption). The chat panel draws the picture from it. A log or export has no
-# picture to draw, so it must never print the payload.
+# caption), written by chat_image_marker below. The chat panel draws the
+# picture from it. A log or export has no picture to draw, so it must never
+# print the payload.
 CHAT_IMAGE_PREFIX = "__CHAT_IMAGE__"
 CHAT_IMAGE_LOG_TEXT = "[Photo]"
 
@@ -468,3 +469,48 @@ def chat_message_log_text(message: Optional[str]) -> Optional[str]:
     if message and message.startswith(CHAT_IMAGE_PREFIX):
         return CHAT_IMAGE_LOG_TEXT
     return message
+
+
+# Where main.py mounts backend/data/chat_images; ChatImage.image_path and
+# thumb_path are relative to it.
+CHAT_IMAGE_URL_BASE = "/api/chat-images/"
+
+
+def chat_image_payload(image) -> dict:
+    """The photo marker's JSON payload for a ChatImage row. The one place the
+    format is written: the upload endpoint hands it to the browser, and
+    guest_chat_text rebuilds it for guests."""
+    return {
+        "type": "chat_image",
+        "id": image.id,
+        "image_url": CHAT_IMAGE_URL_BASE + image.image_path,
+        "thumb_url": CHAT_IMAGE_URL_BASE + image.thumb_path,
+        "width": image.width,
+        "height": image.height,
+    }
+
+
+def chat_image_marker(image) -> str:
+    """The message text for a photo: CHAT_IMAGE_PREFIX plus the row's payload."""
+    return CHAT_IMAGE_PREFIX + json.dumps(chat_image_payload(image), separators=(",", ":"))
+
+
+def guest_chat_text(message) -> Optional[str]:
+    """A chat message's text as a guest (signed-out viewer) sees it.
+
+    A photo is rebuilt from its ChatImage row, never from the message text:
+    the file names are random hex, and redact_contact_info would mangle any
+    that happen to hold a phone-like digit run, breaking the photo. The text
+    itself is not trusted, because anyone can send text that starts with
+    CHAT_IMAGE_PREFIX and hide a phone number in a made-up URL. Only
+    create_message links a row, and only the sender's own unattached upload
+    on that net, so a forged or failed marker has no row and is redacted
+    like any other text.
+
+    `message.images` must be eager-loaded (see routers/chat.py
+    CHAT_MESSAGE_LOADS); a lazy load raises under async SQLAlchemy."""
+    images = getattr(message, "images", None) or []
+    if images:
+        # create_message links at most one row to a message.
+        return chat_image_marker(min(images, key=lambda image: image.id))
+    return redact_contact_info(message.message)

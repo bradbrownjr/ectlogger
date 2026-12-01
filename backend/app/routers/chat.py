@@ -31,7 +31,7 @@ from app.schemas import (
 )
 from app.dependencies import get_current_user, get_current_user_optional
 from app.permissions import check_net_permission, is_admin
-from app.utils import CHAT_IMAGE_PREFIX
+from app.utils import CHAT_IMAGE_PREFIX, chat_image_marker, chat_image_payload, guest_chat_text
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -69,13 +69,16 @@ def _mime_to_format_and_ext(mime_type: str) -> tuple[str, str]:
 MENTION_TOKEN_PATTERN = re.compile(r'@([A-Za-z0-9/_-]+)')
 
 # Eager loads every chat serialization needs: the author (callsign/avatar),
-# reactions, images, and the quoted message plus its own author for the reply
-# preview. Lazy-loading any of these blows up under async SQLAlchemy.
+# reactions, images, and the quoted message plus its own author and images for
+# the reply preview (a guest's copy of a photo is rebuilt from its image row,
+# see utils.guest_chat_text). Lazy-loading any of these blows up under async
+# SQLAlchemy.
 CHAT_MESSAGE_LOADS = (
     selectinload(ChatMessage.user),
     selectinload(ChatMessage.reactions).selectinload(ChatReaction.user),
     selectinload(ChatMessage.images),
     selectinload(ChatMessage.reply_to).selectinload(ChatMessage.user),
+    selectinload(ChatMessage.reply_to).selectinload(ChatMessage.images),
 )
 
 
@@ -139,7 +142,7 @@ async def _broadcast_chat_message(db: AsyncSession, net_id: int, chat_message: C
     every client also filters its own rendering from that fetch -- this only
     changes what goes out over an *active* WebSocket while the mute holds."""
     from app.main import manager
-    from app.utils import get_avatar_url, redact_contact_info
+    from app.utils import get_avatar_url
 
     only_for_user_ids = None
     if chat_message.user_id is not None:
@@ -185,7 +188,7 @@ async def _broadcast_chat_message(db: AsyncSession, net_id: int, chat_message: C
             "type": event_type,
             "data": {
                 **base_data,
-                "message": redact_contact_info(chat_message.message),
+                "message": guest_chat_text(chat_message),
                 "reply_to": build_reply_preview(chat_message.reply_to, redact=True),
             },
             "timestamp": timestamp,
@@ -557,26 +560,16 @@ async def upload_chat_image(
     await db.commit()
     await db.refresh(row)
 
-    image_url = f"/api/chat-images/{row.image_path}"
-    thumb_url = f"/api/chat-images/{row.thumb_path}"
-    marker_payload = {
-        "type": "chat_image",
-        "id": row.id,
-        "image_url": image_url,
-        "thumb_url": thumb_url,
-        "width": row.width,
-        "height": row.height,
-    }
-    marker = CHAT_IMAGE_PREFIX + json.dumps(marker_payload, separators=(",", ":"))
+    payload = chat_image_payload(row)
 
     return ChatImageUploadResponse(
         id=row.id,
-        image_url=image_url,
-        thumb_url=thumb_url,
+        image_url=payload["image_url"],
+        thumb_url=payload["thumb_url"],
         width=row.width,
         height=row.height,
         size_bytes=row.size_bytes,
-        marker=marker,
+        marker=chat_image_marker(row),
     )
 
 
