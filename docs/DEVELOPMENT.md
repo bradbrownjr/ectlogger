@@ -1075,7 +1075,7 @@ not regress:
   can't see the user's token. The callback then links whatever address the provider
   holds, and refuses a provider account already linked to someone else.
 
-**Authlib 1.6.5 gotchas** (the version on beta and production; read in its source):
+**Authlib gotchas** (first read in 1.6.5's source; rechecked against 1.9.10, the floor in `requirements.txt`, on 2026-12-01):
 
 - `parse_id_token` compares `iss` to the discovery document's `issuer` word for word
   unless `claims_options` is passed. Microsoft's multi-tenant issuer is a template
@@ -1086,6 +1086,11 @@ not regress:
 - `authorize_access_token` verifies the ID token only when the saved state has a nonce.
   The callback refuses a sign-in whose response has no `userinfo`.
 - PKCE is sent only when the client is registered with `code_challenge_method="S256"`.
+- Since 1.8.0 Authlib's httpx client is built on `httpx2` and falls back to `httpx` with an
+  `AuthlibDeprecationWarning` ("The httpx module is deprecated; please use httpx2") when
+  `httpx2` is missing. We stay on `httpx`; the warning is harmless, and moving this app
+  (`routers/feedback.py`, `routers/geocode.py`, this service) to `httpx2` is a separate change.
+  Changelog: https://github.com/authlib/authlib/blob/main/docs/upgrades/changelog.rst
 - Authlib keeps state, nonce and the PKCE verifier in `request.session`, so `main.py`
   adds Starlette's `SessionMiddleware`: cookie `ectlogger_signin`, path `/api/auth`, ten
   minutes, `SameSite=Lax` (the return from the provider is a cross-site page load),
