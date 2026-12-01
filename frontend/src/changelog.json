@@ -1,6 +1,28 @@
 {
-  "version": "2026.11.19",
+  "version": "2026.12.01",
   "entries": [
+    {
+      "version": "2026.12.01",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "title": "Bug Fixes",
+          "type": "bugfix",
+          "items": [
+            {
+              "text": "Check-in: Corrected callsigns fill in the station — When you fix a misheard callsign in the check-in list, the station's saved name, location and spotter number now fill in, as they do when you first log a station.",
+              "userImpact": true,
+              "docs": "/docs/net-control/logging-check-ins/"
+            },
+            {
+              "text": "Email: This week's net email, not last week's — Net reminders, the Net Active notice and the net log now carry the net's date in the subject, so your mail app no longer groups them with last week's and opens the old one.",
+              "userImpact": true,
+              "docs": "/docs/reference/emails/"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "2026.11.19",
       "date": "2026-11-19",

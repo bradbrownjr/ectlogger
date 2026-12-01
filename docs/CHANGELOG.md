@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-17
+revised: 2026-12-01
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,16 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 1, 2026
+
+## Bug Fixes
+
+* **Check-in: Corrected callsigns fill in the station** — When you fix a misheard callsign in the check-in list, the station's saved name, location and spotter number now fill in, as they do when you first log a station.
+* **Email: This week's net email, not last week's** — Net reminders, the Net Active notice and the net log now carry the net's date in the subject, so your mail app no longer groups them with last week's and opens the old one.
+* **Admin: Menu on phones in admin mode** — On a phone, the admin countdown is now a lock and the minutes left, so the menu button stays on screen.
 
 ---
 
