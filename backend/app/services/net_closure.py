@@ -38,7 +38,7 @@ from app.services.net_figures import net_figures
 from app.services.report_sections import is_legacy, sections_for_recipient
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
 from app.traffic.log import compute_net_traffic_counts
-from app.utils import check_in_time_for_net, display_callsign, format_time_for_net, net_date_label, net_time_zone, redact_contact_info, resolve_display_tz, to_display_tz
+from app.utils import chat_message_log_text, check_in_time_for_net, display_callsign, format_time_for_net, net_date_label, net_time_zone, redact_contact_info, resolve_display_tz, to_display_tz
 
 logger = logging.getLogger(__name__)
 
@@ -447,7 +447,7 @@ class NetLog:
             chat_messages_data.append({
                 'timestamp': format_time_for_net(to_display_tz(msg.created_at, tz), started_at_local, closed_at_local),
                 'callsign': msg.user.callsign if msg.user and msg.user.callsign else ('System' if msg.is_system else 'Unknown'),
-                'message': text(msg.message),
+                'message': text(chat_message_log_text(msg.message)),
                 # Used to leave net-muted stations out of the ICS-309
                 # email's chat attachment (email_kwargs).
                 'user_id': msg.user_id,

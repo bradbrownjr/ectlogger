@@ -447,3 +447,24 @@ def redact_contact_info(text: Optional[str]) -> Optional[str]:
     text = _EMAIL_RE.sub('[redacted]', text)
     text = _PHONE_RE.sub('[redacted]', text)
     return text
+
+
+# A pasted chat photo is stored as the message text: this prefix followed by a
+# JSON payload (type, id, image_url, thumb_url, width, height; there is no
+# caption). The chat panel draws the picture from it. A log or export has no
+# picture to draw, so it must never print the payload.
+CHAT_IMAGE_PREFIX = "__CHAT_IMAGE__"
+CHAT_IMAGE_LOG_TEXT = "[Photo]"
+
+
+def chat_message_log_text(message: Optional[str]) -> Optional[str]:
+    """A stored chat message as plain text for a log or export (ICS-309 rows,
+    the chat log attachment). A photo reads "[Photo]", the same words the
+    report page uses (frontend api/chat.ts::formatChatMessageText); anything
+    else is returned unchanged. Storage and the chat panel are untouched.
+
+    Apply it before redact_contact_info: the payload's file names are digits
+    and hex, which the phone-number pattern can mangle."""
+    if message and message.startswith(CHAT_IMAGE_PREFIX):
+        return CHAT_IMAGE_LOG_TEXT
+    return message

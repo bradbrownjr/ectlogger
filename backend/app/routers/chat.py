@@ -31,11 +31,13 @@ from app.schemas import (
 )
 from app.dependencies import get_current_user, get_current_user_optional
 from app.permissions import check_net_permission, is_admin
+from app.utils import CHAT_IMAGE_PREFIX
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 
-CHAT_IMAGE_PREFIX = "__CHAT_IMAGE__"
+# CHAT_IMAGE_PREFIX lives in app.utils beside chat_message_log_text, which
+# every log and export uses to keep the payload out of printed text.
 ALLOWED_IMAGE_MIME = {"image/png", "image/jpeg", "image/webp"}
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_DIM = 1600

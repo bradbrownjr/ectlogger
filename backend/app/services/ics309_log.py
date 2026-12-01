@@ -11,7 +11,8 @@ Rows are {time, from_station, to_station, message} dicts, sorted by time.
 Sources, each with its own rule:
   - check-ins, never one checked in In person (CheckIn.in_person): the
     ICS-309 logs radio traffic, and an in-person station had no radio
-  - chat messages, never system messages, and never a net-muted station's
+  - chat messages (a photo reads "[Photo]", see chat_message_log_text),
+    never system messages, and never a net-muted station's
     when the net hides them (Net.ics309_hide_muted_stations)
   - traffic hops logged on this net, metadata only (app/traffic/ics309.py)
   - accepted off-net log entries (models.OffNetLogEntry)
@@ -29,7 +30,13 @@ from app.traffic.ics309 import (
     traffic_from_station,
     traffic_to_station,
 )
-from app.utils import check_in_time_for_net, format_time_for_net, redact_contact_info, to_display_tz
+from app.utils import (
+    chat_message_log_text,
+    check_in_time_for_net,
+    format_time_for_net,
+    redact_contact_info,
+    to_display_tz,
+)
 
 
 async def get_accepted_off_net_entries(db: AsyncSession, net_id: int) -> List[OffNetLogEntry]:
@@ -103,7 +110,7 @@ def build_ics309_rows(
             'time': when(msg.created_at),
             'from_station': callsign,
             'to_station': 'NET',
-            'message': scrub(msg.message),
+            'message': scrub(chat_message_log_text(msg.message)),
         })
 
     for entry in traffic_entries:
