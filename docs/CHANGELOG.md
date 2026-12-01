@@ -22,6 +22,9 @@ All notable changes to ECTLogger are documented here.
 
 * **Check-in: Corrected callsigns fill in the station** — When you fix a misheard callsign in the check-in list, the station's saved name, location and spotter number now fill in, as they do when you first log a station.
 * **Email: This week's net email, not last week's** — Net reminders, the Net Active notice and the net log now carry the net's date in the subject, so your mail app no longer groups them with last week's and opens the old one.
+* **Reports: Chat photos in the ICS-309** — A photo posted in chat now shows as [Photo] in the ICS-309 and the closing email's chat log, instead of a line of code.
+* **Email: Forwarded net logs keep their layout** — A net log you forward now arrives with its tables and headings intact.
+* **Chat: Photos for visitors** — Some chat photos showed as broken images to visitors who weren't signed in. They now show for everyone.
 * **Admin: Menu on phones in admin mode** — On a phone, the admin countdown is now a lock and the minutes left, so the menu button stays on screen.
 
 ---
