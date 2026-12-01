@@ -1771,6 +1771,7 @@ write. These are the authoritative events:
 
 | Type | Emitted by |
 |---|---|
+| `check_in` | `routers/check_ins.py::create_check_in` (client-relayed until 2026-08-30) |
 | `status_change` | `routers/check_ins.py` — a station's status changed |
 | `check_in_deleted` | `routers/check_ins.py` |
 | `hand_raised_changed` | `routers/check_ins.py` |
@@ -1794,9 +1795,9 @@ other clients to refetch:
 
 | Type | Sent by | Effect on receivers |
 |---|---|---|
-| `check_in` | `components/netview/checkInActions.ts` | refetch the check-in list |
 | `active_speaker` | `checkInActions.ts` | highlight the speaking station |
 | `active_frequency` | `checkInActions.ts` | refetch the net |
+| `bulk_check_in_status` | `components/BulkCheckIn.tsx`, renewed every 8 s while Bulk Add is open | show the "check-ins may arrive in bursts" notice |
 
 Because relayed events are client-generated, a client that never sends one (or drops
 offline mid-action) leaves other clients stale until their next poll or refetch. Do not
@@ -1814,6 +1815,19 @@ connections and a copy scrubbed by `redact_contact_info` (see `app/utils.py`) to
 live guest can't see a phone number or email arrive in real time that the REST `GET
 /chat/nets/{id}/messages` would have redacted. Any future server-originated message type that
 carries free text a user typed (not just structured state) needs the same treatment.
+
+**Presence: who is online.** `ConnectionManager.get_online_users(net_id)` is the set of
+signed-in accounts with a socket open on the net. It reaches the app only through the
+public `GET /nets/{id}/stats`, and **never as it is**: `online_count` is its size, but
+`online_user_ids` is filtered by `services/net_presence.py::visible_online_user_ids` to
+accounts the net already names in public (a check-in, a net role, or a chat message on
+that net). The public profile popup (`GET /users/{id}/popup`) turns any id into a
+callsign, so until 2026-12-01 anyone, signed out, could list everyone watching a net,
+including people who never checked in. Every consumer of `onlineUserIds` (online dots on
+check-in rows, the roles dialog and chat authors, and the @mention list) draws only those
+accounts, so the filter changes nothing on screen. Never return the raw set from a public
+read, and never add viewer ids to a WebSocket payload; a new presence feature gets its own
+endpoint behind a `may_*` rule.
 
 ### Reconnect and resync
 

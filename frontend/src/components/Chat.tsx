@@ -74,7 +74,9 @@ interface ChatProps {
    *  popped-out window) hand over the same thing they already hold.
    *  onlineUserIds itself comes from useNetData's own GET /nets/{id}/stats
    *  fetch (manager.get_online_users on the backend -- real live-socket
-   *  presence, not a last-active timestamp), which every consumer of that
+   *  presence, not a last-active timestamp, naming only accounts with a
+   *  check-in, net role or chat message on this net, since the endpoint is
+   *  public: backend services/net_presence.py), which every consumer of that
    *  hook gets for free on mount/reconnect. The popped-out window
    *  (NetPaneWindow.tsx) used to hardcode onlineUserIds to [] instead of
    *  reading it out of the hook it already calls -- fixed 2026-09-06, so

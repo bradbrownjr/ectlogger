@@ -388,9 +388,15 @@ async def get_net_stats(
     net_id: int,
     db: AsyncSession = Depends(get_db)
 ):
-    """Get net statistics including online users and check-in counts"""
+    """Get net statistics: check-in counts and who is online.
+
+    Public, so `online_user_ids` names only online accounts the net already
+    shows in public (a check-in, a net role or a chat message; see
+    services/net_presence.py). `online_count` counts every signed-in account
+    connected, named or not, and `guest_count` the signed-out viewers."""
     from app.main import manager
     from app.models import CheckIn
+    from app.services.net_presence import visible_online_user_ids
     
     # Verify net exists
     result = await db.execute(select(Net).where(Net.id == net_id))
@@ -398,8 +404,10 @@ async def get_net_stats(
     if not net:
         raise HTTPException(status_code=404, detail="Net not found")
     
-    # Get online user IDs (authenticated users only)
-    online_user_ids = list(manager.get_online_users(net_id))
+    # Signed-in accounts connected to the net's WebSocket (guests excluded).
+    # Never return this set as it is: anyone may call this endpoint.
+    online = manager.get_online_users(net_id)
+    online_user_ids = await visible_online_user_ids(db, net_id, online)
     
     # Get ALL check-ins (every row including re-checks)
     all_check_in_result = await db.execute(
@@ -440,7 +448,7 @@ async def get_net_stats(
         "unique_stations": unique_stations,
         "recheck_count": recheck_count,
         "checked_out_count": checked_out_count,
-        "online_count": len(online_user_ids),
+        "online_count": len(online),
         "guest_count": guest_count
     }
 
