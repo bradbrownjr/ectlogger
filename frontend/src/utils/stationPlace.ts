@@ -34,6 +34,15 @@ export function placeChoice(row: PlaceFields): string | null {
   return position ? `position:${position}` : null;
 }
 
+// Whether a row's Location may take the station's saved town. Mirrors
+// backend services/station_place.py::keeps_saved_location: only a station at
+// home, or one whose place is unknown, is somewhere it usually is. At a site
+// Location is the site's own line, and a Mobile station is on the road.
+export function keepsSavedLocation(row: PlaceFields): boolean {
+  const choice = placeChoice(row);
+  return choice === null || (choice.startsWith('position:') && isHomePosition(row.operating_position));
+}
+
 /**
  * One station at one place, the same key as the backend's
  * services/station_place.py::station_place_key: its callsign and place, or,

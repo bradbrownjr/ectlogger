@@ -4,7 +4,7 @@ summary: Adding a station, editing a row in place, fixing a misheard callsign or
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-11-12
+revised: 2026-12-01
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/logging-check-ins/
@@ -60,7 +60,7 @@ Click anywhere on a check-in's row (Callsign, Name, Location, whatever's shown) 
 - **Escape** cancels and puts the row back the way it was.
 - **Tab** moves between fields normally, so you can correct several fields in one pass.
 
-This is the tool for fixing a callsign you misheard, correcting a location or a site, or updating anything else about a check-in afterward. A corrected callsign also moves the row to that station's account, or makes it a guest row if the new callsign has none, so a station first logged with a typo can still be made NCS or Logger from the list.
+This is the tool for fixing a callsign you misheard, correcting a location or a site, or updating anything else about a check-in afterward. A corrected callsign also moves the row to that station's account, or makes it a guest row if the new callsign has none, so a station first logged with a typo can still be made NCS or Logger from the list. When you leave a corrected callsign, or press Enter in it, the new station's saved Name, Location, and Spotter # fill in and replace the old callsign's, anything you typed during the same edit stays, and Location is left alone on a row at a site or marked Mobile.
 
 The one exception is the station's round picture (its avatar) beside the callsign. Clicking that opens the station's profile instead.
 

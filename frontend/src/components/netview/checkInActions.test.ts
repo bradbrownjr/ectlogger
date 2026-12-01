@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // The api module is mocked wholesale: getCheckInActions is a plain factory
 // (not a hook), so the handlers can be exercised directly with injected deps.
@@ -12,7 +12,7 @@ vi.mock('../../services/api', () => ({
   userApi: { lookupByCallsign: vi.fn() },
 }));
 
-import { getCheckInActions } from './checkInActions';
+import { applyLookupFill, getCheckInActions } from './checkInActions';
 import { callsignRoleApi, checkInApi, netBlockApi, userApi } from '../../services/api';
 
 // ========== TEST HARNESS ==========
@@ -289,5 +289,137 @@ describe('handleDeleteCheckIn', () => {
     expect(netBlockApi.block).toHaveBeenCalledWith(1, 2);
     expect(h.rowsNow().map((r: any) => r.id)).toEqual([3]);
     expect(checkInApi.delete).not.toHaveBeenCalled();
+  });
+});
+
+
+// ========== CALLSIGN LOOKUP FILL RULE (shared) ==========
+describe('applyLookupFill', () => {
+  const SHOWN = { name: { enabled: true }, location: { enabled: true }, skywarn_number: { enabled: false } };
+  const data = { name: 'Bruce', location: 'Limington ME', skywarn_number: 'SKY1' };
+
+  it('fills empty fields and skips fields the net does not show', () => {
+    const r = applyLookupFill(data, SHOWN, { name: '', location: '' }, {});
+    expect(r.values).toEqual({ name: 'Bruce', location: 'Limington ME', skywarn_number: '' });
+    expect(r.filled).toEqual({ name: 'Bruce', location: 'Limington ME' });
+  });
+
+  it("replaces what the previous lookup put there and keeps what was typed", () => {
+    const r = applyLookupFill(data, SHOWN, { name: 'Bob', location: 'Mobile on 302' }, { name: 'Bob', location: 'Gray, ME' });
+    expect(r.values).toMatchObject({ name: 'Bruce', location: 'Mobile on 302' });
+  });
+
+  it('clears a previous fill when nothing is found, unless keepUnmatched', () => {
+    expect(applyLookupFill({}, SHOWN, { name: 'Bob' }, { name: 'Bob' }).values.name).toBe('');
+    expect(applyLookupFill({}, SHOWN, { name: 'Bob' }, { name: 'Bob' }, { keepUnmatched: true }).values.name).toBe('Bob');
+  });
+
+  it('leaves Location alone when fillLocation is false', () => {
+    const r = applyLookupFill(data, SHOWN, { name: '', location: 'Naples Shelter, Naples, ME' }, {}, { fillLocation: false });
+    expect(r.values).toMatchObject({ name: 'Bruce', location: 'Naples Shelter, Naples, ME' });
+    expect(r.filled.location).toBeUndefined();
+  });
+});
+
+// ========== INLINE CALLSIGN CORRECTION ==========
+// GitHub #18: a row logged as KC1RUG (typo, no saved details) corrected to
+// KC1RUJ in the list must pick up that station's saved name and location.
+describe('inline callsign lookup', () => {
+  const SHOWN = { name: { enabled: true }, location: { enabled: true }, skywarn_number: { enabled: false } };
+  const ROW_ = { id: 7, callsign: 'KC1RUG', name: '', location: '', status: 'checked_in', coverage_site_id: null, operating_position: '' };
+  const calls = { order: [] as string[] };
+
+  function inlineHarness(rowPatch: any = {}, valuePatch: any = {}) {
+    const row = { ...ROW_, ...rowPatch };
+    let values: any = {
+      callsign: 'KC1RUJ', name: row.name, location: row.location, status: row.status,
+      coverage_site_id: row.coverage_site_id, operating_position: row.operating_position,
+      lookup_filled: { name: row.name || '', location: row.location || '', skywarn_number: '' },
+      ...valuePatch,
+    };
+    let shown = values;
+    (checkInApi.update as any).mockImplementation(async (_id: number, body: any) => {
+      calls.order.push('save');
+      return { data: { ...row, ...body } };
+    });
+    const h = harness([row], {
+      net: { status: 'active', frequencies: [], field_config: SHOWN },
+      inlineEditingId: 7,
+      get inlineEditValues() { return values; },
+      setInlineEditValues: (u: any) => {
+        values = typeof u === 'function' ? u(values) : u;
+        if (Object.keys(values).length) shown = values;
+      },
+    });
+    // The values as last shown: a save clears them, so keep the last non-empty set.
+    return { ...h, valuesNow: () => shown };
+  }
+  const callsignBlur = { target: { closest: () => ({}) } } as any;
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+
+  // The tests run in node: focus has left the row when nothing is active.
+  beforeEach(() => { vi.clearAllMocks(); calls.order = []; vi.stubGlobal('document', { activeElement: null }); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('fills the corrected station\'s details and saves them, after the lookup', async () => {
+    (userApi.lookupByCallsign as any).mockImplementation(async () => { calls.order.push('lookup'); return { data: { name: 'Bruce', location: 'Limington ME' } }; });
+    const h = inlineHarness();
+    h.actions.handleInlineBlur(callsignBlur);
+    await settle();
+    expect(userApi.lookupByCallsign).toHaveBeenCalledWith('KC1RUJ');
+    expect(h.valuesNow()).toMatchObject({ name: 'Bruce', location: 'Limington ME' });
+    expect(checkInApi.update).toHaveBeenCalledWith(7, expect.objectContaining({ callsign: 'KC1RUJ', name: 'Bruce', location: 'Limington ME' }));
+    expect(calls.order).toEqual(['lookup', 'save']);
+  });
+
+  it('does not look up an unchanged callsign or one under 3 characters', async () => {
+    const same = inlineHarness({}, { callsign: 'KC1RUG' });
+    same.actions.handleInlineBlur(callsignBlur);
+    const short = inlineHarness({}, { callsign: 'KC' });
+    short.actions.handleInlineBlur(callsignBlur);
+    await settle();
+    expect(userApi.lookupByCallsign).not.toHaveBeenCalled();
+  });
+
+  it('does not look up when another field loses focus', async () => {
+    const h = inlineHarness();
+    h.actions.handleInlineBlur({ target: { closest: () => null } } as any);
+    await settle();
+    expect(userApi.lookupByCallsign).not.toHaveBeenCalled();
+  });
+
+  it("replaces the old callsign's values but keeps what was typed this edit", async () => {
+    (userApi.lookupByCallsign as any).mockResolvedValue({ data: { name: 'Bruce', location: 'Limington ME' } });
+    const h = inlineHarness({ name: 'Bob', location: 'Gray, ME' }, { location: 'Mobile on 302' });
+    h.actions.handleInlineBlur(callsignBlur);
+    await settle();
+    expect(h.valuesNow()).toMatchObject({ name: 'Bruce', location: 'Mobile on 302' });
+  });
+
+  it('leaves Location alone at a site or when Mobile, but fills the name', async () => {
+    (userApi.lookupByCallsign as any).mockResolvedValue({ data: { name: 'Bruce', location: 'Limington ME' } });
+    const site = inlineHarness({}, { coverage_site_id: 2, operating_position: 'Naples Shelter', location: 'Naples Shelter, Naples, ME' });
+    site.actions.handleInlineBlur(callsignBlur);
+    const mobile = inlineHarness({}, { status: 'mobile' });
+    mobile.actions.handleInlineBlur(callsignBlur);
+    await settle();
+    expect(site.valuesNow()).toMatchObject({ name: 'Bruce', location: 'Naples Shelter, Naples, ME' });
+    expect(mobile.valuesNow()).toMatchObject({ name: 'Bruce', location: '' });
+  });
+
+  it('keeps the row as it was when the new callsign has no saved details', async () => {
+    (userApi.lookupByCallsign as any).mockResolvedValue({ data: {} });
+    const h = inlineHarness({ name: 'Bob', location: 'Gray, ME' }, { name: 'Bob', location: 'Gray, ME' });
+    h.actions.handleInlineBlur(callsignBlur);
+    await settle();
+    expect(h.valuesNow()).toMatchObject({ name: 'Bob', location: 'Gray, ME' });
+  });
+
+  it('looks up on Enter in the callsign cell before saving', async () => {
+    (userApi.lookupByCallsign as any).mockResolvedValue({ data: { name: 'Bruce' } });
+    const h = inlineHarness();
+    h.actions.handleInlineKeyDown({ key: 'Enter', preventDefault: () => {}, target: { closest: () => ({}) } } as any);
+    await settle();
+    expect(checkInApi.update).toHaveBeenCalledWith(7, expect.objectContaining({ name: 'Bruce' }));
   });
 });

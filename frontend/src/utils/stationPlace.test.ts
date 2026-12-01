@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CoverageSite } from './coverageSites';
-import { TRAVELING, applyPlaceChoice, buildSiteBoard, placeChoice, placeChoices, stationPlaceKey } from './stationPlace';
+import { TRAVELING, applyPlaceChoice, buildSiteBoard, keepsSavedLocation, placeChoice, placeChoices, stationPlaceKey } from './stationPlace';
 
 const site = (id: number, name: string, location: string | null, extra: Partial<CoverageSite> = {}): CoverageSite => ({
   id, net_id: 1, name, location, site_type: 'shelter', is_primary: false, sort_order: id, frequency_id: null,
@@ -98,5 +98,15 @@ describe('stationPlaceKey', () => {
   it('falls back to the location, then to the callsign alone', () => {
     expect(stationPlaceKey({ callsign: 'W1AW', location: 'Newington, CT' })).toBe('W1AW|location:newington, ct');
     expect(stationPlaceKey({ callsign: 'W1AW' })).toBe('W1AW|');
+  });
+});
+
+describe('keepsSavedLocation', () => {
+  it('mirrors the server: only home or an unknown place keeps the saved town', () => {
+    expect(keepsSavedLocation({})).toBe(true);
+    expect(keepsSavedLocation({ operating_position: 'Home' })).toBe(true);
+    expect(keepsSavedLocation({ operating_position: 'Field Deployed' })).toBe(false);
+    expect(keepsSavedLocation({ coverage_site_id: 2, operating_position: 'Home' })).toBe(false);
+    expect(keepsSavedLocation({ status: 'mobile' })).toBe(false);
   });
 });

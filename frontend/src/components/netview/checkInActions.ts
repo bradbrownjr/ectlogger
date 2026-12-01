@@ -4,7 +4,7 @@ import { roleMatchesCheckIn, StationRole } from '../../utils/stationRoles';
 import api from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { DETAIL_FIELDS, isFieldShown, withOnlyShownFields } from '../../utils/checkInFields';
-import { placeChoice } from '../../utils/stationPlace';
+import { keepsSavedLocation, placeChoice } from '../../utils/stationPlace';
 import { withCheckIn } from '../../utils/checkInList';
 import { heldLogTimeToIso, isLogHeld } from '../../utils/netLog';
 
@@ -23,6 +23,46 @@ import { heldLogTimeToIso, isLogHeld } from '../../utils/netLog';
 // The profile fields callsign lookup fills into the check-in form.
 const LOOKUP_FIELDS = ['name', 'location', 'skywarn_number'] as const;
 export type LookupFilled = Partial<Record<(typeof LOOKUP_FIELDS)[number], string>>;
+
+// ========== CALLSIGN LOOKUP FILL RULE ==========
+// Which of the looked-up profile fields go into a form, shared by the new
+// check-in form (handleCallsignLookup) and the inline edit of a row in the
+// list. A field is filled only when it is empty or still holds what the
+// previous lookup put there, and only when the net shows it (a hidden field
+// is one the NCS can't see or clear, see utils/checkInFields.ts). Anything
+// typed by hand is kept.
+//   current:  the form's values now
+//   previous: what the last lookup filled (or, for an inline edit, what the
+//             row held before the callsign changed)
+//   fillLocation: false when the row's Location is not the station's usual
+//             town (at a site, or Mobile), so it is never touched
+//   keepUnmatched: a field the lookup has no value for is left as it is
+//             instead of being cleared (an inline edit's values may have
+//             been typed by net control, not filled by a lookup)
+// Returns the next values for the three profile fields, and the record of
+// what this lookup filled, to pass back as `previous` next time.
+export interface LookupFillOptions { fillLocation?: boolean; keepUnmatched?: boolean }
+export function applyLookupFill(
+  data: any,
+  fieldConfig: any,
+  current: Record<string, any>,
+  previous: LookupFilled,
+  options: LookupFillOptions = {},
+): { values: Record<string, string>; filled: LookupFilled } {
+  const { fillLocation = true, keepUnmatched = false } = options;
+  const values: Record<string, string> = {};
+  const filled: LookupFilled = {};
+  for (const field of LOOKUP_FIELDS) {
+    const allowed = isFieldShown(fieldConfig, field) && (field !== 'location' || fillLocation);
+    const found = allowed && data?.[field] ? data[field] : undefined;
+    if (found) filled[field] = found;
+    const untouched = !current[field] || current[field] === previous[field];
+    if (field === 'location' && !fillLocation) values[field] = current[field] || '';
+    else if (untouched && !(keepUnmatched && !found)) values[field] = found || '';
+    else values[field] = current[field] || '';
+  }
+  return { values, filled };
+}
 
 export interface CheckInActionsDeps {
   netId: string | undefined;
@@ -73,7 +113,9 @@ export interface CheckInActions {
   handleDeleteCheckIn: (checkInId: number, groupIds?: number[]) => Promise<void>;
   handleMarkChannel: (checkInId: number, frequencyId: number, offline: boolean) => Promise<void>;
   handleStartInlineEdit: (checkIn: any, focusField?: string) => void;
-  handleSaveInlineEdit: () => Promise<void>;
+  // valuesOverride: the edit's values when the caller holds newer ones than
+  // this render's (the callsign lookup finished after it).
+  handleSaveInlineEdit: (valuesOverride?: any) => Promise<void>;
   handleCancelInlineEdit: () => void;
   handleInlineFieldChange: (field: string, value: any) => void;
   handleInlineKeyDown: (e: React.KeyboardEvent) => void;
@@ -117,19 +159,12 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
 
     const fieldConfig = net?.field_config;
     const previous = lookupFilledRef.current;
-    const filled: LookupFilled = {};
-    for (const field of LOOKUP_FIELDS) {
-      if (isFieldShown(fieldConfig, field) && userData[field]) filled[field] = userData[field];
-    }
+    const { filled } = applyLookupFill(userData, fieldConfig, {}, previous);
 
-    setCheckInForm((prev: any) => {
-      const next = { ...prev };
-      for (const field of LOOKUP_FIELDS) {
-        const untouched = !prev[field] || prev[field] === previous[field];
-        if (untouched) next[field] = filled[field] || '';
-      }
-      return next;
-    });
+    setCheckInForm((prev: any) => ({
+      ...prev,
+      ...applyLookupFill(userData, fieldConfig, prev, previous).values,
+    }));
     lookupFilledRef.current = filled;
   };
 
@@ -363,6 +398,14 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       topic_response: checkIn.topic_response || '',
       poll_response: checkIn.poll_response || '',
       custom_fields: checkIn.custom_fields || {},
+      // What the callsign lookup may replace if the callsign is corrected:
+      // the row's own values, which belong to the callsign it was logged
+      // under. See runInlineLookup.
+      lookup_filled: {
+        name: checkIn.name || '',
+        location: checkIn.location || '',
+        skywarn_number: checkIn.skywarn_number || '',
+      },
       // The Site cell (nets with sites); saved only if the place changed.
       coverage_site_id: checkIn.coverage_site_id ?? null,
       operating_position: checkIn.operating_position || '',
@@ -378,8 +421,9 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
   };
 
   // Save inline edit
-  const handleSaveInlineEdit = async () => {
+  const handleSaveInlineEdit = async (valuesOverride?: any) => {
     if (!inlineEditingId) return;
+    const inlineEditValues = valuesOverride ?? deps.inlineEditValues;
 
     const checkIn = checkIns.find((c: any) => c.id === inlineEditingId);
     if (!checkIn) return;
@@ -454,11 +498,65 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
     }
   };
 
+  // ========== INLINE CALLSIGN LOOKUP ==========
+  // Correcting a callsign in the list brings in the corrected station's saved
+  // details, the way the new check-in form does (GitHub #18: KC1RUG fixed to
+  // KC1RUJ kept no name or location). Runs once per changed callsign, with
+  // the same fill rule as the form (applyLookupFill), seeded with the row's
+  // own name, location and spotter number so the old callsign's values are
+  // replaced and anything typed during this edit is kept. A field the lookup
+  // has no value for is left alone, and so is Location at a site or when
+  // Mobile (utils/stationPlace.ts::keepsSavedLocation).
+  //
+  // Returns the edit's values with the lookup applied, for the caller to save
+  // (this render's inlineEditValues are stale by then), or null when nothing
+  // was looked up. The screen's copy is updated through a state updater that
+  // only applies while the field still holds the callsign that was looked up.
+  const withInlineLookup = (base: any, data: any, callsign: string) => {
+    const previous = base.lookup_filled || {};
+    const { values, filled } = applyLookupFill(data, net?.field_config, base, previous, {
+      fillLocation: keepsSavedLocation(base),
+      keepUnmatched: true,
+    });
+    return { ...base, ...values, lookup_callsign: callsign, lookup_filled: { ...previous, ...filled } };
+  };
+
+  const runInlineLookup = async (): Promise<any | null> => {
+    const row = checkIns.find((c: any) => c.id === inlineEditingId);
+    const values = inlineEditValues;
+    const callsign = (values?.callsign || '').trim().toUpperCase();
+    if (!row || callsign.length < 3) return null;
+    // Only a changed callsign, and only once per value
+    if (callsign === (values.lookup_callsign ?? (row.callsign || '').toUpperCase())) return null;
+
+    let data: any;
+    try {
+      data = (await userApi.lookupByCallsign(callsign)).data || {};
+    } catch (error) {
+      console.debug('Callsign lookup failed:', error);
+      return null;
+    }
+
+    setInlineEditValues((prev: any) => (
+      (prev?.callsign || '').trim().toUpperCase() === callsign ? withInlineLookup(prev, data, callsign) : prev
+    ));
+    return withInlineLookup(values, data, callsign);
+  };
+
+  // Whether the callsign cell holds the event's target
+  const inCallsignCell = (target: EventTarget | null) =>
+    !!(target as HTMLElement | null)?.closest?.('[data-field="callsign"]');
+
   // Handle key press in inline edit (Enter to save, Escape to cancel, Tab to navigate)
   const handleInlineKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      handleSaveInlineEdit();
+      // Enter in the callsign cell saves without a blur, so look up first
+      if (inCallsignCell(e.target)) {
+        runInlineLookup().then((merged) => handleSaveInlineEdit(merged ?? undefined));
+      } else {
+        handleSaveInlineEdit();
+      }
     } else if (e.key === 'Escape') {
       e.preventDefault();
       handleCancelInlineEdit();
@@ -467,9 +565,13 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
   };
 
   // Handle blur on inline edit fields - only save if focus leaves the editing row entirely
-  const handleInlineBlur = (_e: React.FocusEvent) => {
+  const handleInlineBlur = (e: React.FocusEvent) => {
+    // Leaving the callsign field starts the lookup now; the save below waits
+    // for it, so a save can never go out ahead of the looked-up details.
+    const lookup = inCallsignCell(e.target) ? runInlineLookup() : Promise.resolve(null);
     // Use setTimeout to allow the new focus target to be set before checking
-    setTimeout(() => {
+    setTimeout(async () => {
+      const merged = await lookup;
       // Check if focus moved to another element within the same editing row
       const activeElement = document.activeElement;
       // The frequency editor is a row of its own under the editing row
@@ -479,7 +581,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
         return;
       }
       // Focus left the row, save the edit
-      handleSaveInlineEdit();
+      handleSaveInlineEdit(merged ?? undefined);
     }, 0);
   };
 

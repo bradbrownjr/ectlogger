@@ -341,30 +341,52 @@ const Navbar: React.FC = () => {
           <Typography
             variant="h6"
             component="div"
-            sx={{ cursor: 'pointer', mr: 2, display: 'flex', alignItems: 'center', gap: 1 }}
+            // minWidth: 0 lets the logo give way on a narrow phone, so the menu
+            // button is never pushed off the right edge (GitHub #21)
+            sx={{ cursor: 'pointer', mr: 2, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
             onClick={() => handleNavigate('/dashboard')}
           >
-            <AppLogo size={30} variant="nav" /><AppWordmark height={22} variant="nav" />
+            <AppLogo size={30} variant="nav" />
+            {/* Under 390 px with admin mode open, the logo mark stands alone:
+                the wordmark would run into the clock (GitHub #21) */}
+            <Box component="span" sx={adminModeOpen ? { display: 'flex', '@media (max-width: 389.95px)': { display: 'none' } } : { display: 'flex' }}>
+              <AppWordmark height={22} variant="nav" />
+            </Box>
           </Typography>
 
           <NavbarClock compact={isMobile} />
 
           <Box sx={{ flexGrow: 1 }} />
 
-          {/* Shows while admin mode is open: minutes left; click to lock */}
+          {/* Shows while admin mode is open: minutes left; click to lock.
+              On a phone it is the lock icon and a short countdown ("12m"), so
+              the logo, clock, chip and menu button fit a 360 px screen
+              (GitHub #21). The ::after pad makes the touch target 44 px tall
+              without making the toolbar taller. */}
           {adminModeOpen && (
             <Tooltip title="Lock admin">
               <Chip
-                label={`Admin ${adminMinutes} min`}
+                aria-label="Lock admin"
+                label={(
+                  <>
+                    <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{`Admin ${adminMinutes} min`}</Box>
+                    <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{`${adminMinutes}m`}</Box>
+                  </>
+                )}
                 size="small"
                 icon={<LockOpenIcon />}
                 onClick={handleLockAdmin}
                 sx={{
-                  mr: 1,
+                  position: 'relative',
+                  mr: { xs: 0.5, sm: 1 },
+                  flexShrink: 0,
                   color: 'warning.contrastText',
                   bgcolor: 'warning.main',
                   '& .MuiChip-icon': { color: 'warning.contrastText' },
+                  '& .MuiChip-label': { px: { xs: 0.75, sm: 1 } },
                   cursor: 'pointer',
+                  // 24 px chip + 10 px above and below = 44 px target
+                  '&::after': { content: '""', position: 'absolute', top: -10, bottom: -10, left: 0, right: 0 },
                 }}
               />
             </Tooltip>
@@ -376,6 +398,7 @@ const Navbar: React.FC = () => {
                 color="inherit"
                 edge="end"
                 onClick={() => setDrawerOpen(true)}
+                sx={{ flexShrink: 0 }}
               >
                 <MenuIcon />
               </IconButton>
