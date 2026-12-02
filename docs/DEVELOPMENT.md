@@ -942,9 +942,44 @@ cd frontend
 npm run typecheck   # tsc --noEmit
 npm run lint        # ESLint — must exit 0 (warnings are OK, errors are not)
 npm run build       # vite build — confirms the bundle compiles
+npx vitest run      # unit tests (utils, hooks, checkInActions); CI does not run these yet
 ```
 
 CI runs both jobs on every push via `.github/workflows/ci.yml`.
+
+### Frontend toolchain
+
+Upgraded 2026-12-01 to clear `npm audit` (jsPDF advisories, GitHub #17): Vite 8,
+`@vitejs/plugin-react` 6, Vitest 5, jsPDF 4, React Router 7.
+
+- **Node 22.12 or later.** Vitest 5 needs `^22.12 || ^24 || >=26`; Vite 8 and
+  plugin-react 6 need 20.19+ or 22.12+. Beta runs Node 26, and production's
+  frontend is built on beta, so production's own Node version does not matter.
+- **Vite 8 bundles with Rolldown and minifies with Oxc**, not esbuild/Rollup. The
+  config keeps `build.reportCompressedSize: false` and the `write-version-file`
+  plugin, both unchanged. A build took about 5 s instead of about 35 s on beta's
+  host, with peak memory down from about 1.6 GB to 1.1 GB.
+- **MUI icon alias.** `vite.config.ts` points `@mui/icons-material/<Name>` at
+  `@mui/icons-material/esm/<Name>`. In MUI v5 the per-icon file is CommonJS, and
+  since Vite 8 a default import of CommonJS from a `"type": "module"` package is the
+  whole `module.exports` object (Vite 8 migration guide, "Consistent CommonJS
+  Interop"), so every icon rendered as an object and React threw error #130 on the
+  first page. Remove the alias when moving to an MUI release whose icons package has
+  an `exports` map.
+- **One Vite process per project.** Since Vite 8.4, a second `vite preview` (or
+  `vite`, or `vite build`) for the same checkout and mode exits with "Found another
+  Vite preview process for this project". Beta's service already runs `vite preview`
+  from `/home/bradb/ectlogger/frontend`, so a second preview from that checkout (a
+  test port, the docs screenshot frontend) needs `--bypass-lock`. A `vite build`
+  while the preview runs is a different command and is not blocked.
+- **Default browser target** is now Chrome/Edge 111, Firefox 114, Safari 16.4 (was
+  Chrome 87, Safari 14). None of the 305 activity-log entries with a browser from the 120 days
+  before the upgrade (beta's copy of production) came from an older one.
+- **npm 12 blocks install scripts** unless allowed. `npm ci` warns that core-js's
+  postinstall was blocked; that script only prints a donation banner.
+- **React Router 7** is installed as `react-router-dom@7` (it re-exports
+  `react-router`). No code changes: the app uses `<BrowserRouter>` with no splat
+  routes and no `React.lazy`, so none of the v6 future flags needed code changes.
 
 ---
 
@@ -2093,7 +2128,9 @@ Quick reference:
 # Push, pull on prod, build frontend, restart
 git push origin main
 ssh ectlogger@app.ectlogger.us "cd ~/ectlogger && git pull origin main"
-ssh ectlogger@app.ectlogger.us "cd ~/ectlogger/frontend && npm run build"
+# Build on beta with production's API URL, then ship dist-prod/ over; never on
+# production (out of memory). Full steps: .github/copilot-instructions.md, "Production".
+cd /home/bradb/ectlogger/frontend && VITE_API_URL=https://app.ectlogger.us/api npx vite build --outDir dist-prod
 ssh ectlogger@app.ectlogger.us "sudo -n /usr/bin/systemctl restart ectlogger"
 ssh ectlogger@app.ectlogger.us "sudo -n /usr/bin/systemctl is-active ectlogger"
 ```

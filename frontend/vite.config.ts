@@ -65,6 +65,19 @@ export default defineConfig(({ mode }) => {
     define: {
       __BUILD_ID__: JSON.stringify(buildId),
     },
+    resolve: {
+      alias: [
+        // Icon imports go to MUI's ES module copy. `@mui/icons-material/Radio`
+        // is a CommonJS file in MUI v5 (the ES copy is esm/Radio.js), and
+        // since Vite 8 a default import of CommonJS from a "type": "module"
+        // package is the whole module.exports object, not its .default
+        // (Vite 8 migration guide, "Consistent CommonJS Interop"). Every one
+        // of the ~585 icon imports then rendered an object and React threw
+        // error #130 on the first page. Later MUI releases (6.x, 7) ship an
+        // exports map that does this themselves; drop this alias then.
+        { find: /^@mui\/icons-material\/([^/]+)$/, replacement: '@mui/icons-material/esm/$1' },
+      ],
+    },
     build: {
       // Production is a 1.8 GB VPS with no swap, and gzip-sizing a ~3 MB bundle
       // is the peak-memory moment of the whole build. It is pure console
