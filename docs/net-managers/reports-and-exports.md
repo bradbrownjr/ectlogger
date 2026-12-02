@@ -4,7 +4,7 @@ summary: The net report, the PDF, the ICS-309 Communications Log, the ICS-214, t
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-02
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/reports-and-exports/
@@ -20,12 +20,12 @@ A net's toolbar has one **Reports** button, which opens a menu of everything the
   <figcaption>Net report and ICS-214 open a page of their own; the rest download a single file.</figcaption>
 </figure>
 
-- **Net report** opens the full **Net Report** page, described below.
-- **ICS-309 PDF** downloads the ICS-309 Communications Log as a printable PDF, one full page per sheet. It follows the ICS 309 Communications Log that ARES groups use (the community form, rev. Dec 2017); FEMA does not publish an ICS 309. Every page carries blocks 1 to 4 at the top, the log (block 5) with its Time, From and To call sign and message number, and Message columns, and blocks 6 to 8 at the foot: Prepared By (the net's NCS), Date & Time Prepared, and "Page 1 of 2". A message number is filled in for a logged traffic message (its NR) and an off-net entry's Message ID, and left blank otherwise.
-- **ICS-309 CSV** downloads the same log as a spreadsheet, with the form's blocks and columns. The ICS-309 is a log of radio traffic, so a station checked in [In person](/docs/net-control/logging-check-ins/#checking-someone-in-in-person) isn't listed on it. A photo pasted into chat appears on it, and in the closing email's chat log, as `[Photo]`.
-- **ICS-214**, for net control and the net's managers only, opens the net's Activity Log to finish and download. See [The ICS-214 activity log](/docs/net-control/ics-214/).
-- **ICS-205 radio plan**, for signed-in viewers on a net with **Build an ICS-205** on, opens the net's radio plan. See [The ICS-205 radio plan](#the-ics-205-radio-plan) below.
-- **Check-ins CSV** downloads the raw check-in list: every built-in field, the frequency each station checked in on, and each of the net's own fields that somebody filled in, one row per check-in event (including rechecks), in the timezone your own profile prefers. Like the ICS-309 and the net report, anyone can download it; a visitor who isn't signed in gets the same copy with email addresses and phone numbers in free-text fields hidden.
+- <span class="btn-icon btn-icon-report-net-report" aria-hidden="true"></span> **Net report** opens the full **Net Report** page, described below.
+- <span class="btn-icon btn-icon-report-ics309-pdf" aria-hidden="true"></span> **ICS-309 PDF** downloads the ICS-309 Communications Log as a printable PDF, one full page per sheet. It follows the ICS 309 Communications Log that ARES groups use (the community form, rev. Dec 2017); FEMA does not publish an ICS 309. Every page carries blocks 1 to 4 at the top, the log (block 5) with its Time, From and To call sign and message number, and Message columns, and blocks 6 to 8 at the foot: Prepared By (the net's NCS), Date & Time Prepared, and "Page 1 of 2". A message number is filled in for a logged traffic message (its NR) and an off-net entry's Message ID, and left blank otherwise.
+- <span class="btn-icon btn-icon-report-ics309-csv" aria-hidden="true"></span> **ICS-309 CSV** downloads the same log as a spreadsheet, with the form's blocks and columns. The ICS-309 is a log of radio traffic, so a station checked in [In person](/docs/net-control/logging-check-ins/#checking-someone-in-in-person) isn't listed on it. A photo pasted into chat appears on it, and in the closing email's chat log, as `[Photo]`.
+- <span class="btn-icon btn-icon-report-ics214" aria-hidden="true"></span> **ICS-214**, for net control and the net's managers only, opens the net's Activity Log to finish and download. See [The ICS-214 activity log](/docs/net-control/ics-214/).
+- <span class="btn-icon btn-icon-report-ics205" aria-hidden="true"></span> **ICS-205 radio plan**, for signed-in viewers on a net with **Build an ICS-205** on, opens the net's radio plan. See [The ICS-205 radio plan](#the-ics-205-radio-plan) below.
+- <span class="btn-icon btn-icon-report-checkins-csv" aria-hidden="true"></span> **Check-ins CSV** downloads the raw check-in list: every built-in field, the frequency each station checked in on, and each of the net's own fields that somebody filled in, one row per check-in event (including rechecks), in the timezone your own profile prefers. Like the ICS-309 and the net report, anyone can download it; a visitor who isn't signed in gets the same copy with email addresses and phone numbers in free-text fields hidden.
 
 ICS-309 export is available on any closed net regardless of whether that net turned on the **Enable ICS-309 Communications Log format** toggle. That toggle, with the **ICS-309 log** switch on the net's **Reports** tab, decides whether the automatic closing email uses ICS-309 formatting for everyone (see [What the closing email contains](#what-the-closing-email-contains)). Anyone who turned on **Use ICS-309 format** in their own profile gets the closing email as an ICS-309 either way, so turning the net's toggle off doesn't stop it reaching them. The menu's ICS-309 downloads work either way.
 

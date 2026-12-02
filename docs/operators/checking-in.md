@@ -4,7 +4,7 @@ summary: The check-in form, which fields are required, and what happens the mome
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-02
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/checking-in/
@@ -59,7 +59,7 @@ If your callsign is already checked into this net and you check in again, that's
 Missed a box, or need to correct something? You don't need to check in again. While the net is in its lobby or live, open the check-in form again for your own row in either of two ways:
 
 - Click the pencil in the right-hand column of your own row.
-- Click **Edit check-in** on the net's toolbar, where **Check in** was before you checked in. On a narrow screen it may have moved into the **More** menu at the end of the toolbar.
+- Click <span class="btn-icon btn-icon-edit-check-in" aria-hidden="true"></span> **Edit check-in** on the net's toolbar, where <span class="btn-icon btn-icon-check-in" aria-hidden="true"></span> **Check in** was before you checked in. On a narrow screen it may have moved into the **More** menu at the end of the toolbar.
 
 <figure>
   <img src="/docs/img/operators/edit-check-in-button.png"

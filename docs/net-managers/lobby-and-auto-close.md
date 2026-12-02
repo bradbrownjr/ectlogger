@@ -4,7 +4,7 @@ summary: Opening the lobby early so stations can arrive before Net Control, and 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-02
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/lobby-and-auto-close/
@@ -30,8 +30,8 @@ A net that hasn't started shows two buttons on its toolbar and on its card:
   <figcaption>Before the scheduled start, a net offers both Open lobby and Start net.</figcaption>
 </figure>
 
-- **Open lobby** puts the net in **Lobby**. Stations can check in and chat, and the net page counts down to the scheduled start. Net Control clicks **Go Live** when ready, or lets it [go live at the scheduled time](#going-live-at-the-scheduled-time). The button shows until the scheduled start time. On a net with no start time, it shows only when the net's lobby setting (below) is on.
-- **Start net** starts the net now. Clicked before the scheduled time, it asks first and offers **Open lobby** instead, so you never start a net early by accident. You don't need to move a net's start time earlier to get a lobby.
+- <span class="btn-icon btn-icon-open-lobby" aria-hidden="true"></span> **Open lobby** puts the net in **Lobby**. Stations can check in and chat, and the net page counts down to the scheduled start. Net Control clicks <span class="btn-icon btn-icon-go-live" aria-hidden="true"></span> **Go Live** when ready, or lets it [go live at the scheduled time](#going-live-at-the-scheduled-time). The button shows until the scheduled start time. On a net with no start time, it shows only when the net's lobby setting (below) is on.
+- <span class="btn-icon btn-icon-start-net" aria-hidden="true"></span> **Start net** starts the net now. Clicked before the scheduled time, it asks first and offers **Open lobby** instead, so you never start a net early by accident. You don't need to move a net's start time earlier to get a lobby.
 
 Whoever clicks either one becomes Net Control and is checked in, and subscribers get the "net starting" email at that moment.
 

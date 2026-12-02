@@ -4,7 +4,7 @@ summary: Recording who can hear whom during a net, reading the coverage table an
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-02
 review_by: 2027-10-21
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/station-coverage/
@@ -68,10 +68,10 @@ Each row is one report: the **Reporter**, a **Two-way** or **One-way** chip, the
 
 Coverage opens in its own window over the page, which you can drag and resize. **Maximize** fills the screen with it, and the dock button puts it in the column beside Chat instead. Its buttons are the same wherever it is:
 
-- **Search** filters the table to one callsign. It hides every other row, so clear it when you're done.
+- <span class="btn-icon btn-icon-panel-search" aria-hidden="true"></span> **Search** filters the table to one callsign. It hides every other row, so clear it when you're done.
 - **Click a callsign** in the table instead to highlight that station's rows without hiding anything; it highlights the station's lines on the map overlay as well. Click it again, or the clear-highlight button, to undo it.
-- **Export to PDF** saves what the panel is showing as a page you can print or send, and **Export to CSV** downloads it as a spreadsheet, filter included.
-- **Show on map** opens the map with the coverage overlay already on.
+- <span class="btn-icon btn-icon-panel-export-pdf" aria-hidden="true"></span> **Export to PDF** saves what the panel is showing as a page you can print or send, and <span class="btn-icon btn-icon-panel-export-csv" aria-hidden="true"></span> **Export to CSV** downloads it as a spreadsheet, filter included.
+- <span class="btn-icon btn-icon-panel-show-on-map" aria-hidden="true"></span> **Show on map** opens the map with the coverage overlay already on.
 
 The table's heading row and first column stay in view as you scroll down or to the right, so you can tell which stations a row is about.
 

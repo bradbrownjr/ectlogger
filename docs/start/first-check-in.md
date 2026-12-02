@@ -4,7 +4,7 @@ summary: Get an account, find the net your club is running, and put your callsig
 kind: Tutorial
 audience: Anyone new to ECTLogger
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-02
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/start/first-check-in/
@@ -101,9 +101,9 @@ That is it. You are logged, Net Control can see you, and the net's record will s
 Before you close the tab:
 
 - **Keep your status current.** The dropdown on your own row is yours. If you step away from the radio, set **Away**; if you are only monitoring, set **Listening only**. Net Control works the list from top to bottom and calls people who say they are there.
-- **Or use the toolbar.** Now that you are checked in, it has **Step away** and **Just listening** buttons, which set those same two statuses without you finding your row. Each one toggles: click it again to come back. There is a **Raise hand** button there too, for when you want Net Control to notice you without changing your status.
-- **Missed something?** Click **Edit check-in** in the toolbar, or the pencil on your row, to fix it. See [Fixing your check-in](/docs/operators/checking-in/#fixing-your-check-in).
-- **Check out when you leave.** Click **Check out** in the toolbar. It does not remove you from the log or the map; it tells Net Control not to wait for you.
+- **Or use the toolbar.** Now that you are checked in, it has <span class="btn-icon btn-icon-step-away" aria-hidden="true"></span> **Step away** and <span class="btn-icon btn-icon-just-listening" aria-hidden="true"></span> **Just listening** buttons, which set those same two statuses without you finding your row. Each one toggles: click it again to come back. There is a <span class="btn-icon btn-icon-raise-hand" aria-hidden="true"></span> **Raise hand** button there too, for when you want Net Control to notice you without changing your status.
+- **Missed something?** Click <span class="btn-icon btn-icon-edit-check-in" aria-hidden="true"></span> **Edit check-in** in the toolbar, or the pencil on your row, to fix it. See [Fixing your check-in](/docs/operators/checking-in/#fixing-your-check-in).
+- **Check out when you leave.** Click <span class="btn-icon btn-icon-check-out" aria-hidden="true"></span> **Check out** in the toolbar. It does not remove you from the log or the map; it tells Net Control not to wait for you.
 
 <figure>
   <img src="/docs/img/operators/self-status-toolbar.png"

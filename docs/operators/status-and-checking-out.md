@@ -4,7 +4,7 @@ summary: The nine station statuses, what a recheck actually does, and why checki
 kind: Explanation
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-02
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/status-and-checking-out/
@@ -44,10 +44,10 @@ You can change your own status at any time while you're checked in, straight fro
 
 The net's toolbar, across the top of the page, has buttons for the ones you'll want mid-net:
 
-- **Step away** (a pause icon) puts you in Away, for a bathroom break or a quick errand without checking all the way out. While you're away the same button reads **Return**, and clicking it puts you back to Checked in.
-- **Just listening** (a headphones icon) puts you in Listening only, for when you're monitoring rather than transmitting. It toggles back the same way.
-- **Check out** (a red exit icon) sets Checked out, as the dropdown does.
-- **Raise hand** (a hand icon, and not a status at all) flags that you want to say something without changing your status. It suits a net where interrupting isn't the norm. It reads **Lower hand** once your hand is up, and it isn't offered to the acting NCS, who runs the queue rather than joining it.
+- <span class="btn-icon btn-icon-step-away" aria-hidden="true"></span> **Step away** puts you in Away, for a bathroom break or a quick errand without checking all the way out. While you're away the same button reads **Return**, and clicking it puts you back to Checked in.
+- <span class="btn-icon btn-icon-just-listening" aria-hidden="true"></span> **Just listening** puts you in Listening only, for when you're monitoring rather than transmitting. It toggles back the same way.
+- <span class="btn-icon btn-icon-check-out" aria-hidden="true"></span> **Check out** sets Checked out, as the dropdown does.
+- <span class="btn-icon btn-icon-raise-hand" aria-hidden="true"></span> **Raise hand** (not a status at all) flags that you want to say something without changing your status. It suits a net where interrupting isn't the norm. It reads **Lower hand** once your hand is up, and it isn't offered to the acting NCS, who runs the queue rather than joining it.
 
 <figure>
   <img src="/docs/img/operators/self-status-toolbar.png"

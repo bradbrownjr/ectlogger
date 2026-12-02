@@ -68,6 +68,10 @@ IMG = re.compile(r"<img\s+([^>]*?)>", re.S)
 SRC = re.compile(r'src="([^"]+)"')
 ALT = re.compile(r'alt="([^"]*)"')
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+# A toolbar icon beside a button's name (scripts/build-doc-icons.py writes the
+# stylesheet that draws it). A typo in the slug draws nothing, silently.
+BTN_ICON = re.compile(r'<span class="btn-icon btn-icon-([\w-]+)"([^>]*)>')
+BTN_ICON_CSS = REPO / "assets" / "css" / "doc-icons.css"
 RAW_BLOCK = re.compile(r"\{%\s*raw\s*%\}.*?\{%\s*endraw\s*%\}", re.S)
 
 
@@ -305,6 +309,13 @@ def main():
                     f"{rel}: links to {target}, which the site does not publish; "
                     f"link to https://github.com/bradbrownjr/ectlogger/blob/main/{inside} instead"
                 )
+
+        icon_css = BTN_ICON_CSS.read_text(encoding="utf-8") if BTN_ICON_CSS.exists() else ""
+        for slug, rest in BTN_ICON.findall(text):
+            if f".btn-icon-{slug}" not in icon_css:
+                problems.append(f"{rel}: btn-icon-{slug} is not in assets/css/doc-icons.css (scripts/build-doc-icons.py)")
+            if 'aria-hidden="true"' not in rest:
+                problems.append(f"{rel}: btn-icon-{slug} needs aria-hidden=\"true\"; the bold name beside it is the label")
 
         for attrs in IMG.findall(text):
             src = SRC.search(attrs)
