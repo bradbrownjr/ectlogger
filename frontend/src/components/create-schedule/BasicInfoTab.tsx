@@ -64,7 +64,7 @@ const BasicInfoTab: React.FC = () => {
         margin="normal"
         type="url"
         placeholder="https://broadcastify.com/listen/... or Shoutcast URL"
-        helperText="Optional. Direct audio stream URL (Shoutcast, Broadcastify, etc.) for net listeners"
+        helperText="Optional. A link where people can listen to the net: a Broadcastify feed, an Icecast or Shoutcast stream, or a WebSDR"
       />
 
       {/* Logo — only once the schedule exists (upload needs an id). Seeds the

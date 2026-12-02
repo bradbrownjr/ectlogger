@@ -181,7 +181,7 @@ const BasicInfoTab: React.FC = () => {
         onChange={(e: any) => setStreamUrl(e.target.value)}
         margin="normal"
         placeholder="https://broadcastify.com/listen/... or Shoutcast URL"
-        helperText="Optional. Direct audio stream URL (Shoutcast, Broadcastify, etc.) for net listeners"
+        helperText="Optional. A link where people can listen to the net: a Broadcastify feed, an Icecast or Shoutcast stream, or a WebSDR"
       />
 
       {/* Logo — only once the net exists (upload needs an id). Shown on net

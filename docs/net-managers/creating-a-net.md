@@ -4,7 +4,7 @@ summary: The net form field by field: frequencies and the ICS-205 channel plan, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-11-19
+revised: 2026-12-02
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/creating-a-net/
@@ -33,6 +33,8 @@ Only **Net Name** and **at least one frequency** are required. Everything else c
 ### Basic info
 
 Name, description, an optional info URL and audio stream URL, and a scheduled start time. Setting a start time turns on the countdown timer participants see before the net goes live, and it's also what [auto-open lobby](/docs/net-managers/lobby-and-auto-close/) counts backward from.
+
+The audio stream URL is a link where people can listen to the net live, such as a [Broadcastify](https://www.broadcastify.com/) feed for your repeater, an Icecast or Shoutcast stream, or a [WebSDR](http://websdr.org/) receiver that covers the net's band. When it's set, the net's **Audio** button opens it in a new tab, from the lobby on. Set it on the schedule instead and every net from that schedule gets it.
 
 Below that the switches come in four groups. Most are off by default; a net from a schedule starts with the schedule's settings. **General Net Features** is always shown. The other three fold away when nothing in them is on: a folded group shows how many options it holds and a small label for each one that is on. Click **Show options** to open one. A group with something on starts open, both when you create the net and when you edit it.
 

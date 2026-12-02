@@ -20,7 +20,7 @@ All notable changes to ECTLogger are documented here.
 
 ## Improvements
 
-* **Net View: Net audio from the lobby** — The Audio button now shows as soon as the lobby opens, so stations can listen while they wait, and a schedule's Basic Info tab now has the Audio Stream URL field, so every net from that schedule gets the link.
+* **Net View: Net audio from the lobby** — If an audio stream URL has been saved in the net's settings, the Audio button now shows as soon as the lobby opens, so stations can listen while they wait. A schedule's Basic Info tab now has the Audio Stream URL field too, so every net from that schedule gets the link. Broadcastify, Icecast, Shoutcast and WebSDR links all work.
 * **Docs: Button icons beside every button** — The documentation now shows each button's icon next to its name, so you can match what you read to what's on screen, and the net control desk page now covers every button on the bar.
 
 ---
