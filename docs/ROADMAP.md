@@ -201,7 +201,7 @@ Top financial supporters and community contributors are acknowledged directly in
 
 A net or schedule can already carry an audio stream link (Edit Net, Basic Info), and the net's toolbar shows a listen button that opens it in a new tab once someone has checked in. No net on production used it as of 2026-12-01. This item turns that link into something a listener uses:
 
-- [ ] Play the stream on the net's page with a plain audio player, for any stream a browser can play (hamcast, Icecast, Shoutcast). A YouTube or Broadcastify page that can't be embedded stays a link
+- [ ] Play the stream on the net's page: a plain audio player for any stream a browser can play (hamcast, Icecast, Shoutcast), and YouTube's own embedded player for a YouTube video or live stream ([YouTube embed docs](https://developers.google.com/youtube/player_parameters)), unless its owner has turned embedding off. Broadcastify documents no embeddable player, so a Broadcastify feed stays a link (checked 2026-12-02), as does a WebSDR page
 - [ ] Show the listen button from the lobby on, not only after the first check-in, so people can listen while they wait
 - [ ] Attach a recording, or a link to one, after the net (KD1OM asked for "the audio itself or a link"), shown on the net's report
 - [ ] Digital-voice nets (YSF, DMR) get their stream from [hamcast](https://github.com/bradbrownjr/hamcast) through a public relay at stream.ectlogger.us (Icecast on the VPS behind Caddy, fed from home). Analog and FM nets keep using an outside stream link
