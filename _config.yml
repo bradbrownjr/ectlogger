@@ -53,6 +53,7 @@ exclude:
   - .claude/
   - .vscode/
   - CLAUDE.md
+  - STALE.md
   - ECTLogger-buglog.txt
   - ectlogger.service
   - docs/concepts/
