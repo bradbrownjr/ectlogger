@@ -201,6 +201,12 @@ const Navbar: React.FC = () => {
       else window.location.reload();
     }
   };
+  // The drawer item and the account menu item both switch to whichever the
+  // current mode is not.
+  const handleToggleAdminMode = () => {
+    if (adminModeOpen) handleLockAdmin();
+    else handleSwitchToAdmin();
+  };
   const { count: trafficInboxCount } = useTrafficInbox();
   const { mode, toggleColorMode } = useThemeMode();
   const theme = useTheme();
@@ -479,7 +485,7 @@ const Navbar: React.FC = () => {
                       </ListItem>
                       {isActualAdmin && (
                         <ListItem disablePadding>
-                          <ListItemButton onClick={() => { setDrawerOpen(false); adminModeOpen ? handleLockAdmin() : handleSwitchToAdmin(); }}>
+                          <ListItemButton onClick={() => { setDrawerOpen(false); handleToggleAdminMode(); }}>
                             <ListItemIcon>
                               {adminModeOpen ? <LockIcon /> : <AdminPanelSettingsIcon />}
                             </ListItemIcon>
@@ -608,7 +614,7 @@ const Navbar: React.FC = () => {
                       {mode === 'light' ? 'Switch to Dark' : 'Switch to Light'}
                     </MenuItem>
                     {isActualAdmin && (
-                      <MenuItem onClick={() => { setUserMenuAnchor(null); adminModeOpen ? handleLockAdmin() : handleSwitchToAdmin(); }}>
+                      <MenuItem onClick={() => { setUserMenuAnchor(null); handleToggleAdminMode(); }}>
                         <ListItemIcon>
                           {adminModeOpen
                             ? <LockIcon fontSize="small" />

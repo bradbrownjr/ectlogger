@@ -48,7 +48,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          # Vite 8 needs Node 20.19+ and Vitest 5 needs 22.12+
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -63,6 +64,10 @@ jobs:
       - name: Lint
         working-directory: frontend
         run: npm run lint
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npx vitest run
 
       - name: Build
         working-directory: frontend

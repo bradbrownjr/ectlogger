@@ -39,7 +39,10 @@ async def _grant_role(db, net_id, user_id, role):
     await db.commit()
 
 
-async def _enroll_mfa(db, user, secret="JBSWY3DPEHPK3PXP"):
+# 32 base32 characters (160 bits), the length auth.py::generate_totp_secret
+# makes. pyotp 2.11+ refuses secrets under 112 bits, which the old 16-character
+# sample was.
+async def _enroll_mfa(db, user, secret="JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"):
     user.mfa_enabled = True
     user.mfa_secret_encrypted = encrypt_mfa_secret(secret)
     await db.commit()
