@@ -21,6 +21,7 @@ All notable changes to ECTLogger are documented here.
 ## New Features
 
 * **Net View: See who's watching** — The net's NCS can click the Online count to see who has the net open without checking in, and help them find the check-in button. A Profile setting hides your callsign from that list.
+* **Admin: Weekly dependency check** — Admins get an email every Monday listing known security advisories in the packages the site runs, or confirming there are none.
 
 ## Improvements
 
