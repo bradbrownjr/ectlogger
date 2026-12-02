@@ -24,6 +24,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
 | [Add a net to your calendar](#schedule-visibility--calendar) | Put a net on your own calendar with one click, and later subscribe to a schedule so it stays current. | Planned | — |
+| [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
 | [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
 | [Reopening a closed net](#reopening-a-closed-net) | Bring back a net that was closed by mistake, or closed automatically while it was still running. | Planned | — |
 | [Net Report Builder and coverage statistics](#net-report-builder-and-coverage-statistics) | One report per net, with sections you can switch on or off, and a count of how well a drill covered each location and channel. | On hold | — |
@@ -192,6 +193,22 @@ Top financial supporters and community contributors are acknowledged directly in
 **Trigger:** implement after Phase 2 (donor tracking) is in place. Honorable Mentions can ship independently of Phase 2 since they are admin-curated.
 
 **Trigger:** start after the Help Menu / About modal ships (done). Phase 1 alone satisfies the original goal (a subtle support link); Phases 2–4 are additive and carry no risk to core net logging.
+
+### Net Audio
+
+**🎧 Listen to a net from its page** *(KC1JMH; requested by KD1OM in [issue #24](https://github.com/bradbrownjr/ectlogger/issues/24))*  
+**Model:** Sonnet for the player and the button; Opus for the public relay on the VPS (a public service with its own sign-in for the source).
+
+A net or schedule can already carry an audio stream link (Edit Net, Basic Info), and the net's toolbar shows a listen button that opens it in a new tab once someone has checked in. No net on production used it as of 2026-12-01. This item turns that link into something a listener uses:
+
+- [ ] Play the stream on the net's page with a plain audio player, for any stream a browser can play (hamcast, Icecast, Shoutcast). A YouTube or Broadcastify page that can't be embedded stays a link
+- [ ] Show the listen button from the lobby on, not only after the first check-in, so people can listen while they wait
+- [ ] Attach a recording, or a link to one, after the net (KD1OM asked for "the audio itself or a link"), shown on the net's report
+- [ ] Digital-voice nets (YSF, DMR) get their stream from [hamcast](https://github.com/bradbrownjr/hamcast) through a public relay at stream.ectlogger.us (Icecast on the VPS behind Caddy, fed from home). Analog and FM nets keep using an outside stream link
+
+**Open questions.** Where recordings are kept and for how long. Whether hamcast pushes to the relay over TLS (not written yet).
+
+**Docs:** Operators (listening to a net), Net managers (adding a stream link or a recording), Administrators (only if the relay is set up from the app).
 
 ### Schedule Visibility & Calendar
 
