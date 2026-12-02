@@ -573,7 +573,8 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
     },
     {
       key: 'audio', group: 'info', priority: 1,
-      visible: checkInsCount > 0 && !!net.stream_url,
+      // From the lobby on, so people can listen while they wait for it to start
+      visible: !!net.stream_url && (net.status === 'lobby' || checkInsCount > 0),
       Icon: VolumeUpIcon, color: '#9c27b0', label: 'Audio',
       tooltip: 'Listen to net audio', onClick: () => window.open(net.stream_url, '_blank'),
     },

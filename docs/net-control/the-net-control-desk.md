@@ -4,7 +4,7 @@ summary: Every control on the net view, what it does, and which ones you'll use.
 kind: Explanation
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-02
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/the-net-control-desk/
@@ -40,7 +40,7 @@ Every button is gated by who you are and what state the net is in, so a Standard
 - **Drill plan** — opens the net's [drill plan](/docs/net-managers/drill-plans/) in a new tab, when it has one.
 - **Script** / **Announcements** / **Notes** / **Stats** — read-only views of the net script, the schedule's announcements, this net's own notes, and this net's statistics page.
 - **Topics** — this net's topic of the week and the schedule's [prior topics](/docs/operators/chat-and-polls/#prior-topics). Set or change tonight's question here with **Set This Net's Topic**.
-- **Audio** and **Website**, when the net has a stream URL or an info URL set, open those in a new tab.
+- **Audio** and **Website**, when the net has a stream URL or an info URL set, open those in a new tab. **Audio** shows from the lobby on, so stations can listen while they wait.
 
 ### Management (right side)
 

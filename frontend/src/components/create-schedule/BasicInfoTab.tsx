@@ -16,6 +16,7 @@ const BasicInfoTab: React.FC = () => {
     name, setName,
     description, setDescription,
     infoUrl, setInfoUrl,
+    streamUrl, setStreamUrl,
     logoUrl, setLogoUrl,
     featureSections,
   } = ctx;
@@ -52,6 +53,18 @@ const BasicInfoTab: React.FC = () => {
         type="url"
         placeholder="https://example.com/net-info"
         helperText="Optional URL for net, club or organization info"
+      />
+
+      {/* Copied to every net created from this schedule; drives the net's Audio button */}
+      <TextField
+        fullWidth
+        label="Audio Stream URL"
+        value={streamUrl}
+        onChange={(e) => setStreamUrl(e.target.value)}
+        margin="normal"
+        type="url"
+        placeholder="https://broadcastify.com/listen/... or Shoutcast URL"
+        helperText="Optional. Direct audio stream URL (Shoutcast, Broadcastify, etc.) for net listeners"
       />
 
       {/* Logo — only once the schedule exists (upload needs an id). Seeds the

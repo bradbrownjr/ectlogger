@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-02
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,14 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 2, 2026
+
+## Improvements
+
+* **Net View: Net audio from the lobby** — The Audio button now shows as soon as the lobby opens, so stations can listen while they wait, and a schedule's Basic Info tab now has the Audio Stream URL field, so every net from that schedule gets the link.
 
 ---
 

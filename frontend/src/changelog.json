@@ -1,6 +1,22 @@
 {
-  "version": "2026.12.01d",
+  "version": "2026.12.02",
   "entries": [
+    {
+      "version": "2026.12.02",
+      "date": "2026-12-02",
+      "sections": [
+        {
+          "title": "Improvements",
+          "type": "improvement",
+          "items": [
+            {
+              "text": "Net View: Net audio from the lobby — The Audio button now shows as soon as the lobby opens, so stations can listen while they wait, and a schedule's Basic Info tab now has the Audio Stream URL field, so every net from that schedule gets the link.",
+              "docs": "/docs/net-control/the-net-control-desk/"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "2026.12.01d",
       "date": "2026-12-01",
