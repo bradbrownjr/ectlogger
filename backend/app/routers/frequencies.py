@@ -6,12 +6,13 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import delete, select, func
+from app.services.admins import active_admin_emails
 from app.database import get_db
 from app.email_service import EmailService
 from app.logger import logger
 from app.audit import record_event
 from app.models import (
-    ChannelPlanEntry, CheckIn, Frequency, Net, NetTemplate, User, UserRole, net_frequencies, net_template_frequencies,
+    ChannelPlanEntry, CheckIn, Frequency, Net, NetTemplate, User, net_frequencies, net_template_frequencies,
 )
 from app.permissions import check_template_permission, is_admin, load_net_access, may_edit_net, net_access
 from app.schemas import FrequencyChangeRequest, FrequencyCreate, FrequencyResponse, FrequencyWithUsageResponse
@@ -542,10 +543,8 @@ async def request_frequency_change(
     if not refusal:
         raise HTTPException(status_code=400, detail="You can make this change yourself.")
 
-    admins = (await db.execute(
-        select(User).where(User.role == UserRole.ADMIN, User.is_active == True)  # noqa: E712
-    )).scalars().all()
-    if not admins:
+    admin_emails = await active_admin_emails(db)
+    if not admin_emails:
         logger.warning("FREQUENCY", f"Frequency change requested by {current_user.email}, but there are no admins to ask")
         raise HTTPException(status_code=503, detail="There is no administrator to send this to. Please try again later.")
 
@@ -562,10 +561,10 @@ async def request_frequency_change(
     if current_user.callsign and current_user.name:
         requester_display = f"{current_user.callsign} ({current_user.name})"
 
-    for admin in admins:
+    for admin_email in admin_emails:
         try:
             await EmailService.send_frequency_change_request(
-                to_email=admin.email,
+                to_email=admin_email,
                 requester_display=requester_display,
                 requester_email=current_user.email,
                 action=data.action,
@@ -579,7 +578,7 @@ async def request_frequency_change(
                 note=(data.note or "").strip() or None,
             )
         except Exception as e:
-            logger.error("FREQUENCY", f"Failed to send frequency change request to admin {admin.email}: {e}")
+            logger.error("FREQUENCY", f"Failed to send frequency change request to admin {admin_email}: {e}")
 
     logger.info("FREQUENCY", f"Frequency {frequency_id} {data.action} requested by {requester_display}")
     return {"message": "Your request was sent to the administrators."}

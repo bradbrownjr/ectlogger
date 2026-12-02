@@ -18,11 +18,12 @@ from typing import Optional
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.admins import active_admin_emails
 from app.backup import archive, keys, paths, retention, schedule
 from app.backup.targets import TargetError, open_target
 from app.email_service import EmailService
 from app.logger import logger
-from app.models import BackupRun, BackupSettings, BackupTarget, User, UserRole
+from app.models import BackupRun, BackupSettings, BackupTarget
 
 LOCK_NAME = ".backup.lock"
 
@@ -52,13 +53,6 @@ async def get_settings(db: AsyncSession) -> BackupSettings:
         await db.commit()
         await db.refresh(row)
     return row
-
-
-async def admin_emails(db: AsyncSession) -> list[str]:
-    result = await db.execute(
-        select(User.email).where(User.role == UserRole.ADMIN, User.is_active == True)  # noqa: E712
-    )
-    return [email for email in result.scalars().all() if email]
 
 
 async def last_run(db: AsyncSession, status: Optional[str] = None) -> Optional[BackupRun]:
@@ -209,7 +203,7 @@ async def _run_locked(db: AsyncSession, trigger: str, user_id: Optional[int]) ->
 
     if run.status != "success" and settings_row.notify_on_failure:
         await EmailService.send_backup_failed(
-            await admin_emails(db), run.status, describe_time(run.started_at), failure_detail(run),
+            await active_admin_emails(db), run.status, describe_time(run.started_at), failure_detail(run),
         )
     logger.info("BACKUP", f"Backup {run.status}: {run.filename or '-'}")
     return run
@@ -314,7 +308,7 @@ async def check_overdue(db: AsyncSession, scheduler_mode: str, now: Optional[dat
     settings_row.overdue_alert_sent_at = now
     await db.commit()
     await EmailService.send_backup_overdue(
-        await admin_emails(db), describe_time(last_success_at),
+        await active_admin_emails(db), describe_time(last_success_at),
         scheduler_note(settings_row, scheduler_mode, now),
     )
     return True

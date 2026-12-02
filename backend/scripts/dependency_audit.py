@@ -41,13 +41,13 @@ async def _recipients(override):
     if override:
         return [override]
     import app.models  # noqa: F401  registers every table
-    from app.backup.runner import admin_emails
+    from app.services.admins import active_admin_emails
     from app.database import AsyncSessionLocal, engine
 
     engine.echo = False  # APP_ENV=development turns on SQL echo; not wanted in a cron log
     try:
         async with AsyncSessionLocal() as db:
-            return await admin_emails(db)
+            return await active_admin_emails(db)
     finally:
         await engine.dispose()
 

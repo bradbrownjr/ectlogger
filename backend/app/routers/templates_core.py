@@ -13,6 +13,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.services.admins import active_admin_emails
 from app.permissions import is_admin
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
@@ -30,7 +31,6 @@ from app.models import (
     NetTemplateSubscription,
     TemplateStaff,
     User,
-    UserRole,
     net_template_frequencies,
 )
 from app.permissions import check_template_permission, check_template_staff_access
@@ -232,10 +232,8 @@ async def request_early_access(
     if not outcome.early_access_would_help:
         raise HTTPException(status_code=400, detail="You don't need early access to create schedules.")
 
-    admins = (await db.execute(
-        select(User).where(User.role == UserRole.ADMIN, User.is_active == True)
-    )).scalars().all()
-    if not admins:
+    admin_emails = await active_admin_emails(db)
+    if not admin_emails:
         logger.warning("SCHEDULE", f"Early access requested by {current_user.email}, but there are no admins to ask")
         raise HTTPException(status_code=503, detail="There is no administrator to send this to. Please try again later.")
 
@@ -244,10 +242,10 @@ async def request_early_access(
         requester_display = f"{current_user.callsign} ({current_user.name})"
     note = (data.note or "").strip() or None
 
-    for admin in admins:
+    for admin_email in admin_emails:
         try:
             await EmailService.send_early_access_request(
-                to_email=admin.email,
+                to_email=admin_email,
                 requester_display=requester_display,
                 requester_email=current_user.email,
                 account_age_days=outcome.account_age_days,
@@ -257,7 +255,7 @@ async def request_early_access(
                 note=note,
             )
         except Exception as e:
-            logger.error("SCHEDULE", f"Failed to send early access request to admin {admin.email}: {e}")
+            logger.error("SCHEDULE", f"Failed to send early access request to admin {admin_email}: {e}")
 
     logger.info("SCHEDULE", f"Early access to schedule creation requested by {requester_display}")
     return {"message": "Your request was sent to the administrators."}

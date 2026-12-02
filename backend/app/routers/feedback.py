@@ -3,15 +3,15 @@ import base64
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
+from app.services.admins import active_admin_emails
 from app.config import settings
 from app.database import get_db
-from app.models import User, UserRole
+from app.models import User
 from app.dependencies import get_current_user
 from app.email_service import EmailService
 from app.logger import logger
@@ -122,19 +122,16 @@ async def submit_feedback(
     if issue_url:
         logger.info("FEEDBACK", f"Created GitHub issue #{issue_number} for [{type_label}] from {submitter}: {issue_url}")
 
-    result = await db.execute(
-        select(User).where(User.role == UserRole.ADMIN, User.is_active == True)
-    )
-    admins = result.scalars().all()
+    admin_emails = await active_admin_emails(db)
 
-    if not admins:
+    if not admin_emails:
         logger.warning("FEEDBACK", "No admin users to notify — feedback received but not emailed")
         return {"message": "Feedback received", "github_issue_url": issue_url, "github_issue_number": issue_number}
 
-    for admin in admins:
+    for admin_email in admin_emails:
         try:
             await EmailService.send_feedback_email(
-                to_email=admin.email,
+                to_email=admin_email,
                 type_label=type_label,
                 subject=feedback.subject,
                 body=feedback.body,
@@ -147,7 +144,7 @@ async def submit_feedback(
                 github_issue_number=issue_number,
             )
         except Exception as e:
-            logger.error("FEEDBACK", f"Failed to notify admin {admin.email}: {e}")
+            logger.error("FEEDBACK", f"Failed to notify admin {admin_email}: {e}")
 
     logger.info("FEEDBACK", f"[{type_label}] from {submitter}: {feedback.subject}")
     return {"message": "Feedback submitted", "github_issue_url": issue_url, "github_issue_number": issue_number}

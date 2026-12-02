@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.services.admins import active_admin_emails
 from app.audit import record_event, field_changes
 from app.auth import decrypt_mfa_secret, verify_totp_code
 from app.backup import keys, paths, process, runner, schedule
@@ -220,7 +221,7 @@ async def download_run(run_id: int, body: BackupDownloadRequest, request: Reques
     logger.info("BACKUP", f"{who} downloaded {run.filename}", ip=ip)
     record_event(db, "backup.downloaded", admin, target_type="backup", target_id=run.id, target_label=run.filename)
     await db.commit()
-    await EmailService.send_backup_downloaded(await runner.admin_emails(db), who, run.filename, ip)
+    await EmailService.send_backup_downloaded(await active_admin_emails(db), who, run.filename, ip)
     return FileResponse(path, media_type="application/octet-stream", filename=run.filename)
 
 

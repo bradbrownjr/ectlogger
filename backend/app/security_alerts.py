@@ -23,9 +23,10 @@ from typing import List, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.admins import active_admin_emails
 from app.audit import private_actor_code, record_event, user_label
 from app.logger import logger
-from app.models import AppSettings, AuditEvent, User, UserRole
+from app.models import AppSettings, AuditEvent, User
 
 SIGNIN_FAILURES = ("auth.password_failed", "auth.mfa_failed")
 MUTES = ("chat.muted_by_peer", "chat.station_muted")
@@ -34,11 +35,6 @@ MUTES = ("chat.muted_by_peer", "chat.station_muted")
 async def _settings(db: AsyncSession) -> AppSettings:
     from app.routers.settings import get_or_create_settings
     return await get_or_create_settings(db)
-
-
-async def _admin_emails(db: AsyncSession) -> List[str]:
-    rows = await db.execute(select(User.email).where(User.role == UserRole.ADMIN, User.is_active == True))  # noqa: E712
-    return [email for email in rows.scalars().all() if email]
 
 
 async def _alerted_since(db: AsyncSession, action: str, user_id: int, since: datetime) -> bool:
@@ -87,7 +83,7 @@ async def check_failed_sign_ins(db: AsyncSession, user: User, mfa: bool, now: Op
         addresses = await account_addresses(db, user)
         for address in addresses:
             await EmailService.send_failed_sign_in_alert(address, user_label(user), user.id, rows, two_factor=mfa, to_admin=False)
-        for admin_email in await _admin_emails(db):
+        for admin_email in await active_admin_emails(db):
             if admin_email not in addresses:
                 await EmailService.send_failed_sign_in_alert(admin_email, user_label(user), user.id, rows, two_factor=mfa, to_admin=True)
     except Exception as exc:
@@ -134,7 +130,7 @@ async def check_mutes(db: AsyncSession, muted: User, now: Optional[datetime] = N
 
     from app.email_service import EmailService
     try:
-        for admin_email in await _admin_emails(db):
+        for admin_email in await active_admin_emails(db):
             await EmailService.send_muted_often_alert(
                 admin_email, user_label(muted), muted.id, len(people), net_wide,
                 sorted(nets.values()), config.mute_alert_window_days or 30,
@@ -161,7 +157,7 @@ async def check_callsign_taken(db: AsyncSession, user: User, holder: User, calls
 
     from app.email_service import EmailService
     try:
-        for admin_email in await _admin_emails(db):
+        for admin_email in await active_admin_emails(db):
             await EmailService.send_callsign_taken_alert(admin_email, callsign, user, holder)
     except Exception as exc:
         logger.error("SECURITY_ALERT", f"Callsign-taken alert for user {user.id} not sent: {exc}")
