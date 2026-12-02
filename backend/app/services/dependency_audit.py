@@ -336,6 +336,9 @@ def exit_code(report: Report) -> int:
 # ========== SMALL HELPERS ==========
 
 def _first_sentence(text: str, limit: int = 220) -> str:
+    # Advisory text is often Markdown that opens with a "## Summary" heading;
+    # drop heading lines so the sentence starts with the advisory itself.
+    text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
     text = " ".join(text.split())
     match = re.search(r"(?<=[a-z0-9\)])\.(\s|$)", text)
     if match:

@@ -520,3 +520,8 @@ async def test_command_exits_3_when_a_send_fails(cli, admins, db, monkeypatch):
     monkeypatch.setattr(audit_email, "send_email", fake_send)
     _patch_run_check(monkeypatch, report_of(pip_result()))
     assert await cli._main(Args()) == 3
+
+
+def test_first_sentence_drops_markdown_headings():
+    text = "## Summary\nAn issue in the DER parser can raise exceptions. More detail follows."
+    assert audit._first_sentence(text) == "An issue in the DER parser can raise exceptions."
