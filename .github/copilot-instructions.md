@@ -420,6 +420,12 @@ administrator sees (admin tools, admin mode, Admin panel settings) is never adde
 also affects what end users see or do, it is not admin-only: it goes in both files
 (Brad, 2026-11-19, for admin mode).
 
+**Documentation changes readers would notice get a changelog item** (Brad, 2026-12-02):
+a new page or section, new figures or icons, or a page corrected. Use the category
+`Docs:` under Improvements, or Bug Fixes when a page was wrong. Typo fixes and
+developer-only docs (`DEVELOPMENT.md`, `docs/concepts/`, this file) stay out. This
+counts as perceivable for rule 3 under "What NOT to log".
+
 **Always get Brad's approval on changelog wording before it ships.** Draft the
 items, show them to Brad as plain text in the conversation, and commit or deploy
 them only after he approves. This applies to every item in
