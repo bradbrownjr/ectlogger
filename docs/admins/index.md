@@ -4,7 +4,7 @@ summary: The admin panel of a running instance: who gets in, what the check-in f
 kind: Explanation
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-11-17
+revised: 2026-12-02
 review_by: 2027-09-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/
@@ -28,6 +28,7 @@ This path is for whoever holds the **Admin** role on an ECTLogger instance. Ever
 - Let people sign in with Google, Microsoft or another OpenID Connect provider
 - Decide which traffic form types the instance offers
 - Schedule encrypted backups of the whole instance and send copies off-site
+- Get a weekly email about known security advisories in the packages the site runs
 - See who deleted, cancelled, or changed a net, schedule, or account, and from what address
 - Post live training sessions that show in everyone's Help menu
 
@@ -58,6 +59,8 @@ This path is for whoever holds the **Admin** role on an ECTLogger instance. Ever
 **[The contact directory](/docs/admins/contacts/)** — The callsign directory the app builds as stations check in, what it is used for, and what it holds.
 
 **[Backups](/docs/admins/backups/)** — Setting the backup passphrase, the schedule, and off-site copies, and checking or downloading a backup.
+
+**[The weekly dependency check](/docs/admins/dependency-check/)** — The Monday email about known security advisories in the packages the site runs, and what to do with each kind.
 
 **[The activity log](/docs/admins/activity-log/)** — Who deleted, cancelled, or changed a net, schedule, or account, every sign-in and failed attempt, and from what address.
 

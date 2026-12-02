@@ -1757,6 +1757,96 @@ Design decisions worth keeping:
 - Tests: `backend/tests/test_backups.py` (the stock-`age` interop test skips
   unless `age` is on `PATH`).
 
+## Weekly dependency check
+
+`backend/scripts/dependency_audit.py` looks for known advisories in the Python
+packages the service runs and in `frontend/package-lock.json`, and emails every
+active admin (the same `backup.runner.admin_emails` lookup the backup alerts
+use) once a week. Admin-facing page: `docs/admins/dependency-check.md`.
+Findings are never public: no issue, no page.
+
+| Piece | File |
+|---|---|
+| Run both tools, parse, allowlist, subject | `backend/app/services/dependency_audit.py` |
+| The email (tables only, sent through `send_email`) | `backend/app/email/dependency_audit.py` |
+| CLI (cron, `--dry-run`, `--to`) | `backend/scripts/dependency_audit.py` |
+| Accepted advisories | `backend/scripts/dependency_audit_accepted.json` |
+| Tests, with real tool output in `tests/fixtures/dependency_audit/` | `backend/tests/test_dependency_audit.py` |
+
+**What it does**
+
+- **Python.** The pins come from the installed package metadata of the
+  interpreter running the script (`importlib.metadata`, the data `pip freeze`
+  prints, without pip, setuptools and wheel, which `pip freeze` also leaves
+  out), so run it with `backend/venv/bin/python` and it audits what production
+  runs. That list goes to
+  `pip-audit --no-deps --disable-pip -r FILE --format json`. Per the
+  [pip-audit README](https://github.com/pypa/pip-audit#readme), `--no-deps`
+  needs every requirement exactly pinned, the exit code is 0 for none found
+  and 1 for found, and a crash is also 1, so the script trusts the JSON and
+  never the exit code. A package pip-audit cannot pin comes back with a
+  `skip_reason` and is listed in the email as not checked.
+- **Frontend.** `npm audit --package-lock-only --json` in `frontend/` reads
+  `package-lock.json` only. npm's report has one entry per affected package;
+  `via` holds the advisories on that package (objects) and the names of other
+  affected packages it pulls in (strings), so only the objects are counted.
+  The installed version and whether it is a build-only package come from the
+  lock file. npm exits non-zero when it finds anything
+  ([npm docs](https://docs.npmjs.com/cli/v10/commands/npm-audit)); an
+  unreachable registry prints a JSON `error` and is treated as "could not
+  run".
+- **Email.** Subject `ECTLogger dependency check: all clear - Mon, Dec 7`,
+  `... : N advisories - Mon, Dec 7`, or `... could not run - Mon, Dec 7`, sent
+  every week. The date is the run day in America/New_York
+  (`utils.format_net_date`), so the weekly emails do not thread (GitHub #19). If one half cannot run,
+  the other half's findings are still in the body, the subject says "could not
+  run", and the exit code is 2. Exit 3 means an email failed to send, 4 means
+  there is no active admin.
+- **Accepted advisories** are listed in their own table and are not counted.
+
+**Server setup (once, as the service account, `ectlogger@app.ectlogger.us`)**
+
+pip-audit lives in its own venv so it never becomes an app dependency:
+
+```bash
+python3 -m venv ~/ectlogger-audit-venv
+~/ectlogger-audit-venv/bin/pip install pip-audit
+```
+
+Try it before scheduling, first as a dry run (prints the email, sends nothing),
+then to one address:
+
+```bash
+cd ~/ectlogger/backend
+venv/bin/python scripts/dependency_audit.py --dry-run
+venv/bin/python scripts/dependency_audit.py --to you@example.com
+```
+
+Then `crontab -e` and add the line below. Debian's cron reads its schedule in
+the server's time zone (UTC on production) and has no `CRON_TZ`, so `0 12 * * 1`
+is Monday 7:00 AM Eastern standard time and 8:00 AM during daylight time.
+`~/ectlogger-audit-venv/bin/pip-audit` is the default path; pass `--pip-audit`
+for another. Cron's `PATH` is `/usr/bin:/bin`; if `which npm` shows anywhere
+else, add `--npm /full/path/npm` to the line.
+
+```
+0 12 * * 1 cd $HOME/ectlogger/backend && venv/bin/python scripts/dependency_audit.py >> $HOME/dependency_audit.log 2>&1
+```
+
+Beta and alpha keep `EMAIL_ENABLED=false`, so a run there prints that nothing
+was sent. Never enable it on beta to test this; use `--dry-run`.
+
+**Accepting an advisory.** Add an object to
+`backend/scripts/dependency_audit_accepted.json` with the advisory `id`, the
+`package`, a `reason`, and the `date` (all four required, or the check reports
+"could not run"). The id can be the one shown in the email or any alias of it
+(a `CVE-` or `GHSA-` id); the package spelling is compared the way pip and npm
+compare it. Commit it and deploy. Currently accepted, both with no fix
+released: python-jose `PYSEC-2026-4298` and ecdsa `PYSEC-2026-1325` (tokens are
+HS256 with a random `SECRET_KEY` and a fixed algorithm list in `app/auth.py`).
+When an accepted advisory stops being reported, the email says to delete its
+entry.
+
 ## Background polling and `last_active`
 
 Any request the app makes on a timer must be marked as a background request, and any

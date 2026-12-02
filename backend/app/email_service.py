@@ -16,6 +16,7 @@ Implementation lives in:
   email/team_invites.py  — send_team_invite, send_callsign_claimed, send_callsign_claim_held
   email/security_alerts.py — send_failed_sign_in_alert, send_muted_often_alert,
                              send_callsign_taken_alert
+  email/dependency_audit.py — send_dependency_audit
   email/traffic.py       — send_traffic_reminder, send_traffic_hxb_final_notice,
                             send_traffic_stale_digest
 """
@@ -24,6 +25,7 @@ from app.email.auth import (
     send_password_changed, send_sign_in_address_notice,
 )
 from app.email.backups import send_backup_downloaded, send_backup_failed, send_backup_overdue
+from app.email.dependency_audit import send_dependency_audit
 from app.email.base import (
     get_unsubscribe_footer,
     get_unsubscribe_url,
@@ -101,3 +103,4 @@ class EmailService:
     send_backup_failed = staticmethod(send_backup_failed)
     send_backup_overdue = staticmethod(send_backup_overdue)
     send_backup_downloaded = staticmethod(send_backup_downloaded)
+    send_dependency_audit = staticmethod(send_dependency_audit)

@@ -140,6 +140,8 @@
       url: /docs/admins/contacts/
     - title: Backups
       url: /docs/admins/backups/
+    - title: The weekly dependency check
+      url: /docs/admins/dependency-check/
     - title: The activity log
       url: /docs/admins/activity-log/
     - title: Training sessions

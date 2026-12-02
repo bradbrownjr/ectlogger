@@ -1,0 +1,58 @@
+{
+  "dependencies": [
+    {
+      "name": "aiofiles",
+      "version": "25.1.0",
+      "vulns": []
+    },
+    {
+      "name": "ecdsa",
+      "version": "0.19.2",
+      "vulns": [
+        {
+          "id": "PYSEC-2026-1325",
+          "fix_versions": [],
+          "aliases": [
+            "GHSA-wj6h-64fc-37mp",
+            "CVE-2024-23342"
+          ],
+          "description": "python-ecdsa has been found to be subject to a Minerva timing attack on the P-256 curve. Using the `ecdsa.SigningKey.sign_digest()` API function and timing signatures an attacker can leak the internal nonce which may allow for private key discovery. Both ECDSA signatures, key generation, and ECDH operations are affected. ECDSA signature verification is unaffected. The python-ecdsa project considers side channel attacks out of scope for the project and there is no planned fix."
+        },
+        {
+          "id": "PYSEC-2026-1325",
+          "fix_versions": [],
+          "aliases": [
+            "GHSA-wj6h-64fc-37mp",
+            "CVE-2024-23342"
+          ],
+          "description": "python-ecdsa has been found to be subject to a Minerva timing attack on the P-256 curve. Using the `ecdsa.SigningKey.sign_digest()` API function and timing signatures an attacker can leak the internal nonce which may allow for private key discovery. Both ECDSA signatures, key generation, and ECDH operations are affected. ECDSA signature verification is unaffected. The python-ecdsa project considers side channel attacks out of scope for the project and there is no planned fix."
+        }
+      ]
+    },
+    {
+      "name": "fastapi",
+      "version": "0.141.1",
+      "vulns": []
+    },
+    {
+      "name": "pyrage",
+      "skip_reason": "URL requirements cannot be pinned to a specific package version"
+    },
+    {
+      "name": "python-jose",
+      "version": "3.5.0",
+      "vulns": [
+        {
+          "id": "PYSEC-2026-4298",
+          "fix_versions": [],
+          "aliases": [
+            "GHSA-3qf3-8w2g-rqmx",
+            "CVE-2026-85394"
+          ],
+          "description": "python-jose through 3.5.0 fails to properly validate asymmetric keys in HMAC initialization, accepting DER-encoded public keys that lack PEM armor or SSH prefixes. Attackers holding the service's public key can forge HS256 tokens that pass verification when algorithms are not explicitly restricted. This is an incomplete fix for CVE-2024-33663."
+        }
+      ]
+    }
+  ],
+  "fixes": []
+}
