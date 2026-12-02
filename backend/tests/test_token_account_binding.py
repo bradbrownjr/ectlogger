@@ -9,17 +9,14 @@ still signed in to the old account must not open the new one.
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from jose import jwt
-
-from app.auth import token_issued_to, verify_token
-from app.config import settings
+from app.auth import encode_jwt, token_issued_to, verify_token
 from app.models import User, UserRole
 from app.session_config import DEFAULT_SESSION_LIFETIME_DAYS
 from tests.conftest import auth_headers
 
 
 def _bearer(payload: dict) -> dict:
-    return {"Authorization": f"Bearer {jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)}"}
+    return {"Authorization": f"Bearer {encode_jwt(payload)}"}
 
 
 def _legacy_token(user_id: int, issued: datetime) -> dict:

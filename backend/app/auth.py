@@ -6,7 +6,9 @@ from typing import Optional
 import bcrypt
 import pyotp
 from cryptography.fernet import Fernet
-from jose import JWTError, jwt
+from joserfc import jwt
+from joserfc.errors import InvalidClaimError, JoseError
+from joserfc.jwk import OctKey
 from app.config import settings
 from app.derived_keys import MFA_SECRET_PURPOSE, fernet_from_secret
 from app.logger import logger
@@ -130,6 +132,58 @@ def hash_backup_code(code: str) -> str:
     return hashlib.sha256(code.strip().lower().encode()).hexdigest()
 
 
+# ========== JWT ENCODE / DECODE ==========
+# The only place joserfc is called. Sign-in tokens are HS256, signed with
+# SECRET_KEY; no other algorithm is accepted, whatever settings.algorithm
+# says. https://jose.authlib.org/en/guide/jwt/
+JWT_ALGORITHM = "HS256"
+
+
+class _AccessTokenClaims(jwt.JWTClaimsRegistry):
+    """The claim checks python-jose 3.5.0 made by default (jose/jwt.py
+    decode and _validate_claims), so tokens accepted before the switch to
+    joserfc (2026-12-01) are accepted after it and nothing more.
+
+    Inherited unchanged: exp in the past is refused (no leeway, and exp is
+    optional), nbf in the future is refused, sub and jti must be strings.
+    Changed here: iat is only type-checked, as python-jose did; joserfc would
+    also refuse an iat ahead of the server clock, which would sign a browser
+    out after a clock step back. python-jose refused any token carrying aud
+    or at_hash when the caller gave no audience or access token; ours never
+    do, so those claims are refused outright."""
+
+    def validate_iat(self, value) -> None:
+        if not isinstance(value, (int, float)):
+            raise InvalidClaimError("iat", "Claim 'iat' must be a NumericDate value")
+
+    def validate_aud(self, value) -> None:
+        raise InvalidClaimError("aud", "Sign-in tokens carry no audience")
+
+    def validate_at_hash(self, value) -> None:
+        raise InvalidClaimError("at_hash", "Sign-in tokens carry no at_hash")
+
+
+def _jwt_key() -> OctKey:
+    # Built per call so a changed settings.secret_key (tests) takes effect.
+    return OctKey.import_key(settings.secret_key)
+
+
+def encode_jwt(claims: dict) -> str:
+    """Sign claims as an HS256 JWT. datetime exp/iat/nbf become NumericDate."""
+    return jwt.encode({"alg": JWT_ALGORITHM}, claims, _jwt_key(), algorithms=[JWT_ALGORITHM])
+
+
+def decode_jwt(token: str) -> dict:
+    """The claims of a token this server signed, checked as described on
+    _AccessTokenClaims. Raises joserfc's JoseError (or ValueError for an
+    unusable key) on anything else; verify_token turns that into None."""
+    claims = jwt.decode(token, _jwt_key(), algorithms=[JWT_ALGORITHM]).claims
+    if not isinstance(claims, dict):
+        raise JoseError("Invalid payload: must be a JSON object")
+    _AccessTokenClaims().validate(claims)
+    return claims
+
+
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
     now = datetime.now(timezone.utc)
@@ -143,7 +197,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     if not to_encode.get("sid"):
         to_encode["sid"] = secrets.token_urlsafe(16)
     logger.debug("AUTH", f"Creating JWT for sub={to_encode.get('sub')}")
-    return jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
+    return encode_jwt(to_encode)
 
 
 def token_issued_to(payload: dict, user, lifetime_days: int) -> bool:
@@ -174,8 +228,8 @@ def token_issued_to(payload: dict, user, lifetime_days: int) -> bool:
 
 def verify_token(token: str, client_ip: str = None):
     try:
-        return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
-    except JWTError as e:
+        return decode_jwt(token)
+    except JoseError as e:
         if client_ip:
             logger.auth_failure(f"JWT decode error: {type(e).__name__}: {str(e)}", client_ip)
         else:

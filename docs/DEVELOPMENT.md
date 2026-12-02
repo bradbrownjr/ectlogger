@@ -1281,6 +1281,19 @@ checked the same way from their signing time. The email-change link didn't
 need it: it carries the address being replaced, which a different account
 doesn't have. Production had no reused id when this shipped.
 
+**Sign-in tokens are signed and checked in one place.** `auth.py::encode_jwt`
+and `decode_jwt` are the only callers of joserfc (Authlib's JOSE library, which
+replaced the unmaintained python-jose on 2026-12-01). Tokens are HS256 with
+`SECRET_KEY`; any other `alg`, including `none`, is refused, and the
+`ALGORITHM` setting is ignored. joserfc's `jwt.decode` checks only the
+signature, so `decode_jwt` runs the claim checks itself
+(`_AccessTokenClaims`), matching what python-jose 3.5.0 did by default: an
+expired `exp` or a future `nbf` is refused with no leeway, `sub` must be a
+string, and `iat` is only type-checked. `verify_token` turns any failure into
+`None`, so a bad token is a 401, never a 500. `tests/test_jwt_tokens.py` keeps
+tokens minted by python-jose and fails if they stop decoding, since that
+would sign everybody out on deploy.
+
 ### Security alerts and IP locations
 
 `app/security_alerts.py` emails on patterns in the activity log, with thresholds in
@@ -1841,10 +1854,11 @@ was sent. Never enable it on beta to test this; use `--dry-run`.
 `package`, a `reason`, and the `date` (all four required, or the check reports
 "could not run"). The id can be the one shown in the email or any alias of it
 (a `CVE-` or `GHSA-` id); the package spelling is compared the way pip and npm
-compare it. Commit it and deploy. Currently accepted, both with no fix
-released: python-jose `PYSEC-2026-4298` and ecdsa `PYSEC-2026-1325` (tokens are
-HS256 with a random `SECRET_KEY` and a fixed algorithm list in `app/auth.py`).
-When an accepted advisory stops being reported, the email says to delete its
+compare it. Commit it and deploy. Nothing is accepted at present: the first
+two entries, python-jose `PYSEC-2026-4298` and ecdsa `PYSEC-2026-1325`, were
+removed on 2026-12-01 when sign-in tokens moved to joserfc (see "Sign-in
+tokens are signed and checked in one place" under "Merging accounts"). When
+an accepted advisory stops being reported, the email says to delete its
 entry.
 
 ## Background polling and `last_active`

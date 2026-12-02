@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     
     # Security
     secret_key: str
+    # Unused. Sign-in tokens are always HS256 (auth.py::JWT_ALGORITHM).
+    # Declared only because existing .env files carry ALGORITHM=HS256 and
+    # Settings rejects unknown keys.
     algorithm: str = "HS256"
     # Unused. Session length is Admin > Security > Session Settings
     # (session_config.py). Still declared only because existing .env files

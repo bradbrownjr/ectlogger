@@ -17,11 +17,9 @@ pydantic-settings>=2.14.2  # CVE-2026-58203
 email-validator>=2.0.0
 
 # Security & Auth
-# python-jose 3.5.0 is the newest release and has an open advisory (PYSEC-2026-4298,
-# HS256 forged with a public key used as the secret). Not reachable here: app/auth.py
-# signs with a random SECRET_KEY and pins algorithms=[HS256]. Its ecdsa dependency
-# (PYSEC-2026-1325, no fix) is never called for HS256.
-python-jose[cryptography]>=3.3.0
+# Sign-in tokens (app/auth.py::encode_jwt/decode_jwt). Replaced python-jose,
+# unmaintained with an open advisory, on 2026-12-01. Authlib also depends on it.
+joserfc>=1.7.6  # CVE-2026-119283, CVE-2026-119284
 bcrypt>=4.0.0
 cryptography>=50.0.0  # PYSEC-2026-3552 and earlier; wheels carry OpenSSL 4.x
 authlib>=1.9.10  # 1.9.0 enforces the ID token nonce; later releases are security fixes
@@ -70,8 +68,5 @@ anyio>=4.14.2  # PYSEC-2026-4024, -4025
 certifi>=2026.10.18  # PYSEC-2026-4320, removes the compromised emSign root
 dnspython>=2.9.2  # CVE-2026-114605, CVE-2026-128089
 idna>=3.15  # PYSEC-2026-215
-joserfc>=1.7.6  # CVE-2026-119283, CVE-2026-119284 (Authlib's JOSE backend)
 Mako>=1.3.12  # PYSEC-2026-2617
-pyasn1>=0.6.5  # CVE-2026-119194 to -119197 and earlier
-ecdsa>=0.19.2  # PYSEC-2026-2467 (python-jose's dependency)
 

@@ -257,8 +257,10 @@ def test_installed_pins_are_exact_and_leave_out_pip():
 # ========== ACCEPTED LIST ==========
 
 def test_shipped_accepted_list_is_valid():
+    # Loads without error; an empty list is valid (python-jose and ecdsa, the
+    # first entries, left with the move to joserfc on 2026-12-01).
     entries = audit.load_accepted(BACKEND / "scripts" / "dependency_audit_accepted.json")
-    assert {e["package"] for e in entries} >= {"python-jose", "ecdsa"}
+    assert isinstance(entries, list)
 
 
 def test_accepted_entry_without_a_reason_is_refused(tmp_path):

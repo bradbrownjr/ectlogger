@@ -1,14 +1,1 @@
-[
-  {
-    "id": "PYSEC-2026-4298",
-    "package": "python-jose",
-    "reason": "No fix exists. Tokens are signed and checked with HS256 and the secret SECRET_KEY, and the algorithm list is fixed in app/auth.py, so a forged token built from a public key does not verify.",
-    "date": "2026-12-01"
-  },
-  {
-    "id": "PYSEC-2026-1325",
-    "package": "ecdsa",
-    "reason": "No fix exists, and the project treats timing attacks as out of scope. python-jose installs ecdsa, but the app only uses HS256, so nothing is signed with ECDSA.",
-    "date": "2026-12-01"
-  }
-]
+[]

@@ -128,29 +128,25 @@ async def test_token_without_session_id_gets_one(client, db, admin):
     """A token issued before admin mode has no sid. Opening admin mode hands
     back a token that has one, and admin mode belongs to that token."""
     await _enroll(db, admin)
-    from jose import jwt
-    from app.config import settings
-    old = jwt.encode({"sub": str(admin.id), "iat": int(datetime.now(timezone.utc).timestamp()),
-                      "exp": int((datetime.now(timezone.utc) + timedelta(days=30)).timestamp())},
-                     settings.secret_key, algorithm=settings.algorithm)
+    from app.auth import decode_jwt, encode_jwt
+    old = encode_jwt({"sub": str(admin.id), "iat": int(datetime.now(timezone.utc).timestamp()),
+                      "exp": int((datetime.now(timezone.utc) + timedelta(days=30)).timestamp())})
     r = await _open(client, {"Authorization": f"Bearer {old}"})
     assert r.status_code == 200
     new = r.json()["access_token"]
-    assert new and jwt.get_unverified_claims(new)["sid"]
+    assert new and decode_jwt(new)["sid"]
     assert (await client.get(ADMIN_ONLY, headers={"Authorization": f"Bearer {new}"})).status_code == 200
 
 
 async def test_renewed_token_keeps_its_session_id(client, db, admin):
     await _enroll(db, admin)
-    from jose import jwt
-    from app.config import settings
+    from app.auth import decode_jwt, encode_jwt
     now = datetime.now(timezone.utc)
-    expiring = jwt.encode({"sub": str(admin.id), "sid": "browser-a", "iat": int(now.timestamp()),
-                           "exp": int((now + timedelta(days=1)).timestamp())},
-                          settings.secret_key, algorithm=settings.algorithm)
+    expiring = encode_jwt({"sub": str(admin.id), "sid": "browser-a", "iat": int(now.timestamp()),
+                           "exp": int((now + timedelta(days=1)).timestamp())})
     r = await client.get("/api/users/me", headers={"Authorization": f"Bearer {expiring}"})
     renewed = r.headers.get("X-New-Token")
-    assert renewed and jwt.get_unverified_claims(renewed)["sid"] == "browser-a"
+    assert renewed and decode_jwt(renewed)["sid"] == "browser-a"
 
 
 async def test_non_admin_cannot_open_it(client, db, owner):
