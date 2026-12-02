@@ -88,3 +88,4 @@ backend/database-*.sql
 backend/data/geoip/
 *.mmdb
 *.mmdb.gz
+scripts/net-load/net-load-*.csv
