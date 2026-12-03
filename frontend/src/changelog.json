@@ -1,6 +1,23 @@
 {
-  "version": "2026.12.02c",
+  "version": "2026.12.03",
   "entries": [
+    {
+      "version": "2026.12.03",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "title": "New Features",
+          "type": "feature",
+          "items": [
+            {
+              "text": "Schedule: Demo nets — Choose Demo as the schedule type to try ECTLogger, train operators, or show it to your club and ARES team. A demo net works like any other, including reports and Archived Nets, and deletes itself 24 hours after it closes, so practice runs stay out of your club's net history and statistics.",
+              "userImpact": true,
+              "docs": "/docs/net-managers/demo-nets/"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "2026.12.02c",
       "date": "2026-12-02",
