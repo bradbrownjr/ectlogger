@@ -21,6 +21,11 @@ All notable changes to ECTLogger are documented here.
 ## New Features
 
 * **Schedule: Demo nets** — Choose Demo as the schedule type to try ECTLogger, train operators, or show it to your club and ARES team. A demo net works like any other, including reports and Archived Nets, and deletes itself 24 hours after it closes, so practice runs stay out of your club's net history and statistics.
+* **Admin: Merge frequency entries** — When two entries in the shared frequency list are the same repeater, such as a copy someone added with the offset and tone filled in, you can merge them from the Frequencies tab. Pick the entry to keep and which values to keep. Every net, schedule, check-in and ICS-205 line moves to it, and the copy is deleted. Entries on the same frequency and mode are marked as possible duplicates. [Learn more](/docs/admins/frequencies/#merge-two-entries)
+
+## Improvements
+
+* **Admin: Admin mode times out quietly** — When admin mode closes after 15 minutes, you carry on as a regular user, and the Admin page returns you to the dashboard. The two-factor code is asked for only when you switch back to admin.
 
 ---
 
