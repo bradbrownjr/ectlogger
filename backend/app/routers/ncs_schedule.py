@@ -15,6 +15,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models import NCSRotationMember, NCSScheduleOverride, NetTemplate
 from app.schemas import NCSScheduleEntry
+from app.services.demo_nets import is_manual_start
 
 
 def ncs_schedule_load_options() -> tuple:
@@ -73,7 +74,7 @@ def template_utc_to_local(template: NetTemplate, utc_dt: datetime) -> datetime:
 
 def calculate_schedule_dates(template: NetTemplate, start_date: datetime, months_ahead: int = 6) -> List[datetime]:
     """Calculate all scheduled net dates based on template schedule config"""
-    if template.schedule_type == 'ad_hoc':
+    if is_manual_start(template.schedule_type):
         return []
     
     config = json.loads(template.schedule_config) if template.schedule_config else {}
@@ -193,7 +194,7 @@ def get_rotation_anchor_date(template: NetTemplate) -> Optional[datetime]:
     Returns a naive *local* datetime (matching calculate_schedule_dates), or None for
     ad-hoc schedules or templates with no usable anchor timestamp.
     """
-    if template.schedule_type == 'ad_hoc':
+    if is_manual_start(template.schedule_type):
         return None
 
     # getattr keeps this safe against a model instance predating the column

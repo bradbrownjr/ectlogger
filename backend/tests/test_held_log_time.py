@@ -23,7 +23,7 @@ CLOSE = datetime(2026, 10, 24, 16, 40, tzinfo=timezone.utc)
 
 @pytest.fixture(autouse=True)
 def no_closing_email(monkeypatch):
-    async def _fake_send(db, net):
+    async def _fake_send(db, net, **kwargs):
         return None
     monkeypatch.setattr(net_closure, "send_net_log", _fake_send)
 

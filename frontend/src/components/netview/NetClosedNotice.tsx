@@ -39,7 +39,7 @@ const NetClosedNotice: React.FC<NetClosedNoticeProps> = ({ status, templateId, s
 
   // Decide the offer from the schedule. GET /templates/{id} is public, so this
   // works signed out. Only a schedule that runs again has a next net to hear
-  // about: not a one-time or ad hoc one, and not one that was deactivated.
+  // about: not a one-time, demo or ad hoc one, and not one that was deactivated.
   useEffect(() => {
     if (!open || !templateId) return;
     let cancelled = false;
@@ -47,7 +47,7 @@ const NetClosedNotice: React.FC<NetClosedNoticeProps> = ({ status, templateId, s
       .then(({ data }) => {
         if (cancelled) return;
         const type = data.schedule_type;
-        const runsAgain = data.is_active && !!type && type !== 'ad_hoc' && type !== 'one_time';
+        const runsAgain = data.is_active && !!type && type !== 'ad_hoc' && type !== 'demo' && type !== 'one_time';
         if (!runsAgain || data.is_subscribed) setOffer('none');
         else setOffer(isAuthenticated ? 'subscribe' : 'sign-in');
       })

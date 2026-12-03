@@ -135,6 +135,7 @@ const CreateSchedule: React.FC = () => {
 
   // ---- Recurrence config ----
   const [scheduleType, setScheduleType] = useState(initialType);
+  const [originalScheduleType, setOriginalScheduleType] = useState<string | null>(null);
   const [scheduleConfig, setScheduleConfig] = useState<ScheduleConfig>({
     day_of_week: 1,
     week_of_month: [],
@@ -317,6 +318,7 @@ const CreateSchedule: React.FC = () => {
       }
       setIsActive(schedule.is_active);
       setScheduleType(schedule.schedule_type || 'ad_hoc');
+      setOriginalScheduleType(schedule.schedule_type || 'ad_hoc');
       setScheduleConfig(schedule.schedule_config || { day_of_week: 1, week_of_month: [], time: '18:00' });
       setFifthWeekUserId(schedule.fifth_week_user_id ?? null);
       setFifthWeekCallsign(schedule.fifth_week_user_id ? null : (schedule.fifth_week_callsign ?? null));
@@ -353,7 +355,7 @@ const CreateSchedule: React.FC = () => {
     const oneTimeHasStartTime = scheduleType === 'one_time' && !!oneTimeScheduledStartTime;
     const effectiveAutoLobbyMinutes = !autoLobbyEnabled
       ? null
-      : (scheduleType === 'ad_hoc' || (scheduleType === 'one_time' && !oneTimeHasStartTime))
+      : (scheduleType === 'ad_hoc' || scheduleType === 'demo' || (scheduleType === 'one_time' && !oneTimeHasStartTime))
         ? 0
         : autoLobbyMinutes;
 
@@ -483,7 +485,8 @@ const CreateSchedule: React.FC = () => {
     pollEnabled, setPollEnabled, pollQuestion, setPollQuestion,
     isActive, setIsActive,
     ownerId, setOwnerId, originalOwnerId, setOriginalOwnerId,
-    scheduleType, setScheduleType, scheduleConfig, setScheduleConfig,
+    scheduleType, setScheduleType, originalScheduleType, setOriginalScheduleType,
+    scheduleConfig, setScheduleConfig,
     fifthWeekUserId, setFifthWeekUserId,
     fifthWeekCallsign, setFifthWeekCallsign,
     selectedFrequencyIds, setSelectedFrequencyIds,
@@ -505,6 +508,9 @@ const CreateSchedule: React.FC = () => {
     },
   };
 
+  // Types with no recurrence read as a net, not a schedule, in titles and buttons
+  const isNetType = scheduleType === 'ad_hoc' || scheduleType === 'one_time' || scheduleType === 'demo';
+
   return (
     <CreateScheduleContext.Provider value={contextValue}>
       <Container maxWidth="md" sx={{ mt: 4, mb: 4, pb: 12 }}>
@@ -512,8 +518,8 @@ const CreateSchedule: React.FC = () => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
             <Typography variant="h4" component="h1">
               {isEdit
-                ? (scheduleType === 'ad_hoc' || scheduleType === 'one_time' ? 'Edit Net' : 'Edit Schedule')
-                : (scheduleType === 'ad_hoc' || scheduleType === 'one_time' ? 'Create Net' : 'Create Schedule')}
+                ? (isNetType ? 'Edit Net' : 'Edit Schedule')
+                : (isNetType ? 'Create Net' : 'Create Schedule')}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               Times in {Intl.DateTimeFormat().resolvedOptions().timeZone}
@@ -597,7 +603,7 @@ const CreateSchedule: React.FC = () => {
                 disabled={isTransitioning || !name || selectedFrequencyIds.length === 0}
                 startIcon={<SaveIcon />}
               >
-                {isEdit ? 'Save Changes' : (scheduleType === 'ad_hoc' || scheduleType === 'one_time' ? 'Create Net' : 'Create Schedule')}
+                {isEdit ? 'Save Changes' : (isNetType ? 'Create Net' : 'Create Schedule')}
               </Button>
             </FormWizardFooter>
           </Box>

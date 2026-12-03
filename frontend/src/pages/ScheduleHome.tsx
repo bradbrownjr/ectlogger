@@ -34,6 +34,8 @@ import { getErrorMessage } from '../utils/apiErrors';
 import { formatDateTime } from '../utils/dateUtils';
 import { formatFrequencyList } from '../utils/frequencyList';
 import { absoluteLink, scheduleHomePath, scheduleLivePath } from '../utils/scheduleLinks';
+import DemoChip from '../components/DemoChip';
+import { demoDeleteLine, isDemoNet, isDemoScheduleType } from '../utils/demoNet';
 
 // The few NetResponse fields this page shows
 interface ScheduleNet {
@@ -45,6 +47,8 @@ interface ScheduleNet {
   closed_at?: string | null;
   check_in_count?: number | null;
   ncs_callsign?: string | null;
+  is_demo?: boolean;
+  delete_after?: string | null;
 }
 
 interface UpcomingEntry {
@@ -237,6 +241,7 @@ const ScheduleHome: React.FC = () => {
           >
             {schedule.name}
           </Typography>
+          {isDemoScheduleType(schedule.schedule_type) && <DemoChip />}
         </Box>
 
         <ExpandableDescription text={schedule.description} />
@@ -338,6 +343,7 @@ const ScheduleHome: React.FC = () => {
                       && `Starts ${formatDateTime(net.scheduled_start_time, preferUtc)}`,
                   ].filter(Boolean).join(' · ') || undefined}
                 />
+                {isDemoNet(net) && <DemoChip net={net} preferUtc={preferUtc} />}
                 <Chip
                   label={STATUS_LABEL[net.status] || net.status}
                   color={net.status === 'active' ? 'success' : net.status === 'lobby' ? 'info' : 'default'}
@@ -468,6 +474,7 @@ const ScheduleHome: React.FC = () => {
                     secondary={[
                       net.ncs_callsign && `NCS ${net.ncs_callsign}`,
                       `${net.check_in_count ?? 0} check-ins`,
+                      demoDeleteLine(net, { preferUtc }),
                     ].filter(Boolean).join(' · ')}
                   />
                 </ListItemButton>

@@ -332,6 +332,16 @@ class Net(Base):
     paused_at = Column(DateTime(timezone=True), nullable=True)
     total_paused_seconds = Column(Integer, default=0)
 
+    # A throwaway net for trying the app out, made from a schedule whose
+    # schedule_type is 'demo' (services/demo_nets.py). Set at creation and
+    # never changed, so turning a demo schedule into a real one leaves the
+    # nets it already made as demo nets. Listed like any net, but kept out of
+    # statistics, the calendar, the feed and reminders, and deleted by the
+    # scheduler at delete_after: 24 hours after creation, then 24 hours after
+    # it closes (services/net_purge.py). Migration 107.
+    is_demo = Column(Boolean, nullable=False, default=False, server_default="0")
+    delete_after = Column(DateTime(timezone=True), nullable=True)
+
     # Relationships
     owner = relationship("User", back_populates="owned_nets", foreign_keys=[owner_id])
     template = relationship("NetTemplate", back_populates="nets", foreign_keys=[template_id])

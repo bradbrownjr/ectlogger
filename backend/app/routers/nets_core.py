@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from io import BytesIO
 from typing import List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Response, UploadFile, status
 from PIL import Image
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,7 +52,9 @@ from app.schemas import (
     NetUpdate,
     public_display_name,
 )
+from app.services.demo_nets import DELETE_DEMO_ONLY
 from app.services.net_closure import close_net_and_notify, compute_auto_close_at, schedule_net_log
+from app.services.net_purge import purge_net
 from app.utils import NET_LOGO_DIR, display_callsign, save_resized_logo
 from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
@@ -548,7 +550,8 @@ async def resend_log(
         raise HTTPException(status_code=400, detail="The log can be sent again once the net is closed")
     if net.log_held_since is not None:
         raise HTTPException(status_code=400, detail="This net's log hasn't been sent yet. Use Send log.")
-    if body.to == "list" and not net.distribution_list:
+    if body.to == "list" and (not net.distribution_list or net.is_demo):
+        # A demo net never mails the list (services/demo_nets.py).
         raise HTTPException(status_code=400, detail="This net has no distribution list")
     if body.to == "me" and not current_user.email:
         raise HTTPException(status_code=400, detail="Your account has no email address")
@@ -1009,7 +1012,8 @@ async def get_ncs_needed(
     return {"needed": await ncs_needed(db, net)}
 
 
-@router.post("/{net_id}/close", response_model=NetResponse)
+@router.post("/{net_id}/close", response_model=NetResponse,
+             responses={204: {"description": "Closed and deleted (delete_demo)"}})
 async def close_net(
     net_id: int,
     background_tasks: BackgroundTasks,
@@ -1020,8 +1024,13 @@ async def close_net(
     """Close a net and email its log. With hold_log, close it without the
     email: net control finishes the log and sends it with send_held_log.
     Refused with NCS_NEEDED_DETAIL until ncs_check_in_id says who ran it, when
-    nobody would otherwise be credited as NCS (GET /nets/{id}/ncs-needed)."""
+    nobody would otherwise be credited as NCS (GET /nets/{id}/ncs-needed).
+
+    With delete_demo, on a demo net only (400 otherwise): close it with no
+    email at all, then delete it and everything in it
+    (services/net_purge.py), broadcast net_deleted, and answer 204."""
     hold_log = bool(body and body.hold_log)
+    delete_demo = bool(body and body.delete_demo)
     result = await db.execute(
         select(Net).options(
             selectinload(Net.frequencies),
@@ -1061,6 +1070,15 @@ async def close_net(
             status_code=400,
             detail="Only a net that is running can be closed.",
         )
+
+    if delete_demo:
+        if not net.is_demo:
+            raise HTTPException(status_code=400, detail=DELETE_DEMO_ONLY)
+        # Nobody is credited and nobody is emailed: the net is gone next.
+        record_net_event(db, "net.closed", current_user, net, details={"delete_demo": True})
+        await close_net_and_notify(db, net, current_user, post_chat_message=False, send_log=False)
+        await purge_net(db, net, current_user, "closed")
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     await _settle_ncs(db, net, body.ncs_check_in_id if body else None, current_user)
 
@@ -1113,7 +1131,8 @@ async def send_held_log(
         "type": "net_status_change",
         "data": {"net_id": net_id, "status": "closed", "log_held": False},
     }, net_id)
-    schedule_net_log(background_tasks, db, net_id)
+    # user_id: a demo net's log goes to whoever sends it (closing_log_recipients).
+    schedule_net_log(background_tasks, db, net_id, user_id=current_user.id)
 
     await db.refresh(net, ['frequencies'])
     return NetResponse.from_orm(net, signed_in=True)

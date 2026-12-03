@@ -39,6 +39,7 @@ from app.routers.ncs_schedule import (
     template_utc_to_local,
 )
 from app.schemas import CalendarOccurrence, FrequencyResponse
+from app.services.demo_nets import real_nets
 from app.services.ncs_attribution import load_ncs_attribution
 
 # Same tolerance the scheduler uses when deciding a slot already has a net.
@@ -89,6 +90,9 @@ async def get_occurrences(
         .options(selectinload(Net.frequencies), selectinload(Net.owner))
         .where(net_date >= window_start - SLOT_TOLERANCE)
         .where(net_date < window_end + SLOT_TOLERANCE)
+        # Demo nets are on the net list but not the club's calendar or feed
+        # (services/demo_nets.py).
+        .where(real_nets())
     )).scalars().all()
 
     net_ids = [n.id for n in nets]

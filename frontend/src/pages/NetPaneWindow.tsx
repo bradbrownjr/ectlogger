@@ -45,6 +45,7 @@ import { CheckInFormState } from '../components/netview/CheckInFormDialog';
 import { canHearApi } from '../services/api';
 import { getNetActions } from '../utils/netActions';
 import { chatGraceMinutes } from '../utils/netLog';
+import { DEMO_NET_DELETED_NOTICE } from '../utils/demoNet';
 
 // NCS color palette for check-in row / frequency-chip coloring — duplicated
 // from NetView.tsx (a small static constant, not worth a shared module for).
@@ -185,6 +186,11 @@ const NetPaneWindow: React.FC = () => {
     setToastMessage,
     setHighlightCheckIn,
     setBulkCheckInActive,
+    // A demo net was deleted: this pop-out has nothing left to show
+    onNetDeleted: () => {
+      setToastMessage(DEMO_NET_DELETED_NOTICE);
+      setTimeout(() => window.close(), 3000);
+    },
   });
 
 

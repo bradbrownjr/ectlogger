@@ -10,6 +10,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.models import CheckIn, Form, Net, NetStatus, TrafficLogEntry, User
 from app.utils import user_callsigns
+from app.services.demo_nets import not_on_demo_net, real_nets, real_traffic_log_entries
 from app.schemas import (
     CheckInsByNet,
     FrequentNetStats,
@@ -73,7 +74,7 @@ async def _get_traffic_handled(db: AsyncSession, user: User):
     result = await db.execute(
         select(TrafficLogEntry)
         .options(selectinload(TrafficLogEntry.form).selectinload(Form.net))
-        .where(TrafficLogEntry.reported_by_user_id == user.id)
+        .where(TrafficLogEntry.reported_by_user_id == user.id, real_traffic_log_entries())
         .order_by(TrafficLogEntry.occurred_at.desc())
     )
     entries = result.scalars().all()
@@ -133,11 +134,12 @@ async def _get_user_statistics(db: AsyncSession, user: User) -> UserStatsRespons
             traffic_handled_list=traffic_handled_list,
         )
 
-    # Get all check-ins by this user's callsigns
+    # Get all check-ins by this user's callsigns. Demo nets don't count
+    # anywhere on this page (services/demo_nets.py).
     check_ins_result = await db.execute(
         select(CheckIn)
         .options(selectinload(CheckIn.net))
-        .where(CheckIn.callsign.in_(callsigns))
+        .where(CheckIn.callsign.in_(callsigns), not_on_demo_net(CheckIn.net_id))
         .order_by(CheckIn.checked_in_at.desc())
     )
     check_ins = check_ins_result.scalars().all()
@@ -149,7 +151,7 @@ async def _get_user_statistics(db: AsyncSession, user: User) -> UserStatsRespons
     
     # Nets as NCS/owner (user owns the net)
     ncs_result = await db.execute(
-        select(Net).where(Net.owner_id == user.id).order_by(Net.started_at.desc())
+        select(Net).where(Net.owner_id == user.id, real_nets()).order_by(Net.started_at.desc())
     )
     ncs_nets = ncs_result.scalars().all()
     nets_as_ncs = len(ncs_nets)
@@ -239,7 +241,8 @@ async def _get_user_statistics(db: AsyncSession, user: User) -> UserStatsRespons
         instance_count_result = await db.execute(
             select(func.count(Net.id)).where(
                 Net.template_id == template_id,
-                Net.status.in_([NetStatus.CLOSED, NetStatus.ARCHIVED])
+                Net.status.in_([NetStatus.CLOSED, NetStatus.ARCHIVED]),
+                real_nets(),
             )
         )
         total_instances = instance_count_result.scalar() or 1

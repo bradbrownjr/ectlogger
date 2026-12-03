@@ -148,6 +148,9 @@ export interface CreateScheduleContextValue {
 
   // Schedule recurrence config
   scheduleType: string; setScheduleType: Dispatch<SetStateAction<string>>;
+  // The type the schedule had when it was loaded (edit mode); null while creating.
+  // Decides whether Demo is offered (utils/demoNet.ts::demoOffered).
+  originalScheduleType: string | null; setOriginalScheduleType: Dispatch<SetStateAction<string | null>>;
   scheduleConfig: ScheduleConfig; setScheduleConfig: Dispatch<SetStateAction<ScheduleConfig>>;
   fifthWeekUserId: number | null; setFifthWeekUserId: Dispatch<SetStateAction<number | null>>;
   // Set instead of fifthWeekUserId when the 5th-week operator has no account yet.

@@ -243,6 +243,10 @@ class NetAccess:
     # schedule-ownership tier above plain staff.
     is_template_owner: bool
     is_template_co_manager: bool
+    # The net itself: a demo net (Net.is_demo), and whether it is running
+    # (ACTIVE or LOBBY). Only may_delete_demo_net reads these.
+    is_demo: bool = False
+    is_running: bool = False
 
 
 
@@ -370,6 +374,14 @@ def may_see_watchers(a: NetAccess) -> bool:
     return "NCS" in a.active_roles or a.is_admin
 
 
+def may_delete_demo_net(a: NetAccess) -> bool:
+    """Delete a demo net that is not running: Close and delete
+    (close_net with delete_demo) and DELETE /nets/{id}. Anyone who may close
+    the net or change its lifecycle, since a demo net is somebody trying the
+    app out and is deleted the next day anyway."""
+    return a.is_demo and not a.is_running and (may_close_net(a) or may_change_net_lifecycle(a))
+
+
 def net_actions(a: NetAccess) -> Dict[str, bool]:
     """Every per-action rule for one NetAccess, keyed as NetResponse.actions
     (schemas.NetActions) sends them to the app."""
@@ -389,6 +401,7 @@ def net_actions(a: NetAccess) -> Dict[str, bool]:
         "block_station": may_block_station(a),
         "prepare_ics214": may_prepare_ics214(a),
         "see_watchers": may_see_watchers(a),
+        "delete_demo": may_delete_demo_net(a),
     }
 
 
@@ -456,6 +469,8 @@ async def load_net_access(
             is_template_staff=n.template_id in staff or n.template_id in owned,
             is_template_owner=n.template_id in owned,
             is_template_co_manager=n.template_id in co_manager,
+            is_demo=bool(getattr(n, "is_demo", False)),
+            is_running=n.status in (NetStatus.ACTIVE, NetStatus.LOBBY),
         )
         for n in nets
     }

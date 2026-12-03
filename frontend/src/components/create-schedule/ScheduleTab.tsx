@@ -14,6 +14,7 @@ import {
   Switch,
 } from '@mui/material';
 import { useCreateScheduleContext, User } from '../../contexts/CreateScheduleContext';
+import { demoOffered } from '../../utils/demoNet';
 import { personKey, personLabel, SchedulePerson, toPerson, userToPerson, uniquePeople } from '../../utils/staffPeople';
 
 // ========== TAB 1: SCHEDULE CONFIGURATION ==========
@@ -23,6 +24,7 @@ import { personKey, personLabel, SchedulePerson, toPerson, userToPerson, uniqueP
 const ScheduleTab: React.FC = () => {
   const {
     scheduleType, setScheduleType,
+    originalScheduleType,
     scheduleConfig, setScheduleConfig,
     fifthWeekUserId, setFifthWeekUserId,
     fifthWeekCallsign, setFifthWeekCallsign,
@@ -49,7 +51,7 @@ const ScheduleTab: React.FC = () => {
   // A one-time net only has a real time to count down from once the manager
   // enters one; until then it behaves like Ad-Hoc (no offset, staged on manual
   // Start) instead of like the recurring types (offset dropdown).
-  const showOffsetFreeLobby = scheduleType === 'ad_hoc' ||
+  const showOffsetFreeLobby = scheduleType === 'ad_hoc' || scheduleType === 'demo' ||
     (showOneTimeControls && !oneTimeScheduledStartTime);
   const showOffsetLobby =
     scheduleType === 'daily' || scheduleType === 'weekly' || scheduleType === 'monthly' ||
@@ -82,6 +84,10 @@ const ScheduleTab: React.FC = () => {
       </Typography>
       <Box component="ul" sx={{ mt: 0, mb: 2, pl: 2, color: 'text.secondary', fontSize: '0.875rem' }}>
         <li><strong>Ad-Hoc</strong> — Save as a template to start nets manually whenever needed</li>
+        {/* Only listed where it can be chosen */}
+        {demoOffered(isEdit, originalScheduleType) && (
+          <li><strong>Demo</strong> — Try the app. Each net deletes itself 24 hours after it closes</li>
+        )}
         <li><strong>One-Time</strong> — Create a single net, optionally with its own start date and time</li>
         <li><strong>Daily/Weekly/Monthly</strong> — Set up a recurring schedule</li>
       </Box>
@@ -93,18 +99,37 @@ const ScheduleTab: React.FC = () => {
           label="Schedule Type"
           onChange={(e) => {
             setScheduleType(e.target.value);
-            if (e.target.value === 'ad_hoc' || e.target.value === 'one_time') {
+            if (e.target.value === 'ad_hoc' || e.target.value === 'demo' || e.target.value === 'one_time') {
               setScheduleConfig({ day_of_week: 1, week_of_month: [], time: '18:00' });
             }
           }}
         >
           <MenuItem value="ad_hoc">Ad-Hoc (Start Manually)</MenuItem>
+          {/* Not offered on a real schedule: the server refuses the change */}
+          {demoOffered(isEdit, originalScheduleType) && (
+            <MenuItem value="demo">Demo (deletes itself)</MenuItem>
+          )}
           <MenuItem value="one_time">One-Time Net</MenuItem>
           <MenuItem value="daily">Daily</MenuItem>
           <MenuItem value="weekly">Weekly</MenuItem>
           <MenuItem value="monthly">Monthly</MenuItem>
         </Select>
       </FormControl>
+
+      {/* ========== Demo help ==========
+          What a demo schedule does, and, when a demo schedule is being turned
+          into a real one, what happens to the nets already run as demos. */}
+      {scheduleType === 'demo' && (
+        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+          Start it by hand. Each net is deleted 24 hours after it closes, with its check-ins, chat and
+          reports. Demo nets stay out of statistics and the calendar.
+        </Typography>
+      )}
+      {scheduleType !== 'demo' && originalScheduleType === 'demo' && (
+        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+          Nets already run as demos are still deleted.
+        </Typography>
+      )}
 
       {/* ========== One-Time config ==========
           Optional — leaving it blank keeps today's behavior (create the net
@@ -258,6 +283,8 @@ const ScheduleTab: React.FC = () => {
           <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5 }}>
             {scheduleType === 'ad_hoc'
               ? "Ad-hoc nets have no scheduled time, so there's nothing to count down from."
+              : scheduleType === 'demo'
+              ? "Demo nets have no scheduled time, so there's nothing to count down from."
               : "This net has no start time set above, so there's nothing to count down from."}
             {' '}When this is on, the net shows an Open lobby button next to Start net, so stations
             can check in and chat before Net Control clicks Go Live.

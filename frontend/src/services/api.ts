@@ -277,8 +277,13 @@ export const netApi = {
   openLobby: (id: number) => api.post(`/nets/${id}/open-lobby`),
   // holdLog closes without emailing the log; sendLog sends it later.
   // ncsCheckInId answers "Who ran this net?" when ncsNeeded says one must.
-  close: (id: number, holdLog = false, ncsCheckInId?: number | null) =>
-    api.post(`/nets/${id}/close`, { hold_log: holdLog, ncs_check_in_id: ncsCheckInId ?? null }),
+  // deleteDemo (demo nets only) closes without email and deletes the net: 204, no body.
+  close: (id: number, holdLog = false, ncsCheckInId?: number | null, deleteDemo = false) =>
+    api.post(`/nets/${id}/close`, {
+      hold_log: holdLog,
+      ncs_check_in_id: ncsCheckInId ?? null,
+      ...(deleteDemo ? { delete_demo: true } : {}),
+    }),
   sendLog: (id: number, ncsCheckInId?: number | null) =>
     api.post(`/nets/${id}/send-log`, { ncs_check_in_id: ncsCheckInId ?? null }),
   // A closed net's log again: to me, the subscribers, or the distribution list

@@ -30,7 +30,7 @@ from tests.test_net_auto_close import _patched_session_local
 def sent_logs(monkeypatch):
     sent = []
 
-    async def _fake_send(db, net):
+    async def _fake_send(db, net, **kwargs):
         sent.append(net.id)
 
     monkeypatch.setattr(net_closure, "send_net_log", _fake_send)
