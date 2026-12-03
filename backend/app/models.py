@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Column, Float, Integer, String, Boolean, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
+from sqlalchemy import BigInteger, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
 from sqlalchemy.orm import relationship, validates
 from sqlalchemy.sql import func
 from app.database import Base
@@ -428,6 +428,14 @@ class NetTemplate(Base):
     # at position 1. Null = never edited, fall back to the created_at-derived anchor.
     # See routers/ncs_schedule.py::get_rotation_anchor_date.
     rotation_anchor_date = Column(DateTime(timezone=True), nullable=True)
+    # What a skipped date does to the NCS rotation (migration 108). 'sit_out':
+    # the operator on duty misses it and everyone keeps their dates (how a
+    # rotation cancel has always worked). 'wait': the rotation does not move on
+    # a skipped date. rotation_skip_mode_since is when 'wait' was chosen; only
+    # skipped dates from then on hold the rotation, so switching modes never
+    # moves anyone's date by itself. See services/skip_dates.py.
+    rotation_skip_mode = Column(String(20), nullable=False, default='sit_out', server_default='sit_out')
+    rotation_skip_mode_since = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -443,6 +451,12 @@ class NetTemplate(Base):
     rotation_members = relationship("NCSRotationMember", back_populates="template", cascade="all, delete-orphan", order_by="NCSRotationMember.position")
     schedule_overrides = relationship("NCSScheduleOverride", back_populates="template", cascade="all, delete-orphan")
     topic_history = relationship("TopicHistory", back_populates="template", cascade="all, delete-orphan")
+    # Dates the schedule does not meet (migration 108). SQLite foreign keys are
+    # off in this app, so the ORM cascade is what removes them with the schedule.
+    skip_dates = relationship(
+        "ScheduleSkipDate", back_populates="template", cascade="all, delete-orphan",
+        order_by="ScheduleSkipDate.id",
+    )
     # The schedule's ICS-205 channel plan, copied to each new net
     # (services/net_from_template.py). Eager for the same reason as Net's.
     channel_plan_entries = relationship(
@@ -1486,6 +1500,33 @@ class NCSScheduleOverride(Base):
     original_user = relationship("User", foreign_keys=[original_user_id])
     replacement_user = relationship("User", foreign_keys=[replacement_user_id])
     created_by = relationship("User", foreign_keys=[created_by_id])
+
+
+class ScheduleSkipDate(Base):
+    """A date a recurring schedule does not meet, as a rule (migration 108).
+
+    rule is one of services/skip_dates.py::SKIP_RULES:
+      date            on_date, once
+      yearly          month/day every year (Feb 29 lands only in leap years)
+      nth_weekday     the nth (1-5, or -1 for last) weekday of month every year
+      weekday_before  weekday on or before month/day every year
+    weekday is Python's: 0 = Monday ... 6 = Sunday.
+    """
+    __tablename__ = "schedule_skip_dates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey("net_templates.id", ondelete="CASCADE"), nullable=False, index=True)
+    label = Column(String(100), nullable=False)
+    rule = Column(String(20), nullable=False)
+    on_date = Column(Date, nullable=True)
+    month = Column(Integer, nullable=True)
+    day = Column(Integer, nullable=True)
+    weekday = Column(Integer, nullable=True)
+    nth = Column(Integer, nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    template = relationship("NetTemplate", back_populates="skip_dates")
 
 
 class NetCallsignRole(Base):

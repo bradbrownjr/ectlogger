@@ -1,12 +1,13 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union
 from pydantic import AfterValidator
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from app.models import LOCKABLE_USER_FIELDS, UserRole, NetStatus, StationStatus, FormDisposition, TrafficAction, RelayMethod, TrafficTestCategory
 from app.auth import validate_password_strength
 from app.utils import normalize_email, normalize_spotter_number, looks_like_email_or_url, safe_redirect_path
 from app.logo_accent import logo_accent_colors
 from app.services.report_sections import parse_sections, validate_section_keys
+from app.services.skip_dates import LABEL_MAX_LENGTH, normalized_fields, validate_rule
 from app.services.channel_plan import (
     ICS_FUNCTIONS, PLAN_ROLES, channel_plan_response, check_unique_frequencies, clean_text,
     normalize_bandwidth, normalize_offset, normalize_tone,
@@ -1152,6 +1153,8 @@ class NetTemplateUpdate(BaseModel):
     authenticated: Optional[bool] = None
     participants_only: Optional[bool] = None
     distribution_list: DistributionList = None
+    # What a skipped date does to the NCS rotation (services/skip_dates.py)
+    rotation_skip_mode: Optional[Literal['sit_out', 'wait']] = None
 
 
 class NetTemplateResponse(NetTemplateBase):
@@ -1181,6 +1184,7 @@ class NetTemplateResponse(NetTemplateBase):
     # The schedule's manager or an active co-manager, no admin bypass:
     # templates_core.may_administer_schedule, for the Merge and Delete buttons.
     is_owner_or_co_manager: bool = False
+    rotation_skip_mode: str = 'sit_out'
 
     @classmethod
     def from_orm(cls, template, subscriber_count: int = 0, is_subscribed: bool = False, owner_callsign: str = None, owner_name: str = None, can_manage: bool = False, can_create_net: bool = False, is_owner_or_staff: bool = False, signed_in: bool = False, is_owner_or_co_manager: bool = False):
@@ -1241,6 +1245,7 @@ class NetTemplateResponse(NetTemplateBase):
             'can_create_net': can_create_net,
             'is_owner_or_staff': is_owner_or_staff,
             'is_owner_or_co_manager': is_owner_or_co_manager,
+            'rotation_skip_mode': template.rotation_skip_mode or 'sit_out',
         }
         return cls(**data)
 
@@ -2279,6 +2284,11 @@ class NCSScheduleEntry(BaseModel):
     is_cancelled: bool = False
     override_reason: Optional[str] = None
     override_id: Optional[int] = None  # ID of the override, if this is an override
+    # A skip date or a cancelled net (services/skip_dates.py), with its label.
+    # is_cancelled is also True, so code that only asks "is anyone on duty"
+    # treats it like a rotation cancel.
+    is_skipped: bool = False
+    skip_label: Optional[str] = None
 
     @property
     def is_staffed(self) -> bool:
@@ -2294,6 +2304,68 @@ class NCSScheduleResponse(BaseModel):
     fifth_week_has_account: bool = True
     schedule: List[NCSScheduleEntry]
     rotation_members: List[NCSRotationMemberResponse]
+
+
+# ========== SKIP DATES (services/skip_dates.py) ==========
+
+SkipRuleKind = Literal['date', 'yearly', 'nth_weekday', 'weekday_before']
+
+
+class ScheduleSkipDateIn(BaseModel):
+    """One skip rule, for add and edit. Only the fields its rule uses are
+    kept; the others are stored as null."""
+    label: str = Field(min_length=1, max_length=LABEL_MAX_LENGTH)
+    rule: SkipRuleKind
+    on_date: Optional[date] = None
+    month: Optional[int] = None
+    day: Optional[int] = None
+    weekday: Optional[int] = None
+    nth: Optional[int] = None
+
+    @field_validator('label')
+    @classmethod
+    def _plain_label(cls, value: str) -> str:
+        # Plain text on one line: it shows on the calendar and the rotation.
+        value = ' '.join(value.split())
+        if not value:
+            raise ValueError('Give the date a name.')
+        return value
+
+    @model_validator(mode='after')
+    def _valid_rule(self):
+        validate_rule(self.rule, self.on_date, self.month, self.day, self.weekday, self.nth)
+        for key, value in normalized_fields(
+            self.rule, self.on_date, self.month, self.day, self.weekday, self.nth
+        ).items():
+            setattr(self, key, value)
+        return self
+
+
+class ScheduleSkipDateResponse(BaseModel):
+    id: int
+    template_id: int
+    label: str
+    rule: str
+    on_date: Optional[date] = None
+    month: Optional[int] = None
+    day: Optional[int] = None
+    weekday: Optional[int] = None
+    nth: Optional[int] = None
+    # Every date the rule lands on in the next 12 months, and which of those
+    # are days the schedule meets.
+    next_dates: List[date] = []
+    skipped_net_dates: List[date] = []
+
+
+class ScheduleSkipDatesResponse(BaseModel):
+    template_id: int
+    rotation_skip_mode: str = 'sit_out'
+    can_edit: bool = False
+    skip_dates: List[ScheduleSkipDateResponse] = []
+
+
+class ScheduleSkipDatesCopyRequest(BaseModel):
+    from_template_id: int
 
 
 class CalendarOccurrence(BaseModel):
@@ -2314,6 +2386,9 @@ class CalendarOccurrence(BaseModel):
     started_at: Optional[datetime] = None
     is_cancelled: bool = False
     cancel_reason: Optional[str] = None
+    # A skip date (services/skip_dates.py); is_cancelled is also True and
+    # cancel_reason holds the skip date's label.
+    is_skipped: bool = False
     is_override: bool = False
     is_fifth_week: bool = False
     ncs_callsign: Optional[str] = None

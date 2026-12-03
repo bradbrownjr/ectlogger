@@ -376,7 +376,7 @@ async def test_unarchive_net_broadcasts_status_change(client, owner):
 # "not created yet", the deleted net got silently recreated - reminder email
 # included - a few hours later. Cancelling now sets NetStatus.CANCELLED
 # instead, so the occurrence stays on record and the scheduler leaves it
-# alone (see _is_cancelled_occurrence in ncs_reminder_service.py).
+# alone (see services/skip_dates.py::is_skipped_occurrence).
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio

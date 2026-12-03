@@ -41,6 +41,8 @@ export interface CalendarOccurrence {
   started_at: string | null;
   is_cancelled: boolean;
   cancel_reason: string | null;
+  // A schedule skip date; is_cancelled is also true and cancel_reason is its name
+  is_skipped?: boolean;
   is_override: boolean;
   is_fifth_week: boolean;
   ncs_callsign: string | null;
@@ -61,6 +63,7 @@ const isLive = (o: CalendarOccurrence) => o.status === 'active' || o.status === 
 
 /** Short outcome/state line for an entry, or null when there is nothing to add. */
 function occurrenceSummary(o: CalendarOccurrence): string | null {
+  if (o.is_skipped) return o.cancel_reason ? `Skipped: ${o.cancel_reason}` : 'Skipped';
   if (o.is_cancelled) return 'Cancelled';
   if (o.status === 'active') return 'On the air';
   if (o.status === 'lobby') return 'Lobby open';
@@ -475,7 +478,8 @@ const OccurrenceDetails: React.FC<{
             </Typography>
           )}
         </Box>
-        {o.is_cancelled && o.cancel_reason && (
+        {/* A skipped date's name is already on the chip above */}
+        {o.is_cancelled && !o.is_skipped && o.cancel_reason && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
             {o.cancel_reason}
           </Typography>

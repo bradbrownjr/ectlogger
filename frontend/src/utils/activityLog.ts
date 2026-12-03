@@ -108,6 +108,11 @@ export const ACTION_LABELS: Record<string, string> = {
   'schedule.rotation_added': 'Added to NCS rotation',
   'schedule.rotation_removed': 'Removed from NCS rotation',
   'schedule.rotation_cleared': 'NCS rotation cleared',
+  'schedule.rotation_skip_mode_changed': 'Changed what a skipped date does to the NCS rotation',
+  'schedule.skip_date_added': 'Skip date added',
+  'schedule.skip_date_changed': 'Skip date changed',
+  'schedule.skip_date_removed': 'Skip date removed',
+  'schedule.skip_dates_copied': 'Skip dates copied from another schedule',
 
   'check_in.deleted': 'Check-in deleted',
   'net.station_blocked': 'Station removed and blocked from the net',

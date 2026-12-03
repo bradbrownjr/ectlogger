@@ -114,12 +114,14 @@ async def test_auto_create_is_idempotent(db, owner):
 
 
 @pytest.mark.asyncio
-async def test_is_cancelled_occurrence_detects_cancelled_net(db, owner):
+async def test_is_skipped_occurrence_detects_cancelled_net(db, owner):
     """Regression: cancelling a scheduled net used to hard-delete the row, so
     the next reminder tick saw "no net for this slot" and silently recreated
-    it (reminder email included). _is_cancelled_occurrence is the guard the
+    it (reminder email included). is_skipped_occurrence is the guard the
     reminder loops check before doing any work for a computed schedule date.
     """
+    from app.services.skip_dates import is_skipped_occurrence
+
     template = await _weekly_rotation_template(db, owner.id)
 
     db.add(Net(
@@ -133,17 +135,16 @@ async def test_is_cancelled_occurrence_detects_cancelled_net(db, owner):
     ))
     await db.commit()
 
-    service = NCSReminderService()
-    assert await service._is_cancelled_occurrence(db, template.id, _SCHEDULED) is True
+    assert await is_skipped_occurrence(db, template, _SCHEDULED) is True
     # A different slot for the same template has no cancelled row and isn't flagged.
     other_slot = _SCHEDULED.replace(hour=15)
-    assert await service._is_cancelled_occurrence(db, template.id, other_slot) is False
+    assert await is_skipped_occurrence(db, template, other_slot) is False
 
 
 @pytest.mark.asyncio
 async def test_get_or_create_scheduled_net_does_not_duplicate_cancelled_row(db, owner):
     """Defense in depth: even called directly for an already-cancelled slot
-    (normal callers check _is_cancelled_occurrence first and skip instead),
+    (normal callers check is_skipped_occurrence first and skip instead),
     _get_or_create_scheduled_net must reuse the existing row, not insert a
     second Net for the same occurrence.
     """

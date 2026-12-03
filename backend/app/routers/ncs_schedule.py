@@ -16,6 +16,7 @@ from sqlalchemy.orm import selectinload
 from app.models import NCSRotationMember, NCSScheduleOverride, NetTemplate
 from app.schemas import NCSScheduleEntry
 from app.services.demo_nets import is_manual_start
+from app.services.skip_dates import SkipSet, wait_since_local
 
 
 def ncs_schedule_load_options() -> tuple:
@@ -223,6 +224,7 @@ def compute_anchored_ncs_schedule(
     target_dates: List[datetime],
     rotation_members: List[NCSRotationMember],
     overrides: List[NCSScheduleOverride],
+    skips: Optional[SkipSet] = None,
 ) -> List[NCSScheduleEntry]:
     """Compute NCS for target_dates with the rotation anchored to the schedule's
     first occurrence, so the position advances with the calendar instead of resetting
@@ -231,16 +233,21 @@ def compute_anchored_ncs_schedule(
     Builds the full occurrence list from the anchor up to the latest requested date,
     runs the (unchanged) per-position rotation logic over it so fifth-week pauses and
     override progression stay correct, then returns only the requested dates.
+
+    `skips` is the schedule's skip dates (services/skip_dates.py::load_skip_set).
+    Pass it from every caller that has a database session: without it a skip
+    rule or cancelled net shows as an ordinary date, and a schedule whose
+    rotation waits on skipped dates computes the wrong operator.
     """
     if not target_dates or not rotation_members:
-        return compute_ncs_schedule(template, target_dates, rotation_members, overrides)
+        return compute_ncs_schedule(template, target_dates, rotation_members, overrides, skips)
 
     anchor = get_rotation_anchor_date(template)
     window_end = max(target_dates)
     # No anchor (ad-hoc / no created_at) or the request precedes the anchor: fall back
     # to the legacy per-list-position behavior rather than guessing.
     if anchor is None or window_end < anchor:
-        return compute_ncs_schedule(template, target_dates, rotation_members, overrides)
+        return compute_ncs_schedule(template, target_dates, rotation_members, overrides, skips)
 
     # Generate every occurrence from the anchor through the latest requested date so
     # the rotation index reflects the true elapsed-occurrence count.
@@ -249,7 +256,7 @@ def compute_anchored_ncs_schedule(
         d for d in calculate_schedule_dates(template, anchor, months_ahead=months_span)
         if d <= window_end
     ]
-    full_schedule = compute_ncs_schedule(template, full_dates, rotation_members, overrides)
+    full_schedule = compute_ncs_schedule(template, full_dates, rotation_members, overrides, skips)
 
     wanted = {d.date() for d in target_dates}
     return [entry for entry in full_schedule if entry.date.date() in wanted]
@@ -259,9 +266,24 @@ def compute_ncs_schedule(
     template: NetTemplate,
     dates: List[datetime],
     rotation_members: List[NCSRotationMember],
-    overrides: List[NCSScheduleOverride]
+    overrides: List[NCSScheduleOverride],
+    skips: Optional[SkipSet] = None,
 ) -> List[NCSScheduleEntry]:
-    """Compute who is NCS for each date, applying overrides"""
+    """Compute who is NCS for each date, applying overrides and skip dates.
+
+    A skipped date (a skip rule or a cancelled net, from `skips`) or a rotation
+    cancel (an override with no replacement) has no operator. What it does to
+    everyone after it is the schedule's rotation_skip_mode:
+
+    - 'sit_out' (default): the rotation moves on as if the date were held, so
+      the operator on duty misses it and everyone else keeps their dates. This
+      is how a rotation cancel has always worked.
+    - 'wait': the rotation does not move, so everyone after moves to the next
+      date, like a 5th-week slot. Only for skipped dates on or after
+      rotation_skip_mode_since: dates before it already happened as sit-out,
+      and recounting them would move every later operator the moment a
+      manager switched.
+    """
     if not rotation_members or not dates:
         return []
     
@@ -296,14 +318,37 @@ def compute_ncs_schedule(
         or bool(fifth_week_callsign)
     )
     
+    holds_since = wait_since_local(template)
+
     for date in dates:
         date_key = date.date()
         is_fifth_week_slot = is_fifth_occurrence(date) and use_fifth_week_override
-        
+        # On a 'wait' schedule, a skipped date from rotation_skip_mode_since on
+        # holds the rotation where it is.
+        holds_rotation = holds_since is not None and date >= holds_since
+
         # Check for override
         override = override_lookup.get(date_key)
-        
-        if override:
+        skip_label = skips.skip_label(date, template_local_to_utc(template, date)) if skips else None
+
+        if skip_label is not None:
+            # A skip rule or a cancelled net: no net, so nobody on duty. An
+            # override on the same date stays listed so it can be removed.
+            entry = NCSScheduleEntry(
+                date=date,
+                user_id=None,
+                user_name=None,
+                user_callsign=None,
+                is_override=False,
+                is_fifth_week=False,
+                is_cancelled=True,
+                is_skipped=True,
+                skip_label=skip_label,
+                override_id=override.id if override else None,
+            )
+            if not is_fifth_week_slot and not holds_rotation:
+                normal_index += 1
+        elif override:
             replacement_callsign = getattr(override, 'replacement_callsign', None)
             if override.replacement_user_id is None and not replacement_callsign:
                 # Net is cancelled
@@ -333,9 +378,10 @@ def compute_ncs_schedule(
                     override_id=override.id
                 )
             # Overrides should preserve the normal rotation progression so
-            # downstream assignments don't shift. The only exception is a
-            # configured fifth-week slot, which intentionally pauses rotation.
-            if not is_fifth_week_slot:
+            # downstream assignments don't shift. The exceptions are a
+            # configured fifth-week slot, which intentionally pauses rotation,
+            # and a cancel on a schedule whose rotation waits.
+            if not is_fifth_week_slot and not (entry.is_cancelled and holds_rotation):
                 normal_index += 1
         elif is_fifth_week_slot:
             entry = NCSScheduleEntry(

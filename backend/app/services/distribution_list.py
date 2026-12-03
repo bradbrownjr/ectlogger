@@ -95,9 +95,17 @@ async def send_list_reminder(db: AsyncSession, net: Net) -> None:
 
 async def send_due_list_reminders(db: AsyncSession, now: Optional[datetime] = None) -> int:
     """The scheduler's tick (ncs_reminder_service.py). Returns how many went out."""
+    from app.services.skip_dates import is_skipped_occurrence
+
     now = now or datetime.utcnow()
     sent = 0
     for net in await find_list_reminder_candidates(db, now):
+        # Nothing goes out on its own for a skipped date. Left unstamped, so
+        # the reminder still goes if the skip is removed in time.
+        if net.template_id is not None:
+            template = await db.get(NetTemplate, net.template_id)
+            if template is not None and await is_skipped_occurrence(db, template, net.scheduled_start_time):
+                continue
         await send_list_reminder(db, net)
         sent += 1
     return sent

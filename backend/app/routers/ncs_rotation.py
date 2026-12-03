@@ -36,6 +36,7 @@ from app.email_service import EmailService
 from app.config import settings
 from app.logger import logger
 from app.services.demo_nets import is_manual_start
+from app.services.skip_dates import load_skip_set
 from app.utils import format_net_date
 from app.permissions import can_manage_schedule_team, check_template_permission
 from app.routers.ncs_schedule import (
@@ -258,9 +259,10 @@ async def resync_pending_duty_ncs(
     net_time = config.get('time', '19:00')
     scheduler_url = f"{settings.frontend_url}/scheduler"
 
+    skips = await load_skip_set(db, template)
     for net in pending_nets:
         local_dt = template_utc_to_local(template, net.scheduled_start_time)
-        schedule = compute_anchored_ncs_schedule(template, [local_dt], members, overrides)
+        schedule = compute_anchored_ncs_schedule(template, [local_dt], members, overrides, skips)
         entry = schedule[0] if schedule else None
         new_role = duty_ncs_role(net.id, entry)
         new_user_id = new_role.user_id if isinstance(new_role, NetRole) else None
@@ -616,7 +618,8 @@ async def get_ncs_schedule(
         template,
         dates,
         template.rotation_members,
-        template.schedule_overrides
+        template.schedule_overrides,
+        await load_skip_set(db, template),
     )
 
     return NCSScheduleResponse(
@@ -644,7 +647,8 @@ async def get_next_ncs(
     current_user: User = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db)
 ):
-    """Get the NCS for the next scheduled net"""
+    """Get the NCS for the next scheduled net: the first date in the next
+    month that is not skipped or cancelled."""
     template = await get_template_or_404(template_id, db)
     
     # Calculate just the next few dates
@@ -658,12 +662,14 @@ async def get_next_ncs(
     # rotation advances instead of always returning position 1.
     schedule = compute_anchored_ncs_schedule(
         template,
-        dates[:1],  # Just the next one
+        dates,
         template.rotation_members,
-        template.schedule_overrides
+        template.schedule_overrides,
+        await load_skip_set(db, template),
     )
+    upcoming = [entry for entry in schedule if not entry.is_cancelled]
 
-    return _entries_for_viewer(schedule, current_user is not None)[0] if schedule else None
+    return _entries_for_viewer(upcoming, current_user is not None)[0] if upcoming else None
 
 
 @router.post("/overrides", response_model=NCSScheduleOverrideResponse, status_code=status.HTTP_201_CREATED)
@@ -686,8 +692,17 @@ async def create_schedule_override(
     # every swap regardless of the date, recording a wrong name in the audit trail and
     # in the cancellation notice below.
     dates = [override_data.scheduled_date]
+    # Other dates' overrides stay in: on a schedule whose rotation waits, an
+    # earlier cancel decides who is on duty here. (When the operator sits a
+    # cancel out, an override moves the rotation on like any date, so this
+    # is the same answer as leaving them all out.)
+    other_overrides = [
+        o for o in template.schedule_overrides
+        if o.scheduled_date.date() != override_data.scheduled_date.date()
+    ]
     schedule = compute_anchored_ncs_schedule(
-        template, dates, template.rotation_members, []  # No overrides for original calc
+        template, dates, template.rotation_members, other_overrides,
+        await load_skip_set(db, template),
     )
     original_user_id = schedule[0].user_id if schedule else None
     original_callsign = (

@@ -20,6 +20,7 @@ from app.models import CheckIn, ChatMessage, NetTemplate, NCSRotationMember, NCS
 from app.email_service import EmailService
 from app.services.net_closure import close_net_and_notify, get_last_activity_at
 from app.services.demo_nets import DEMO_LIFETIME, DEMO_SCHEDULE_TYPE, is_manual_start
+from app.services.skip_dates import is_skipped_occurrence, load_skip_set
 from app.config import settings
 from app.logger import logger
 
@@ -136,29 +137,6 @@ class NCSReminderService:
             # Wait before next check
             await asyncio.sleep(self.CHECK_INTERVAL_MINUTES * 60)
     
-    async def _is_cancelled_occurrence(self, db, template_id: int, scheduled_dt: datetime) -> bool:
-        """True if this template+time slot has a Net row explicitly marked CANCELLED.
-
-        A cancelled occurrence must never be auto-(re)created or reminded about
-        until the operator explicitly restores it. Callers should check this
-        before doing any work for a computed schedule date, since e.g. a
-        _get_or_create_scheduled_net's own reuse query doesn't exclude
-        cancelled rows (it treats them as "already exists, don't recreate").
-        """
-        window_start = scheduled_dt - timedelta(minutes=5)
-        window_end = scheduled_dt + timedelta(minutes=5)
-        result = await db.execute(
-            select(Net.id).where(
-                and_(
-                    Net.template_id == template_id,
-                    Net.status == NetStatus.CANCELLED,
-                    Net.scheduled_start_time >= window_start,
-                    Net.scheduled_start_time <= window_end,
-                )
-            )
-        )
-        return result.scalar_one_or_none() is not None
-
     async def _get_or_create_scheduled_net(self, db, template: NetTemplate, scheduled_dt: datetime) -> int | None:
         """
         Find an existing open net for this template near scheduled_dt,
@@ -264,6 +242,7 @@ class NCSReminderService:
             [local_dt],
             tpl.rotation_members,
             tpl.schedule_overrides,
+            await load_skip_set(db, tpl),
         )
         # An operator on the rotation by callsign alone (no account yet) is
         # credited as the net's NCS with a NetCallsignRole, which grants
@@ -314,7 +293,7 @@ class NCSReminderService:
 
                 hours_until = (next_utc - now).total_seconds() / 3600
                 if abs(hours_until - 24) <= 0.5:
-                    if await self._is_cancelled_occurrence(db, template.id, next_utc):
+                    if await is_skipped_occurrence(db, template, next_utc):
                         continue
                     net_id = await self._get_or_create_scheduled_net(db, template, next_utc)
                     if net_id:
@@ -355,7 +334,8 @@ class NCSReminderService:
         # template's local-naive dates, so convert before matching the occurrence.
         local_dt = template_utc_to_local(tpl, net.scheduled_start_time)
         schedule = compute_anchored_ncs_schedule(
-            tpl, [local_dt], tpl.rotation_members, tpl.schedule_overrides
+            tpl, [local_dt], tpl.rotation_members, tpl.schedule_overrides,
+            await load_skip_set(db, tpl),
         )
         if not schedule:
             return True  # Occurrence isn't in the rotation's view; don't block on it
@@ -409,6 +389,15 @@ class NCSReminderService:
                 try:
                     if not lobby_open_due(net):
                         continue
+
+                    # Nothing happens on its own on a skipped date, even for a
+                    # net someone made by hand: they open its lobby themselves.
+                    if net.template_id is not None:
+                        template = await db.get(NetTemplate, net.template_id)
+                        if template is not None and await is_skipped_occurrence(
+                            db, template, net.scheduled_start_time
+                        ):
+                            continue
 
                     if not await self._is_occurrence_staffed(db, net):
                         logger.info(
@@ -476,7 +465,7 @@ class NCSReminderService:
                 if not self._in_reminder_window(hours_until, 1.0):
                     continue
 
-                if await self._is_cancelled_occurrence(db, template.id, next_utc):
+                if await is_skipped_occurrence(db, template, next_utc):
                     continue
 
                 # Find the net instance (should exist from _check_and_auto_create_nets)
@@ -584,11 +573,13 @@ class NCSReminderService:
                     dates = calculate_schedule_dates(template, start_date, months_ahead=1)
                     if not dates:
                         continue
+                    skips = await load_skip_set(db, template)
                     schedule = compute_anchored_ncs_schedule(
                         template,
                         dates,
                         template.rotation_members,
-                        template.schedule_overrides
+                        template.schedule_overrides,
+                        skips,
                     )
                 except Exception as e:
                     logger.error("NCS_REMINDER", f"Error computing schedule for template {template.id}: {str(e)}")
@@ -607,7 +598,9 @@ class NCSReminderService:
                     time_until = scheduled_utc - now
                     hours_until = time_until.total_seconds() / 3600
 
-                    if await self._is_cancelled_occurrence(db, template.id, scheduled_utc):
+                    # The same check as is_skipped_occurrence, on the skip
+                    # dates already loaded for this schedule.
+                    if skips.is_skipped(scheduled_local, scheduled_utc):
                         continue
 
                     # Check if we should send a reminder
@@ -819,7 +812,7 @@ class NCSReminderService:
                 if not self._in_reminder_window(hours_until, 1.0):
                     continue
 
-                if await self._is_cancelled_occurrence(db, template.id, next_date):
+                if await is_skipped_occurrence(db, template, next_date):
                     continue
 
                 # Get subscribers who want reminders

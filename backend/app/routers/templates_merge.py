@@ -10,6 +10,7 @@ from app.dependencies import get_current_user
 from app.models import (
     NCSRotationMember,
     NCSScheduleOverride,
+    ScheduleSkipDate,
     Net,
     NetTemplate,
     NetTemplateSubscription,
@@ -21,6 +22,7 @@ from app.models import (
 )
 from app.routers.ncs_rotation import resync_pending_duty_ncs
 from app.routers.ncs_schedule import stamp_rotation_anchor
+from app.services.skip_dates import same_rule
 from app.schemas import (
     TemplateMergeConflict,
     TemplateMergePreview,
@@ -365,6 +367,19 @@ async def merge_templates(
     )
     for override in source_overrides_result.scalars().all():
         override.template_id = target_id
+
+    # 5b. Move skip dates, leaving out any the target already has
+    target_rules = (await db.execute(
+        select(ScheduleSkipDate).where(ScheduleSkipDate.template_id == target_id)
+    )).scalars().all()
+    source_rules = (await db.execute(
+        select(ScheduleSkipDate).where(ScheduleSkipDate.template_id.in_(source_ids))
+    )).scalars().all()
+    for rule in source_rules:
+        if any(same_rule(rule, kept) for kept in target_rules):
+            continue
+        rule.template_id = target_id
+        target_rules.append(rule)
 
     # 6. Move topic history
     source_topics_result = await db.execute(

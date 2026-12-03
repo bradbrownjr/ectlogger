@@ -31,6 +31,7 @@ import NCSStaffRotationTab from './ncs-staff/NCSStaffRotationTab';
 import NCSStaffSubscribersTab from './ncs-staff/NCSStaffSubscribersTab';
 import NCSStaffRosterTab from './ncs-staff/NCSStaffRosterTab';
 import { AddStaffRequest } from './ncs-staff/AddStaffField';
+import type { RotationSkipMode } from '../utils/skipDates';
 import { linkConfirmText, personPayload, samePerson, SchedulePerson, toPerson, userToPerson, uniquePeople } from '../utils/staffPeople';
 
 interface NCSStaffModalProps {
@@ -100,6 +101,8 @@ interface ScheduleEntry {
   is_cancelled: boolean;
   override_reason: string | null;
   override_id: number | null;
+  is_skipped?: boolean;
+  skip_label?: string | null;
 }
 
 interface NetRole {
@@ -131,6 +134,7 @@ interface TemplateSummary {
   fifth_week_user_callsign: string | null;
   fifth_week_user_name: string | null;
   fifth_week_has_account?: boolean;
+  rotation_skip_mode?: RotationSkipMode;
 }
 
 interface User {
@@ -177,6 +181,7 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
   const [subscribers, setSubscribers] = useState<TemplateSubscriber[]>([]);
   const [templateSummary, setTemplateSummary] = useState<TemplateSummary | null>(null);
   const [fifthWeekSaving, setFifthWeekSaving] = useState(false);
+  const [skipModeSaving, setSkipModeSaving] = useState(false);
 
   // Email dialog state (staff/subscribers/all)
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
@@ -310,6 +315,7 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
           fifth_week_user_callsign: tplRes.data.fifth_week_user_callsign ?? null,
           fifth_week_user_name: tplRes.data.fifth_week_user_name ?? null,
           fifth_week_has_account: tplRes.data.fifth_week_has_account ?? true,
+          rotation_skip_mode: tplRes.data.rotation_skip_mode ?? 'sit_out',
         });
 
         if (canViewSubscribers) {
@@ -342,6 +348,7 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
             fifth_week_user_callsign: tplRes.data.fifth_week_user_callsign ?? null,
             fifth_week_user_name: tplRes.data.fifth_week_user_name ?? null,
             fifth_week_has_account: tplRes.data.fifth_week_has_account ?? true,
+            rotation_skip_mode: tplRes.data.rotation_skip_mode ?? 'sit_out',
           });
           setStaff(tplStaffRes.data || []);
           setMembers(membersRes.data || []);
@@ -724,6 +731,21 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
     }
   };
 
+  // What a skipped date does to the rotation. Refetches the schedule, since
+  // "The rotation waits" moves later dates once a date is skipped.
+  const handleUpdateRotationSkipMode = async (mode: RotationSkipMode) => {
+    if (!schedule) return;
+    setSkipModeSaving(true);
+    try {
+      await templateApi.update(schedule.id, { rotation_skip_mode: mode });
+      await fetchData();
+    } catch (err: any) {
+      setError(getErrorMessage(err, 'Failed to save the choice'));
+    } finally {
+      setSkipModeSaving(false);
+    }
+  };
+
   const renderRotationTab = () => (
     <NCSStaffRotationTab
       hasTemplateContext={hasTemplateContext}
@@ -742,6 +764,8 @@ const NCSStaffModal: React.FC<NCSStaffModalProps> = ({
       handleToggleMemberActive={handleToggleMemberActive}
       handleRemoveMember={handleRemoveMember}
       handleUpdateFifthWeekUser={handleUpdateFifthWeekUser}
+      skipModeSaving={skipModeSaving}
+      handleUpdateRotationSkipMode={handleUpdateRotationSkipMode}
     />
   );
 

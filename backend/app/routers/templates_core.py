@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile, status
 from PIL import Image
 from pydantic import BaseModel, Field
 from slowapi import Limiter
@@ -45,6 +45,7 @@ from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
 from app.services.channel_plan import apply_channel_plan
 from app.services.demo_nets import DEMO_CONVERSION_REFUSED, DEMO_SCHEDULE_TYPE, not_on_demo_net
+from app.routers.ncs_rotation import resync_pending_duty_ncs
 
 # Same limits/pattern as the net logo upload (routers/nets_core.py) and the
 # profile avatar upload (routers/users.py).
@@ -518,6 +519,7 @@ CLEARABLE_TEXT_FIELDS = (
 async def update_template(
     template_id: int,
     template_data: NetTemplateUpdate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -623,6 +625,21 @@ async def update_template(
         template.ics205_enabled = template_data.ics205_enabled
     if 'ics205_special_instructions' in template_data.model_fields_set:
         template.ics205_special_instructions = template_data.ics205_special_instructions
+    # What a skipped date does to the NCS rotation. The time 'wait' was chosen
+    # is kept: only skipped dates from then on hold the rotation, so the
+    # switch itself never moves anyone's date (services/skip_dates.py).
+    skip_mode_changed = (
+        template_data.rotation_skip_mode is not None
+        and template_data.rotation_skip_mode != (template.rotation_skip_mode or 'sit_out')
+    )
+    if skip_mode_changed:
+        record_schedule_event(db, "schedule.rotation_skip_mode_changed", current_user, template,
+                              details={"from": template.rotation_skip_mode or 'sit_out',
+                                       "to": template_data.rotation_skip_mode})
+        template.rotation_skip_mode = template_data.rotation_skip_mode
+        template.rotation_skip_mode_since = (
+            datetime.utcnow() if template_data.rotation_skip_mode == 'wait' else None
+        )
 
     # Update owner if provided (owner/admin/co-manager can transfer ownership)
     if template_data.owner_id is not None and template_data.owner_id != template.owner_id:
@@ -671,6 +688,8 @@ async def update_template(
         apply_channel_plan(template, template_data.channel_plan, selected)
     
     await db.commit()
+    if skip_mode_changed:
+        await resync_pending_duty_ncs(db, template_id, background_tasks)
     
     # Reload with frequencies
     result = await db.execute(

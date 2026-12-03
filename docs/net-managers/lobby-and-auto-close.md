@@ -4,7 +4,7 @@ summary: Opening the lobby early so stations can arrive before Net Control, and 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-02
+revised: 2026-12-03
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/lobby-and-auto-close/
@@ -47,7 +47,7 @@ Turn this on and ECTLogger moves the net into **Lobby** on its own, a set number
 
 It needs a real scheduled start time to count backward from, so it only applies to a recurring schedule's nets, or a one-time net you've given a start time. A net from an Ad-Hoc schedule, or a one-time net left with no start time, has nothing to offset against. For those, turning on **Enable lobby** adds the **Open lobby** button beside **Start net**, with no countdown involved. The switch is on the schedule form, and on a net's own **Edit** page under **Basic Info**.
 
-If the schedule has a rotation and it shows nobody on duty for that occurrence (an overridden date with no replacement, for instance), the lobby doesn't open on its own. An unstaffed lobby that looks like the net is running would be worse than leaving it scheduled. This is separate from a schedule having no rotation at all, which is treated as staffed by the schedule's manager and opens on schedule as normal; see [why an auto-created net can start with nobody assigned](/docs/net-managers/net-staff-and-rotation/) for the reasoning behind that.
+If the schedule has a rotation and it shows nobody on duty for that occurrence (an overridden date with no replacement, for instance), the lobby doesn't open on its own. It doesn't open on its own on one of the schedule's [skip dates](/docs/net-managers/recurring-schedules/#skip-dates) either, even for a net created by hand. An unstaffed lobby that looks like the net is running would be worse than leaving it scheduled. This is separate from a schedule having no rotation at all, which is treated as staffed by the schedule's manager and opens on schedule as normal; see [why an auto-created net can start with nobody assigned](/docs/net-managers/net-staff-and-rotation/) for the reasoning behind that.
 
 ## Auto-close on inactivity
 
