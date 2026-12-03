@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import Dict, FrozenSet, Iterable, List, Optional, Set
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import ValidationError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,12 +11,16 @@ from app.services.admins import active_admin_emails
 from app.database import get_db
 from app.email_service import EmailService
 from app.logger import logger
-from app.audit import record_event
+from app.audit import field_changes, record_event, user_label
 from app.models import (
     ChannelPlanEntry, CheckIn, Frequency, Net, NetTemplate, User, net_frequencies, net_template_frequencies,
 )
 from app.permissions import check_template_permission, is_admin, load_net_access, may_edit_net, net_access
-from app.schemas import FrequencyChangeRequest, FrequencyCreate, FrequencyResponse, FrequencyWithUsageResponse
+from app.schemas import (
+    FrequencyChangeRequest, FrequencyCreate, FrequencyMergePreview, FrequencyMergeRequest, FrequencyMergeSide,
+    FrequencyResponse, FrequencyWithUsageResponse,
+)
+from app.services import frequency_merge
 from app.dependencies import get_current_user, get_current_user_optional, get_admin_user
 
 router = APIRouter(prefix="/frequencies", tags=["frequencies"])
@@ -33,7 +38,8 @@ def _same(column, value: Optional[str], fold: bool = False):
 
 
 async def check_duplicate_frequency(
-    db: AsyncSession, data: FrequencyCreate, exclude_id: Optional[int] = None
+    db: AsyncSession, data: FrequencyCreate, exclude_id: Optional[int] = None,
+    exclude_ids: Iterable[int] = (),
 ) -> Optional[Frequency]:
     """Return an entry identical to *data*, or None.
 
@@ -54,8 +60,9 @@ async def check_duplicate_frequency(
         _same(Frequency.tx_tone, data.tx_tone),
         _same(Frequency.rx_tone, data.rx_tone),
     ]
-    if exclude_id is not None:
-        conditions.append(Frequency.id != exclude_id)
+    excluded = set(exclude_ids) | ({exclude_id} if exclude_id is not None else set())
+    if excluded:
+        conditions.append(Frequency.id.not_in(excluded))
     return (await db.execute(select(Frequency).where(*conditions).limit(1))).scalars().first()
 
 
@@ -363,12 +370,14 @@ async def list_frequencies_with_usage(
     current_user: User = Depends(get_admin_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """List all frequencies with their usage (admin only)"""
-    result = await db.execute(select(Frequency).order_by(Frequency.frequency))
+    """List all frequencies with their usage (admin only), each with the
+    ids of its possible duplicates (frequency_merge.possible_duplicates)."""
+    frequencies = (await db.execute(select(Frequency).order_by(Frequency.frequency))).scalars().all()
     uses = await frequency_uses(db)
+    duplicates = frequency_merge.possible_duplicates(frequencies)
 
     responses = []
-    for freq in result.scalars().all():
+    for freq in frequencies:
         u = uses.get(freq.id, FrequencyUses())
         responses.append(FrequencyWithUsageResponse(
             id=freq.id,
@@ -385,8 +394,89 @@ async def list_frequencies_with_usage(
             net_count=len(u.net_ids),
             schedule_count=len(u.template_ids),
             check_in_count=u.check_in_count,
+            possible_duplicate_ids=duplicates.get(freq.id, []),
         ))
     return responses
+
+
+# ========== MERGE FREQUENCIES (admin) ==========
+# Fold a near-copy of an entry into the one to keep.
+# services/frequency_merge.py decides what moves; this checks the pair and
+# the resulting entry, and logs it. Declared before /{frequency_id} so the
+# literal paths are matched first.
+
+async def _merge_pair(db: AsyncSession, body: FrequencyMergeRequest) -> tuple:
+    if body.keep_id == body.drop_id:
+        raise HTTPException(status_code=400, detail="Pick a different entry to merge.")
+    return await _load(db, body.keep_id), await _load(db, body.drop_id)
+
+
+async def _merge_side(db: AsyncSession, freq: Frequency) -> FrequencyMergeSide:
+    creator = None
+    if freq.created_by_id is not None:
+        creator = user_label((await db.execute(select(User).where(User.id == freq.created_by_id))).scalar_one_or_none())
+    return FrequencyMergeSide(
+        id=freq.id, created_at=freq.created_at, created_by=creator,
+        uses=await frequency_merge.uses(db, freq.id),
+        **{f: getattr(freq, f) for f in frequency_merge.MERGE_FIELDS},
+    )
+
+
+@router.post("/admin/merge/preview", response_model=FrequencyMergePreview)
+async def merge_preview(
+    body: FrequencyMergeRequest,
+    current_user: User = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The two entries and where each is used. Changes nothing.
+    Request: { keep_id, drop_id }."""
+    keep, drop = await _merge_pair(db, body)
+    return FrequencyMergePreview(keep=await _merge_side(db, keep), drop=await _merge_side(db, drop))
+
+
+@router.post("/admin/merge", response_model=FrequencyResponse)
+async def merge_frequency(
+    body: FrequencyMergeRequest,
+    current_user: User = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Point every net, schedule, check-in and radio plan line using drop_id
+    at keep_id, give keep_id the chosen field values, and delete drop_id.
+    Request: { keep_id, drop_id, choices? } where choices maps a field
+    (frequency_merge.MERGE_FIELDS) to "keep" or "drop". Response: the kept
+    entry. 422 when the chosen values aren't a valid entry; 409 when they
+    match a third entry exactly."""
+    unknown = set(body.choices) - set(frequency_merge.MERGE_FIELDS)
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"Can't choose {', '.join(sorted(unknown))} in a merge.")
+    keep, drop = await _merge_pair(db, body)
+
+    # The same rules as saving the entry by hand (FrequencyCreate).
+    try:
+        data = FrequencyCreate(**frequency_merge.merged_values(keep, drop, body.choices))
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=[{"loc": list(err["loc"]), "msg": err["msg"]} for err in e.errors()])
+    existing = await check_duplicate_frequency(db, data, exclude_ids=(keep.id, drop.id))
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"The merged entry would match another entry in the list: {_frequency_text(existing)}. "
+                   "Pick different values, or merge that entry too.",
+        )
+
+    values = {f: getattr(data, f) for f in frequency_merge.MERGE_FIELDS}
+    # Plain strings: Admin > Activity prints each detail as text.
+    merged = f"#{drop.id} {_frequency_text(drop)}"
+    kept = f"#{keep.id} {_frequency_text(keep)}"
+    moved = [f"{u['label']}: {u['count']}" for u in await frequency_merge.uses(db, drop.id)]
+    changes = field_changes(keep, values, frequency_merge.MERGE_FIELDS)
+    await frequency_merge.merge_frequencies(db, keep, drop, values)
+    record_event(db, "frequency.merged", current_user, target_type="frequency", target_id=keep.id,
+                 target_label=_frequency_text(keep),
+                 details={"kept": kept, "merged": merged, "moved": moved, "changes": changes})
+    await db.commit()
+    await db.refresh(keep)
+    return _response(keep, current_user, await _uses_of(db, keep.id), FormContext())
 
 
 @router.get("/{frequency_id}", response_model=FrequencyResponse)

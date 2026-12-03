@@ -30,12 +30,15 @@ import AdminFilterBar from './AdminFilterBar';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import CallMergeIcon from '@mui/icons-material/CallMerge';
 import useSortableTable from '../../hooks/useSortableTable';
 import { FREQUENCY_MODES } from '../../utils/frequencyModes';
 import { frequencyApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { FrequencyRadioFields, frequencyDetails, radioFieldsPayload } from '../../utils/channelPlan';
 import FrequencyRadioFieldsEditor, { EMPTY_RADIO_DRAFT, radioDraftFrom } from '../forms/FrequencyRadioFields';
+import MergeFrequencyDialog from './MergeFrequencyDialog';
+import { duplicateGroups, frequencyLabel } from '../../utils/frequencyMerge';
 
 interface Frequency extends FrequencyRadioFields {
   id: number;
@@ -48,6 +51,9 @@ interface Frequency extends FrequencyRadioFields {
   net_count: number;
   schedule_count: number;
   check_in_count: number;
+  // Other entries on the same frequency and mode (backend
+  // frequency_merge.possible_duplicates).
+  possible_duplicate_ids: number[];
 }
 
 type FrequencySortField = 'frequency' | 'mode' | 'network' | 'talkgroup' | 'description' | 'net_count';
@@ -81,6 +87,12 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
   const [deleteFrequencyDialogOpen, setDeleteFrequencyDialogOpen] = useState(false);
   const [frequencyToDelete, setFrequencyToDelete] = useState<Frequency | null>(null);
   const [frequencyFilter, setFrequencyFilter] = useState(initialSearch);
+  // ---------- Merge ----------
+  // The entry to fold away (MergeFrequencyDialog), and the one to start on as kept.
+  const [mergeSource, setMergeSource] = useState<Frequency | null>(null);
+  const [mergeKeepId, setMergeKeepId] = useState<number | undefined>(undefined);
+  // The "Possible duplicates" chip narrows the list to flagged entries.
+  const [showDuplicates, setShowDuplicates] = useState(false);
 
   const { sortField: frequencySortField, sortDirection: frequencySortDirection, handleSort: handleFrequencySort } =
     useSortableTable<FrequencySortField>('frequency');
@@ -102,7 +114,10 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
   }, []);
 
   // ========== FREQUENCY FILTERING & SORTING ==========
+  const duplicates = duplicateGroups(frequencies);
+  const byId = new Map(frequencies.map((f) => [f.id, f]));
   const filteredFrequencies = frequencies.filter((freq) => {
+    if (showDuplicates && !freq.possible_duplicate_ids?.length) return false;
     if (!frequencyFilter) return true;
     const searchTerm = frequencyFilter.toLowerCase();
     return (
@@ -252,6 +267,17 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
         <Typography variant="body2" color="text.secondary">
           {filteredFrequencies.length} of {frequencies.length} frequencies
         </Typography>
+        {/* Shows when two or more entries share a frequency and mode */}
+        {duplicates.length > 0 && (
+          <Chip
+            size="small"
+            label={`Possible duplicates (${duplicates.length})`}
+            color="warning"
+            variant={showDuplicates ? 'filled' : 'outlined'}
+            onClick={() => setShowDuplicates(!showDuplicates)}
+            onDelete={showDuplicates ? () => setShowDuplicates(false) : undefined}
+          />
+        )}
       </AdminFilterBar>
 
       {frequenciesLoading ? (
@@ -343,6 +369,15 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
                           {frequencyDetails(freq)}
                         </Typography>
                       )}
+                      {/* Shows when another entry has the same frequency and mode */}
+                      {freq.possible_duplicate_ids?.length > 0 && (
+                        <Tooltip
+                          title={`Same frequency and mode as ${freq.possible_duplicate_ids
+                            .map((id) => byId.get(id)).filter(Boolean).map((f) => frequencyLabel(f!)).join('; ')}`}
+                        >
+                          <Chip label="Possible duplicate" size="small" color="warning" variant="outlined" sx={{ mt: 0.5 }} />
+                        </Tooltip>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Chip label={freq.mode} size="small" variant="outlined" />
@@ -358,10 +393,23 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
                         variant={freq.net_count > 0 ? 'filled' : 'outlined'}
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       <Tooltip title="Edit frequency">
                         <IconButton size="small" onClick={() => handleOpenFrequencyDialog(freq)}>
                           <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      {/* Fold this entry into another (MergeFrequencyDialog); starts on its first possible duplicate */}
+                      <Tooltip title="Merge into another entry">
+                        <IconButton
+                          size="small"
+                          aria-label="Merge into another entry"
+                          onClick={() => {
+                            setMergeKeepId(freq.possible_duplicate_ids?.[0]);
+                            setMergeSource(freq);
+                          }}
+                        >
+                          <CallMergeIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                       {/* Same in-use rule the server enforces (routers/frequencies.py::frequency_usage) */}
@@ -397,6 +445,18 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
           <AddIcon />
         </Fab>
       </Tooltip>
+
+      <MergeFrequencyDialog
+        source={mergeSource}
+        initialKeepId={mergeKeepId}
+        frequencies={frequencies}
+        onClose={() => setMergeSource(null)}
+        onMerged={(message) => {
+          setMergeSource(null);
+          fetchFrequencies();
+          showSnackbar(message, 'success');
+        }}
+      />
 
       {/* Frequency Add/Edit Dialog */}
       <Dialog open={frequencyDialogOpen} onClose={() => setFrequencyDialogOpen(false)} maxWidth="sm" fullWidth>

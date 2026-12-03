@@ -4,7 +4,7 @@ summary: Maintaining the instance-wide list of repeaters, simplex frequencies, a
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-11-17
+revised: 2026-12-03
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/frequencies/
@@ -49,7 +49,21 @@ When someone can't make a change, the form offers to send it to you instead. Eve
   <figcaption>A frequency still in use can be edited but not deleted. The count shows how many nets use it.</figcaption>
 </figure>
 
-There's no merge tool for two entries that turn out to be the same repeater under slightly different descriptions. Clean up a near-duplicate by hand before more nets pick the wrong one.
+## Merge two entries
+
+Someone who can't edit an entry sometimes adds a copy of it with the offset or tone filled in. The repeater's nets, schedules, and check-ins then end up split between two entries. Merge them into one.
+
+An entry that shares its frequency and mode with another shows a **Possible duplicate** chip; hover it to see which entry it matches. Digital entries with no frequency match on network and talkgroup instead. The **Possible duplicates** chip above the list shows only those entries. Repeaters far apart can share a frequency, so check the descriptions before you merge.
+
+1. On the row of the entry to remove, click the merge icon (**Merge into another entry**).
+2. In **Entry to keep**, pick the entry that stays. A possible duplicate is picked for you, and the list shows possible duplicates first.
+3. Under **Details**, tap the value to keep wherever the two entries differ. Where only one entry has a value, such as an offset or tone, that value is picked for you. Elsewhere the kept entry's value is picked.
+4. Check **Where each is used**: nets, schedules, check-ins, ICS-205 radio plan lines, and coverage reports.
+5. Click **Merge entries**.
+
+Everything that used the removed entry then uses the kept one: nets and schedules, check-ins, a net's active frequency, ICS-205 lines, coverage sites and reports, and channels marked offline. A net or schedule that listed both keeps the kept entry and its ICS-205 line. The removed entry is deleted, the merge can't be undone, and it is recorded in **Activity**.
+
+The values you pick are checked the same way as an edit, so an offset with no sign or a tone that isn't standard is refused. A merge is also refused when the result would match a third entry in every field. Merge that entry too, or pick different values.
 
 ## Not here
 

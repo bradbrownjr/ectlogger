@@ -21,4 +21,14 @@ describe('activity log wording', () => {
     ]);
     expect(describeDetails(null)).toEqual([]);
   });
+
+  it("reads an account merge's list of moves instead of [object Object]", () => {
+    expect(describeDetails({
+      moved: [{ label: 'Chat messages', count: 1 }, { label: 'Sign-in addresses', count: 1 }],
+      addresses_added: ['a@example.com'],
+    })).toEqual([
+      'moved: Chat messages: 1, Sign-in addresses: 1',
+      'addresses added: a@example.com',
+    ]);
+  });
 });

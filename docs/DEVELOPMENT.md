@@ -704,6 +704,47 @@ live in `services/channel_plan.py`; tests are `tests/test_ics205.py`.
   notation, p. 64) is accepted.
 - **Bandwidth:** `N` or `W`.
 
+## Merging shared frequency entries
+
+`services/frequency_merge.py::merge_frequencies(db, keep, drop, values)` folds
+one entry of the shared list into another (Admin > Frequencies > Merge into
+another entry, `POST /frequencies/admin/merge`, preview at `POST
+/frequencies/admin/merge/preview`). It exists because `check_duplicate_frequency`
+can't refuse a near-copy: entries that differ in offset or tone are different
+repeaters (issue #14), so a user who may not edit an entry adds a copy with the
+tone filled in (production #35 and #50, K1JEK Northwood).
+
+- **References come from the models.** `frequency_columns()` reads every foreign
+  key to `frequencies.id`, as `account_merge.user_columns()` does for accounts, so
+  a new table is merged with no change. For each column it first deletes the
+  dropped entry's rows that the kept entry already has an equivalent of (same
+  values on the other columns of a unique constraint, or of a `SOFT_UNIQUE` key
+  for `net_frequencies` and `net_template_frequencies`, which have none), then
+  repoints the rest. So a net listing both entries keeps one row and the kept
+  entry's ICS-205 line. A null key never matches, as in a unique constraint, so a
+  schedule's plan line never collides with a net's.
+- **JSON id lists are handled by name**: `JSON_ID_COLUMNS` (`Net` and
+  `NetTemplate.coverage_excluded_frequency_ids`, `CheckIn.available_frequencies`),
+  rewritten and de-duplicated. `tests/test_frequency_merge.py` fails when a model
+  gains a Text column named for frequencies that isn't listed, when a foreign key
+  to `frequencies.id` has no preview label, or when an association table without
+  a key is missing from `SOFT_UNIQUE`.
+- **Values.** `choices` maps a `MERGE_FIELDS` name to `keep` or `drop`; a field
+  left out keeps the kept entry's value (a blank included). The result is
+  validated as a `FrequencyCreate` (422) and refused with 409 when it matches a
+  third entry (`check_duplicate_frequency(..., exclude_ids=(keep, drop))`).
+- One transaction: references, values, the delete, and a `frequency.merged`
+  activity event carrying both entries' text, the rows moved, and `changes`.
+- `GET /frequencies/admin/with-usage` returns `possible_duplicate_ids` from
+  `possible_duplicates()`: entries with the same frequency, compared as a number
+  ("053.610" matches "53.610"), and mode; entries with no frequency match on
+  network, talkgroup and mode. It is a hint only: on production in December 2026 it
+  flagged #35/#50 and #44/#45 (real copies) and #14/#36 (two repeaters on 146.730).
+- Checked against a copy of beta's database (with production's #50 added, and a
+  net listing both entries): no reference to the dropped id was left in any
+  column or JSON list.
+
+
 ## Coverage by site
 
 A coverage drill with sites (an ARES SET) answers "which places can reach

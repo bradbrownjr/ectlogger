@@ -589,9 +589,43 @@ class FrequencyWithUsageResponse(FrequencyBase):
     net_count: int = 0
     schedule_count: int = 0
     check_in_count: int = 0
+    # Other entries on the same frequency and mode (or, with no frequency,
+    # the same network and talkgroup): candidates for a merge
+    # (services/frequency_merge.py::duplicate_key).
+    possible_duplicate_ids: List[int] = []
 
     class Config:
         from_attributes = True
+
+
+class FrequencyMergeRequest(BaseModel):
+    """Merge entry drop_id into keep_id (admin). choices maps a field
+    (frequency_merge.MERGE_FIELDS) to the entry whose value the kept entry
+    ends up with; a field left out keeps the kept entry's value. The
+    preview ignores choices."""
+    keep_id: int
+    drop_id: int
+    choices: Dict[str, Literal["keep", "drop"]] = Field(default_factory=dict)
+
+
+class FrequencyMergeUse(BaseModel):
+    label: str
+    count: int
+
+
+class FrequencyMergeSide(FrequencyBase):
+    id: int
+    created_at: Optional[datetime] = None
+    # Callsign (or email) of whoever added it; None for entries added
+    # before that was recorded.
+    created_by: Optional[str] = None
+    uses: List[FrequencyMergeUse] = []
+
+
+class FrequencyMergePreview(BaseModel):
+    """The two entries and where each is used. Changes nothing."""
+    keep: FrequencyMergeSide
+    drop: FrequencyMergeSide
 
 
 # traffic_form_types is stored as a JSON array in a TEXT column on both nets
