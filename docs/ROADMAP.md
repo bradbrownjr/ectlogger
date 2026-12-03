@@ -38,7 +38,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Terminal and packet client](#tui--packet-client) | Run a net from a text terminal, or over a slow packet radio link. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TUI-PACKET-CLIENT.md) |
 | [Terminal over SSH](#ssh-hosted-tui) | Run `ssh ectlogger.us` and use a text version of the app with nothing to install. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/SSH-HOSTED-TUI.md) |
 | [Self-hosting enhancements](#self-hosting-enhancements) | A ready-made Docker image, moving net templates between servers, and staying useful if the hosted server is down. | Long-term | — |
-| [Behind-the-scenes groundwork](#milestone-2--longer-term--architectural) | Database, schema tooling, and time handling work that nobody sees, but that lets the site grow. See Database Migration Path, Schema Tooling Decision, and UTC-Aware Datetime Hardening under Milestone 2. | Long-term | — |
+| [Behind-the-scenes groundwork](#milestone-2--longer-term--architectural) | Database, schema tooling, and time handling work that nobody sees, but that lets the site grow. See Database Migration Path, Schema Tooling Decision, UTC-Aware Datetime Hardening, and MUI Upgrade under Milestone 2. | Long-term | — |
 | [Auto-check-in for subscribed stations](#backburner-ideas) | Be checked in automatically on nets you subscribe to, if both the net and you opt in. | Backburner | — |
 | [Net trivia](#trivia-integration) | Pose a trivia question to a station during a net and log the answer. | Backburner | — |
 
@@ -730,6 +730,24 @@ In other words, the SQLite→Postgres migration will **break time handling app-w
 - [ ] Sequence this **before** flipping `DATABASE_URL` in the PostgreSQL migration
 
 **Trigger:** complete alongside (and ahead of) the PostgreSQL migration. Low user-visible risk if done carefully; high risk if deferred until after the Postgres cutover.
+
+### MUI Upgrade (v5 to v9)
+
+**🔧 Move the frontend from MUI 5 to the current MUI 9** *(KC1JMH, 2026-12-03)*  
+**Model:** Sonnet high for the codemods and fixes, Opus review gate on the behaviour checks; size **large**.  
+The frontend runs `@mui/material` and `@mui/icons-material` 5.18. MUI 5 ships icons as CommonJS, so `frontend/vite.config.ts` carries an alias that points every icon at its ES module copy (the open entry in `STALE.md`); without it Vite 8 renders every icon as an object. MUI 9.6.0's exports map resolves the ES module files itself, and the [v7 migration guide](https://mui.com/material-ui/migration/upgrade-to-v7/) says to remove exactly this alias. There was no Material UI v8: the path is [v5 to v6](https://mui.com/material-ui/migration/upgrade-to-v6/), [v6 to v7](https://mui.com/material-ui/migration/upgrade-to-v7/), then [v7 to v9](https://mui.com/material-ui/migration/upgrade-to-v9/).
+
+What it touches here (sized 2026-12-03 from the guides; counts are candidate files, not exact edits):
+- Legacy `Grid` is removed in v9: 14 files. Codemod `v7.0.0/grid-props`, then check each responsive layout.
+- `TextField` `InputProps`/`inputProps`/`InputLabelProps`/`SelectProps` move to `slotProps`: about 56 files. Codemod `deprecations/text-field-props`.
+- Autocomplete `renderInput` params change shape (4 files), and `freeSolo`/`onInputChange` callbacks need a review (8 files each).
+- Dialog `PaperProps`/`TransitionProps` move to slots (about 19 files); `disableEscapeKeyDown` is removed, which `ProfileSetupDialog.tsx` relies on to stay open, so that needs a hand-written replacement.
+- Icons ending in `Outline` are removed (12 files), `Typography paragraph` is removed (5 files), system props on `Box`/`Typography` go to `sx` (codemod `v9.0.0/system-props`).
+- Accordion summary markup changes (`FoldingFormSection.tsx`) and menu keyboard focus changes (39 files use `MenuItem`).
+- React 18 stays (v9 supports React 17 to 19), but `react-is` has to be pinned to match React 18 per MUI's install guide. Emotion stays.
+- Browser floor rises to Safari/iOS 17 and Firefox 121.
+
+Plan: one branch targeting v9, worked in v6, v7, v9 order with the codemods first; remove the alias and its `STALE.md` entry; typecheck and build; then a desktop and phone pass in light and dark over net view, the forms, dialogs, autocompletes, the reports and their PDF/PNG exports, and a full docs-screenshot re-run. Nothing is broken today; the alias works.
 
 ### Team Management Module
 
