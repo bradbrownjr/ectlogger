@@ -69,6 +69,8 @@ import { getErrorMessage } from '../utils/apiErrors';
 import { setScheduleSubscription } from '../utils/scheduleSubscription';
 import { useAuth } from '../contexts/AuthContext';
 import NCSStaffModal from '../components/NCSStaffModal';
+import DemoChip from '../components/DemoChip';
+import { isDemoScheduleType } from '../utils/demoNet';
 import ScheduleCard, { Schedule, computeNextOccurrence, formatSchedule, isAdHocSchedule } from '../components/scheduler/ScheduleCard';
 import ScheduleAnnouncementsDialog from '../components/scheduler/ScheduleAnnouncementsDialog';
 import ScheduleCalendar from '../components/scheduler/ScheduleCalendar';
@@ -497,6 +499,7 @@ const Scheduler: React.FC = () => {
                     </IconButton>
                   </Tooltip>
                   <Typography variant="body2" fontWeight="medium">{schedule.name}</Typography>
+                  {isDemoScheduleType(schedule.schedule_type) && <DemoChip />}
                   {!schedule.is_active && <Chip label="Inactive" size="small" />}
                 </Box>
                 {schedule.description && (

@@ -40,6 +40,7 @@ import ChangelogNotification from './components/ChangelogNotification';
 import MaintenanceBanner from './components/MaintenanceBanner';
 import UpdateAvailableBanner from './components/UpdateAvailableBanner';
 import TrainingBanner from './components/TrainingBanner';
+import FlashNotice from './components/FlashNotice';
 import ErrorBoundary from './components/ErrorBoundary';
 
 const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: ThemeDefinition | null) => {
@@ -199,6 +200,8 @@ const AppRoutes: React.FC = () => {
       {/* Announces the next training session; shows on the main pages only */}
       {!isPaneWindow && <TrainingBanner />}
       {isAuthenticated && !isPaneWindow && <ProfileSetupDialog />}
+      {/* A short message that outlives a page change (utils/flashNotice.ts) */}
+      <FlashNotice />
       {showChangelog && !isPaneWindow && <ChangelogNotification />}
       <Box component="main" sx={{ flexGrow: 1, bgcolor: 'background.default', display: 'flex', flexDirection: 'column', overflow: 'auto', minHeight: 0 }}>
         <Routes>

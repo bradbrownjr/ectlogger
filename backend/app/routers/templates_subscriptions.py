@@ -29,6 +29,7 @@ from app.schemas import (
 )
 
 from app.routers.templates_core import may_administer_schedule
+from app.services.demo_nets import DEMO_SUBSCRIBE_REFUSED, is_demo_schedule
 
 router = APIRouter()
 
@@ -48,6 +49,11 @@ async def subscribe_to_template(
     
     if not template:
         raise HTTPException(status_code=404, detail="Template not found")
+
+    # A demo schedule's nets send no reminders or announcements and delete
+    # themselves, so there is nothing to subscribe to (services/demo_nets.py).
+    if is_demo_schedule(template):
+        raise HTTPException(status_code=400, detail=DEMO_SUBSCRIBE_REFUSED)
     
     # Check if already subscribed
     result = await db.execute(

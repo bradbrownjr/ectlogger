@@ -122,7 +122,8 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
     icon: 'create',
     title: 'Create a net',
     body:
-      'Press the + button on the Nets page to set up a one-time net: name, frequencies and what to collect at check-in.',
+      'Press the + button on the Nets page to set up a one-time net: name, frequencies and what to collect at check-in. ' +
+      'Trying things out? Choose the Demo type: its nets delete themselves 24 hours after they close.',
     learnMore: '/docs/net-managers/creating-a-net/',
     showsCreationLimits: true,
   },

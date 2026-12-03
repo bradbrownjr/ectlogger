@@ -51,6 +51,7 @@ async def find_list_reminder_candidates(db: AsyncSession, now: datetime) -> List
     result = await db.execute(
         select(Net).options(selectinload(Net.frequencies)).where(
             Net.distribution_list.isnot(None),
+            Net.is_demo == False,  # noqa: E712  a demo net never mails the list
             Net.list_reminder_sent_at.is_(None),
             Net.scheduled_start_time.isnot(None),
             Net.status.in_([NetStatus.DRAFT, NetStatus.SCHEDULED]),

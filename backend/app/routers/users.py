@@ -9,6 +9,7 @@ from PIL import Image, ImageOps
 from app.database import get_db
 from app.models import User, UserEmail, UserRole, Contact, NetRole, CanHearReport, CheckIn, Frequency, net_frequencies
 from app.audit import record_event, field_changes, forget_user, user_label
+from app.services.demo_nets import not_on_demo_net
 from app.services.account_email import (
     MAX_BACKUP_EMAILS, account_addresses, apply_email_change, backup_emails, email_in_use,
     notify_backups_of_primary_change, notify_sign_in_address_change,
@@ -528,7 +529,8 @@ async def get_user_popup(
     ci_result = await db.execute(
         select(CheckIn)
         .options(selectinload(CheckIn.net))
-        .where(CheckIn.callsign.in_(callsigns))
+        # Demo nets are left out of a profile's counts (services/demo_nets.py).
+        .where(CheckIn.callsign.in_(callsigns), not_on_demo_net(CheckIn.net_id))
         .order_by(CheckIn.checked_in_at.desc())
     )
     check_ins = ci_result.scalars().all()
@@ -615,7 +617,7 @@ async def get_user_popup_by_callsign(
     ci_result = await db.execute(
         select(CheckIn)
         .options(selectinload(CheckIn.net))
-        .where(CheckIn.callsign == callsign_upper)
+        .where(CheckIn.callsign == callsign_upper, not_on_demo_net(CheckIn.net_id))
         .order_by(CheckIn.checked_in_at.desc())
     )
     check_ins = ci_result.scalars().all()

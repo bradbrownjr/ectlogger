@@ -31,11 +31,12 @@ The **Schedule** tab sets how often the schedule creates a net:
 <figure>
   <img src="/docs/img/net-managers/schedule-recurrence-options.png"
        alt="The Schedule tab of Edit Schedule, showing schedule type set to Weekly, a day-of-week and time picker, an optional fifth-week operator field, and the auto-lobby, auto-close, and keep-chat-open toggles below it.">
-  <figcaption>Ad-Hoc, One-Time, Daily, Weekly, or Monthly. This is also where a weekly schedule's optional fifth-week operator and the auto-lobby / auto-close defaults for every net it creates live.</figcaption>
+  <figcaption>Ad-Hoc, One-Time, Demo, Daily, Weekly, or Monthly. This is also where a weekly schedule's optional fifth-week operator and the auto-lobby / auto-close defaults for every net it creates live.</figcaption>
 </figure>
 
 - **Ad-Hoc** creates no nets on its own. It's a saved schedule you start by hand, whenever you need it, from that schedule's **Create** button.
 - **One-Time** creates a single net. Giving it a start date and time is optional. Leave it blank and the net is created immediately with no countdown; fill it in and the net gets a real scheduled start, which is what the auto-lobby offset below counts from.
+- **Demo (deletes itself)** is for trying the app. You start it by hand like an Ad-Hoc schedule, but its nets stay out of statistics and the calendar and are deleted 24 hours after they close. See [Try ECTLogger with a demo net](/docs/net-managers/demo-nets/).
 - **Daily**, **Weekly**, and **Monthly** create nets on their own, on the day and time you set. Monthly lets you pick which week or weeks of the month (including "last"). A weekly schedule can also name an optional **fifth-week operator**, someone who takes the one extra Tuesday (or whichever day) a five-week month produces, while the regular rotation skips that week and picks back up the following one.
 
 Whichever type creates nets automatically, each occurrence starts unstaffed unless the schedule has a rotation; see [Net staff and the NCS rotation](/docs/net-managers/net-staff-and-rotation/) for why that's intentional, not a bug.

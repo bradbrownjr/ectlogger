@@ -69,6 +69,8 @@ import CellTowerIcon from '@mui/icons-material/CellTower';
 import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
 import PlaceIcon from '@mui/icons-material/Place';
 import ParticipantsOnlyChip from './ParticipantsOnlyChip';
+import DemoChip from '../DemoChip';
+import { isDemoNet } from '../../utils/demoNet';
 import type { UseDialogResult } from '../../hooks/useDialog';
 import ImageLightbox from '../ImageLightbox';
 import { NetActions } from '../../utils/netActions';
@@ -1033,6 +1035,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
             page horizontally on narrow (mobile) screens instead of
             wrapping chips onto additional lines. */}
         <Box sx={{ flex: '0 1 auto', display: 'flex', gap: 0.75, alignItems: 'center', flexWrap: 'wrap', ml: 'auto' }}>
+          {isDemoNet(net) && <DemoChip net={net} preferUtc={user?.prefer_utc} />}
           {net.participants_only && <ParticipantsOnlyChip />}
           <Chip label={net.status === 'lobby' ? 'LOBBY' : net.status} size="small" color={net.status === 'active' ? 'success' : net.status === 'lobby' ? 'warning' : 'default'} />
           {countdownTime && (

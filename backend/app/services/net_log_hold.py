@@ -77,7 +77,9 @@ async def send_due_log_hold_reminders(db: AsyncSession, now: Optional[datetime] 
 
     now = now or datetime.now(timezone.utc)
     nets = (await db.execute(
-        select(Net).where(Net.status == NetStatus.CLOSED, Net.log_held_since.isnot(None))
+        # A demo net's held log is never chased (services/demo_nets.py).
+        select(Net).where(Net.status == NetStatus.CLOSED, Net.log_held_since.isnot(None),
+                          Net.is_demo == False)  # noqa: E712
     )).scalars().all()
     reminded = 0
     for net in nets:

@@ -12,6 +12,7 @@ from app.dependencies import get_current_user_optional
 from app.logo_accent import logo_accent_colors
 from app.models import CheckIn, Net, NetRole, NetTemplate, TrafficLogEntry, User, NetStatus
 from app.services.net_figures import net_figures
+from app.services.demo_nets import is_demo_schedule, real_nets
 from app.schemas import (
     NetStatsResponse,
     TimeSeriesDataPoint,
@@ -186,6 +187,11 @@ async def get_template_statistics(
     if days and days > 0:
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         nets_query = nets_query.where(Net.started_at >= cutoff)
+    # A Demo schedule turned into a real one keeps its demo nets until they
+    # delete themselves; they are not part of the schedule's record. A Demo
+    # schedule's own page shows them (services/demo_nets.py).
+    if not is_demo_schedule(template):
+        nets_query = nets_query.where(real_nets())
 
     nets_result = await db.execute(nets_query)
     nets = nets_result.scalars().all()

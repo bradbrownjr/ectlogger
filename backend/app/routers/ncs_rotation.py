@@ -35,6 +35,7 @@ from app.dependencies import get_current_user, get_current_user_optional
 from app.email_service import EmailService
 from app.config import settings
 from app.logger import logger
+from app.services.demo_nets import is_manual_start
 from app.utils import format_net_date
 from app.permissions import can_manage_schedule_team, check_template_permission
 from app.routers.ncs_schedule import (
@@ -223,7 +224,7 @@ async def resync_pending_duty_ncs(
         select(NetTemplate).options(*ncs_schedule_load_options()).where(NetTemplate.id == template_id)
     )
     template = tpl_result.scalar_one_or_none()
-    if not template or template.schedule_type == 'ad_hoc':
+    if not template or is_manual_start(template.schedule_type):
         return
     # The rotation and swaps are queried directly rather than read off
     # `template`: the calling route usually loaded this template already, and

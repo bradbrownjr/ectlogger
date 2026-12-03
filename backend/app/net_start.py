@@ -41,6 +41,9 @@ async def send_net_start_notifications(db: AsyncSession, net: Net) -> None:
     """
     if net.start_notification_sent_at is not None:
         return
+    # A demo net announces nothing (services/demo_nets.py).
+    if net.is_demo:
+        return
 
     try:
         emails_to_notify = []

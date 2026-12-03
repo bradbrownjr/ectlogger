@@ -29,6 +29,8 @@ Closing a net ends the live session, generates the log, and notifies subscribers
 
 Either way, the net's status moves to Closed immediately for every viewer, stations can no longer check in, and chat closes.
 
+On a [demo net](/docs/net-managers/demo-nets/), the dialog has no log choices. **Delete now** closes and deletes the net, and **Keep 24 hours** closes it and deletes it a day later.
+
 ### Who ran this net?
 
 Once a net has ended, an NCS is credited only if they took part: they're in the check-in list (whoever entered them), they logged a check-in, or they posted in the net's chat. An NCS assigned ahead of time who never turned up, such as the rotation's pick, is left off the net card, the report, the ICS-309, the closing email, and the schedule's NCS leaderboard. There's nothing to remove by hand.

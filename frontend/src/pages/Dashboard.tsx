@@ -72,6 +72,8 @@ import { getErrorMessage } from '../utils/apiErrors';
 import { useAuth } from '../contexts/AuthContext';
 import { formatDateTime } from '../utils/dateUtils';
 import NetCard, { Net, getStatusColor } from '../components/dashboard/NetCard';
+import DemoChip from '../components/DemoChip';
+import { demoDeleteLine, isDemoNet } from '../utils/demoNet';
 import type { Schedule } from '../components/scheduler/ScheduleCard';
 import ScheduleAnnouncementsDialog from '../components/scheduler/ScheduleAnnouncementsDialog';
 import { setScheduleSubscription } from '../utils/scheduleSubscription';
@@ -547,7 +549,14 @@ const Dashboard: React.FC = () => {
                     </Tooltip>
                   )}
                   <Typography variant="body2" fontWeight="medium">{net.name}</Typography>
+                  {isDemoNet(net) && <DemoChip net={net} preferUtc={user?.prefer_utc} />}
                 </Box>
+                {/* Demo net that has closed: when it will be deleted */}
+                {demoDeleteLine(net, { preferUtc: user?.prefer_utc }) && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {demoDeleteLine(net, { preferUtc: user?.prefer_utc })}
+                  </Typography>
+                )}
                 {net.description && (
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                     {net.description.length > 50 ? `${net.description.substring(0, 50)}...` : net.description}
@@ -1049,6 +1058,7 @@ const Dashboard: React.FC = () => {
                     <TableRow key={net.id} hover>
                       <TableCell>
                         {net.name}
+                        {isDemoNet(net) && <> <DemoChip net={net} preferUtc={user?.prefer_utc} /></>}
                         {isCancelled && net.cancel_reason && (
                           <Typography variant="caption" color="text.secondary" display="block">
                             {net.cancel_reason}

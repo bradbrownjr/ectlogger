@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.dependencies import get_current_user_optional
 from app.models import CheckIn, Contact, Net, NetStatus, NetTemplate, TrafficLogEntry, User
+from app.services.demo_nets import not_on_demo_net, real_nets, real_traffic_log_entries
 from app.schemas import (
     GlobalStatsResponse,
     TimeSeriesDataPoint,
@@ -21,6 +22,11 @@ router = APIRouter()
 # DRAFT (never started) and CANCELLED (explicitly skipped, see the Net
 # cancellation feature-registry entry in copilot-instructions.md).
 _HELD_NET_STATUSES = [NetStatus.ACTIVE, NetStatus.CLOSED, NetStatus.ARCHIVED]
+
+# Every figure on this page leaves demo nets out, and the check-ins and
+# traffic on them (services/demo_nets.py): they are somebody trying the app,
+# not the club's record.
+_REAL_CHECK_INS = not_on_demo_net(CheckIn.net_id)
 
 
 @router.get("/global", response_model=GlobalStatsResponse)
@@ -46,11 +52,11 @@ async def get_global_statistics(
     # included cancelled and still-scheduled nets, so the all-time card read
     # higher than the number of nets that ever ran (95 vs 90 on 2026-10-01).
     total_nets_result = await db.execute(
-        select(func.count(Net.id)).where(Net.status.in_(_HELD_NET_STATUSES))
+        select(func.count(Net.id)).where(Net.status.in_(_HELD_NET_STATUSES), real_nets())
     )
     total_nets = total_nets_result.scalar() or 0
 
-    total_check_ins_result = await db.execute(select(func.count(CheckIn.id)))
+    total_check_ins_result = await db.execute(select(func.count(CheckIn.id)).where(_REAL_CHECK_INS))
     total_check_ins = total_check_ins_result.scalar() or 0
 
     total_users_result = await db.execute(
@@ -59,27 +65,27 @@ async def get_global_statistics(
     total_users = total_users_result.scalar() or 0
 
     unique_callsigns_result = await db.execute(
-        select(func.count(distinct(CheckIn.callsign)))
+        select(func.count(distinct(CheckIn.callsign))).where(_REAL_CHECK_INS)
     )
     unique_operators = unique_callsigns_result.scalar() or 0
 
     active_nets_result = await db.execute(
-        select(func.count(Net.id)).where(Net.status == NetStatus.ACTIVE)
+        select(func.count(Net.id)).where(Net.status == NetStatus.ACTIVE, real_nets())
     )
     active_nets = active_nets_result.scalar() or 0
 
     # ===== WINDOWED ACTIVITY =====
-    window_nets_query = select(func.count(Net.id)).where(Net.status.in_(_HELD_NET_STATUSES))
+    window_nets_query = select(func.count(Net.id)).where(Net.status.in_(_HELD_NET_STATUSES), real_nets())
     if cutoff is not None:
         window_nets_query = window_nets_query.where(Net.started_at >= cutoff)
     window_nets = (await db.execute(window_nets_query)).scalar() or 0
 
-    window_check_ins_query = select(func.count(CheckIn.id))
+    window_check_ins_query = select(func.count(CheckIn.id)).where(_REAL_CHECK_INS)
     if cutoff is not None:
         window_check_ins_query = window_check_ins_query.where(CheckIn.checked_in_at >= cutoff)
     window_check_ins = (await db.execute(window_check_ins_query)).scalar() or 0
 
-    window_unique_operators_query = select(func.count(distinct(CheckIn.callsign)))
+    window_unique_operators_query = select(func.count(distinct(CheckIn.callsign))).where(_REAL_CHECK_INS)
     if cutoff is not None:
         window_unique_operators_query = window_unique_operators_query.where(CheckIn.checked_in_at >= cutoff)
     window_unique_operators = (await db.execute(window_unique_operators_query)).scalar() or 0
@@ -88,6 +94,7 @@ async def get_global_statistics(
     # the instance falls inside it. All-time, every operator is new.
     first_seen = (
         select(func.min(CheckIn.checked_in_at).label("first_at"))
+        .where(_REAL_CHECK_INS)
         .group_by(CheckIn.callsign)
         .subquery()
     )
@@ -104,7 +111,7 @@ async def get_global_statistics(
     # out by action (see TRAFFIC-HANDLING-DESIGN.md section 3.5).
     # All-time, like the other totals; the windowed count is below.
     traffic_entries_result = await db.execute(
-        select(TrafficLogEntry.action, TrafficLogEntry.form_id)
+        select(TrafficLogEntry.action, TrafficLogEntry.form_id).where(real_traffic_log_entries())
     )
     traffic_by_action_forms: dict = {}
     all_traffic_form_ids: set = set()
@@ -115,7 +122,7 @@ async def get_global_statistics(
     traffic_by_action = {action: len(form_ids) for action, form_ids in traffic_by_action_forms.items()}
     traffic_handled = len(all_traffic_form_ids)
 
-    window_traffic_query = select(func.count(distinct(TrafficLogEntry.form_id)))
+    window_traffic_query = select(func.count(distinct(TrafficLogEntry.form_id))).where(real_traffic_log_entries())
     if cutoff is not None:
         window_traffic_query = window_traffic_query.where(TrafficLogEntry.created_at >= cutoff)
     window_traffic_handled = (await db.execute(window_traffic_query)).scalar() or 0
@@ -126,7 +133,7 @@ async def get_global_statistics(
 
     # ===== TIME SERIES =====
     earliest_started_result = await db.execute(
-        select(func.min(Net.started_at)).where(Net.started_at.isnot(None))
+        select(func.min(Net.started_at)).where(Net.started_at.isnot(None), real_nets())
     )
     earliest_started = earliest_started_result.scalar()
     edges = _bucket_edges(days, now, earliest_started)
@@ -168,7 +175,7 @@ async def _avg_check_ins_per_net(db: AsyncSession, cutoff: Optional[datetime]) -
         .where(CheckIn.net_id == Net.id)
         .correlate(Net)
         .scalar_subquery()
-    )).where(Net.status.in_([NetStatus.CLOSED, NetStatus.ARCHIVED]))
+    )).where(Net.status.in_([NetStatus.CLOSED, NetStatus.ARCHIVED]), real_nets())
     if cutoff is not None:
         query = query.where(Net.started_at >= cutoff)
     return round((await db.execute(query)).scalar() or 0, 1)
@@ -189,7 +196,7 @@ async def _get_top_operators(db: AsyncSession, cutoff: Optional[datetime], limit
             func.max(CheckIn.user_id).label("user_id"),
         )
         .join(Net, Net.id == CheckIn.net_id)
-        .where(Net.status.in_(_HELD_NET_STATUSES))
+        .where(Net.status.in_(_HELD_NET_STATUSES), real_nets())
     )
     if cutoff is not None:
         query = query.where(Net.started_at >= cutoff)
@@ -244,6 +251,7 @@ async def _get_top_nets(db: AsyncSession, cutoff: Optional[datetime], limit: int
         .outerjoin(CheckIn, CheckIn.net_id == Net.id)
         .where(Net.template_id.isnot(None))
         .where(Net.status.notin_([NetStatus.DRAFT, NetStatus.CANCELLED]))
+        .where(real_nets())
     )
     if cutoff is not None:
         query = query.where(Net.started_at >= cutoff)
@@ -326,6 +334,7 @@ async def _count_nets_per_bucket(
                     Net.started_at >= start,
                     Net.started_at < end,
                     Net.status.in_(_HELD_NET_STATUSES),
+                    real_nets(),
                 )
             )
         )
@@ -340,7 +349,7 @@ async def _count_check_ins_per_bucket(
     for start, end, label in edges:
         count_result = await db.execute(
             select(func.count(CheckIn.id)).where(
-                and_(CheckIn.checked_in_at >= start, CheckIn.checked_in_at < end)
+                and_(CheckIn.checked_in_at >= start, CheckIn.checked_in_at < end, _REAL_CHECK_INS)
             )
         )
         result.append(TimeSeriesDataPoint(label=label, value=count_result.scalar() or 0, date=start.date().isoformat()))
@@ -354,7 +363,7 @@ async def _count_unique_operators_per_bucket(
     for start, end, label in edges:
         count_result = await db.execute(
             select(func.count(distinct(CheckIn.callsign))).where(
-                and_(CheckIn.checked_in_at >= start, CheckIn.checked_in_at < end)
+                and_(CheckIn.checked_in_at >= start, CheckIn.checked_in_at < end, _REAL_CHECK_INS)
             )
         )
         result.append(TimeSeriesDataPoint(label=label, value=count_result.scalar() or 0, date=start.date().isoformat()))
@@ -369,7 +378,8 @@ async def _count_traffic_per_bucket(
     for start, end, label in edges:
         count_result = await db.execute(
             select(func.count(distinct(TrafficLogEntry.form_id))).where(
-                and_(TrafficLogEntry.created_at >= start, TrafficLogEntry.created_at < end)
+                and_(TrafficLogEntry.created_at >= start, TrafficLogEntry.created_at < end,
+                     real_traffic_log_entries())
             )
         )
         result.append(TimeSeriesDataPoint(label=label, value=count_result.scalar() or 0, date=start.date().isoformat()))

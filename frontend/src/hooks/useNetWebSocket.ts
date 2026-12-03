@@ -40,6 +40,9 @@ interface NetWebSocketDeps {
   setToastMessage: Dispatch<SetStateAction<string>>;
   setHighlightCheckIn: Dispatch<SetStateAction<boolean>>;
   setBulkCheckInActive: Dispatch<SetStateAction<boolean>>;
+  // The net was deleted (a demo net, by its closer or 24 hours after it
+  // closed): the host page leaves it. See utils/demoNet.ts.
+  onNetDeleted?: (data: { net_id?: number; template_id?: number | null }) => void;
 }
 
 export function useNetWebSocket(deps: NetWebSocketDeps): WebSocket | null {
@@ -301,6 +304,10 @@ export function useNetWebSocket(deps: NetWebSocketDeps): WebSocket | null {
           console.log('Net status changed:', message.data);
           fetchNet();
           fetchNetStats();
+        } else if (message.type === 'net_deleted') {
+          // Every viewer is on a net that no longer exists; refetching would
+          // only 404, so hand off to the page, which leaves it.
+          depsRef.current.onNetDeleted?.(message.data || {});
         } else if (message.type === 'net_pause_change') {
           // No NCS actively present (or one became present again) - refresh
           // net data so paused_at/total_paused_seconds stay in sync for

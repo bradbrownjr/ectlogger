@@ -28,7 +28,7 @@ export type TopicPollAction = 'open-lobby' | 'start' | 'go-live';
 
 // Which Close Net button is running, so it shows the spinner and the
 // others wait for it.
-export type ClosingAction = 'hold' | 'send' | 'accept-and-send';
+export type ClosingAction = 'hold' | 'send' | 'accept-and-send' | 'delete-demo' | 'keep-demo';
 
 interface NetControlDialogsProps {
   // Close Net
@@ -39,6 +39,10 @@ interface NetControlDialogsProps {
   pendingOffNetCount: number;
   onReviewOffNet: () => void;
   onAcceptOffNetAndClose: () => void;
+  // Demo net (utils/demoNet.ts): the dialog offers Delete now or Keep 24 hours
+  // in place of the log choices. deleteNow closes it and deletes it at once.
+  isDemo?: boolean;
+  onCloseDemoNet?: (deleteNow: boolean) => void;
   closingAction: ClosingAction | null;
   // "Who ran this net?": asked when nobody would be credited as NCS
   ncsNeeded: boolean;
@@ -73,6 +77,8 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
   pendingOffNetCount,
   onReviewOffNet,
   onAcceptOffNetAndClose,
+  isDemo = false,
+  onCloseDemoNet,
   closingAction,
   ncsNeeded,
   ncsCheckInId,
@@ -113,15 +119,29 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
           <Typography>
             Closing ends the net. Stations can no longer check in, and chat closes.
           </Typography>
-          <Typography sx={{ mt: 1.5 }}>
-            <strong>Close and send the log</strong> emails the log to subscribers and net control now.
-          </Typography>
-          <Typography sx={{ mt: 1 }}>
-            <strong>Finish the log later</strong> holds the email while you add offline logs and fix entries.
-            The report is marked as a draft, and you send the log from the net page when it's done.
-          </Typography>
+          {/* Demo net: no log to send, so the choice is when it goes away */}
+          {isDemo ? (
+            <>
+              <Typography sx={{ mt: 1.5 }}>
+                <strong>Delete now</strong> deletes the net with its check-ins, chat and reports.
+              </Typography>
+              <Typography sx={{ mt: 1 }}>
+                <strong>Keep 24 hours</strong> closes the net and deletes it 24 hours from now.
+              </Typography>
+            </>
+          ) : (
+            <>
+              <Typography sx={{ mt: 1.5 }}>
+                <strong>Close and send the log</strong> emails the log to subscribers and net control now.
+              </Typography>
+              <Typography sx={{ mt: 1 }}>
+                <strong>Finish the log later</strong> holds the email while you add offline logs and fix entries.
+                The report is marked as a draft, and you send the log from the net page when it's done.
+              </Typography>
+            </>
+          )}
           {/* Shows when stations' off-net entries are waiting for review */}
-          {pendingOffNetCount > 0 && (
+          {!isDemo && pendingOffNetCount > 0 && (
             <Alert severity="warning" sx={{ mt: 2 }}>
               {pendingOffNetCount === 1 ? '1 off-net entry is' : `${pendingOffNetCount} off-net entries are`} awaiting
               review. If you send the log now, entries you haven't accepted are left off its ICS-309.
@@ -145,21 +165,47 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
           <Button onClick={closeNetDialog.onClose} variant="outlined" color="inherit" disabled={!!closingAction}>
             Cancel
           </Button>
-          {pendingOffNetCount > 0 && (
+          {/* Demo net: Delete now (red, destroys) and Keep 24 hours (blue, an ordinary close) */}
+          {isDemo && (
+            <>
+              <Button
+                onClick={() => onCloseDemoNet?.(true)}
+                variant="contained"
+                color="error"
+                disabled={!!closingAction}
+                startIcon={closingAction === 'delete-demo' ? <CircularProgress size={20} color="inherit" /> : undefined}
+              >
+                Delete now
+              </Button>
+              <Button
+                onClick={() => onCloseDemoNet?.(false)}
+                variant="contained"
+                color="primary"
+                disabled={closeBlocked}
+                startIcon={closingAction === 'keep-demo' ? <CircularProgress size={20} color="inherit" /> : undefined}
+              >
+                Keep 24 hours
+              </Button>
+            </>
+          )}
+          {/* Log choices: every net but a demo net */}
+          {!isDemo && pendingOffNetCount > 0 && (
             <Button onClick={onReviewOffNet} variant="outlined" color="inherit" disabled={!!closingAction}>
               Review
             </Button>
           )}
-          <Button
-            onClick={() => onCloseNet(true)}
-            variant="contained"
-            color="warning"
-            disabled={closeBlocked}
-            startIcon={closingAction === 'hold' ? <CircularProgress size={20} color="inherit" /> : undefined}
-          >
-            Finish the log later
-          </Button>
-          {pendingOffNetCount > 0 && (
+          {!isDemo && (
+            <Button
+              onClick={() => onCloseNet(true)}
+              variant="contained"
+              color="warning"
+              disabled={closeBlocked}
+              startIcon={closingAction === 'hold' ? <CircularProgress size={20} color="inherit" /> : undefined}
+            >
+              Finish the log later
+            </Button>
+          )}
+          {!isDemo && pendingOffNetCount > 0 && (
             <Button
               onClick={onAcceptOffNetAndClose}
               variant="outlined"
@@ -170,15 +216,17 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
               Accept all and send
             </Button>
           )}
-          <Button
-            onClick={() => onCloseNet(false)}
-            variant="contained"
-            color="success"
-            disabled={closeBlocked}
-            startIcon={closingAction === 'send' ? <CircularProgress size={20} color="inherit" /> : undefined}
-          >
-            Close and send the log
-          </Button>
+          {!isDemo && (
+            <Button
+              onClick={() => onCloseNet(false)}
+              variant="contained"
+              color="success"
+              disabled={closeBlocked}
+              startIcon={closingAction === 'send' ? <CircularProgress size={20} color="inherit" /> : undefined}
+            >
+              Close and send the log
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
 

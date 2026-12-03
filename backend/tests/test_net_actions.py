@@ -129,7 +129,9 @@ async def test_admin_in_admin_mode_may_do_everything(client, db, owner, admin):
     await db.commit()
 
     body = (await client.get(f"/api/nets/{net.id}", headers=auth_headers(admin))).json()
-    assert all(body["actions"].values())
+    # delete_demo also needs the net to be a closed demo net, which this one
+    # isn't (tests/test_demo_nets.py covers it).
+    assert all(v for k, v in body["actions"].items() if k != "delete_demo")
     assert "actions_as_regular_user" not in body
 
 

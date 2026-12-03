@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 from app.config import settings as app_settings
 from app.email_service import EmailService
 from app.models import ChatMessage, CheckIn, Net, NetRole, NetStatus, User
+from app.services.demo_nets import delete_after_from
 from app.services.check_in_columns import (
     available_frequencies,
     checked_in_frequency,
@@ -88,6 +89,7 @@ async def close_net_and_notify(
     started_at: Optional[datetime] = None,
     post_chat_message: bool = True,
     hold_log: bool = False,
+    send_log: bool = True,
     background_tasks: Optional[BackgroundTasks] = None,
 ) -> None:
     """Close *net*, commit, then broadcast and mail the log.
@@ -114,15 +116,24 @@ async def close_net_and_notify(
         Close without emailing the log. Net control finishes it (offline
         logs, off-net entries, corrections) and sends it later with
         send_net_log, through POST /nets/{id}/send-log.
+    send_log
+        False closes without emailing the log at all and without holding
+        it: a demo net closed with Close and delete, which is purged next.
     background_tasks
         A request's background tasks. When given, the log is emailed after
         the response goes out (schedule_net_log), so the person closing the
         net isn't left waiting while every copy is sent.
+
+    A demo net (services/demo_nets.py) gets its delete_after moved to 24
+    hours after the close, and its log goes to *actor* only
+    (closing_log_recipients).
     """
     net_id = net.id
 
     net.status = NetStatus.CLOSED
     net.closed_at = closed_at if closed_at is not None else datetime.utcnow()
+    if net.is_demo:
+        net.delete_after = delete_after_from(net.closed_at)
     if hold_log:
         net.log_held_since = net.closed_at
         net.log_held_by_user_id = actor.id if actor else None
@@ -175,12 +186,12 @@ async def close_net_and_notify(
     if post_chat_message:
         await post_system_message(net_id, f"Net has been closed by {display_callsign(actor)}", db)
 
-    if hold_log:
+    if hold_log or not send_log:
         return
     if background_tasks is not None:
-        schedule_net_log(background_tasks, db, net_id)
+        schedule_net_log(background_tasks, db, net_id, user_id=actor.id if actor else None)
     else:
-        await send_net_log(db, net)
+        await send_net_log(db, net, closer=actor)
 
 
 def schedule_net_log(background_tasks: BackgroundTasks, db: AsyncSession, net_id: int,
@@ -190,6 +201,9 @@ def schedule_net_log(background_tasks: BackgroundTasks, db: AsyncSession, net_id
     audience: "close" (everyone who gets it at close, and the distribution
     list), or for POST /nets/{id}/resend-log "me" (user_id's own address),
     "subscribers" (the close recipients without the list) or "list".
+    For "close" and "subscribers", user_id is whoever closed the net, sent
+    its held log, or asked for it again: a demo net's log goes to them alone
+    (closing_log_recipients).
 
     Sending is one SMTP conversation per recipient, so a net with many
     subscribers kept Close and send the log waiting for tens of seconds with
@@ -217,24 +231,28 @@ async def _send_net_log_by_id(bind, net_id: int, audience: str = "close", user_i
                 if user is not None and user.email:
                     await send_net_log(db, net, people=[(user.email, user)], to_list=False)
             elif audience == "subscribers":
-                await send_net_log(db, net, to_list=False)
+                # A demo net's copy goes to the person asking (closing_log_recipients).
+                closer = await db.get(User, user_id) if user_id is not None else None
+                await send_net_log(db, net, to_list=False, closer=closer)
             elif audience == "list":
                 await send_net_log(db, net, people=[], to_list=True)
             else:
-                await send_net_log(db, net)
+                closer = await db.get(User, user_id) if user_id is not None else None
+                await send_net_log(db, net, closer=closer)
     except Exception:
         logger.exception("Failed to send the log for net %s", net_id)
 
 
 async def send_net_log(db: AsyncSession, net: Net, *, people: Optional[list] = None,
-                       to_list: bool = True) -> None:
+                       to_list: bool = True, closer: Optional[User] = None) -> None:
     """Email *net*'s log (plain or ICS-309). Sent at close, later from
     POST /nets/{id}/send-log for a net closed with hold_log, or again from
     POST /nets/{id}/resend-log.
 
     people: the (email, user) pairs to send to; None means everyone who gets
-    it at close (closing_log_recipients). to_list: also send the copy for
-    the net's distribution list, when it has one.
+    it at close (closing_log_recipients, which takes *closer* for a demo
+    net). to_list: also send the copy for the net's distribution list, when
+    it has one; a demo net's never is.
 
     The caller loads net.frequencies and net.check_ins with CheckIn.frequency.
     A failed send to one address is logged and skipped, never raised.
@@ -245,7 +263,7 @@ async def send_net_log(db: AsyncSession, net: Net, *, people: Optional[list] = N
     path as the Reports tab's preview (routers/closing_email_preview.py).
     """
     log = await load_net_log(db, net)
-    recipients_to_notify = await closing_log_recipients(db, net) if people is None else people
+    recipients_to_notify = await closing_log_recipients(db, net, closer) if people is None else people
 
     for email, recipient in recipients_to_notify:
         try:
@@ -269,7 +287,7 @@ async def send_net_log(db: AsyncSession, net: Net, *, people: Optional[list] = N
             import traceback
             print(f"Failed to send net log email to {email}: {e}\n{traceback.format_exc()}")
 
-    if to_list and net.distribution_list:
+    if to_list and net.distribution_list and not net.is_demo:
         await _send_list_copy(db, net, log)
 
 
@@ -291,10 +309,17 @@ async def _send_list_copy(db: AsyncSession, net: Net, log: "NetLog") -> None:
         logger.exception("Failed to send net %s's log to its distribution list", net.id)
 
 
-async def closing_log_recipients(db: AsyncSession, net: Net) -> list:
+async def closing_log_recipients(db: AsyncSession, net: Net, closer: Optional[User] = None) -> list:
     """(email, user) pairs that get *net*'s closing log: the owner and the
     schedule's subscribers who want close notifications, then the net's own
-    active NCS/Logger/Relay. One copy per address."""
+    active NCS/Logger/Relay. One copy per address.
+
+    A demo net's log goes only to *closer* (whoever closed it or sent its
+    held log), else whoever held it, else the net's manager: someone trying
+    the app out wants to see the email, and nobody else should get it.
+    Their own close-email settings still apply."""
+    if net.is_demo:
+        return await _demo_log_recipients(db, net, closer)
     net_id = net.id
     owner = (await db.execute(select(User).where(User.id == net.owner_id))).scalar_one_or_none()
 
@@ -348,6 +373,17 @@ async def closing_log_recipients(db: AsyncSession, net: Net) -> list:
             recipients_to_notify.append((role_holder.email, role_holder))
             existing_emails.add(role_holder.email)
     return recipients_to_notify
+
+
+async def _demo_log_recipients(db: AsyncSession, net: Net, closer: Optional[User]) -> list:
+    person = closer
+    if person is None and net.log_held_by_user_id is not None:
+        person = await db.get(User, net.log_held_by_user_id)
+    if person is None and net.owner_id is not None:
+        person = await db.get(User, net.owner_id)
+    if person and person.email and person.email_notifications and person.notify_net_close:
+        return [(person.email, person)]
+    return []
 
 
 @dataclass

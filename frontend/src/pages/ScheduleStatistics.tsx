@@ -493,7 +493,7 @@ const ScheduleStatistics: React.FC = () => {
           eyebrow={`Schedule Report · ${WINDOW_REPORT_LABELS[windowDays]}`}
           title={stats.template_name}
           // A one-time schedule has no meeting pattern to show; its date range says it all.
-          when={stats.schedule_type && stats.schedule_type !== 'ad_hoc'
+          when={stats.schedule_type && stats.schedule_type !== 'ad_hoc' && stats.schedule_type !== 'demo'
             ? formatSchedule({ schedule_type: stats.schedule_type, schedule_config: stats.schedule_config })
             : undefined}
           whenDetail={reportRange}

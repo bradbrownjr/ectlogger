@@ -17,6 +17,9 @@ import EarlyStartDialog from '../components/EarlyStartDialog';
 import NetViewHeader, { NetDocKind } from '../components/netview/NetViewHeader';
 import AutoCloseWarningBanner from '../components/netview/AutoCloseWarningBanner';
 import DraftLogBanner from '../components/netview/DraftLogBanner';
+import DemoNetBanner from '../components/netview/DemoNetBanner';
+import { DEMO_NET_DELETED_NOTICE, deletedNetDestination, isDemoNet } from '../utils/demoNet';
+import { showFlashNotice } from '../utils/flashNotice';
 import { getCheckInStatusHelpers } from '../components/netview/checkInStatusHelpers';
 import { buildStaffRoleRank, compareCheckInsByRole } from '../components/netview/checkInSort';
 import { visibleStationRows } from '../utils/stationRows';
@@ -970,6 +973,7 @@ const NetView: React.FC = () => {
     setHighlightCheckIn,
     setBulkCheckInActive,
     fetchCanHearReports,
+    onNetDeleted: (data) => leaveDeletedNet(data.template_id ?? net?.template_id),
   });
 
   const handleAssignRole = async () => {
@@ -1174,6 +1178,55 @@ const NetView: React.FC = () => {
       return;
     }
     await handleCloseNet(false, 'accept-and-send');
+  };
+
+  // A demo net is gone (deleted by someone here, or by the server's sweep):
+  // say so and go to its schedule's page, else the home page. Called by the
+  // 'net_deleted' WebSocket message and by this page's own delete, so a
+  // function declaration (hoisted) keeps it usable above the socket setup.
+  function leaveDeletedNet(templateId?: number | null) {
+    showFlashNotice(DEMO_NET_DELETED_NOTICE);
+    navigate(deletedNetDestination(templateId));
+  }
+
+  // Close window of a demo net: Delete now closes and deletes it at once (the
+  // server answers 204 with no body), Keep 24 hours is the normal close.
+  const handleCloseDemoNet = async (deleteNow: boolean) => {
+    setClosingAction(deleteNow ? 'delete-demo' : 'keep-demo');
+    try {
+      await netApi.close(Number(netId), false, deleteNow ? null : (ncsNeeded ? ncsCheckInId : null), deleteNow);
+      closeNetDialog.onClose();
+      if (deleteNow) {
+        leaveDeletedNet(net?.template_id);
+        return;
+      }
+      await fetchNet();
+      setToastMessage('Net closed. It is deleted in 24 hours.');
+    } catch (error: any) {
+      console.error('Failed to close demo net:', error);
+      setToastMessage(getErrorMessage(error, 'Failed to close the net'));
+      if (error?.response?.data?.detail === NCS_NEEDED_DETAIL) {
+        setNcsNeeded(true);
+        return;
+      }
+      if (error?.response?.status === 400) {
+        closeNetDialog.onClose();
+        await fetchNet();
+      }
+    } finally {
+      setClosingAction(null);
+    }
+  };
+
+  // Banner's Delete now on a closed demo net (after its confirmation)
+  const handleDeleteDemoNow = async () => {
+    try {
+      await netApi.delete(Number(netId));
+      leaveDeletedNet(net?.template_id);
+    } catch (error) {
+      console.error('Failed to delete demo net:', error);
+      setToastMessage(getErrorMessage(error, 'Failed to delete the net'));
+    }
   };
 
   const handleCloseNet = async (holdLog = false, action?: ClosingAction) => {
@@ -1764,6 +1817,15 @@ const NetView: React.FC = () => {
       >
       {autoCloseCountdown && (
         <AutoCloseWarningBanner autoCloseAt={net.auto_close_at} remainingLabel={autoCloseCountdown} />
+      )}
+      {/* Shows on every demo net: when it is deleted, and Delete now once it has closed */}
+      {isDemoNet(net) && (
+        <DemoNetBanner
+          net={net}
+          preferUtc={user?.prefer_utc || false}
+          canDelete={actions.delete_demo}
+          onDelete={handleDeleteDemoNow}
+        />
       )}
       {/* Shows on a net closed with "Finish the log later" until its log is sent */}
       {isLogHeld(net) && (
@@ -2828,6 +2890,8 @@ const NetView: React.FC = () => {
         pendingOffNetCount={pendingOffNetCount}
         onReviewOffNet={handleReviewOffNet}
         onAcceptOffNetAndClose={handleAcceptOffNetAndClose}
+        isDemo={isDemoNet(net)}
+        onCloseDemoNet={handleCloseDemoNet}
         closingAction={closingAction}
         ncsNeeded={ncsNeeded}
         ncsCheckInId={ncsCheckInId}

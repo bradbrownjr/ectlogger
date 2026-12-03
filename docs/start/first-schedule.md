@@ -46,7 +46,7 @@ Set **Schedule Type** to **Weekly**, pick the **Day of Week**, and set the start
   <figcaption>Weekly, a day, and a time. From here on, the net creates itself.</figcaption>
 </figure>
 
-The other four types cover other cases: **Daily** for an activation that runs every evening, **Monthly** for a club net on the second Thursday, **One-Time Net** for a single event you want scheduled in advance, and **Ad-Hoc (Start Manually)** for a plan you keep around and start by hand whenever you need it. A drill you run twice a year works as an Ad-Hoc schedule.
+The other four types cover other cases: **Daily** for an activation that runs every evening, **Monthly** for a club net on the second Thursday, **One-Time Net** for a single event you want scheduled in advance, and **Ad-Hoc (Start Manually)** for a plan you keep around and start by hand whenever you need it. A drill you run twice a year works as an Ad-Hoc schedule. To practice without leaving anything behind, use **Demo (deletes itself)**; see [Try ECTLogger with a demo net](/docs/net-managers/demo-nets/).
 
 While you are on this tab, consider turning on **Open the lobby automatically before the net**. Set it to **30 minutes before** and stations can gather, chat, and check in before the official start. It is off by default.
 

@@ -28,6 +28,8 @@ import ExpandableDescription from '../ExpandableDescription';
 import CardActionButton from '../CardActionButton';
 import { scheduleHomePath } from '../../utils/scheduleLinks';
 import ImageLightbox from '../ImageLightbox';
+import DemoChip from '../DemoChip';
+import { isDemoScheduleType } from '../../utils/demoNet';
 import ScheduleAnnouncementsLink from './ScheduleAnnouncementsLink';
 import ScheduleSubscribeButton from './ScheduleSubscribeButton';
 import { formatFrequencyList } from '../../utils/frequencyList';
@@ -78,7 +80,7 @@ export interface Schedule {
 
 export const computeNextOccurrence = (schedule: Schedule): number => {
   const { schedule_type: type, schedule_config: config } = schedule;
-  if (!type || type === 'ad_hoc' || type === 'one_time' || !config) return Infinity;
+  if (!type || type === 'ad_hoc' || type === 'demo' || type === 'one_time' || !config) return Infinity;
 
   const now = new Date();
   const [hour, minute] = (config.time || '19:00').split(':').map(Number);
@@ -121,10 +123,11 @@ export const computeNextOccurrence = (schedule: Schedule): number => {
 };
 
 // A schedule with no recurrence: its nets are started on demand. The column
-// defaults to ad_hoc, so a missing type is one too. The Schedules page groups
-// by this (card, list and calendar views).
+// defaults to ad_hoc, so a missing type is one too, and a demo schedule is
+// started by hand the same way. The Schedules page groups by this (card, list
+// and calendar views).
 export const isAdHocSchedule = (schedule: Pick<Schedule, 'schedule_type'>): boolean =>
-  !schedule.schedule_type || schedule.schedule_type === 'ad_hoc';
+  !schedule.schedule_type || schedule.schedule_type === 'ad_hoc' || schedule.schedule_type === 'demo';
 
 // Only reads the recurrence fields, so the schedule report can pass just those.
 export const formatSchedule = (schedule: Pick<Schedule, 'schedule_type' | 'schedule_config'>): string => {
@@ -132,6 +135,9 @@ export const formatSchedule = (schedule: Pick<Schedule, 'schedule_type' | 'sched
   // schedule_type is set below.
   if (!schedule.schedule_type || schedule.schedule_type === 'ad_hoc') {
     return 'Ad-hoc (no recurring schedule)';
+  }
+  if (schedule.schedule_type === 'demo') {
+    return 'Demo (start by hand, deleted 24 hours after it closes)';
   }
   const config = schedule.schedule_config;
   if (!config) return schedule.schedule_type;
@@ -249,6 +255,13 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
             </Tooltip>
           </Box>
         </Box>
+
+        {/* ---- Demo label ---- */}
+        {isDemoScheduleType(schedule.schedule_type) && (
+          <Box sx={{ mb: 0.75 }}>
+            <DemoChip />
+          </Box>
+        )}
 
         {/* ---- Description ---- */}
         <ExpandableDescription text={schedule.description} />

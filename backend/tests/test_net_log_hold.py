@@ -23,7 +23,7 @@ def sent_logs(monkeypatch):
     """Net ids whose closing email went out."""
     sent = []
 
-    async def _fake_send(db, net):
+    async def _fake_send(db, net, **kwargs):
         sent.append(net.id)
 
     monkeypatch.setattr(net_closure, "send_net_log", _fake_send)

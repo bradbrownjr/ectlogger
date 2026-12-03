@@ -19,6 +19,7 @@ from app.audit import record_net_event
 from app.models import CheckIn, ChatMessage, NetTemplate, NCSRotationMember, NCSReminderLog, NCSScheduleOverride, User, NetTemplateSubscription, Net, NetStatus, TemplateStaff
 from app.email_service import EmailService
 from app.services.net_closure import close_net_and_notify, get_last_activity_at
+from app.services.demo_nets import DEMO_LIFETIME, DEMO_SCHEDULE_TYPE, is_manual_start
 from app.config import settings
 from app.logger import logger
 
@@ -128,6 +129,7 @@ class NCSReminderService:
                 await self._check_and_archive_stale_scheduled_nets()
                 await self._check_and_close_inactive_nets()
                 await self._check_and_send_log_hold_reminders()
+                await self._check_and_purge_demo_nets()
             except Exception as e:
                 logger.error("NCS_REMINDER", f"Error in reminder loop: {str(e)}")
 
@@ -291,7 +293,7 @@ class NCSReminderService:
             created = 0
 
             for template in templates:
-                if template.schedule_type == 'ad_hoc':
+                if is_manual_start(template.schedule_type):
                     continue
                 try:
                     # calculate_schedule_dates matches weekdays against the calendar
@@ -456,7 +458,7 @@ class NCSReminderService:
                 active_staff = [s for s in template.staff if s.is_active and s.user]
                 if not active_staff:
                     continue
-                if template.schedule_type == 'ad_hoc':
+                if is_manual_start(template.schedule_type):
                     continue
 
                 try:
@@ -1105,7 +1107,9 @@ class NCSReminderService:
                     # NCS. It sends itself after NCS_GRACE_PERIOD.
                     from app.services.ncs_attribution import ncs_needed
                     from app.services.net_log_hold import NCS_GRACE_PERIOD, ask_who_ran
-                    hold = await ncs_needed(db, full_net)
+                    # A demo net's log goes to its manager straight away:
+                    # nobody is asked who ran a throwaway net.
+                    hold = False if full_net.is_demo else await ncs_needed(db, full_net)
                     if hold:
                         full_net.log_hold_send_at = now + NCS_GRACE_PERIOD
                     record_net_event(db, "net.auto_closed", None, full_net,
@@ -1126,6 +1130,95 @@ class NCSReminderService:
 
             if closed:
                 logger.info("NCS_REMINDER", f"Auto-closed {closed} inactive net(s)")
+
+    async def _find_demo_nets_to_purge(self, db, now: datetime):
+        """[(net, reason)] for every demo net the expiry job deletes now
+        (services/demo_nets.py):
+
+        - "expired": not running and past delete_after (24 hours after it
+          closed, or after it was created if it never ran). Archiving does
+          not stop it.
+        - "abandoned": still ACTIVE or LOBBY with nothing for 24 hours (no
+          check-in, chat or start; get_last_activity_at, else creation).
+
+        now is naive UTC. Split out so tests can call it with a session."""
+        running = [NetStatus.ACTIVE, NetStatus.LOBBY]
+        found = []
+        expired = (await db.execute(
+            select(Net).where(
+                Net.is_demo == True,  # noqa: E712
+                Net.status.notin_(running),
+                Net.delete_after.isnot(None),
+                Net.delete_after < now,
+            )
+        )).scalars().all()
+        found.extend((net, "expired") for net in expired)
+
+        open_nets = (await db.execute(
+            select(Net).where(Net.is_demo == True, Net.status.in_(running))  # noqa: E712
+        )).scalars().all()
+        for net in open_nets:
+            last = await get_last_activity_at(db, net.id, net.started_at) or net.created_at
+            if last is None:
+                continue
+            if last.tzinfo is not None:
+                last = last.astimezone(timezone.utc).replace(tzinfo=None)
+            if now - last >= DEMO_LIFETIME:
+                found.append((net, "abandoned"))
+        return found
+
+    async def _find_empty_demo_schedules(self, db, now: datetime):
+        """Demo schedules more than 24 hours old with no nets left. now is
+        naive UTC."""
+        has_nets = select(Net.id).where(Net.template_id == NetTemplate.id)
+        return (await db.execute(
+            select(NetTemplate).where(
+                NetTemplate.schedule_type == DEMO_SCHEDULE_TYPE,
+                NetTemplate.created_at < now - DEMO_LIFETIME,
+                ~has_nets.exists(),
+            )
+        )).scalars().all()
+
+    async def _check_and_purge_demo_nets(self):
+        """Delete demo nets whose time is up, then demo schedules left with
+        no nets (services/net_purge.py). Each delete commits on its own and a
+        failure is logged and skipped, so one bad net never stops the rest."""
+        from app.services.net_purge import purge_net, purge_template
+
+        logger.debug("NCS_REMINDER", "Checking for demo nets to delete...")
+        async with AsyncSessionLocal() as db:
+            now = datetime.utcnow()
+            purged = 0
+            # Ids first: a failed purge rolls back, which expires every
+            # object the session holds, so each net is loaded on its turn.
+            due = [(net.id, reason) for net, reason in await self._find_demo_nets_to_purge(db, now)]
+            for net_id, reason in due:
+                try:
+                    net = await db.get(Net, net_id)
+                    if net is None:
+                        continue
+                    await purge_net(db, net, None, reason)
+                    purged += 1
+                    logger.info("NCS_REMINDER", f"Deleted demo net {net_id} ({reason})")
+                except Exception as e:
+                    logger.error("NCS_REMINDER", f"Error deleting demo net {net_id}: {e}\n{traceback.format_exc()}")
+                    await db.rollback()
+
+            empty = [t.id for t in await self._find_empty_demo_schedules(db, now)]
+            for template_id in empty:
+                try:
+                    template = await db.get(NetTemplate, template_id)
+                    if template is None:
+                        continue
+                    await purge_template(db, template, None, "expired")
+                    purged += 1
+                    logger.info("NCS_REMINDER", f"Deleted empty demo schedule {template_id}")
+                except Exception as e:
+                    logger.error("NCS_REMINDER", f"Error deleting demo schedule {template_id}: {e}\n{traceback.format_exc()}")
+                    await db.rollback()
+
+            if purged:
+                logger.info("NCS_REMINDER", f"Deleted {purged} demo net(s) and schedule(s)")
 
 
 # Global instance

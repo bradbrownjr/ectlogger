@@ -22,6 +22,8 @@ import { formatDateTime } from '../../utils/dateUtils';
 import { formatFrequencyChip } from '../../utils/frequencyList';
 import { scheduleHomePath, subscribePath } from '../../utils/scheduleLinks';
 import ParticipantsOnlyChip from './ParticipantsOnlyChip';
+import DemoChip from '../DemoChip';
+import { isDemoNet } from '../../utils/demoNet';
 
 // ========== NET INFO CARD ==========
 // The toolbar's Net info: a card for the net, the way the profile popup is a
@@ -104,7 +106,7 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
     ? `Scheduled for ${formatDateTime(net.scheduled_start_time, preferUtc)}`
     : null;
   // An ad hoc schedule has no pattern worth repeating here.
-  const pattern = schedule?.schedule_type && schedule.schedule_type !== 'ad_hoc' ? formatSchedule(schedule) : null;
+  const pattern = schedule?.schedule_type && schedule.schedule_type !== 'ad_hoc' && schedule.schedule_type !== 'demo' ? formatSchedule(schedule) : null;
 
   // A callsign that opens that operator's profile popup.
   const person = (userId: number | null, callsign: string, name?: string | null) => (
@@ -128,6 +130,7 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="h6" sx={{ lineHeight: 1.2 }}>{net.name}</Typography>
             <Box sx={{ display: 'flex', gap: 0.75, mt: 0.5, flexWrap: 'wrap' }}>
+              {isDemoNet(net) && <DemoChip net={net} preferUtc={preferUtc} />}
               {net.participants_only && <ParticipantsOnlyChip />}
               <Chip size="small" label={String(net.status).toUpperCase()} />
               {/* The schedule's name, unless the net is simply named after it */}

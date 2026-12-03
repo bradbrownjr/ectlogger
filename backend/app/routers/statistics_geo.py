@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.dependencies import get_current_user_optional
 from app.models import CheckIn, User
+from app.services.demo_nets import not_on_demo_net
 from app.schemas import (
     CheckInMapDataPoint,
     CheckInMapResponse,
@@ -142,7 +143,8 @@ async def get_checkin_map(
     """
     # Query all distinct locations with their check-in counts
     query = select(CheckIn.location, func.count(CheckIn.id).label("count")).where(
-        CheckIn.location != None, CheckIn.location != ""
+        CheckIn.location != None, CheckIn.location != "",
+        not_on_demo_net(CheckIn.net_id),  # services/demo_nets.py
     )
     if days:
         query = query.where(CheckIn.checked_in_at >= datetime.now(timezone.utc) - timedelta(days=days))

@@ -791,6 +791,9 @@ class CloseNetRequest(BaseModel):
     otherwise be credited as NCS (services/ncs_attribution.py::ncs_needed)."""
     hold_log: bool = False
     ncs_check_in_id: Optional[int] = None
+    # Demo nets only: close without any email, then delete the net and
+    # everything in it (services/net_purge.py). The response is 204.
+    delete_demo: bool = False
 
 
 class SendLogRequest(BaseModel):
@@ -831,6 +834,7 @@ class NetActions(BaseModel):
     block_station: bool = False      # Remove and block a station from the net
     prepare_ics214: bool = False     # ICS-214: open, edit and download (closed nets)
     see_watchers: bool = False       # Online chip: who is watching without checking in
+    delete_demo: bool = False        # Delete a demo net that is not running (permissions.may_delete_demo_net)
 
 
 class NetWatcher(BaseModel):
@@ -925,6 +929,10 @@ class NetResponse(NetBase):
     # toolbar can offer it. Like auto_close_at, only get_net fills it in.
     has_drill_plan: bool = False
     has_distribution_list: bool = False
+    # A demo net (Net.is_demo, services/demo_nets.py) and when the scheduler
+    # deletes it: 24 hours after it closes, or after creation if it never runs.
+    is_demo: bool = False
+    delete_after: Optional[datetime] = None
 
     @classmethod
     def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False):
@@ -980,7 +988,8 @@ class NetResponse(NetBase):
             'distribution_list': net.distribution_list if (actions or {}).get('edit') else None,
             # Whether there is one, for Email log again (net control can send
             # to it without being able to edit the net)
-            'has_distribution_list': bool(net.distribution_list) and signed_in,
+            # A demo net never mails its list (services/demo_nets.py).
+            'has_distribution_list': bool(net.distribution_list) and signed_in and not getattr(net, 'is_demo', False),
             'scheduled_start_time': net.scheduled_start_time,
             'started_at': net.started_at,
             'closed_at': net.closed_at,
@@ -1002,6 +1011,8 @@ class NetResponse(NetBase):
             'template_schedule_type': template_schedule_type,
             'auto_close_at': auto_close_at,
             'has_drill_plan': has_drill_plan,
+            'is_demo': bool(getattr(net, 'is_demo', False)),
+            'delete_after': getattr(net, 'delete_after', None),
         }
         return cls(**data)
 

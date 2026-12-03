@@ -44,6 +44,7 @@ from app.utils import NET_LOGO_DIR, save_resized_logo, user_callsigns
 from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
 from app.services.channel_plan import apply_channel_plan
+from app.services.demo_nets import DEMO_CONVERSION_REFUSED, DEMO_SCHEDULE_TYPE, not_on_demo_net
 
 # Same limits/pattern as the net logo upload (routers/nets_core.py) and the
 # profile avatar upload (routers/users.py).
@@ -117,9 +118,12 @@ async def count_nets_participated(db: AsyncSession, user: User) -> int:
     callsigns = user_callsigns(user)
     if not callsigns:
         return 0
+    # Demo nets don't count: checking into your own throwaway net must not
+    # meet the participation requirement (services/demo_nets.py).
     result = await db.execute(
         select(func.count(func.distinct(CheckIn.net_id)))
         .where(CheckIn.callsign.in_(callsigns))
+        .where(not_on_demo_net(CheckIn.net_id))
     )
     return result.scalar() or 0
 
@@ -550,6 +554,12 @@ async def update_template(
     if template_data.is_active is not None:
         template.is_active = template_data.is_active
     if template_data.schedule_type is not None:
+        # A Demo schedule may become a real one (the nets it already made
+        # stay demo nets and are still deleted), never the other way round:
+        # its existing nets would stay real while new ones vanished.
+        if (template_data.schedule_type == DEMO_SCHEDULE_TYPE
+                and template.schedule_type != DEMO_SCHEDULE_TYPE):
+            raise HTTPException(status_code=400, detail=DEMO_CONVERSION_REFUSED)
         template.schedule_type = template_data.schedule_type
     if template_data.schedule_config is not None:
         template.schedule_config = json.dumps(template_data.schedule_config)

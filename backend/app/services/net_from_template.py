@@ -20,6 +20,7 @@ from typing import Optional
 
 from app.models import Net, NetStatus, NetTemplate
 from app.services.channel_plan import copy_channel_plan
+from app.services.demo_nets import delete_after_from, is_demo_schedule
 
 # Columns both tables have that must NOT be copied from the schedule.
 NOT_COPIED_FROM_TEMPLATE = frozenset({
@@ -63,6 +64,9 @@ def build_net_from_template(
     use, and the caller gives the net the schedule's frequencies, so every
     line applies. `template.channel_plan_entries` loads with the template
     (lazy="selectin").
+
+    A net made from a Demo schedule is a demo net (services/demo_nets.py),
+    deleted 24 hours from now unless it runs and closes first.
     """
     net_columns = Net.__table__.columns
     settings = {}
@@ -79,4 +83,6 @@ def build_net_from_template(
         scheduled_start_time=scheduled_start_time,
         topic_of_week_prompt=topic_of_week_prompt,
         channel_plan_entries=copy_channel_plan(template),
+        is_demo=is_demo_schedule(template),
+        delete_after=delete_after_from() if is_demo_schedule(template) else None,
     )

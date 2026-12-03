@@ -12,6 +12,7 @@ import { useCreateNetContext } from '../../contexts/CreateNetContext';
 import NetFeaturesPanel, { FeatureSwitch } from '../forms/NetFeaturesPanel';
 import CoverageSitesEditor from '../forms/CoverageSitesEditor';
 import NetLogoSection from '../NetLogoSection';
+import DemoNudge from '../forms/DemoNudge';
 import { draftsToPayload } from '../../utils/siteDrafts';
 
 // ========== NET TIMING SWITCHES ==========
@@ -160,6 +161,9 @@ const BasicInfoTab: React.FC = () => {
         margin="normal" required
         placeholder="e.g., SKYWARN Net, Emergency Comm Net"
       />
+
+      {/* Shows when the name looks like a test, on a new net: a demo schedule makes nets that delete themselves */}
+      {!isEditMode && <DemoNudge name={name} to="/scheduler/create?type=demo" />}
 
       <TextField
         fullWidth label="Description" value={description}

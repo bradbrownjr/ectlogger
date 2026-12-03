@@ -18,6 +18,8 @@ from app.models import Form as TrafficFormModel
 from app.permissions import (
     check_net_lifecycle_permission,
     check_net_permission,
+    may_change_net_lifecycle,
+    may_delete_demo_net,
     may_import_check_ins,
     net_access,
 )
@@ -44,7 +46,9 @@ from app.services.check_in_columns import (
 from app.services.ics309_log import (
     build_ics309_rows, get_accepted_off_net_entries, ics309_csv, ics309_prepared_by, ics309_radio_net_name,
 )
+from app.services.demo_nets import delete_after_from
 from app.services.net_closure import close_net_and_notify
+from app.services.net_purge import purge_net
 from app.traffic.formatters import format_form
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
 from app.traffic.rri_strip import make_nts_safe
@@ -630,12 +634,16 @@ async def delete_net(
     if not net:
         raise HTTPException(status_code=404, detail="Net not found")
     
-    if not await check_net_lifecycle_permission(db, net, current_user):
+    # A demo net that isn't running can also be deleted by whoever may close
+    # it (permissions.may_delete_demo_net, NetActions.delete_demo).
+    access = await net_access(db, net, current_user)
+    if not (may_change_net_lifecycle(access) or may_delete_demo_net(access)):
         raise HTTPException(status_code=403, detail="Not authorized to delete this net")
-    
-    record_net_event(db, "net.deleted", current_user, net, details={"status": net.status.value})
-    await db.delete(net)
-    await db.commit()
+
+    # Every row that belongs to the net goes with it (services/net_purge.py);
+    # until 2026-12-03 this was db.delete(net), which left rows behind in
+    # every table without an ORM cascade.
+    await purge_net(db, net, current_user, "manual")
 
     return None
 
@@ -843,6 +851,9 @@ async def clone_net(
         # Clone copies only the frequencies and check-in fields, not the
         # net's other settings, so it starts with no ICS-205 plan.
         channel_plan_entries=[],
+        # A copy of a demo net is a demo net too (services/demo_nets.py).
+        is_demo=bool(original_net.is_demo),
+        delete_after=delete_after_from() if original_net.is_demo else None,
     )
     db.add(new_net)
     await db.flush()

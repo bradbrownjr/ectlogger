@@ -846,6 +846,101 @@ in the delete prompt (`hooks/useDeleteCheckInPrompt.tsx`, awaited by
 `checkInActions.ts::handleDeleteCheckIn`), and lists blocks with Unblock on
 the Net info card. Tests: `backend/tests/test_net_blocks.py`.
 
+## Demo nets and deleting a net
+
+People tried the app out with throwaway nets named "z..." (11 on production in
+December 2026), which stayed in the net history and every statistic. A schedule
+whose `schedule_type` is `'demo'` makes demo nets instead. The rules live in
+`services/demo_nets.py`; the delete in `services/net_purge.py`.
+
+**A demo net.** `Net.is_demo` and `Net.delete_after` (migration 107).
+`is_demo` is set when the net is made from a Demo schedule
+(`services/net_from_template.py::build_net_from_template`, shared by
+**Create** and the scheduler) or cloned from a demo net
+(`nets_export.py::clone_net`), and never changes after that. `NetResponse`
+carries both columns.
+
+- A Demo schedule is started by hand, like Ad-Hoc. `MANUAL_START_SCHEDULE_TYPES`
+  is used where the code used to test for `'ad_hoc'` alone:
+  `calculate_schedule_dates`, the rotation anchor, `resync_pending_duty_ncs`, and
+  the scheduler's auto-create and staff-reminder loops.
+- Creating one follows the same limits as any schedule (account age,
+  participation, per day). They are there to stop spammers.
+- A Demo schedule can become any other type (`PUT /templates/{id}`); the nets it
+  already made stay demo nets and are still deleted. Another type can't become
+  Demo: 400 with `DEMO_CONVERSION_REFUSED`.
+- Subscribing to a Demo schedule is refused with 400 (`DEMO_SUBSCRIBE_REFUSED`).
+
+**Listed, but not part of the club's record.** A demo net is listed, opened and
+checked into like any net, and its own report and statistics page work. Every
+other figure leaves it out with the filters in `demo_nets.py` (`real_nets()`,
+`not_on_demo_net(column)`, `real_traffic_log_entries()`):
+
+- global statistics (`statistics_global.py`: totals, windows, leaderboards, time
+  series, traffic) and the check-in map (`statistics_geo.py`)
+- a user's statistics (`statistics_user.py`: check-ins, nets participated, Nets as
+  NCS, traffic handled) and both profile popups (`users.py`)
+- `templates_core.py::count_nets_participated`, so a demo net never meets the
+  schedule-creation participation requirement
+- a schedule's statistics (`statistics_net.py::get_template_statistics`), unless
+  the schedule is itself a Demo schedule
+- the calendar and RSS feed (`services/schedule_occurrences.py::get_occurrences`)
+- start notifications (`net_start.py`), distribution list reminders and copies
+  (`distribution_list.py`, `net_closure.py::send_net_log`), and held-log
+  reminders (`net_log_hold.py`). Auto-close never holds a demo net's log.
+
+**The closing email** goes only to whoever closed the net
+(`net_closure.py::closing_log_recipients`, given the closer by
+`close_net_and_notify` and `schedule_net_log`'s `user_id`). Sending a held log
+passes the sender. With no closer (auto-close, or Email log again to
+subscribers) it goes to whoever held the log, else the net's manager. Their own
+close-email settings still apply.
+
+**When it is deleted.** `delete_after` is 24 hours after creation, then 24 hours
+after the close (`close_net_and_notify`). Archiving does not stop it. The
+scheduler's `_check_and_purge_demo_nets` (`ncs_reminder_service.py`) deletes:
+
+- a demo net that isn't ACTIVE or LOBBY, once `delete_after` has passed (logged
+  with reason `expired`)
+- a demo net still ACTIVE or LOBBY with no check-in, chat or start for 24 hours
+  (`get_last_activity_at`, else `created_at`; reason `abandoned`)
+- a Demo schedule more than 24 hours old with no nets left
+
+Someone can also delete one at once. `close_net` with `delete_demo: true` closes
+the net with no email, deletes it, and answers 204 (400 on a net that isn't a
+demo). `NetActions.delete_demo` (`permissions.may_delete_demo_net`) is true on a
+demo net that isn't running for anyone who may close it or change its
+lifecycle, and `DELETE /nets/{id}` accepts the same rule.
+
+**Deleting a net, demo or not.** SQLite foreign keys are not enforced in this app
+(nothing turns on `PRAGMA foreign_keys`), so `ondelete="CASCADE"` does nothing
+and only ORM cascades removed rows. `DELETE /nets/{id}` was `db.delete(net)` until
+2026-12-03 and left rows behind in every table without one. `net_purge.py` reads
+what to delete from the models' foreign keys, like `account_merge.py::user_columns`:
+
+- A foreign key with `ondelete="SET NULL"` is set to null and the row stays,
+  except, for a demo net or Demo schedule only, those in `FORCE_DELETE`
+  (`forms.net_id`): traffic filed on a demo net goes with it, while a net
+  deleted by hand keeps its traffic.
+- Every other foreign key to a deleted row deletes that row too, and so on down.
+  Association rows (`net_frequencies`) go; users and frequencies never do.
+- The activity log has no foreign keys, so its history stays. `purge_net` logs
+  `net.deleted` with `status`, `reason` (`manual`, `closed`, `expired`,
+  `abandoned`) and `demo`; the scheduler has no actor.
+- After the commit it removes the net's chat images (`routers/chat.py`
+  `UPLOADS_DIR/<net id>/`) and releases its logo with `release_logo`, which
+  keeps a file another net or schedule still uses.
+- Every purge broadcasts `net_deleted` to the net (see WebSocket).
+
+`purge_template` does the same for a Demo schedule and every net made from it.
+`DELETE /templates/{id}` does not use it: a real schedule's nets are its history.
+`tests/test_demo_nets.py::test_purge_leaves_no_row_behind` builds one row in every
+table with a foreign-key path to `nets` from the models themselves, purges, and
+fails on any reference left to a missing row, so a new table is covered without
+editing the test. Checked before shipping against a copy of beta's database
+(a copy of production's): all 180 nets and 21 schedules purged with no error and
+no new dangling reference.
+
 ## Check-in fields and profile values
 
 A net turns its check-in fields on and off (`net.field_config`). Every
@@ -1930,6 +2025,7 @@ write. These are the authoritative events:
 | `traffic_logged` | `routers/traffic_forms.py` — a form was filed on this net (`net_id` set); the per-net Traffic panel refetches its list and summary. Only fires when the form has a net; a standalone form has no connection group to notify |
 | `traffic_log_changed` | `routers/traffic_log.py` — a chain-of-custody hop was appended to a form on this net (`net_id` set); the Traffic panel and the inbox badge refetch. Same not-fired-for-standalone-forms rule as `traffic_logged` |
 | `off_net_log_changed` | `routers/off_net_log.py` — an off-net log entry was added, changed, reviewed or deleted. Carries only `net_id`, never entry content, so it is safe for guest connections; `OffNetLogDialog.tsx` refetches what the viewer may see |
+| `net_deleted` | `services/net_purge.py::purge_net` (and `purge_template`, once per net): the net and everything in it was deleted: `DELETE /nets/{id}`, Close and delete on a demo net, or the scheduler's demo-net expiry. `data` is `net_id` and `template_id` (null for a net with no schedule); a viewer leaves the net's page |
 | `ping` | `main.py` keepalive |
 
 **Client-originated (relayed)** — the socket handler in `main.py` sanitizes whatever a

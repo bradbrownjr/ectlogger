@@ -29,6 +29,9 @@ import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import EmailIcon from '@mui/icons-material/Email';
 import ParticipantsOnlyChip from '../netview/ParticipantsOnlyChip';
+import DemoChip from '../DemoChip';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { demoDeleteLine, isDemoNet } from '../../utils/demoNet';
 import Avatar from '@mui/material/Avatar';
 import ExpandableDescription from '../ExpandableDescription';
 import CardActionButton from '../CardActionButton';
@@ -70,6 +73,8 @@ export interface Net {
   poll_enabled?: boolean;
   poll_question?: string | null;
   participants_only?: boolean;
+  is_demo?: boolean;
+  delete_after?: string | null;
   frequencies: any[];
   log_held_since?: string | null;
   check_in_count?: number;
@@ -198,6 +203,14 @@ const NetCard: React.FC<NetCardProps> = ({
           </Box>
         )}
 
+        {/* ---- Demo label ---- */}
+        {/* Own line, same reason as the participants-only label above */}
+        {isDemoNet(net) && (
+          <Box sx={{ mb: 0.75 }}>
+            <DemoChip net={net} preferUtc={preferUtc} />
+          </Box>
+        )}
+
         {/* ---- Description ---- */}
         <ExpandableDescription text={net.description} />
 
@@ -224,6 +237,14 @@ const NetCard: React.FC<NetCardProps> = ({
               )}
             </Typography>
           </Box>
+
+          {/* Demo net that has closed: when it will be deleted (viewer's local time) */}
+          {demoDeleteLine(net, { preferUtc }) && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <DeleteOutlineIcon fontSize="small" color="action" />
+              <Typography variant="body2" color="text.secondary">{demoDeleteLine(net, { preferUtc })}</Typography>
+            </Box>
+          )}
 
           {/* Frequencies */}
           {net.frequencies.length > 0 && (

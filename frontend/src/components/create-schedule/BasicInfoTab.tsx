@@ -3,6 +3,8 @@ import { TextField } from '@mui/material';
 import { useCreateScheduleContext } from '../../contexts/CreateScheduleContext';
 import NetFeaturesPanel from '../forms/NetFeaturesPanel';
 import NetLogoSection from '../NetLogoSection';
+import DemoNudge from '../forms/DemoNudge';
+import { demoOffered } from '../../utils/demoNet';
 
 // ========== TAB 0: BASIC INFO ==========
 // Name, description, info URL, logo, then the feature switches
@@ -19,6 +21,7 @@ const BasicInfoTab: React.FC = () => {
     streamUrl, setStreamUrl,
     logoUrl, setLogoUrl,
     featureSections,
+    scheduleType, setScheduleType, setScheduleConfig, originalScheduleType,
   } = ctx;
 
   return (
@@ -32,6 +35,17 @@ const BasicInfoTab: React.FC = () => {
         required
         helperText="e.g., 'Weekly SKYWARN Net', 'Monthly Emergency Preparedness Net'"
       />
+
+      {/* Shows when the name looks like a test and Demo can still be chosen */}
+      {scheduleType !== 'demo' && demoOffered(isEdit, originalScheduleType) && (
+        <DemoNudge
+          name={name}
+          onUseDemo={() => {
+            setScheduleType('demo');
+            setScheduleConfig({ day_of_week: 1, week_of_month: [], time: '18:00' });
+          }}
+        />
+      )}
 
       <TextField
         fullWidth
