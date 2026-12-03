@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.03",
+  "version": "2026.12.03b",
   "entries": [
     {
-      "version": "2026.12.03",
+      "version": "2026.12.03b",
       "date": "2026-12-03",
       "sections": [
         {
@@ -13,6 +13,20 @@
               "text": "Schedule: Demo nets — Choose Demo as the schedule type to try ECTLogger, train operators, or show it to your club and ARES team. A demo net works like any other, including reports and Archived Nets, and deletes itself 24 hours after it closes, so practice runs stay out of your club's net history and statistics.",
               "userImpact": true,
               "docs": "/docs/net-managers/demo-nets/"
+            },
+            {
+              "text": "Schedule: Skip dates — List the dates your net doesn't meet, such as holidays, once or every year. No net is made for a skipped date, nobody is reminded, and the calendar shows it crossed out. With an NCS rotation, choose whether the operator on duty sits that date out or the rotation waits a week.",
+              "userImpact": true,
+              "docs": "/docs/net-managers/recurring-schedules/#skip-dates"
+            }
+          ]
+        },
+        {
+          "title": "Bug Fixes",
+          "type": "bugfix",
+          "items": [
+            {
+              "text": "Schedule: Cancelling a date in the NCS rotation cancels its net — Before, the net was still made the day before, and staff and subscribers were reminded about it."
             }
           ]
         }
