@@ -14,7 +14,7 @@ permalink: /docs/start/run-your-first-net/
 
 By the end of this you will have run a net from start to finish: created it, started it as Net Control, logged stations, and closed it out. The log will be sitting in your email.
 
-You do not need anyone else to take part. Make a net, work it for five minutes, close it. Nothing you do here is visible to your club unless you tell them about it, and a five-minute practice net with two stations in it is an ordinary thing to find in the archive.
+You do not need anyone else to take part. Make a net, work it for five minutes, close it. Nothing you do here is visible to your club unless you tell them about it, and a five-minute practice net with two stations in it is an ordinary thing to find in the archive. If you would rather practice on a net that deletes itself and stays out of the statistics, make a [demo net](/docs/net-managers/demo-nets/) instead.
 
 You should have [checked into a net](/docs/start/first-check-in/) at least once first, so the check-in list is familiar. There is a second reason: to keep spammers off the dashboard, a brand-new account can't create nets straight away. By default an account has to be a week old and have checked into at least one net, though your instance's admins may have changed that. If **Create Net** at the end of step 1 tells you your account is too new, that is this rule; an admin can give you early access, or you can come back when it says. See [a brand-new account may have to wait](/docs/net-managers/recurring-schedules/#a-brand-new-account-may-have-to-wait).
 

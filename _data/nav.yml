@@ -98,6 +98,8 @@
       url: /docs/net-managers/scripts-and-announcements/
     - title: Lobby and auto-close settings
       url: /docs/net-managers/lobby-and-auto-close/
+    - title: Try ECTLogger with a demo net
+      url: /docs/net-managers/demo-nets/
     - title: Cancelling, archiving, and restoring
       url: /docs/net-managers/cancelling-and-archiving/
     - title: Reports, ICS-309, and exports

@@ -42,6 +42,8 @@ Create a net or a recurring schedule, decide who is allowed to run it and in wha
 
 **[Lobby and auto-close settings](/docs/net-managers/lobby-and-auto-close/)** — Opening the lobby early so stations can arrive before Net Control, and closing a net that everyone walked away from. Both are off by default.
 
+**[Try ECTLogger with a demo net](/docs/net-managers/demo-nets/)** — A practice net that stays out of your club's record and deletes itself, for evaluating the app or training a team.
+
 **[Cancelling, archiving, and restoring](/docs/net-managers/cancelling-and-archiving/)** — Calling off a week without the schedule recreating it, archiving what is finished, and getting something back that should not have gone.
 
 **[Reports, ICS-309, and exports](/docs/net-managers/reports-and-exports/)** — The net report, the PDF, the ICS-309 Communications Log, the individual images, and who automatically receives what.
