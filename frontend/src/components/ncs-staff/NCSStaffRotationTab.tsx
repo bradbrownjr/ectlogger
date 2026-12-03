@@ -12,6 +12,9 @@ import {
   TextField,
   Autocomplete,
   Tooltip,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
@@ -21,6 +24,7 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import BlockIcon from '@mui/icons-material/Block';
 import { personKey, personLabel, samePerson, SchedulePerson } from '../../utils/staffPeople';
 import { useAuth } from '../../contexts/AuthContext';
+import { isRecurringScheduleType, RotationSkipMode } from '../../utils/skipDates';
 
 // user_id is null for an operator added by callsign with no account yet.
 interface RotationMember {
@@ -50,7 +54,22 @@ interface TemplateSummary {
   fifth_week_user_id: number | null;
   fifth_week_user_callsign: string | null;
   fifth_week_user_name: string | null;
+  rotation_skip_mode?: RotationSkipMode;
 }
+
+// The two choices for a skipped date, in the order shown.
+const SKIP_MODE_CHOICES: { value: RotationSkipMode; label: string; help: string }[] = [
+  {
+    value: 'sit_out',
+    label: 'The operator on duty sits it out',
+    help: 'Everyone else keeps their dates.',
+  },
+  {
+    value: 'wait',
+    label: 'The rotation waits',
+    help: 'Everyone after moves to the next date.',
+  },
+];
 
 interface NCSStaffRotationTabProps {
   hasTemplateContext: boolean;
@@ -69,6 +88,8 @@ interface NCSStaffRotationTabProps {
   handleToggleMemberActive: (member: RotationMember) => void;
   handleRemoveMember: (memberId: number) => void;
   handleUpdateFifthWeekUser: (selected: SchedulePerson | null) => void;
+  skipModeSaving: boolean;
+  handleUpdateRotationSkipMode: (mode: RotationSkipMode) => void;
 }
 
 // ========== ROTATION TAB ==========
@@ -97,6 +118,8 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
   handleToggleMemberActive,
   handleRemoveMember,
   handleUpdateFifthWeekUser,
+  skipModeSaving,
+  handleUpdateRotationSkipMode,
 }) => {
   const { isAuthenticated } = useAuth();
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -215,6 +238,44 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
             </ListItem>
           ))}
         </List>
+      )}
+
+      {/* ========== When a date is skipped ==========
+          Recurring schedules with a rotation. A skipped date is a skip date
+          from the schedule editor, a cancel from the Schedule tab, or a
+          cancelled net. Editors pick; everyone else sees the choice. */}
+      {isRecurringScheduleType(templateSummary?.schedule_type) && members.length > 0 && (
+        <Box sx={{ mt: 2 }}>
+          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+            When a date is skipped
+          </Typography>
+          {canEdit && isScheduleContext ? (
+            <RadioGroup
+              value={templateSummary?.rotation_skip_mode ?? 'sit_out'}
+              onChange={(e) => { void handleUpdateRotationSkipMode(e.target.value as RotationSkipMode); }}
+            >
+              {SKIP_MODE_CHOICES.map((choice) => (
+                <FormControlLabel
+                  key={choice.value}
+                  value={choice.value}
+                  disabled={skipModeSaving}
+                  control={<Radio />}
+                  sx={{ alignItems: 'flex-start', mb: 0.5 }}
+                  label={
+                    <Box sx={{ pt: 1 }}>
+                      <Typography variant="body2">{choice.label}</Typography>
+                      <Typography variant="caption" color="text.secondary">{choice.help}</Typography>
+                    </Box>
+                  }
+                />
+              ))}
+            </RadioGroup>
+          ) : (
+            <Typography variant="body2" color="text.secondary">
+              {SKIP_MODE_CHOICES.find((c) => c.value === (templateSummary?.rotation_skip_mode ?? 'sit_out'))?.label}
+            </Typography>
+          )}
+        </Box>
       )}
 
       {templateSummary?.schedule_type === 'weekly' && (

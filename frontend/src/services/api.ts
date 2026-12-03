@@ -2,6 +2,7 @@ import axios from 'axios';
 import { shouldPromptForAdminMode } from '../utils/adminModeClose';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
+import type { SkipDateInput } from '../utils/skipDates';
 
 // Default includes /api suffix for backend routes
 // For LAN development: http://localhost:8000/api
@@ -614,6 +615,19 @@ export const frequencyApi = {
     api.post('/frequencies/admin/merge/preview', { keep_id: keepId, drop_id: dropId }),
   merge: (data: { keep_id: number; drop_id: number; choices: Record<string, 'keep' | 'drop'> }) =>
     api.post('/frequencies/admin/merge', data),
+};
+
+// Skip dates on a recurring schedule (routers/templates_skip_dates.py).
+// Every call returns the schedule's whole list: { template_id,
+// rotation_skip_mode, can_edit, skip_dates: [...] }.
+export const skipDatesApi = {
+  list: (templateId: number) => api.get(`/templates/${templateId}/skip-dates`),
+  add: (templateId: number, data: SkipDateInput) => api.post(`/templates/${templateId}/skip-dates`, data),
+  update: (templateId: number, skipId: number, data: SkipDateInput) =>
+    api.put(`/templates/${templateId}/skip-dates/${skipId}`, data),
+  remove: (templateId: number, skipId: number) => api.delete(`/templates/${templateId}/skip-dates/${skipId}`),
+  copyFrom: (templateId: number, fromTemplateId: number) =>
+    api.post(`/templates/${templateId}/skip-dates/copy`, { from_template_id: fromTemplateId }),
 };
 
 // NCS Rotation API

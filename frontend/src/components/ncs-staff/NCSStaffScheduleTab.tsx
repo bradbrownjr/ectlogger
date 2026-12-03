@@ -23,6 +23,7 @@ import {
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import UndoIcon from '@mui/icons-material/Undo';
 import BlockIcon from '@mui/icons-material/Block';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
 import { ncsRotationApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { personLabel, samePerson, SchedulePerson, toPerson, userToPerson, uniquePeople } from '../../utils/staffPeople';
@@ -37,6 +38,8 @@ interface ScheduleEntry {
   is_cancelled: boolean;
   override_reason: string | null;
   override_id: number | null;
+  is_skipped?: boolean;
+  skip_label?: string | null;
 }
 
 // user_id is null for an operator added by callsign with no account yet.
@@ -201,7 +204,15 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
                 <TableRow key={idx}>
                   <TableCell>{formatScheduleEntryDate(entry.date)}</TableCell>
                   <TableCell>
-                    {entry.is_cancelled ? (
+                    {/* A skip date or cancelled net: "Skipped" and its name */}
+                    {entry.is_skipped ? (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                        <Chip icon={<EventBusyIcon />} label="Skipped" size="small" variant="outlined" />
+                        <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
+                          {entry.skip_label}
+                        </Typography>
+                      </Box>
+                    ) : entry.is_cancelled ? (
                       <Chip icon={<BlockIcon />} label="Cancelled" size="small" color="default" />
                     ) : (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -216,7 +227,7 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
                   </TableCell>
                   {canEdit && isScheduleContext && (
                     <TableCell align="right">
-                      {entry.is_override && entry.override_id && (
+                      {entry.override_id != null && (entry.is_override || entry.is_skipped) && (
                         <Tooltip title="Revert to normal rotation">
                           <IconButton size="small" onClick={() => handleCancelOverride(entry.override_id!)} color="error">
                             <UndoIcon fontSize="small" />

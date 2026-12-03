@@ -4,7 +4,7 @@ summary: Calling off a week without the schedule recreating it, hiding what's fi
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-03
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/cancelling-and-archiving/
@@ -16,7 +16,7 @@ Three different actions live behind the trash-can icon on a net's card, and whic
 
 ## Cancelling a net that hasn't happened
 
-A **draft** or **scheduled** net, one that hasn't started, can be **cancelled** instead of deleted. Unlike deleting, cancelling stops the recurring schedule from recreating that slot. It marks the net **Cancelled** with an optional reason, removes it from the active dashboard, and keeps it on record in **Archived Nets**. The schedule won't recreate that occurrence.
+A **draft** or **scheduled** net, one that hasn't started, can be **cancelled** instead of deleted. Unlike deleting, cancelling stops the recurring schedule from recreating that slot. It marks the net **Cancelled** with an optional reason, removes it from the active dashboard, and keeps it on record in **Archived Nets**. The schedule won't recreate that occurrence. For a date the net never meets, such as a holiday every year, add a [skip date](/docs/net-managers/recurring-schedules/#skip-dates) to the schedule instead.
 
 <figure>
   <img src="/docs/img/net-managers/cancel-net-dialog.png"

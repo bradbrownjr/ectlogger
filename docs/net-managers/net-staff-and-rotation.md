@@ -4,7 +4,7 @@ summary: Who is allowed to run your net, adding operators who haven't signed up 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-03
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/net-staff-and-rotation/
@@ -48,7 +48,18 @@ If you link someone and later find the callsign isn't theirs, an admin can undo 
 
 The rotation is a separate, ordered list. Reorder it with the up/down arrows, or build it in one step from the **Build rotation from staff** button, which adds every active staff member (and the manager) who isn't already in it, including anyone on the staff list by callsign. Being in the rotation carries the same starting and self-grant access as being on Authorized Net Staff, even for someone added only to the rotation and never to the staff list. On top of that, it's what decides who gets **pre-assigned** NCS automatically, ahead of time, on each occurrence a recurring schedule creates. If the rotation is empty, nobody is pre-assigned (see below). Deactivate a rotation member the same way as a staff row, to skip them without losing their place in line.
 
-A single date can be overridden from the schedule's **Schedule** tab in the Net Staff dialog: swap a specific night to someone else, or mark it as no coverage, without touching the rotation's permanent order. A swap also reaches a net that has already been created for that date, as long as it hasn't started and nobody picked its NCS by hand; the operators coming off and going on get an email saying so.
+A single date can be overridden from the schedule's **Schedule** tab in the Net Staff dialog with **Swap or cancel**: swap a specific night to someone else, or cancel that night's net, without touching the rotation's permanent order. A swap also reaches a net that has already been created for that date, as long as it hasn't started and nobody picked its NCS by hand; the operators coming off and going on get an email saying so. A cancelled night is treated like a skip date: no net is created for it and no reminders go out.
+
+### When a date is skipped
+
+A date is skipped when it is one of the schedule's [skip dates](/docs/net-managers/recurring-schedules/#skip-dates), when it was cancelled with **Swap or cancel**, or when its net was cancelled. The **Schedule** tab lists it as **Skipped** with its name, or **Cancelled**. Under **When a date is skipped** on the **Rotation** tab, choose what happens to the rotation:
+
+- **The operator on duty sits it out** (the default). Everyone else keeps their dates, and the operator whose turn it was waits for their next turn.
+- **The rotation waits.** The operator whose turn it was takes the next net, and everyone after moves down one date.
+
+Switching to **The rotation waits** counts only skipped dates from the moment you switch, so dates already past don't move anyone. A skipped date still to come does move everyone after it, so check the **Schedule** tab after you switch. A fifth-week date works the same either way: the fifth-week operator takes it and the rotation picks up the following week.
+
+Which one fits depends on how your operators think of their turn. If they count turns ("I'm every fourth Monday"), the rotation waits. If they hold a fixed week ("I have the second Monday"), the operator on duty sits it out.
 
 ## From a net
 

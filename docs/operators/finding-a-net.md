@@ -4,7 +4,7 @@ summary: The dashboard, what each net status means, a schedule's own page, the S
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-08
+revised: 2026-12-03
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/finding-a-net/
@@ -124,7 +124,7 @@ The calendar reads differently on either side of today:
 
 - **Past days** show the nets that were held, with their check-in count. A net that was opened but never run reads **Not held**.
 - **Today and forward** show every upcoming date of every schedule, with the NCS from the schedule's rotation. A swap arrow marks a date where the NCS isn't the next person in the rotation, because of a swap or a fifth-week fill-in. You can page up to a year ahead.
-- **Cancelled nets stay on the calendar, struck through**, so a missing entry doesn't leave you wondering whether the net is on.
+- **Cancelled nets stay on the calendar, struck through**, so a missing entry doesn't leave you wondering whether the net is on. A date the schedule skips, such as a holiday, is struck through the same way and reads **Skipped** with the holiday's name.
 
 Times are shown in your own time zone, the one named at the top of the page. A net held late in the evening where it's run can land on a different day for you, and the calendar puts it on your day, because the question it answers is whether you're free.
 

@@ -16,6 +16,8 @@ import {
 import { useCreateScheduleContext, User } from '../../contexts/CreateScheduleContext';
 import { demoOffered } from '../../utils/demoNet';
 import { personKey, personLabel, SchedulePerson, toPerson, userToPerson, uniquePeople } from '../../utils/staffPeople';
+import { isRecurringScheduleType } from '../../utils/skipDates';
+import SkipDatesSection from './SkipDatesSection';
 
 // ========== TAB 1: SCHEDULE CONFIGURATION ==========
 // Schedule type (one-time, ad-hoc, daily, weekly, monthly), recurrence time/day,
@@ -34,6 +36,7 @@ const ScheduleTab: React.FC = () => {
     users,
     staff,
     isEdit,
+    scheduleId,
     autoLobbyEnabled, setAutoLobbyEnabled,
     autoLobbyMinutes, setAutoLobbyMinutes,
     autoCloseEnabled, setAutoCloseEnabled,
@@ -266,6 +269,22 @@ const ScheduleTab: React.FC = () => {
             />
           </Box>
         </Box>
+      )}
+
+      {/* ========== Skip dates ==========
+          Recurring schedules only, and only once saved: each change is
+          saved as it is made (SkipDatesSection). */}
+      {isRecurringScheduleType(scheduleType) && (
+        isEdit && scheduleId ? (
+          <SkipDatesSection templateId={Number(scheduleId)} />
+        ) : (
+          <Box sx={{ mt: 3 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>Skip dates</Typography>
+            <Typography variant="caption" color="text.secondary" display="block">
+              Save the schedule first, then add the dates it doesn't meet, such as holidays.
+            </Typography>
+          </Box>
+        )
       )}
 
       {/* ========== Auto-open lobby ==========

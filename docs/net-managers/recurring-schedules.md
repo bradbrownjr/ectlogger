@@ -1,10 +1,10 @@
 ---
 title: Recurring schedules
-summary: Turning a net into a schedule, the recurrence options, what each net it creates inherits, and how subscriptions work.
+summary: Turning a net into a schedule, the recurrence options, skip dates for holidays, what each net it creates inherits, and how subscriptions work.
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-02
+revised: 2026-12-03
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/recurring-schedules/
@@ -41,6 +41,23 @@ The **Schedule** tab sets how often the schedule creates a net:
 
 Whichever type creates nets automatically, each occurrence starts unstaffed unless the schedule has a rotation; see [Net staff and the NCS rotation](/docs/net-managers/net-staff-and-rotation/) for why that's intentional, not a bug.
 
+## Skip dates
+
+A Daily, Weekly, or Monthly schedule can list the dates it doesn't meet, such as holidays. On a skipped date nothing happens on its own: no net is created the day before, no reminders or distribution list email go out, and no lobby opens. The calendar shows the date struck through with its name, and the Staff dialog's **Schedule** tab shows it as **Skipped**.
+
+Skip dates are on the **Schedule** tab when you edit a saved schedule. Each change is saved as soon as you make it; you don't need to click **Save**. Click **Add skip date**, give it a name, and pick how it repeats:
+
+- **One date** - a single date, such as Mon Jan 18, 2027.
+- **Every year on the same date** - such as Dec 25. Feb 29 lands only in leap years.
+- **Every year on a weekday of a month** - the 1st to 5th or the last weekday of a month, such as the 3rd Monday of January (Martin Luther King Jr. Day) or the last Monday of May (Memorial Day). A 5th weekday is skipped only in months that have one.
+- **Every year on a weekday on or before a date** - such as the Monday on or before May 24 (Victoria Day in Canada).
+
+Each date in the list shows when it next lands. If the net doesn't meet that day, it says so, and the date has no effect that year. ECTLogger has no built-in holiday list, because holidays differ between countries, provinces, and clubs. Build your own once, then use **Copy from another schedule** to bring it onto your other schedules. Copying leaves out dates the schedule already has, and you can copy only from schedules you can edit.
+
+What a skipped date does to the NCS rotation is your choice, set in the Staff dialog; see [When a date is skipped](/docs/net-managers/net-staff-and-rotation/#when-a-date-is-skipped).
+
+A skip date only stops the automatic steps. **Create** on the schedule still makes a net for a skipped date if you need one after all, and you open its lobby and start it yourself. To call off a net that has already been created, cancel it instead; see [Cancelling and archiving](/docs/net-managers/cancelling-and-archiving/).
+
 ## What a new net inherits
 
 A net created from a schedule starts with a copy of everything the schedule has set: name, description, info and audio stream URLs (both on the schedule's **Basic Info** tab), script, announcements, frequencies, check-in field configuration, ICS-309/topic/poll settings, traffic settings, the closing email sections from the **Reports** tab, and the [auto-lobby and auto-close](/docs/net-managers/lobby-and-auto-close/) defaults. From that point on the two are independent: editing the net changes that occurrence only, and [Save to Schedule](/docs/net-managers/creating-a-net/) is the only thing that pushes an edit back the other way. It saves the net you're editing too.
@@ -62,7 +79,7 @@ If one net ended up with two or more schedules (one made before and one after a 
 3. Under **Select the master schedule**, choose the one to keep. The others are merged into it.
 4. Read the **Merge summary**, then click **Merge**.
 
-The summary shows how many nets, new subscribers, staff, and rotation members will move to the master schedule. Everything else moves with them: schedule overrides and prior topics. Anyone already on the master schedule isn't added twice, and rotation members from the other schedules join the end of its rotation.
+The summary shows how many nets, new subscribers, staff, and rotation members will move to the master schedule. Everything else moves with them: schedule overrides, skip dates (except any the master schedule already has), and prior topics. Anyone already on the master schedule isn't added twice, and rotation members from the other schedules join the end of its rotation.
 
 The master schedule keeps its own settings. Where another schedule's settings differ, such as its night and time, its check-in fields, or its script, they're listed under **Settings that differ** and are dropped. Copy anything you want to keep onto the master schedule before merging.
 
