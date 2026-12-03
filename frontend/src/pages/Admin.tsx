@@ -79,6 +79,7 @@ const Admin: React.FC = () => {
 
   const { user: currentUser, isActualAdmin, adminModeOpen, requestAdminMode } = useAuth();
   const navigate = useNavigate();
+  const wasAdminModeOpen = useRef(adminModeOpen);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const touchOnScrollable = useRef(false);
@@ -86,16 +87,19 @@ const Admin: React.FC = () => {
   const showSnackbar = (message: string, severity: 'success' | 'error') =>
     setSnackbar({ open: true, message, severity });
 
-  // Not an admin: nothing here for them. An admin outside admin mode is asked
-  // for their code first, and sent home if they cancel.
+  // ========== ADMIN MODE ACCESS ==========
+  // Ask on entry, but leave the page if admin mode closes while it is open.
   useEffect(() => {
     if (!isActualAdmin) {
+      navigate('/dashboard');
+    } else if (!adminModeOpen && wasAdminModeOpen.current) {
       navigate('/dashboard');
     } else if (!adminModeOpen) {
       requestAdminMode().then((opened) => {
         if (!opened) navigate('/dashboard');
       });
     }
+    wasAdminModeOpen.current = adminModeOpen;
   }, [isActualAdmin, adminModeOpen, requestAdminMode, navigate]);
 
   // Swipe left/right to switch tabs on touch devices

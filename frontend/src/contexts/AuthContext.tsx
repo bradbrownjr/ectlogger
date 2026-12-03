@@ -1,4 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { didAdminModeTimeOut } from '../utils/adminModeClose';
+import { showFlashNotice } from '../utils/flashNotice';
 import api, { authApi, userApi, ADMIN_MODE_EVENT, AdminModeReport, BACKGROUND_REQUEST_CONFIG, setAdminModePrompt } from '../services/api';
 
 interface User {
@@ -83,6 +85,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // the last switch or lock. Responses arrive out of order, so a report from a
   // request sent earlier than that describes an older state and is ignored.
   const adminModeKnownAt = useRef(0);
+  const wasAdminModeOpen = useRef(false);
+  const lockingAdmin = useRef(false);
 
   useEffect(() => {
     // Check for existing token on mount
@@ -149,6 +153,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isActualAdmin = actualUser?.role === 'admin';
   const adminModeOpen = isActualAdmin && adminModeClosesAt !== null;
 
+  // ========== ADMIN MODE CLOSE NOTICE ==========
+  useEffect(() => {
+    if (isActualAdmin && didAdminModeTimeOut(wasAdminModeOpen.current, adminModeOpen, lockingAdmin.current)) {
+      showFlashNotice('Admin mode closed.');
+    }
+    wasAdminModeOpen.current = adminModeOpen;
+    if (!adminModeOpen) lockingAdmin.current = false;
+  }, [adminModeOpen, isActualAdmin]);
+
   // Every response to an admin says when admin mode closes (api.ts).
   useEffect(() => {
     const onAdminMode = (e: Event) => {
@@ -209,9 +222,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const lockAdmin = async () => {
-    await authApi.lockAdminMode();
-    adminModeKnownAt.current = Date.now();
-    setAdminModeClosesAt(null);
+    lockingAdmin.current = true;
+    try {
+      await authApi.lockAdminMode();
+      adminModeKnownAt.current = Date.now();
+      setAdminModeClosesAt(null);
+    } catch (error) {
+      lockingAdmin.current = false;
+      throw error;
+    }
   };
 
   // Outside admin mode an admin is shown the app as a regular user, the same
