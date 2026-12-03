@@ -131,6 +131,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'admin.sign_in_provider_changed': 'Sign-in option changed',
   'admin.sign_in_provider_removed': 'Sign-in option removed',
   'frequency.deleted': 'Frequency deleted',
+  'frequency.merged': 'Frequencies merged',
   'contact.deleted': 'Contact deleted',
 
   'training.session_created': 'Training session posted',
@@ -154,7 +155,17 @@ export function actionLabel(action: string): string {
 
 function show(value: unknown): string {
   if (value === null || value === undefined || value === '') return '(empty)';
-  if (Array.isArray(value)) return value.length ? value.join(', ') : '(empty)';
+  // A list of objects, such as an account merge's {label, count} moves,
+  // read "Chat messages: 1" rather than "[object Object]".
+  if (Array.isArray(value)) {
+    if (!value.length) return '(empty)';
+    return value.map((item) => {
+      if (item && typeof item === 'object' && 'label' in item && 'count' in item) {
+        return `${(item as { label: unknown }).label}: ${(item as { count: unknown }).count}`;
+      }
+      return item !== null && typeof item === 'object' ? JSON.stringify(item) : String(item);
+    }).join(', ');
+  }
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }

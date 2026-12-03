@@ -595,6 +595,12 @@ export const frequencyApi = {
   // Ask the admins for a change the server refused (edit_refused / delete_refused)
   requestChange: (id: number, data: { action: 'edit' | 'delete'; proposed?: any; note?: string } & FrequencyFormContext) =>
     api.post(`/frequencies/${id}/change-request`, data),
+  // Admin: fold entry drop_id into keep_id (MergeFrequencyDialog). choices:
+  // field -> 'keep' | 'drop' (which entry's value the kept entry ends up with)
+  mergePreview: (keepId: number, dropId: number) =>
+    api.post('/frequencies/admin/merge/preview', { keep_id: keepId, drop_id: dropId }),
+  merge: (data: { keep_id: number; drop_id: number; choices: Record<string, 'keep' | 'drop'> }) =>
+    api.post('/frequencies/admin/merge', data),
 };
 
 // NCS Rotation API
