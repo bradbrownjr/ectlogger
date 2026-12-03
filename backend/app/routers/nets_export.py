@@ -660,7 +660,7 @@ async def cancel_net(
     Unlike delete_net, this keeps the row (marked CANCELLED) instead of
     removing it, so the occurrence stays visible in Archived Nets and the
     reminder scheduler sees it as intentionally skipped rather than "never
-    created" - see _is_cancelled_occurrence in ncs_reminder_service.py.
+    created" - see services/skip_dates.py::is_skipped_occurrence.
     """
     result = await db.execute(
         select(Net).options(selectinload(Net.frequencies)).where(Net.id == net_id)

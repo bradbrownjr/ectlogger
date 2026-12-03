@@ -41,6 +41,7 @@ from app.routers.ncs_schedule import (
 from app.schemas import CalendarOccurrence, FrequencyResponse
 from app.services.demo_nets import real_nets
 from app.services.ncs_attribution import load_ncs_attribution
+from app.services.skip_dates import SkipSet, load_skip_sets
 
 # Same tolerance the scheduler uses when deciding a slot already has a net.
 SLOT_TOLERANCE = timedelta(minutes=5)
@@ -144,9 +145,11 @@ async def get_occurrences(
             .where(NetTemplate.schedule_type.in_(RECURRING_TYPES))
         )).scalars().all()
 
+        skip_sets = await load_skip_sets(db, [t.id for t in templates])
         for template in templates:
             occurrences.extend(_project_template(
-                template, projection_start, window_end, real_slots.get(template.id, [])
+                template, projection_start, window_end, real_slots.get(template.id, []),
+                skip_sets[template.id],
             ))
 
     occurrences.sort(key=lambda o: (o.start, o.name))
@@ -158,8 +161,13 @@ def _project_template(
     projection_start: datetime,
     window_end: datetime,
     real_slots: List[datetime],
+    skips: SkipSet,
 ) -> List[CalendarOccurrence]:
-    """Projected occurrences of one schedule in [projection_start, window_end)."""
+    """Projected occurrences of one schedule in [projection_start, window_end).
+
+    A skip date is projected struck through with its label as the reason,
+    the same as a cancellation, whether or not the schedule has a rotation.
+    """
     local_start = template_utc_to_local(template, projection_start)
     local_end = template_utc_to_local(template, window_end)
     local_dates = []
@@ -179,22 +187,33 @@ def _project_template(
     ncs_by_date = {
         entry.date.date(): entry
         for entry in compute_anchored_ncs_schedule(
-            template, local_dates, template.rotation_members, template.schedule_overrides
+            template, local_dates, template.rotation_members, template.schedule_overrides, skips
         )
     }
 
     result = []
     for local_dt in local_dates:
         entry = ncs_by_date.get(local_dt.date())
+        # A real row already covers a cancelled net's slot, so only a rule can
+        # skip a projection that the rotation (if any) did not.
+        skip_label = skips.rule_label(local_dt.date())
+        cancelled = skip_label is not None or bool(entry and entry.is_cancelled)
+        if skip_label is not None:
+            reason = skip_label
+        elif entry and entry.is_cancelled:
+            reason = entry.skip_label or entry.override_reason
+        else:
+            reason = None
         result.append(CalendarOccurrence(
             source='projected',
             start=_aware_utc(template_local_to_utc(template, local_dt)),
             name=template.name,
             template_id=template.id,
-            is_cancelled=bool(entry and entry.is_cancelled),
-            cancel_reason=entry.override_reason if entry and entry.is_cancelled else None,
+            is_cancelled=cancelled,
+            cancel_reason=reason,
+            is_skipped=skip_label is not None or bool(entry and entry.is_skipped),
             is_override=bool(entry and entry.is_override and not entry.is_cancelled),
-            is_fifth_week=bool(entry and entry.is_fifth_week),
-            ncs_callsign=entry.user_callsign if entry else None,
+            is_fifth_week=bool(entry and entry.is_fifth_week and not cancelled),
+            ncs_callsign=entry.user_callsign if entry and not cancelled else None,
         ))
     return result
