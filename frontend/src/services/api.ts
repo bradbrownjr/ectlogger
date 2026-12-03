@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { shouldPromptForAdminMode } from '../utils/adminModeClose';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 
@@ -83,6 +84,15 @@ const reportAdminMode = (headers: any, config: any) => {
 
 // Set by AuthContext: asks for the code and resolves true once admin mode is
 // open, false if the admin cancels.
+// Axios hands the interceptor its headers as AxiosHeaders (with get) or, from
+// some callers, a plain object; read X-Background-Request from either.
+const isBackgroundRequest = (headers: any): boolean => {
+  const value = typeof headers?.get === 'function'
+    ? headers.get('X-Background-Request')
+    : headers?.['X-Background-Request'];
+  return String(value) === '1';
+};
+
 let adminModePrompt: (() => Promise<boolean>) | null = null;
 export const setAdminModePrompt = (prompt: (() => Promise<boolean>) | null) => {
   adminModePrompt = prompt;
@@ -114,7 +124,10 @@ api.interceptors.response.use(
       adminModeRefused &&
       adminModePrompt &&
       error.config &&
-      !error.config._adminModeRetried
+      shouldPromptForAdminMode(
+        isBackgroundRequest(error.config.headers),
+        !!error.config._adminModeRetried,
+      )
     ) {
       if (await adminModePrompt()) {
         return api.request({ ...error.config, _adminModeRetried: true });

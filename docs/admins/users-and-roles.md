@@ -4,7 +4,7 @@ summary: Inviting people, editing an account's identity and role, undoing a call
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-03
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/users-and-roles/
@@ -120,7 +120,7 @@ When you sign in you see ECTLogger the way a club member does: the nets and sche
 
 To switch, open your avatar menu at the top right and choose **Switch to admin**, then enter the code from your authenticator app (a backup code also works). Opening the **Admin** page asks for the code too. While admin mode is on, an orange **Admin** chip in the navigation bar shows how many minutes are left.
 
-Admin mode turns off after 15 minutes without activity, or when you click the chip or choose **Lock admin** in the same menu. If it turns off while you're working, the next admin action asks for your code and then carries on.
+Admin mode turns off after 15 minutes without activity, or when you click the chip or choose **Lock admin** in the same menu. If it times out while you're working, you stay where you are as a regular user and see "Admin mode closed." On the Admin page, you're taken to the dashboard. Switching back to admin asks for your code.
 
 Admin mode belongs to the browser you switched in. Your phone stays a regular account while your laptop is in admin mode. Switching to admin and locking it are recorded in the [activity log](/docs/admins/activity-log/).
 
