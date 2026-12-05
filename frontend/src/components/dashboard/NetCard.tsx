@@ -417,15 +417,6 @@ const NetCard: React.FC<NetCardProps> = ({
 
         {/* ---- Standard row (everyone) ---- */}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 0.5 }}>
-          {/* Upcoming nets only: a net already running or over has nothing to add */}
-          {net.scheduled_start_time && (net.status === 'draft' || net.status === 'scheduled') && <CalendarButton event={{
-            uid: `net-${net.id}@${window.location.host}`,
-            title: net.name,
-            start: /(?:Z|[+-]\d\d:\d\d)$/.test(net.scheduled_start_time) ? net.scheduled_start_time : `${net.scheduled_start_time}Z`,
-            description: net.description || '',
-            location: formatFrequencyList(net.frequencies),
-            url: `${window.location.origin}/nets/${net.id}`,
-          }} />}
           <CardActionButton
             icon={<SearchIcon />}
             label="View"
@@ -473,6 +464,15 @@ const NetCard: React.FC<NetCardProps> = ({
               onClick={() => window.open(net.info_url, '_blank')}
             />
           )}
+          {/* Upcoming nets only: a net already running or over has nothing to add */}
+          {net.scheduled_start_time && (net.status === 'draft' || net.status === 'scheduled') && <CalendarButton event={{
+            uid: `net-${net.id}@${window.location.host}`,
+            title: net.name,
+            start: /(?:Z|[+-]\d\d:\d\d)$/.test(net.scheduled_start_time) ? net.scheduled_start_time : `${net.scheduled_start_time}Z`,
+            description: net.description || '',
+            location: formatFrequencyList(net.frequencies),
+            url: `${window.location.origin}/nets/${net.id}`,
+          }} />}
           {/* Subscribes to the net's schedule, so the same subscription can
               be managed wherever that schedule's nets are listed. */}
           {isAuthenticated && schedule && (

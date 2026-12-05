@@ -396,13 +396,6 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
 
         {/* ---- Standard row (everyone) ---- */}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 0.5 }}>
-          {/* Calendar: this or the next date, plus every date when the schedule repeats */}
-          {(recurrenceRule(schedule) || calendarDate) && <CalendarButton
-            event={calendarDate !== undefined ? calendarDate : nextScheduleEvent(schedule, window.location.origin, formatFrequencyList(schedule.frequencies))}
-            eventLabel={calendarDate !== undefined ? 'This date' : 'Next date'}
-            schedule={recurrenceRule(schedule) ? schedule : undefined}
-            location={formatFrequencyList(schedule.frequencies)}
-          />}
           {schedule.info_url && (
             <CardActionButton
               icon={<LanguageIcon />}
@@ -412,6 +405,13 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
               onClick={() => window.open(schedule.info_url, '_blank')}
             />
           )}
+          {/* Calendar: this or the next date, plus every date when the schedule repeats */}
+          {(recurrenceRule(schedule) || calendarDate) && <CalendarButton
+            event={calendarDate !== undefined ? calendarDate : nextScheduleEvent(schedule, window.location.origin, formatFrequencyList(schedule.frequencies))}
+            eventLabel={calendarDate !== undefined ? 'This date' : 'Next date'}
+            schedule={recurrenceRule(schedule) ? schedule : undefined}
+            location={formatFrequencyList(schedule.frequencies)}
+          />}
           <CardActionButton
             icon={<BarChartIcon sx={{ color: '#ff9800' }} />}
             label="Stats"
