@@ -928,6 +928,9 @@ class NetResponse(NetBase):
     # Set while a closed net's log is waiting to be sent (Net.log_held_since).
     # The app marks the report a draft and holds archive until it's cleared.
     log_held_since: Optional[datetime] = None
+    log_sent_at: Optional[datetime] = None
+    log_revision: Optional[int] = None
+    log_revision_at: Optional[datetime] = None
     cancelled_at: Optional[datetime] = None
     cancel_reason: Optional[str] = None
     created_at: datetime
@@ -1029,6 +1032,9 @@ class NetResponse(NetBase):
             'started_at': net.started_at,
             'closed_at': net.closed_at,
             'log_held_since': net.log_held_since,
+            'log_sent_at': net.log_sent_at,
+            'log_revision': net.log_revision,
+            'log_revision_at': (net.log_revision_at or net.log_sent_at) if net.log_sent_at else None,
             'cancelled_at': net.cancelled_at,
             'cancel_reason': net.cancel_reason,
             'created_at': net.created_at,
@@ -1503,6 +1509,9 @@ class CheckInResponse(CheckInBase):
     # the verify action rather than offering it and failing. False (not just
     # absent) for guest/unlinked check-ins, which have no account to check.
     identity_verifiable: bool = False
+    corrected: bool = False
+    deleted: bool = False
+    revision_1_values: Optional[dict] = None
 
     class Config:
         from_attributes = True

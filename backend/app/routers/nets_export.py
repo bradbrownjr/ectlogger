@@ -146,7 +146,8 @@ async def export_net_csv(
     
     # Prepare response
     output.seek(0)
-    filename = f"{net.name.replace(' ', '_')}_{display_started_at.strftime('%Y%m%d') if display_started_at else 'draft'}.csv"
+    revision_suffix = f"-rev{net.log_revision}" if net.log_sent_at and net.log_revision else ""
+    filename = f"{net.name.replace(' ', '_')}_{display_started_at.strftime('%Y%m%d') if display_started_at else 'draft'}{revision_suffix}.csv"
     
     return StreamingResponse(
         iter([output.getvalue()]),

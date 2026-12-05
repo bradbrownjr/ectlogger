@@ -115,6 +115,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'schedule.skip_dates_copied': 'Skip dates copied from another schedule',
 
   'check_in.deleted': 'Check-in deleted',
+  'check_in.corrected': 'Sent log corrected',
   'net.station_blocked': 'Station removed and blocked from the net',
   'net.station_unblocked': 'Station unblocked',
   'net.activity_entry_deleted': 'ICS-214 line deleted',

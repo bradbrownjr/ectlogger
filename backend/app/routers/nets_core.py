@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from typing import List, Optional
 
@@ -16,6 +16,7 @@ from app.audit import record_net_event
 from app.services.distribution_list import record_distribution_list_change
 from app.models import (
     CheckIn,
+    CheckInRevision,
     DrillPlan,
     Frequency,
     Net,
@@ -68,6 +69,47 @@ NET_LOGO_MAX_DIM = 256
 NET_LOGO_ALLOWED_MIME = {"image/png", "image/jpeg", "image/webp"}
 
 router = APIRouter()
+
+
+@router.get("/{net_id}/revisions")
+async def list_log_revisions(
+    net_id: int,
+    current_user: Optional[User] = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+):
+    """List sent-log revisions and changed field names, without snapshots."""
+    from app.services.log_corrections import DOCUMENT_CHECK_IN_FIELDS
+
+    net = await db.get(Net, net_id)
+    if net is None:
+        raise HTTPException(status_code=404, detail="Net not found")
+    if net.log_sent_at is None:
+        return []
+    rows = (await db.execute(
+        select(CheckInRevision, User.callsign)
+        .outerjoin(User, User.id == CheckInRevision.changed_by_user_id)
+        .where(CheckInRevision.net_id == net_id)
+        .order_by(CheckInRevision.revision, CheckInRevision.id)
+    )).all()
+    revisions = [{"number": 1, "time": net.log_sent_at, "who": None,
+                  "action": "sent", "summary": "Original log"}]
+    grouped = {}
+    for change, callsign in rows:
+        entry = grouped.setdefault(change.revision, {
+            "number": change.revision, "time": change.changed_at, "who": callsign,
+            "action": change.action, "fields": set(),
+        })
+        before = json.loads(change.before)
+        after = json.loads(change.after) if change.after else None
+        if after is not None:
+            entry['fields'].update(k for k in DOCUMENT_CHECK_IN_FIELDS if before.get(k) != after.get(k))
+        if change.action == 'delete':
+            entry['action'] = 'delete'
+    for entry in grouped.values():
+        fields = sorted(entry.pop('fields'))
+        entry['summary'] = ', '.join(fields) if fields else 'Check-in deleted'
+        revisions.append(entry)
+    return revisions
 
 
 @router.post("/", response_model=NetResponse, status_code=status.HTTP_201_CREATED)
@@ -1123,6 +1165,9 @@ async def send_held_log(
     net.log_held_by_user_id = None
     net.log_hold_reminded_at = None
     net.log_hold_send_at = None
+    if net.log_sent_at is None:
+        net.log_sent_at = datetime.now(timezone.utc)
+        net.log_revision = 1
     record_net_event(db, "net.log_sent", current_user, net)
     await db.commit()
 

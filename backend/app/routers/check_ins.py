@@ -4,13 +4,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 from typing import List, Optional
 from datetime import datetime, UTC
+from types import SimpleNamespace
 import json
 import logging
 from app.permissions import is_admin as acts_as_admin
 from app.database import get_db
 from app.services.callsign_people import find_user_by_callsign, follow_callsign_correction
 from app.audit import record_net_event
-from app.models import CheckIn, CoverageSite, FieldDefinition, Net, NetStatus, User, UserRole, StationStatus, NetRole, Contact, Frequency
+from app.models import CheckIn, CheckInRevision, CoverageSite, FieldDefinition, Net, NetStatus, User, UserRole, StationStatus, NetRole, Contact, Frequency
 from app.schemas import CheckInCreate, CheckInUpdate, CheckInResponse, ExpectedCodeResponse, VerifyIdentityRequest
 from app.dependencies import get_current_user, get_current_user_optional
 from app.utils import display_callsign, looks_like_email_or_url
@@ -22,6 +23,7 @@ from app.auth import decrypt_mfa_secret, current_totp_codes
 from app.services.live_location import live_location_for_check_in
 from app.services.net_blocks import blocked_on_net
 from app.services.station_place import TRAVELING, is_home_position, keeps_saved_location, place_key, place_label
+from app.services.log_corrections import lock_sent_log, reconstruct_check_ins, record_check_in_changes, snapshot_check_in
 
 logger = logging.getLogger(__name__)
 
@@ -756,6 +758,7 @@ async def create_check_in(
 @router.get("/nets/{net_id}/check-ins", response_model=List[CheckInResponse])
 async def list_check_ins(
     net_id: int,
+    revision: Optional[int] = None,
     current_user: Optional[User] = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db)
 ):
@@ -771,7 +774,47 @@ async def list_check_ins(
     check_ins = result.scalars().all()
 
     redact = current_user is None
-    return [CheckInResponse.from_orm(ci, redact=redact) for ci in check_ins]
+    net = await db.get(Net, net_id)
+    if (not net or not net.log_sent_at) and revision is not None:
+        raise HTTPException(status_code=400, detail="This log has not been sent")
+    # A log that was never corrected is read exactly as before: the ORM rows,
+    # no rebuild. Only a corrected log, or an explicit past revision, takes
+    # the rebuild path below.
+    if not net or not net.log_sent_at or (revision is None and (net.log_revision or 1) <= 1):
+        return [CheckInResponse.from_orm(ci, redact=redact) for ci in check_ins]
+    selected = net.log_revision if revision is None else revision
+    if selected is None or selected < 1 or selected > net.log_revision:
+        raise HTTPException(status_code=400, detail="Revision does not exist")
+    changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net_id)
+                                .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()
+    current = [snapshot_check_in(row) for row in check_ins]
+    rows = {row['id']: row for row in reconstruct_check_ins(current, changes, selected)}
+    originals = {row['id']: row for row in reconstruct_check_ins(current, changes, 1)}
+    deleted_ids = set()
+    changed_ids = {change.check_in_id for change in changes if change.revision <= selected}
+    for change in changes:
+        if change.revision <= selected and change.action == 'delete':
+            rows[change.check_in_id] = json.loads(change.before)
+            deleted_ids.add(change.check_in_id)
+    users = {row.id: row.user for row in check_ins}
+
+    def response(snapshot):
+        # Never attach raw history JSON to a response. Run the exact same
+        # schema redaction used for ordinary check-in reads.
+        obj = SimpleNamespace(**snapshot, user=users.get(snapshot['id']))
+        return CheckInResponse.from_orm(obj, redact=redact)
+
+    result = []
+    for row in rows.values():
+        original = originals.get(row['id'])
+        deleted = row['id'] in deleted_ids
+        changed = row['id'] in changed_ids
+        item = response(row)
+        item.corrected = changed
+        item.deleted = deleted
+        item.revision_1_values = response(original).model_dump(mode='json', exclude={'revision_1_values'}) if changed and original else None
+        result.append(item)
+    return sorted(result, key=lambda item: (item.checked_in_at.isoformat(), item.id))
 
 
 @router.get("/check-ins/{check_in_id}", response_model=CheckInResponse)
@@ -816,6 +859,11 @@ async def update_check_in(
     result = await db.execute(select(Net).where(Net.id == check_in.net_id))
     net = result.scalar_one_or_none()
 
+    await lock_sent_log(db, net)
+    if net and net.log_sent_at is not None:
+        await db.refresh(check_in)
+        await db.refresh(check_in, ['user'])
+
     # Permission check: the check-in's own user may edit it (self check-out,
     # own topic/poll response), otherwise NCS/Logger/owner/admin only. This
     # endpoint had no permission check at all until this fix — any
@@ -823,6 +871,9 @@ async def update_check_in(
     is_own_check_in = check_in.user_id == current_user.id
     if not is_own_check_in and net and not await check_net_permission(db, net, current_user, ["NCS", "LOGGER"]):
         raise HTTPException(status_code=403, detail="Not authorized to edit this check-in")
+
+    correction_before = snapshot_check_in(check_in)
+    correction_changes = [(check_in, correction_before, "edit")]
 
     # Update fields
     update_data = check_in_update.dict(exclude_unset=True)
@@ -919,9 +970,11 @@ async def update_check_in(
         )
         siblings = sibling_result.scalars().all()
         for sibling in siblings:
+            correction_changes.append((sibling, snapshot_check_in(sibling), "edit"))
             sibling.status = StationStatus.CHECKED_OUT
             sibling.checked_out_at = checkout_time
-    
+
+    await record_check_in_changes(db, net, current_user, correction_changes)
     await db.commit()
     # Re-fetch with user relationship loaded (needed for avatar_url in response)
     result = await db.execute(
@@ -1018,8 +1071,12 @@ async def delete_check_in(
     net_id = check_in.net_id
     check_in_id = check_in.id
 
+    await lock_sent_log(db, net)
+    if net and net.log_sent_at is not None:
+        await db.refresh(check_in)
     record_net_event(db, "check_in.deleted", current_user, net, subject_user_id=check_in.user_id,
                      details={"station": check_in.callsign, "checked_in_at": check_in.checked_in_at})
+    await record_check_in_changes(db, net, current_user, [(check_in, snapshot_check_in(check_in), "delete")])
     await db.delete(check_in)
     await db.commit()
     

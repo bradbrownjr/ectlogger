@@ -1463,6 +1463,24 @@ Activity tab). Pruning clears `location` together with `ip`.
 
 ---
 
+## Corrections after the log is sent
+
+`Net.log_sent_at` and `Net.log_revision` mark the first sent copy as revision
+1. Migration 109 backfills closed and archived nets without held logs. Edits
+while a log is open or held remain live data. After sending,
+`services/log_corrections.py` compares the document fields, atomically
+increments the net's revision once per request, and stores before and after
+snapshots for each affected check-in. A deletion retains its before snapshot;
+`check_in_id` deliberately has no foreign key to the deleted row.
+Checkout siblings and coverage-site removals share one revision per request.
+A frequency merge records one revision in each affected sent net.
+
+The check-in list accepts `revision` and includes correction, deletion and
+revision-1 values. Reconstructed values go through the same guest redaction
+as current values. `GET /nets/{id}/revisions` returns the revision dates,
+actor callsigns, actions and field names, never raw snapshots. CSV export
+keeps its importable body and appends `-revN` to a sent log's filename.
+
 ## Database Migrations
 
 Migrations are individual Python scripts in `backend/migrations/`. They use
