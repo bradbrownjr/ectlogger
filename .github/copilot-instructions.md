@@ -768,10 +768,22 @@ cp /home/bradb/ectlogger/backend/ectlogger.db \
 scp ectlogger@app.ectlogger.us:~/ectlogger/backend/ectlogger.db \
     /home/bradb/ectlogger/backend/ectlogger.db
 
-# 3. Restart beta's backend so it picks up the new file
+# 3. Copy the uploaded files the database points at (net logos, profile
+#    pictures, chat images). tar's -k keeps beta's own files as they are.
+for d in net_logos avatars chat_images; do
+  (cd /home/bradb/ectlogger/backend/data/$d && \
+   ssh ectlogger@app.ectlogger.us "cd ~/ectlogger/backend/data/$d && tar cf - ." | tar xkf - 2>/dev/null)
+done
+
+# 4. Restart beta's backend so it picks up the new file
 sudo -n systemctl restart ectlogger
 sudo -n systemctl is-active ectlogger
 ```
+
+**Step 3 is not optional.** Until 2026-12-05 this procedure copied only the
+database, so beta's nets pointed at logo files it never had and their cards
+showed a blank placeholder. That read as a broken-logo bug, but production was
+fine. The same gap left profile pictures and chat images missing.
 
 **This carries real user PII to a second host** — same tradeoff already accepted for beta since
 2026-08-11, not a new one, but worth remembering each time. `EMAIL_ENABLED=false` /
