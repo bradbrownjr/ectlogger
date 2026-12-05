@@ -4,7 +4,7 @@ summary: What is planned, what is being considered, and what was found along the
 kind: Explanation
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-05
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/ROADMAP/
@@ -12,7 +12,7 @@ permalink: /docs/ROADMAP/
 
 # Roadmap
 
-*Last updated: 2026-11-15*  
+*Last updated: 2026-12-05*  
 *Compiled from user feedback: AA1GM, KC1UIX, W1BKW, W1MTW, N1GSK, N1KWG, NA1T, KC1JMH*
 
 ## At a glance
@@ -21,19 +21,22 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
+| [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, callouts, and incident planning for an ARES or SKYWARN team, with nets and activities counted toward the team's ARES reporting. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
+| [Check-ins without a connection](#check-ins-without-a-connection) | Keep logging check-ins when your connection drops. They wait on your device and send when it comes back. | Designing | — |
+| [Corrections after the log is sent](#corrections-after-the-log-is-sent) | Once a net's log has been emailed, a changed check-in shows the original struck through beside the correction. | Planned | — |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
 | [Add a net to your calendar](#schedule-visibility--calendar) | Put a net on your own calendar with one click, and later subscribe to a schedule so it stays current. | Planned | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
 | [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
 | [Reopening a closed net](#reopening-a-closed-net) | Bring back a net that was closed by mistake, or closed automatically while it was still running. | Planned | — |
+| [QRZ callsign lookup](#qrz-callsign-lookup) | Fill in a station's name and location from QRZ.com when it checks in, on nets that turn it on. | Designing | — |
 | [Net Report Builder and coverage statistics](#net-report-builder-and-coverage-statistics) | One report per net, with sections you can switch on or off, and a count of how well a drill covered each location and channel. | On hold | — |
 | [Participation scoring](#participation-scoring) | Earn a point for each way you take part in a net, such as voice and digital, and see the totals across a schedule's nets. | Designing | — |
 | [Incident log and situational awareness feed](#incident-operations-log--situational-awareness-feed) | Log what you hear once, then get an ICS-214, a spreadsheet row, and a chat post from it. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
 | [Agency liaison access](#agency-liaison-access) | Give a served agency's staff a limited account for one incident, with no view of your roster. | Designing | — |
 | [Account deletion and erasure](#account-deletion-anonymization--right-to-erasure) | Deleting an account keeps the net history intact, and a separate action erases personal data on request. | Designing | — |
-| [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, callouts, and incident planning for an ARES or SKYWARN team. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
-| [Offline-capable web app](#offline-capable-web-client-pwa) | Keep logging check-ins when your connection drops, and sync when it comes back. | Long-term | — |
+| [Offline-capable web app](#offline-capable-web-client-pwa) | Open the app and run a net with no connection at all, even after a reload. Check-ins through a dropped connection come first, as their own item above. | Long-term | — |
 | [Desktop app](#native-desktop-client) | A standalone net control program for Windows, macOS, and Linux. Likely replaced by the offline web app. | Long-term | — |
 | [Terminal and packet client](#tui--packet-client) | Run a net from a text terminal, or over a slow packet radio link. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TUI-PACKET-CLIENT.md) |
 | [Terminal over SSH](#ssh-hosted-tui) | Run `ssh ectlogger.us` and use a text version of the app with nothing to install. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/SSH-HOSTED-TUI.md) |
@@ -51,6 +54,251 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 ## Milestone 1 — Medium-term
 
 *Meaningful new capabilities that don't require architectural changes.*
+
+### Team Management Module
+
+**✨ Teams — ARES/SKYWARN team roster, readiness, equipment custody, callouts, and ARRL Form 2 support** *(KC1JMH)*
+
+Full spec and design notes, in four interlinked documents. The hub is the entry point; section numbers are global across all four:
+
+- [`TEAM-MANAGEMENT-NOTES.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) — hub. Problem, scope, personas, user stories, data model, permissions, privacy, guided setup and the policy register, phase overview, references. Phases M0, M1, M1B, M2, M3, M4.
+- [`TEAM-ACTIVATION-CALLOUTS.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md) — activation authority and PACE, the tag board, optional SMS, procedure library. Phases M1A, M3B.
+- [`TEAM-ASSETS-CUSTODY.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md) — asset register, kit manifests, custody, maintenance, SWR sweeps. Phase M3A.
+- [`TEAM-INCIDENT-PLANNER.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md) — plan context, requirements, staffing integration, ICS package. Phases M5, M6.
+
+Summary: a new **Teams** section (menu between Schedule and Stats) to replace spreadsheet-based ARES/SKYWARN team tracking with a role-controlled, self-service platform. Members manage their own profiles; team managers handle roster, approvals, and reporting. Net participation rolls up to team records. Designed to facilitate ARES Form 2 and EMA hour reporting.
+
+The concept has since grown well past a roster. It now also covers station capabilities and demonstrated readiness, team equipment inventory and custody, per-item maintenance and antenna sweep records, versioned procedures and PACE plans, radio and optional SMS callouts, a tag board for presence accountability, task books and training schedules, deployment packets and personnel accountability, and a communications-planning layer that shares the Events staffing workflow. It is the largest single feature proposed for this app.
+
+**The tag board (phase M1A) is the cheapest operationally useful piece and should ship right after the roster.** The app currently has no way to record who is physically where unless a net is running, and a net check-in records a station being on the air, not a person being in a place — a non-radio volunteer or an unlicensed helper has no reason to be in a net log at all but still has to be accounted for. A tag board answers "who is where" with no net, no event, no plan, and no radio. It depends on M1 alone. See `TEAM-ACTIVATION-CALLOUTS.md` section 5.19. Its one hard invariant: **a tag never creates a check-in and a check-in never creates a tag**, and nobody is ever automatically tagged out. M1A also feeds the served agency's attendance records from the board. Cumberland County EMA collects attendance on a custom local participant roster (not ICS-211, though EMPG's cost match is why it asks for name, date, times, and activity), and every sheet is then **transcribed into a master spreadsheet holding every team's attendance** — so the retyping is the real cost, and exporting the board's own rows in the agency's column mapping is the real deliverable; the rendered paper sheet is the secondary one. Three things make it non-trivial, all designed rather than deferred: round-trip travel time is carried alongside a presence duration and never added to it, re-exporting a board must read as a re-run rather than silently doubling rows in a spreadsheet this app cannot see, and the agency staff filling half the room are recorded as external participants without joining the roster.
+
+**Guided setup for the EC standing the team up (phase M1B).** This module silently defaults roughly two dozen per-team policy decisions the moment a team record is created — whether the en-route tag state exists, who may open a tag board, how long whereabouts detail is retained, what the organizational levels are called, which training rules apply. A default nobody was shown is not a policy. M1B adds a **policy register** listing every one of those settings with its value, its default, and the section that governs it, plus a catalog of **sourced ICS and ARES hints** attached to the decisions they bear on. Three rules make it safe: setup is always skippable and a team that never opens it works on safe defaults; a hint may never block a save, disable a field, or be consulted by a permission check; and each hint states whether its source *requires*, *recommends*, *delegates*, or merely *exemplifies* — never collapsing those four, because rendering a delegated question as a requirement invents a national standard that does not exist. The register itself is M1 schema (a setting added after teams exist is a migration plus a guess); M1B is the stepper, the catalog, and the decision log over it. See `TEAM-MANAGEMENT-NOTES.md` section 5.20.
+
+Also carries the Teams-dependent half of "can hear" station-to-station coverage logging (shipped 2026-08-02, see `CHANGELOG.md`) — named team locations (shelters, EOCs), location-to-location coverage, and Coverage Assessment reporting for team managers. See `TEAM-MANAGEMENT-NOTES.md` section 5.6; the per-net capture it builds on has already shipped and is not blocked by this module.
+
+**Phases and model assignment.** The concept's section 10 is authoritative and carries the exit criteria; this is the index. Phase labels are **M0-M6 (plus M1A, M1B, M3A, M3B), phases of this module** — not roadmap tiers. "Teams phase M3" is unambiguous; "Milestone 3" is not, since this whole module is one item on this page.
+
+One tier for a module this size is wrong in both directions: it overpays for the mechanical parts and underinvests in the six places where a silent bug is expensive. The split follows **Opus writes the schema and the invariants, Sonnet builds against them, Haiku fills in repeated instances of an established pattern.**
+
+| Phase | Delivers | Model |
+|---|---|---|
+| M0 | Discovery: data dictionary, permission matrix, sample import, pilot scenarios | Human conversation with **Opus**; not an implementation task |
+| M1 | Team/unit records, membership lifecycle, scoped grants, audited claims, the policy register and its defaults | **Opus** schema, permission helper, and register; **Sonnet** UI/CRUD; **Opus review gate** |
+| M1A | Tag board: presence occasions, tag in/out, places, live view, guarded close | **Opus** presence state model and its relation to the canonical hours sources; **Sonnet** board UI, tagging, live updates, exports; **Opus review gate on the presence model**. Depends on M1 alone |
+| M1B | Guided team setup, doctrine hint catalog, policy decisions, SOP-draft export | **Sonnet** throughout — a stepper over an existing settings table, a read-only catalog, and a decision log are established patterns here; **Haiku** for further hint entries once the four-strength shape is verified. Depends on M1 alone |
+| M2 | Intake, assisted maintenance, CSV import catalog, freshness/reminders | **Opus** import/identity engine; **Sonnet** forms and batch UI; **Haiku** template and field-guide files; **Opus review gate on commit path** |
+| M3 | Training, task books, station configurations and capabilities, roster search | **Opus** capability model and match semantics; **Sonnet** catalogs, views, exports; **Haiku** additional saved views |
+| M3A | Asset register, kits, custody, maintenance schedules, SWR sweeps | **Opus** containment and the checkout transaction; **Sonnet** registration, manifests, queues; **Opus review gate on handoff** |
+| M3B | Procedures, PACE cards, alert stages, radio callouts; then optional Twilio SMS | **Sonnet** for everything except SMS; **Opus** for consent, check-at-send, and webhook validation; **Opus review gate on the webhook** |
+| M4 | Net/team association, participation attribution, report adapters, coverage | **Opus** attribution rule (time handling, now over **three** canonical actual-time sources: net check-in, Events shift, and M1A tag); **Sonnet** adapters, exports, coverage rollups |
+| M5 | Plan objectives, requirements, candidate matching, reservations, packets | **Opus** reservation conflict model (reuse M3A's answer); **Sonnet** wizard and Events wiring |
+| M6 | Reviewed ICS-202/204/205/205A package, versioning, after-action actions | **Sonnet** reusing Events builders; **Haiku** additional form mappings |
+
+**M1-M3 are the membership MVP** and independently replace the spreadsheet. **M1A is the shortest path from a roster to something a team can run an activation with**, and needs nothing but M1. **M1B is the cheapest useful thing for the person standing the team up**, and is almost entirely content and forms over a register M1 already had to build. M1A, M1B, M3A, and M3B are each independently shippable and depend on none of the others. Only M5 and M6 require Events.
+
+**Sequencing against the two prerequisites above.** *Schema Tooling Decision* should be settled before M1 creates the first Teams tables, and *UTC-Aware Datetime Hardening* should land first — Teams adds dozens of dated columns, and adding them naive means they join the sweep that item exists to end. Neither blocks M0, which is pure discovery and can start any time.
+
+---
+
+#### Build Plan
+
+The phase table above says what each phase delivers and which tier should build it. This is the execution index: the same work broken into packages small enough to hand to one sub-agent in one sitting, each with its model, its thinking level, and the specific sections it needs to read. Section 10 of `TEAM-MANAGEMENT-NOTES.md` remains authoritative for exit criteria; nothing below replaces them, and where this index and a phase's exit criteria disagree, the criteria win.
+
+Package IDs are stable and are meant to appear in commit messages and branch names. `M1A-3` means the same thing a year from now, and a phase that gains a package appends rather than renumbering.
+
+**Before package one.** Three things are true before any of this starts, and none of them is negotiable by a sub-agent that does not know about them:
+
+1. *Schema Tooling Decision* is settled and *UTC-Aware Datetime Hardening* has landed. Teams adds dozens of dated columns; adding them naive means they join the sweep that item exists to end.
+2. M0 has exited. Its output is the specification every later package is measured against, and it is a conversation, not an implementation task.
+3. All of it lands on a long-running `feature/teams` branch per the Long-Running Feature Branches rules in `.github/copilot-instructions.md`: every phase is commits on that branch, beta tests from the branch, and the merge to `main` happens only once beta confirms. No changelog entry is written until that merge deploys to production, dated for the actual deploy day. Incidental bug fixes made to get a phase shippable are not separate changelog items.
+
+**What a package prompt contains, and what it must not.** The four concept documents run about 2,700 lines. Pasting the set into every sub-agent prompt is the largest avoidable cost in this module, and it also buries the two paragraphs that actually govern the work. The Reads column below names the sections a package needs; the prompt carries those sections, not the set. Section numbers are global across the four documents, so a bare section number resolves through any of their Document Maps. Alongside the named sections, every prompt regardless of tier carries:
+
+- **The four standing rules from section 10** — never invent a fact to fill a blank, never let one workflow grant another's authority, reuse before adding, stop at the phase boundary. They are short, and they are precisely the assumptions a model reading one section in isolation will otherwise make.
+- **The one invariant this package must not break**, written as a single sentence. If it takes a paragraph, the package is two packages.
+- **The exit test that proves it**, lifted from the phase's exit criteria.
+- **The codebase pattern it builds against, named rather than explained** — `DEVELOPMENT.md` "Backend router-split (facade) pattern", `permissions.py`, `ConnectionManager`, the migration template. Naming a pattern the agent can read costs a line; describing it costs a page and drifts from the code.
+
+A package that cannot be briefed this way is too large. Split it.
+
+**M0 — Discovery.**
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M0-1 | Data dictionary, permission matrix, sample import and mapping, pilot scenarios, prioritized report/form checklist | Opus, in conversation | ultrathink | 10 (M0), 11 |
+
+**M1 — Team and Membership Foundation.** The foundation every other phase builds on, and the one place where a quiet mistake is unrecoverable rather than expensive.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M1-1 | Schema: team, unit, membership, grant, claim, audit, and the policy register with every default it decides | Opus | ultrathink | 6.1, 6.2, 5.2, 5.8, 5.20 |
+| M1-2 | Team permission helper: scoped grants, unit delegation, field-level read/write, lifecycle suppression | Opus | ultrathink | 7, 8, 5.2 |
+| M1-3 | Additive migrations valid on both upgraded and fresh installations | Sonnet | think hard | 6.1, migration template |
+| M1-4 | Router facade plus membership and application lifecycle endpoints, written against the helper | Sonnet | think | 5.2, 5.3 |
+| M1-5 | Teams navigation, discovery and privacy settings, roster, member detail, manager-created records | Sonnet | think | 5.1, 5.7, 5.8 |
+| M1-6 | Audited record claims, concurrency checks, core export and retention controls | Sonnet | think hard | 5.3, 8 |
+| M1-G | **Gate:** the permission helper, probed directly through the API with revoked grants and altered team identifiers | Opus | ultrathink | 7, 8, release checklist |
+
+**M1A — Tag Board and Presence Accountability.** Depends on M1 alone and is the shortest path from a roster to something usable on activation day.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M1A-1 | Presence state model and its relationship to `CheckIn` and the Events shift; the board and tag invariants | Opus | ultrathink | 5.19, 5.5, 6.1 |
+| M1A-2 | Named `TeamLocation` records pulled forward from M4, names only, no coverage | Sonnet | none | 5.6 (named locations) |
+| M1A-3 | Board open and guarded close with keeper handover; tag in and out; assisted tagging carrying recorder and channel | Sonnet | think | 5.19 |
+| M1A-4 | Live board over `ConnectionManager`, server-originated events only, broadcast by the route handler after the write | Sonnet | think | 5.19, WebSocket table |
+| M1A-5 | Raw row export with a stable board-plus-membership row identity and a recorded export receipt | Sonnet | think hard | 5.19, 6.1 |
+| M1A-6 | Rendered agency roster: populated from membership, printable blank with expected attendees, agency text verbatim | Sonnet | think | 5.19, 5.8 |
+| M1A-7 | Overdue surfacing with no automatic state change; external-participant stage | Sonnet | think | 5.19 |
+| M1A-8 | Team participation join on the incident record, and the cross-team record visibility setting, default off | Opus | ultrathink | 5.19, 7, 8, Incident Operations Log |
+| M1A-G | **Gate:** the presence model; tag and check-in independence tested in both directions; smoke test against "at most one open tag per person per board" | Opus | ultrathink | ACT validation focus |
+
+**M1B — Guided Setup, Policy Register, and Doctrine Hints.** Depends on M1 alone. Almost entirely content and forms over a register M1 already had to build, which is why it carries no Opus package.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M1B-1 | Setup stepper over the register: skippable, resumable, every step re-enterable later, deputy or successor first | Sonnet | think | 5.20 |
+| M1B-2 | Hint catalog schema and the first hints, one of each strength, rendering visibly differently from one another | Sonnet | think hard | 5.20 (hint shape) |
+| M1B-3 | Decision log: value, responding hint, deciding member, date, rationale; a decision to differ is a complete outcome | Sonnet | think | 5.20 |
+| M1B-4 | Quick-Start scaffold against the 5.14 agency and PACE records, and the draft SOP export | Sonnet | think | 5.20, 5.14, 5.18 |
+| M1B-5 | Remaining hint entries and the 5.16 training catalog seed, with the IS-200/IS-800 edition conflict left visible | Haiku | none | 5.20 (catalog), 5.16 |
+| M1B-6 | **Adversarial check:** attempt to make a hint of each strength block a save, disable a field, or change a permission outcome, and report what was attempted | Sonnet | think hard | M1B exit criteria |
+
+**M2 — Onboarding, Import, and Freshness.**
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M2-1 | Import engine: identity matching, idempotent re-import, blank-means-unknown, reversal semantics | Opus | ultrathink | 5.11 |
+| M2-2 | Mapping, preview, and reconciliation flow with typed local fields and correction downloads | Sonnet | think | 5.11 |
+| M2-3 | Self-service intake, progressive profile editing, saved drafts, optional invites, assisted update | Sonnet | think | 5.7 |
+| M2-4 | Last-confirmed indicators, review queues, reminders on the existing email patterns | Sonnet | think | 5.11, email patterns |
+| M2-5 | Versioned blank and example CSV files and field guides, once the columns are settled | Haiku | none | 5.11 (import catalog) |
+| M2-G | **Gate:** the commit path, with a reversal after later edits, a partial batch, and a concurrent edit | Opus | ultrathink | 5.11, release checklist |
+
+**M3 — Training, Readiness, and Capability Search.**
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M3-1 | Capability and configuration model with AND/OR match semantics | Opus | ultrathink | 5.9, 5.10 |
+| M3-2 | Training catalog, records, reviewer workflow, task books, equivalencies, training calendar | Sonnet | think | 5.9, 5.16 |
+| M3-3 | Personal equipment and operating configurations: Home, Vehicles, Deployable, with shared physical-item references | Sonnet | think hard | 5.9 (equipment) |
+| M3-4 | Roster search, AND/OR filters, match explanations, scoped exports, indexes from representative queries | Sonnet | think | 5.10 |
+| M3-5 | Additional saved views and the training, equipment, and capability CSV templates | Haiku | none | 5.10, 5.11 |
+
+**M3A — Team Asset Register and Custody.**
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M3A-1 | Containment, custody state, and the checkout, transfer, and return transaction | Opus | ultrathink | 5.13 (custody) |
+| M3A-2 | Registration, ownership distinctions, manifests, condition, audit and history views | Sonnet | think | 5.13 (inventory) |
+| M3A-3 | Maintenance tasks, recurring and triggered schedules, due queue, deferrals, return-to-service rules | Sonnet | think hard | 5.13 (maintenance) |
+| M3A-4 | Antenna sweep metadata, structured summaries, private attachments, baselines; guides and printable quick tests | Sonnet | think | 5.13 (sweeps, guides) |
+| M3A-5 | Location, asset, kit-content, initial-assignment, and sweep CSV templates | Haiku | none | 5.13, 5.11 |
+| M3A-G | **Gate:** the handoff transaction, with concurrent checkout, partial return, and a containment cycle | Opus | ultrathink | AST validation focus |
+
+**M3B — Procedures, Radio Callout, and Optional SMS.** The first six packages are the first release; the provider work is separable and optional.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M3B-1 | Versioned procedures, owner and deputy handover, adoption workflow, review reminders, open-action dashboard | Sonnet | think | 5.18 |
+| M3B-2 | Agency records, alert stages, approved PACE and rendezvous cards, manual callout and response recording | Sonnet | think | 5.14 |
+| M3B-3 | PACE-aware frequency ordering in team-linked net creation and editing | Sonnet | think | 5.4 (PACE) |
+| M3B-4 | SMS consent model, the check at send time, suppression scope, delivery separated from acknowledgment | Opus | ultrathink | 5.15 (consent) |
+| M3B-5 | Queued individual sends, recipient previews, budget and expiry controls, simulated-provider pilot with synthetic recipients | Sonnet | think hard | 5.15 (workflow) |
+| M3B-6 | Signed status and reply callbacks: signature validation, replays, out-of-order events, recycled numbers | Opus | ultrathink | 5.15 |
+| M3B-7 | Channel and PACE-entry CSV templates, imported plans staying drafts | Haiku | none | 5.11 |
+| M3B-G | **Gate:** the webhook handler and the consent check at the queue/send boundary | Opus | ultrathink | ACT validation focus |
+
+**M4 — Participation, Coordinator Reports, and Coverage.**
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M4-1 | Attribution rule across the three canonical actual-time sources, reporting periods, and timezone boundaries | Opus | ultrathink | 5.5, 5.19, Events reporting contract |
+| M4-2 | Net and schedule association to a team on **every** creation path, including the background scheduler | Sonnet | think hard | 5.4, Feature Registry creation paths |
+| M4-3 | Reporting periods, drill versus real-world distinction, source drill-downs, ARES and EMA preparation adapters | Sonnet | think | 5.5 |
+| M4-4 | NH timecard adapter with export-only rounding, and the agency attendance column mapping over M1A's raw rows | Sonnet | think | 5.5, 5.19 |
+| M4-5 | Coverage rollups, maps, and exports from the existing per-net `CanHearReport` observations | Sonnet | think | 5.6 |
+| M4-6 | Historical participation and manual-activity CSV template | Haiku | none | 5.11 |
+| M4-G | **Gate:** attribution reconciled against hand-calculated samples with overlaps, transfers, and missing hours | Opus | ultrathink | M4 exit criteria |
+
+**M5 — Incident and Drill Requirements with Staffing Integration.** Requires Events. M5-2 starts from the net-scoped drill plan and M4-5 from the coverage sites that shipped 2026-10-21; see "Built Ahead of Teams" in [`concepts/TEAM-MANAGEMENT-NOTES.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) before writing either.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M5-1 | Reservation conflict model across physical dependency sets, reusing M3A-1's transaction rather than inventing a second | Opus | ultrathink | 5.13 (reservations), 5.12 |
+| M5-2 | Plan context, objectives, operational periods, requirements, reusable task templates | Sonnet | think | 5.12 |
+| M5-3 | Candidate matching and availability confirmation against Events posts, shifts, and offers | Sonnet | think hard | 5.12 (staffing) |
+| M5-4 | Tailored checklists, packing templates, and the revisioned deployment packet with disclosure and expiry | Sonnet | think | 5.17 |
+| M5-5 | Travel, duty, relief, release, and return events extending the 5.19 tag record, never a parallel ledger | Sonnet | think hard | 5.17, 5.19 |
+
+**M6 — Reviewed ICS Package and Exercise Results.** Requires M5 and the Events form builders.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M6-1 | ICS-202 and package assembly, reusing the Events 204 and 205 builders | Sonnet | think | 5.12 (forms) |
+| M6-2 | Plan versioning, approval, restricted distribution, issued snapshots, copy and replan | Sonnet | think hard | 5.12 |
+| M6-3 | Remaining form field mappings and the attachment checklist, once the first form's pattern is verified | Haiku | none | 5.12 |
+| M6-4 | Plan distribution and disclosure policy | Opus | think hard | 8, 5.17 |
+| M6-5 | After-action observations and corrective actions that close only on evidence | Sonnet | think | 5.12 (after-action) |
+
+**The review gates are packages, not a reading pass.** Each `-G` package is its own sub-agent invocation with no feature code to write and one question to answer: does the phase's invariant survive an attempt to break it? A gate that only reads the diff will approve code that is wrong in exactly the way the gate exists to catch, because the diff looks like what the spec asked for. A gate runs the exit test, attempts the failure, and reports what it attempted rather than only what passed. Six gates come from the concept document (M1, M1A, M2, M3A, M3B, M4). M1B-6 is the same discipline at Sonnet tier, because what is being attacked there is a rendering and permission-consultation rule rather than a data invariant.
+
+**A package is done when** its exit test passes and is named in the commit; tests exist under `backend/tests/` following the existing naming; the docs that describe the shipped behavior are updated; and, where the package rests on a data-shape assumption, the real-data smoke test in `.github/copilot-instructions.md` has been run against beta's database and production's copy. This module is unusually full of those assumptions — at most one current membership per user per team, at most one open tag per person per board, at most one current parent container per item, exactly one current assignment per asset, a resolvable identity per import row — and every one of them passes hand-built fixtures by construction.
+
+**Three points where this is worth shipping, and little in between.**
+
+1. **M1 plus M1A.** A roster and a tag board: who is where on activation day, with no import, no capability model, no Events, and no radio. The smallest thing the team can actually use in the field.
+2. **M1 plus M2 plus M3.** The membership MVP. The spreadsheet can be retired.
+3. **M4.** The coordinator's monthly report stops being assembled by hand.
+
+M1B, M3A, and M3B attach to any of those and gate none of them. M5 and M6 wait on Events regardless of everything above.
+
+**One cross-tier dependency worth naming now.** The Milestone 1 *Incident Operations Log & Situational Awareness Feed* ships long before any of this and correctly does not wait for it. **It owns the incident record**: a first-class record with an open and closed state that holds identity and status and owns no people. Teams adopts that record rather than defining a second one, and M1A-8 adds only the team participation join and the cross-team visibility setting on top of it. Two things follow for whoever builds the Milestone 1 item first: do not assume an incident has a net, and **do not assume a single team**, because the join is coming and a schema that precludes it is a migration.
+
+M1A-8 is the one Opus package in this phase that is not the presence model, and it is Opus for a specific reason: cross-team visibility is a privacy boundary between two organizations that did not choose each other, reached through a shared incident. Getting it wrong exposes one county's roster to another with nothing in the UI to show it, which is the same failure mode as the M1 permission helper.
+
+---
+
+**Next up (Brad, 2026-12-05).** Teams moves to the top of this page, and work starts on the `feature/teams` branch. The first target is M1, the framework everything else builds on. Then M4-2, linking nets and their activity to a team, so they count toward ARES Form 2 reporting. M4 depends on M1 only (hub section 10), so that link does not wait for M2 or M3. Docker packaging and self-hosting no longer gate the start; it was held behind them until this date.
+
+### Check-ins Without a Connection
+
+**✨ Keep logging check-ins when the connection drops, and send them when it returns** *(KC1JMH, 2026-12-05)*
+**Model:** Opus for the client id and the conflict rule; Sonnet for the queue and the review list once those are settled.
+**Think:** think hard. Sending the same check-in twice must never log it twice, and two operators logging the same station during an outage must not lose either entry.
+**Docs:** net-control (running the net: the waiting badge, and what to do with a check-in that could not be sent), reference (the badge and its states).
+
+This is the first stage of the [Offline-Capable Web Client](#offline-capable-web-client-pwa) further down, split out because it is the part net control needs most. The common failure is not opening the app with no internet. It is the link dropping for ten minutes mid-net with the page already open.
+
+**What the app does today.** When the connection returns, the net page reconnects, shows "Reconnected - catching up on anything missed." and reloads what other people logged meanwhile (`useNetWebSocket.ts`, DEVELOPMENT.md "Reconnect and resync"). That covers receiving. Nothing covers sending: `services/api.ts` has no queue, so a check-in entered with no connection fails and has to be typed again.
+
+NCLog (nclog.org), compared on 2026-12-05, ships a queue like this: entries wait on the device with a badge showing the count, then send in order, once each, when the connection returns. That is the scope here.
+
+- [ ] Client-generated id on each check-in, honored by `create_check_in`, so a resend after a lost response returns the row already logged instead of logging a second one (prerequisite 1 of the offline item)
+- [ ] Queue in IndexedDB that survives a reload or a closed tab, sent in the order entered (prerequisite 2)
+- [ ] Badge on the net page with the number of check-ins waiting to send
+- [ ] Conflict rule for "already checked in" (prerequisite 3), decided before the queue is built. A queued check-in for a station someone else logged during the outage is refused today, and retrying makes that worse
+- [ ] A list of anything the server refused, with the reason, and Retry or Discard on each (prerequisite 4). A toast is gone before anyone looks
+- [ ] Status changes and check-outs can use the same queue once check-ins work
+
+**Open question:** the conflict rule. Two candidates: a queued check-in for a station already live at the same place returns the existing row and logs nothing new, or it is logged as a recheck at the time it was entered.
+
+### Corrections After the Log Is Sent
+
+**✨ Keep the original when a check-in is changed after the net's log went out** *(KC1JMH, 2026-12-05)*
+**Model:** Opus for what counts as a correction and where the original is kept; Sonnet for the report, ICS-309, CSV and table.
+**Think:** think hard. Which changes count, and which formats show them, has to be one rule, or the formats disagree.
+**Docs:** net-control (closing the net: correcting a log after it is sent), net-managers (reports and exports), reference (check-in fields).
+
+ICS practice corrects a log by striking the wrong entry and writing the right one beside it, so the original stays readable. Today `update_check_in` (`backend/app/routers/check_ins.py`) overwrites the row whatever state the net is in and records nothing, so a check-in changed after the log was emailed leaves the emailed copy and the app disagreeing, with no trace of why.
+
+**When it applies (Brad, 2026-12-05): only after the log is sent.** Edits while the net runs are live data, and edits while net control finishes a held log are part of writing it. Once the closing email has gone out, at close or by Send log for a held log, a copy has left the building, and from then on a change keeps the original. A net's log counts as sent when it is closed and `log_held_since` is empty.
+
+- [ ] Keep the earlier values of a check-in changed after the log was sent, with who changed it and when. Decide between a history table and a superseding row; either way `group_station_rows` and the statistics count the current values only
+- [ ] The net report, the ICS-309 and the check-ins CSV show the original struck through beside the correction
+- [ ] The check-in table on a closed net shows the struck original
+- [ ] Decide whether deleting a check-in from a sent log strikes it instead of removing it
+- [ ] Ties into [Reopening a Closed Net](#reopening-a-closed-net): a log sent again after a correction says it replaces the earlier copy
 
 ### Public Service Event Support
 
@@ -354,6 +602,24 @@ before building the careful one.
       dialog-copy rule
 - [ ] Re-arm the inactivity auto-close on reopen, or a net reopened because auto-close was
       wrong will be closed by it again a few minutes later
+
+### QRZ Callsign Lookup
+
+**✨ Fill in a station's name and location from QRZ.com when it checks in** *(KC1JMH, 2026-12-05)*
+**Model:** Sonnet, with Opus review of how the key is stored.
+**Think:** think.
+**Docs:** admins (adding the QRZ key), net-managers (the lookup setting on a net or schedule), self-hosting (each instance brings its own key).
+
+**Blocked on QRZ's terms.** The lookup would run on one QRZ XML Logbook Data subscription, entered by the instance's admin, for every net that turns it on. Before building, confirm with QRZ that one subscription may serve lookups for a site with many users, or which licence that needs. QRZ refuses automated reads of its spec and data pages, so this has to be read by hand or asked by email.
+
+US and Canadian stations both use the app, so the lookup has to work outside the US. An FCC-only lookup is out of scope (see Out of Scope).
+
+- [ ] Admin settings: QRZ username and key, stored encrypted with the Fernet helper the two-factor secrets use, and never sent to the browser
+- [ ] A "Look up callsigns on QRZ" switch in the create and edit dialogs for nets and schedules, off by default. `build_net_from_template` copies it from schedule to net with no change there
+- [ ] Lookups fill empty fields only, and never overwrite what the station or net control typed
+- [ ] Results cached on the callsign's `Contact` record, so a callsign is looked up once rather than at every check-in
+- [ ] A failed or slow lookup never delays or blocks the check-in
+- [ ] Whatever attribution QRZ's terms ask for
 
 ### Net Report Builder and Coverage Statistics
 
@@ -749,216 +1015,12 @@ What it touches here (sized 2026-12-03 from the guides; counts are candidate fil
 
 Plan: one branch targeting v9, worked in v6, v7, v9 order with the codemods first; remove the alias and its `STALE.md` entry; typecheck and build; then a desktop and phone pass in light and dark over net view, the forms, dialogs, autocompletes, the reports and their PDF/PNG exports, and a full docs-screenshot re-run. Nothing is broken today; the alias works.
 
-### Team Management Module
-
-**✨ Teams — ARES/SKYWARN team roster, readiness, equipment custody, callouts, and ARRL Form 2 support** *(KC1JMH — back-burner)*
-
-Full spec and design notes, in four interlinked documents. The hub is the entry point; section numbers are global across all four:
-
-- [`TEAM-MANAGEMENT-NOTES.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) — hub. Problem, scope, personas, user stories, data model, permissions, privacy, guided setup and the policy register, phase overview, references. Phases M0, M1, M1B, M2, M3, M4.
-- [`TEAM-ACTIVATION-CALLOUTS.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md) — activation authority and PACE, the tag board, optional SMS, procedure library. Phases M1A, M3B.
-- [`TEAM-ASSETS-CUSTODY.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md) — asset register, kit manifests, custody, maintenance, SWR sweeps. Phase M3A.
-- [`TEAM-INCIDENT-PLANNER.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md) — plan context, requirements, staffing integration, ICS package. Phases M5, M6.
-
-Summary: a new **Teams** section (menu between Schedule and Stats) to replace spreadsheet-based ARES/SKYWARN team tracking with a role-controlled, self-service platform. Members manage their own profiles; team managers handle roster, approvals, and reporting. Net participation rolls up to team records. Designed to facilitate ARES Form 2 and EMA hour reporting.
-
-The concept has since grown well past a roster. It now also covers station capabilities and demonstrated readiness, team equipment inventory and custody, per-item maintenance and antenna sweep records, versioned procedures and PACE plans, radio and optional SMS callouts, a tag board for presence accountability, task books and training schedules, deployment packets and personnel accountability, and a communications-planning layer that shares the Events staffing workflow. It is the largest single feature proposed for this app.
-
-**The tag board (phase M1A) is the cheapest operationally useful piece and should ship right after the roster.** The app currently has no way to record who is physically where unless a net is running, and a net check-in records a station being on the air, not a person being in a place — a non-radio volunteer or an unlicensed helper has no reason to be in a net log at all but still has to be accounted for. A tag board answers "who is where" with no net, no event, no plan, and no radio. It depends on M1 alone. See `TEAM-ACTIVATION-CALLOUTS.md` section 5.19. Its one hard invariant: **a tag never creates a check-in and a check-in never creates a tag**, and nobody is ever automatically tagged out. M1A also feeds the served agency's attendance records from the board. Cumberland County EMA collects attendance on a custom local participant roster (not ICS-211, though EMPG's cost match is why it asks for name, date, times, and activity), and every sheet is then **transcribed into a master spreadsheet holding every team's attendance** — so the retyping is the real cost, and exporting the board's own rows in the agency's column mapping is the real deliverable; the rendered paper sheet is the secondary one. Three things make it non-trivial, all designed rather than deferred: round-trip travel time is carried alongside a presence duration and never added to it, re-exporting a board must read as a re-run rather than silently doubling rows in a spreadsheet this app cannot see, and the agency staff filling half the room are recorded as external participants without joining the roster.
-
-**Guided setup for the EC standing the team up (phase M1B).** This module silently defaults roughly two dozen per-team policy decisions the moment a team record is created — whether the en-route tag state exists, who may open a tag board, how long whereabouts detail is retained, what the organizational levels are called, which training rules apply. A default nobody was shown is not a policy. M1B adds a **policy register** listing every one of those settings with its value, its default, and the section that governs it, plus a catalog of **sourced ICS and ARES hints** attached to the decisions they bear on. Three rules make it safe: setup is always skippable and a team that never opens it works on safe defaults; a hint may never block a save, disable a field, or be consulted by a permission check; and each hint states whether its source *requires*, *recommends*, *delegates*, or merely *exemplifies* — never collapsing those four, because rendering a delegated question as a requirement invents a national standard that does not exist. The register itself is M1 schema (a setting added after teams exist is a migration plus a guess); M1B is the stepper, the catalog, and the decision log over it. See `TEAM-MANAGEMENT-NOTES.md` section 5.20.
-
-Also carries the Teams-dependent half of "can hear" station-to-station coverage logging (shipped 2026-08-02, see `CHANGELOG.md`) — named team locations (shelters, EOCs), location-to-location coverage, and Coverage Assessment reporting for team managers. See `TEAM-MANAGEMENT-NOTES.md` section 5.6; the per-net capture it builds on has already shipped and is not blocked by this module.
-
-**Phases and model assignment.** The concept's section 10 is authoritative and carries the exit criteria; this is the index. Phase labels are **M0-M6 (plus M1A, M1B, M3A, M3B), phases of this module** — not roadmap tiers. "Teams phase M3" is unambiguous; "Milestone 3" is not, since this whole module sits inside Milestone 2.
-
-One tier for a module this size is wrong in both directions: it overpays for the mechanical parts and underinvests in the six places where a silent bug is expensive. The split follows **Opus writes the schema and the invariants, Sonnet builds against them, Haiku fills in repeated instances of an established pattern.**
-
-| Phase | Delivers | Model |
-|---|---|---|
-| M0 | Discovery: data dictionary, permission matrix, sample import, pilot scenarios | Human conversation with **Opus**; not an implementation task |
-| M1 | Team/unit records, membership lifecycle, scoped grants, audited claims, the policy register and its defaults | **Opus** schema, permission helper, and register; **Sonnet** UI/CRUD; **Opus review gate** |
-| M1A | Tag board: presence occasions, tag in/out, places, live view, guarded close | **Opus** presence state model and its relation to the canonical hours sources; **Sonnet** board UI, tagging, live updates, exports; **Opus review gate on the presence model**. Depends on M1 alone |
-| M1B | Guided team setup, doctrine hint catalog, policy decisions, SOP-draft export | **Sonnet** throughout — a stepper over an existing settings table, a read-only catalog, and a decision log are established patterns here; **Haiku** for further hint entries once the four-strength shape is verified. Depends on M1 alone |
-| M2 | Intake, assisted maintenance, CSV import catalog, freshness/reminders | **Opus** import/identity engine; **Sonnet** forms and batch UI; **Haiku** template and field-guide files; **Opus review gate on commit path** |
-| M3 | Training, task books, station configurations and capabilities, roster search | **Opus** capability model and match semantics; **Sonnet** catalogs, views, exports; **Haiku** additional saved views |
-| M3A | Asset register, kits, custody, maintenance schedules, SWR sweeps | **Opus** containment and the checkout transaction; **Sonnet** registration, manifests, queues; **Opus review gate on handoff** |
-| M3B | Procedures, PACE cards, alert stages, radio callouts; then optional Twilio SMS | **Sonnet** for everything except SMS; **Opus** for consent, check-at-send, and webhook validation; **Opus review gate on the webhook** |
-| M4 | Net/team association, participation attribution, report adapters, coverage | **Opus** attribution rule (time handling, now over **three** canonical actual-time sources: net check-in, Events shift, and M1A tag); **Sonnet** adapters, exports, coverage rollups |
-| M5 | Plan objectives, requirements, candidate matching, reservations, packets | **Opus** reservation conflict model (reuse M3A's answer); **Sonnet** wizard and Events wiring |
-| M6 | Reviewed ICS-202/204/205/205A package, versioning, after-action actions | **Sonnet** reusing Events builders; **Haiku** additional form mappings |
-
-**M1-M3 are the membership MVP** and independently replace the spreadsheet. **M1A is the shortest path from a roster to something a team can run an activation with**, and needs nothing but M1. **M1B is the cheapest useful thing for the person standing the team up**, and is almost entirely content and forms over a register M1 already had to build. M1A, M1B, M3A, and M3B are each independently shippable and depend on none of the others. Only M5 and M6 require Events.
-
-**Sequencing against the two prerequisites above.** *Schema Tooling Decision* should be settled before M1 creates the first Teams tables, and *UTC-Aware Datetime Hardening* should land first — Teams adds dozens of dated columns, and adding them naive means they join the sweep that item exists to end. Neither blocks M0, which is pure discovery and can start any time.
-
----
-
-#### Build Plan
-
-The phase table above says what each phase delivers and which tier should build it. This is the execution index: the same work broken into packages small enough to hand to one sub-agent in one sitting, each with its model, its thinking level, and the specific sections it needs to read. Section 10 of `TEAM-MANAGEMENT-NOTES.md` remains authoritative for exit criteria; nothing below replaces them, and where this index and a phase's exit criteria disagree, the criteria win.
-
-Package IDs are stable and are meant to appear in commit messages and branch names. `M1A-3` means the same thing a year from now, and a phase that gains a package appends rather than renumbering.
-
-**Before package one.** Three things are true before any of this starts, and none of them is negotiable by a sub-agent that does not know about them:
-
-1. *Schema Tooling Decision* is settled and *UTC-Aware Datetime Hardening* has landed. Teams adds dozens of dated columns; adding them naive means they join the sweep that item exists to end.
-2. M0 has exited. Its output is the specification every later package is measured against, and it is a conversation, not an implementation task.
-3. All of it lands on a long-running `feature/teams` branch per the Long-Running Feature Branches rules in `.github/copilot-instructions.md`: every phase is commits on that branch, beta tests from the branch, and the merge to `main` happens only once beta confirms. No changelog entry is written until that merge deploys to production, dated for the actual deploy day. Incidental bug fixes made to get a phase shippable are not separate changelog items.
-
-**What a package prompt contains, and what it must not.** The four concept documents run about 2,700 lines. Pasting the set into every sub-agent prompt is the largest avoidable cost in this module, and it also buries the two paragraphs that actually govern the work. The Reads column below names the sections a package needs; the prompt carries those sections, not the set. Section numbers are global across the four documents, so a bare section number resolves through any of their Document Maps. Alongside the named sections, every prompt regardless of tier carries:
-
-- **The four standing rules from section 10** — never invent a fact to fill a blank, never let one workflow grant another's authority, reuse before adding, stop at the phase boundary. They are short, and they are precisely the assumptions a model reading one section in isolation will otherwise make.
-- **The one invariant this package must not break**, written as a single sentence. If it takes a paragraph, the package is two packages.
-- **The exit test that proves it**, lifted from the phase's exit criteria.
-- **The codebase pattern it builds against, named rather than explained** — `DEVELOPMENT.md` "Backend router-split (facade) pattern", `permissions.py`, `ConnectionManager`, the migration template. Naming a pattern the agent can read costs a line; describing it costs a page and drifts from the code.
-
-A package that cannot be briefed this way is too large. Split it.
-
-**M0 — Discovery.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M0-1 | Data dictionary, permission matrix, sample import and mapping, pilot scenarios, prioritized report/form checklist | Opus, in conversation | ultrathink | 10 (M0), 11 |
-
-**M1 — Team and Membership Foundation.** The foundation every other phase builds on, and the one place where a quiet mistake is unrecoverable rather than expensive.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M1-1 | Schema: team, unit, membership, grant, claim, audit, and the policy register with every default it decides | Opus | ultrathink | 6.1, 6.2, 5.2, 5.8, 5.20 |
-| M1-2 | Team permission helper: scoped grants, unit delegation, field-level read/write, lifecycle suppression | Opus | ultrathink | 7, 8, 5.2 |
-| M1-3 | Additive migrations valid on both upgraded and fresh installations | Sonnet | think hard | 6.1, migration template |
-| M1-4 | Router facade plus membership and application lifecycle endpoints, written against the helper | Sonnet | think | 5.2, 5.3 |
-| M1-5 | Teams navigation, discovery and privacy settings, roster, member detail, manager-created records | Sonnet | think | 5.1, 5.7, 5.8 |
-| M1-6 | Audited record claims, concurrency checks, core export and retention controls | Sonnet | think hard | 5.3, 8 |
-| M1-G | **Gate:** the permission helper, probed directly through the API with revoked grants and altered team identifiers | Opus | ultrathink | 7, 8, release checklist |
-
-**M1A — Tag Board and Presence Accountability.** Depends on M1 alone and is the shortest path from a roster to something usable on activation day.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M1A-1 | Presence state model and its relationship to `CheckIn` and the Events shift; the board and tag invariants | Opus | ultrathink | 5.19, 5.5, 6.1 |
-| M1A-2 | Named `TeamLocation` records pulled forward from M4, names only, no coverage | Sonnet | none | 5.6 (named locations) |
-| M1A-3 | Board open and guarded close with keeper handover; tag in and out; assisted tagging carrying recorder and channel | Sonnet | think | 5.19 |
-| M1A-4 | Live board over `ConnectionManager`, server-originated events only, broadcast by the route handler after the write | Sonnet | think | 5.19, WebSocket table |
-| M1A-5 | Raw row export with a stable board-plus-membership row identity and a recorded export receipt | Sonnet | think hard | 5.19, 6.1 |
-| M1A-6 | Rendered agency roster: populated from membership, printable blank with expected attendees, agency text verbatim | Sonnet | think | 5.19, 5.8 |
-| M1A-7 | Overdue surfacing with no automatic state change; external-participant stage | Sonnet | think | 5.19 |
-| M1A-8 | Team participation join on the incident record, and the cross-team record visibility setting, default off | Opus | ultrathink | 5.19, 7, 8, Incident Operations Log |
-| M1A-G | **Gate:** the presence model; tag and check-in independence tested in both directions; smoke test against "at most one open tag per person per board" | Opus | ultrathink | ACT validation focus |
-
-**M1B — Guided Setup, Policy Register, and Doctrine Hints.** Depends on M1 alone. Almost entirely content and forms over a register M1 already had to build, which is why it carries no Opus package.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M1B-1 | Setup stepper over the register: skippable, resumable, every step re-enterable later, deputy or successor first | Sonnet | think | 5.20 |
-| M1B-2 | Hint catalog schema and the first hints, one of each strength, rendering visibly differently from one another | Sonnet | think hard | 5.20 (hint shape) |
-| M1B-3 | Decision log: value, responding hint, deciding member, date, rationale; a decision to differ is a complete outcome | Sonnet | think | 5.20 |
-| M1B-4 | Quick-Start scaffold against the 5.14 agency and PACE records, and the draft SOP export | Sonnet | think | 5.20, 5.14, 5.18 |
-| M1B-5 | Remaining hint entries and the 5.16 training catalog seed, with the IS-200/IS-800 edition conflict left visible | Haiku | none | 5.20 (catalog), 5.16 |
-| M1B-6 | **Adversarial check:** attempt to make a hint of each strength block a save, disable a field, or change a permission outcome, and report what was attempted | Sonnet | think hard | M1B exit criteria |
-
-**M2 — Onboarding, Import, and Freshness.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M2-1 | Import engine: identity matching, idempotent re-import, blank-means-unknown, reversal semantics | Opus | ultrathink | 5.11 |
-| M2-2 | Mapping, preview, and reconciliation flow with typed local fields and correction downloads | Sonnet | think | 5.11 |
-| M2-3 | Self-service intake, progressive profile editing, saved drafts, optional invites, assisted update | Sonnet | think | 5.7 |
-| M2-4 | Last-confirmed indicators, review queues, reminders on the existing email patterns | Sonnet | think | 5.11, email patterns |
-| M2-5 | Versioned blank and example CSV files and field guides, once the columns are settled | Haiku | none | 5.11 (import catalog) |
-| M2-G | **Gate:** the commit path, with a reversal after later edits, a partial batch, and a concurrent edit | Opus | ultrathink | 5.11, release checklist |
-
-**M3 — Training, Readiness, and Capability Search.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M3-1 | Capability and configuration model with AND/OR match semantics | Opus | ultrathink | 5.9, 5.10 |
-| M3-2 | Training catalog, records, reviewer workflow, task books, equivalencies, training calendar | Sonnet | think | 5.9, 5.16 |
-| M3-3 | Personal equipment and operating configurations: Home, Vehicles, Deployable, with shared physical-item references | Sonnet | think hard | 5.9 (equipment) |
-| M3-4 | Roster search, AND/OR filters, match explanations, scoped exports, indexes from representative queries | Sonnet | think | 5.10 |
-| M3-5 | Additional saved views and the training, equipment, and capability CSV templates | Haiku | none | 5.10, 5.11 |
-
-**M3A — Team Asset Register and Custody.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M3A-1 | Containment, custody state, and the checkout, transfer, and return transaction | Opus | ultrathink | 5.13 (custody) |
-| M3A-2 | Registration, ownership distinctions, manifests, condition, audit and history views | Sonnet | think | 5.13 (inventory) |
-| M3A-3 | Maintenance tasks, recurring and triggered schedules, due queue, deferrals, return-to-service rules | Sonnet | think hard | 5.13 (maintenance) |
-| M3A-4 | Antenna sweep metadata, structured summaries, private attachments, baselines; guides and printable quick tests | Sonnet | think | 5.13 (sweeps, guides) |
-| M3A-5 | Location, asset, kit-content, initial-assignment, and sweep CSV templates | Haiku | none | 5.13, 5.11 |
-| M3A-G | **Gate:** the handoff transaction, with concurrent checkout, partial return, and a containment cycle | Opus | ultrathink | AST validation focus |
-
-**M3B — Procedures, Radio Callout, and Optional SMS.** The first six packages are the first release; the provider work is separable and optional.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M3B-1 | Versioned procedures, owner and deputy handover, adoption workflow, review reminders, open-action dashboard | Sonnet | think | 5.18 |
-| M3B-2 | Agency records, alert stages, approved PACE and rendezvous cards, manual callout and response recording | Sonnet | think | 5.14 |
-| M3B-3 | PACE-aware frequency ordering in team-linked net creation and editing | Sonnet | think | 5.4 (PACE) |
-| M3B-4 | SMS consent model, the check at send time, suppression scope, delivery separated from acknowledgment | Opus | ultrathink | 5.15 (consent) |
-| M3B-5 | Queued individual sends, recipient previews, budget and expiry controls, simulated-provider pilot with synthetic recipients | Sonnet | think hard | 5.15 (workflow) |
-| M3B-6 | Signed status and reply callbacks: signature validation, replays, out-of-order events, recycled numbers | Opus | ultrathink | 5.15 |
-| M3B-7 | Channel and PACE-entry CSV templates, imported plans staying drafts | Haiku | none | 5.11 |
-| M3B-G | **Gate:** the webhook handler and the consent check at the queue/send boundary | Opus | ultrathink | ACT validation focus |
-
-**M4 — Participation, Coordinator Reports, and Coverage.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M4-1 | Attribution rule across the three canonical actual-time sources, reporting periods, and timezone boundaries | Opus | ultrathink | 5.5, 5.19, Events reporting contract |
-| M4-2 | Net and schedule association to a team on **every** creation path, including the background scheduler | Sonnet | think hard | 5.4, Feature Registry creation paths |
-| M4-3 | Reporting periods, drill versus real-world distinction, source drill-downs, ARES and EMA preparation adapters | Sonnet | think | 5.5 |
-| M4-4 | NH timecard adapter with export-only rounding, and the agency attendance column mapping over M1A's raw rows | Sonnet | think | 5.5, 5.19 |
-| M4-5 | Coverage rollups, maps, and exports from the existing per-net `CanHearReport` observations | Sonnet | think | 5.6 |
-| M4-6 | Historical participation and manual-activity CSV template | Haiku | none | 5.11 |
-| M4-G | **Gate:** attribution reconciled against hand-calculated samples with overlaps, transfers, and missing hours | Opus | ultrathink | M4 exit criteria |
-
-**M5 — Incident and Drill Requirements with Staffing Integration.** Requires Events. M5-2 starts from the net-scoped drill plan and M4-5 from the coverage sites that shipped 2026-10-21; see "Built Ahead of Teams" in [`concepts/TEAM-MANAGEMENT-NOTES.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) before writing either.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M5-1 | Reservation conflict model across physical dependency sets, reusing M3A-1's transaction rather than inventing a second | Opus | ultrathink | 5.13 (reservations), 5.12 |
-| M5-2 | Plan context, objectives, operational periods, requirements, reusable task templates | Sonnet | think | 5.12 |
-| M5-3 | Candidate matching and availability confirmation against Events posts, shifts, and offers | Sonnet | think hard | 5.12 (staffing) |
-| M5-4 | Tailored checklists, packing templates, and the revisioned deployment packet with disclosure and expiry | Sonnet | think | 5.17 |
-| M5-5 | Travel, duty, relief, release, and return events extending the 5.19 tag record, never a parallel ledger | Sonnet | think hard | 5.17, 5.19 |
-
-**M6 — Reviewed ICS Package and Exercise Results.** Requires M5 and the Events form builders.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M6-1 | ICS-202 and package assembly, reusing the Events 204 and 205 builders | Sonnet | think | 5.12 (forms) |
-| M6-2 | Plan versioning, approval, restricted distribution, issued snapshots, copy and replan | Sonnet | think hard | 5.12 |
-| M6-3 | Remaining form field mappings and the attachment checklist, once the first form's pattern is verified | Haiku | none | 5.12 |
-| M6-4 | Plan distribution and disclosure policy | Opus | think hard | 8, 5.17 |
-| M6-5 | After-action observations and corrective actions that close only on evidence | Sonnet | think | 5.12 (after-action) |
-
-**The review gates are packages, not a reading pass.** Each `-G` package is its own sub-agent invocation with no feature code to write and one question to answer: does the phase's invariant survive an attempt to break it? A gate that only reads the diff will approve code that is wrong in exactly the way the gate exists to catch, because the diff looks like what the spec asked for. A gate runs the exit test, attempts the failure, and reports what it attempted rather than only what passed. Six gates come from the concept document (M1, M1A, M2, M3A, M3B, M4). M1B-6 is the same discipline at Sonnet tier, because what is being attacked there is a rendering and permission-consultation rule rather than a data invariant.
-
-**A package is done when** its exit test passes and is named in the commit; tests exist under `backend/tests/` following the existing naming; the docs that describe the shipped behavior are updated; and, where the package rests on a data-shape assumption, the real-data smoke test in `.github/copilot-instructions.md` has been run against beta's database and production's copy. This module is unusually full of those assumptions — at most one current membership per user per team, at most one open tag per person per board, at most one current parent container per item, exactly one current assignment per asset, a resolvable identity per import row — and every one of them passes hand-built fixtures by construction.
-
-**Three points where this is worth shipping, and little in between.**
-
-1. **M1 plus M1A.** A roster and a tag board: who is where on activation day, with no import, no capability model, no Events, and no radio. The smallest thing the team can actually use in the field.
-2. **M1 plus M2 plus M3.** The membership MVP. The spreadsheet can be retired.
-3. **M4.** The coordinator's monthly report stops being assembled by hand.
-
-M1B, M3A, and M3B attach to any of those and gate none of them. M5 and M6 wait on Events regardless of everything above.
-
-**One cross-tier dependency worth naming now.** The Milestone 1 *Incident Operations Log & Situational Awareness Feed* ships long before any of this and correctly does not wait for it. **It owns the incident record**: a first-class record with an open and closed state that holds identity and status and owns no people. Teams adopts that record rather than defining a second one, and M1A-8 adds only the team participation join and the cross-team visibility setting on top of it. Two things follow for whoever builds the Milestone 1 item first: do not assume an incident has a net, and **do not assume a single team**, because the join is coming and a schema that precludes it is a migration.
-
-M1A-8 is the one Opus package in this phase that is not the presence model, and it is Opus for a specific reason: cross-team visibility is a privacy boundary between two organizations that did not choose each other, reached through a shared incident. Getting it wrong exposes one county's roster to another with nothing in the UI to show it, which is the same failure mode as the M1 permission helper.
-
----
-
-**Blocked on:** core web app stability, self-hosting, and Docker packaging being in good shape first. That gating is unchanged; the build plan above is what to execute when it lifts, not a signal to start.
-
 ### Offline-Capable Web Client (PWA)
 
 **✨ Keep logging a net when connectivity drops, and sync on reconnect** *(KC1JMH)*  
 **Model:** Opus for the sync and conflict design — this is a distributed-state problem, and the conflict rule below has a real data-loss failure mode. Sonnet for implementation once the design is settled.
+
+**Stage one is now its own item.** Client ids, the queue, the conflict rule and the review list (prerequisites 1 to 4 below) are built as [Check-ins Without a Connection](#check-ins-without-a-connection). What stays here is the service worker (opening the app with no network, surviving a reload mid-outage) and the offline-presence signal.
 
 An NCS running a net from a field site, an EOC on generator, or a rural home should be able to keep logging check-ins through a connectivity outage, with queued changes replayed when the link returns. Other participants should see that the NCS has gone offline and that net updates will resume once connectivity is restored, rather than silently watching a frozen net.
 
@@ -1049,6 +1111,9 @@ Items that were raised but need clarification, reproduction steps, or a design d
 |---|---|
 | Disabling web self-check-in globally | Net managers can already configure this per-net if needed; a global kill switch is not warranted. |
 | Mobile station sort removal | Confirmed intentional and appreciated; making it optional (Milestone 1) is sufficient. |
+| FCC license lookup on check-in | US only, and the app serves Canadian stations too. See [QRZ Callsign Lookup](#qrz-callsign-lookup). (Brad, 2026-12-05) |
+| RepeaterBook repeater search | Since 2026-03-03 its API is approval-only and paid for commercial use, and its policy names apps that re-serve repeater data to many users as unlikely to be approved. Repeaters stay entered by hand. (2026-12-05) |
+| Club management: dues, treasury, bylaws | Outside net and emergency communications, and free club tools already exist. (Brad, 2026-12-05) |
 
 ---
 
