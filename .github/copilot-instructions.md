@@ -446,19 +446,43 @@ as newly opening access to anyone.
 Users see a red badge on the info icon (lower-left) until they view the changelog. The badge only reappears when the top-level `version` string changes, so only bump it when deploying user-facing changes. Subscribed users (Profile → "What's New emails") also receive a consolidated 8 AM email digest the morning after a release.
 
 ### Development Workflow
-1. Make changes locally
-2. Test locally if possible
-3. **Update documentation** (the audience paths the change touches, CHANGELOG, README as appropriate — see Documentation Requirements) and run `python3 scripts/check-docs.py`
-4. **Commit and push to GitHub**:
-   ```bash
-   git add -A
-   git commit -m "Brief description of changes"
-   git push origin main
-   ```
-4. Deploy to beta via `git pull`
-5. Test on beta
-6. **For a backend change whose correctness depends on an assumption about existing data** (uniqueness, non-null, at-most-one-row, etc.) — not every change, see below — **run it against beta's real database before promoting to prod**, not just fresh test fixtures
-7. When confirmed working, deploy to production via `git pull`
+
+Brad approves twice: the plan (with its changelog wording) and production.
+Three scripts carry everything between, so a deploy is never typed out by
+hand (Brad, 2026-12-05). Read a script before changing what it does.
+
+1. **Plan.** One message: the plan, risks, which tool/model/effort does each
+   piece (global `CLAUDE.md` "Choosing who does the work"), and the draft
+   changelog items. Wait for approval.
+2. **Build.** Small fixes on `main`. A migration or a multi-part feature goes
+   on `feature/<name>` (see "Long-Running Feature Branches"). Update the
+   audience-path docs in the same change.
+3. **Check:** `scripts/check-all.sh` (backend tests, frontend typecheck, lint
+   and tests, docs checker; `--quick` skips the backend suite while
+   iterating). Add the real-data smoke test below when the change assumes
+   something about existing rows.
+4. **Beta:** commit, push, then `scripts/deploy-beta.sh [branch]`. It checks
+   out the branch, backs up the database and runs only the migrations the
+   update adds, restarts the backend and rebuilds the frontend only when
+   those changed, and checks `version.json`.
+5. **Show Brad.** Capture the changed screens and any PDF on beta, **read them
+   for accuracy first** (counts, struck or missing marks, layout, screen vs
+   PDF), say what was checked and found, then send them. Automated tests
+   don't see the PDF: on 2026-12-05 the renderings caught an ICS-309 strike
+   that never reached the PDF, and Brad caught a count that included a
+   deleted row.
+6. **Production:** after Brad approves, `scripts/deploy-prod.sh [branch]`. It
+   stops on a live net or an active user, merges the branch, runs
+   `check-all.sh` on the merged code, pushes, backs up production's database
+   and runs only the new migrations, builds the frontend with production's
+   own `VITE_API_URL`, ships it, checks the live `version.json` and bundle,
+   restarts the backend only when needed, then brings beta to the same
+   `main`. **Deploy by default once approved**; when Brad says "hold prod",
+   stop at beta and wait for him.
+
+The manual commands further down (Production, Beta) are what the scripts
+run, kept for when a script fails partway and a step has to be finished by
+hand.
 
 ### Why This Matters
 - Direct SCP to servers causes drift between repo and deployed code
@@ -605,7 +629,7 @@ For a multi-phase roadmap feature (the kind with its own "Design questions to re
     useless — it was reporting an open browser tab, not a person. **Never "fix" a future version
     of this by stamping `last_active` on polled endpoints again**; add the header to any new poll
     instead.
-- **Deploy from GitHub**:
+- **Deploy from GitHub**: use `scripts/deploy-prod.sh` (see "Development Workflow"); these are its steps, for finishing by hand when it fails partway:
   ```bash
   # 1. Pull latest from GitHub
   ssh ectlogger@app.ectlogger.us "cd ~/ectlogger && git pull origin main"
@@ -710,7 +734,7 @@ For a multi-phase roadmap feature (the kind with its own "Design questions to re
 - **Path**: `/home/bradb/ectlogger`
 - **Frontend**: `vite preview` serving a static build on port 3000 — **not** a dev server. No HMR, no live reload. Confirmed 2026-07-28 via `ps aux` (`vite preview --host 0.0.0.0 --port 3000`). `npm run build` is REQUIRED after every frontend change, exactly like production — a plain `git pull` is not enough for frontend changes to appear.
 - **Backend**: uvicorn on port 8000 (with auto-reload)
-- **Deploy from GitHub** (preferred):
+- **Deploy from GitHub**: use `scripts/deploy-beta.sh [branch]`; these are its steps:
   ```bash
   # First commit and push locally, then pull on beta
   # Note: beta is an LXC container on the same host — commands run directly, no SSH needed
