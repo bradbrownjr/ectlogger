@@ -89,3 +89,6 @@ backend/data/geoip/
 *.mmdb
 *.mmdb.gz
 scripts/net-load/net-load-*.csv
+
+# Production build made on beta by scripts/deploy-prod.sh, removed after shipping
+frontend/dist-prod/

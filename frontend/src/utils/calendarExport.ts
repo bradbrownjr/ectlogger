@@ -45,9 +45,12 @@ export function netCalendar(event: CalendarEvent): string {
 // Google has not published a reference for these Calendar TEMPLATE parameters.
 // https://support.google.com/calendar/answer/41207 documents creating an event;
 // action, text, dates, details, location and ctz remain unverified parameters.
-export function googleCalendarUrl(event: CalendarEvent): string {
+// `ctz` is the zone Google shows the event in. The dates are UTC either way;
+// without the viewer's own zone Google showed a 10 AM Eastern net as 3 PM UTC.
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+export function googleCalendarUrl(event: CalendarEvent, displayZone = browserZone()): string {
   const start = new Date(event.start);
-  const params = new URLSearchParams({ action: 'TEMPLATE', text: event.title, dates: `${compact(start)}/${compact(new Date(start.getTime() + CALENDAR_DURATION_MINUTES * 60000))}`, details: [event.description, event.url].filter(Boolean).join('\n'), location: event.location, ctz: 'UTC' });
+  const params = new URLSearchParams({ action: 'TEMPLATE', text: event.title, dates: `${compact(start)}/${compact(new Date(start.getTime() + CALENDAR_DURATION_MINUTES * 60000))}`, details: [event.description, event.url].filter(Boolean).join('\n'), location: event.location, ctz: displayZone });
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 export function recurrenceRule(schedule: CalendarSchedule): string | null {

@@ -31,7 +31,8 @@ describe('calendar export', () => {
     expect(result).toContain('DTSTART:20261101T020000\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500');
   });
   it('encodes a Google event link', () => {
-    const params = new URL(googleCalendarUrl(event)).searchParams;
+    const params = new URL(googleCalendarUrl(event, 'America/New_York')).searchParams;
+    expect(params.get('ctz')).toBe('America/New_York');
     expect(params.get('action')).toBe('TEMPLATE');
     expect(params.get('text')).toBe(event.title);
     expect(params.get('dates')).toBe('20260308T120000Z/20260308T130000Z');
