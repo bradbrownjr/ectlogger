@@ -4,7 +4,7 @@ summary: The dashboard, what each net status means, a schedule's own page, the S
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-03
+revised: 2026-12-05
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/finding-a-net/
@@ -145,6 +145,12 @@ On a phone, a seven-day grid is too narrow to read, so the calendar lists the mo
        alt="The Schedule page's calendar on a phone, listed as days with each day's nets under it instead of a month grid.">
   <figcaption>On a phone, the month is listed day by day.</figcaption>
 </figure>
+
+## Adding a net to your calendar
+
+On a scheduled net's dashboard card, click **Calendar** and choose **Google Calendar** or **Download**. You can also click a date in the Schedule page's calendar and choose **Add date**. A projected net links to its schedule until the net has been created. The event lasts one hour; change that in your calendar if needed.
+
+To add every date of a recurring schedule, click **Calendar** on its schedule card and choose **Download**. Open the downloaded file in your calendar app. This is a snapshot: later schedule changes and skipped dates do not update it. Download it again when the schedule changes.
 
 ## Where the numbers are
 

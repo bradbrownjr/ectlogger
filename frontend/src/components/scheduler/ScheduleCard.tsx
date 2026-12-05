@@ -33,6 +33,8 @@ import { isDemoScheduleType } from '../../utils/demoNet';
 import ScheduleAnnouncementsLink from './ScheduleAnnouncementsLink';
 import ScheduleSubscribeButton from './ScheduleSubscribeButton';
 import { formatFrequencyList } from '../../utils/frequencyList';
+import { recurrenceRule } from '../../utils/calendarExport';
+import CalendarButton from '../CalendarButton';
 
 // ---- Types ----
 
@@ -72,6 +74,7 @@ export interface Schedule {
     day_of_week?: number;
     week_of_month?: number[];
     time?: string;
+    timezone?: string;
   };
   nextNCS?: NextNCS | null;
 }
@@ -389,6 +392,7 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
 
         {/* ---- Standard row (everyone) ---- */}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 0.5 }}>
+          {recurrenceRule(schedule) && <CalendarButton schedule={schedule} location={formatFrequencyList(schedule.frequencies)} />}
           {schedule.info_url && (
             <CardActionButton
               icon={<LanguageIcon />}

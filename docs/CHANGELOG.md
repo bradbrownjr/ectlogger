@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-03
+revised: 2026-12-05
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,14 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 5, 2026
+
+## New Features
+
+* **Calendar: Add a net to your calendar** — Click Calendar on an upcoming net, or on a date in the schedule calendar, to add it to Google Calendar or download it for any other calendar app. A recurring schedule downloads as one repeating event, so a weekly net is one import instead of one per week.
 
 ---
 

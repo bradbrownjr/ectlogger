@@ -1680,7 +1680,9 @@ The Schedule page's **Calendar view** (`components/scheduler/ScheduleCalendar.ts
 
 **Where an occurrence goes.** Nets of a recurring or one-time schedule go on the grid. Nets with no schedule, or whose schedule is ad-hoc or not loaded (inactive), are listed below the grid as "Ad-hoc nets" for that month, so nothing held that month is left out. The page's filter hides a schedule's nets wherever they would go. The details popover reuses the page's own `renderScheduleCard`, so its buttons carry the same permission rules as the card view.
 
-**Naming.** When calendar export or a subscribable feed is built (roadmap Phases 2-3), call it **iCalendar** or **Calendar Feed** in labels and `ical_feed.py` in code. Never "ICS file": ICS means Incident Command System here (ICS-309 ships today).
+**Calendar downloads.** `utils/calendarExport.ts` builds single events in UTC and recurring schedule events in the schedule's local zone. It uses the browser's `Intl` timezone data to enumerate observances from the year before export through 50 years ahead in a VTIMEZONE. Beyond that window the generated timezone does not predict further transitions; changes to timezone law after export also require a new download. A schedule download is a snapshot, not a subscription. Skip rules and cancellations are not in the schedule response and are not included. The one-hour duration is a default, not a stored net duration. Projected occurrences link to the schedule until a net exists. Google template link parameters are not documented in an official Google reference found during implementation.
+
+**Naming.** Call calendar exports **iCalendar** or **Calendar Feed**. ICS means Incident Command System here (ICS-309 ships today).
 
 ---
 

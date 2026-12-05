@@ -25,6 +25,7 @@ import { addMonths, groupByLocalDay, localDayKey, monthGridDays, monthGridWindow
 import { formatFrequencyList } from '../../utils/frequencyList';
 import useLayoutTier from '../../hooks/useLayoutTier';
 import CardActionButton from '../CardActionButton';
+import CalendarButton from '../CalendarButton';
 import ExpandableDescription from '../ExpandableDescription';
 import { isAdHocSchedule, type Schedule } from './ScheduleCard';
 
@@ -485,9 +486,16 @@ const OccurrenceDetails: React.FC<{
           </Typography>
         )}
         {/* ---- Actions for this date ---- */}
-        {o.net_id != null && !o.is_cancelled && (
+        {!o.is_cancelled && (
           <Box sx={{ display: 'flex', gap: 0.5, mt: 1 }}>
-            {held ? (
+            {/* Dates still ahead only */}
+            {new Date(o.start) > new Date() && <CalendarButton label="Add date" tooltip="Add this date to your calendar" event={{
+              uid: o.net_id != null ? `net-${o.net_id}@${window.location.host}` : `occurrence-${o.template_id}-${o.start.replace(/[^0-9]/g, '')}@${window.location.host}`,
+              title: o.name, start: o.start, description: o.description || '',
+              location: formatFrequencyList(o.frequencies),
+              url: `${window.location.origin}${o.net_id != null ? `/nets/${o.net_id}` : `/scheduler/${o.template_id}`}`,
+            }} />}
+            {o.net_id != null && (held ? (
               <CardActionButton
                 icon={<AssessmentIcon />}
                 label="Report"
@@ -503,7 +511,7 @@ const OccurrenceDetails: React.FC<{
                 tooltip="Open this net"
                 onClick={() => navigate(`/nets/${o.net_id}`)}
               />
-            )}
+            ))}
           </Box>
         )}
       </Box>

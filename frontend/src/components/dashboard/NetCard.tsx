@@ -43,6 +43,7 @@ import { formatDateTime } from '../../utils/dateUtils';
 import { NetActions } from '../../utils/netActions';
 import { canOpenLobby } from '../../utils/netStart';
 import { formatFrequencyList } from '../../utils/frequencyList';
+import CalendarButton from '../CalendarButton';
 import { canArchiveNet, isLogHeld } from '../../utils/netLog';
 
 // ---- Types ----
@@ -416,6 +417,15 @@ const NetCard: React.FC<NetCardProps> = ({
 
         {/* ---- Standard row (everyone) ---- */}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 0.5 }}>
+          {/* Upcoming nets only: a net already running or over has nothing to add */}
+          {net.scheduled_start_time && (net.status === 'draft' || net.status === 'scheduled') && <CalendarButton event={{
+            uid: `net-${net.id}@${window.location.host}`,
+            title: net.name,
+            start: /(?:Z|[+-]\d\d:\d\d)$/.test(net.scheduled_start_time) ? net.scheduled_start_time : `${net.scheduled_start_time}Z`,
+            description: net.description || '',
+            location: formatFrequencyList(net.frequencies),
+            url: `${window.location.origin}/nets/${net.id}`,
+          }} />}
           <CardActionButton
             icon={<SearchIcon />}
             label="View"
