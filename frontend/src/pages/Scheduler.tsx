@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import type { CalendarEvent } from '../utils/calendarExport';
 import useLocalStorage from '../hooks/useLocalStorage';
 import { STORAGE_KEYS } from '../utils/localStorageKeys';
 import { useNavigate } from 'react-router-dom';
@@ -388,7 +389,7 @@ const Scheduler: React.FC = () => {
   // ========== SCHEDULE CARD ==========
   // One schedule's card with this page's handlers and permissions. Used by the
   // card view and by the calendar's details popover, so both show the same card.
-  const renderScheduleCard = (schedule: Schedule) => (
+  const renderScheduleCard = (schedule: Schedule, calendarDate?: CalendarEvent | null) => (
     <ScheduleCard
       // can_create_net overridden here rather than left raw: this is
       // the ONE field ScheduleCard reads directly off `schedule`
@@ -407,6 +408,7 @@ const Scheduler: React.FC = () => {
       onSubscribe={() => handleSubscribe(schedule.id)}
       onUnsubscribe={() => handleUnsubscribe(schedule.id)}
       onDelete={() => handleDelete(schedule.id)}
+      calendarDate={calendarDate}
     />
   );
 

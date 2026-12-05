@@ -148,9 +148,12 @@ On a phone, a seven-day grid is too narrow to read, so the calendar lists the mo
 
 ## Adding a net to your calendar
 
-On a scheduled net's dashboard card, click **Calendar** and choose **Google Calendar** or **Download**. You can also click a date in the Schedule page's calendar and choose **Add date**. A projected net links to its schedule until the net has been created. The event lasts one hour; change that in your calendar if needed.
+Click **Calendar** on a net's card, a schedule's card, or a date in the Schedule page's calendar.
 
-To add every date of a recurring schedule, click **Calendar** on its schedule card and choose **Download**. Open the downloaded file in your calendar app. This is a snapshot: later schedule changes and skipped dates do not update it. Download it again when the schedule changes.
+- **This date** (**Next date** on a schedule card): add it to **Google Calendar**, or **Download** a file for any other calendar app.
+- **Every date**: **Download** the whole schedule as one repeating event, then open the file in your calendar app.
+
+Each event lasts one hour; change that in your calendar if needed. A downloaded schedule is a copy: skipped dates aren't in it, and later changes to the schedule don't update it, so download it again after a change.
 
 ## Where the numbers are
 

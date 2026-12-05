@@ -101,9 +101,15 @@ function timezoneLines(zone: string, year: number): string[] {
   }
   return [...lines, 'END:VTIMEZONE'];
 }
-export function scheduleCalendar(schedule: CalendarSchedule, origin: string, location: string, now = new Date()): string | null {
-  const rule = recurrenceRule(schedule);
-  if (!rule) return null;
+// Wall-clock time in `zone` (held in a Date's UTC fields) to the real instant.
+const zonedWallToUtc = (wall: Date, zone: string): Date => {
+  const guess = new Date(wall.getTime() - offsetAt(wall, zone) * 60000);
+  return new Date(wall.getTime() - offsetAt(guess, zone) * 60000);
+};
+// ========== NEXT DATE OF A SCHEDULE ==========
+// The schedule's next start after `now`, as local wall time in its zone.
+// Skip dates are not in the schedule data, so a skipped date can come back.
+function nextLocalStart(schedule: CalendarSchedule, now: Date): { zone: string; wall: Date } {
   const config = schedule.schedule_config || {};
   let zone = config.timezone || 'America/New_York';
   try { localParts(now, zone); } catch { zone = 'America/New_York'; }
@@ -119,6 +125,20 @@ export function scheduleCalendar(schedule: CalendarSchedule, origin: string, loc
     if (schedule.schedule_type === 'daily' || (cursor.getUTCDay() === target && (schedule.schedule_type === 'weekly' || (config.week_of_month ?? [1]).some(w => w === nth || (w === 5 && last))))) break;
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
+  return { zone, wall: cursor };
+}
+export function nextScheduleEvent(schedule: CalendarSchedule, origin: string, location: string, now = new Date()): CalendarEvent | null {
+  if (!recurrenceRule(schedule)) return null;
+  const { zone, wall } = nextLocalStart(schedule, now);
+  const start = zonedWallToUtc(wall, zone);
+  return { uid: `schedule-${schedule.id}-${compact(start)}@${new URL(origin).host}`, title: schedule.name, description: schedule.description || '', location, url: `${origin}/scheduler/${schedule.id}`, start: start.toISOString() };
+}
+// ========== EVERY DATE OF A SCHEDULE ==========
+export function scheduleCalendar(schedule: CalendarSchedule, origin: string, location: string, now = new Date()): string | null {
+  const rule = recurrenceRule(schedule);
+  if (!rule) return null;
+  const { zone, wall: cursor } = nextLocalStart(schedule, now);
+  const [y] = localParts(now, zone);
   const url = `${origin}/scheduler/${schedule.id}`;
   const event: CalendarEvent = { uid: `schedule-${schedule.id}@${new URL(origin).host}`, title: schedule.name, description: schedule.description || '', location, url, start: '' };
   const end = new Date(cursor.getTime() + CALENDAR_DURATION_MINUTES * 60000);

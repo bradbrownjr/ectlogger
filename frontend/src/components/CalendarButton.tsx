@@ -1,40 +1,59 @@
 import React, { useRef, useState } from 'react';
-import { Menu, MenuItem } from '@mui/material';
+import { ListSubheader, Menu, MenuItem } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CardActionButton from './CardActionButton';
 import { googleCalendarUrl, netCalendar, scheduleCalendar, type CalendarEvent, type CalendarSchedule } from '../utils/calendarExport';
 
 interface Props {
-  event?: CalendarEvent;
+  /** One date: offered as Google Calendar or a download. */
+  event?: CalendarEvent | null;
+  /** Heading over the one-date choices, e.g. "This date" or "Next date". */
+  eventLabel?: string;
+  /** A recurring schedule: offered as one repeating event to download. */
   schedule?: CalendarSchedule;
   location?: string;
-  tooltip?: string;
-  label?: string;
 }
 
-// The same labelled action is used in card footers and occurrence details.
-const CalendarButton: React.FC<Props> = ({ event, schedule, location = '', tooltip, label = 'Calendar' }) => {
+// File named after the net or schedule, e.g. "wssm-weekly-net.ics"
+const fileName = (title: string) =>
+  `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'calendar'}.ics`;
+
+const download = (content: string, title: string) => {
+  const address = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = address;
+  link.download = fileName(title);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(address), 1000);
+};
+
+// ========== CALENDAR BUTTON ==========
+// One labelled card action. Its menu offers one date, every date of the
+// schedule, or both, depending on what the caller passes.
+const CalendarButton: React.FC<Props> = ({ event, eventLabel = 'This date', schedule, location = '' }) => {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const buttonAnchor = useRef<HTMLSpanElement>(null);
-  const download = () => {
-    const content = event ? netCalendar(event) : schedule ? scheduleCalendar(schedule, window.location.origin, location) : null;
-    if (content) {
-      const address = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = address;
-      // File named after the net or schedule, e.g. "wssm-weekly-net.ics"
-      const name = (event?.title || schedule?.name || 'calendar').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'calendar';
-      link.download = `${name}.ics`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(address), 1000);
-    }
-    setAnchor(null);
-  };
+  const close = () => setAnchor(null);
+  const both = !!event && !!schedule;
+
+  if (!event && !schedule) return null;
+
   return <>
-    <span ref={buttonAnchor}><CardActionButton icon={<CalendarMonthIcon />} label={label} tooltip={tooltip || (schedule ? 'Add every date to your calendar' : 'Add to calendar')} onClick={() => setAnchor(buttonAnchor.current)} /></span>
-    <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-      {event && <MenuItem component="a" href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer" onClick={() => setAnchor(null)}>Google Calendar</MenuItem>}
-      <MenuItem onClick={download}>Download</MenuItem>
+    <span ref={buttonAnchor}>
+      <CardActionButton icon={<CalendarMonthIcon />} label="Calendar" tooltip="Add to calendar" onClick={() => setAnchor(buttonAnchor.current)} />
+    </span>
+    <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close}>
+      {/* ---- One date ---- */}
+      {event && both && <ListSubheader>{eventLabel}</ListSubheader>}
+      {event && <MenuItem component="a" href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer" onClick={close}>Google Calendar</MenuItem>}
+      {event && <MenuItem onClick={() => { download(netCalendar(event), event.title); close(); }}>Download</MenuItem>}
+      {/* ---- Every date (one repeating event) ---- */}
+      {schedule && both && <ListSubheader>Every date</ListSubheader>}
+      {schedule && <MenuItem onClick={() => {
+        const content = scheduleCalendar(schedule, window.location.origin, location);
+        if (content) download(content, schedule.name);
+        close();
+      }}>Download</MenuItem>}
       {schedule && <MenuItem disabled>Schedule changes won't update this file</MenuItem>}
     </Menu>
   </>;

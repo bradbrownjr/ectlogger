@@ -26,6 +26,7 @@ import { formatFrequencyList } from '../../utils/frequencyList';
 import useLayoutTier from '../../hooks/useLayoutTier';
 import CardActionButton from '../CardActionButton';
 import CalendarButton from '../CalendarButton';
+import type { CalendarEvent } from '../../utils/calendarExport';
 import ExpandableDescription from '../ExpandableDescription';
 import { isAdHocSchedule, type Schedule } from './ScheduleCard';
 
@@ -96,7 +97,7 @@ interface ScheduleCalendarProps {
   /** The page's filter text, applied to nets that have no schedule. */
   filterText: string;
   /** Renders the usual schedule card, with the page's own handlers and permissions. */
-  renderScheduleCard: (schedule: Schedule) => React.ReactNode;
+  renderScheduleCard: (schedule: Schedule, calendarDate?: CalendarEvent | null) => React.ReactNode;
 }
 
 // ========== SCHEDULE CALENDAR ==========
@@ -445,11 +446,19 @@ const AgendaList: React.FC<{
 const OccurrenceDetails: React.FC<{
   occurrence: CalendarOccurrence;
   schedule?: Schedule;
-  renderScheduleCard: (schedule: Schedule) => React.ReactNode;
+  renderScheduleCard: (schedule: Schedule, calendarDate?: CalendarEvent | null) => React.ReactNode;
 }> = ({ occurrence: o, schedule, renderScheduleCard }) => {
   const navigate = useNavigate();
   const summary = occurrenceSummary(o);
   const held = isFinished(o) && !!o.started_at;
+  // This date as a calendar event, for dates still ahead only. The schedule
+  // card below offers it as "This date" beside "Every date".
+  const dateEvent: CalendarEvent | null = !o.is_cancelled && new Date(o.start) > new Date() ? {
+    uid: o.net_id != null ? `net-${o.net_id}@${window.location.host}` : `occurrence-${o.template_id}-${o.start.replace(/[^0-9]/g, '')}@${window.location.host}`,
+    title: o.name, start: o.start, description: o.description || '',
+    location: formatFrequencyList(o.frequencies),
+    url: `${window.location.origin}${o.net_id != null ? `/nets/${o.net_id}` : `/scheduler/${o.template_id}`}`,
+  } : null;
 
   return (
     <Box>
@@ -488,13 +497,8 @@ const OccurrenceDetails: React.FC<{
         {/* ---- Actions for this date ---- */}
         {!o.is_cancelled && (
           <Box sx={{ display: 'flex', gap: 0.5, mt: 1 }}>
-            {/* Dates still ahead only */}
-            {new Date(o.start) > new Date() && <CalendarButton label="Add date" tooltip="Add this date to your calendar" event={{
-              uid: o.net_id != null ? `net-${o.net_id}@${window.location.host}` : `occurrence-${o.template_id}-${o.start.replace(/[^0-9]/g, '')}@${window.location.host}`,
-              title: o.name, start: o.start, description: o.description || '',
-              location: formatFrequencyList(o.frequencies),
-              url: `${window.location.origin}${o.net_id != null ? `/nets/${o.net_id}` : `/scheduler/${o.template_id}`}`,
-            }} />}
+            {/* No schedule card below (ad-hoc net): the date's own Calendar button */}
+            {!schedule && dateEvent && <CalendarButton event={dateEvent} />}
             {o.net_id != null && (held ? (
               <CardActionButton
                 icon={<AssessmentIcon />}
@@ -518,7 +522,7 @@ const OccurrenceDetails: React.FC<{
 
       {/* ---- The usual card ---- */}
       {schedule ? (
-        <Box sx={{ px: 1, pb: 1 }}>{renderScheduleCard(schedule)}</Box>
+        <Box sx={{ px: 1, pb: 1 }}>{renderScheduleCard(schedule, dateEvent)}</Box>
       ) : (
         <Box sx={{ px: 2, pb: 2, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
           {o.description && <ExpandableDescription text={o.description} />}

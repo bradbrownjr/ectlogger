@@ -33,7 +33,7 @@ import { isDemoScheduleType } from '../../utils/demoNet';
 import ScheduleAnnouncementsLink from './ScheduleAnnouncementsLink';
 import ScheduleSubscribeButton from './ScheduleSubscribeButton';
 import { formatFrequencyList } from '../../utils/frequencyList';
-import { recurrenceRule } from '../../utils/calendarExport';
+import { nextScheduleEvent, recurrenceRule, type CalendarEvent } from '../../utils/calendarExport';
 import CalendarButton from '../CalendarButton';
 
 // ---- Types ----
@@ -191,6 +191,9 @@ interface ScheduleCardProps {
   onSubscribe: () => void;
   onUnsubscribe: () => void;
   onDelete: () => void;
+  /** The calendar popover's date: offered as "This date". Undefined offers
+   *  the schedule's next date instead; null offers no single date (past). */
+  calendarDate?: CalendarEvent | null;
 }
 
 // ========== SCHEDULE CARD COMPONENT ==========
@@ -208,6 +211,7 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
   onSubscribe,
   onUnsubscribe,
   onDelete,
+  calendarDate,
 }) => {
   const navigate = useNavigate();
   const isFavorite = favorites.has(schedule.id);
@@ -392,7 +396,13 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
 
         {/* ---- Standard row (everyone) ---- */}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 0.5 }}>
-          {recurrenceRule(schedule) && <CalendarButton schedule={schedule} location={formatFrequencyList(schedule.frequencies)} />}
+          {/* Calendar: this or the next date, plus every date when the schedule repeats */}
+          {(recurrenceRule(schedule) || calendarDate) && <CalendarButton
+            event={calendarDate !== undefined ? calendarDate : nextScheduleEvent(schedule, window.location.origin, formatFrequencyList(schedule.frequencies))}
+            eventLabel={calendarDate !== undefined ? 'This date' : 'Next date'}
+            schedule={recurrenceRule(schedule) ? schedule : undefined}
+            location={formatFrequencyList(schedule.frequencies)}
+          />}
           {schedule.info_url && (
             <CardActionButton
               icon={<LanguageIcon />}
