@@ -23,7 +23,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 |---|---|---|---|
 | [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, callouts, and incident planning for an ARES or SKYWARN team, with nets and activities counted toward the team's ARES reporting. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
 | [Check-ins without a connection](#check-ins-without-a-connection) | Keep logging check-ins when your connection drops. They wait on your device and send when it comes back. | Designing | — |
-| [Corrections after the log is sent](#corrections-after-the-log-is-sent) | Once a net's log has been emailed, a changed check-in shows the original struck through beside the correction. | Planned | — |
+| [Corrections after the log is sent](#corrections-after-the-log-is-sent) | Once a net's log has been emailed, a changed check-in shows the original struck through beside the correction, and every form shows its revision number and date. | Planned | — |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
 | [Add a net to your calendar](#schedule-visibility--calendar) | Subscribe to a schedule's calendar, so new dates and changes show up on their own. | Planned | — |
@@ -294,11 +294,18 @@ ICS practice corrects a log by striking the wrong entry and writing the right on
 
 **When it applies (Brad, 2026-12-05): only after the log is sent.** Edits while the net runs are live data, and edits while net control finishes a held log are part of writing it. Once the closing email has gone out, at close or by Send log for a held log, a copy has left the building, and from then on a change keeps the original. A net's log counts as sent when it is closed and `log_held_since` is empty.
 
-- [ ] Keep the earlier values of a check-in changed after the log was sent, with who changed it and when. Decide between a history table and a superseding row; either way `group_station_rows` and the statistics count the current values only
-- [ ] The net report, the ICS-309 and the check-ins CSV show the original struck through beside the correction
-- [ ] The check-in table on a closed net shows the struck original
-- [ ] Decide whether deleting a check-in from a sent log strikes it instead of removing it
-- [ ] Ties into [Reopening a Closed Net](#reopening-a-closed-net): a log sent again after a correction says it replaces the earlier copy
+**Design (Brad, 2026-12-05).**
+
+- **History table, not replacement rows.** A `check_in_revisions` row keeps each change after the log was sent: the check-in's values before and after, who changed it, and when. The check-in row itself stays current, so every existing query, statistic and `group_station_rows` reads current values with no change. A deleted check-in keeps its last values in the history.
+- **`Net.log_sent_at`** records when the log first went out (at close, or by Send log for a held log). Closed nets with no held log are backfilled with `closed_at`. Corrections are recorded only after it is set.
+- **Revision numbers belong to the net.** Revision 1 is the log as first sent. Every saved correction after that is the next revision. Every formal document from the net shows the same number.
+- **Footers.** The ICS-309, the ICS-214, the net report PDF, and the check-ins CSV (a line at the top) show the revision and its date, for example "Revision 3, 2026-12-06", beside the page number.
+- **Struck-through entries** show what changed since revision 1: the original struck through beside the correction, and a deleted check-in struck through in place.
+- **Printing a past revision.** A revision picker on the Reports menu prints the log as it stood at any earlier revision, rebuilt from the current rows by undoing later revisions.
+
+- [ ] Backend: migration, `CheckInRevision`, `Net.log_sent_at`, recording on every path that changes a check-in after sending, a revisions list and a check-ins-at-revision read, the CSV line
+- [ ] Frontend: footers on the ICS-309, ICS-214 and report PDF; struck entries on the report, ICS-309 and check-in table; the revision picker
+- [ ] Ties into [Reopening a Closed Net](#reopening-a-closed-net): a log sent again after a correction says which revision it is
 
 ### Public Service Event Support
 
