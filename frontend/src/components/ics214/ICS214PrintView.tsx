@@ -26,6 +26,7 @@ interface Props {
   preferUtc: boolean;
   // Block 8's Date/Time: when the PDF was made
   preparedAt: string;
+  revision?: string;
   onReady?: () => void;
 }
 
@@ -34,7 +35,7 @@ const small: React.CSSProperties = { ...cellStyle, fontSize: 10 };
 // Slack for rounding between the measuring pass and the pages
 const SAFETY_PX = 6;
 
-const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, onReady }) => {
+const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, revision, onReady }) => {
   const resources = useMemo(() => form.resources.filter((r) => !r.hidden), [form.resources]);
   const lines = useMemo(() => form.lines.filter((l) => !l.hidden), [form.lines]);
   const h = form.header;
@@ -135,7 +136,7 @@ const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, onR
             <td style={{ ...label, width: '30%' }}>Signature:</td>
           </tr>
           <tr>
-            <td style={label}>ICS 214, Page {page + 1}</td>
+            <td style={label}>ICS 214, Page {page + 1}{revision && `  ${revision}`}</td>
             <td style={label} colSpan={2}>
               Date/Time: <span style={{ fontWeight: 400 }}>{formDate(preparedAt, preferUtc)} {formTime(preparedAt, preferUtc)}</span>
             </td>

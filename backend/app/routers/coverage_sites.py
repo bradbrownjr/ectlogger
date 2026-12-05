@@ -41,6 +41,7 @@ from app.schemas import (
 )
 from app.services.site_coverage import coverage_site_in_use, load_site_coverage
 from app.services.station_rows import station_row_ids
+from app.services.log_corrections import lock_sent_log, record_check_in_changes, snapshot_check_in
 
 router = APIRouter(prefix="/nets", tags=["coverage-sites"])
 
@@ -140,6 +141,7 @@ async def save_coverage_sites(
     net = await _load_net(db, net_id)
     if not may_edit_net(await net_access(db, net, current_user)):
         raise HTTPException(status_code=403, detail="Not authorized to change this net's sites")
+    await lock_sent_log(db, net)
     if len(items) > MAX_SITES:
         raise HTTPException(status_code=400, detail=f"A net can have at most {MAX_SITES} sites")
     # A name can repeat in another town (every town has a "Fire Station"),
@@ -156,6 +158,9 @@ async def save_coverage_sites(
     net_frequency_ids = {f.id for f in net.frequencies}
     if any(i.frequency_id is not None and i.frequency_id not in net_frequency_ids for i in items):
         raise HTTPException(status_code=400, detail="Frequency does not belong to this net")
+
+    check_ins = (await db.execute(select(CheckIn).where(CheckIn.net_id == net_id))).scalars().all() if net.log_sent_at else []
+    correction_before = {row.id: snapshot_check_in(row) for row in check_ins}
 
     kept_ids = {i.id for i in items if i.id is not None}
     removed_ids = set(existing) - kept_ids
@@ -196,6 +201,9 @@ async def save_coverage_sites(
         await db.execute(
             update(CheckIn).where(CheckIn.coverage_site_id.in_(infrastructure_ids)).values(coverage_site_id=None)
         )
+    await record_check_in_changes(db, net, current_user, [
+        (row, correction_before[row.id], "edit") for row in check_ins
+    ])
     await db.commit()
     await _broadcast_coverage_changed(net_id, sites_changed=True)
     return await _site_list(db, net, current_user)

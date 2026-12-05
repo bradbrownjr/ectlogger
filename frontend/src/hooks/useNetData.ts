@@ -109,6 +109,8 @@ export function useNetData(netId: string | undefined): UseNetDataResult {
       ]);
       setCheckIns(response.data);
       setChannelMarks(marks.data);
+      // Corrections change the net revision as well as the check-in rows.
+      if (net?.log_sent_at) await fetchNet(background);
     } catch (error) {
       console.error('Failed to fetch check-ins:', error);
     }

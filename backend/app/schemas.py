@@ -928,6 +928,9 @@ class NetResponse(NetBase):
     # Set while a closed net's log is waiting to be sent (Net.log_held_since).
     # The app marks the report a draft and holds archive until it's cleared.
     log_held_since: Optional[datetime] = None
+    log_sent_at: Optional[datetime] = None
+    log_revision: Optional[int] = None
+    log_revision_at: Optional[datetime] = None
     cancelled_at: Optional[datetime] = None
     cancel_reason: Optional[str] = None
     created_at: datetime
@@ -1029,6 +1032,9 @@ class NetResponse(NetBase):
             'started_at': net.started_at,
             'closed_at': net.closed_at,
             'log_held_since': net.log_held_since,
+            'log_sent_at': net.log_sent_at,
+            'log_revision': net.log_revision,
+            'log_revision_at': (net.log_revision_at or net.log_sent_at) if net.log_sent_at else None,
             'cancelled_at': net.cancelled_at,
             'cancel_reason': net.cancel_reason,
             'created_at': net.created_at,
@@ -1491,6 +1497,7 @@ class CheckInResponse(CheckInBase):
     checked_in_at: datetime
     # Added to a held log with no time: show "Not recorded", not checked_in_at.
     time_not_recorded: bool = False
+    in_person: bool = False
     checked_out_at: Optional[datetime] = None
     # Set by the server only (live_location_for_check_in), never accepted from
     # a client, so it can't disagree with the town shown in location.
@@ -1503,6 +1510,9 @@ class CheckInResponse(CheckInBase):
     # the verify action rather than offering it and failing. False (not just
     # absent) for guest/unlinked check-ins, which have no account to check.
     identity_verifiable: bool = False
+    corrected: bool = False
+    deleted: bool = False
+    revision_1_values: Optional[dict] = None
 
     class Config:
         from_attributes = True
@@ -3625,6 +3635,10 @@ class Ics309LogEntryResponse(BaseModel):
     to_station: str
     to_msg_number: str = ''
     message: str
+    corrected: bool = False
+    deleted: bool = False
+    revision_1_values: Optional[dict] = None
+    check_in_details: Optional[dict] = None
 
 
 class Ics309LogResponse(BaseModel):

@@ -1,3 +1,5 @@
+import { revisionFooter } from '../utils/logRevision';
+import { formDate } from '../utils/ics214';
 import React, { useEffect, useState, useRef } from 'react';
 import CheckInLegend from '../components/netview/CheckInLegend';
 import { MULTILINE_FIELDS, fieldLabel, isRelayedByShown, shownDetailFields } from '../utils/checkInFields';
@@ -963,6 +965,7 @@ const NetView: React.FC = () => {
     netId,
     user,
     autoCloseEnabled: net?.auto_close_after_minutes != null,
+    sentLog: !!net?.log_sent_at,
     fetchCheckIns,
     fetchNet,
     fetchNetRoles,
@@ -1918,7 +1921,7 @@ const NetView: React.FC = () => {
           view's onReady, which captures its pages via exportPagesToPdf. */}
       {ics309PrintData && (
         <Box sx={{ position: 'fixed', top: 0, left: -9999, width: 0, height: 0, overflow: 'hidden' }}>
-          <ICS309PrintView id="ics309-print-view" data={ics309PrintData} onReady={exportIcs309Pages} />
+          <ICS309PrintView id="ics309-print-view" data={ics309PrintData} revision={revisionFooter(net?.log_revision, net?.log_revision_at, (date) => formDate(date, !!user?.prefer_utc))} onReady={exportIcs309Pages} />
         </Box>
       )}
 
@@ -2036,6 +2039,7 @@ const NetView: React.FC = () => {
 
             {/* ========== CHECK-IN LIST TABLE 2: Mobile View (xs only) ========== */}
             <CheckInMobileList
+              sites={siteCoverage.sites}
               net={net}
               stationRows={stationRows}
               netRoles={stationRoles}
@@ -3175,6 +3179,7 @@ const NetView: React.FC = () => {
           onSaved={(updated) => {
             setCheckIns((prev: any[]) => prev.map(ci => (ci.id === updated.id ? updated : ci)));
             setEditOwnCheckInId(null);
+            if (net?.log_sent_at) void fetchCheckIns();
           }}
           onToast={setToastMessage}
         />

@@ -22,6 +22,7 @@ export interface StationRowSource {
   operating_position?: string | null;
   status?: string | null;
   location?: string | null;
+  deleted?: boolean;
 }
 
 /** A channel marked offline at a station's place (backend StationChannelMark). */
@@ -55,7 +56,8 @@ export function groupStationRows<T extends StationRowSource>(rows: T[], marks: C
   const sorted = rows.slice().sort((a, b) => time(a.checked_in_at) - time(b.checked_in_at) || a.id - b.id);
   const groups = new Map<string, T[]>();
   sorted.forEach((row) => {
-    const key = stationPlaceKey(row);
+    // A deleted check-in remains visible, apart from live rows at the same place.
+    const key = `${stationPlaceKey(row)}${row.deleted ? `|deleted:${row.id}` : ""}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   });
   return Array.from(groups.entries()).map(([key, members]) => {

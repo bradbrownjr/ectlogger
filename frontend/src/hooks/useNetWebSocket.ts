@@ -30,6 +30,7 @@ interface NetWebSocketDeps {
   // handlers below) -- gated on this flag so nets without the feature (the
   // default) never pay for an extra fetchNet() on every message.
   autoCloseEnabled: boolean;
+  sentLog?: boolean;
   fetchCheckIns: (background?: boolean) => void;
   fetchNet: (background?: boolean) => void;
   fetchNetRoles: (background?: boolean) => void;
@@ -154,6 +155,7 @@ export function useNetWebSocket(deps: NetWebSocketDeps): WebSocket | null {
         const {
           user,
           autoCloseEnabled,
+          sentLog,
           fetchCheckIns,
           fetchNet,
           fetchNetRoles,
@@ -252,8 +254,9 @@ export function useNetWebSocket(deps: NetWebSocketDeps): WebSocket | null {
             fetchCheckIns();
           }
         } else if (message.type === 'check_in_deleted') {
-          // Remove deleted check-in from local state
-          setCheckIns(prev => prev.filter(ci => ci.id !== message.data?.id));
+          // Sent logs retain deleted rows as corrections.
+          if (sentLog) fetchCheckIns();
+          else setCheckIns(prev => prev.filter(ci => ci.id !== message.data?.id));
         } else if (message.type === 'hand_raised_changed') {
           // Update the hand_raised state for the affected check-in
           setCheckIns(prev => prev.map(ci =>
@@ -317,6 +320,7 @@ export function useNetWebSocket(deps: NetWebSocketDeps): WebSocket | null {
           // A save can insert/delete/touch a variable number of edges, so
           // always refetch the full list rather than patching state locally.
           fetchCanHearReports();
+          if (sentLog) fetchCheckIns();
         } else if (message.type === 'traffic_logged') {
           // A form was filed on this net. Relayed as a window event (rather
           // than fetched here directly) since the Traffic side panel isn't

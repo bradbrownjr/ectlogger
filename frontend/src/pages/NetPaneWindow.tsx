@@ -176,6 +176,7 @@ const NetPaneWindow: React.FC = () => {
     netId,
     user,
     autoCloseEnabled: net?.auto_close_after_minutes != null,
+    sentLog: !!net?.log_sent_at,
     fetchCheckIns,
     fetchNet,
     fetchNetRoles,

@@ -1,3 +1,10 @@
+import RevisionProjected from '../components/netview/RevisionProjected';
+import EarlierCorrections from '../components/netview/EarlierCorrections';
+import RevisionOriginal from '../components/netview/RevisionOriginal';
+import { formDate } from '../utils/ics214';
+import { liveCount, liveRowNumbers, removedChannels } from '../utils/logRevision';
+import { parseRevision, revisionDateInput, revisionFooter } from '../utils/logRevision';
+import type { LogRevision } from '../services/api';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -175,6 +182,8 @@ interface Net {
   // Which check-in fields the net turned on (utils/checkInFields.ts)
   field_config?: Record<string, { enabled?: boolean; required?: boolean }>;
   log_held_since?: string | null;
+  log_revision?: number | null;
+  log_revision_at?: string | null;
   // Credited NCS callsigns, comma-joined (services/ncs_attribution.py)
   ncs_callsign?: string | null;
   owner_id: number;
@@ -271,6 +280,9 @@ interface NetRole {
 const NetReport: React.FC = () => {
   const { netId } = useParams<{ netId: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const revisionParam = searchParams.get('revision');
+  const [selectedRevision, setSelectedRevision] = useState<LogRevision | null>(null);
   const theme = useTheme();
   const { user } = useAuth();
   const [net, setNet] = useState<Net | null>(null);
@@ -355,25 +367,30 @@ const NetReport: React.FC = () => {
   // ========== DATA FETCHING ==========
 
   useEffect(() => {
+    let active = true;
     const fetchAllData = async () => {
       if (!netId) return;
 
       try {
         setLoading(true);
         setError(null);
+        setSelectedRevision(null);
+        const revision = parseRevision(revisionParam);
 
         // Fetch all data in parallel
-        const [netRes, statsRes, checkInsRes, chatRes, rolesRes, topicRes, pollRes, canHearRes, ics309Res] = await Promise.all([
+        const [netRes, statsRes, checkInsRes, chatRes, rolesRes, topicRes, pollRes, canHearRes, ics309Res, revisionsRes] = await Promise.all([
           netApi.get(parseInt(netId)),
           statisticsApi.getNetStats(parseInt(netId)),
-          checkInApi.list(parseInt(netId)),
+          checkInApi.list(parseInt(netId), false, revision ?? undefined),
           chatApi.list(parseInt(netId)),
           netRoleApi.list(parseInt(netId)),
           netApi.getTopicResponses(parseInt(netId)),
           netApi.getPollResults(parseInt(netId)),
           canHearApi.list(parseInt(netId)),
-          netApi.getIcs309Log(parseInt(netId)),
+          netApi.getIcs309Log(parseInt(netId), revision ?? undefined),
+          revision === null ? Promise.resolve(null) : netApi.getLogRevisions(parseInt(netId)),
         ]);
+        if (!active) return;
         // The field list only adds columns to the check-in log. Never fatal to the report.
         api.get('/settings/fields')
           .then((res) => setFieldDefinitions(res.data))
@@ -398,6 +415,9 @@ const NetReport: React.FC = () => {
             .catch((e) => console.error('Failed to fetch coverage by site:', e));
         }
 
+        const selected = revision === null ? null : revisionsRes?.data.find((item) => item.number === revision);
+        if (revision !== null && !selected) throw new Error('Revision does not exist');
+        setSelectedRevision(selected ?? null);
         setNet(netRes.data);
         setStats(statsRes.data);
         setCheckIns(checkInsRes.data);
@@ -410,19 +430,22 @@ const NetReport: React.FC = () => {
         setCanHearReports(canHearRes.data || []);
         setIcs309LogData(ics309Res.data);
       } catch (err: any) {
-        console.error('Failed to fetch net report data:', err);
-        setError(getErrorMessage(err, 'Failed to load net report'));
+        if (active) {
+          console.error('Failed to fetch net report data:', err);
+          setError(getErrorMessage(err, 'Failed to load net report'));
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    fetchAllData();
-  }, [netId]);
+    void fetchAllData();
+    return () => { active = false; };
+  }, [netId, revisionParam]);
 
   // The check-in log's field columns (Section 7).
   const logFields = useMemo(
-    () => logColumns(net?.field_config, fieldDefinitions, checkIns, [...DETAIL_FIELDS, 'relayed_by']),
+    () => logColumns(net?.field_config, fieldDefinitions, checkIns.flatMap((row) => row.revision_1_values ? [row, row.revision_1_values] : [row]), [...DETAIL_FIELDS, 'relayed_by']),
     [net?.field_config, fieldDefinitions, checkIns],
   );
 
@@ -504,6 +527,7 @@ const NetReport: React.FC = () => {
         orientation: 'portrait',
         scale: 1.2, // JPEG compression handles quality; lower scale = smaller file
         margin: 10,
+        revisionFooter: revisionFooter(selectedRevision?.number ?? net?.log_revision, selectedRevision?.time ?? net?.log_revision_at, (date) => formatReportShortDate(revisionDateInput(date), user?.prefer_utc || false)),
         pageFooter: net && stats?.started_at
           ? `${net.name} · ${formatReportShortDate(stats.started_at, user?.prefer_utc || false)}`
           : net?.name,
@@ -614,6 +638,10 @@ const NetReport: React.FC = () => {
   // with every channel it had there. Every single check-in is still on the
   // ICS-309.
   const stationLog = groupStationRows(checkIns as any[], channelMarks);
+  // Deleted check-ins in a corrected log are shown struck but not counted
+  const stationLogNumbers = liveRowNumbers(stationLog);
+  const stationCount = liveCount(stationLog.map((group) => group.row));
+  const checkInCount = liveCount(checkIns as any[]);
 
   // ========== SOCIAL-MEDIA IMAGES (Export PNG) ==========
   // One row per station, first check-in first: the summary image lists who
@@ -674,7 +702,6 @@ const NetReport: React.FC = () => {
   // Once the data and the map's locations are in, it opens the same Choose
   // sections step as this page's own buttons. The capture itself waits for
   // the map tiles (pdfExport.ts::waitForMapTiles).
-  const [searchParams, setSearchParams] = useSearchParams();
   const autoExportFormat = searchParams.get('export');
   const autoExportRequested = autoExportFormat === 'pdf' || autoExportFormat === 'png';
   const autoExportStarted = useRef(false);
@@ -836,7 +863,7 @@ const NetReport: React.FC = () => {
         title="Net Report"
         subtitle={
           <Typography variant="body2" color="text.secondary">
-            Comprehensive report for {net.name}
+            Comprehensive report for {net.name}{selectedRevision && ` - Revision ${selectedRevision.number}`}
           </Typography>
         }
       >
@@ -905,6 +932,13 @@ const NetReport: React.FC = () => {
           whenDetail={reportSpan?.detail}
           draftNotice={draftNotice}
         />
+
+        {/* Earlier revisions reconstruct check-ins, while the other report sections use the current net. */}
+        {selectedRevision && selectedRevision.number !== net.log_revision && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Check-ins show revision {selectedRevision.number}. Other entries and some sections, including statistics, show the current net.
+          </Alert>
+        )}
 
         {/* ========== SECTION 1: NET DETAILS ========== */}
         {/* No status/ICS-309 badge row here. Reports are read after the net
@@ -1516,7 +1550,7 @@ const NetReport: React.FC = () => {
         <ReportSectionTitle
           sx={{ mb: 2 }}
         >
-          Check-in Log ({stationLog.length} station{stationLog.length !== 1 ? 's' : ''}{stationLog.length !== checkIns.length ? `, ${checkIns.length} check-ins` : ''})
+          Check-in Log ({stationCount} station{stationCount !== 1 ? 's' : ''}{stationCount !== checkInCount ? `, ${checkInCount} check-ins` : ''})
         </ReportSectionTitle>
 
         <TableContainer component={Paper} variant="outlined" sx={{ mb: 3, overflowX: 'auto' }}>
@@ -1539,10 +1573,10 @@ const NetReport: React.FC = () => {
                 const first = group.rows[0];
                 const place = placeChoice(checkIn);
                 return (
-                <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, pageBreakInside: 'avoid', breakInside: 'avoid' }}>
-                  <TableCell>{index + 1}</TableCell>
+                <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, ...(checkIn.deleted ? { '& td, & td *': { textDecoration: 'line-through' } } : {}), pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+                  <TableCell>{stationLogNumbers[index] ?? ''}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
-                    {checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
+                    <RevisionProjected row={first} enabled project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false))} />{checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
                     {/* More than one check-in here: how many, and the last */}
                     {group.rows.length > 1 && (
                       <Typography component="div" variant="caption" color="text.secondary">
@@ -1551,17 +1585,18 @@ const NetReport: React.FC = () => {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2" fontWeight="medium">{checkIn.callsign}</Typography>
+                    <Typography variant="body2" fontWeight="medium"><RevisionOriginal row={checkIn} path={['callsign']} enabled />{checkIn.callsign}</Typography><EarlierCorrections group={group} enabled site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={getFrequencyById} />
                   </TableCell>
-                  <TableCell>{checkIn.name || '—'}</TableCell>
+                  <TableCell><RevisionOriginal row={checkIn} path={['name']} enabled />{checkIn.name || '—'}</TableCell>
                   <TableCell sx={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {place && place.startsWith('site:') ? placeChoiceLabel(place, sites) : (checkIn.location || (place ? placeChoiceLabel(place, sites) : '—'))}
+                    <RevisionProjected row={checkIn} enabled project={(row) => { const choice = placeChoice(row as any); return choice?.startsWith('site:') ? placeChoiceLabel(choice, sites) : (row.location || (choice ? placeChoiceLabel(choice, sites) : '—')); }} />{place && place.startsWith('site:') ? placeChoiceLabel(place, sites) : (checkIn.location || (place ? placeChoiceLabel(place, sites) : '—'))}
                   </TableCell>
                   <TableCell>
-                    <StatusBadge status={checkIn.status} />
+                    <RevisionOriginal row={checkIn} path={['status']} enabled /><StatusBadge status={checkIn.status} />
                   </TableCell>
                   {/* Checked in on: plain. Listed, not worked: in brackets. Offline: struck through. */}
                   <TableCell sx={{ fontSize: '0.75rem' }}>
+                    {!checkIn.deleted && removedChannels(group.rows).map((id) => <div key={`old-${id}`}><del>{getFrequencyById(id)}</del></div>)}
                     {group.worked.length + group.listed.length === 0 ? '—' : (
                       [...group.worked.map((fid) => ({ fid, worked: true })), ...group.listed.map((fid) => ({ fid, worked: false }))].map(({ fid, worked }) => (
                         <div key={fid} style={group.offline[fid] ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>
@@ -1572,11 +1607,11 @@ const NetReport: React.FC = () => {
                   </TableCell>
                   {logFields.length > 0 && (
                     <TableCell sx={{ minWidth: 180, maxWidth: 320, fontSize: '0.75rem', overflowWrap: 'anywhere' }}>
-                      {logFields.map((column) => ({ column, value: [...group.rows].reverse().map((r) => logColumnValue(r, column)).find(Boolean) }))
-                        .filter(({ value }) => value)
-                        .map(({ column, value }) => (
+                      {logFields.map((column) => { const row = [...group.rows].reverse().find((r) => logColumnValue(r, column) || (r.revision_1_values && logColumnValue(r.revision_1_values, column))); return { column, row, value: row ? logColumnValue(row, column) : '' }; })
+                        .filter(({ row }) => row)
+                        .map(({ column, row, value }) => (
                           <div key={column.name}>
-                            <strong>{column.label}:</strong> {value}
+                            <strong>{column.label}:</strong> <RevisionOriginal row={row} path={column.custom ? ['custom_fields', column.name] : [column.name]} enabled format={(v) => column.checkbox ? (String(v).toLowerCase() === 'true' ? 'Yes' : '') : String(v)} />{value}
                           </div>
                         ))}
                     </TableCell>
@@ -1784,6 +1819,8 @@ const NetReport: React.FC = () => {
               <ICS309PrintView
                 id="net-report-ics309-view"
                 data={ics309LogData}
+                revisionNote={selectedRevision && selectedRevision.number !== net.log_revision ? "Other entries show the current log." : undefined}
+                revision={revisionFooter(selectedRevision?.number ?? net.log_revision, selectedRevision?.time ?? net.log_revision_at, (date) => formDate(date, !!user?.prefer_utc))}
                 width={PRINT_PAGE_WIDTH - 2 * REPORT_PAPER_PADDING_PX}
                 pageHeight={PRINT_PAGE_HEIGHT_WITH_FOOTER}
               />

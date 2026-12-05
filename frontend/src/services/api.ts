@@ -324,7 +324,8 @@ export const netApi = {
   // Structured (non-CSV) ICS-309 log, for ICS309PrintView's form-accurate PDF.
   // Draws from the same _build_ics309_data() as the CSV download so the two
   // never diverge -- see routers/nets_export.py.
-  getIcs309Log: (id: number) => api.get(`/nets/${id}/export/ics309`, { params: { format: 'json' } }),
+  getLogRevisions: (id: number) => api.get<LogRevision[]>(`/nets/${id}/revisions`),
+  getIcs309Log: (id: number, revision?: number) => api.get(`/nets/${id}/export/ics309`, { params: { format: 'json', revision } }),
   uploadLogo: (id: number, file: Blob) => {
     const form = new FormData();
     form.append('file', file, `logo.${logoExtension(file.type)}`);
@@ -367,12 +368,20 @@ export const logoApi = {
     api.post('/logos/apply', { logo_url: logoUrl, net_ids: netIds, schedule_ids: scheduleIds }),
 };
 
+export interface LogRevision {
+  number: number;
+  time: string;
+  who: string | null;
+  action: string;
+  summary: string;
+}
+
 // Check-in API
 export const checkInApi = {
   create: (netId: number, data: any) => 
     api.post(`/check-ins/nets/${netId}/check-ins`, data),
-  list: (netId: number, background = false) =>
-    api.get(`/check-ins/nets/${netId}/check-ins`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
+  list: (netId: number, background = false, revision?: number) =>
+    api.get(`/check-ins/nets/${netId}/check-ins`, { ...(background ? BACKGROUND_REQUEST_CONFIG : {}), params: { revision } }),
   update: (id: number, data: any) => 
     api.put(`/check-ins/check-ins/${id}`, data),
   delete: (id: number) => 

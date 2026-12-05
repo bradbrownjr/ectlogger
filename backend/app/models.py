@@ -1,5 +1,6 @@
 from sqlalchemy import BigInteger, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
-from sqlalchemy.orm import relationship, validates
+from sqlalchemy.orm import relationship, validates, column_property
+from sqlalchemy import select
 from sqlalchemy.sql import func
 from app.database import Base
 from app.band_utils import band_from_frequency_string
@@ -313,6 +314,8 @@ class Net(Base):
     # log_hold_reminded_at paces the daily reminder to the net's managers
     # (services/net_log_hold.py).
     log_held_since = Column(DateTime(timezone=True), nullable=True)
+    log_sent_at = Column(DateTime(timezone=True), nullable=True)
+    log_revision = Column(Integer, nullable=True)
     log_held_by_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     log_hold_reminded_at = Column(DateTime(timezone=True), nullable=True)
     # Set only when auto-close held the log because nobody would be credited
@@ -594,6 +597,29 @@ class NetRole(Base):
     net = relationship("Net", back_populates="net_roles")
     user = relationship("User")
     active_frequency = relationship("Frequency")
+
+
+class CheckInRevision(Base):
+    __tablename__ = "check_in_revisions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"), nullable=False, index=True)
+    # Deliberately not a foreign key: deletion must retain the original row.
+    check_in_id = Column(Integer, nullable=False)
+    revision = Column(Integer, nullable=False)
+    action = Column(String(10), nullable=False)
+    before = Column(Text, nullable=False)
+    after = Column(Text, nullable=True)
+    changed_by_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    changed_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    __table_args__ = (Index("ix_check_in_revisions_net_revision", "net_id", "revision"),)
+
+
+Net.log_revision_at = column_property(
+    select(CheckInRevision.changed_at).where(CheckInRevision.net_id == Net.id)
+    .order_by(CheckInRevision.revision.desc(), CheckInRevision.id.desc()).limit(1)
+    .correlate_except(CheckInRevision).scalar_subquery(), expire_on_flush=False
+)
 
 
 class CheckIn(Base):

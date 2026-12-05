@@ -138,6 +138,9 @@ async def close_net_and_notify(
         net.log_held_since = net.closed_at
         net.log_held_by_user_id = actor.id if actor else None
         net.log_hold_reminded_at = None
+    elif send_log and net.log_sent_at is None:
+        net.log_sent_at = datetime.now(timezone.utc)
+        net.log_revision = 1
 
     # Finalize an in-progress pause (net closed while NCS was away) so
     # total_paused_seconds reflects the full paused window.
@@ -262,6 +265,12 @@ async def send_net_log(db: AsyncSession, net: Net, *, people: Optional[list] = N
     itself is built by email/net_logs.py from NetLog.email_kwargs, the same
     path as the Reports tab's preview (routers/closing_email_preview.py).
     """
+    # Direct callers that send a held log also establish the first revision.
+    # The normal close and held-log endpoints stamp this before scheduling.
+    if net.status == NetStatus.CLOSED and net.log_sent_at is None:
+        net.log_sent_at = datetime.now(timezone.utc)
+        net.log_revision = 1
+        await db.commit()
     log = await load_net_log(db, net)
     recipients_to_notify = await closing_log_recipients(db, net, closer) if people is None else people
 

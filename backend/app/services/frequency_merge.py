@@ -33,7 +33,7 @@ from sqlalchemy import and_, delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import Base
-from app.models import Frequency
+from app.models import CheckInRevision, Frequency
 
 # Tables with no unique constraint that still hold one row per frequency
 # per key: a net listing the same entry twice would show it twice. Key
@@ -244,6 +244,27 @@ async def merge_frequencies(db: AsyncSession, keep: Frequency, drop: Frequency,
             rewritten = list(dict.fromkeys(kid if _is_id(i, did) or _is_id(i, kid) else i for i in ids))
             await db.execute(update(table).where(pk == row_id).values({column_name: json.dumps(rewritten)})
                              .execution_options(synchronize_session=False))
+
+    # Saved correction snapshots (services/log_corrections.py) are copies of
+    # check-in rows, so their frequency references move too. A merge folds two
+    # copies of one repeater together; it is not a correction of anyone's log
+    # and records no revision.
+    snapshots = (await db.execute(select(CheckInRevision).where(
+        CheckInRevision.before.like(f"%{did}%") | CheckInRevision.after.like(f"%{did}%")
+    ))).scalars().all()
+    for rev in snapshots:
+        for attr in ("before", "after"):
+            raw = getattr(rev, attr)
+            if not raw:
+                continue
+            snap = json.loads(raw)
+            if _is_id(snap.get("frequency_id"), did):
+                snap["frequency_id"] = kid
+            ids = _json_ids(snap.get("available_frequencies"))
+            if ids and any(_is_id(i, did) for i in ids):
+                snap["available_frequencies"] = json.dumps(
+                    list(dict.fromkeys(kid if _is_id(i, did) or _is_id(i, kid) else i for i in ids)))
+            setattr(rev, attr, json.dumps(snap))
 
     for field, value in values.items():
         setattr(keep, field, value)

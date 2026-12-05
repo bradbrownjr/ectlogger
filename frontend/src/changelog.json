@@ -1,8 +1,8 @@
 {
-  "version": "2026.12.05",
+  "version": "2026.12.05b",
   "entries": [
     {
-      "version": "2026.12.05",
+      "version": "2026.12.05b",
       "date": "2026-12-05",
       "sections": [
         {
@@ -11,6 +11,10 @@
           "items": [
             {
               "text": "Calendar: Add a net to your calendar — Click Calendar on an upcoming net, or on a date in the schedule calendar, to add it to Google Calendar or download it for any other calendar app. A recurring schedule downloads as one repeating event, so a weekly net is one import instead of one per week."
+            },
+            {
+              "text": "Reports: Corrections after the log is sent — Once a net's log has been emailed, a check-in you change shows its original value struck through beside the correction, and a deleted check-in stays in the log, struck through. The net report, ICS-309 and ICS-214 show the revision number and date beside the page number, and Reports > Revisions opens or prints the log as it stood at an earlier revision.",
+              "userImpact": true
             }
           ]
         }

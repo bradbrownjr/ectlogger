@@ -3,6 +3,7 @@ import { Box, Chip, Menu, MenuItem, Tooltip } from '@mui/material';
 import { formatTimeWithDate } from '../../utils/dateUtils';
 import { StationRow } from '../../utils/stationRows';
 import { withFrequencyDetails } from '../../utils/channelPlan';
+import { removedChannels } from '../../utils/logRevision';
 
 // ========== A STATION'S CHANNELS AT ONE PLACE ==========
 // One chip per channel the station has there (utils/stationRows.ts):
@@ -23,11 +24,12 @@ interface StationChannelsProps {
   preferUtc: boolean;
   netStartedAt?: string;
   // Net control, while the log is open: chips open the offline menu.
+  showRevision?: boolean;
   onMark?: (checkInId: number, frequencyId: number, offline: boolean) => void;
 }
 
 const StationChannels: React.FC<StationChannelsProps> = ({
-  group, frequencies, formatFrequencyDisplay, getNcsColorForFrequency, preferUtc, netStartedAt, onMark,
+  group, frequencies, formatFrequencyDisplay, getNcsColorForFrequency, preferUtc, netStartedAt, onMark, showRevision = false,
 }) => {
   const [menu, setMenu] = useState<{ anchor: HTMLElement; frequencyId: number } | null>(null);
   const current = group.row.status !== 'checked_out' ? group.row.frequency_id : null;
@@ -80,6 +82,10 @@ const StationChannels: React.FC<StationChannelsProps> = ({
   const offlineNow = menu ? !!group.offline[menu.frequencyId] : false;
   return (
     <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+      {showRevision && !group.row.deleted && removedChannels(group.rows).map((id) => {
+        const frequency = frequencies.find((item: any) => item.id === id);
+        return frequency ? <del key={`old-${id}`}>{formatFrequencyDisplay(frequency)}</del> : null;
+      })}
       {group.worked.map((fid) => chip(fid, true))}
       {group.listed.map((fid) => chip(fid, false))}
       {/* Opens from a chip, net control only */}

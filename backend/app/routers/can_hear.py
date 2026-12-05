@@ -29,6 +29,7 @@ from app.permissions import may_record_coverage, net_access
 from app.band_utils import band_from_frequency_string
 from app.services.station_place import station_place_key
 from app.services.station_rows import station_row_ids
+from app.services.log_corrections import lock_sent_log, record_check_in_changes, snapshot_check_in
 from app.services.site_coverage import CheckInIn, ReportIn, parse_excluded_frequency_ids, station_reach
 
 router = APIRouter(prefix="/nets", tags=["can-hear"])
@@ -183,6 +184,10 @@ async def save_can_hear_report(
     if reporter_check_in.net_id != net_id:
         raise HTTPException(status_code=400, detail="Check-in does not belong to this net")
 
+    await lock_sent_log(db, net)
+    if net.log_sent_at is not None:
+        await db.refresh(reporter_check_in)
+
     # A station can report what it itself can hear, unless self-reporting is
     # turned off for this net; staff can always report on behalf of any station.
     if not await may_report_coverage_for(db, net, reporter_check_in, current_user):
@@ -251,11 +256,13 @@ async def save_can_hear_report(
             reported_at=now,
         ))
 
+    correction_before = snapshot_check_in(reporter_check_in)
     if payload.operating_position is not None:
         reporter_check_in.operating_position = payload.operating_position
         reporter_check_in.coverage_site_id = payload.coverage_site_id
 
     try:
+        await record_check_in_changes(db, net, current_user, [(reporter_check_in, correction_before, "edit")])
         await db.commit()
     except IntegrityError:
         # A concurrent save for the same (reporter, frequency) pair raced

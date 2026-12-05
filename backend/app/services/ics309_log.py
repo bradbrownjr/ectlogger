@@ -155,6 +155,8 @@ def build_ics309_rows(
     started_at=None,
     closed_at=None,
     redact: bool = False,
+    revision: Optional[int] = None,
+    revision_changes: Optional[Iterable] = None,
 ) -> List[dict]:
     """Every ICS-309 row for one net, in the viewer's timezone.
 
@@ -163,6 +165,9 @@ def build_ics309_rows(
     scrubs email addresses and phone numbers from free text, for a guest's
     copy. Callers decide which traffic hops and off-net entries a viewer may
     see and pass only those."""
+    if revision is not None and revision_changes is not None:
+        from app.services.log_corrections import check_ins_at_revision
+        check_ins = check_ins_at_revision(check_ins, revision_changes, revision, redact=redact)
     muted_user_ids = muted_user_ids or set()
 
     def when(value) -> str:
@@ -171,22 +176,48 @@ def build_ics309_rows(
     def scrub(text):
         return redact_contact_info(text) if redact and text else text
 
-    rows = []
-    for check_in in sorted(check_ins, key=lambda c: c.checked_in_at):
-        if getattr(check_in, 'in_person', False):
-            continue
+    def check_in_entry(check_in):
         location = scrub(check_in.location)
         weather = scrub(check_in.weather_observation)
         location_info = f" from {location}" if location else ""
         weather_info = f" | WX: {weather}" if weather else ""
-        rows.append({
+        return {
             'time': check_in_time_for_net(check_in, tz, started_at, closed_at),
             'from_station': check_in.callsign,
             'from_msg_number': '',
             'to_station': 'NET',
             'to_msg_number': '',
             'message': f"Check-in{location_info}{weather_info}",
-        })
+        }
+
+    rows = []
+    for check_in in sorted(check_ins, key=lambda c: c.checked_in_at):
+        original = getattr(check_in, 'revision_1_values', None)
+        original_check_in = None
+        if original:
+            # CheckInResponse holds the already-redacted revision-1 snapshot.
+            from app.schemas import CheckInResponse
+            original_check_in = CheckInResponse.model_validate(original)
+        if getattr(check_in, 'in_person', False):
+            # A radio check-in changed to in person leaves a struck entry.
+            if original_check_in and not original_check_in.in_person:
+                entry = check_in_entry(original_check_in)
+                entry.update(corrected=True, deleted=True, revision_1_values=None)
+                rows.append(entry)
+            continue
+        entry = check_in_entry(check_in)
+        if getattr(check_in, 'corrected', False):
+            entry['corrected'] = True
+            entry['deleted'] = getattr(check_in, 'deleted', False)
+            entry['revision_1_values'] = (
+                check_in_entry(original_check_in) if original_check_in and not original_check_in.in_person else None
+            )
+            if entry['revision_1_values'] is not None:
+                entry['check_in_details'] = {'location': scrub(check_in.location) or '', 'weather': scrub(check_in.weather_observation) or ''}
+                entry['revision_1_values']['check_in_details'] = {
+                    'location': scrub(original_check_in.location) or '', 'weather': scrub(original_check_in.weather_observation) or '',
+                }
+        rows.append(entry)
 
     for msg in chat_messages:
         if msg.user_id is not None and msg.user_id in muted_user_ids:

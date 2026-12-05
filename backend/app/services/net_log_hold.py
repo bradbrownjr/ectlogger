@@ -150,6 +150,9 @@ async def send_due_held_logs(db: AsyncSession, now: Optional[datetime] = None) -
         net.log_held_by_user_id = None
         net.log_hold_reminded_at = None
         net.log_hold_send_at = None
+        if net.log_sent_at is None:
+            net.log_sent_at = now
+            net.log_revision = 1
         record_net_event(db, "net.log_sent", None, net, details={"automatic": True})
         await db.commit()
         try:

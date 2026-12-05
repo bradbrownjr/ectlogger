@@ -27,6 +27,7 @@ import NetStatistics from './pages/NetStatistics';
 import NetReport from './pages/NetReport';
 import DrillPlanPage from './pages/DrillPlan';
 import Ics214Page from './pages/Ics214';
+import Ics309Page from './pages/Ics309';
 import Ics205Page from './pages/Ics205';
 import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
@@ -231,6 +232,7 @@ const AppRoutes: React.FC = () => {
           />
           <Route path="/nets/:netId/info" element={<NetInfoRedirect />} />
           <Route path="/nets/:netId/report" element={<NetReport />} />
+          <Route path="/nets/:netId/ics309" element={<Ics309Page />} />
           <Route
             path="/nets/:netId/drill-plan"
             element={

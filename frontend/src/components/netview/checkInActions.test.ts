@@ -423,3 +423,31 @@ describe('inline callsign lookup', () => {
     expect(checkInApi.update).toHaveBeenCalledWith(7, expect.objectContaining({ name: 'Bruce' }));
   });
 });
+
+describe('sent log correction refresh', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+
+  it('refreshes check-ins after an inline correction', async () => {
+    const refresh = vi.fn(async () => {});
+    (checkInApi.update as any).mockResolvedValue({ data: { ...ROW, name: 'Updated' } });
+    const h = harness([{ ...ROW }], {
+      net: { status: 'closed', log_sent_at: '2026-12-05T12:00:00Z', frequencies: [] },
+      inlineEditingId: ROW.id,
+      inlineEditValues: { callsign: ROW.callsign, name: 'Updated' },
+      fetchCheckIns: refresh,
+    });
+    await h.actions.handleSaveInlineEdit();
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('refreshes check-ins after a deletion on a sent log', async () => {
+    const refresh = vi.fn(async () => {});
+    (checkInApi.delete as any).mockResolvedValue({});
+    const h = harness([{ ...ROW }], {
+      net: { status: 'closed', log_sent_at: '2026-12-05T12:00:00Z', frequencies: [] },
+      fetchCheckIns: refresh,
+    });
+    await h.actions.handleDeleteCheckIn(ROW.id);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+});

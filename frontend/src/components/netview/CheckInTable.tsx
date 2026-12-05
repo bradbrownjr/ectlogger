@@ -1,3 +1,7 @@
+import RevisionProjected from './RevisionProjected';
+import EarlierCorrections from './EarlierCorrections';
+import { liveRowNumbers, removedChannels } from '../../utils/logRevision';
+import RevisionOriginal from './RevisionOriginal';
 import React, { useEffect, useRef, useState } from 'react';
 import { MULTILINE_FIELDS, fieldLabel, shownDetailFields } from '../../utils/checkInFields';
 import {
@@ -393,6 +397,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                   {stationRows.map((group, index) => {
                     // The station's newest check-in here: its status, fields and actions
                     const checkIn = group.row;
+                    const showRevision = (net.status === 'closed' || net.status === 'archived') && (net.log_revision || 0) > 1;
                     const timelineOpen = openTimelines.has(group.key);
                     // Check if this station is available on the active frequency
                     const isOnActiveFrequency = net.active_frequency_id &&
@@ -402,7 +407,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                     const isNcsUser = ncsRoles.some((r: any) => roleMatchesCheckIn(r, checkIn));
                     
                     // Calculate column count for frequency chip row colspan
-                    const hasFrequencyChips = net.frequencies && net.frequencies.length > 1 && group.worked.length + group.listed.length > 0;
+                    const hasFrequencyChips = net.frequencies && net.frequencies.length > 1 && (group.worked.length + group.listed.length > 0 || (showRevision && removedChannels(group.rows).length > 0));
                     // The timeline row follows when it's open
                     const hasSubRow = hasFrequencyChips || timelineOpen;
                     const rowSlots = actionSlotsFor(checkIn);
@@ -453,6 +458,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                     const subRowSx = {
                       backgroundColor: rowBgColor,
                       opacity: checkIn.status === 'checked_out' ? 0.6 : 1,
+                      ...(showRevision && checkIn.deleted ? { '& td': { textDecoration: 'line-through' } } : {}),
                       // Add left border for NCS users
                       ...(isNcsUser && ncsColor && checkIn.status !== 'checked_out' && {
                         borderLeft: `3px solid ${ncsColor.border}`,
@@ -480,13 +486,14 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                         const cell = target.closest('td[data-field]') as HTMLElement | null;
                         const focusField = cell?.dataset.field || 'callsign';
                         // Start inline editing
-                        if (canManageCheckIns && checkIn.status !== 'checked_out') {
+                        if (!checkIn.deleted && canManageCheckIns && checkIn.status !== 'checked_out') {
                           handleStartInlineEdit(checkIn, focusField);
                         }
                       }}
                       sx={{
                         backgroundColor: rowBgColor,
                         opacity: checkIn.status === 'checked_out' ? 0.6 : 1,
+                  ...(showRevision && checkIn.deleted ? { '& td': { textDecoration: 'line-through' } } : {}),
                         border: checkIn.id === activeSpeakerId ? 2 : 0,
                         borderColor: checkIn.id === activeSpeakerId ? 'success.main' : 'transparent',
                         // Add left border for NCS users
@@ -517,7 +524,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                     >
                       <TableCell sx={{ width: 35 }} onClick={group.rows.length > 1 ? (e) => e.stopPropagation() : undefined}>
                         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                          {index + 1}
+                          {liveRowNumbers(stationRows)[index] ?? ''}
                           {/* Shows when the station has checked in more than once here */}
                           {group.rows.length > 1 && (
                             <IconButton
@@ -532,10 +539,11 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                         </Box>
                       </TableCell>
                       <TableCell sx={{ width: 75 }} onClick={(e) => e.stopPropagation()}>
-                        {/* Also editable on a closed/archived net: a backfilled import or a
+                        <RevisionOriginal row={checkIn} path={['status']} enabled={showRevision} format={getStatusLabel} />
+                  {/* Also editable on a closed/archived net: a backfilled import or a
                             misattributed NCS/Logger role still needs correcting after the fact,
                             same reasoning as the Edit net and Roles toolbar actions. */}
-                        {(net.status === 'active' || net.status === 'lobby' || net.status === 'closed' || net.status === 'archived') && checkIn.status !== 'checked_out' && (canManageCheckIns || checkIn.user_id === user?.id) ? (() => {
+                        {(net.status === 'active' || net.status === 'lobby' || net.status === 'closed' || net.status === 'archived') && !checkIn.deleted && checkIn.status !== 'checked_out' && (canManageCheckIns || checkIn.user_id === user?.id) ? (() => {
                           // Calculate value once
 
                           // Ensure selectValue matches MenuItem values exactly
@@ -647,7 +655,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               }}
                               sx={{ fontWeight: 500, cursor: !canManageCheckIns ? 'pointer' : 'default' }}
                             >
-                              {checkIn.callsign}
+                              <RevisionOriginal row={checkIn} path={['callsign']} enabled={showRevision} />{checkIn.callsign}<EarlierCorrections group={group} enabled={showRevision} site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={(id) => { const item = net.frequencies?.find((f: any) => f.id === id); return item ? formatFrequencyDisplay(item) : String(id); }} />
                             </Box>
                             {checkIn.relayed_by && (
                               <Tooltip title={`Relayed by ${checkIn.relayed_by}`} arrow>
@@ -718,7 +726,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                                 sx={{ width: '100%' }}
                               />
                             </Tooltip>
-                          ) : checkIn.name}
+                          ) : <><RevisionOriginal row={checkIn} path={['name']} enabled={showRevision} />{checkIn.name}</>}
                         </TableCell>
                       )}
                       {/* Site cell - inline editable (nets with sites only) */}
@@ -745,7 +753,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                             />
                           ) : (() => {
                             const choice = placeChoice(checkIn);
-                            return choice ? placeChoiceLabel(choice, sites) : null;
+                            return <><RevisionProjected row={checkIn} enabled={showRevision} project={(row) => { const previous = placeChoice(row as any); return previous ? placeChoiceLabel(previous, sites) : ''; }} />{choice ? placeChoiceLabel(choice, sites) : null}</>;
                           })()}
                         </TableCell>
                       )}
@@ -763,7 +771,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               inputProps={{ style: { padding: '4px 8px' } }}
                               sx={{ width: '100%' }}
                             />
-                          ) : <CheckInLocation location={checkIn.location} gridSquare={checkIn.grid_square} />}
+                          ) : <><RevisionOriginal row={checkIn} path={['location']} enabled={showRevision} /><RevisionOriginal row={checkIn} path={['grid_square']} enabled={showRevision} /><CheckInLocation location={checkIn.location} gridSquare={checkIn.grid_square} /></>}
                         </TableCell>
                       )}
                       {/* Spotter # through Notes - inline editable */}
@@ -780,7 +788,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               inputProps={{ style: { padding: '4px 8px' } }}
                               sx={{ width: '100%' }}
                             />
-                          ) : checkIn[field]}
+                          ) : <><RevisionOriginal row={checkIn} path={[field]} enabled={showRevision} />{checkIn[field]}</>}
                         </TableCell>
                       ))}
                       {/* Custom field values - inline editable */}
@@ -807,9 +815,9 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                                 sx={{ width: '100%' }}
                               />
                             )
-                          ) : field.field_type === 'checkbox' ? (
+                          ) : <><RevisionOriginal row={checkIn} path={['custom_fields', field.name]} enabled={showRevision} format={(value) => field.field_type === 'checkbox' ? (value === 'true' ? 'Yes' : 'No') : value} />{field.field_type === 'checkbox' ? (
                             checkIn.custom_fields?.[field.name] === 'true' ? 'Yes' : 'No'
-                          ) : checkIn.custom_fields?.[field.name] || ''}
+                          ) : checkIn.custom_fields?.[field.name] || ''}</>}
                         </TableCell>
                       ))}
                       {/* Topic response - inline editable */}
@@ -826,7 +834,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               inputProps={{ style: { padding: '4px 8px' } }}
                               sx={{ width: '100%' }}
                             />
-                          ) : checkIn.topic_response || ''}
+                          ) : <><RevisionOriginal row={checkIn} path={['topic_response']} enabled={showRevision} />{checkIn.topic_response || ''}</>}
                         </TableCell>
                       )}
                       {/* Poll response - inline editable */}
@@ -843,7 +851,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               inputProps={{ style: { padding: '4px 8px' } }}
                               sx={{ width: '100%' }}
                             />
-                          ) : checkIn.poll_response || ''}
+                          ) : <><RevisionOriginal row={checkIn} path={['poll_response']} enabled={showRevision} />{checkIn.poll_response || ''}</>}
                         </TableCell>
                       )}
                       {/* Relayed By - inline editable */}
@@ -860,11 +868,11 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               inputProps={{ style: { textTransform: 'uppercase', padding: '4px 8px' } }}
                               sx={{ width: '100%' }}
                             />
-                          ) : checkIn.relayed_by || ''}
+                          ) : <><RevisionOriginal row={checkIn} path={['relayed_by']} enabled={showRevision} />{checkIn.relayed_by || ''}</>}
                         </TableCell>
                       )}
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {checkInTimeText(checkIn, (at) => formatTimeWithDate(at, user?.prefer_utc || false, net?.started_at))}
+                        <RevisionProjected row={checkIn} enabled={showRevision} project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false, net?.started_at))} />{checkInTimeText(checkIn, (at) => formatTimeWithDate(at, user?.prefer_utc || false, net?.started_at))}
                       </TableCell>
                       {/* Actions column - hand raise, active speaker and delete. Always
                           rendered (matching the header's always-present merged cell) so
@@ -941,7 +949,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                             </IconButton>
                           );
                           // This row doesn't get the button: hold its 30px slot
-                          return rowSlots[slot]
+                          return !checkIn.deleted && rowSlots[slot]
                             ? <React.Fragment key={slot}>{button}</React.Fragment>
                             : <Box key={slot} aria-hidden sx={{ width: 30, height: 30, flexShrink: 0 }} />;
                         })}
@@ -997,13 +1005,14 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                         <TableCell colSpan={columnCount - 1} sx={{ pt: 0, pb: 0.5, ...(timelineOpen ? { border: 0 } : { borderBottom: 1, borderColor: 'divider' }) }}>
                           <Box sx={{ pl: 4 }}>
                             <StationChannels
+                              showRevision={showRevision}
                               group={group}
                               frequencies={net.frequencies}
                               formatFrequencyDisplay={formatFrequencyDisplay}
                               getNcsColorForFrequency={getNcsColorForFrequency}
                               preferUtc={user?.prefer_utc || false}
                               netStartedAt={net?.started_at}
-                              onMark={markChannel}
+                              onMark={checkIn.deleted ? undefined : markChannel}
                             />
                           </Box>
                         </TableCell>
@@ -1026,7 +1035,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               getStatusLabel={getStatusLabel}
                               preferUtc={user?.prefer_utc || false}
                               netStartedAt={net?.started_at}
-                              onDelete={canManage ? (id) => handleDeleteCheckIn(id) : undefined}
+                              onDelete={canManage && !checkIn.deleted ? (id) => handleDeleteCheckIn(id) : undefined}
                             />
                           </Box>
                         </TableCell>

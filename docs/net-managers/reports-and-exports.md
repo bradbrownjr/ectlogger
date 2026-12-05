@@ -4,8 +4,8 @@ summary: The net report, the PDF, the ICS-309 Communications Log, the ICS-214, t
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-02
-review_by: 2027-09-19
+revised: 2026-12-05
+review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/reports-and-exports/
 ---
@@ -28,6 +28,14 @@ A net's toolbar has one **Reports** button, which opens a menu of everything the
 - <span class="btn-icon btn-icon-report-checkins-csv" aria-hidden="true"></span> **Check-ins CSV** downloads the raw check-in list: every built-in field, the frequency each station checked in on, and each of the net's own fields that somebody filled in, one row per check-in event (including rechecks), in the timezone your own profile prefers. Like the ICS-309 and the net report, anyone can download it; a visitor who isn't signed in gets the same copy with email addresses and phone numbers in free-text fields hidden.
 
 ICS-309 export is available on any closed net regardless of whether that net turned on the **Enable ICS-309 Communications Log format** toggle. That toggle, with the **ICS-309 log** switch on the net's **Reports** tab, decides whether the automatic closing email uses ICS-309 formatting for everyone (see [What the closing email contains](#what-the-closing-email-contains)). Anyone who turned on **Use ICS-309 format** in their own profile gets the closing email as an ICS-309 either way, so turning the net's toggle off doesn't stop it reaching them. The menu's ICS-309 downloads work either way.
+
+### Earlier revisions
+
+After a sent log is corrected, **Reports** includes **Revisions**. Choose a revision from the list, then choose **Net report** or **ICS-309**. The page opens that revision and **Export PDF** saves it. Each revision lists its date, who made the change, and a short summary.
+
+Revision 1 is the log as sent. Later numbers mark saved check-in corrections. The net report PDF, ICS-309 PDF, and ICS-214 PDF show the revision number and date beside the page number. The check-ins CSV file name ends in `-revN`, with the current revision number in place of N.
+
+An earlier net report and ICS-309 show check-ins from the selected revision. Other log entries and some report sections, including statistics, show the current net. The ICS-214 and CSV downloads always use the current revision.
 
 ### Keeping spam out of the record you hand to a served agency
 
