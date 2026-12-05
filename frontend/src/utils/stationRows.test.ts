@@ -45,3 +45,15 @@ describe('groupStationRows', () => {
     expect(stationRowOnAny(group, [5])).toBe(false);
   });
 });
+
+describe('deleted station rows', () => {
+  it('keeps a deleted check-in separate from a surviving recheck at the same place', () => {
+    const groups = groupStationRows([
+      { ...row(1, 'KD1OM', 4, 3, 0), deleted: true },
+      { ...row(2, 'KD1OM', 4, 3, 1), deleted: false },
+    ]);
+    expect(groups).toHaveLength(2);
+    expect(groups.find((group) => group.row.deleted)?.rows.map((r) => r.id)).toEqual([1]);
+    expect(groups.find((group) => !group.row.deleted)?.rows.map((r) => r.id)).toEqual([2]);
+  });
+});

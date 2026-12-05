@@ -13,7 +13,7 @@ from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.audit import record_net_event
-from app.models import CheckIn, Net, NetStatus, User, net_frequencies
+from app.models import CheckIn, CheckInRevision, Net, NetStatus, User, net_frequencies
 from app.models import Form as TrafficFormModel
 from app.permissions import (
     check_net_lifecycle_permission,
@@ -418,7 +418,7 @@ async def import_net_csv(
     }
 
 
-async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[User]) -> dict:
+async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[User], revision: Optional[int] = None) -> dict:
     """Single source of truth for the ICS-309 Communications Log content --
     header fields plus the merged/sorted check-in + chat + traffic log rows.
     Shared by export_net_ics309's csv and json formats (and, via the json
@@ -478,8 +478,22 @@ async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[
     # the team's own record and can name a site that's shown only to staff.
     traffic_entries = await get_net_traffic_log_entries(db, net.id) if net.ics309_enabled else []
     off_net_entries = await get_accepted_off_net_entries(db, net.id) if current_user else []
+    # Untouched logs keep the original ORM path. Corrected logs use the same
+    # reconstruction and redaction as the check-in list.
+    selected = None
+    changes = None
+    if revision is not None or (net.log_sent_at and (net.log_revision or 1) > 1):
+        if not net.log_sent_at:
+            raise HTTPException(status_code=400, detail="This log has not been sent")
+        selected = net.log_revision if revision is None else revision
+        if selected is None or selected < 1 or selected > net.log_revision:
+            raise HTTPException(status_code=400, detail="Revision does not exist")
+        changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net.id)
+                                    .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()
     log_entries = build_ics309_rows(
         check_ins=net.check_ins,
+        revision=selected,
+        revision_changes=changes,
         chat_messages=chat_messages,
         traffic_entries=traffic_entries,
         off_net_entries=off_net_entries,
@@ -511,6 +525,7 @@ async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[
 async def export_net_ics309(
     net_id: int,
     format: str = Query("csv"),
+    revision: Optional[int] = None,
     current_user: Optional[User] = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db)
 ):
@@ -529,6 +544,7 @@ async def export_net_ics309(
         select(Net).options(
             selectinload(Net.frequencies),
             selectinload(Net.check_ins).selectinload(CheckIn.frequency),
+            selectinload(Net.check_ins).selectinload(CheckIn.user),
             selectinload(Net.owner)
         ).where(Net.id == net_id)
     )
@@ -537,7 +553,7 @@ async def export_net_ics309(
     if not net:
         raise HTTPException(status_code=404, detail="Net not found")
 
-    data = await _build_ics309_data(db, net, current_user)
+    data = await _build_ics309_data(db, net, current_user, revision)
 
     if format == "json":
         return Ics309LogResponse(**{k: v for k, v in data.items() if k != 'display_started_at'})

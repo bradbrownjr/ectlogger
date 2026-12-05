@@ -324,7 +324,7 @@ export const netApi = {
   // Structured (non-CSV) ICS-309 log, for ICS309PrintView's form-accurate PDF.
   // Draws from the same _build_ics309_data() as the CSV download so the two
   // never diverge -- see routers/nets_export.py.
-  getIcs309Log: (id: number) => api.get(`/nets/${id}/export/ics309`, { params: { format: 'json' } }),
+  getIcs309Log: (id: number, revision?: number) => api.get(`/nets/${id}/export/ics309`, { params: { format: 'json', revision } }),
   uploadLogo: (id: number, file: Blob) => {
     const form = new FormData();
     form.append('file', file, `logo.${logoExtension(file.type)}`);

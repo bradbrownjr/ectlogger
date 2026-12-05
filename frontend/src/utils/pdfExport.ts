@@ -43,6 +43,7 @@ export interface PdfExportOptions {
    * Reserves a band at the bottom of each page so content never runs under it.
    */
   pageFooter?: string;
+  revisionFooter?: string;
 }
 
 // Height reserved above the bottom margin for the running footer, in mm.
@@ -85,7 +86,8 @@ const drawPageFooters = (
   label: string,
   pageWidth: number,
   pageHeight: number,
-  margin: number
+  margin: number,
+  revision: string = ''
 ): void => {
   const total = pdf.getNumberOfPages();
   const ruleY = pageHeight - margin - PAGE_FOOTER_BAND_MM + 2;
@@ -98,7 +100,7 @@ const drawPageFooters = (
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
     pdf.setTextColor(123, 129, 144);
-    const pageText = `Page ${page} of ${total}`;
+    const pageText = `${revision ? `${revision}  ` : ''}Page ${page} of ${total}`;
     const labelWidth = pageWidth - margin * 2 - pdf.getTextWidth(pageText) - 6;
     // A very long net name is cut to one line rather than colliding with the page number.
     const fitted = (pdf.splitTextToSize(label, labelWidth) as string[])[0] ?? '';
@@ -796,6 +798,7 @@ export const exportToPdf = async (
     margin = 10,
     captureMode = 'clone',
     pageFooter,
+    revisionFooter,
   } = options;
 
   try {
@@ -857,7 +860,7 @@ export const exportToPdf = async (
     });
 
     if (pageFooter) {
-      drawPageFooters(pdf, pageFooter, pageWidth, pageHeight, margin);
+      drawPageFooters(pdf, pageFooter, pageWidth, pageHeight, margin, revisionFooter);
     }
 
     // Generate filename

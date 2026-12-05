@@ -85,3 +85,34 @@ def reconstruct_check_ins(current_rows, revisions, revision):
         if change.revision > revision:
             rows[change.check_in_id] = json.loads(change.before)
     return list(rows.values())
+
+
+def check_ins_at_revision(check_ins, changes, selected, *, redact=False):
+    """Rebuild and redact the rows shared by check-in and ICS-309 reads."""
+    from types import SimpleNamespace
+    from app.schemas import CheckInResponse
+
+    current = [snapshot_check_in(row) for row in check_ins]
+    rows = {row['id']: row for row in reconstruct_check_ins(current, changes, selected)}
+    originals = {row['id']: row for row in reconstruct_check_ins(current, changes, 1)}
+    deleted_ids = set()
+    changed_ids = {change.check_in_id for change in changes if change.revision <= selected}
+    for change in changes:
+        if change.revision <= selected and change.action == 'delete':
+            rows[change.check_in_id] = json.loads(change.before)
+            deleted_ids.add(change.check_in_id)
+    users = {row.id: row.user for row in check_ins}
+
+    def response(snapshot):
+        obj = SimpleNamespace(**snapshot, user=users.get(snapshot['id']))
+        return CheckInResponse.from_orm(obj, redact=redact)
+
+    result = []
+    for row in rows.values():
+        original = originals.get(row['id'])
+        item = response(row)
+        item.corrected = row['id'] in changed_ids
+        item.deleted = row['id'] in deleted_ids
+        item.revision_1_values = response(original).model_dump(mode='json', exclude={'revision_1_values'}) if item.corrected and original else None
+        result.append(item)
+    return sorted(result, key=lambda item: (item.checked_in_at.isoformat(), item.id))

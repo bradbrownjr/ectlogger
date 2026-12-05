@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import RevisionOriginal from '../../netview/RevisionOriginal';
 import {
   PRINT_PAGE_HEIGHT, PRINT_PAGE_WIDTH, printPageStyle, gridTableStyle, cellStyle, labelCaptionStyle,
 } from './printStyles';
@@ -33,6 +34,10 @@ export interface Ics309LogEntry {
   to_station: string;
   to_msg_number?: string;
   message: string;
+  corrected?: boolean;
+  deleted?: boolean;
+  revision_1_values?: Record<string, any> | null;
+  check_in_details?: { location: string; weather: string } | null;
 }
 
 export interface Ics309LogData {
@@ -49,6 +54,7 @@ export interface Ics309LogData {
 interface Ics309PrintViewProps {
   id: string;
   data: Ics309LogData;
+  revision?: string;
   /** px; the form's width, also its width in the export (default: a full Letter page) */
   width?: number;
   /** px; each page's height (default: a Letter page with no running footer) */
@@ -67,7 +73,7 @@ const COLUMNS = ['10%', '14%', '8%', '14%', '8%', '46%'];
 const SAFETY_PX = 6;
 
 const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
-  id, data, width = PRINT_PAGE_WIDTH, pageHeight = PRINT_PAGE_HEIGHT, onReady,
+  id, data, revision, width = PRINT_PAGE_WIDTH, pageHeight = PRINT_PAGE_HEIGHT, onReady,
 }) => {
   const pageStyle: React.CSSProperties = { ...printPageStyle, width };
   // The pages, kept with the data and size they were measured for
@@ -145,13 +151,15 @@ const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
   const entryRow = (i: number) => {
     const entry = data.entries[i];
     return (
-      <tr key={i}>
-        <td style={{ ...entryCell, whiteSpace: 'nowrap' }}>{entry.time}</td>
-        <td style={entryCell}>{entry.from_station}</td>
-        <td style={entryCell}>{entry.from_msg_number || ''}</td>
-        <td style={entryCell}>{entry.to_station}</td>
-        <td style={entryCell}>{entry.to_msg_number || ''}</td>
-        <td style={entryCell}>{entry.message}</td>
+      <tr key={i} style={entry.deleted ? { textDecoration: 'line-through' } : undefined}>
+        {(['time', 'from_station', 'from_msg_number', 'to_station', 'to_msg_number', 'message'] as const).map((field) => (
+          <td key={field} style={field === 'time' ? { ...entryCell, whiteSpace: 'nowrap' } : entryCell}>
+            {field === 'message' && entry.check_in_details && entry.revision_1_values && !entry.deleted ? (
+              <>Check-in{(entry.check_in_details.location || entry.revision_1_values.check_in_details?.location) && <> from <RevisionOriginal row={entry} path={['check_in_details', 'location']} enabled />{entry.check_in_details.location}</>}
+                {(entry.check_in_details.weather || entry.revision_1_values.check_in_details?.weather) && <> | WX: <RevisionOriginal row={entry} path={['check_in_details', 'weather']} enabled />{entry.check_in_details.weather}</>}</>
+            ) : <><RevisionOriginal row={entry} path={[field]} enabled />{entry[field] || ''}</>}
+          </td>
+        ))}
       </tr>
     );
   };
@@ -185,7 +193,7 @@ const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
           <tr>
             <td style={value}>{data.prepared_by}</td>
             <td style={value}>{data.prepared_at || ''}</td>
-            <td style={{ ...value, fontWeight: 700 }}>Page {page + 1} of {total}</td>
+            <td style={{ ...value, fontWeight: 700 }}>{revision && <>{revision}<br /></>}Page {page + 1} of {total}</td>
           </tr>
         </tbody>
       </table>

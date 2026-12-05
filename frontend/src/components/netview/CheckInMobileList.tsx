@@ -1,3 +1,9 @@
+import { CoverageSite } from '../../utils/coverageSites';
+import { placeChoiceLabel } from '../../utils/stationPlace';
+import RevisionProjected from './RevisionProjected';
+import EarlierCorrections from './EarlierCorrections';
+import { removedChannels } from '../../utils/logRevision';
+import RevisionOriginal from './RevisionOriginal';
 import React, { useEffect, useRef, useState } from 'react';
 import { fieldLabel, shownDetailFields } from '../../utils/checkInFields';
 import {
@@ -45,6 +51,7 @@ type NcsColor = { bg: string; border: string; text: string } | null;
 
 interface CheckInMobileListProps {
   // The site's field list, for each built-in field's heading (utils/checkInFields.ts::fieldLabel).
+  sites?: CoverageSite[];
   fieldDefinitions?: { name: string; label?: string | null }[];
   net: any;
   // One row per station per place (utils/stationRows.ts), same as the desktop table.
@@ -122,6 +129,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
   onOpenCanHearDialog,
   highlightedCheckInIds,
   onOpenIdentityVerify,
+  sites = [],
 }) => {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
@@ -250,8 +258,9 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
           {stationRows.map((group, index) => {
             // The station's newest check-in at this place
             const checkIn = group.row;
+                    const showRevision = (net.status === 'closed' || net.status === 'archived') && (net.log_revision || 0) > 1;
             const timelineOpen = openTimelines.has(group.key);
-            const hasChannels = net.frequencies?.length > 1 && group.worked.length + group.listed.length > 0;
+            const hasChannels = net.frequencies?.length > 1 && (group.worked.length + group.listed.length > 0 || (showRevision && removedChannels(group.rows).length > 0));
             const isOnActiveFrequency = net.active_frequency_id
               && (group.worked.includes(net.active_frequency_id) || group.listed.includes(net.active_frequency_id));
             // Get NCS color if this user is an NCS
@@ -289,6 +298,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                 sx={{
                   backgroundColor: rowBgColor,
                   opacity: checkIn.status === 'checked_out' ? 0.6 : 1,
+                  ...(showRevision && checkIn.deleted ? { '& td': { textDecoration: 'line-through' } } : {}),
                   ...((hasChannels || timelineOpen) ? { '& td': { borderBottom: 0 } } : {}),
                   // Add left border for NCS users
                   ...(isNcsUser && ncsColor && checkIn.status !== 'checked_out' && {
@@ -316,10 +326,11 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                   )}
                 </TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                  <RevisionOriginal row={checkIn} path={['status']} enabled={showRevision} format={getStatusLabel} />
                   {/* Also editable on a closed/archived net: a backfilled import or a
                       misattributed NCS/Logger role still needs correcting after the fact,
                       same reasoning as the Edit net and Roles toolbar actions. */}
-                  {(net.status === 'active' || net.status === 'lobby' || net.status === 'closed' || net.status === 'archived') && checkIn.status !== 'checked_out' && (canManageCheckIns || checkIn.user_id === user?.id) ? (() => {
+                  {(net.status === 'active' || net.status === 'lobby' || net.status === 'closed' || net.status === 'archived') && !checkIn.deleted && checkIn.status !== 'checked_out' && (canManageCheckIns || checkIn.user_id === user?.id) ? (() => {
                     const userRole = findCheckInRole(netRoles, checkIn);
                     let selectValue = checkIn.status.toLowerCase();
                     // Role only takes over the value while checked in -- same rule as
@@ -390,7 +401,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                       }}
                       sx={{ cursor: !canManageCheckIns ? 'pointer' : 'default' }}
                     >
-                      {checkIn.callsign}
+                      <RevisionOriginal row={checkIn} path={['callsign']} enabled={showRevision} />{checkIn.callsign}<EarlierCorrections group={group} enabled={showRevision} site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={(id) => { const item = net.frequencies?.find((f: any) => f.id === id); return item ? formatFrequencyDisplay(item) : String(id); }} />
                     </Box>
                     {checkIn.relayed_by && (
                       <Tooltip title={`Relayed by ${checkIn.relayed_by}`} arrow>
@@ -434,22 +445,22 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                     )}
                   </Box>
                 </TableCell>
-                {net?.field_config?.name?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>{checkIn.name}</TableCell>}
-                {net?.field_config?.location?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><CheckInLocation location={checkIn.location} gridSquare={checkIn.grid_square} /></TableCell>}
+                {net?.field_config?.name?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['name']} enabled={showRevision} />{checkIn.name}</TableCell>}
+                {net?.field_config?.location?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['location']} enabled={showRevision} /><RevisionOriginal row={checkIn} path={['grid_square']} enabled={showRevision} /><CheckInLocation location={checkIn.location} gridSquare={checkIn.grid_square} /></TableCell>}
                 {shownDetailFields(net?.field_config).map((field) => (
-                  <TableCell key={field} sx={{ whiteSpace: 'nowrap' }}>{checkIn[field]}</TableCell>
+                  <TableCell key={field} sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={[field]} enabled={showRevision} />{checkIn[field]}</TableCell>
                 ))}
                 {getEnabledCustomFields().map((field) => (
                   <TableCell key={field.name} sx={{ whiteSpace: 'nowrap' }}>
-                    {field.field_type === 'checkbox'
+                    <RevisionOriginal row={checkIn} path={['custom_fields', field.name]} enabled={showRevision} format={(value) => field.field_type === 'checkbox' ? (value === 'true' ? 'Yes' : 'No') : value} />{field.field_type === 'checkbox'
                       ? (checkIn.custom_fields?.[field.name] === 'true' ? 'Yes' : 'No')
                       : checkIn.custom_fields?.[field.name] || ''}
                   </TableCell>
                 ))}
-                {net?.topic_of_week_enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>{checkIn.topic_response || ''}</TableCell>}
-                {net?.poll_enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>{checkIn.poll_response || ''}</TableCell>}
-                {showRelayedBy && <TableCell sx={{ whiteSpace: 'nowrap' }}>{checkIn.relayed_by || ''}</TableCell>}
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>{checkInTimeText(checkIn, (at) => formatTimeWithDate(at, user?.prefer_utc || false, net?.started_at))}</TableCell>
+                {net?.topic_of_week_enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['topic_response']} enabled={showRevision} />{checkIn.topic_response || ''}</TableCell>}
+                {net?.poll_enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['poll_response']} enabled={showRevision} />{checkIn.poll_response || ''}</TableCell>}
+                {showRelayedBy && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['relayed_by']} enabled={showRevision} />{checkIn.relayed_by || ''}</TableCell>}
+                <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionProjected row={checkIn} enabled={showRevision} project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false, net?.started_at))} />{checkInTimeText(checkIn, (at) => formatTimeWithDate(at, user?.prefer_utc || false, net?.started_at))}</TableCell>
                 {showActions && (
                   <TableCell
                     sx={{
@@ -461,7 +472,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                       boxShadow: stickyShadow,
                     }}
                   >
-                    {canManage && (
+                    {canManage && !checkIn.deleted && (
                       <IconButton
                         size="small"
                         onClick={() => onDeleteCheckIn(checkIn.id, group.rows.map((r) => r.id))}
@@ -470,7 +481,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                         <DeleteIcon fontSize="small" />
                       </IconButton>
                     )}
-                    {showCanHear && isLogOpen(net) && checkIn.status !== 'checked_out' && (
+                    {showCanHear && !checkIn.deleted && isLogOpen(net) && checkIn.status !== 'checked_out' && (
                       <IconButton
                         size="small"
                         onClick={() => onOpenCanHearDialog(checkIn.id)}
@@ -486,17 +497,18 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
               </TableRow>
               {/* ========== CHANNELS AND TIMELINE under the station ========== */}
               {(hasChannels || timelineOpen) && (
-                <TableRow sx={{ backgroundColor: rowBgColor, opacity: checkIn.status === 'checked_out' ? 0.6 : 1 }}>
+                <TableRow sx={{ backgroundColor: rowBgColor, opacity: checkIn.status === 'checked_out' ? 0.6 : 1, ...(showRevision && checkIn.deleted ? { '& td': { textDecoration: 'line-through' } } : {}) }}>
                   <TableCell colSpan={columnCount - (showActions ? 1 : 0)} sx={{ pt: 0, pb: 0.75 }}>
                     <Box sx={{ pl: 3, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                       {hasChannels && (
                         <StationChannels
+                          showRevision={showRevision}
                           group={group}
                           frequencies={net.frequencies}
                           formatFrequencyDisplay={formatFrequencyDisplay}
                           preferUtc={user?.prefer_utc || false}
                           netStartedAt={net?.started_at}
-                          onMark={canManageCheckIns && isLogOpen(net) ? onMarkChannel : undefined}
+                          onMark={!checkIn.deleted && canManageCheckIns && isLogOpen(net) ? onMarkChannel : undefined}
                         />
                       )}
                       {timelineOpen && (
@@ -507,7 +519,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                           getStatusLabel={getStatusLabel}
                           preferUtc={user?.prefer_utc || false}
                           netStartedAt={net?.started_at}
-                          onDelete={canManage ? (id) => onDeleteCheckIn(id) : undefined}
+                          onDelete={canManage && !checkIn.deleted ? (id) => onDeleteCheckIn(id) : undefined}
                         />
                       )}
                     </Box>

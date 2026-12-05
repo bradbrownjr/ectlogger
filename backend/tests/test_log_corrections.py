@@ -254,3 +254,38 @@ async def test_concurrent_revision_allocation(tmp_path):
         ).order_by(CheckInRevision.revision))).scalars().all()
         assert json.loads(changes[1].before)['name'] == json.loads(changes[0].after)['name']
     await engine.dispose()
+
+@pytest.mark.asyncio
+async def test_ics309_revisions_and_guest_redaction(client, db, owner):
+    net_id, ids = await _log_fixture(db, owner)
+    endpoint = f"/api/check-ins/check-ins/{ids[0]}"
+    headers = auth_headers(owner)
+    export = f"/api/nets/{net_id}/export/ics309"
+    assert (await client.put(endpoint, json={"callsign": "W1EDIT", "location": "call 207-555-1212"}, headers=headers)).status_code == 200
+    assert (await client.delete(endpoint, headers=headers)).status_code == 204
+    for revision in (1, 2, 3):
+        response = await client.get(export, params={"format": "json", "revision": revision})
+        assert response.status_code == 200, response.text
+        entry = response.json()['entries'][0]
+        assert entry['from_station'] == ('W1TEST' if revision == 1 else 'W1EDIT')
+        assert entry['deleted'] == (revision == 3)
+        assert entry['corrected'] == (revision > 1)
+        assert '207-555-1212' not in str(entry)
+        if revision > 1:
+            assert entry['revision_1_values']['from_station'] == 'W1TEST'
+    assert (await client.get(export, params={"format": "json", "revision": 4})).status_code == 400
+
+@pytest.mark.asyncio
+async def test_ics309_unchanged_and_in_person_correction(client, db, owner):
+    net_id, ids = await _log_fixture(db, owner)
+    export = f"/api/nets/{net_id}/export/ics309"
+    before = await client.get(export, params={"format": "json"})
+    assert before.status_code == 200
+    assert before.json()['entries'][0]['corrected'] is False
+    update = await client.put(f"/api/check-ins/check-ins/{ids[0]}", json={"status": "in_person"}, headers=auth_headers(owner))
+    assert update.status_code == 200, update.text
+    current = await client.get(export, params={"format": "json"})
+    assert current.status_code == 200, current.text
+    entry = current.json()['entries'][0]
+    assert entry['deleted'] is True and entry['from_station'] == 'W1TEST'
+    assert (await client.get(export, params={"format": "json", "revision": 1})).json()['entries'][0]['deleted'] is False

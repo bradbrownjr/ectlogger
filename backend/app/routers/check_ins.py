@@ -4,7 +4,6 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 from typing import List, Optional
 from datetime import datetime, UTC
-from types import SimpleNamespace
 import json
 import logging
 from app.permissions import is_admin as acts_as_admin
@@ -23,7 +22,7 @@ from app.auth import decrypt_mfa_secret, current_totp_codes
 from app.services.live_location import live_location_for_check_in
 from app.services.net_blocks import blocked_on_net
 from app.services.station_place import TRAVELING, is_home_position, keeps_saved_location, place_key, place_label
-from app.services.log_corrections import lock_sent_log, reconstruct_check_ins, record_check_in_changes, snapshot_check_in
+from app.services.log_corrections import check_ins_at_revision, lock_sent_log, record_check_in_changes, snapshot_check_in
 
 logger = logging.getLogger(__name__)
 
@@ -787,34 +786,7 @@ async def list_check_ins(
         raise HTTPException(status_code=400, detail="Revision does not exist")
     changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net_id)
                                 .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()
-    current = [snapshot_check_in(row) for row in check_ins]
-    rows = {row['id']: row for row in reconstruct_check_ins(current, changes, selected)}
-    originals = {row['id']: row for row in reconstruct_check_ins(current, changes, 1)}
-    deleted_ids = set()
-    changed_ids = {change.check_in_id for change in changes if change.revision <= selected}
-    for change in changes:
-        if change.revision <= selected and change.action == 'delete':
-            rows[change.check_in_id] = json.loads(change.before)
-            deleted_ids.add(change.check_in_id)
-    users = {row.id: row.user for row in check_ins}
-
-    def response(snapshot):
-        # Never attach raw history JSON to a response. Run the exact same
-        # schema redaction used for ordinary check-in reads.
-        obj = SimpleNamespace(**snapshot, user=users.get(snapshot['id']))
-        return CheckInResponse.from_orm(obj, redact=redact)
-
-    result = []
-    for row in rows.values():
-        original = originals.get(row['id'])
-        deleted = row['id'] in deleted_ids
-        changed = row['id'] in changed_ids
-        item = response(row)
-        item.corrected = changed
-        item.deleted = deleted
-        item.revision_1_values = response(original).model_dump(mode='json', exclude={'revision_1_values'}) if changed and original else None
-        result.append(item)
-    return sorted(result, key=lambda item: (item.checked_in_at.isoformat(), item.id))
+    return check_ins_at_revision(check_ins, changes, selected, redact=redact)
 
 
 @router.get("/check-ins/{check_in_id}", response_model=CheckInResponse)

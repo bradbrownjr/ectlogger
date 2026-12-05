@@ -1,3 +1,9 @@
+import RevisionProjected from '../components/netview/RevisionProjected';
+import EarlierCorrections from '../components/netview/EarlierCorrections';
+import RevisionOriginal from '../components/netview/RevisionOriginal';
+import { formDate } from '../utils/ics214';
+import { removedChannels } from '../utils/logRevision';
+import { revisionFooter } from '../utils/logRevision';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -175,6 +181,8 @@ interface Net {
   // Which check-in fields the net turned on (utils/checkInFields.ts)
   field_config?: Record<string, { enabled?: boolean; required?: boolean }>;
   log_held_since?: string | null;
+  log_revision?: number | null;
+  log_revision_at?: string | null;
   // Credited NCS callsigns, comma-joined (services/ncs_attribution.py)
   ncs_callsign?: string | null;
   owner_id: number;
@@ -422,7 +430,7 @@ const NetReport: React.FC = () => {
 
   // The check-in log's field columns (Section 7).
   const logFields = useMemo(
-    () => logColumns(net?.field_config, fieldDefinitions, checkIns, [...DETAIL_FIELDS, 'relayed_by']),
+    () => logColumns(net?.field_config, fieldDefinitions, checkIns.flatMap((row) => row.revision_1_values ? [row, row.revision_1_values] : [row]), [...DETAIL_FIELDS, 'relayed_by']),
     [net?.field_config, fieldDefinitions, checkIns],
   );
 
@@ -504,6 +512,7 @@ const NetReport: React.FC = () => {
         orientation: 'portrait',
         scale: 1.2, // JPEG compression handles quality; lower scale = smaller file
         margin: 10,
+        revisionFooter: revisionFooter(net?.log_revision, net?.log_revision_at, (date) => formatReportShortDate(date, user?.prefer_utc || false)),
         pageFooter: net && stats?.started_at
           ? `${net.name} · ${formatReportShortDate(stats.started_at, user?.prefer_utc || false)}`
           : net?.name,
@@ -1539,10 +1548,10 @@ const NetReport: React.FC = () => {
                 const first = group.rows[0];
                 const place = placeChoice(checkIn);
                 return (
-                <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+                <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, ...(checkIn.deleted ? { '& td': { textDecoration: 'line-through' } } : {}), pageBreakInside: 'avoid', breakInside: 'avoid' }}>
                   <TableCell>{index + 1}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
-                    {checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
+                    <RevisionProjected row={first} enabled project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false))} />{checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
                     {/* More than one check-in here: how many, and the last */}
                     {group.rows.length > 1 && (
                       <Typography component="div" variant="caption" color="text.secondary">
@@ -1551,17 +1560,18 @@ const NetReport: React.FC = () => {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2" fontWeight="medium">{checkIn.callsign}</Typography>
+                    <Typography variant="body2" fontWeight="medium"><RevisionOriginal row={checkIn} path={['callsign']} enabled />{checkIn.callsign}</Typography><EarlierCorrections group={group} enabled site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={getFrequencyById} />
                   </TableCell>
-                  <TableCell>{checkIn.name || '—'}</TableCell>
+                  <TableCell><RevisionOriginal row={checkIn} path={['name']} enabled />{checkIn.name || '—'}</TableCell>
                   <TableCell sx={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {place && place.startsWith('site:') ? placeChoiceLabel(place, sites) : (checkIn.location || (place ? placeChoiceLabel(place, sites) : '—'))}
+                    <RevisionProjected row={checkIn} enabled project={(row) => { const choice = placeChoice(row as any); return choice?.startsWith('site:') ? placeChoiceLabel(choice, sites) : (row.location || (choice ? placeChoiceLabel(choice, sites) : '—')); }} />{place && place.startsWith('site:') ? placeChoiceLabel(place, sites) : (checkIn.location || (place ? placeChoiceLabel(place, sites) : '—'))}
                   </TableCell>
                   <TableCell>
-                    <StatusBadge status={checkIn.status} />
+                    <RevisionOriginal row={checkIn} path={['status']} enabled /><StatusBadge status={checkIn.status} />
                   </TableCell>
                   {/* Checked in on: plain. Listed, not worked: in brackets. Offline: struck through. */}
                   <TableCell sx={{ fontSize: '0.75rem' }}>
+                    {!checkIn.deleted && removedChannels(group.rows).map((id) => <div key={`old-${id}`}><del>{getFrequencyById(id)}</del></div>)}
                     {group.worked.length + group.listed.length === 0 ? '—' : (
                       [...group.worked.map((fid) => ({ fid, worked: true })), ...group.listed.map((fid) => ({ fid, worked: false }))].map(({ fid, worked }) => (
                         <div key={fid} style={group.offline[fid] ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>
@@ -1572,11 +1582,11 @@ const NetReport: React.FC = () => {
                   </TableCell>
                   {logFields.length > 0 && (
                     <TableCell sx={{ minWidth: 180, maxWidth: 320, fontSize: '0.75rem', overflowWrap: 'anywhere' }}>
-                      {logFields.map((column) => ({ column, value: [...group.rows].reverse().map((r) => logColumnValue(r, column)).find(Boolean) }))
-                        .filter(({ value }) => value)
-                        .map(({ column, value }) => (
+                      {logFields.map((column) => { const row = [...group.rows].reverse().find((r) => logColumnValue(r, column) || (r.revision_1_values && logColumnValue(r.revision_1_values, column))); return { column, row, value: row ? logColumnValue(row, column) : '' }; })
+                        .filter(({ row }) => row)
+                        .map(({ column, row, value }) => (
                           <div key={column.name}>
-                            <strong>{column.label}:</strong> {value}
+                            <strong>{column.label}:</strong> <RevisionOriginal row={row} path={column.custom ? ['custom_fields', column.name] : [column.name]} enabled format={(v) => column.checkbox ? (String(v).toLowerCase() === 'true' ? 'Yes' : '') : String(v)} />{value}
                           </div>
                         ))}
                     </TableCell>
@@ -1784,6 +1794,7 @@ const NetReport: React.FC = () => {
               <ICS309PrintView
                 id="net-report-ics309-view"
                 data={ics309LogData}
+                revision={revisionFooter(net.log_revision, net.log_revision_at, (date) => formDate(date, !!user?.prefer_utc))}
                 width={PRINT_PAGE_WIDTH - 2 * REPORT_PAPER_PADDING_PX}
                 pageHeight={PRINT_PAGE_HEIGHT_WITH_FOOTER}
               />

@@ -1497,6 +1497,7 @@ class CheckInResponse(CheckInBase):
     checked_in_at: datetime
     # Added to a held log with no time: show "Not recorded", not checked_in_at.
     time_not_recorded: bool = False
+    in_person: bool = False
     checked_out_at: Optional[datetime] = None
     # Set by the server only (live_location_for_check_in), never accepted from
     # a client, so it can't disagree with the town shown in location.
@@ -3634,6 +3635,10 @@ class Ics309LogEntryResponse(BaseModel):
     to_station: str
     to_msg_number: str = ''
     message: str
+    corrected: bool = False
+    deleted: bool = False
+    revision_1_values: Optional[dict] = None
+    check_in_details: Optional[dict] = None
 
 
 class Ics309LogResponse(BaseModel):

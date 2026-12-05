@@ -1,3 +1,4 @@
+import { revisionFooter } from '../utils/logRevision';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import {
@@ -15,7 +16,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getErrorMessage } from '../utils/apiErrors';
 import { exportPagesToPdf } from '../utils/pdfExport';
 import {
-  Ics214Form, Ics214Header, Ics214Line, inputToIso, isoToInput, lineDateTime,
+  Ics214Form, Ics214Header, Ics214Line, inputToIso, isoToInput, lineDateTime, formDate,
 } from '../utils/ics214';
 import ICS214PrintView from '../components/ics214/ICS214PrintView';
 
@@ -428,6 +429,7 @@ const Ics214Page: React.FC = () => {
             form={printing.form}
             preferUtc={preferUtc}
             preparedAt={printing.at}
+            revision={revisionFooter(net?.log_revision, net?.log_revision_at, (date) => formDate(date, preferUtc))}
             onReady={() => {
               exportPagesToPdf('ics214-print', { filename: `ICS214_${(net?.name || 'net').replace(/ /g, '_')}` })
                 .catch((err) => setError(getErrorMessage(err, "Couldn't build the PDF")))
