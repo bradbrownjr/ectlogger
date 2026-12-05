@@ -152,9 +152,12 @@ const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
   const entryRow = (i: number) => {
     const entry = data.entries[i];
     return (
-      <tr key={i} style={entry.deleted ? { textDecoration: 'line-through' } : undefined}>
+      // A deleted check-in is struck on each cell, not the row: the PDF is
+      // drawn by html2canvas, which only draws an element's own text
+      // decoration, so a strike set on the <tr> never reached the PDF.
+      <tr key={i}>
         {(['time', 'from_station', 'from_msg_number', 'to_station', 'to_msg_number', 'message'] as const).map((field) => (
-          <td key={field} style={field === 'time' ? { ...entryCell, whiteSpace: 'nowrap' } : entryCell}>
+          <td key={field} style={{ ...entryCell, ...(field === 'time' ? { whiteSpace: 'nowrap' } : {}), ...(entry.deleted ? { textDecoration: 'line-through' } : {}) }}>
             {field === 'message' && entry.check_in_details && entry.revision_1_values && !entry.deleted ? (
               <>Check-in{(entry.check_in_details.location || entry.revision_1_values.check_in_details?.location) && <> from <RevisionOriginal row={entry} path={['check_in_details', 'location']} enabled />{entry.check_in_details.location}</>}
                 {(entry.check_in_details.weather || entry.revision_1_values.check_in_details?.weather) && <> | WX: <RevisionOriginal row={entry} path={['check_in_details', 'weather']} enabled />{entry.check_in_details.weather}</>}</>
