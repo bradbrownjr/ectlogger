@@ -1,3 +1,4 @@
+import RevisionDialog from './RevisionDialog';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -424,6 +425,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
   const descriptionExpanded = !!descriptionAnchorEl;
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null);
   const [reportsAnchor, setReportsAnchor] = useState<null | HTMLElement>(null);
+  const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [stepAwayConfirmOpen, setStepAwayConfirmOpen] = useState(false);
   const [logoLightboxOpen, setLogoLightboxOpen] = useState(false);
 
@@ -463,6 +465,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
     ],
     isClosedOrArchived ? [
       { key: 'report', label: 'Net report', Icon: AssessmentIcon, onClick: () => navigate(`/nets/${netId}/report`) },
+      ...((net.log_revision || 0) > 1 ? [{ key: 'revisions', label: 'Revisions', Icon: HistoryIcon, onClick: () => setRevisionsOpen(true) }] : []),
       { key: 'csv', label: 'Check-ins CSV', Icon: DownloadIcon, onClick: onExportCSV },
       // Net control, once the log has gone out (a held log uses Send log)
       ...(actions.close && !net.log_held_since ? [
@@ -1037,6 +1040,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
         <Box sx={{ flex: '0 1 auto', display: 'flex', gap: 0.75, alignItems: 'center', flexWrap: 'wrap', ml: 'auto' }}>
           {isDemoNet(net) && <DemoChip net={net} preferUtc={user?.prefer_utc} />}
           {net.participants_only && <ParticipantsOnlyChip />}
+          {(net.log_revision || 0) > 1 && <Chip label={`Revision ${net.log_revision}`} size="small" variant="outlined" />}
           <Chip label={net.status === 'lobby' ? 'LOBBY' : net.status} size="small" color={net.status === 'active' ? 'success' : net.status === 'lobby' ? 'warning' : 'default'} />
           {countdownTime && (
             <Chip
@@ -1286,6 +1290,8 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
           )),
         ])}
       </Menu>
+
+      {revisionsOpen && <RevisionDialog netId={Number(netId)} open onClose={() => setRevisionsOpen(false)} preferUtc={!!user?.prefer_utc} />}
 
       <Dialog open={stepAwayConfirmOpen} onClose={() => setStepAwayConfirmOpen(false)}>
         <DialogTitle>Step away as the only active NCS?</DialogTitle>

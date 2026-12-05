@@ -333,6 +333,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
         // already used.
         const response = await checkInApi.update(checkInId, { status: newStatus });
         setCheckIns((prev: any[]) => prev.map(ci => (ci.id === checkInId ? response.data : ci)));
+        if (net?.log_sent_at) await fetchCheckIns();
       }
     } catch (error: any) {
       console.error('Failed to update status:', error);
@@ -363,6 +364,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       // Drop the rows locally rather than re-reading the list; the server's
       // check_in_deleted broadcast does the same for every other client.
       setCheckIns((prev: any[]) => prev.filter(ci => !ids.includes(ci.id)));
+      if (net?.log_sent_at) await fetchCheckIns();
     } catch (error) {
       console.error('Failed to delete check-in:', error);
       setToastMessage(getErrorMessage(error, 'Failed to delete check-in'));
@@ -453,6 +455,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       // edit never changes checked_in_at, so row order is unaffected.
       const edited = response.data;
       setCheckIns((prev: any[]) => prev.map(ci => (ci.id === edited.id ? edited : ci)));
+      if (net?.log_sent_at) await fetchCheckIns();
     } catch (error) {
       console.error('Failed to update check-in:', error);
       setToastMessage(getErrorMessage(error, 'Failed to update check-in'));

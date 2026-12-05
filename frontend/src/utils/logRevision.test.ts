@@ -57,3 +57,24 @@ describe('revisionProjection', () => {
     expect(revisionProjection(row, (value) => value.hidden).original).toBe('old');
   });
 });
+
+import { parseRevision } from './logRevision';
+
+describe('parseRevision', () => {
+  it('accepts an absent or positive integer revision', () => {
+    expect(parseRevision(null)).toBeNull();
+    expect(parseRevision('3')).toBe(3);
+  });
+  it.each(['0', '-1', '1.5', 'abc', '', '9007199254740992'])('rejects %s', (value) => {
+    expect(() => parseRevision(value)).toThrow('Invalid revision');
+  });
+});
+
+import { revisionDateInput } from './logRevision';
+
+describe('revisionDateInput', () => {
+  it('preserves the instant for offset timestamps', () => {
+    expect(revisionDateInput('2026-12-05T23:30:00-05:00')).toBe('2026-12-06T04:30:00.000Z');
+    expect(revisionDateInput('2026-12-05T12:00:00')).toBe('2026-12-05T12:00:00');
+  });
+});

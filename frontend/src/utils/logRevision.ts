@@ -62,3 +62,17 @@ export function revisionProjection(row: RevisionRow, project: (value: RevisionRo
     revision_1_values: row.revision_1_values ? { value: project(row.revision_1_values) } : null,
   }, ['value']);
 }
+
+/** Read an optional revision from a report URL. Invalid values are rejected. */
+export function parseRevision(value: string | null): number | null {
+  if (value === null) return null;
+  if (!/^[1-9]\d*$/.test(value)) throw new Error('Invalid revision');
+  const revision = Number(value);
+  if (!Number.isSafeInteger(revision)) throw new Error('Invalid revision');
+  return revision;
+}
+
+/** Normalize an explicit offset for date formatters that expect UTC or a naive UTC value. */
+export function revisionDateInput(value: string): string {
+  return /[+-]\d\d:\d\d$/.test(value) ? new Date(value).toISOString() : value;
+}

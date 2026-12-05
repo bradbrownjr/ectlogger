@@ -4,8 +4,8 @@ summary: What closing generates, who receives it, how to finish the log before i
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-11-19
-review_by: 2027-09-19
+revised: 2026-12-05
+review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/closing-the-net/
 ---
@@ -70,6 +70,18 @@ Once a net is closed, the toolbar's **Reports** menu opens its report and logs t
 </figure>
 
 Net control, meaning NCS, Logger, and the net's managers, also get **ICS-214** in the menu: the net's Activity Log, filled in from what was logged, for you to finish and download. See [The ICS-214 activity log](/docs/net-control/ics-214/).
+
+### Correcting a sent log
+
+The first sent log is revision 1. Each saved correction to a check-in makes a new revision. Edit a check-in on the closed net as you did during the net. The check-in list, net report, and ICS-309 show the original changed value struck through beside the correction. A deleted check-in stays in the list with its row struck through.
+
+To print an earlier revision:
+
+1. Open **Reports** and choose **Revisions**.
+2. Select a revision, then choose **Net report** or **ICS-309**.
+3. Choose **Export PDF** on the page that opens.
+
+The revision number and date appear beside the page number. The earlier net report and ICS-309 show check-ins from the selected revision. Other log entries and some report sections, including statistics, show the current net. The ICS-214 and both CSV downloads always use the current revision.
 
 ### Sending the log again
 

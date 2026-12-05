@@ -965,6 +965,7 @@ const NetView: React.FC = () => {
     netId,
     user,
     autoCloseEnabled: net?.auto_close_after_minutes != null,
+    sentLog: !!net?.log_sent_at,
     fetchCheckIns,
     fetchNet,
     fetchNetRoles,
@@ -3178,6 +3179,7 @@ const NetView: React.FC = () => {
           onSaved={(updated) => {
             setCheckIns((prev: any[]) => prev.map(ci => (ci.id === updated.id ? updated : ci)));
             setEditOwnCheckInId(null);
+            if (net?.log_sent_at) void fetchCheckIns();
           }}
           onToast={setToastMessage}
         />

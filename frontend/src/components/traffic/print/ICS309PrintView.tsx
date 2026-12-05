@@ -55,6 +55,7 @@ interface Ics309PrintViewProps {
   id: string;
   data: Ics309LogData;
   revision?: string;
+  revisionNote?: string;
   /** px; the form's width, also its width in the export (default: a full Letter page) */
   width?: number;
   /** px; each page's height (default: a Letter page with no running footer) */
@@ -73,7 +74,7 @@ const COLUMNS = ['10%', '14%', '8%', '14%', '8%', '46%'];
 const SAFETY_PX = 6;
 
 const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
-  id, data, revision, width = PRINT_PAGE_WIDTH, pageHeight = PRINT_PAGE_HEIGHT, onReady,
+  id, data, revision, revisionNote, width = PRINT_PAGE_WIDTH, pageHeight = PRINT_PAGE_HEIGHT, onReady,
 }) => {
   const pageStyle: React.CSSProperties = { ...printPageStyle, width };
   // The pages, kept with the data and size they were measured for
@@ -198,7 +199,7 @@ const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
         </tbody>
       </table>
       <div style={{ marginTop: 6, color: '#000000' }}>
-        <span style={{ ...(labelCaptionStyle as React.CSSProperties), fontWeight: 400, fontSize: 9 }}>ICS 309 (rev. Dec 2017)</span>
+        <span style={{ ...(labelCaptionStyle as React.CSSProperties), fontWeight: 400, fontSize: 9 }}>ICS 309 (rev. Dec 2017){revisionNote && ` - ${revisionNote}`}</span>
       </div>
     </>
   );

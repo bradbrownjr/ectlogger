@@ -3,7 +3,8 @@ import EarlierCorrections from '../components/netview/EarlierCorrections';
 import RevisionOriginal from '../components/netview/RevisionOriginal';
 import { formDate } from '../utils/ics214';
 import { removedChannels } from '../utils/logRevision';
-import { revisionFooter } from '../utils/logRevision';
+import { parseRevision, revisionDateInput, revisionFooter } from '../utils/logRevision';
+import type { LogRevision } from '../services/api';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -279,6 +280,9 @@ interface NetRole {
 const NetReport: React.FC = () => {
   const { netId } = useParams<{ netId: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const revisionParam = searchParams.get('revision');
+  const [selectedRevision, setSelectedRevision] = useState<LogRevision | null>(null);
   const theme = useTheme();
   const { user } = useAuth();
   const [net, setNet] = useState<Net | null>(null);
@@ -363,25 +367,30 @@ const NetReport: React.FC = () => {
   // ========== DATA FETCHING ==========
 
   useEffect(() => {
+    let active = true;
     const fetchAllData = async () => {
       if (!netId) return;
 
       try {
         setLoading(true);
         setError(null);
+        setSelectedRevision(null);
+        const revision = parseRevision(revisionParam);
 
         // Fetch all data in parallel
-        const [netRes, statsRes, checkInsRes, chatRes, rolesRes, topicRes, pollRes, canHearRes, ics309Res] = await Promise.all([
+        const [netRes, statsRes, checkInsRes, chatRes, rolesRes, topicRes, pollRes, canHearRes, ics309Res, revisionsRes] = await Promise.all([
           netApi.get(parseInt(netId)),
           statisticsApi.getNetStats(parseInt(netId)),
-          checkInApi.list(parseInt(netId)),
+          checkInApi.list(parseInt(netId), false, revision ?? undefined),
           chatApi.list(parseInt(netId)),
           netRoleApi.list(parseInt(netId)),
           netApi.getTopicResponses(parseInt(netId)),
           netApi.getPollResults(parseInt(netId)),
           canHearApi.list(parseInt(netId)),
-          netApi.getIcs309Log(parseInt(netId)),
+          netApi.getIcs309Log(parseInt(netId), revision ?? undefined),
+          revision === null ? Promise.resolve(null) : netApi.getLogRevisions(parseInt(netId)),
         ]);
+        if (!active) return;
         // The field list only adds columns to the check-in log. Never fatal to the report.
         api.get('/settings/fields')
           .then((res) => setFieldDefinitions(res.data))
@@ -406,6 +415,9 @@ const NetReport: React.FC = () => {
             .catch((e) => console.error('Failed to fetch coverage by site:', e));
         }
 
+        const selected = revision === null ? null : revisionsRes?.data.find((item) => item.number === revision);
+        if (revision !== null && !selected) throw new Error('Revision does not exist');
+        setSelectedRevision(selected ?? null);
         setNet(netRes.data);
         setStats(statsRes.data);
         setCheckIns(checkInsRes.data);
@@ -418,15 +430,18 @@ const NetReport: React.FC = () => {
         setCanHearReports(canHearRes.data || []);
         setIcs309LogData(ics309Res.data);
       } catch (err: any) {
-        console.error('Failed to fetch net report data:', err);
-        setError(getErrorMessage(err, 'Failed to load net report'));
+        if (active) {
+          console.error('Failed to fetch net report data:', err);
+          setError(getErrorMessage(err, 'Failed to load net report'));
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    fetchAllData();
-  }, [netId]);
+    void fetchAllData();
+    return () => { active = false; };
+  }, [netId, revisionParam]);
 
   // The check-in log's field columns (Section 7).
   const logFields = useMemo(
@@ -512,7 +527,7 @@ const NetReport: React.FC = () => {
         orientation: 'portrait',
         scale: 1.2, // JPEG compression handles quality; lower scale = smaller file
         margin: 10,
-        revisionFooter: revisionFooter(net?.log_revision, net?.log_revision_at, (date) => formatReportShortDate(date, user?.prefer_utc || false)),
+        revisionFooter: revisionFooter(selectedRevision?.number ?? net?.log_revision, selectedRevision?.time ?? net?.log_revision_at, (date) => formatReportShortDate(revisionDateInput(date), user?.prefer_utc || false)),
         pageFooter: net && stats?.started_at
           ? `${net.name} · ${formatReportShortDate(stats.started_at, user?.prefer_utc || false)}`
           : net?.name,
@@ -683,7 +698,6 @@ const NetReport: React.FC = () => {
   // Once the data and the map's locations are in, it opens the same Choose
   // sections step as this page's own buttons. The capture itself waits for
   // the map tiles (pdfExport.ts::waitForMapTiles).
-  const [searchParams, setSearchParams] = useSearchParams();
   const autoExportFormat = searchParams.get('export');
   const autoExportRequested = autoExportFormat === 'pdf' || autoExportFormat === 'png';
   const autoExportStarted = useRef(false);
@@ -845,7 +859,7 @@ const NetReport: React.FC = () => {
         title="Net Report"
         subtitle={
           <Typography variant="body2" color="text.secondary">
-            Comprehensive report for {net.name}
+            Comprehensive report for {net.name}{selectedRevision && ` - Revision ${selectedRevision.number}`}
           </Typography>
         }
       >
@@ -914,6 +928,13 @@ const NetReport: React.FC = () => {
           whenDetail={reportSpan?.detail}
           draftNotice={draftNotice}
         />
+
+        {/* Earlier revisions reconstruct check-ins, while the other report sections use the current net. */}
+        {selectedRevision && selectedRevision.number !== net.log_revision && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Check-ins show revision {selectedRevision.number}. Other entries and some sections, including statistics, show the current net.
+          </Alert>
+        )}
 
         {/* ========== SECTION 1: NET DETAILS ========== */}
         {/* No status/ICS-309 badge row here. Reports are read after the net
@@ -1794,7 +1815,8 @@ const NetReport: React.FC = () => {
               <ICS309PrintView
                 id="net-report-ics309-view"
                 data={ics309LogData}
-                revision={revisionFooter(net.log_revision, net.log_revision_at, (date) => formDate(date, !!user?.prefer_utc))}
+                revisionNote={selectedRevision && selectedRevision.number !== net.log_revision ? "Other entries show the current log." : undefined}
+                revision={revisionFooter(selectedRevision?.number ?? net.log_revision, selectedRevision?.time ?? net.log_revision_at, (date) => formDate(date, !!user?.prefer_utc))}
                 width={PRINT_PAGE_WIDTH - 2 * REPORT_PAPER_PADDING_PX}
                 pageHeight={PRINT_PAGE_HEIGHT_WITH_FOOTER}
               />
