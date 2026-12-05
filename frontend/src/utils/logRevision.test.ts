@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { revisionFooter } from './logRevision';
+import { liveCount, liveRowNumbers } from './logRevision';
 
 describe('revisionFooter', () => {
   it('leaves unsent logs unchanged', () => {
@@ -78,3 +79,12 @@ describe('revisionDateInput', () => {
     expect(revisionDateInput('2026-12-05T12:00:00')).toBe('2026-12-05T12:00:00');
   });
 });
+
+describe('liveRowNumbers and liveCount', () => {
+  it('skips deleted rows so the numbers match the count', () => {
+    const groups = [{ row: {} }, { row: { deleted: true } }, { row: {} }];
+    expect(liveRowNumbers(groups)).toEqual([1, null, 2]);
+    expect(liveCount(groups.map((g) => g.row))).toBe(2);
+  });
+});
+

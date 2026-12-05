@@ -1,6 +1,6 @@
 import RevisionProjected from './RevisionProjected';
 import EarlierCorrections from './EarlierCorrections';
-import { removedChannels } from '../../utils/logRevision';
+import { liveRowNumbers, removedChannels } from '../../utils/logRevision';
 import RevisionOriginal from './RevisionOriginal';
 import React, { useEffect, useRef, useState } from 'react';
 import { MULTILINE_FIELDS, fieldLabel, shownDetailFields } from '../../utils/checkInFields';
@@ -524,7 +524,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                     >
                       <TableCell sx={{ width: 35 }} onClick={group.rows.length > 1 ? (e) => e.stopPropagation() : undefined}>
                         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                          {index + 1}
+                          {liveRowNumbers(stationRows)[index] ?? ''}
                           {/* Shows when the station has checked in more than once here */}
                           {group.rows.length > 1 && (
                             <IconButton

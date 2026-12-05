@@ -2,7 +2,7 @@ import { CoverageSite } from '../../utils/coverageSites';
 import { placeChoiceLabel } from '../../utils/stationPlace';
 import RevisionProjected from './RevisionProjected';
 import EarlierCorrections from './EarlierCorrections';
-import { removedChannels } from '../../utils/logRevision';
+import { liveRowNumbers, removedChannels } from '../../utils/logRevision';
 import RevisionOriginal from './RevisionOriginal';
 import React, { useEffect, useRef, useState } from 'react';
 import { fieldLabel, shownDetailFields } from '../../utils/checkInFields';
@@ -312,7 +312,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                 }}
               >
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  {index + 1}
+                  {liveRowNumbers(stationRows)[index] ?? ''}
                   {/* Shows when the station has checked in more than once here */}
                   {group.rows.length > 1 && (
                     <IconButton

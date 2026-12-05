@@ -76,3 +76,16 @@ export function parseRevision(value: string | null): number | null {
 export function revisionDateInput(value: string): string {
   return /[+-]\d\d:\d\d$/.test(value) ? new Date(value).toISOString() : value;
 }
+
+// ========== ROW NUMBERS AND COUNTS THAT SKIP DELETED CHECK-INS ==========
+// A deleted check-in stays in a corrected log, struck through, but is not
+// counted and takes no row number, so the numbers match the count.
+
+/** Row number per station row, or null for a deleted one. */
+export function liveRowNumbers(groups: { row: { deleted?: boolean } }[]): (number | null)[] {
+  let n = 0;
+  return groups.map((group) => (group.row.deleted ? null : ++n));
+}
+
+/** How many rows are not deleted. */
+export const liveCount = (rows: { deleted?: boolean }[]): number => rows.filter((row) => !row.deleted).length;

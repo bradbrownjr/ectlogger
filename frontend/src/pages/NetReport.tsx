@@ -2,7 +2,7 @@ import RevisionProjected from '../components/netview/RevisionProjected';
 import EarlierCorrections from '../components/netview/EarlierCorrections';
 import RevisionOriginal from '../components/netview/RevisionOriginal';
 import { formDate } from '../utils/ics214';
-import { removedChannels } from '../utils/logRevision';
+import { liveCount, liveRowNumbers, removedChannels } from '../utils/logRevision';
 import { parseRevision, revisionDateInput, revisionFooter } from '../utils/logRevision';
 import type { LogRevision } from '../services/api';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -638,6 +638,10 @@ const NetReport: React.FC = () => {
   // with every channel it had there. Every single check-in is still on the
   // ICS-309.
   const stationLog = groupStationRows(checkIns as any[], channelMarks);
+  // Deleted check-ins in a corrected log are shown struck but not counted
+  const stationLogNumbers = liveRowNumbers(stationLog);
+  const stationCount = liveCount(stationLog.map((group) => group.row));
+  const checkInCount = liveCount(checkIns as any[]);
 
   // ========== SOCIAL-MEDIA IMAGES (Export PNG) ==========
   // One row per station, first check-in first: the summary image lists who
@@ -1546,7 +1550,7 @@ const NetReport: React.FC = () => {
         <ReportSectionTitle
           sx={{ mb: 2 }}
         >
-          Check-in Log ({stationLog.length} station{stationLog.length !== 1 ? 's' : ''}{stationLog.length !== checkIns.length ? `, ${checkIns.length} check-ins` : ''})
+          Check-in Log ({stationCount} station{stationCount !== 1 ? 's' : ''}{stationCount !== checkInCount ? `, ${checkInCount} check-ins` : ''})
         </ReportSectionTitle>
 
         <TableContainer component={Paper} variant="outlined" sx={{ mb: 3, overflowX: 'auto' }}>
@@ -1570,7 +1574,7 @@ const NetReport: React.FC = () => {
                 const place = placeChoice(checkIn);
                 return (
                 <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, ...(checkIn.deleted ? { '& td, & td *': { textDecoration: 'line-through' } } : {}), pageBreakInside: 'avoid', breakInside: 'avoid' }}>
-                  <TableCell>{index + 1}</TableCell>
+                  <TableCell>{stationLogNumbers[index] ?? ''}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
                     <RevisionProjected row={first} enabled project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false))} />{checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
                     {/* More than one check-in here: how many, and the last */}
