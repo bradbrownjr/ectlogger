@@ -1569,7 +1569,7 @@ const NetReport: React.FC = () => {
                 const first = group.rows[0];
                 const place = placeChoice(checkIn);
                 return (
-                <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, ...(checkIn.deleted ? { '& td': { textDecoration: 'line-through' } } : {}), pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+                <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, ...(checkIn.deleted ? { '& td, & td *': { textDecoration: 'line-through' } } : {}), pageBreakInside: 'avoid', breakInside: 'avoid' }}>
                   <TableCell>{index + 1}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
                     <RevisionProjected row={first} enabled project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false))} />{checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
