@@ -25,7 +25,6 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Check-ins without a connection](#check-ins-without-a-connection) | Keep logging check-ins when your connection drops. They wait on your device and send when it comes back. | Designing | — |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
-| [Add a net to your calendar](#schedule-visibility--calendar) | Subscribe to a schedule's calendar, so new dates and changes show up on their own. | Planned | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
 | [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
 | [Reopening a closed net](#reopening-a-closed-net) | Bring back a net that was closed by mistake, or closed automatically while it was still running. | Planned | — |
@@ -439,29 +438,6 @@ A net or schedule can already carry an audio stream link (Edit Net, Basic Info),
 **Open questions.** Where recordings are kept and for how long. Whether hamcast pushes to the relay over TLS (not written yet).
 
 **Docs:** Operators (listening to a net), Net managers (adding a stream link or a recording), Administrators (only if the relay is set up from the app).
-
-### Schedule Visibility & Calendar
-
-**✨ Calendar export and subscription** *(KC1JMH)*  
-**Model:** **Opus for Phase 3**, the subscribable feed — its URL must be fetchable by Google's unauthenticated servers, which makes it an auth design task rather than a UI one.  
-
-**Getting a net onto the operator's own calendar**, so it shows up next to the rest of their week. The month view that preceded this (formerly Phase 1) has shipped; its occurrence model, the past-versus-projected boundary, and the display-timezone decision are in `docs/DEVELOPMENT.md` "Schedule calendar". Build on `app/services/schedule_occurrences.py::get_occurrences` rather than re-deriving occurrences: it already merges real nets with projections and flags both kinds of cancellation.
-
-**Naming: this is the third collision in this codebase, and the worst one.** *ICS* here means **Incident Command System** — ICS-309 has shipped, ICS-204 and ICS-205 are planned above. An "Export ICS" button or an `ics.py` module would be read as an incident form export by precisely the emergency-management audience this product serves. Use **iCalendar** and **Calendar Feed** in labels and `ical_feed.py` in code. Never "ICS file."
-
-**Phase 2 — Add one net to a calendar** shipped 2026-12-05: a net, a calendar date, or a whole schedule as one repeating event, as a Google Calendar link or a downloaded file (`utils/calendarExport.ts`, DEVELOPMENT.md "Calendar downloads").
-
-**Phase 3 — Subscribable calendar feed** *(not started)*
-- [ ] Per-user feed of their subscribed schedules, offered as both `https` and `webcal://`. This is the version that pays off for a recurring net: it keeps updating as schedules change and the rotation advances
-- [ ] **Auth design first.** Google fetches feed URLs unauthenticated, so the URL carries a per-user secret token. It must be revocable and regenerable from Profile, must expose nothing the user cannot already see, and must not accept a session cookie as an alternative. Same class of decision as the tokenized accept/decline question in the events spec
-- [ ] Emit concrete events per occurrence over a bounded forward window rather than a recurrence rule — each occurrence carries a different NCS in its summary, and cancellations and overrides are sparse exceptions a recurrence rule cannot express cleanly
-- [ ] Decide whether to add a Python iCalendar dependency or emit the text directly; `backend/requirements.txt` has neither today
-- [ ] Document in the user guide that Google refreshes subscribed feeds on its own schedule, often 12 to 24 hours, so a same-day edit will not appear immediately. Without this line it will be reported as a bug
-
-**Documentation deliverables** *(not started)*
-- [ ] Operators path (`docs/operators/finding-a-net.md`, "Adding a net to your calendar") — subscribing to a feed, including how to revoke the link
-
-**Trigger:** Phase 3 should not start until someone asks for a live-updating subscription, since it adds a permanently reachable unauthenticated URL to the attack surface for a convenience the month view and the calendar downloads mostly cover.
 
 ### Net View Usability
 

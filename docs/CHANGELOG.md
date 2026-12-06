@@ -22,6 +22,7 @@ All notable changes to ECTLogger are documented here.
 
 * **Calendar: Add a net to your calendar** — Click Calendar on an upcoming net, or on a date in the schedule calendar, to add it to Google Calendar or download it for any other calendar app. A recurring schedule downloads as one repeating event, so a weekly net is one import instead of one per week.
 * **Reports: Corrections after the log is sent** — Once a net's log has been emailed, a check-in you change shows its original value struck through beside the correction, and a deleted check-in stays in the log, struck through. Once a log is corrected, the net report, ICS-309 and ICS-214 show the revision number and date beside the page number, and **Reports > Revisions** opens or prints the log as it stood at an earlier revision.
+* **Calendar: Subscribe to your nets** — Profile > Settings > Calendar feed gives you a calendar link with the nets from every schedule you subscribe to. Add it to Google Calendar or any calendar app and new dates, NCS picks and cancellations show up on their own. Make a new link or turn it off any time.
 
 ---
 
