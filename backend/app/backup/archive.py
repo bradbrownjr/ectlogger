@@ -112,6 +112,7 @@ def build_backup(recipient: str, key_fingerprint: str, out_dir: Optional[Path] =
             "database": db_kind,
             "git_commit": _git_commit(),
             "latest_migration": latest_migration(),
+            "alembic_revision": alembic_head(),
             "key_fingerprint": key_fingerprint,
             "files": _checksums(tree),
         }
@@ -312,10 +313,31 @@ def _git_commit() -> Optional[str]:
 
 
 def latest_migration() -> Optional[int]:
-    """Highest numbered script in backend/migrations -- what this code expects."""
+    """Highest numbered script in backend/migrations. They stop at 111;
+    alembic_head() is what this code expects since 2026-12-06."""
     numbers = [int(m.group(1)) for p in (paths.BACKEND_DIR / "migrations").glob("*.py")
                if (m := re.match(r"^(\d+)_", p.name))]
     return max(numbers) if numbers else None
+
+
+def _alembic_scripts():
+    from alembic.script import ScriptDirectory
+    from app.database import alembic_config
+    return ScriptDirectory.from_config(alembic_config())
+
+
+def alembic_head() -> Optional[str]:
+    """The newest Alembic revision in this checkout: the schema this code expects."""
+    return _alembic_scripts().get_current_head()
+
+
+def knows_alembic_revision(revision: str) -> bool:
+    """False for a revision this checkout does not have (made by newer code)."""
+    from alembic.util import CommandError
+    try:
+        return _alembic_scripts().get_revision(revision) is not None
+    except CommandError:
+        return False
 
 
 # ========== READ BACK ==========

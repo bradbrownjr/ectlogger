@@ -7,10 +7,13 @@
 # Beta is this same host (never ssh to it). The script works on beta's own
 # checkout, not the one it is run from:
 #   1. checks out and pulls the branch
-#   2. if the update adds migrations: backs up the database, then runs only
-#      those migrations, oldest first
-#   3. restarts the backend if backend files or migrations changed
-#   4. rebuilds the frontend if frontend files changed, and checks that
+#   2. if the update adds numbered migrations: backs up the database, then
+#      runs only those, oldest first (they stop at 111; Alembic follows)
+#   3. if backend files changed: installs any package requirements.txt adds,
+#      then asks scripts/upgrade_db.py whether the database is behind the
+#      code's Alembic revisions; if so, backs up (once) and upgrades
+#   4. restarts the backend if backend files or migrations changed
+#   5. rebuilds the frontend if frontend files changed, and checks that
 #      version.json names the commit that was deployed
 # The branch must be pushed first: beta pulls from GitHub.
 set -euo pipefail
@@ -41,15 +44,37 @@ fi
 CHANGED=$(git diff --name-only "$OLD" "$NEW")
 MIGRATIONS=$(git diff --name-only --diff-filter=A "$OLD" "$NEW" -- 'backend/migrations/[0-9]*.py' | sort)
 
-# ---- Migrations (database backed up first) ----
-if [[ -n "$MIGRATIONS" ]]; then
+BACKUP=""
+backup_db() {
+  [[ -n "$BACKUP" ]] && return 0
   BACKUP="backend/ectlogger.db.bak-$(date +%Y%m%d-%H%M%S)"
   step "Backing up the database to $BACKUP"
   cp backend/ectlogger.db "$BACKUP"
+}
+
+# ---- Numbered migrations (database backed up first) ----
+if [[ -n "$MIGRATIONS" ]]; then
+  backup_db
   for m in $MIGRATIONS; do
     step "Migration $(basename "$m")"
     (cd backend && venv/bin/python "migrations/$(basename "$m")") || fail "migration $m (backup: $BETA/$BACKUP)"
   done
+fi
+
+# ---- Python packages, then Alembic revisions ----
+if grep -qx 'backend/requirements.txt' <<<"$CHANGED"; then
+  step "Installing new Python packages"
+  (cd backend && venv/bin/pip install -q -r requirements.txt) || fail "pip install -r requirements.txt"
+fi
+if grep -q '^backend/' <<<"$CHANGED"; then
+  step "Database schema"
+  rc=0; (cd backend && venv/bin/python scripts/upgrade_db.py --check) || rc=$?
+  if [[ $rc -eq 1 ]]; then
+    backup_db
+    (cd backend && venv/bin/python scripts/upgrade_db.py) || fail "upgrade_db.py (backup: $BETA/$BACKUP)"
+  elif [[ $rc -ne 0 ]]; then
+    fail "upgrade_db.py --check could not read the database (exit $rc)"
+  fi
 fi
 
 # ---- Backend ----

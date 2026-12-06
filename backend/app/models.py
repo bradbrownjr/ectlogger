@@ -1,6 +1,6 @@
 from sqlalchemy import BigInteger, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
 from sqlalchemy.orm import relationship, validates, column_property
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.sql import func
 from app.database import Base
 from app.band_utils import band_from_frequency_string
@@ -145,7 +145,7 @@ class User(Base):
     locked_fields = Column(Text, default='[]', nullable=False)  # JSON array of LOCKABLE_USER_FIELDS an admin has padlocked: the user's own PUT /users/me can't change them. Replaced name_locked/callsign_locked/email_locked (migration 079)
     gmrs_callsign = Column(String(50), unique=True, index=True, nullable=True)  # GMRS callsign (e.g., WROP123)
     callsigns = Column(Text, default='[]')  # JSON array of additional callsigns
-    previous_callsigns = Column(Text, default='[]')  # JSON array of former primary callsigns (auto-populated on callsign change)
+    previous_callsigns = Column(Text, default='[]', nullable=False)  # JSON array of former primary callsigns (auto-populated on callsign change)
     banned_callsign = Column(String(50), nullable=True)  # Primary callsign a ban took off this account, so the real operator can use it; unban puts it back if still free (routers/users.py)
     role = Column(Enum(UserRole), default=UserRole.USER, index=True)
     oauth_provider = Column(String(50))  # google, microsoft, github, email
@@ -157,7 +157,7 @@ class User(Base):
     notify_net_reminder = Column(Boolean, default=False)  # Reminder 1 hour before subscribed net
     notify_ics309 = Column(Boolean, default=False)  # Send ICS-309 format instead of standard log
     notify_whats_new = Column(Boolean, default=False)  # Daily 8 AM digest of new platform features (off by default)
-    notify_traffic_reminder = Column(Boolean, default=True)  # Escalating reminder ladder for traffic you're holding too long (D4). On by default -- an operational obligation, not a passive preference.
+    notify_traffic_reminder = Column(Boolean, default=True, nullable=False)  # Escalating reminder ladder for traffic you're holding too long (D4). On by default -- an operational obligation, not a passive preference.
     timezone = Column(String(64), nullable=True)  # IANA timezone (e.g. "America/New_York") used to schedule per-user emails. Falls back to PST when unset.
     unsubscribe_token = Column(String(64), unique=True, index=True, nullable=True)  # Token for one-click email unsubscribe
     show_activity_in_chat = Column(Boolean, default=True)  # Show check-in/out activity in chat
@@ -174,7 +174,7 @@ class User(Base):
     prefer_utc = Column(Boolean, default=False)  # Display times in UTC instead of local time
     last_active = Column(DateTime(timezone=True), index=True)  # Last API request timestamp for online tracking
     schedule_age_bypass = Column(Boolean, default=False)  # Admin-granted early access to schedule creation
-    walkthrough_seen = Column(Boolean, default=False)  # Set true after user dismisses the onboarding walkthrough
+    walkthrough_seen = Column(Boolean, default=False, nullable=False)  # Set true after user dismisses the onboarding walkthrough
     avatar_url = Column(String(500), nullable=True)  # Custom profile image URL; overrides Gravatar when set
     website_url = Column(String(500), nullable=True)  # Personal website / YouTube channel link, shown on profile popup
     dashboard_sort_order = Column(String(16), nullable=False, default='status', server_default='status')  # 'status' (active first, then next up) or 'alpha'
@@ -222,8 +222,8 @@ class Net(Base):
     # that goes to a served agency -- even though the stored chat log/plain
     # net log keep everything. See app/traffic/ics309.py::get_ics309_muted_user_ids.
     ics309_hide_muted_stations = Column(Boolean, nullable=False, default=True)
-    propagation_logging_enabled = Column(Boolean, default=False)  # Enable "can hear" station-to-station coverage logging
-    self_can_hear_enabled = Column(Boolean, default=True)  # If False, only NCS/logger/relay may record "can hear" reports; regular stations can't self-report
+    propagation_logging_enabled = Column(Boolean, default=False, nullable=False)  # Enable "can hear" station-to-station coverage logging
+    self_can_hear_enabled = Column(Boolean, default=True, nullable=False)  # If False, only NCS/logger/relay may record "can hear" reports; regular stations can't self-report
     # JSON array of this net's frequency ids that do NOT collect coverage
     # reports (a drill's repeater or DMR talkgroup: everyone hears everyone
     # through it, so a station-to-station report says nothing). Null/empty =
@@ -247,7 +247,7 @@ class Net(Base):
     # Opt-in like ics309_enabled/propagation_logging_enabled above. The default
     # only applies to newly inserted rows, so nets created before the settings
     # toggle existed keep their stored True and don't lose the panel.
-    traffic_enabled = Column(Boolean, default=False)  # Enable the per-net Traffic panel + toolbar button
+    traffic_enabled = Column(Boolean, default=False, nullable=False)  # Enable the per-net Traffic panel + toolbar button
     # Which form types this net takes. JSON array of form_type codes; null =
     # every enabled definition. Filters the pickers only -- the API still
     # accepts an off-list type so unusual traffic is never rejected mid-incident.
@@ -257,20 +257,20 @@ class Net(Base):
     # see TrafficSettingsPanel.tsx and migration 056.
     traffic_strip_form_type = Column(String(32), nullable=True)
     traffic_strip_template = Column(Text, nullable=True)
-    mobile_priority_sort = Column(Boolean, default=True)  # Promote mobile stations above chronological order
+    mobile_priority_sort = Column(Boolean, default=True, nullable=False)  # Promote mobile stations above chronological order
     chat_grace_period_minutes = Column(Integer, nullable=True)  # Minutes to keep chat open after close; null = disabled
-    self_checkin_enabled = Column(Boolean, default=True)  # If False, only NCS/logger-entered check-ins are accepted
+    self_checkin_enabled = Column(Boolean, default=True, nullable=False)  # If False, only NCS/logger-entered check-ins are accepted
     # Lets NCS/Logger reveal a checked-in station's current TOTP code (never the
     # secret) to confirm they are who they claim over the air. Requires the
     # station's own account to have MFA enrolled; unenrolled stations just show
     # as unverified. See app/auth.py::current_totp_codes.
-    authenticated = Column(Boolean, default=False)
+    authenticated = Column(Boolean, default=False, nullable=False)
     # A net for the stations taking part in an event or incident (a drill's
     # deployed teams), not for everyone listening. Self check-in stays open,
     # since nobody knows ahead of time who will volunteer; the net shows a
     # "Participants only" chip and the check-in form says so, and net control
     # removes anyone else with NetBlock. Not enforcement on its own.
-    participants_only = Column(Boolean, default=False)
+    participants_only = Column(Boolean, default=False, nullable=False)
 
     # One group address, such as a groups.io list, that gets the reminder the
     # day before (list_reminder_sent_at makes that a single send) and the
@@ -335,7 +335,7 @@ class Net(Base):
     # total_paused_seconds the moment an NCS is present again. See
     # app/net_pause.py.
     paused_at = Column(DateTime(timezone=True), nullable=True)
-    total_paused_seconds = Column(Integer, default=0)
+    total_paused_seconds = Column(Integer, default=0, nullable=False)
 
     # A throwaway net for trying the app out, made from a schedule whose
     # schedule_type is 'demo' (services/demo_nets.py). Set at creation and
@@ -391,23 +391,23 @@ class NetTemplate(Base):
     is_active = Column(Boolean, default=True)
     ics309_enabled = Column(Boolean, default=False)  # Enable ICS-309 format for net close emails
     ics309_hide_muted_stations = Column(Boolean, nullable=False, default=True)  # Seeds Net.ics309_hide_muted_stations for nets created from this template
-    propagation_logging_enabled = Column(Boolean, default=False)  # Seeds Net.propagation_logging_enabled for nets created from this template
-    self_can_hear_enabled = Column(Boolean, default=True)  # Seeds Net.self_can_hear_enabled for nets created from this template
+    propagation_logging_enabled = Column(Boolean, default=False, nullable=False)  # Seeds Net.propagation_logging_enabled for nets created from this template
+    self_can_hear_enabled = Column(Boolean, default=True, nullable=False)  # Seeds Net.self_can_hear_enabled for nets created from this template
     coverage_excluded_frequency_ids = Column(Text, nullable=True)  # Seeds Net.coverage_excluded_frequency_ids (same JSON shape)
     report_sections = Column(Text, nullable=True)  # Seeds Net.report_sections (same JSON shape, null = never set up)
     ics205_enabled = Column(Boolean, nullable=False, default=False)  # Seeds Net.ics205_enabled
     ics205_special_instructions = Column(Text, nullable=True)  # Seeds Net.ics205_special_instructions
-    traffic_enabled = Column(Boolean, default=False)  # Seeds Net.traffic_enabled for nets created from this template
+    traffic_enabled = Column(Boolean, default=False, nullable=False)  # Seeds Net.traffic_enabled for nets created from this template
     # Seed the three per-net traffic settings above; same null semantics.
     traffic_form_types = Column(Text, nullable=True)
     traffic_strip_form_type = Column(String(32), nullable=True)
     traffic_strip_template = Column(Text, nullable=True)
-    traffic_escalation_digest = Column(Boolean, default=False)  # Opt-in weekly stale-traffic digest to this template's manager (D4). Off by default -- a badge in the traffic panel is the default escalation path; this is for groups that need active chasing.
-    mobile_priority_sort = Column(Boolean, default=True)  # Promote mobile stations above chronological order
+    traffic_escalation_digest = Column(Boolean, default=False, nullable=False)  # Opt-in weekly stale-traffic digest to this template's manager (D4). Off by default -- a badge in the traffic panel is the default escalation path; this is for groups that need active chasing.
+    mobile_priority_sort = Column(Boolean, default=True, nullable=False)  # Promote mobile stations above chronological order
     chat_grace_period_minutes = Column(Integer, nullable=True)  # Minutes to keep chat open after close; null = disabled
-    self_checkin_enabled = Column(Boolean, default=True)  # If False, nets from this schedule accept only NCS/logger-entered check-ins
-    authenticated = Column(Boolean, default=False)  # Seeds Net.authenticated for nets created from this template
-    participants_only = Column(Boolean, default=False)  # Seeds Net.participants_only
+    self_checkin_enabled = Column(Boolean, default=True, nullable=False)  # If False, nets from this schedule accept only NCS/logger-entered check-ins
+    authenticated = Column(Boolean, default=False, nullable=False)  # Seeds Net.authenticated for nets created from this template
+    participants_only = Column(Boolean, default=False, nullable=False)  # Seeds Net.participants_only
     distribution_list = Column(String(254), nullable=True)  # Seeds Net.distribution_list
     # Default auto-open-lobby offset for nets created from this schedule, in
     # minutes before the scheduled start. Null = disabled (the default).
@@ -580,9 +580,14 @@ class ChannelPlanEntry(Base):
 
 class TopicHistory(Base):
     __tablename__ = "topic_history"
+    # Indexes production already has (added by numbered migrations) are
+    # declared here so Alembic never proposes dropping them.
+    __table_args__ = (
+        Index('idx_topic_history_template_id', 'template_id'),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    template_id = Column(Integer, ForeignKey("net_templates.id", ondelete="CASCADE"))
+    template_id = Column(Integer, ForeignKey("net_templates.id", ondelete="CASCADE"), nullable=False)
     topic = Column(Text, nullable=False)
     used_date = Column(DateTime(timezone=True), nullable=False)
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="SET NULL"), nullable=True)
@@ -594,6 +599,11 @@ class TopicHistory(Base):
 
 class NetRole(Base):
     __tablename__ = "net_roles"
+    # Indexes production already has (added by numbered migrations) are
+    # declared here so Alembic never proposes dropping them.
+    __table_args__ = (
+        Index('ix_net_roles_net_id_role', 'net_id', 'role'),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"))
@@ -601,7 +611,7 @@ class NetRole(Base):
     role = Column(String(50), nullable=False)  # NCS, LOGGER, RELAY
     active_frequency_id = Column(Integer, ForeignKey("frequencies.id", ondelete="SET NULL"), nullable=True)  # Frequency this NCS is monitoring
     assigned_at = Column(DateTime(timezone=True), server_default=func.now())
-    is_active = Column(Boolean, default=True)  # False when operator has temporarily stepped down to participant
+    is_active = Column(Boolean, default=True, nullable=False)  # False when operator has temporarily stepped down to participant
     # True only for the NCS role _assign_duty_ncs stamps from the rotation at
     # auto-create time. Lets a later roster edit find and replace just the
     # rotation's own pick on a not-yet-started net -- never a human's choice.
@@ -638,6 +648,11 @@ Net.log_revision_at = column_property(
 
 class CheckIn(Base):
     __tablename__ = "check_ins"
+    # Indexes production already has (added by numbered migrations) are
+    # declared here so Alembic never proposes dropping them.
+    __table_args__ = (
+        Index('ix_check_ins_net_id_checked_in_at', 'net_id', 'checked_in_at'),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"))
@@ -684,7 +699,7 @@ class CheckIn(Base):
     # Authenticated nets: set once NCS/Logger has compared the station's live
     # TOTP code to the server-computed expected code and confirmed a match.
     # Only meaningful when Net.authenticated is True; otherwise unused.
-    identity_verified = Column(Boolean, default=False)
+    identity_verified = Column(Boolean, default=False, nullable=False)
     identity_verified_at = Column(DateTime(timezone=True), nullable=True)
     identity_verified_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
 
@@ -1064,6 +1079,11 @@ class CanHearReport(Base):
 
     __table_args__ = (
         UniqueConstraint('reporter_check_in_id', 'heard_check_in_id', 'frequency_id', name='uq_can_hear_report'),
+        # SQL treats NULLs as distinct, so the constraint above lets a pair be
+        # reported twice with no frequency; this partial index closes that.
+        Index('uq_can_hear_report_null_freq', 'reporter_check_in_id', 'heard_check_in_id',
+              unique=True, sqlite_where=text('frequency_id IS NULL'),
+              postgresql_where=text('frequency_id IS NULL')),
     )
 
     net = relationship("Net", back_populates="can_hear_reports")
@@ -1122,7 +1142,7 @@ class FormDefinitionField(Base):
     auto_fill = Column(String(32), nullable=True)    # "callsign" | "place_of_origin" | "signature"
     nts_normalize = Column(Boolean, default=False)   # run normalize_nts_text + count_nts_check on this field
     arl_enabled = Column(Boolean, default=False)     # offer the ARL numbered-message picker
-    starts_new_section = Column(Boolean, default=False)  # RRI "/ /" break before this field (dynamic strip types only)
+    starts_new_section = Column(Boolean, default=False, nullable=False)  # RRI "/ /" break before this field (dynamic strip types only)
     sort_order = Column(Integer, default=100)
 
     definition = relationship("FormDefinition", back_populates="fields")
@@ -1264,7 +1284,7 @@ class TrafficReminderLog(Base):
     form_id = Column(Integer, ForeignKey("forms.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     stage = Column(Integer, nullable=False)   # 1-based ladder stage (or HXB override stage)
-    sent_at = Column(DateTime(timezone=True), server_default=func.now())
+    sent_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     form = relationship("Form")
     user = relationship("User")
@@ -1388,6 +1408,8 @@ class ChatMute(Base):
 
     __table_args__ = (
         UniqueConstraint('net_id', 'muter_user_id', 'muted_user_id', name='uq_chat_mute'),
+        Index('ix_chat_mutes_muter_user_id', 'muter_user_id'),
+        Index('ix_chat_mutes_net_id', 'net_id'),
     )
 
     net = relationship("Net")
@@ -1437,6 +1459,7 @@ class ChatNetMute(Base):
 
     __table_args__ = (
         UniqueConstraint('net_id', 'muted_user_id', name='uq_chat_net_mute'),
+        Index('ix_chat_net_mutes_net_id', 'net_id'),
     )
 
     net = relationship("Net")
@@ -1786,23 +1809,23 @@ class AppSettings(Base):
     session_rolling_renewal = Column(Boolean, default=True)  # Auto-refresh when < 7 days remain
 
     # Theming
-    default_theme = Column(String(32), default='ectlogger-blue')  # System-wide default theme key for users with no personal preference
+    default_theme = Column(String(32), default='ectlogger-blue', nullable=False)  # System-wide default theme key for users with no personal preference
 
     # Branding
-    default_color_mode = Column(String(5), default='light')  # 'light' or 'dark' - only affects a browser's very first visit
+    default_color_mode = Column(String(5), default='light', nullable=False)  # 'light' or 'dark' - only affects a browser's very first visit
     custom_theme_json = Column(Text, nullable=True)  # Admin-defined instance theme: {name, light: {...}, dark: {...}}
     custom_logo_url = Column(String(255), nullable=True)  # Uploaded logo path, replaces the built-in SVG mark when set
 
     # Maintenance banner (in-app, DB-backed)
-    maintenance_banner_enabled = Column(Boolean, default=False)
+    maintenance_banner_enabled = Column(Boolean, default=False, nullable=False)
     maintenance_banner_message = Column(Text, nullable=True)
-    maintenance_banner_dismissible = Column(Boolean, default=True)
+    maintenance_banner_dismissible = Column(Boolean, default=True, nullable=False)
     # When set, banner is only active within this window (null = always active when enabled)
     maintenance_banner_scheduled_start = Column(DateTime(timezone=True), nullable=True)
     maintenance_banner_scheduled_end = Column(DateTime(timezone=True), nullable=True)
 
     # Assisted Traffic Handling
-    traffic_reminder_enabled = Column(Boolean, default=True)  # Master switch for the precedence-scaled reminder ladder (D4)
+    traffic_reminder_enabled = Column(Boolean, default=True, nullable=False)  # Master switch for the precedence-scaled reminder ladder (D4)
 
     # Avatars. When false, no Gravatar URL is ever handed to a client, so no
     # browser contacts gravatar.com -- for self-hosted instances on isolated

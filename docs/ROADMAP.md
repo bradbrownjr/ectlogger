@@ -39,7 +39,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Terminal and packet client](#tui--packet-client) | Run a net from a text terminal, or over a slow packet radio link. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TUI-PACKET-CLIENT.md) |
 | [Terminal over SSH](#ssh-hosted-tui) | Run `ssh ectlogger.us` and use a text version of the app with nothing to install. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/SSH-HOSTED-TUI.md) |
 | [Self-hosting enhancements](#self-hosting-enhancements) | A ready-made Docker image, moving net templates between servers, and staying useful if the hosted server is down. | Long-term | — |
-| [Behind-the-scenes groundwork](#milestone-2--longer-term--architectural) | Database, schema tooling, and time handling work that nobody sees, but that lets the site grow. See Database Migration Path, Schema Tooling Decision, UTC-Aware Datetime Hardening, and MUI Upgrade under Milestone 2. | Long-term | — |
+| [Behind-the-scenes groundwork](#milestone-2--longer-term--architectural) | Database and time handling work that nobody sees, but that lets the site grow. See Database Migration Path, UTC-Aware Datetime Hardening, and MUI Upgrade under Milestone 2. | Long-term | — |
 | [Auto-check-in for subscribed stations](#backburner-ideas) | Be checked in automatically on nets you subscribe to, if both the net and you opt in. | Backburner | — |
 | [Net trivia](#trivia-integration) | Pose a trivia question to a station during a net and log the answer. | Backburner | — |
 
@@ -94,7 +94,7 @@ One tier for a module this size is wrong in both directions: it overpays for the
 
 **M1-M3 are the membership MVP** and independently replace the spreadsheet. **M1A is the shortest path from a roster to something a team can run an activation with**, and needs nothing but M1. **M1B is the cheapest useful thing for the person standing the team up**, and is almost entirely content and forms over a register M1 already had to build. M1A, M1B, M3A, and M3B are each independently shippable and depend on none of the others. Only M5 and M6 require Events.
 
-**Sequencing against the two prerequisites above.** *Schema Tooling Decision* should be settled before M1 creates the first Teams tables, and *UTC-Aware Datetime Hardening* should land first — Teams adds dozens of dated columns, and adding them naive means they join the sweep that item exists to end. Neither blocks M0, which is pure discovery and can start any time.
+**Sequencing against the prerequisites above.** Teams tables are Alembic revisions (adopted 2026-12-06, see DEVELOPMENT.md "Database Migrations"). *UTC-Aware Datetime Hardening* should land first — Teams adds dozens of dated columns, and adding them naive means they join the sweep that item exists to end. It does not block M0, which is pure discovery and can start any time.
 
 ---
 
@@ -106,7 +106,7 @@ Package IDs are stable and are meant to appear in commit messages and branch nam
 
 **Before package one.** Three things are true before any of this starts, and none of them is negotiable by a sub-agent that does not know about them:
 
-1. *Schema Tooling Decision* is settled and *UTC-Aware Datetime Hardening* has landed. Teams adds dozens of dated columns; adding them naive means they join the sweep that item exists to end.
+1. *UTC-Aware Datetime Hardening* has landed, and every Teams table is an Alembic revision (`backend/alembic/versions/`). Teams adds dozens of dated columns; adding them naive means they join the sweep that item exists to end.
 2. M0 has exited. Its output is the specification every later package is measured against, and it is a conversation, not an implementation task.
 3. All of it lands on a long-running `feature/teams` branch per the Long-Running Feature Branches rules in `.github/copilot-instructions.md`: every phase is commits on that branch, beta tests from the branch, and the merge to `main` happens only once beta confirms. No changelog entry is written until that merge deploys to production, dated for the actual deploy day. Incidental bug fixes made to get a phase shippable are not separate changelog items.
 
@@ -890,32 +890,17 @@ Load trivia questions from a CSV file or URL. During a net, NCS can click a triv
 ### Database Migration Path
 
 **✨ Migrate from SQLite to PostgreSQL ahead of expected growth** *(KC1JMH)*  
-**Model:** Opus — data migration with zero-loss requirements, plus an audit-found landmine: several columns store JSON as `Text` (e.g. `User.callsigns`) and enums via SQLAlchemy `Enum` — both need an explicit porting decision for Postgres. The schema-tooling question (Alembic or not) is its own prerequisite section below.  
+**Model:** Opus — data migration with zero-loss requirements, plus an audit-found landmine: several columns store JSON as `Text` (e.g. `User.callsigns`) and enums via SQLAlchemy `Enum` — both need an explicit porting decision for Postgres. Alembic is in place (2026-12-06).  
 ECTLogger runs SQLite today, which is appropriate for a low-concurrency single-server deployment. SQLite serializes all writes; under concurrent net sessions and real-time check-ins from multiple NCS operators at once, this will become a bottleneck. The ORM layer (SQLAlchemy async with `aiosqlite`) already supports PostgreSQL via `asyncpg` — the `DATABASE_URL` env var is the primary code-level change.
 
 Migration plan:
-- Resolve the schema-tooling decision (see the prerequisite section below)
 - Provision a PostgreSQL instance on the IONOS VPS (or use a managed instance)
-- Bring the new database to the current schema (`alembic upgrade head` if Alembic is adopted, otherwise create from `models.py`)
+- Bring the new database to the current schema: an empty database is built from `models.py` and stamped at the newest Alembic revision (`backend/scripts/upgrade_db.py`). The SQLite-only rules in `app/schema_compare.py` (types, foreign keys, nullability) do not apply on PostgreSQL, so check the models declare each as intended first
 - Write a one-time data migration script to export SQLite rows and import into Postgres (preserve all timestamps and IDs)
 - Flip `DATABASE_URL`, restart, smoke-test
 - Keep the SQLite file as a backup for 30 days post-migration
 
 **Trigger:** migrate before the user base exceeds ~300 accounts or before any feature requiring high concurrent write throughput (e.g., simultaneous multi-net operation). The expected inbound migration from ham.live's closure makes this a near-term planning item rather than a back-burner one.
-
-### Schema Tooling Decision *(prerequisite for the PostgreSQL migration above)*
-
-**🔧 Decide whether to adopt Alembic before the Postgres cutover** *(formerly roadmap item 0.5, "Migration hygiene policy")*  
-**Model:** Opus for the decision, Sonnet for execution.
-
-Migrations today are hand-numbered Python scripts in `backend/migrations/`, each run individually against each deployment. That works for SQLite schema tweaks but leaves no versioning record, so a fresh Postgres database has no defined "current schema" to build from. Decide and execute one of two paths before the cutover:
-
-- **Adopt Alembic** — autogenerate an initial revision from `models.py`, stamp the existing production/beta databases as current so they are not re-run from scratch, and convert the run-each-script workflow (including the docs in `backend/migrations/README.md`, `docs/DEVELOPMENT.md`, and the deployment steps in `.github/copilot-instructions.md`).
-- **Skip Alembic** — bootstrap the Postgres schema directly from `models.py` and keep the numbered-script convention for incremental changes.
-
-Whichever path is taken, the PostgreSQL migration plan above must be rewritten to match: it currently assumes Alembic.
-
-**Already settled (2026-07-07), keep enforcing:** migrations carry schema changes only, never instance-specific data fixes — a self-hoster must never inherit another deployment's roster seeding. The standing rule lives in the "Migration content guidelines" section of `backend/migrations/README.md`, and it constrains whichever tooling path is chosen. The `013_` numbering collision that prompted the rule is resolved.
 
 ### UTC-Aware Datetime Hardening *(prerequisite for the PostgreSQL migration above)*
 

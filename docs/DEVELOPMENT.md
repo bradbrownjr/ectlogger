@@ -1483,42 +1483,89 @@ keeps its importable body and appends `-revN` to a sent log's filename.
 
 ## Database Migrations
 
-Migrations are individual Python scripts in `backend/migrations/`. They use
-`sqlite3` directly — no Alembic. The naming convention is `NNN_description.py`.
+Since 2026-12-06 the schema is changed by **Alembic** revisions in
+`backend/alembic/versions/`. The numbered scripts in `backend/migrations/` stop
+at 111 and stay only for databases older than that. Revision `0001` stands for
+a database that has had all of them; `alembic/baseline_schema.sql` is
+production's schema at that point, byte-identical to beta's.
 
-```bash
-# Run on beta
-ssh bradb@10.6.26.3 "cd /home/bradb/ectlogger && python3 backend/migrations/034_add_maintenance_banner.py"
+### Changing the schema
 
-# Run on production (activate venv first if the script imports SQLAlchemy)
-ssh ectlogger@app.ectlogger.us "cd ~/ectlogger && python3 backend/migrations/034_add_maintenance_banner.py"
-```
+1. Change `backend/app/models.py`.
+2. Write the revision against a copy of a current database, never a real one:
 
-Fresh installations do not run migrations — they get the current schema from `models.py` at startup.
+   ```bash
+   cd backend
+   cp /home/bradb/ectlogger/backend/ectlogger.db /tmp/schema.db
+   DATABASE_URL=sqlite:////tmp/schema.db venv/bin/python scripts/upgrade_db.py
+   DATABASE_URL=sqlite:////tmp/schema.db venv/bin/alembic revision --autogenerate -m "add teams"
+   ```
 
-Migration template:
-```python
-import sqlite3, os
+3. Read the file it wrote; autogenerate is a draft. It cannot see a rename
+   (it writes a drop and an add), never moves data, and on SQLite rebuilds a
+   table for most changes ("batch mode"). Two things a rebuild gets wrong, both
+   found writing revision `0002`:
+   - **A type change copies with `CAST`.** Changing a TEXT column holding
+     `'2026-12-24 15:00:00'` to DATETIME stored `2026`. Never change the
+     declared type of a column that holds data; add a column and copy instead.
+   - **Inline `ON DELETE` is lost.** SQLAlchemy reads `ON DELETE` only from a
+     separate `FOREIGN KEY` clause, and most of production's tables declare it
+     inline, so a rebuilt table comes back without it. `0002`'s
+     `_foreign_key_actions` reads `PRAGMA foreign_key_list` and puts it back;
+     do the same for any table a revision rebuilds.
+4. Schema only, never one instance's data: self-hosters run every revision
+   (`backend/migrations/README.md`, "Migration content guidelines").
+5. Run `tests/test_alembic.py`. It builds a database from the baseline, runs
+   every revision and compares the result with the models, so it fails on a
+   model change with no revision. `test_one_head` fails when two branches each
+   added a revision on the same parent: run `venv/bin/alembic merge heads`.
 
-def migrate():
-    db_path = os.path.join(os.path.dirname(__file__), '..', 'ectlogger.db')
-    conn = sqlite3.connect(db_path)
-    cursor = conn.cursor()
-    try:
-        cursor.execute("PRAGMA table_info(my_table)")
-        columns = [row[1] for row in cursor.fetchall()]
-        if 'new_column' not in columns:
-            cursor.execute("ALTER TABLE my_table ADD COLUMN new_column TEXT")
-        conn.commit()
-        print("Migration NNN complete.")
-    except Exception as e:
-        conn.rollback(); raise
-    finally:
-        conn.close()
+### Running revisions
 
-if __name__ == "__main__":
-    migrate()
-```
+`backend/scripts/upgrade_db.py` brings any database up to the code:
+
+- an empty database is built from the models and stamped at the newest
+  revision;
+- a database from before Alembic must have had migration 111 (it checks for
+  the `calendar_feeds` table); it is stamped at `0001`, then upgraded;
+- then every missing revision runs. `--check` changes nothing and exits 1
+  when the database is behind.
+
+`deploy-beta.sh` and `deploy-prod.sh` run `upgrade_db.py --check` whenever
+backend files change, and on exit 1 back up the database and upgrade it before
+restarting. They also run `pip install -r requirements.txt` when that file
+changes. A run is **not atomic** on SQLite: Python's `sqlite3` driver runs
+schema changes made before the first data change outside the transaction, so
+a failed revision is undone by restoring the backup.
+
+At startup, `app.database.init_db` builds and stamps an empty database. On a
+database Alembic manages it changes nothing and logs a warning when the
+database is behind. On a database from before Alembic it does what it always
+did (the fifth-week column patch, then `create_all`) until `upgrade_db.py`
+stamps it; that branch is listed in `STALE.md`. Backups record the code's
+revision (`alembic_revision` in the manifest); a restore refuses a backup from
+newer code and says to run `upgrade_db.py` when the database is behind.
+
+### What does not count as a difference on SQLite
+
+`app/schema_compare.py` holds the rules autogenerate and the test share. On
+SQLite these differences change nothing that is stored, and are left out:
+
+- types with the same storage (Boolean as INTEGER, String as TEXT, an Enum as
+  VARCHAR, DateTime as TIMESTAMP, and a DateTime in a TEXT column);
+- foreign keys: SQLite enforces none here, and `purge_net` and the account
+  merge read them from the models;
+- `INTEGER PRIMARY KEY` reported as nullable (the rowid is never NULL).
+
+**On PostgreSQL all three become real differences.** The cutover builds its
+database from the models (an empty database is stamped at the newest
+revision), so it starts correct, but the rules in `schema_compare.py` must
+not be applied there, and they are not: each checks the dialect.
+
+`app.database.NAMING_CONVENTION` names indexes, foreign keys, check
+constraints and primary keys the models leave unnamed. Unique constraints are
+left out: production's are unnamed, and naming them would make every
+`unique=True` column look missing until each table was rebuilt.
 
 ---
 

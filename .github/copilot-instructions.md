@@ -836,22 +836,23 @@ change.
 
 ## Database Migrations
 
-Migrations are individual Python scripts in `backend/migrations/`. Run each one separately:
+**Schema changes are Alembic revisions** in `backend/alembic/versions/` since
+2026-12-06. Never add a numbered script to `backend/migrations/`: those stop at
+111 and stay only for databases older than that. Write a revision with
+`alembic revision --autogenerate` against a **copy** of a current database,
+then read it: on SQLite a type change copies with `CAST` (it turned a stored
+date into `2026`) and a rebuilt table loses inline `ON DELETE`. The deploy
+scripts run `backend/scripts/upgrade_db.py` (backup first) and install new
+packages from `requirements.txt`; run it by hand only when a script fails
+partway. `tests/test_alembic.py` fails when a model changes with no revision,
+or two branches leave two heads (`alembic merge heads`). Full workflow, and
+the SQLite differences `app/schema_compare.py` ignores: DEVELOPMENT.md
+"Database Migrations".
 
-```bash
-# On production (needs venv for some migrations)
-ssh ectlogger@app.ectlogger.us "cd ~/ectlogger && python3 backend/migrations/006_add_netrole_active_frequency.py"
+**Note**: `migrate.sh` is for URL configuration, NOT database migrations.
 
-# If migration uses SQLAlchemy, activate venv first
-ssh ectlogger@app.ectlogger.us "cd ~/ectlogger/backend && source venv/bin/activate && python migrations/010_add_template_ics309.py"
-
-# On beta
-ssh bradb@10.6.26.3 "cd /home/bradb/ectlogger && python3 backend/migrations/006_add_netrole_active_frequency.py"
-```
-
-**Note**: `migrate.sh` is for URL configuration, NOT database migrations. Don't use it for schema changes.
-
-Fresh installations don't need migrations - they get the current schema from `models.py`.
+Fresh installations get the current schema from `models.py` and are stamped
+at the newest revision on first start.
 
 ## Always/Never Memory Protocol
 

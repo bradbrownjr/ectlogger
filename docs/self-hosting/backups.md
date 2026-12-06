@@ -4,7 +4,7 @@ summary: What a backup contains, how the schedule runs, restoring one, moving an
 kind: How-to
 audience: Server operators
 owner: KC1JMH
-revised: 2026-09-29
+revised: 2026-12-06
 review_by: 2027-09-28
 applies_to: ECTLogger, self-hosted
 permalink: /docs/self-hosting/backups/
@@ -20,7 +20,7 @@ Each backup is one file, `ectlogger-YYYYMMDD-HHMMSS.tar.gz.age`, in `backend/bac
 
 | Path in the backup | What it is |
 |---|---|
-| `manifest.json` | When it was made, the git commit and latest migration number of the code that made it, and a SHA-256 checksum for every file |
+| `manifest.json` | When it was made, the git commit and database revision of the code that made it, and a SHA-256 checksum for every file |
 | `database/ectlogger.db` | A consistent snapshot of the SQLite database, taken with SQLite's own backup call while the service runs (PostgreSQL: `database/database.sql` from `pg_dump`) |
 | `data/` | Uploaded files: profile photos, chat images, the instance logo, net and schedule logos |
 | `config/backend.env`, `config/frontend.env` | The two `.env` files, including `SECRET_KEY` |
@@ -83,7 +83,7 @@ This replaces the database, the uploaded files, and (optionally) the configurati
    ```
 
 4. Read what it prints. It lists everything it put in place. The files it replaced are kept beside the new ones with a `.pre-restore-<time>` suffix, so a restore can be undone by moving them back.
-5. If it says the backup predates a migration, run the listed scripts from `backend/migrations/` in order.
+5. If it says the backup's database is behind this code, run `backend/venv/bin/python backend/scripts/upgrade_db.py` (after any numbered scripts it lists from `backend/migrations/`).
 6. Start the service: `sudo systemctl start ectlogger`.
 
 The restore checks every file against the manifest first and changes nothing if any check fails. If the backup's `SECRET_KEY` cannot open the two-factor secrets in its own database, it says so and carries on: the data is intact, but those accounts will need their two-factor reset. It refuses to run while the service's port answers, and refuses a backup made by newer code than the checkout it is running from (check out the commit it names first).

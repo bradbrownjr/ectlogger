@@ -298,6 +298,12 @@ def _cmd_restore(args) -> int:
             print(f"This backup was made by newer code (migration {backup_migration}; this checkout "
                   f"has {code_migration}). Check out commit {manifest.get('git_commit')} first.")
             return 2
+        backup_revision = manifest.get("alembic_revision")
+        if backup_revision and not archive.knows_alembic_revision(backup_revision):
+            print(f"This backup was made by newer code (database revision {backup_revision}, "
+                  f"which this checkout does not have). Check out commit "
+                  f"{manifest.get('git_commit')} first.")
+            return 2
 
         # Configuration first: on a fresh server it decides where the database goes.
         env_notes = _restore_env(staging / "config", stamp, args.with_env)
@@ -317,7 +323,11 @@ def _cmd_restore(args) -> int:
         print(f"  {note}")
     if backup_migration and code_migration and backup_migration < code_migration:
         print(f"\nThis backup predates migration {code_migration}. Run migrations "
-              f"{backup_migration + 1} through {code_migration} in backend/migrations/ before starting.")
+              f"{backup_migration + 1} through {code_migration} in backend/migrations/, then "
+              f"backend/scripts/upgrade_db.py, before starting.")
+    elif backup_revision != archive.alembic_head():
+        print("\nThis backup's database is behind this code. Run "
+              "backend/venv/bin/python backend/scripts/upgrade_db.py before starting.")
     print("\nStart the service when ready:  sudo systemctl start ectlogger")
     return 0
 

@@ -1,6 +1,12 @@
 # Database Migrations
 
-This folder contains database migration scripts for ECTLogger.
+**Frozen at 111 (2026-12-06).** Schema changes are now Alembic revisions in
+`backend/alembic/versions/`, run by `backend/scripts/upgrade_db.py`. Do not add a
+numbered script here. These stay for a database older than 111: run the ones it
+lacks, in order, then `upgrade_db.py`. See `docs/DEVELOPMENT.md` "Database
+Migrations". The content guidelines below apply to Alembic revisions too.
+
+This folder contains the numbered database migration scripts for ECTLogger.
 
 ## How Migrations Work
 
