@@ -4,7 +4,7 @@ summary: Running your own ECTLogger instance: installation, deployment behind a 
 kind: Explanation
 audience: Server operators
 owner: KC1JMH
-revised: 2026-10-23
+revised: 2026-12-06
 review_by: 2027-09-18
 applies_to: ECTLogger, self-hosted
 permalink: /docs/self-hosting/
@@ -90,7 +90,7 @@ A backup you have never restored is a hope, not a backup. Use **Check this backu
 ./migrate.sh --host ect.example.com
 ```
 
-Database schema changes are separate, and are individual scripts in `backend/migrations/` run one at a time. A fresh installation never needs them: it gets the current schema directly.
+Database schema changes are separate. After updating, back up the database and run `backend/venv/bin/python backend/scripts/upgrade_db.py`, which brings it up to the code and says so when it is already current. A fresh installation needs nothing: it gets the current schema on first start. An instance last updated before December 2026 first runs the scripts it lacks from `backend/migrations/`, in order, through 111; `upgrade_db.py` stops and says so if any are missing.
 
 ## When something is wrong
 

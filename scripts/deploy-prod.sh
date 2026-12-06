@@ -11,8 +11,11 @@
 #   1. Safety: stops if any net is active or in its lobby, or anyone other
 #      than KC1JMH did something in the last 15 minutes. No override: wait.
 #   2. Merges the branch into main (when given), runs check-all.sh, pushes.
-#   3. Pulls on production. If the update adds migrations: backs up
-#      production's database, then runs only those migrations, oldest first.
+#   3. Pulls on production. If the update adds numbered migrations: backs
+#      up production's database, then runs only those, oldest first. If
+#      backend files changed: installs any package requirements.txt adds,
+#      then runs scripts/upgrade_db.py when it says the database is behind
+#      the code's Alembic revisions (backing up first, once).
 #   4. If frontend files changed: builds in this checkout (never beta's, so
 #      step 6 still sees beta's update) with production's own VITE_API_URL
 #      (read from production, never beta's .env), ships dist/, and checks
@@ -78,15 +81,38 @@ remote "cd ~/ectlogger && git pull -q --ff-only origin main && git log --oneline
 CHANGED=$(git diff --name-only "$OLD" HEAD)
 MIGRATIONS=$(git diff --name-only --diff-filter=A "$OLD" HEAD -- 'backend/migrations/[0-9]*.py' | sort)
 
-if [[ -n "$MIGRATIONS" ]]; then
+BACKUP=""
+backup_db() {
+  [[ -n "$BACKUP" ]] && return 0
   BACKUP="backend/ectlogger.db.bak-$(date +%Y%m%d-%H%M%S)"
   step "Backing up production's database to ~/ectlogger/$BACKUP"
   remote "cd ~/ectlogger && cp backend/ectlogger.db $BACKUP"
+}
+
+if [[ -n "$MIGRATIONS" ]]; then
+  backup_db
   for m in $MIGRATIONS; do
     step "Migration $(basename "$m")"
     remote "cd ~/ectlogger/backend && venv/bin/python migrations/$(basename "$m")" \
       || fail "migration $m on production (backup: ~/ectlogger/$BACKUP). The backend was NOT restarted."
   done
+fi
+
+if grep -qx 'backend/requirements.txt' <<<"$CHANGED"; then
+  step "Installing new Python packages on production"
+  remote "cd ~/ectlogger/backend && venv/bin/pip install -q -r requirements.txt" \
+    || fail "pip install -r requirements.txt on production. The backend was NOT restarted."
+fi
+if grep -q '^backend/' <<<"$CHANGED"; then
+  step "Production's database schema"
+  rc=0; remote "cd ~/ectlogger/backend && venv/bin/python scripts/upgrade_db.py --check" || rc=$?
+  if [[ $rc -eq 1 ]]; then
+    backup_db
+    remote "cd ~/ectlogger/backend && venv/bin/python scripts/upgrade_db.py" \
+      || fail "upgrade_db.py on production (backup: ~/ectlogger/$BACKUP). The backend was NOT restarted."
+  elif [[ $rc -ne 0 ]]; then
+    fail "upgrade_db.py --check on production could not read the database (exit $rc). The backend was NOT restarted."
+  fi
 fi
 
 # ---- 4. Frontend: build on beta with production's API address, ship ----

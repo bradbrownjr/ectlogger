@@ -87,7 +87,7 @@ The WSSM page/manual were retrieved over their supplied HTTP URLs after the brow
 
 ### Fit with the Existing Project
 
-The current app uses a React/MUI frontend and a FastAPI/SQLAlchemy backend, with SQLite today and database/schema-tooling changes on the roadmap. Code and documentation reviewed for this concept establish these integration points:
+The current app uses a React/MUI frontend and a FastAPI/SQLAlchemy backend, with SQLite today, schema changes as Alembic revisions (since 2026-12-06), and a PostgreSQL move on the roadmap. Code and documentation reviewed for this concept establish these integration points:
 
 | Existing foundation | Reuse and boundary |
 |---|---|
@@ -111,14 +111,14 @@ The prose above describes intent. These are specific properties of the shipped s
 | `CanHearReport.frequency_id` is **nullable** | The frequency-scoped coverage findings in 5.6 must render "frequency not recorded" as its own case. It is neither a repeater path nor a simplex path, and collapsing it into either invents a finding. |
 | There is **no net-level DEMO flag**. `DEMO` is a value of `TrafficTestCategory`, scoped to traffic forms only | Do not write a rollup that filters "demo nets" — the column does not exist. If Teams reporting needs to exclude practice nets, that exclusion has to be designed, not assumed. |
 | Datetime columns are **naive UTC by convention**; `DateTime(timezone=True)` silently drops the offset on SQLite | Teams adds a large number of dated columns (effective dates, confirmations, due dates, custody timestamps, consent timestamps). Adopt the `UTCDateTime` TypeDecorator from the roadmap's UTC-Aware Datetime Hardening item rather than adding a further tranche of naive columns that later need the same sweep. See Sequencing below. |
-| Migrations are hand-numbered scripts run individually per deployment; there is no schema versioning | Teams is the largest single schema addition proposed for this app. Sequencing it after the roadmap's Schema Tooling Decision is a cost question, not a correctness one, but the cost is real and grows with each phase. See Sequencing below. |
+| Schema changes are Alembic revisions (adopted 2026-12-06; until then, hand-numbered scripts with no versioning) | Teams tables are written as Alembic revisions from the first one. See DEVELOPMENT.md "Database Migrations". |
 
 #### Sequencing Against Existing Roadmap Prerequisites
 
 Two roadmap items under Milestone 2 sit underneath this module rather than beside it:
 
 - **UTC-Aware Datetime Hardening** should land first, or Teams contributes dozens of new naive-UTC columns to the sweep it is meant to end. This is cheap to honor early and expensive to retrofit.
-- **Schema Tooling Decision** should be settled before M1 creates the first Teams tables. Whichever path is chosen, making it once beats converting a twenty-table module later.
+- **Schema tooling** is settled: Alembic, adopted 2026-12-06, before M1 creates the first Teams tables.
 
 Neither is an absolute blocker — M0 discovery is entirely independent of both, and can proceed in parallel — but M1 should not create tables before they are resolved.
 
@@ -967,7 +967,7 @@ This section is product/engineering guidance, not legal advice.
 
 ## 10. Execution Plan (Proposed)
 
-This replaces the earlier five-milestone outline. Security, auditability, import safety, and data lifecycle are part of the first usable roster, not deferred to a final hardening milestone. Estimates should follow discovery and review of the schema-tooling roadmap; no dates or migration numbers are committed here.
+This replaces the earlier five-milestone outline. Security, auditability, import safety, and data lifecycle are part of the first usable roster, not deferred to a final hardening milestone. Estimates should follow discovery; no dates or revision numbers are committed here.
 
 > **Naming, to avoid a collision that will otherwise cause real confusion.** The phases below are **M0 through M6 plus M1A, M1B, M3A, and M3B, phases of this module**. They are not the repository's roadmap tiers, where "Milestone 2" is the tier that contains this entire module. When referring to one of these outside this document, write "Teams phase M3", never "Milestone 3". The delivery-phase column in section 5.11 uses the same M-labels and means the same thing.
 
@@ -984,7 +984,7 @@ Concretely, the expensive judgment in this module is concentrated in a small num
 | Phase | Delivers | Depends on | Model |
 |---|---|---|---|
 | M0 | Discovery: data dictionary, permission matrix, sample import, pilot scenarios, form/report checklist | Nothing. Can start immediately and in parallel with roadmap prerequisites | Human conversation with **Opus**. Not an implementation task, and not delegable to a cheaper model — its output is the spec every later phase is measured against |
-| M1 | Team/unit records, membership lifecycle, scoped grants, manager-created records, audited claims, **and the section 5.20 policy register with its defaults** | Schema Tooling Decision; UTC hardening | **Opus** for the schema, the team/unit privacy boundary, the permission helper, and the register (every setting it names is already being defaulted by the code that creates a team, so it is schema, not configuration UI). **Sonnet** for navigation, roster, detail views, and CRUD against that helper. **Opus review gate before merge** |
+| M1 | Team/unit records, membership lifecycle, scoped grants, manager-created records, audited claims, **and the section 5.20 policy register with its defaults** | Alembic (done 2026-12-06); UTC hardening | **Opus** for the schema, the team/unit privacy boundary, the permission helper, and the register (every setting it names is already being defaulted by the code that creates a team, so it is schema, not configuration UI). **Sonnet** for navigation, roster, detail views, and CRUD against that helper. **Opus review gate before merge** |
 | M1A | Tag board: presence occasions, tag in/out, places, live view, guarded close, participation export | M1 only. Not M2, M3, M3A, M3B, Events, or the planner | **Opus** for the presence state model and its relationship to the canonical actual-time sources — the tag/check-in/shift triple-count is a reporting landmine that costs nothing now and is expensive to unpick after M4. **Sonnet** for the board UI, tagging actions, live updates, roster picker, and exports |
 | M1B | Guided team setup, the doctrine hint catalog, policy decisions with rationale, and the SOP-draft export | M1 for the register. Not M1A, M2, or anything after | **Sonnet** throughout: a stepper over an existing settings table, a read-only catalog, and a decision log are patterns this codebase has. **Haiku** for additional hint entries once the first few are written and their four-strength shape is verified — this is the module's clearest example of repeated instances of a settled pattern. **Opus** only if the SOP export grows disclosure rules, which is a privacy decision rather than a form |
 | M2 | Intake, progressive profile, assisted maintenance, CSV import catalog, freshness/reminders | M1 | **Opus** for the import engine: identity matching, idempotent re-import, blank-means-unknown, reversal semantics. **Sonnet** for intake forms, profile editing, reminder wiring, batch history UI. **Haiku** for blank/example CSV files and field guides once columns are settled. **Opus review gate on the commit path** |

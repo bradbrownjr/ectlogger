@@ -117,8 +117,11 @@ async def _build(db_path: Path, out_path: Path):
     from app.routers.settings import ensure_builtin_fields
 
     # ---- schema, from the models, never hand-written DDL ----
+    # Stamped at the newest Alembic revision, as the app does for a new
+    # database, so later revisions apply to it in order.
+    from app.database import create_and_stamp
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(create_and_stamp)
 
     now = datetime.now(timezone.utc)
     password_hash = hash_password(DEMO_PASSWORD)
