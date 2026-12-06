@@ -2,15 +2,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.config import settings
 from app.database import init_db, AsyncSessionLocal
 from app.routers import auth, users, nets, check_ins, frequencies, templates, chat, ncs_rotation, security, statistics, geocode, contacts, feedback, can_hear, coverage_sites, drill_plans, traffic, feeds, backups, off_net_log, audit, net_blocks, channel_marks, ics214
 from app.routers import settings as app_settings_router
-from app.routers import schedule_favorites, training, net_logos, closing_email, sign_in_providers
-from app.security import sanitize_html, get_client_ip
+from app.routers import schedule_favorites, training, net_logos, closing_email, sign_in_providers, ical_feed
+from app.security import sanitize_html, get_client_ip, limiter
 from app.ncs_reminder_service import ncs_reminder_service
 from app.whats_new_service import whats_new_service
 from app.traffic_reminder_service import traffic_reminder_service
@@ -91,8 +90,14 @@ async def lifespan(_app: FastAPI):
     await audit_prune_service.stop()
 
 
-# Initialize rate limiter
-limiter = Limiter(key_func=get_remote_address, default_limits=["200 per minute"])
+# Uvicorn includes the request path in both access and ASGI trace records.
+# Calendar links are bearer credentials even on failed or rate-limited fetches.
+def _omit_calendar_link(record: logging.LogRecord) -> bool:
+    return "/api/calendar-feed/" not in record.getMessage()
+
+
+for _logger_name in ("uvicorn.access", "uvicorn.asgi"):
+    logging.getLogger(_logger_name).addFilter(_omit_calendar_link)
 
 # Disable redirect_slashes to prevent 307 redirects that break HTTPS behind reverse proxy
 app = FastAPI(title=settings.app_name, version="1.0.0", redirect_slashes=False, lifespan=lifespan)
@@ -176,6 +181,7 @@ async def security_middleware(request: Request, call_next):
 app.include_router(auth.router, prefix="/api")
 app.include_router(sign_in_providers.router, prefix="/api")
 app.include_router(sign_in_providers.admin_router, prefix="/api")
+app.include_router(ical_feed.router, prefix="/api")
 # Before users.router, so /users/me/... is never read as a user id.
 app.include_router(schedule_favorites.router, prefix="/api")
 app.include_router(users.router, prefix="/api")

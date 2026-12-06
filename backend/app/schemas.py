@@ -2378,6 +2378,20 @@ class ScheduleSkipDatesCopyRequest(BaseModel):
     from_template_id: int
 
 
+class CalendarFeedResponse(BaseModel):
+    enabled: bool
+    url: Optional[str] = None
+    webcal_url: Optional[str] = None
+    created_at: Optional[datetime] = None
+    last_fetched_at: Optional[datetime] = None
+
+    @field_validator("created_at", "last_fetched_at")
+    @classmethod
+    def utc_timestamp(cls, value):
+        # SQLite returns the stored UTC instant without its timezone.
+        return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
+
+
 class CalendarOccurrence(BaseModel):
     """One net on the Schedule page's month calendar.
 

@@ -642,6 +642,7 @@ if [ "$CONFIG_DONE" = true ] && [ -f /etc/os-release ]; then
                     echo "         output file /var/log/caddy/access.log"
                     echo "         format json"
                     echo "     }"
+                    echo "     log_skip /api/calendar-feed/*"
                     echo ""
                 fi
             fi
@@ -735,6 +736,7 @@ if [ "$CONFIG_DONE" = true ] && [ -f /etc/os-release ]; then
 # ECTLogger - Added by install.sh
 $CADDY_DOMAIN {
     # Access logging for Fail2Ban integration
+    log_skip /api/calendar-feed/*
     log {
         output file /var/log/caddy/access.log {
             roll_size 100mb

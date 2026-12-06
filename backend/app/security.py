@@ -5,6 +5,11 @@ import html
 import re
 from typing import Optional
 from fastapi import Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+# Shared by the app's rate-limit handler and routes with explicit limits.
+limiter = Limiter(key_func=get_remote_address, default_limits=["200 per minute"])
 
 # Every proxy hop we run ourselves. The backend binds 127.0.0.1 in production
 # (see copilot-instructions.md's deployment notes), so Caddy is always the
