@@ -24,7 +24,7 @@ rule rather than a looser one means the calendar never hides a slot that the
 scheduler will go on to create a second net for.
 """
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,11 +72,14 @@ async def get_occurrences(
     window_start: datetime,
     window_end: datetime,
     now: Optional[datetime] = None,
+    *,
+    template_ids: Optional[Sequence[int]] = None,
 ) -> List[CalendarOccurrence]:
     """All occurrences starting in [window_start, window_end), sorted by start.
 
     Cancelled occurrences are included and flagged, since the calendar has to show
-    them struck through; callers that should omit them (the RSS feed) filter.
+    them struck through; callers that should omit them filter. Supplying
+    template_ids restricts both real rows and the schedules we project.
     """
     window_start = _naive_utc(window_start)
     window_end = _naive_utc(window_end)
@@ -86,7 +89,7 @@ async def get_occurrences(
     # Widened by the slot tolerance so a projection just inside the window can
     # still be matched against a net just outside it; trimmed again on output.
     net_date = func.coalesce(Net.scheduled_start_time, Net.started_at, Net.created_at)
-    nets = (await db.execute(
+    net_query = (
         select(Net)
         .options(selectinload(Net.frequencies), selectinload(Net.owner))
         .where(net_date >= window_start - SLOT_TOLERANCE)
@@ -94,7 +97,12 @@ async def get_occurrences(
         # Demo nets are on the net list but not the club's calendar or feed
         # (services/demo_nets.py).
         .where(real_nets())
-    )).scalars().all()
+    )
+    if template_ids is not None:
+        if not template_ids:
+            return []
+        net_query = net_query.where(Net.template_id.in_(template_ids))
+    nets = (await db.execute(net_query)).scalars().all()
 
     net_ids = [n.id for n in nets]
     check_in_counts: Dict[int, int] = {}
@@ -136,14 +144,17 @@ async def get_occurrences(
     # ========== PROJECTIONS (now forward only) ==========
     projection_start = max(window_start, now)
     if projection_start < window_end:
-        templates = (await db.execute(
+        template_query = (
             select(NetTemplate)
             .options(
                 *ncs_schedule_load_options(),
             )
             .where(NetTemplate.is_active == True)  # noqa: E712
             .where(NetTemplate.schedule_type.in_(RECURRING_TYPES))
-        )).scalars().all()
+        )
+        if template_ids is not None:
+            template_query = template_query.where(NetTemplate.id.in_(template_ids))
+        templates = (await db.execute(template_query)).scalars().all()
 
         skip_sets = await load_skip_sets(db, [t.id for t in templates])
         for template in templates:

@@ -194,6 +194,8 @@ class User(Base):
     owned_nets = relationship("Net", back_populates="owner", foreign_keys="Net.owner_id")
     owned_templates = relationship("NetTemplate", back_populates="owner", foreign_keys="NetTemplate.owner_id")
     template_subscriptions = relationship("NetTemplateSubscription", back_populates="user")
+    # SQLite installations also need the ORM cascade when an account is deleted.
+    calendar_feed = relationship("CalendarFeed", uselist=False, cascade="all, delete-orphan")
     check_ins = relationship("CheckIn", back_populates="user", foreign_keys="CheckIn.user_id")
     chat_messages = relationship("ChatMessage", back_populates="user")
 
@@ -480,6 +482,18 @@ class NetTemplateSubscription(Base):
     # Relationships
     template = relationship("NetTemplate", back_populates="subscriptions")
     user = relationship("User", back_populates="template_subscriptions")
+
+
+class CalendarFeed(Base):
+    """One revocable calendar link per account (migration 111)."""
+    __tablename__ = "calendar_feeds"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    token_encrypted = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_fetched_at = Column(DateTime(timezone=True))
 
 
 class ScheduleFavorite(Base):

@@ -95,7 +95,9 @@ def user_columns() -> List[UserColumn]:
     a duplicate."""
     found = []
     for table in Base.metadata.sorted_tables:
-        if table.name in ("users", "user_emails"):
+        # The source's secret calendar link must expire with its account. A
+        # calendar reader holding it must never inherit the target's schedules.
+        if table.name in ("users", "user_emails", "calendar_feeds"):
             continue
         uniques = [tuple(c.name for c in con.columns) for con in table.constraints
                    if con.__class__.__name__ == "UniqueConstraint"]

@@ -27,6 +27,7 @@ export const ACTION_GROUPS: { prefix: string; label: string }[] = [
   { prefix: 'alert.', label: 'Security alerts' },
   { prefix: 'auth.', label: 'Sign-ins' },
   { prefix: 'user.', label: 'Accounts' },
+  { prefix: 'calendar_feed.', label: 'Calendar feeds' },
   { prefix: 'net.', label: 'Nets' },
   { prefix: 'schedule.', label: 'Schedules' },
   { prefix: 'check_in.', label: 'Check-ins' },
@@ -81,6 +82,10 @@ export const ACTION_LABELS: Record<string, string> = {
   'user.early_access_revoked': 'Early schedule access revoked',
   'user.callsign_claim_reverted': 'Callsign takeover reverted',
   'user.deleted': 'Account deleted',
+
+  'calendar_feed.created': 'Calendar feed turned on',
+  'calendar_feed.regenerated': 'Calendar feed link replaced',
+  'calendar_feed.revoked': 'Calendar feed turned off',
 
   'net.closed': 'Net closed',
   'net.log_sent': 'Net log sent',

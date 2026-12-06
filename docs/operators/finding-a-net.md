@@ -4,7 +4,7 @@ summary: The dashboard, what each net status means, a schedule's own page, the S
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-05
+revised: 2026-12-06
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/finding-a-net/
@@ -154,6 +154,12 @@ Click **Calendar** on a net's card, a schedule's card, or a date in the Schedule
 - **Every date**: **Download** the whole schedule as one repeating event, then open the file in your calendar app.
 
 Each event lasts one hour; change that in your calendar if needed. A downloaded schedule is a copy: skipped dates aren't in it, and later changes to the schedule don't update it, so download it again after a change.
+
+To keep your calendar up to date, sign in and open **Profile > Settings > Calendar feed**. You can also choose **Your calendar feed** from the **Calendar** menu. Click **Create link**, then **Add to Google Calendar** or **Open in calendar app**. You can also **Copy** the link and add it by URL in your calendar app. Google Calendar's **From URL** option is on its website, under **Other calendars**.
+
+The feed covers the nets from the schedules you subscribe to. Subscribe on a schedule's card on the Schedule page, or on the schedule's own page. Your calendar app refreshes the feed on its own schedule, so changes can take hours to appear.
+
+Keep your calendar link private. Anyone with it can see the nets from your subscribed schedules, so don't post it. In **Profile > Settings > Calendar feed**, choose **New link** to replace it or **Turn off** to stop the feed. A replaced or turned-off link stops working in every calendar that uses it.
 
 ## Where the numbers are
 

@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { ListSubheader, Menu, MenuItem } from '@mui/material';
+import { Divider, ListSubheader, Menu, MenuItem } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import CardActionButton from './CardActionButton';
 import { googleCalendarUrl, netCalendar, scheduleCalendar, type CalendarEvent, type CalendarSchedule } from '../utils/calendarExport';
 
@@ -31,6 +33,8 @@ const download = (content: string, title: string) => {
 // One labelled card action. Its menu offers one date, every date of the
 // schedule, or both, depending on what the caller passes.
 const CalendarButton: React.FC<Props> = ({ event, eventLabel = 'This date', schedule, location = '' }) => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const buttonAnchor = useRef<HTMLSpanElement>(null);
   const close = () => setAnchor(null);
@@ -55,6 +59,13 @@ const CalendarButton: React.FC<Props> = ({ event, eventLabel = 'This date', sche
         close();
       }}>Download</MenuItem>}
       {schedule && <MenuItem disabled>Schedule changes won't update this file</MenuItem>}
+      {/* Signed-in users can manage their calendar feed from Profile. The
+          divider keeps it from reading as part of the Every date group. */}
+      {isAuthenticated && <Divider />}
+      {isAuthenticated && <MenuItem onClick={() => {
+        close();
+        navigate('/profile?tab=settings#calendar-feed');
+      }}>Your calendar feed</MenuItem>}
     </Menu>
   </>;
 };
