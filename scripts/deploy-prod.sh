@@ -19,10 +19,12 @@
 #      version.json and the bundle's API address.
 #   5. Restarts the backend if backend files or migrations changed.
 #   6. Brings beta's checkout to the same main with deploy-beta.sh.
+#   7. Confirms production is up with check-prod-live.sh: service, API and
+#      database, site, version.json, bundle, and no errors logged since the
+#      deploy started.
 set -euo pipefail
 
 PROD=ectlogger@app.ectlogger.us
-SITE=https://app.ectlogger.us
 DEV=$(cd "$(dirname "$0")/.." && pwd)
 BRANCH=""
 SKIP_CHECKS=0
@@ -37,6 +39,9 @@ done
 step() { printf '\n==> %s\n' "$1"; }
 fail() { printf '\nFAILED: %s\n' "$1" >&2; exit 1; }
 remote() { ssh -o BatchMode=yes "$PROD" "$@"; }
+
+# Production's clock, for reading its log from the start of this deploy
+STARTED=$(remote "date '+%Y-%m-%d %H:%M:%S'")
 
 # ---- 1. Safety check ----
 step "Safety check: live nets and active users on production"
@@ -100,12 +105,6 @@ if grep -q '^frontend/' <<<"$CHANGED"; then
   scp -q "$TARBALL" "$PROD:/tmp/prod-dist.tar.gz"
   remote "cd ~/ectlogger/frontend && rm -rf dist && mkdir dist && tar xzf /tmp/prod-dist.tar.gz -C dist && rm /tmp/prod-dist.tar.gz"
   rm -rf "$TARBALL" "$OUT"
-  # The site answers a missing file with index.html at 200, so read the body.
-  LIVE=$(curl -s "$SITE/version.json")
-  [[ "$LIVE" == *"\"$SHORT\""* ]] || fail "live version.json is '$LIVE', expected $SHORT"
-  BUNDLE=$(curl -s "$SITE/" | grep -o 'assets/index-[^"]*\.js' | head -1)
-  curl -s "$SITE/$BUNDLE" | grep -q 'ectbeta' && fail "the live bundle mentions ectbeta: built with the wrong API address"
-  echo "live version.json: $LIVE"
 fi
 
 # ---- 5. Backend ----
@@ -122,4 +121,6 @@ fi
 step "Bringing beta to the same main"
 "$DEV/scripts/deploy-beta.sh" main
 
-printf '\nProduction is on %s.\n' "$(remote 'cd ~/ectlogger && git log --oneline -1')"
+# ---- 7. Production is up ----
+step "Confirming production is up"
+"$DEV/scripts/check-prod-live.sh" "$SHORT" "$STARTED"

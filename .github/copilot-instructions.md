@@ -476,8 +476,12 @@ hand (Brad, 2026-12-05). Read a script before changing what it does.
    `check-all.sh` on the merged code, pushes, backs up production's database
    and runs only the new migrations, builds the frontend with production's
    own `VITE_API_URL`, ships it, checks the live `version.json` and bundle,
-   restarts the backend only when needed, then brings beta to the same
-   `main`. **Deploy by default once approved**; when Brad says "hold prod",
+   restarts the backend only when needed, brings beta to the same `main`,
+   and finishes with `scripts/check-prod-live.sh`: service active, checkout
+   at the commit, `/api/health` and `/api/nets/` (database) answering 200,
+   home page, `version.json` and bundle correct, and no traceback, ERROR or
+   5xx in the backend log since the deploy began. Run that script on its
+   own any time to confirm production is healthy. **Deploy by default once approved**; when Brad says "hold prod",
    stop at beta and wait for him.
 
 The manual commands further down (Production, Beta) are what the scripts
