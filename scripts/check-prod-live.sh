@@ -13,9 +13,9 @@
 #   2. The API answers: /api/health, and /api/nets/ returns JSON, so the
 #      database is reachable too. Retries for 60 s while the backend starts.
 #   3. The site: the home page is 200 and is the app, version.json names
-#      the commit (read the body: a missing file is answered with the home
-#      page at 200), and the bundle it loads is 200, calls production's API
-#      and never beta's.
+#      the commit or an earlier one with no frontend change since (read the
+#      body: a missing file is answered with the home page at 200), and the
+#      bundle it loads is 200, calls production's API and never beta's.
 #   4. The backend's log since the given time (default: 10 minutes ago)
 #      has no traceback, ERROR line or 5xx response.
 set -euo pipefail
@@ -23,6 +23,7 @@ set -euo pipefail
 PROD=ectlogger@app.ectlogger.us
 SITE=https://app.ectlogger.us
 API="$SITE/api"
+DEV=$(cd "$(dirname "$0")/.." && pwd)
 
 step() { printf '\n==> %s\n' "$1"; }
 fail() { printf '\nFAILED: %s\n' "$1" >&2; exit 1; }
@@ -61,8 +62,17 @@ BUNDLE=$(grep -o 'assets/index-[^"]*\.js' <<<"$BODY" | head -1)
 [[ -n "$BUNDLE" ]] || fail "the home page names no assets/index-*.js bundle"
 echo "home page 200"
 get "$SITE/version.json"
-[[ "$CODE" == 200 && "$BODY" == *"\"${EXPECT:0:8}\""* ]] || fail "version.json is '${BODY:0:200}', expected ${EXPECT:0:8}"
-echo "version.json $BODY"
+# The frontend is rebuilt only when frontend files change, so the build it
+# names can be older than the checkout. That is right when the build is an
+# ancestor of the commit and no frontend file changed since it.
+BUILD=$(sed -n 's/.*"buildId":"\([0-9a-f]\{7,40\}\)".*/\1/p' <<<"$BODY")
+[[ "$CODE" == 200 && -n "$BUILD" ]] || fail "version.json is '${BODY:0:200}', not a build id"
+git -C "$DEV" cat-file -e "$BUILD^{commit}" 2>/dev/null || git -C "$DEV" fetch -q origin
+git -C "$DEV" merge-base --is-ancestor "$BUILD" "$EXPECT" 2>/dev/null \
+  || fail "version.json names $BUILD, which is not part of $EXPECT"
+git -C "$DEV" diff --quiet "$BUILD" "$EXPECT" -- frontend/ \
+  || fail "version.json names $BUILD, but frontend files changed between it and ${EXPECT:0:8}: the frontend was not rebuilt"
+echo "version.json $BODY (no frontend change since)"
 get "$SITE/$BUNDLE"
 [[ "$CODE" == 200 ]] || fail "$BUNDLE answered $CODE"
 [[ "$BODY" == *"$API"* ]] || fail "$BUNDLE does not call $API"
