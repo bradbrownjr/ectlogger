@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ListSubheader, Menu, MenuItem } from '@mui/material';
+import { Divider, ListSubheader, Menu, MenuItem } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -59,7 +59,9 @@ const CalendarButton: React.FC<Props> = ({ event, eventLabel = 'This date', sche
         close();
       }}>Download</MenuItem>}
       {schedule && <MenuItem disabled>Schedule changes won't update this file</MenuItem>}
-      {/* Signed-in users can manage their calendar feed from Profile. */}
+      {/* Signed-in users can manage their calendar feed from Profile. The
+          divider keeps it from reading as part of the Every date group. */}
+      {isAuthenticated && <Divider />}
       {isAuthenticated && <MenuItem onClick={() => {
         close();
         navigate('/profile?tab=settings#calendar-feed');
