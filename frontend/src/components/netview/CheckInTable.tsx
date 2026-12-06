@@ -397,7 +397,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                   {stationRows.map((group, index) => {
                     // The station's newest check-in here: its status, fields and actions
                     const checkIn = group.row;
-                    const showRevision = (net.status === 'closed' || net.status === 'archived') && (net.log_revision || 0) > 1;
+                    const showRevision = (net.status === 'closed' || net.status === 'archived') && (net.log_revision || 0) > 0;
                     const timelineOpen = openTimelines.has(group.key);
                     // Check if this station is available on the active frequency
                     const isOnActiveFrequency = net.active_frequency_id &&

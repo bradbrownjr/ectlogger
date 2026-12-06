@@ -94,7 +94,8 @@ def check_ins_at_revision(check_ins, changes, selected, *, redact=False):
 
     current = [snapshot_check_in(row) for row in check_ins]
     rows = {row['id']: row for row in reconstruct_check_ins(current, changes, selected)}
-    originals = {row['id']: row for row in reconstruct_check_ins(current, changes, 1)}
+    # The log as sent, revision 0, is what a corrected value is struck against
+    originals = {row['id']: row for row in reconstruct_check_ins(current, changes, 0)}
     deleted_ids = set()
     changed_ids = {change.check_in_id for change in changes if change.revision <= selected}
     for change in changes:
@@ -113,6 +114,6 @@ def check_ins_at_revision(check_ins, changes, selected, *, redact=False):
         item = response(row)
         item.corrected = row['id'] in changed_ids
         item.deleted = row['id'] in deleted_ids
-        item.revision_1_values = response(original).model_dump(mode='json', exclude={'revision_1_values'}) if item.corrected and original else None
+        item.original_values = response(original).model_dump(mode='json', exclude={'original_values'}) if item.corrected and original else None
         result.append(item)
     return sorted(result, key=lambda item: (item.checked_in_at.isoformat(), item.id))

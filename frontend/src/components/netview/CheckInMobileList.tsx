@@ -258,7 +258,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
           {stationRows.map((group, index) => {
             // The station's newest check-in at this place
             const checkIn = group.row;
-                    const showRevision = (net.status === 'closed' || net.status === 'archived') && (net.log_revision || 0) > 1;
+                    const showRevision = (net.status === 'closed' || net.status === 'archived') && (net.log_revision || 0) > 0;
             const timelineOpen = openTimelines.has(group.key);
             const hasChannels = net.frequencies?.length > 1 && (group.worked.length + group.listed.length > 0 || (showRevision && removedChannels(group.rows).length > 0));
             const isOnActiveFrequency = net.active_frequency_id

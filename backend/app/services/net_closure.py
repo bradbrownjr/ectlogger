@@ -140,7 +140,7 @@ async def close_net_and_notify(
         net.log_hold_reminded_at = None
     elif send_log and net.log_sent_at is None:
         net.log_sent_at = datetime.now(timezone.utc)
-        net.log_revision = 1
+        net.log_revision = 0
 
     # Finalize an in-progress pause (net closed while NCS was away) so
     # total_paused_seconds reflects the full paused window.
@@ -269,7 +269,7 @@ async def send_net_log(db: AsyncSession, net: Net, *, people: Optional[list] = N
     # The normal close and held-log endpoints stamp this before scheduling.
     if net.status == NetStatus.CLOSED and net.log_sent_at is None:
         net.log_sent_at = datetime.now(timezone.utc)
-        net.log_revision = 1
+        net.log_revision = 0
         await db.commit()
     log = await load_net_log(db, net)
     recipients_to_notify = await closing_log_recipients(db, net, closer) if people is None else people

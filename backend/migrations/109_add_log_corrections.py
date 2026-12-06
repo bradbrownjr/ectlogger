@@ -25,7 +25,7 @@ def migrate(db_path: str = None):
             """)
         if 'log_revision' not in columns:
             conn.execute("ALTER TABLE nets ADD COLUMN log_revision INTEGER")
-            conn.execute("UPDATE nets SET log_revision = 1 WHERE log_sent_at IS NOT NULL")
+            conn.execute("UPDATE nets SET log_revision = 0 WHERE log_sent_at IS NOT NULL")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS check_in_revisions (
                 id INTEGER PRIMARY KEY,

@@ -4,7 +4,7 @@ summary: The net report, the PDF, the ICS-309 Communications Log, the ICS-214, t
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-05
+revised: 2026-12-06
 review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/reports-and-exports/
@@ -33,7 +33,7 @@ ICS-309 export is available on any closed net regardless of whether that net tur
 
 After a sent log is corrected, **Reports** includes **Revisions**. Choose a revision from the list, then choose **Net report** or **ICS-309**. The page opens that revision and **Export PDF** saves it. Each revision lists its date, who made the change, and a short summary.
 
-Revision 1 is the log as sent. Later numbers mark saved check-in corrections. The net report PDF, ICS-309 PDF, and ICS-214 PDF show the revision number and date beside the page number. The check-ins CSV file name ends in `-revN`, with the current revision number in place of N.
+The log as sent is the original, listed as **Original** under **Reports > Revisions**. Each saved check-in correction makes a numbered revision, starting at Revision 1. Once a log is corrected, the net report PDF, ICS-309 PDF, and ICS-214 PDF show the revision number and date beside the page number, and the check-ins CSV file name ends in `-revN`, with the current revision number in place of N. The original prints no revision mark.
 
 An earlier net report and ICS-309 show check-ins from the selected revision. Other log entries and some report sections, including statistics, show the current net. The ICS-214 and CSV downloads always use the current revision.
 

@@ -92,3 +92,6 @@ scripts/net-load/net-load-*.csv
 
 # Production build made on beta by scripts/deploy-prod.sh, removed after shipping
 frontend/dist-prod/
+
+# Uploaded files (net logos, avatars, chat images) live on each server, never in git
+backend/data/

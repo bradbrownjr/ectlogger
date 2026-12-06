@@ -91,7 +91,7 @@ async def list_log_revisions(
         .where(CheckInRevision.net_id == net_id)
         .order_by(CheckInRevision.revision, CheckInRevision.id)
     )).all()
-    revisions = [{"number": 1, "time": net.log_sent_at, "who": None,
+    revisions = [{"number": 0, "time": net.log_sent_at, "who": None,
                   "action": "sent", "summary": "Original log"}]
     grouped = {}
     for change, callsign in rows:
@@ -1167,7 +1167,7 @@ async def send_held_log(
     net.log_hold_send_at = None
     if net.log_sent_at is None:
         net.log_sent_at = datetime.now(timezone.utc)
-        net.log_revision = 1
+        net.log_revision = 0
     record_net_event(db, "net.log_sent", current_user, net)
     await db.commit()
 

@@ -4,13 +4,15 @@ export function revisionFooter(
   at: string | null | undefined,
   formatDate: (date: string) => string,
 ): string {
-  return number != null && at ? `Revision ${number}, ${formatDate(at)}` : '';
+  // The log as sent is revision 0 and prints no revision mark; the first
+  // correction is Revision 1.
+  return number && at ? `Revision ${number}, ${formatDate(at)}` : '';
 }
 
 export interface RevisionRow {
   corrected?: boolean;
   deleted?: boolean;
-  revision_1_values?: Record<string, any> | null;
+  original_values?: Record<string, any> | null;
   [field: string]: any;
 }
 
@@ -18,14 +20,14 @@ export interface RevisionRow {
 export function revisionPair(row: RevisionRow, path: string[]): { current: any; original: any | undefined } {
   const read = (value: any) => path.reduce((part, key) => part?.[key], value);
   const current = read(row);
-  const original = read(row.revision_1_values);
+  const original = read(row.original_values);
   const same = (a: any, b: any): boolean => {
     if (a == null && b == null) return true;
     if (typeof a !== 'object' || typeof b !== 'object' || a == null || b == null) return a === b;
     const keys = Object.keys(a).sort();
     return keys.length === Object.keys(b).length && keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && same(a[key], b[key]));
   };
-  return { current, original: row.corrected && !row.deleted && row.revision_1_values && !same(current, original) ? original ?? '' : undefined };
+  return { current, original: row.corrected && !row.deleted && row.original_values && !same(current, original) ? original ?? '' : undefined };
 }
 
 /** Channels that were present in the first sent copy but no longer in a group. */
@@ -34,7 +36,7 @@ export function removedChannels(rows: RevisionRow[]): number[] {
     ...(row.frequency_id == null ? [] : [row.frequency_id]), ...(row.available_frequencies || []),
   ]));
   const current = channels(rows);
-  const original = channels(rows.map((row) => row.revision_1_values || row));
+  const original = channels(rows.map((row) => row.original_values || row));
   return [...original].filter((id) => !current.has(id));
 }
 
@@ -47,7 +49,7 @@ const CHECK_IN_FIELDS = [
 
 /** Changed fields on a grouped check-in that is not the group's newest row. */
 export function changedRevisionFields(row: RevisionRow): { path: string[]; current: any; original: any }[] {
-  const custom = new Set([...Object.keys(row.custom_fields || {}), ...Object.keys(row.revision_1_values?.custom_fields || {})]);
+  const custom = new Set([...Object.keys(row.custom_fields || {}), ...Object.keys(row.original_values?.custom_fields || {})]);
   return [...CHECK_IN_FIELDS.map((field) => [field]), ...[...custom].map((field) => ['custom_fields', field])]
     .map((path) => ({ path, ...revisionPair(row, path) }))
     .filter((field) => field.original !== undefined);
@@ -59,14 +61,14 @@ export function revisionProjection(row: RevisionRow, project: (value: RevisionRo
     corrected: row.corrected,
     deleted: row.deleted,
     value: project(row),
-    revision_1_values: row.revision_1_values ? { value: project(row.revision_1_values) } : null,
+    original_values: row.original_values ? { value: project(row.original_values) } : null,
   }, ['value']);
 }
 
 /** Read an optional revision from a report URL. Invalid values are rejected. */
 export function parseRevision(value: string | null): number | null {
   if (value === null) return null;
-  if (!/^[1-9]\d*$/.test(value)) throw new Error('Invalid revision');
+  if (!/^(0|[1-9]\d*)$/.test(value)) throw new Error('Invalid revision');
   const revision = Number(value);
   if (!Number.isSafeInteger(revision)) throw new Error('Invalid revision');
   return revision;

@@ -779,10 +779,10 @@ async def list_check_ins(
     # A log that was never corrected is read exactly as before: the ORM rows,
     # no rebuild. Only a corrected log, or an explicit past revision, takes
     # the rebuild path below.
-    if not net or not net.log_sent_at or (revision is None and (net.log_revision or 1) <= 1):
+    if not net or not net.log_sent_at or (revision is None and not net.log_revision):
         return [CheckInResponse.from_orm(ci, redact=redact) for ci in check_ins]
     selected = net.log_revision if revision is None else revision
-    if selected is None or selected < 1 or selected > net.log_revision:
+    if selected is None or selected < 0 or selected > net.log_revision:
         raise HTTPException(status_code=400, detail="Revision does not exist")
     changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net_id)
                                 .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()

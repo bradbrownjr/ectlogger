@@ -465,7 +465,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
     ],
     isClosedOrArchived ? [
       { key: 'report', label: 'Net report', Icon: AssessmentIcon, onClick: () => navigate(`/nets/${netId}/report`) },
-      ...((net.log_revision || 0) > 1 ? [{ key: 'revisions', label: 'Revisions', Icon: HistoryIcon, onClick: () => setRevisionsOpen(true) }] : []),
+      ...((net.log_revision || 0) > 0 ? [{ key: 'revisions', label: 'Revisions', Icon: HistoryIcon, onClick: () => setRevisionsOpen(true) }] : []),
       { key: 'csv', label: 'Check-ins CSV', Icon: DownloadIcon, onClick: onExportCSV },
       // Net control, once the log has gone out (a held log uses Send log)
       ...(actions.close && !net.log_held_since ? [
@@ -1040,7 +1040,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
         <Box sx={{ flex: '0 1 auto', display: 'flex', gap: 0.75, alignItems: 'center', flexWrap: 'wrap', ml: 'auto' }}>
           {isDemoNet(net) && <DemoChip net={net} preferUtc={user?.prefer_utc} />}
           {net.participants_only && <ParticipantsOnlyChip />}
-          {(net.log_revision || 0) > 1 && <Chip label={`Revision ${net.log_revision}`} size="small" variant="outlined" />}
+          {(net.log_revision || 0) > 0 && <Chip label={`Revision ${net.log_revision}`} size="small" variant="outlined" />}
           <Chip label={net.status === 'lobby' ? 'LOBBY' : net.status} size="small" color={net.status === 'active' ? 'success' : net.status === 'lobby' ? 'warning' : 'default'} />
           {countdownTime && (
             <Chip
