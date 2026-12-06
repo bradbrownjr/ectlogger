@@ -24,7 +24,7 @@ from tests.conftest import auth_headers
 MANAGE = "/api/calendar-feed"
 ORIGIN = "https://club.example:8443"
 NOW = datetime(2026, 9, 16, 12, tzinfo=timezone.utc)
-OFF = dict(enabled=False, url=None, webcal_url=None, created_at=None, last_fetched_at=None)
+OFF = dict(enabled=False, subscribed_schedules=0, url=None, webcal_url=None, created_at=None, last_fetched_at=None)
 
 
 @pytest.fixture(autouse=True)
@@ -185,6 +185,8 @@ async def test_subscriptions_window_and_guest_fields(client, db, owner, other):
     await db.commit()
 
     feed = await _create(client, owner, db)
+    # The inactive schedule is not counted, matching what the feed covers.
+    assert feed["subscribed_schedules"] == 1
     # Even a valid JWT for someone else cannot change the token's feed.
     events = await _events(client, feed["url"], headers=auth_headers(other))
     assert {event["SUMMARY"] for event in events} == {"Held net", "Inside end", "Sunday Net (NCS: KC1OTH)"}

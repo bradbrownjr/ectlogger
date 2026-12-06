@@ -208,6 +208,22 @@ export const authApi = {
     api.get('/users/me'),
 };
 
+export interface CalendarFeed {
+  enabled: boolean;
+  // Active schedules the feed covers; the feed is empty at 0.
+  subscribed_schedules: number;
+  url: string | null;
+  webcal_url: string | null;
+  created_at: string | null;
+  last_fetched_at: string | null;
+}
+
+export const calendarFeedApi = {
+  get: () => api.get<CalendarFeed>('/calendar-feed'),
+  create: () => api.post<CalendarFeed>('/calendar-feed'),
+  turnOff: () => api.delete('/calendar-feed'),
+};
+
 // User API
 export const userApi = {
   // The schedules the signed-in person starred (routers/schedule_favorites.py).

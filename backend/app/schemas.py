@@ -2380,6 +2380,8 @@ class ScheduleSkipDatesCopyRequest(BaseModel):
 
 class CalendarFeedResponse(BaseModel):
     enabled: bool
+    # Active schedules the owner subscribes to: the feed is empty at 0.
+    subscribed_schedules: int = 0
     url: Optional[str] = None
     webcal_url: Optional[str] = None
     created_at: Optional[datetime] = None

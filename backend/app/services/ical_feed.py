@@ -69,12 +69,19 @@ def _utc_stamp(value: datetime) -> str:
     return value.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
-async def build_calendar_feed(db: AsyncSession, user_id: int, now: datetime) -> str:
-    """Build one event per visible occurrence, including recently held nets."""
-    template_ids = (await db.scalars(
+async def subscribed_schedule_ids(db: AsyncSession, user_id: int) -> list[int]:
+    """The schedules a feed covers: the owner's subscriptions that are active.
+    Shared by the feed and the owner's Profile section, so the count shown
+    there is the feed's own."""
+    return list((await db.scalars(
         select(NetTemplate.id).join(NetTemplateSubscription)
         .where(NetTemplateSubscription.user_id == user_id, NetTemplate.is_active.is_(True))
-    )).all()
+    )).all())
+
+
+async def build_calendar_feed(db: AsyncSession, user_id: int, now: datetime) -> str:
+    """Build one event per visible occurrence, including recently held nets."""
+    template_ids = await subscribed_schedule_ids(db, user_id)
     occurrences = await get_occurrences(
         db, now - timedelta(days=7), now + timedelta(days=90), now=now, template_ids=template_ids,
     )

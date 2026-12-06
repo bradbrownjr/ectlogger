@@ -16,7 +16,7 @@ from app.dependencies import get_current_user
 from app.models import CalendarFeed, User
 from app.schemas import CalendarFeedResponse
 from app.security import limiter
-from app.services.ical_feed import build_calendar_feed
+from app.services.ical_feed import build_calendar_feed, subscribed_schedule_ids
 
 router = APIRouter(prefix="/calendar-feed", tags=["calendar feed"])
 
@@ -25,16 +25,18 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _owner_response(feed: CalendarFeed | None, response: Response) -> CalendarFeedResponse:
+async def _owner_response(db: AsyncSession, user_id: int, feed: CalendarFeed | None,
+                          response: Response) -> CalendarFeedResponse:
     response.headers["Cache-Control"] = "private, no-store"
+    count = len(await subscribed_schedule_ids(db, user_id))
     if feed is None:
-        return CalendarFeedResponse(enabled=False)
+        return CalendarFeedResponse(enabled=False, subscribed_schedules=count)
     # A key change can make the stored copy unreadable while the public hash
     # still works. The owner can regenerate or revoke that link.
     token = decrypt_mfa_secret(feed.token_encrypted)
     url = f"{settings.frontend_url.rstrip('/')}/api/calendar-feed/{token}.ics" if token else None
     return CalendarFeedResponse(
-        enabled=True, url=url, webcal_url=urlsplit(url)._replace(scheme="webcal").geturl() if url else None,
+        enabled=True, subscribed_schedules=count, url=url, webcal_url=urlsplit(url)._replace(scheme="webcal").geturl() if url else None,
         created_at=feed.created_at, last_fetched_at=feed.last_fetched_at,
     )
 
@@ -45,7 +47,7 @@ async def get_calendar_feed(
 ):
     """Return the signed-in owner's calendar links and fetch history."""
     feed = await db.scalar(select(CalendarFeed).where(CalendarFeed.user_id == current_user.id))
-    return _owner_response(feed, response)
+    return await _owner_response(db, current_user.id, feed, response)
 
 
 @router.post("", response_model=CalendarFeedResponse)
@@ -65,7 +67,7 @@ async def create_calendar_feed(
     db.add(feed)
     record_event(db, "calendar_feed.regenerated" if removed.rowcount else "calendar_feed.created", current_user)
     await db.commit()
-    return _owner_response(feed, response)
+    return await _owner_response(db, current_user.id, feed, response)
 
 
 @router.delete("", status_code=204)

@@ -23,6 +23,7 @@ import type { ProfileFormData } from './profileFormTypes';
 import ThemeSwatchPicker from '../ThemeSwatchPicker';
 import { STORAGE_KEYS, clearNetViewLayoutPrefs } from '../../utils/localStorageKeys';
 import useLocalStorage from '../../hooks/useLocalStorage';
+import CalendarFeedSection from './CalendarFeedSection';
 
 // ========== SETTINGS TAB ==========
 // Display/notification toggle switches. formData/handleSubmit are shared
@@ -260,6 +261,9 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
           </Button>
         </Box>
       </Box>
+
+      <Divider sx={{ my: 3 }} />
+      <CalendarFeedSection preferUtc={formData.prefer_utc} />
 
       <Dialog open={resetConfirmOpen} onClose={() => setResetConfirmOpen(false)}>
         <DialogTitle>Reset Net View Layout?</DialogTitle>
