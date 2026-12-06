@@ -1512,7 +1512,7 @@ class CheckInResponse(CheckInBase):
     identity_verifiable: bool = False
     corrected: bool = False
     deleted: bool = False
-    revision_1_values: Optional[dict] = None
+    original_values: Optional[dict] = None
 
     class Config:
         from_attributes = True
@@ -3637,7 +3637,7 @@ class Ics309LogEntryResponse(BaseModel):
     message: str
     corrected: bool = False
     deleted: bool = False
-    revision_1_values: Optional[dict] = None
+    original_values: Optional[dict] = None
     check_in_details: Optional[dict] = None
 
 

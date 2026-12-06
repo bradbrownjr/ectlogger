@@ -4,7 +4,7 @@ summary: What closing generates, who receives it, how to finish the log before i
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-05
+revised: 2026-12-06
 review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/closing-the-net/
@@ -73,7 +73,7 @@ Net control, meaning NCS, Logger, and the net's managers, also get **ICS-214** i
 
 ### Correcting a sent log
 
-The first sent log is revision 1. Each saved correction to a check-in makes a new revision. Edit a check-in on the closed net as you did during the net. The check-in list, net report, and ICS-309 show the original changed value struck through beside the correction. A deleted check-in stays in the list with its row struck through.
+The log as sent is the original and carries no revision number. Each saved correction to a check-in makes a new revision, starting at Revision 1. Edit a check-in on the closed net as you did during the net. The check-in list, net report, and ICS-309 show the original changed value struck through beside the correction. A deleted check-in stays in the list with its row struck through.
 
 To print an earlier revision:
 

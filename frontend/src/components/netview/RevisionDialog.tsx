@@ -48,9 +48,10 @@ export default function RevisionDialog({ netId, open, onClose, preferUtc }: {
             {revisions.map((revision) => (
               <FormControlLabel key={revision.number} value={revision.number} control={<Radio />} label={
                 <span>
-                  <Typography component="span" variant="body1">Revision {revision.number} - {formatDateTime(revisionDateInput(revision.time), preferUtc)}</Typography>
+                  <Typography component="span" variant="body1">{revision.number === 0 ? 'Original' : `Revision ${revision.number}`} - {formatDateTime(revisionDateInput(revision.time), preferUtc)}</Typography>
+                  {/* The original is the log as emailed; it has no author or changed fields */}
                   <Typography component="span" variant="body2" color="text.secondary" sx={{ display: 'block' }}>
-                    {revision.who || 'Not recorded'}: {revision.summary.replace(/_/g, ' ')}
+                    {revision.number === 0 ? 'As sent' : `${revision.who || 'Not recorded'}: ${revision.summary.replace(/_/g, ' ')}`}
                   </Typography>
                 </span>
               } />

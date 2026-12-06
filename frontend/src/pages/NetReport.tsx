@@ -445,7 +445,7 @@ const NetReport: React.FC = () => {
 
   // The check-in log's field columns (Section 7).
   const logFields = useMemo(
-    () => logColumns(net?.field_config, fieldDefinitions, checkIns.flatMap((row) => row.revision_1_values ? [row, row.revision_1_values] : [row]), [...DETAIL_FIELDS, 'relayed_by']),
+    () => logColumns(net?.field_config, fieldDefinitions, checkIns.flatMap((row) => row.original_values ? [row, row.original_values] : [row]), [...DETAIL_FIELDS, 'relayed_by']),
     [net?.field_config, fieldDefinitions, checkIns],
   );
 
@@ -1607,7 +1607,7 @@ const NetReport: React.FC = () => {
                   </TableCell>
                   {logFields.length > 0 && (
                     <TableCell sx={{ minWidth: 180, maxWidth: 320, fontSize: '0.75rem', overflowWrap: 'anywhere' }}>
-                      {logFields.map((column) => { const row = [...group.rows].reverse().find((r) => logColumnValue(r, column) || (r.revision_1_values && logColumnValue(r.revision_1_values, column))); return { column, row, value: row ? logColumnValue(row, column) : '' }; })
+                      {logFields.map((column) => { const row = [...group.rows].reverse().find((r) => logColumnValue(r, column) || (r.original_values && logColumnValue(r.original_values, column))); return { column, row, value: row ? logColumnValue(row, column) : '' }; })
                         .filter(({ row }) => row)
                         .map(({ column, row, value }) => (
                           <div key={column.name}>

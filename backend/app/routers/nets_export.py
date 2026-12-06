@@ -146,6 +146,7 @@ async def export_net_csv(
     
     # Prepare response
     output.seek(0)
+    # A corrected log only; the log as sent (revision 0) keeps its plain name
     revision_suffix = f"-rev{net.log_revision}" if net.log_sent_at and net.log_revision else ""
     filename = f"{net.name.replace(' ', '_')}_{display_started_at.strftime('%Y%m%d') if display_started_at else 'draft'}{revision_suffix}.csv"
     
@@ -482,11 +483,11 @@ async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[
     # reconstruction and redaction as the check-in list.
     selected = None
     changes = None
-    if revision is not None or (net.log_sent_at and (net.log_revision or 1) > 1):
+    if revision is not None or (net.log_sent_at and net.log_revision):
         if not net.log_sent_at:
             raise HTTPException(status_code=400, detail="This log has not been sent")
         selected = net.log_revision if revision is None else revision
-        if selected is None or selected < 1 or selected > net.log_revision:
+        if selected is None or selected < 0 or selected > net.log_revision:
             raise HTTPException(status_code=400, detail="Revision does not exist")
         changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net.id)
                                     .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()

@@ -192,7 +192,7 @@ def build_ics309_rows(
 
     rows = []
     for check_in in sorted(check_ins, key=lambda c: c.checked_in_at):
-        original = getattr(check_in, 'revision_1_values', None)
+        original = getattr(check_in, 'original_values', None)
         original_check_in = None
         if original:
             # CheckInResponse holds the already-redacted revision-1 snapshot.
@@ -202,19 +202,19 @@ def build_ics309_rows(
             # A radio check-in changed to in person leaves a struck entry.
             if original_check_in and not original_check_in.in_person:
                 entry = check_in_entry(original_check_in)
-                entry.update(corrected=True, deleted=True, revision_1_values=None)
+                entry.update(corrected=True, deleted=True, original_values=None)
                 rows.append(entry)
             continue
         entry = check_in_entry(check_in)
         if getattr(check_in, 'corrected', False):
             entry['corrected'] = True
             entry['deleted'] = getattr(check_in, 'deleted', False)
-            entry['revision_1_values'] = (
+            entry['original_values'] = (
                 check_in_entry(original_check_in) if original_check_in and not original_check_in.in_person else None
             )
-            if entry['revision_1_values'] is not None:
+            if entry['original_values'] is not None:
                 entry['check_in_details'] = {'location': scrub(check_in.location) or '', 'weather': scrub(check_in.weather_observation) or ''}
-                entry['revision_1_values']['check_in_details'] = {
+                entry['original_values']['check_in_details'] = {
                     'location': scrub(original_check_in.location) or '', 'weather': scrub(original_check_in.weather_observation) or '',
                 }
         rows.append(entry)

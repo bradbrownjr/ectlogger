@@ -36,7 +36,7 @@ export interface Ics309LogEntry {
   message: string;
   corrected?: boolean;
   deleted?: boolean;
-  revision_1_values?: Record<string, any> | null;
+  original_values?: Record<string, any> | null;
   check_in_details?: { location: string; weather: string } | null;
 }
 
@@ -158,9 +158,9 @@ const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
       <tr key={i}>
         {(['time', 'from_station', 'from_msg_number', 'to_station', 'to_msg_number', 'message'] as const).map((field) => (
           <td key={field} style={{ ...entryCell, ...(field === 'time' ? { whiteSpace: 'nowrap' } : {}), ...(entry.deleted ? { textDecoration: 'line-through' } : {}) }}>
-            {field === 'message' && entry.check_in_details && entry.revision_1_values && !entry.deleted ? (
-              <>Check-in{(entry.check_in_details.location || entry.revision_1_values.check_in_details?.location) && <> from <RevisionOriginal row={entry} path={['check_in_details', 'location']} enabled />{entry.check_in_details.location}</>}
-                {(entry.check_in_details.weather || entry.revision_1_values.check_in_details?.weather) && <> | WX: <RevisionOriginal row={entry} path={['check_in_details', 'weather']} enabled />{entry.check_in_details.weather}</>}</>
+            {field === 'message' && entry.check_in_details && entry.original_values && !entry.deleted ? (
+              <>Check-in{(entry.check_in_details.location || entry.original_values.check_in_details?.location) && <> from <RevisionOriginal row={entry} path={['check_in_details', 'location']} enabled />{entry.check_in_details.location}</>}
+                {(entry.check_in_details.weather || entry.original_values.check_in_details?.weather) && <> | WX: <RevisionOriginal row={entry} path={['check_in_details', 'weather']} enabled />{entry.check_in_details.weather}</>}</>
             ) : <><RevisionOriginal row={entry} path={[field]} enabled />{entry[field] || ''}</>}
           </td>
         ))}
