@@ -78,7 +78,7 @@ import { NetActions } from '../../utils/netActions';
 import { canOpenLobby } from '../../utils/netStart';
 import type { TopicPollAction } from './NetControlDialogs';
 import { canArchiveNet, isLogOpen } from '../../utils/netLog';
-import { formatHeaderFrequencyChip } from '../../utils/frequencyList';
+import { formatHeaderFrequencyChip, frequencyChipTooltip } from '../../utils/frequencyList';
 import WatchersChip from './WatchersChip';
 
 // ========== NET VIEW HEADER ==========
@@ -1125,7 +1125,8 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
                 const myNcsColor = isMyFrequency && user?.id ? getNcsColor({ user_id: user.id }) : null;
                 const isInactiveNet = net.status === 'closed' || net.status === 'archived';
 
-                let tooltipText = '';
+                // Offset, tone and description first; the chip shows only the frequency
+                let tooltipText = `${frequencyChipTooltip(freq)}\n`;
                 if (isMyFrequency) {
                   tooltipText = '⭐ YOUR claimed frequency\n';
                 } else if (ncsCallsign) {
@@ -1141,7 +1142,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
                 tooltipText += 'Ctrl+click to filter';
 
                 return (
-                  <Tooltip key={freq.id} title={tooltipText} arrow>
+                  <Tooltip key={freq.id} title={<span style={{ whiteSpace: 'pre-line' }}>{tooltipText}</span>} arrow>
                     <Chip
                       label={formatHeaderFrequencyChip(freq)}
                       size="small"

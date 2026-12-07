@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Box, Chip, Menu, MenuItem, Tooltip } from '@mui/material';
 import { formatTimeWithDate } from '../../utils/dateUtils';
 import { StationRow } from '../../utils/stationRows';
-import { withFrequencyDetails } from '../../utils/channelPlan';
+import { frequencyChipTooltip } from '../../utils/frequencyList';
 import { removedChannels } from '../../utils/logRevision';
 
 // ========== A STATION'S CHANNELS AT ONE PLACE ==========
@@ -40,14 +40,18 @@ const StationChannels: React.FC<StationChannelsProps> = ({
     const offlineAt = group.offline[frequencyId];
     const isCurrent = frequencyId === current && !offlineAt;
     const ncsColor = worked && !offlineAt ? getNcsColorForFrequency?.(frequencyId) ?? null : null;
-    // The repeater's offset and tone follow (utils/channelPlan.ts)
-    const text = withFrequencyDetails(formatFrequencyDisplay(freq), freq);
+    // The chip shows only the frequency; offset, tone and description are in
+    // the tooltip (utils/frequencyList.ts::frequencyChipTooltip)
+    const text = formatFrequencyDisplay(freq);
     const label = isCurrent ? `📡 ${text}` : text;
     const tooltip = offlineAt
       ? `Offline since ${formatTimeWithDate(offlineAt, preferUtc, netStartedAt)}`
       : worked ? 'Checked in on this channel' : 'Listed as reachable; not checked in on yet';
     return (
-      <Tooltip key={frequencyId} title={onMark ? `${tooltip}. Click to ${offlineAt ? 'bring it back' : 'mark it offline'}.` : tooltip}>
+      <Tooltip
+        key={frequencyId}
+        title={<span style={{ whiteSpace: 'pre-line' }}>{`${frequencyChipTooltip(freq)}\n${onMark ? `${tooltip}. Click to ${offlineAt ? 'bring it back' : 'mark it offline'}.` : tooltip}`}</span>}
+      >
         <Chip
           label={label}
           size="small"

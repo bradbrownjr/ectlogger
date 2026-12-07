@@ -4,7 +4,7 @@ summary: The net form field by field: frequencies and the ICS-205 channel plan, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-02
+revised: 2026-12-07
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/creating-a-net/
@@ -77,7 +77,7 @@ A repeater that shares its frequency with one already in the list can be added a
 
 #### Repeater offset and tones
 
-Adding or editing a frequency opens a second line under its row with **Offset (MHz)**, **TX tone**, **RX tone**, and **N/W**. Type the offset with its sign, such as -0.600 or +5.000, and leave it blank for simplex. Pick each tone from its list: a CTCSS tone such as 100.0, a DCS code such as D023, or for P25 a network access code such as NAC 293. **N/W** is narrow or wide FM. A DMR, D-STAR or YSF talkgroup has none of these fields, and P25 has only the tones. On the net, a frequency's chips show its offset and tone after the frequency, for example "146.940 MHz FM −0.600 PL 100.0".
+Adding or editing a frequency opens a second line under its row with **Offset (MHz)**, **TX tone**, **RX tone**, and **N/W**. Type the offset with its sign, such as -0.600 or +5.000, and leave it blank for simplex. Pick each tone from its list: a CTCSS tone such as 100.0, a DCS code such as D023, or for P25 a network access code such as NAC 293. **N/W** is narrow or wide FM. A DMR, D-STAR or YSF talkgroup has none of these fields, and P25 has only the tones. On the net, a frequency's chip shows the frequency and mode; hover it to see the offset, tone and description, for example "146.940 MHz FM −0.600 PL 100.0".
 
 #### Build an ICS-205
 

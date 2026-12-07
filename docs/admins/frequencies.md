@@ -4,7 +4,7 @@ summary: Maintaining the instance-wide list of repeaters, simplex frequencies, a
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-03
+revised: 2026-12-07
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/frequencies/
@@ -27,7 +27,7 @@ Click the **+** button (bottom right) and fill in:
 - **TX tone** and **RX tone** — picked from a list: a CTCSS tone such as 100.0, a DCS code such as D023, or for P25 a network access code such as NAC 293. The TX tone is the one a station sends to open the repeater.
 - **N/W** — narrow or wide FM.
 
-Offset and N/W show for a mode entered as a frequency (FM, AM, SSB, CW, GMRS, the data modes, and Other); the tones show for those and for P25. A DMR, D-STAR, YSF, NXDN or M17 entry has none of them. The offset and tone show after the frequency on the net's chips, and all four fill in a net's [ICS-205 radio plan](/docs/net-managers/reports-and-exports/#the-ics-205-radio-plan).
+Offset and N/W show for a mode entered as a frequency (FM, AM, SSB, CW, GMRS, the data modes, and Other); the tones show for those and for P25. A DMR, D-STAR, YSF, NXDN or M17 entry has none of them. Hover a frequency chip on a net to see its offset, tone and description; all four fill in a net's [ICS-205 radio plan](/docs/net-managers/reports-and-exports/#the-ics-205-radio-plan).
 
 An entry needs a frequency or a network, not necessarily both.
 

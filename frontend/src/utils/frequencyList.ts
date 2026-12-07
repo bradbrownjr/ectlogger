@@ -42,12 +42,22 @@ export function formatFrequencyChip(freq: any): string {
   return withFrequencyDetails(formatFrequencyDisplay(freq), freq);
 }
 
-// The net header's frequency chips: "146.940 MHz FM −0.600 PL 100.0", or a
-// talkgroup with its network ("Brandmeister TG3123 DMR").
+// The net header's frequency chips: "146.940 MHz FM", or a talkgroup with
+// its network ("Brandmeister TG3123 DMR"). Header and check-in row chips stay
+// this short (Brad, 2026-12-07: the offset and tone made them too wide); the
+// details are in frequencyChipTooltip.
 export function formatHeaderFrequencyChip(freq: any): string {
   if (!freq) return '';
-  const label = freq.frequency
+  return freq.frequency
     ? `${freq.frequency} MHz ${freq.mode || ''}`.trim()
     : `${freq.network || ''}${freq.talkgroup ? ` TG${freq.talkgroup}` : ''} ${freq.mode || ''}`.trim();
-  return withFrequencyDetails(label, freq);
+}
+
+// What hovering a short frequency chip shows: the full line with the
+// repeater's offset and tone, then the description, one per line.
+export function frequencyChipTooltip(freq: any): string {
+  if (!freq) return '';
+  return [withFrequencyDetails(formatHeaderFrequencyChip(freq), freq), freq.description?.trim()]
+    .filter(Boolean)
+    .join('\n');
 }

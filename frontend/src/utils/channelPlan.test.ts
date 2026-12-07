@@ -4,7 +4,7 @@ import {
   formatTone, frequencyDetails, icsMode, looksLikeRepeater, moveEntry, nacOptions, paginateIcs205,
   radioFieldsFor, radioFieldsPayload, rxFrequency, syncChannelPlan, txFrequency, withFrequencyDetails,
 } from './channelPlan';
-import { formatFrequencyChip, formatFrequencyList, formatHeaderFrequencyChip } from './frequencyList';
+import { formatFrequencyChip, formatFrequencyList, formatHeaderFrequencyChip, frequencyChipTooltip } from './frequencyList';
 
 const repeater: PlanFrequency = { id: 1, frequency: '146.940', mode: 'FM', offset: '-0.600', tx_tone: '100.0', bandwidth: 'W' };
 const simplex: PlanFrequency = { id: 2, frequency: '146.520', mode: 'FM', description: 'National simplex' };
@@ -42,7 +42,9 @@ describe('frequency chip details', () => {
 
   it('is used by every chip label', () => {
     expect(formatFrequencyChip(repeater)).toBe('146.940 MHz (FM) −0.600 PL 100.0 W');
-    expect(formatHeaderFrequencyChip(repeater)).toBe('146.940 MHz FM −0.600 PL 100.0 W');
+    expect(formatHeaderFrequencyChip(repeater)).toBe('146.940 MHz FM');
+    expect(frequencyChipTooltip({ ...repeater, description: 'Club repeater' })).toBe('146.940 MHz FM −0.600 PL 100.0 W\nClub repeater');
+    expect(frequencyChipTooltip(repeater)).toBe('146.940 MHz FM −0.600 PL 100.0 W');
     expect(formatHeaderFrequencyChip(dmr)).toBe('Brandmeister TG3123 DMR');
     expect(formatFrequencyList([repeater, simplex, dmr])).toBe('146.940 −0.600 PL 100.0 W, 146.520, Brandmeister TG3123');
   });
