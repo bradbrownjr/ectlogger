@@ -906,6 +906,8 @@ Migration plan:
 
 **🔧 Standardize on timezone-aware UTC datetimes end-to-end** *(KC1JMH)*
 
+**Started 2026-12-06:** the column type is in place (`app.types.UTCDateTime`, see DEVELOPMENT.md "Database Migrations") and every new column, Teams first, uses it. The sweep of existing columns and code follows after the December 18 anniversary (Brad's choice). Rough scope on 2026-12-06: 71 `utcnow()` calls in 29 files, 118 DateTime columns, 74 naive-datetime helper sites, 35 frontend Z-append sites.
+
 **Model:** Sonnet for the mechanical sweep, Opus review before merge (naive/aware bugs pass tests that don't cross a DST boundary). *Audit 2026-07-03 verified scope:* 34 `utcnow` references across 8 files — `auth.py`, `main.py`, `whats_new_service.py`, `ncs_reminder_service.py`, `routers/chat.py`, `routers/check_ins.py`, `routers/nets.py`, `routers/ncs_rotation.py`. Frontend `'Z'`-append workarounds live in `Admin.tsx` (6 sites), `CreateNet.tsx`, and `NetView.tsx`.
 
 **Background.** The app already stores concrete net instants (`Net.scheduled_start_time`, `started_at`, `closed_at`, etc.) in UTC and renders them per-user in local time. The fragility is *how* UTC is represented in the code: today it is **naive UTC by convention**. On SQLite, `DateTime(timezone=True)` silently drops the offset, so a value written as "UTC" comes back as a naive `datetime`. The backend leans on this (boundary helpers return naive UTC; comparisons use the deprecated `datetime.utcnow()`), and the frontend papers over it by appending `'Z'` before parsing (`CreateNet.tsx`, `NetView.tsx`). The June 2026 reminder bug was one symptom of this naive/aware ambiguity.

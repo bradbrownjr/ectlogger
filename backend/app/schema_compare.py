@@ -47,6 +47,9 @@ _FAMILIES = (
 
 
 def _family(type_: Any) -> str | None:
+    # A TypeDecorator (app.types.UTCDateTime) is stored as its impl.
+    if isinstance(type_, sqltypes.TypeDecorator):
+        type_ = type_.impl_instance
     # A reflected TIMESTAMP or DATETIME is a DateTime subclass; reflected TEXT
     # and VARCHAR are String subclasses, so isinstance covers both sides.
     for name, classes in _FAMILIES:

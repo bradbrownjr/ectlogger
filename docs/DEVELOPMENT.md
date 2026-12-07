@@ -1562,6 +1562,13 @@ database from the models (an empty database is stamped at the newest
 revision), so it starts correct, but the rules in `schema_compare.py` must
 not be applied there, and they are not: each checks the dialect.
 
+**New date-and-time columns use `app.types.UTCDateTime`**, not
+`DateTime(timezone=True)`. It refuses a naive datetime when written, stores
+UTC, and always returns an aware UTC value; SQLite hands `DateTime` back naive
+whatever its `timezone` flag says. Existing columns move to it in the
+UTC-Aware Datetime Hardening sweep (ROADMAP). A revision that adds one renders
+it as `app.types.UTCDateTime()`; the revision template imports `app.types`.
+
 `app.database.NAMING_CONVENTION` names indexes, foreign keys, check
 constraints and primary keys the models leave unnamed. Unique constraints are
 left out: production's are unnamed, and naming them would make every

@@ -9,6 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+import app.types  # noqa: F401  (autogenerate writes app.types.UTCDateTime())
 ${imports if imports else ""}
 
 # revision identifiers, used by Alembic.
