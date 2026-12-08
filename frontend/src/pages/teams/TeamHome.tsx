@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
@@ -99,7 +98,7 @@ export default function TeamHome() {
   }, [teamId, isAuthenticated, adminModeOpen]);
 
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    <Box><Button component={RouterLink} to="/teams" startIcon={<ArrowBackIcon />} sx={{ minHeight: 44 }}>Teams</Button></Box>
+    {/* No back link: the top bar's Teams goes to the list, as Schedule and Nets do. */}
     {/* A 404 covers both hidden and missing teams. */}
     {unavailable && <Paper sx={panelPadding}><Typography variant="h5" component="h1">Team unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
