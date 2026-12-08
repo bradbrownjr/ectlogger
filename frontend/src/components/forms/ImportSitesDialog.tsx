@@ -1,3 +1,4 @@
+import Sensitive from '../shared/Sensitive';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -242,7 +243,7 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
                         <TableRow key={i}>
                           <TableCell>{s.name}</TableCell>
                           <TableCell>{s.location}</TableCell>
-                          <TableCell>{s.address}</TableCell>
+                          <TableCell><Sensitive kind="address" value={s.address} /></TableCell>
                           <TableCell>{s.latitude && s.longitude ? `${s.latitude}, ${s.longitude}` : ''}</TableCell>
                           <TableCell>{s.details ? Object.keys(s.details).length : 0}</TableCell>
                         </TableRow>

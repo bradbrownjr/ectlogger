@@ -20,6 +20,9 @@ import {
   Typography,
 } from '@mui/material';
 import AdminFilterBar from './AdminFilterBar';
+import { SensitiveText } from '../shared/Sensitive';
+import { usePublicMode } from '../../contexts/PublicModeContext';
+import { maskContacts } from '../../utils/sensitiveFields';
 import api from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { formatDateTime } from '../../utils/dateUtils';
@@ -70,6 +73,9 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
   const { user: currentUser } = useAuth();
   const preferUtc = currentUser?.prefer_utc || false;
 
+  const { enabled: publicMode } = usePublicMode();
+  // Labels inside links and chips cannot hold a reveal bar, so they are masked.
+  const hide = (text?: string | null) => maskContacts(text || '', publicMode);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [group, setGroup] = useState('');
@@ -139,8 +145,8 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
   }, [ip]);
 
   const filterChips = [
-    person && { key: 'person', label: `Person: ${person.label}`, clear: () => onPersonChange(null) },
-    ip && { key: 'ip', label: `Address: ${ip}`, clear: () => setIp(null) },
+    person && { key: 'person', label: `Person: ${hide(person.label)}`, clear: () => onPersonChange(null) },
+    ip && { key: 'ip', label: `Address: ${publicMode ? 'hidden' : ip}`, clear: () => setIp(null) },
     net && { key: 'net', label: `Net: ${net.label}`, clear: () => setNet(null) },
     schedule && { key: 'schedule', label: `Schedule: ${schedule.label}`, clear: () => setSchedule(null) },
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
@@ -195,10 +201,10 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                   component="button"
                   onClick={() => onPersonChange({ id: account.user_id as number, label: account.label || '' })}
                 >
-                  {account.label}
+                  {hide(account.label)}
                 </Link>
               ) : (
-                account.label
+                <SensitiveText text={account.label} />
               )}
               {` (${account.events})`}
             </React.Fragment>
@@ -241,11 +247,11 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                         component="button"
                         onClick={() => onPersonChange({ id: event.actor_user_id as number, label: event.actor_label || '' })}
                       >
-                        {event.actor_label}
+                        {hide(event.actor_label)}
                       </Link>
                     ) : (
                       <Typography variant="body2" color="text.secondary" component="span">
-                        {event.actor_label || 'Automatic'}
+                        <SensitiveText text={event.actor_label} />{!event.actor_label && 'Automatic'}
                       </Typography>
                     )}
                   </TableCell>
@@ -256,24 +262,24 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                       <Typography variant="body2" color="text.secondary">
                         {event.target_type === 'net' && event.net_id != null ? (
                           <Link component="button" onClick={() => setNet({ id: event.net_id as number, label: event.target_label || '' })}>
-                            {event.target_label}
+                            {hide(event.target_label)}
                           </Link>
                         ) : event.target_type === 'schedule' && event.template_id != null ? (
                           <Link
                             component="button"
                             onClick={() => setSchedule({ id: event.template_id as number, label: event.target_label || '' })}
                           >
-                            {event.target_label}
+                            {hide(event.target_label)}
                           </Link>
                         ) : event.target_type === 'user' && event.subject_user_id != null && event.subject_user_id !== event.actor_user_id ? (
                           <Link
                             component="button"
                             onClick={() => onPersonChange({ id: event.subject_user_id as number, label: event.target_label || '' })}
                           >
-                            {event.target_label}
+                            {hide(event.target_label)}
                           </Link>
                         ) : (
-                          event.target_label
+                          <SensitiveText text={event.target_label} />
                         )}
                       </Typography>
                     )}
@@ -282,7 +288,7 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                   <TableCell sx={{ maxWidth: 360 }}>
                     {lines.map((line) => (
                       <Typography key={line} variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
-                        {line}
+                        <SensitiveText text={line} />
                       </Typography>
                     ))}
                   </TableCell>
@@ -293,7 +299,7 @@ const AdminActivityTab: React.FC<Props> = ({ showSnackbar, person, onPersonChang
                       <>
                         <Tooltip title={event.user_agent || ''}>
                           <Link component="button" onClick={() => setIp(event.ip)}>
-                            {event.ip}
+                            {publicMode ? 'Address hidden' : event.ip}
                           </Link>
                         </Tooltip>
                         {/* Approximate, from the local DB-IP file (credited below the list) */}

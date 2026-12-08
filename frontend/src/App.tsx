@@ -5,6 +5,7 @@ type PaletteMode = 'light' | 'dark';
 import { CssBaseline, Box } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { PublicModeProvider } from './contexts/PublicModeContext';
 import AdminModeDialog from './components/AdminModeDialog';
 import { ThemeContext } from './contexts/ThemeContext';
 import { LocationProvider } from './contexts/LocationContext';
@@ -415,7 +416,9 @@ const App: React.FC = () => {
   return (
     <Router>
       <AuthProvider>
-        <ThemedApp />
+        <PublicModeProvider>
+          <ThemedApp />
+        </PublicModeProvider>
       </AuthProvider>
     </Router>
   );

@@ -1,3 +1,4 @@
+import Sensitive, { SensitiveText, SensitiveTextField } from '../shared/Sensitive';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
@@ -743,13 +744,13 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                     ) : '-'}
                   </TableCell>
                   <TableCell>
-                    {user.email}
+                    <Sensitive kind="email" value={user.email} />
                     {/* Shows with the Possible duplicates filter on: which account this one matches, and why */}
                     {showDuplicates && duplicatesOf(user.id).map((pair) => {
                       const otherId = pair.user_ids.find((id) => id !== user.id)!;
                       return (
                         <Typography key={otherId} variant="caption" color="text.secondary" display="block">
-                          Matches {describeUser(otherId)}: {pair.reasons.join(', ')}
+                          Matches <SensitiveText text={describeUser(otherId)} />: <SensitiveText text={pair.reasons.join(', ')} />
                         </Typography>
                       );
                     })}
@@ -983,7 +984,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         <DialogContent>
           <Box sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant="body2" color="text.secondary">
-              Editing: {displayCallsign(selectedUser)}
+              Editing: {displayCallsign(selectedUser, false) || <Sensitive kind="email" value={selectedUser?.email} />}
             </Typography>
             <TextField
               label="Name"
@@ -1000,7 +1001,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
               inputProps={{ style: { textTransform: 'uppercase' } }}
               InputProps={{ endAdornment: <LockToggle field="callsign" label="callsign" locked={editUserForm.locked_fields} onToggle={toggleEditUserLock} /> }}
             />
-            <TextField
+            <SensitiveTextField kind="email"
               label="Email"
               type="email"
               value={editUserForm.email}
@@ -1087,7 +1088,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         <DialogTitle>Add New User</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <TextField
+            <SensitiveTextField kind="email"
               label="Email"
               type="email"
               value={addUserForm.email}

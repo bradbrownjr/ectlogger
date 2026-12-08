@@ -1,3 +1,4 @@
+import Sensitive from '../components/shared/Sensitive';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -118,7 +119,7 @@ export default function Unsubscribe() {
             
             {email && (
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Email: {email}
+                Email: <Sensitive kind="email" value={email} />
               </Typography>
             )}
             

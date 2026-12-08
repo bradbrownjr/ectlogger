@@ -1599,7 +1599,8 @@ const NetView: React.FC = () => {
   // Helper to get NCS callsign for a frequency
   const getNcsForFrequency = (frequencyId: number) => {
     const role = ncsRoles.find((r: any) => r.active_frequency_id === frequencyId);
-    return role ? (displayCallsign(role) || role.email) : null;
+    // Never falls back to the email: this label sits in a tooltip, where Public mode cannot hide it
+    return role ? (displayCallsign(role, false) || null) : null;
   };
 
   // Check-in row action handlers: create/edit/delete, status + role changes,

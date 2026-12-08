@@ -1,3 +1,4 @@
+import Sensitive from '../components/shared/Sensitive';
 import React, { useEffect, useState } from 'react';
 import useLocalStorage from '../hooks/useLocalStorage';
 import { STORAGE_KEYS } from '../utils/localStorageKeys';
@@ -742,7 +743,7 @@ const Dashboard: React.FC = () => {
           {!isMobile && (
             <Typography variant="body2" color="text.secondary">
               {isAuthenticated ? (
-                `Welcome, ${displayCallsign(user)}`
+                <>Welcome, {displayCallsign(user, false) || <Sensitive kind="email" value={user?.email} />}</>
               ) : (
                 "Welcome! Feel free to look around."
               )}

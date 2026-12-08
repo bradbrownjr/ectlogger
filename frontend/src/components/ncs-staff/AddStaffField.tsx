@@ -1,3 +1,4 @@
+import { SensitiveTextField } from '../shared/Sensitive';
 import React, { useState } from 'react';
 import { Autocomplete, Box, Button, TextField } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -79,7 +80,7 @@ const AddStaffField: React.FC<{
       />
       {/* Shows when the typed callsign has no account */}
       {typedCallsign && !typedMatchesSomeone && (
-        <TextField
+        <SensitiveTextField kind="email"
           label="Email to invite (optional)"
           type="email"
           size="small"

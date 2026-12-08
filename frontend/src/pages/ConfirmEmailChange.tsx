@@ -1,3 +1,4 @@
+import Sensitive from '../components/shared/Sensitive';
 import React, { useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container, Paper, Typography } from '@mui/material';
@@ -54,7 +55,11 @@ const ConfirmEmailChange: React.FC = () => {
         {newEmail && (
           <>
             <Alert severity="success" sx={{ mb: 2 }}>
-              {isBackup ? `${newEmail} now signs in to your account.` : `Your sign-in email is now ${newEmail}.`}
+              {isBackup ? <>
+                <Sensitive kind="email" value={newEmail} /> now signs in to your account.
+              </> : <>
+                Your sign-in email is now <Sensitive kind="email" value={newEmail} />.
+              </>}
             </Alert>
             <Button component={RouterLink} to={isAuthenticated ? '/profile?tab=security' : '/login'} variant="contained">
               {isAuthenticated ? 'Back to your profile' : 'Sign in'}

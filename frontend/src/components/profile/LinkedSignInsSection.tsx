@@ -1,3 +1,4 @@
+import Sensitive from '../shared/Sensitive';
 // ========== LINKED SIGN-INS (Profile > Security) ==========
 // Google, Microsoft or other OpenID Connect accounts that sign in to this
 // ECTLogger account (backend routers/sign_in_providers.py). Linking here works
@@ -118,10 +119,11 @@ const LinkedSignInsSection: React.FC = () => {
               <ListItemIcon sx={{ minWidth: 36 }}>{providerIcon(l.kind)}</ListItemIcon>
               <ListItemText
                 primary={l.provider_label}
-                secondary={[
-                  l.email_at_link,
-                  l.last_used_at ? `last used ${formatDate(l.last_used_at)}` : l.linked_at ? `linked ${formatDate(l.linked_at)}` : null,
-                ].filter(Boolean).join(' · ')}
+                secondary={<>
+                  <Sensitive kind="email" value={l.email_at_link} />
+                  {l.email_at_link && (l.last_used_at || l.linked_at) ? ' · ' : null}
+                  {l.last_used_at ? `last used ${formatDate(l.last_used_at)}` : l.linked_at ? `linked ${formatDate(l.linked_at)}` : null}
+                </>}
                 sx={{ pr: 12 }}
               />
             </ListItem>

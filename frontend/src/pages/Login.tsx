@@ -1,3 +1,4 @@
+import { SensitiveTextField } from '../components/shared/Sensitive';
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import AppLogo from '../components/AppLogo';
@@ -127,7 +128,7 @@ const Login: React.FC = () => {
               {magicMessage && <Alert severity="success" sx={{ mb: 2 }}>{magicMessage}</Alert>}
               {magicError && <Alert severity="error" sx={{ mb: 2 }}>{magicError}</Alert>}
 
-              <TextField
+              <SensitiveTextField kind="email"
                 fullWidth
                 label="Email Address"
                 type="email"
@@ -177,7 +178,7 @@ const Login: React.FC = () => {
 
               {!mfaRequired ? (
                 <>
-                  <TextField
+                  <SensitiveTextField kind="email"
                     fullWidth
                     label="Callsign or Email"
                     name="username"

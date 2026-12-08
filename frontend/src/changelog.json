@@ -1,6 +1,22 @@
 {
-  "version": "2026.12.07",
+  "version": "2026.12.08",
   "entries": [
+    {
+      "version": "2026.12.08",
+      "date": "2026-12-08",
+      "sections": [
+        {
+          "title": "New Features",
+          "type": "feature",
+          "items": [
+            {
+              "text": "Privacy: Public mode — Turn on Public mode in your account menu to hide email addresses, phone numbers and street addresses on every page, so you can present ECTLogger or share your screen without showing anyone's contact details. Click a hidden value to show just that one for a moment.",
+              "userImpact": true
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "2026.12.07",
       "date": "2026-12-07",

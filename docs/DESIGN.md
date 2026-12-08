@@ -1123,6 +1123,16 @@ A list that can be searched or narrowed gets one filter row above it, built the 
 - **Quick filters are small chips in one row.** `size="small"`, `clickable`, outlined when off and filled primary when on, the same size as the net header's frequency chips. The label is a word or two with its count in parentheses ("Reserve (2)"); a longer explanation goes in a caption under the row for the selected chip. The row does not wrap: on a narrow screen it scrolls sideways (`flexWrap: 'nowrap'`, `overflowX: 'auto'`, each chip `flexShrink: 0`).
 - **The 44 px touch target does not apply to filter chips.** It is for primary actions (see Mobile / Responsive). Making a chip 44 px tall turns a row of filters into a wall of buttons.
 
+## Multi-Select Menus
+
+A select that takes more than one value (`multiple`) shows a checkbox on every
+option: a small `Checkbox` checked when the option is chosen, then the label in a
+`ListItemText`. The menu's own highlight marks the option under the pointer as well
+as chosen ones, so without the checkbox a chosen item and a hovered one look alike
+(Brad, 2026-12-08, on the Start a team programs list). This is MUI's "Checkmarks"
+pattern (mui.com/material-ui/react-select, Checkmarks). A single-value select has no
+checkbox.
+
 ## Select-All Checkboxes
 
 Any checkbox list long enough that "everything but these two" is a real
@@ -1446,6 +1456,14 @@ state that survives paging. An inline add row stays on every page.
 
 `frontend/src/components/TopicHistory.tsx` — dialog list with search, 25-row
 pagination, and the date-left / content-right row layout.
+
+---
+
+## Public Mode (`Sensitive.tsx`)
+
+Every email address, phone number, street address or IP address the app shows goes through `<Sensitive kind="email" | "phone" | "address" | "ip" value={...} />` from `components/shared/Sensitive.tsx`. With Public mode on it renders a fixed-width bar with an accessible label ("Email address hidden") and no value in the DOM; a click reveals it for `PUBLIC_REVEAL_MS` (10 seconds). Use `SensitiveTextField` for an editable input holding one, and `SensitiveText` for system text that may contain one. Text inside a button or link cannot hold the bar (no nested buttons), so mask it with `maskContacts` instead. Never blur text instead of hiding it, and never put a value in a tooltip or `aria-label` while Public mode is on. A native `confirm()` cannot show a bar, so leave the address out of its wording when Public mode is on.
+
+Not hidden: check-in locations, callsigns, names, free text people type, and exports. `frontend/src/utils/publicMode.test.ts` reads every `.tsx` file and fails when JSX renders `{user.email}` or a similar field directly. Off-screen print views that build a PDF are on its short allowlist, each with its reason.
 
 ---
 

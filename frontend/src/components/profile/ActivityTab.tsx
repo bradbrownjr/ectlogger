@@ -144,7 +144,7 @@ const ActivityTab: React.FC = () => {
   const handleExportActivityPdf = async () => {
     setExportingPdf(true);
     try {
-      const callsign = displayCallsign(user) || 'User';
+      const callsign = displayCallsign(user, false) || 'User';
       await exportElementToPdf('activity-stats-content', {
         filename: `${callsign.replace(/[^a-zA-Z0-9]/g, '_')}_Activity_Stats`,
         orientation: 'landscape',

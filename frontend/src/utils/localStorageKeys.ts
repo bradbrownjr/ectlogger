@@ -5,6 +5,7 @@
  */
 export const STORAGE_KEYS = {
   THEME_MODE: 'themeMode',
+  PUBLIC_MODE: 'publicMode',
   TOKEN: 'token',
   DASHBOARD_VIEW_MODE: 'dashboard-view-mode',
   DASHBOARD_SORT_ORDER: 'dashboard-sort-order',
