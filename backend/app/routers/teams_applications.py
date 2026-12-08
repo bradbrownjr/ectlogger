@@ -27,6 +27,7 @@ def _response(application, *, staff=False):
         "id": application.id, "status": application.status, "answers": answers,
         "data_use_accepted_at": application.data_use_accepted_at, "submitted_at": application.submitted_at,
         "decided_at": application.decided_at, "next_step": application.next_step,
+        "next_step_note": application.next_step_note,
         "membership_id": application.membership_id, "created_at": application.created_at,
         "updated_at": application.updated_at, "version": application.version,
     }
@@ -279,15 +280,18 @@ async def approve_application(team_id: int, application_id: int, data: S.TeamApp
     if "participation" in participation:
         profile.participation = json.dumps(participation["participation"])
     application.status, application.next_step, application.membership_id = "approved", data.next_step, member.id
+    application.next_step_note = data.next_step_note
     application.decided_at, application.decided_by_id, application.updated_at = now(), user.id, now()
     application.version += 1
     record_team_history(db, team.id, "application.approved", user, member,
-                        {"application_id": application.id, "next_step": data.next_step})
+                        {"application_id": application.id, "next_step": data.next_step,
+                         "next_step_note": data.next_step_note})
     record_event(db, "team.application_approved", user, target_type="team", target_id=team.id,
                  target_label=team.name, subject_user_id=applicant.id,
                  details={"application_id": application.id, "membership_id": member.id, "stage": member.stage})
     await db.commit()
     await send_application_notice(applicant.email, team, "approved", next_step=data.next_step,
+                                  next_step_note=data.next_step_note,
                                   unsubscribe_token=applicant.unsubscribe_token)
     return _response(application, staff=True)
 

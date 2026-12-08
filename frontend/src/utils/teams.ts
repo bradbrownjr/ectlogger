@@ -234,13 +234,16 @@ export const STATION_CHOICES = {
   not_sure: 'Not sure', home: 'Home station', mobile: 'Mobile station', portable: 'Portable station',
 };
 
-// Matches NEXT_STEP_TEXT in backend/app/email/team_applications.py.
+// Matches NEXT_STEP_TEXT in backend/app/email/team_applications.py
+// (tests/test_team_programs.py). "other" is the reviewer's own wording.
 export const NEXT_STEPS = {
+  meeting: 'attending a team meeting',
   coordinator_call: 'a call with the coordinator',
   orientation: 'an orientation session',
   mentor: 'meeting your mentor',
   training: 'training',
   introductory_net: 'checking in to an introductory net',
+  other: 'something else',
 } satisfies Record<TeamApplicationApprove['next_step'], string>;
 
 export function buildApplicationAnswers(sections: Record<string, TeamAnswerSection>): Record<string, TeamAnswerSection> {

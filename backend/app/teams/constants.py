@@ -45,7 +45,8 @@ GRANT_KINDS = (GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER)
 
 # ========== APPLICATIONS (5.7) ==========
 APPLICATION_STATUSES = ("draft", "pending", "approved", "declined", "withdrawn")
-NEXT_STEPS = ("coordinator_call", "orientation", "mentor", "training", "introductory_net")
+# "other" carries the reviewer's own wording in next_step_note.
+NEXT_STEPS = ("meeting", "coordinator_call", "orientation", "mentor", "training", "introductory_net", "other")
 ANSWER_STATES = ("answered", "skipped", "private")
 
 # ========== STAFF REVIEW (decision 4, 2026-12-08) ==========

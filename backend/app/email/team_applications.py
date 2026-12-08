@@ -8,6 +8,7 @@ from app.logger import logger
 
 # How the approval notice names the team's chosen next step.
 NEXT_STEP_TEXT = {
+    "meeting": "attending a team meeting",
     "coordinator_call": "a call with the coordinator",
     "orientation": "an orientation session",
     "mentor": "meeting your mentor",
@@ -16,7 +17,8 @@ NEXT_STEP_TEXT = {
 }
 
 
-async def send_application_notice(to_email, team, kind, *, applicant=None, next_step=None, unsubscribe_token=None):
+async def send_application_notice(to_email, team, kind, *, applicant=None, next_step=None, next_step_note=None,
+                                  unsubscribe_token=None):
     """Send one application notice. A failed send is logged and never raised:
     the notice goes out after the decision is saved, so an error here must not
     tell the reviewer their decision failed, or stop the other recipients."""
@@ -27,7 +29,9 @@ async def send_application_notice(to_email, team, kind, *, applicant=None, next_
         url, link_text = f"{base}/teams/{team.id}/roster?tab=applications", "Review applications"
     elif kind == "approved":
         subject = f"Your application to {team.name} was approved"
-        message = f"Welcome to {team.name}. Your next step is {NEXT_STEP_TEXT[next_step]}."
+        # "other" is the reviewer's own wording, which may not fit "Your next step is ...".
+        step = f"Your next step: {next_step_note}" if next_step == "other" else f"Your next step is {NEXT_STEP_TEXT[next_step]}."
+        message = f"Welcome to {team.name}. {step}"
         url, link_text = f"{base}/teams/{team.id}", "Open the team page"
     else:
         subject = f"Your application to {team.name}"

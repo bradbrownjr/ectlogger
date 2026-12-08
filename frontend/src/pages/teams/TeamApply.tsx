@@ -188,7 +188,9 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
   const refusal = team?.archived ? 'This team is archived.'
     : !team?.discoverable ? 'This team accepts members by invitation.'
     : 'You already have a roster record on this team.';
-  const nextStep = application?.next_step && NEXT_STEPS[application.next_step as keyof typeof NEXT_STEPS];
+  // "other" is the reviewer's own wording, shown as written.
+  const nextStep = application?.next_step === 'other' ? null
+    : application?.next_step && NEXT_STEPS[application.next_step as keyof typeof NEXT_STEPS];
 
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
     {/* Shows while loading the team or if the team could not be read. */}
@@ -206,6 +208,7 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
             <Alert severity="success">Your application was approved.</Alert>
             {/* Older approvals may have no next step. */}
             {nextStep && <Typography>Your next step is {nextStep}.</Typography>}
+            {application?.next_step === 'other' && application.next_step_note && <Typography sx={{ overflowWrap: 'anywhere' }}>Your next step: {application.next_step_note}</Typography>}
           </>}
           {status === 'declined' && <Typography>Your application was declined.</Typography>}
           {status === 'withdrawn' && !unavailable && <>

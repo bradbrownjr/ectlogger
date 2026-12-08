@@ -4551,9 +4551,19 @@ class TeamApplicationSubmit(BaseModel):
 
 
 class TeamApplicationApprove(BaseModel):
-    next_step: Literal["coordinator_call", "orientation", "mentor", "training", "introductory_net"]
+    next_step: Literal["meeting", "coordinator_call", "orientation", "mentor", "training", "introductory_net", "other"]
+    # The reviewer's own wording, required for "other" and dropped for the rest.
+    next_step_note: str | None = Field(None, max_length=200)
     stage: Literal["interested", "trainee", "active", "reserve"]
     link_membership_id: int | None = None
+
+    @model_validator(mode="after")
+    def note_only_for_other(self):
+        note = (self.next_step_note or "").strip()
+        if self.next_step == "other" and not note:
+            raise ValueError("Describe the next step.")
+        self.next_step_note = note if self.next_step == "other" else None
+        return self
 
 
 class TeamApplicationDecline(BaseModel):
@@ -4632,6 +4642,7 @@ class TeamApplicationResponse(BaseModel):
     submitted_at: datetime | None
     decided_at: datetime | None
     next_step: str | None
+    next_step_note: str | None = None
     membership_id: int | None
     created_at: datetime
     updated_at: datetime | None

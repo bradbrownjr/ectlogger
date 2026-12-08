@@ -241,3 +241,47 @@ async def test_a_failed_notice_does_not_fail_the_decision(client, db, owner, oth
     })
     assert approved.status_code == 200
     assert approved.json()["status"] == "approved"
+
+
+async def test_approve_with_the_reviewers_own_next_step(client, db, owner, other, monkeypatch):
+    from app.email import team_applications as email
+
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    sent = []
+
+    async def capture(**kwargs):
+        sent.append(kwargs)
+
+    # The real notice builds the email; only the send is captured.
+    monkeypatch.setattr(email, "send_email", capture)
+    submitted = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    path = f"/{team.id}/applications/{submitted.json()['id']}/approve"
+    # "other" needs wording; a blank note is refused.
+    blank = await call(client, "POST", path, owner, {"stage": "trainee", "next_step": "other", "next_step_note": "  "})
+    assert blank.status_code == 422
+    approved = await call(client, "POST", path, owner, {
+        "stage": "trainee", "next_step": "other", "next_step_note": "Come to the radio room on Saturday",
+    })
+    assert approved.status_code == 200
+    assert approved.json()["next_step_note"] == "Come to the radio room on Saturday"
+    approval = sent[-1]
+    assert approval["to_email"] == other.email
+    assert "Your next step: Come to the radio room on Saturday" in approval["html_content"]
+
+
+async def test_a_listed_next_step_drops_any_note(client, db, owner, other):
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    submitted = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    approved = await call(client, "POST", f"/{team.id}/applications/{submitted.json()['id']}/approve", owner, {
+        "stage": "trainee", "next_step": "meeting", "next_step_note": "stray text",
+    })
+    assert approved.status_code == 200
+    assert approved.json()["next_step"] == "meeting" and approved.json()["next_step_note"] is None

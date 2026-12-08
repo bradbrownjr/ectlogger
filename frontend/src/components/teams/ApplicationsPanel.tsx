@@ -99,6 +99,9 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
   const [decision, setDecision] = useState<'approve' | 'decline'>();
   const [stage, setStage] = useState<TeamApplicationApprove['stage']>('trainee');
   const [nextStep, setNextStep] = useState<TeamApplicationApprove['next_step'] | ''>('');
+  const [nextStepNote, setNextStepNote] = useState('');
+  // "Something else" needs the reviewer's own wording before it can be sent.
+  const stepReady = !!nextStep && (nextStep !== 'other' || !!nextStepNote.trim());
   const [record, setRecord] = useState<TeamMemberResponse | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -116,11 +119,13 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
   }, [teamId, item.id]);
 
   const decide = async () => {
-    if (!decision || (decision === 'approve' && !nextStep)) return;
+    if (!decision || (decision === 'approve' && !stepReady)) return;
     setBusy(true); setError('');
     try {
       if (decision === 'approve' && nextStep) {
-        await teamApi.approveApplication(teamId, item.id, { stage, next_step: nextStep, link_membership_id: record?.id ?? null });
+        await teamApi.approveApplication(teamId, item.id, {
+          stage, next_step: nextStep, next_step_note: nextStep === 'other' ? nextStepNote.trim() : null, link_membership_id: record?.id ?? null,
+        });
       } else if (decision === 'decline') {
         await teamApi.declineApplication(teamId, item.id, { note: note.trim() || null });
       }
@@ -158,6 +163,10 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
               {label[0].toUpperCase() + label.slice(1)}
             </MenuItem>)}
           </TextField>
+          {/* Shows when the reviewer picks "Something else". */}
+          {nextStep === 'other' && <TextField required label="Describe the next step" value={nextStepNote} disabled={busy}
+            inputProps={{ maxLength: 200 }} onChange={(e) => setNextStepNote(e.target.value)}
+            helperText="Sent to the applicant in the approval email." />}
           <Autocomplete options={unlinked} value={record} onChange={(_, value) => setRecord(value)} disabled={busy}
             noOptionsText="No unlinked records"
             getOptionKey={(member) => member.id}
@@ -179,7 +188,7 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
         <Button variant="contained" sx={touchTarget} onClick={() => setDecision('approve')}>Approve</Button>
       </>}
       {decision && <Button color={decision === 'approve' ? 'success' : 'error'} variant="contained" sx={touchTarget}
-        disabled={busy || (decision === 'approve' && !nextStep)} onClick={() => void decide()}
+        disabled={busy || (decision === 'approve' && !stepReady)} onClick={() => void decide()}
         startIcon={busy ? <CircularProgress size={20} /> : undefined}>
         {decision === 'approve' ? 'Approve and notify' : 'Decline and notify'}
       </Button>}

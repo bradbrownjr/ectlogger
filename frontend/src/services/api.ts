@@ -1191,7 +1191,9 @@ export interface TeamApplicationSubmit {
   data_use_accepted: boolean;
 }
 export interface TeamApplicationApprove {
-  next_step: 'coordinator_call' | 'orientation' | 'mentor' | 'training' | 'introductory_net';
+  next_step: 'meeting' | 'coordinator_call' | 'orientation' | 'mentor' | 'training' | 'introductory_net' | 'other';
+  /** The reviewer's own wording; required when next_step is 'other'. */
+  next_step_note?: string | null;
   stage: 'interested' | 'trainee' | 'active' | 'reserve';
   link_membership_id?: number | null;
 }
@@ -1265,6 +1267,7 @@ export interface TeamApplicationResponse {
   submitted_at: string | null;
   decided_at: string | null;
   next_step: string | null;
+  next_step_note?: string | null;
   membership_id: number | null;
   created_at: string;
   updated_at: string | null;

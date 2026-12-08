@@ -157,6 +157,7 @@ def upgrade() -> None:
         sa.Column('decided_at', app.types.UTCDateTime(), nullable=True),
         sa.Column('decided_by_id', sa.Integer(), nullable=True),
         sa.Column('next_step', sa.String(length=30), nullable=True),
+        sa.Column('next_step_note', sa.String(length=200), nullable=True),
         sa.Column('decision_note', sa.Text(), nullable=True),
         sa.Column('membership_id', sa.Integer(), nullable=True),
         sa.Column('created_at', app.types.UTCDateTime(), nullable=False),

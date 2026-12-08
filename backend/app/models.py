@@ -2334,6 +2334,7 @@ class TeamApplication(Base):
     decided_at = Column(UTCDateTime, nullable=True)
     decided_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     next_step = Column(String(30), nullable=True)  # constants.NEXT_STEPS, required to approve
+    next_step_note = Column(String(200), nullable=True)  # the wording when next_step is "other"
     decision_note = Column(Text, nullable=True)
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
