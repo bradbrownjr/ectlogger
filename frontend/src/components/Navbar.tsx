@@ -23,7 +23,6 @@ import {
   Tooltip,
   Menu,
   MenuItem,
-  Switch,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { adminMinutesLeft } from '../utils/adminMode';
@@ -43,6 +42,7 @@ import { userApi } from '../services/api';
 import LoginIcon from '@mui/icons-material/Login';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import MenuIcon from '@mui/icons-material/Menu';
 import RadioIcon from '@mui/icons-material/Radio';
@@ -516,9 +516,8 @@ const Navbar: React.FC = () => {
                       </ListItem>
                       <ListItem disablePadding>
                         <ListItemButton onClick={() => { setPublicMode(!publicMode); setDrawerOpen(false); }}>
-                          <ListItemIcon><VisibilityOffIcon /></ListItemIcon>
-                          <ListItemText primary="Public mode" />
-                          <Switch edge="end" size="small" checked={publicMode} tabIndex={-1} inputProps={{ 'aria-label': 'Public mode' }} />
+                          <ListItemIcon>{publicMode ? <VisibilityIcon /> : <VisibilityOffIcon />}</ListItemIcon>
+                          <ListItemText primary={publicMode ? 'Leave public mode' : 'Switch to public'} />
                         </ListItemButton>
                       </ListItem>
                       {isActualAdmin && (
@@ -655,9 +654,8 @@ const Navbar: React.FC = () => {
                       {mode === 'light' ? 'Switch to Dark' : 'Switch to Light'}
                     </MenuItem>
                     <MenuItem onClick={() => { setPublicMode(!publicMode); setUserMenuAnchor(null); }}>
-                      <ListItemIcon><VisibilityOffIcon fontSize="small" /></ListItemIcon>
-                      Public mode
-                      <Switch edge="end" size="small" checked={publicMode} tabIndex={-1} sx={{ ml: 2 }} inputProps={{ 'aria-label': 'Public mode' }} />
+                      <ListItemIcon>{publicMode ? <VisibilityIcon fontSize="small" /> : <VisibilityOffIcon fontSize="small" />}</ListItemIcon>
+                      {publicMode ? 'Leave public mode' : 'Switch to public'}
                     </MenuItem>
                     {isActualAdmin && (
                       <MenuItem onClick={() => { setUserMenuAnchor(null); handleToggleAdminMode(); }}>

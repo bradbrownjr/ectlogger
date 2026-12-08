@@ -51,7 +51,7 @@ If a field is greyed out with "Locked by an administrator" beneath it, an admin 
 
 Turn on **Public mode** before you share your screen, use a projector, or work where others can see it. While it is on, every email address, phone number, street address and IP address on screen is replaced by a grey bar. The value is not on the page behind the bar.
 
-To turn it on, open your avatar menu (the menu button on a phone) and switch on **Public mode**. A **Public** chip appears in the top bar while it is on. To turn it off, switch it off in the same menu or click the chip.
+To turn it on, open your avatar menu (the menu button on a phone) and choose **Switch to public**. A **Public** chip appears in the top bar while it is on. To turn it off, choose **Leave public mode** in the same menu, or click the chip.
 
 To see one value, click its bar. It shows for 10 seconds and then hides again. A field you can edit, such as the email box in your profile, shows a bar until you click it.
 
