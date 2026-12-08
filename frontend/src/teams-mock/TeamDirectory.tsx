@@ -66,7 +66,7 @@ function TeamCard({ team }: { team: Team }) {
               icon={<AssignmentOutlinedIcon />}
               label="Review"
               tooltip="Review applications"
-              onClick={() => navigate(linkTo(path, { item: 'applications' }))}
+              onClick={() => navigate(linkTo(`${path}/roster`, { tab: 'applications' }))}
             />
           </Box>
         )}

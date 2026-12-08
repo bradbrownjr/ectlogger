@@ -33,6 +33,30 @@ export interface TeamMember {
   independentSupportStation?: boolean;
   historical?: { disposition: 'Left' | 'Transferred' | 'Silent Key'; date: string };
   profileDueInDays?: number;
+  lastConfirmed?: string;
+  shareWithTeam?: boolean;
+  shareWithSection?: boolean;
+  okayToCall?: boolean;
+  okayToText?: boolean;
+  gmrsCallsign?: string;
+  skills?: readonly string[];
+  otherTeams?: readonly string[];
+  appointment?: { appointedBy: string; date: string };
+  backgroundCheck?: { done: 'Yes' | 'No' | 'Unknown'; date?: string };
+  pendingChange?: { field: string; approved: string; proposed: string };
+  attendance?: readonly { name: string; kind: 'Meeting' | 'Net' | 'Training'; date: string; hours: number }[];
+  stations?: readonly Station[];
+}
+export interface Station {
+  name: string;
+  context: 'Home' | 'Vehicles' | 'Deployable';
+  radio: string;
+  bandsModes: string;
+  power: string;
+  antenna: string;
+  capabilities: readonly ('HF' | 'Winlink' | 'LoRa mesh' | 'Deployable station')[];
+  status?: 'Out of service';
+
 }
 
 export interface TrainingRecord {
@@ -40,7 +64,11 @@ export interface TrainingRecord {
   memberId: string;
   course: string;
   completedOn: string;
-  status: 'verified' | 'pending';
+  status: 'verified' | 'pending' | 'self-reported';
+  topic?: string;
+  source?: string;
+  trainer?: string;
+  certificate?: boolean;
   reviewDueInDays?: number;
 }
 
@@ -62,6 +90,7 @@ export interface Application {
   email: string;
   status: 'pending' | 'draft' | 'approved' | 'declined' | 'withdrawn';
   reviewDueInDays: number;
+  sections?: readonly { title: string; answer: string; state: 'answered' | 'skipped' | 'private' }[];
 }
 
 interface TeamEvent {
@@ -136,14 +165,37 @@ const memberProfiles: readonly Omit<TeamMember, 'email' | 'phone'>[] = [
   { id: 'reese', name: 'Reese Morgan', town: 'Sebago', stage: 'external', deployment: 'unknown', participation: [] },
 ];
 
+const today = new Date();
 const members: readonly TeamMember[] = memberProfiles.map((member, index) => ({
   ...member,
   email: `${member.id}@example.com`,
   phone: `207-555-${String(100 + index).padStart(4, '0')}`,
+  lastConfirmed: '2026-11-20',
+  shareWithTeam: index % 3 !== 0,
+  shareWithSection: member.id === 'dana',
+  okayToCall: index % 2 === 0,
+  okayToText: index % 3 === 0,
+  ...(member.title ? { appointment: { appointedBy: member.id === 'alex' ? 'Example Section' : 'Alex Reed', date: '2025-01-15' } } : {}),
+  ...(member.id === regularMemberId ? {
+    skills: ['Information technology', 'Message handling'],
+    otherTeams: ['Example Harbor Radio'],
+    backgroundCheck: { done: 'Yes' as const, date: '2025-09-01' },
+    pendingChange: { field: 'Deployment', approved: 'Unable', proposed: 'Conditional' },
+    attendance: [
+      { name: 'County ARES net', kind: 'Net' as const, date: new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10), hours: 1 },
+      { name: 'Winlink practice', kind: 'Training' as const, date: new Date(today.getFullYear(), today.getMonth(), 2).toISOString().slice(0, 10), hours: 2 },
+      { name: 'Business meeting', kind: 'Meeting' as const, date: new Date(today.getFullYear(), 0, 5).toISOString().slice(0, 10), hours: 2 },
+    ],
+    stations: [
+      { name: 'Home station', context: 'Home' as const, radio: 'HF and VHF radio', bandsModes: 'HF SSB, VHF packet and Winlink', power: 'Mains and battery', antenna: 'Dipole and vertical', capabilities: ['HF', 'Winlink'] as const },
+      { name: 'Mesh node', context: 'Home' as const, radio: 'Meshtastic, licensed mode', bandsModes: 'LoRa mesh', power: 'Battery', antenna: 'Vertical', capabilities: ['LoRa mesh'] as const },
+      { name: 'Vehicle station', context: 'Vehicles' as const, radio: 'VHF radio', bandsModes: 'VHF FM', power: 'Vehicle', antenna: 'Mobile whip', capabilities: [] },
+      { name: 'Portable kit', context: 'Deployable' as const, radio: 'Portable HF radio and Starlink', bandsModes: 'HF SSB and internet', power: 'Battery', antenna: 'Portable dipole', capabilities: ['HF', 'Deployable station'] as const, status: 'Out of service' as const },
+    ],
+  } : {}),
 }));
 
 // Use local calendar days so the mock stays useful when deployed later.
-const today = new Date();
 export function dateFromToday(days: number): Date {
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
 }
@@ -172,8 +224,11 @@ export const sampleTeams: readonly Team[] = [
     discoverable: true,
     members,
     training: [
-      { id: 'ics-100', memberId: 'priya', course: 'IS-100: Introduction to ICS', status: 'verified', completedOn: '2026-03-12' },
-      { id: 'winlink', memberId: 'priya', course: 'Winlink message handling', status: 'verified', completedOn: '2026-05-18' },
+      { id: 'ics-100', memberId: 'priya', course: 'IS-100: Introduction to ICS', topic: 'IS-100', status: 'verified', completedOn: '2026-03-12', source: 'Added by member', trainer: 'External: FEMA', certificate: true },
+      { id: 'winlink', memberId: 'priya', course: 'Winlink message handling', topic: 'Winlink', status: 'verified', completedOn: '2026-05-18', source: 'December business meeting', trainer: 'Dana Whitfield' },
+      { id: 'winlink-new', memberId: 'priya', course: 'Winlink practice', topic: 'Winlink', status: 'pending', completedOn: '2026-11-18', source: 'Added by member', trainer: 'External: Example County EMA', reviewDueInDays: 5 },
+      { id: 'js8', memberId: 'priya', course: 'JS8Call practice', topic: 'JS8Call', status: 'self-reported', completedOn: '2026-10-20', source: 'Added by member' },
+      { id: 'nts', memberId: 'priya', course: 'NTS traffic handling', topic: 'NTS traffic handling', status: 'verified', completedOn: '2026-09-11', source: 'Training net', trainer: 'Alex Reed' },
       { id: 'ics-700', memberId: 'robin', course: 'IS-700: Introduction to NIMS', status: 'pending', completedOn: '2026-11-10', reviewDueInDays: 4 },
     ],
     equipment: [
@@ -189,8 +244,20 @@ export const sampleTeams: readonly Team[] = [
       { id: 'field-power', name: 'Portable power supply', personalMemberId: leadMemberId, custodianId: leadMemberId, check: { kind: 'Maintenance', dueInDays: 45 } },
     ],
     applications: [
-      { id: 'payton', name: 'Payton Wells', email: 'payton@example.com', status: 'pending', reviewDueInDays: -1 },
-      { id: 'emery', name: 'Emery Snow', email: 'emery@example.com', status: 'pending', reviewDueInDays: 6 },
+      { id: 'payton', name: 'Payton Wells', email: 'payton@example.com', status: 'pending', reviewDueInDays: -1, sections: [
+        { title: 'About you', answer: 'Logging and technical support', state: 'answered' },
+        { title: 'Contact and preferences', answer: 'payton@example.com', state: 'answered' },
+        { title: 'Participation', answer: 'Prefer not to say', state: 'private' },
+        { title: 'Training', answer: 'Skipped', state: 'skipped' },
+        { title: 'Stations and equipment', answer: 'Skipped', state: 'skipped' },
+      ] },
+      { id: 'emery', name: 'Emery Snow', email: 'emery@example.com', status: 'pending', reviewDueInDays: 6, sections: [
+        { title: 'About you', answer: 'Radio operations', state: 'answered' },
+        { title: 'Contact and preferences', answer: 'emery@example.com', state: 'answered' },
+        { title: 'Participation', answer: 'Home support', state: 'answered' },
+        { title: 'Training', answer: 'Prefer not to say', state: 'private' },
+        { title: 'Stations and equipment', answer: 'Skipped', state: 'skipped' },
+      ] },
     ],
     procedures: [
       { id: 'callout', name: 'Callout procedure', responsibleMemberId: leadMemberId, reviewDueInDays: 3 },

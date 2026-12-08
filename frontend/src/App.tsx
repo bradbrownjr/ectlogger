@@ -35,6 +35,9 @@ import ScheduleHome from './pages/ScheduleHome';
 import TeamsMockLayout from './teams-mock/TeamsMockLayout';
 import TeamDirectory from './teams-mock/TeamDirectory';
 import TeamHome from './teams-mock/TeamHome';
+import TeamRoster from './teams-mock/TeamRoster';
+import MemberProfile from './teams-mock/MemberProfile';
+import TeamApplication from './teams-mock/TeamApplication';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
 import Traffic from './pages/Traffic';
@@ -309,6 +312,9 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams" element={<TeamsMockLayout />}>
             <Route index element={<TeamDirectory />} />
             <Route path=":teamId" element={<TeamHome />} />
+            <Route path=":teamId/roster" element={<TeamRoster />} />
+            <Route path=":teamId/members/:memberId" element={<MemberProfile />} />
+            <Route path=":teamId/apply" element={<TeamApplication />} />
           </Route>
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/statistics/nets/:netId" element={<NetStatistics />} />

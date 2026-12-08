@@ -83,7 +83,7 @@ function AttentionPanel({ items, path }: { items: readonly AttentionItem[]; path
           const Icon = attentionIcons[item.kind];
           return (
             <ListItem key={item.id} disablePadding divider={index < items.length - 1}>
-              <ListItemButton component={RouterLink} to={linkTo(path, { item: item.id })} sx={{ ...rowSx, flexWrap: 'wrap' }}>
+              <ListItemButton component={RouterLink} to={item.kind === 'applications' ? linkTo(`${path}/roster`, { tab: 'applications' }) : item.memberId ? linkTo(`${path}/members/${item.memberId}`) : linkTo(path, { item: item.id })} sx={{ ...rowSx, flexWrap: 'wrap' }}>
                 <ListItemIcon sx={{ minWidth: 24 }}><Icon fontSize="small" /></ListItemIcon>
                 <ListItemText
                   primary={item.description}

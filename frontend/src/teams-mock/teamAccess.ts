@@ -10,7 +10,7 @@ export function getTeamAccess(team: Team, view: TeamsView) {
     member,
     section,
     canOpen: Boolean(member || section || team.discoverable),
-    canApply: !member && team.discoverable,
+    canApply: !member && view !== 'section' && team.discoverable,
     canSeeRoster: Boolean(member || section?.shareRoster),
   };
 }
