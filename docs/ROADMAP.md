@@ -28,6 +28,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
 | [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
 | [Reopening a closed net](#reopening-a-closed-net) | Bring back a net that was closed by mistake, or closed automatically while it was still running. | Planned | — |
+| [Radiogram and form updates](#radiogram-and-form-updates) | Radiograms follow the 2026 RRI rules, the ARL message texts match ARRL's current list, and information strips stop splitting a prompt in two. | Planned | — |
 | [QRZ callsign lookup](#qrz-callsign-lookup) | Fill in a station's name and location from QRZ.com when it checks in, on nets that turn it on. | Designing | — |
 | [Net Report Builder and coverage statistics](#net-report-builder-and-coverage-statistics) | One report per net, with sections you can switch on or off, and a count of how well a drill covered each location and channel. | On hold | — |
 | [Participation scoring](#participation-scoring) | Earn a point for each way you take part in a net, such as voice and digital, and see the totals across a schedule's nets. | Designing | — |
@@ -557,6 +558,33 @@ before building the careful one.
       dialog-copy rule
 - [ ] Re-arm the inactivity auto-close on reopen, or a net reopened because auto-close was
       wrong will be closed by it again a few minutes later
+
+### Radiogram and Form Updates
+
+**🔧 Bring the traffic forms up to the 2026 RRI rules and ARRL's current ARL texts** *(KC1JMH, 2026-12-08)*
+**Model:** Sonnet.
+**Think:** think hard (the text rules decide what goes out on the air, and the raw strip path must not change).
+**Docs:** net-control (handling traffic), reference (location formats, if a strip example changes).
+
+ECTLogger's traffic code was copied from bpq-apps in August 2026 (see `PROVENANCE.md`). bpq-apps has since updated the same forms in two commits, and these changes still need to be brought into ECTLogger:
+
+- **Radiogram text and preamble** (bpq-apps `c2f6ed5`, forms 1.34 and radiogram 3.2, ported from kissterm). They follow the RRI/NTS 2.0 "Guidelines for Origination, Relay and Delivery of Radiogram-ICS213 Messages" (27 Feb 2026) in place of Winlink's rules:
+  - punctuation is spelled out (COMMA, COLON); X stands only for a period and is never the last group;
+  - QUOTE/UNQUOTE and PAREN/UNPAREN;
+  - an email address is written with ATSIGN and DOT;
+  - "ARL 46" becomes ARL FORTY SIX;
+  - the check counts groups;
+  - the preamble drops NR, spells out EMERGENCY, and puts Z on the time filed;
+  - HXI (deliver as a radiogram-ICS213) is accepted.
+
+  ECTLogger already uses QUERY for a question mark, so that change is done.
+- **Information strips** (same commit): a strip splits on `/` only outside parentheses, so a prompt like "Local/Regional Chain" stays whole, and an answer that contains `/` is asked for again.
+- **ARL message texts** (bpq-apps `86916aa`): updated to ARRL's ARL Numbered Radiogram Texts v3.0 (2025-10-07). Eight texts gain wording such as "(spell number)" and "(call sign)".
+
+- [ ] Read each upstream change against `backend/app/traffic/nts_text.py`, `radiogram.py` and the two definition files, and port what applies. Our copies were rebuilt (table-driven, a tolerant importer), so these are ports, not file copies
+- [ ] The new rules apply only to radiogram text. A weather strip's default text stays raw, because it is usually pasted into a spreadsheet; the radiogram-safe form remains an export choice (see the WX strip work of 2026-08-04)
+- [ ] Re-check every example in the handling-traffic page and its figures against the new output
+- [ ] Update the four rows in `PROVENANCE.md` to the new source commits
 
 ### QRZ Callsign Lookup
 
