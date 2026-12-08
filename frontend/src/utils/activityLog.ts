@@ -146,6 +146,13 @@ export const ACTION_LABELS: Record<string, string> = {
   'frequency.merged': 'Frequencies merged',
   'contact.deleted': 'Contact deleted',
 
+  'team.created': 'Team created',
+  'team.archived': 'Team archived',
+  'team.restored': 'Team restored',
+  'team.grant_given': 'Team permission granted',
+  'team.grant_revoked': 'Team permission revoked',
+  'team.section_linked': 'Team section link requested or accepted',
+  'team.section_unlinked': 'Team section link declined or ended',
   'team.support_read': 'Team records viewed in admin mode',
   'training.session_created': 'Training session posted',
   'training.session_changed': 'Training session changed',

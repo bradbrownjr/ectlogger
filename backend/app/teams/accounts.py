@@ -15,10 +15,10 @@ and SQLite would leave its profile, grants and history behind with no
 parent. unlink_duplicate_memberships runs first and unlinks it instead,
 so the team's staff see two records and can tell which to keep.
 """
-from datetime import datetime, timezone
-
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.teams.history import record_team_history
 
 
 async def _keep_identity(db: AsyncSession, membership, user) -> None:
@@ -42,17 +42,6 @@ async def _keep_identity(db: AsyncSession, membership, user) -> None:
         profile.email = profile.email or user.email
 
 
-def _history(db: AsyncSession, membership, action: str, actor, details: dict) -> None:
-    import json
-    from app.audit import user_label
-    from app.models import TeamHistory
-    db.add(TeamHistory(
-        team_id=membership.team_id, membership_id=membership.id, action=action,
-        actor_user_id=actor.id if actor else None, actor_label=user_label(actor) if actor else None,
-        details=json.dumps(details), created_at=datetime.now(timezone.utc),
-    ))
-
-
 async def unlink_deleted_account(db: AsyncSession, user, actor=None) -> None:
     """Before an account is deleted: unlink its memberships (kept as records
     with no account) and its applications."""
@@ -62,7 +51,8 @@ async def unlink_deleted_account(db: AsyncSession, user, actor=None) -> None:
     )).scalars().all():
         await _keep_identity(db, membership, user)
         membership.user_id = None
-        _history(db, membership, "membership.account_deleted", actor, {"callsign": user.callsign})
+        record_team_history(db, membership.team_id, "membership.account_deleted", actor, membership,
+                            {"callsign": user.callsign})
     await db.execute(update(TeamApplication).where(TeamApplication.user_id == user.id).values(user_id=None))
 
 
@@ -79,5 +69,5 @@ async def unlink_duplicate_memberships(db: AsyncSession, source, target, actor=N
         if membership.team_id in target_teams:
             await _keep_identity(db, membership, source)
             membership.user_id = None
-            _history(db, membership, "membership.unlinked_by_merge", actor,
-                     {"callsign": source.callsign, "kept_account_id": target.id})
+            record_team_history(db, membership.team_id, "membership.unlinked_by_merge", actor, membership,
+                                {"callsign": source.callsign, "kept_account_id": target.id})

@@ -25,8 +25,8 @@ async def create_team(
     """Add a team, its policy register, and the creator as an active member
     holding the team administrator grant. Does not commit, so the caller's
     activity-log entry lands in the same transaction. Returns the Team."""
-    from app.audit import user_label
-    from app.models import Team, TeamGrant, TeamHistory, TeamMemberProfile, TeamMembership
+    from app.teams.history import record_team_history
+    from app.models import Team, TeamGrant, TeamMemberProfile, TeamMembership
 
     if kind not in TEAM_KINDS:
         raise ValueError(f"Unknown team kind: {kind}")
@@ -48,6 +48,5 @@ async def create_team(
     await db.flush()
     db.add(TeamMemberProfile(membership_id=membership.id))
     db.add(TeamGrant(membership_id=membership.id, kind=GRANT_TEAM_ADMIN, granted_at=now, granted_by_id=creator.id))
-    db.add(TeamHistory(team_id=team.id, membership_id=membership.id, action="team.created",
-                       actor_user_id=creator.id, actor_label=user_label(creator), created_at=now))
+    record_team_history(db, team.id, "team.created", creator, membership)
     return team

@@ -26,7 +26,7 @@ What a person can be on a team (TEAM-MANAGEMENT-NOTES.md 5.2, 5.22, 7, 8):
   logged in the site activity log (decision 2, 2026-12-08). Admin mode never
   grants a write on a team.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, FrozenSet, Iterable, Optional, Set
 
 from sqlalchemy import select
@@ -114,6 +114,25 @@ def may_manage_grants(a: TeamAccess) -> bool:
     return a.is_team_admin and not a.archived
 
 
+def may_see_grants(a: TeamAccess) -> bool:
+    """Managers see live grants. Admin mode can inspect them for support."""
+    return may_manage_grants(a) or a.is_support_admin
+
+
+def may_change_setting(a: TeamAccess, entry) -> bool:
+    """The register gives every M1 setting to a team administrator."""
+    return may_change_settings(a) and entry.changed_by == GRANT_TEAM_ADMIN
+
+
+def may_select_section_target(a: TeamAccess) -> bool:
+    """A new link may name a discoverable section or the caller's own section."""
+    return a.is_section_team and not a.archived and (a.discoverable or a.is_teammate)
+
+
+def may_see_section_links(a: TeamAccess) -> bool:
+    return a.is_section_team and (may_answer_section_link(a) or may_see_members_view(a))
+
+
 def may_review_applications(a: TeamAccess) -> bool:
     """Applications aren't in a unit yet, so a unit-scoped manager can't."""
     return (a.is_team_admin or a.roster_whole_team) and not a.archived
@@ -158,6 +177,27 @@ def may_apply(a: TeamAccess, existing_stage: Optional[str]) -> bool:
     if not a.signed_in or a.archived or not a.discoverable:
         return False
     return existing_stage is None or existing_stage == "external"
+
+
+def team_actions(a: TeamAccess, existing_stage: Optional[str]) -> Dict[str, bool]:
+    """The same rules the endpoints use, keyed as TeamActions sends them."""
+    return {
+        "see_members_view": may_see_members_view(a),
+        "see_directory": may_see_directory(a),
+        "see_full_roster": may_see_full_roster(a),
+        "edit_team": may_edit_team(a),
+        "change_settings": may_change_settings(a),
+        "manage_units": may_manage_units(a),
+        "manage_grants": may_manage_grants(a),
+        "review_applications": may_review_applications(a),
+        "create_member_record": may_create_member_record(a),
+        "see_history": may_see_history(a),
+        "export_roster": may_export_roster(a),
+        "link_section": may_link_section(a),
+        "answer_section_link": may_answer_section_link(a),
+        "see_section_share": may_see_section_share(a),
+        "apply": may_apply(a, existing_stage),
+    }
 
 
 # =============================================================================
@@ -210,13 +250,19 @@ def is_self(a: TeamAccess, t: MemberTarget) -> bool:
     return a.membership_id is not None and a.membership_id == t.membership_id
 
 
-def member_read_groups(a: TeamAccess, t: MemberTarget, section_share: Optional[Dict[str, bool]] = None) -> FrozenSet[str]:
+def member_read_groups(
+    a: TeamAccess, t: MemberTarget, section_share: Optional[Dict[str, bool]] = None, *,
+    as_section_share: bool = False,
+) -> FrozenSet[str]:
     """Which field groups of record t this viewer may read. Empty means the
     record is not visible at all.
 
     section_share: the team's section_share.* settings, needed only for
-    section leadership.
+    section leadership. For a share preview, use the section's field groups
+    even when the viewer can read more in a different view.
     """
+    if as_section_share:
+        return _section_groups(t, section_share or {}) if may_see_section_share(a) else frozenset()
     if a.is_support_admin or (a.is_roster_staff and (a.is_team_admin or a.roster_whole_team or _in_scope(a, t))):
         return ALL_GROUPS
     if a.is_roster_staff:
@@ -332,8 +378,14 @@ async def _expand_units(db: AsyncSession, team_id: int, roots: Iterable[int], de
     return frozenset(covered)
 
 
-async def load_team_access(db: AsyncSession, team, user) -> TeamAccess:
-    """TeamAccess for `user` (None when signed out) on a loaded Team row."""
+_LOAD_MEMBERSHIP = object()
+
+
+async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEMBERSHIP) -> TeamAccess:
+    """TeamAccess for `user` (None when signed out) on a loaded Team row.
+
+    A list query may supply the caller's membership from its outer join.
+    """
     from app.models import TeamGrant, TeamMembership, TeamPolicySetting
     from app.teams.policy import settings_dict
 
@@ -350,9 +402,10 @@ async def load_team_access(db: AsyncSession, team, user) -> TeamAccess:
         return TeamAccess(signed_in=False, **base)
 
     support = is_admin(user)
-    membership = (await db.execute(
-        select(TeamMembership).where(TeamMembership.team_id == team.id, TeamMembership.user_id == user.id)
-    )).scalar_one_or_none()
+    if membership is _LOAD_MEMBERSHIP:
+        membership = (await db.execute(
+            select(TeamMembership).where(TeamMembership.team_id == team.id, TeamMembership.user_id == user.id)
+        )).scalar_one_or_none()
 
     is_team_admin = roster_whole = False
     roster_units: FrozenSet[int] = frozenset()
@@ -388,12 +441,18 @@ async def load_team_access(db: AsyncSession, team, user) -> TeamAccess:
     )
 
 
-def note_support_read(db: AsyncSession, a: TeamAccess, user, team, what: str) -> None:
+def note_support_read(db: AsyncSession, a: TeamAccess, user, team, what: str, *, rule=None) -> bool:
     """Write a site admin's support read to the activity log (decision 2).
     Called by every read endpoint; does nothing unless the read was allowed
     only by admin mode."""
-    if not a.is_support_admin or a.is_teammate or a.is_roster_staff or a.is_section_leader:
-        return
+    if not a.is_support_admin:
+        return False
+    if rule is not None:
+        if rule(replace(a, is_support_admin=False)):
+            return False
+    elif a.is_teammate or a.is_roster_staff or a.is_section_leader:
+        return False
     from app.audit import record_event
     record_event(db, "team.support_read", user, target_type="team", target_id=team.id,
                  target_label=team.name, details={"what": what})
+    return True

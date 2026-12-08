@@ -4171,3 +4171,208 @@ class LinkedSignIn(BaseModel):
     email_at_link: Optional[str] = None
     linked_at: Optional[datetime] = None
     last_used_at: Optional[datetime] = None
+
+
+# ========== TEAMS ==========
+
+class TeamActions(BaseModel):
+    see_members_view: bool
+    see_directory: bool
+    see_full_roster: bool
+    edit_team: bool
+    change_settings: bool
+    manage_units: bool
+    manage_grants: bool
+    review_applications: bool
+    create_member_record: bool
+    see_history: bool
+    export_roster: bool
+    link_section: bool
+    answer_section_link: bool
+    see_section_share: bool
+    apply: bool
+
+
+def _team_name(value: str) -> str:
+    name = value.strip()
+    if not name:
+        raise ValueError("Enter a name")
+    return name
+
+
+def _team_programs(values: list[str]) -> list[str]:
+    from app.teams.constants import PROGRAMS
+
+    if any(value not in PROGRAMS for value in values):
+        raise ValueError("Choose a listed program")
+    return list(dict.fromkeys(values))
+
+
+TeamName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_team_name)]
+TeamCountry = Annotated[str, Field(pattern=r"^[A-Z]{2}$", min_length=2, max_length=2)]
+TeamRegion = Annotated[str, Field(max_length=100)]
+TeamPrograms = Annotated[list[str], AfterValidator(_team_programs)]
+
+
+class TeamCreate(BaseModel):
+    name: TeamName
+    kind: Literal["team", "section"] = "team"
+    description: str | None = None
+    region: TeamRegion | None = None
+    country: TeamCountry | None = None
+    programs: TeamPrograms = Field(default_factory=list)
+
+
+class TeamUpdate(BaseModel):
+    version: int = Field(ge=1, strict=True)
+    name: TeamName = Field(default_factory=str)
+    description: str | None = None
+    region: TeamRegion | None = None
+    country: TeamCountry | None = None
+    programs: TeamPrograms = Field(default_factory=list)
+    discoverable: bool = False
+
+
+class TeamIdentity(BaseModel):
+    id: int
+    name: str
+
+
+class TeamOverview(TeamIdentity):
+    kind: str
+    region: str | None
+    country: str | None
+    programs: list[str]
+    discoverable: bool
+    archived: bool
+    actions: TeamActions
+
+
+class TeamListItem(TeamOverview):
+    member_count: int
+
+
+class MyTeamListItem(TeamListItem):
+    stage: str
+
+
+class TeamList(BaseModel):
+    my_teams: list[MyTeamListItem]
+    other_teams: list[TeamListItem]
+
+
+class TeamStats(BaseModel):
+    member_count: int
+    hours_this_month: float | None
+    hours_this_year: float | None
+
+
+class TeamDetail(TeamOverview):
+    description: str | None
+    stats: TeamStats | None = None
+    section: TeamIdentity | None = None
+    version: int | None = None
+
+
+class TeamSettingUpdate(BaseModel):
+    value: Any
+
+
+class TeamSettingResponse(BaseModel):
+    key: str
+    label: str
+    value: Any
+    default: Any
+    governs: str
+    changed_at: datetime | None
+    may_change: bool
+
+
+class TeamUnitCreate(BaseModel):
+    name: TeamName
+    parent_id: int | None = None
+    sort_order: int = 0
+
+
+class TeamUnitUpdate(BaseModel):
+    name: TeamName = Field(default_factory=str)
+    parent_id: int | None = None
+    sort_order: int = 0
+
+
+class TeamUnitResponse(TeamIdentity):
+    parent_id: int | None
+    level: int
+    sort_order: int
+    created_at: datetime
+    archived_at: datetime | None
+
+
+class TeamGrantCreate(BaseModel):
+    membership_id: int
+    kind: str
+    unit_id: int | None = None
+    include_descendants: bool = False
+
+    @field_validator("kind")
+    @classmethod
+    def known_grant_kind(cls, value: str) -> str:
+        from app.teams.constants import GRANT_KINDS
+
+        if value not in GRANT_KINDS:
+            raise ValueError("Choose a listed grant")
+        return value
+
+
+class TeamGrantResponse(BaseModel):
+    id: int
+    membership_id: int
+    name: str | None
+    callsign: str | None
+    kind: str
+    unit_id: int | None
+    include_descendants: bool
+    granted_at: datetime
+    granted_by_id: int | None
+    granted_by: str | None
+
+
+class TeamSectionLinkCreate(BaseModel):
+    section_team_id: int
+
+
+class TeamSectionLinkResponse(BaseModel):
+    id: int
+    team_id: int
+    section_team_id: int
+    name: str
+    region: str | None
+    status: str
+    requested_at: datetime
+    accepted_at: datetime | None
+    ended_at: datetime | None
+
+
+class TeamSectionContact(BaseModel):
+    email: str | None
+    phone_cell: str | None
+    phone_home: str | None
+    ok_to_text: bool | None
+    ok_to_call: bool | None
+
+
+class TeamSectionPerson(BaseModel):
+    name: str | None
+    callsign: str | None
+    titles: list[str]
+    contact: TeamSectionContact | None = None
+
+
+class TeamSectionShare(BaseModel):
+    leadership: list[TeamSectionPerson] | None = None
+    member_list: list[TeamSectionPerson] | None = None
+    deputy_named: bool | None = None
+    monthly_report: dict | None = None
+    net_participation: int | None = None
+    meeting_attendance: int | None = None
+    capabilities: dict[str, int] | None = None
