@@ -43,6 +43,7 @@ import Brightness7Icon from '@mui/icons-material/Brightness7';
 import MenuIcon from '@mui/icons-material/Menu';
 import RadioIcon from '@mui/icons-material/Radio';
 import EventIcon from '@mui/icons-material/Event';
+import GroupsIcon from '@mui/icons-material/Groups';
 import MailIcon from '@mui/icons-material/Mail';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
@@ -280,6 +281,7 @@ const Navbar: React.FC = () => {
   const navItems = [
     { label: 'Nets', path: '/dashboard', icon: <RadioIcon /> },
     { label: 'Schedule', path: '/scheduler', icon: <EventIcon /> },
+    { label: 'Teams', path: '/teams', icon: <GroupsIcon /> },
     { label: 'Traffic', path: '/traffic', icon: <MailIcon /> },
     { label: 'Stats', path: '/statistics', icon: <BarChartIcon /> },
   ];

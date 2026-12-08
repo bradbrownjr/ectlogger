@@ -32,6 +32,9 @@ import Ics205Page from './pages/Ics205';
 import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
 import ScheduleHome from './pages/ScheduleHome';
+import TeamsMockLayout from './teams-mock/TeamsMockLayout';
+import TeamDirectory from './teams-mock/TeamDirectory';
+import TeamHome from './teams-mock/TeamHome';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
 import Traffic from './pages/Traffic';
@@ -302,6 +305,11 @@ const AppRoutes: React.FC = () => {
           {/* Schedule home page and its live-net link. Public, for a club's own website. */}
           <Route path="/scheduler/:scheduleId" element={<ScheduleHome />} />
           <Route path="/scheduler/:scheduleId/live" element={<ScheduleLiveRedirect />} />
+          {/* ========== TEAMS MOCK ROUTES ========== */}
+          <Route path="/teams" element={<TeamsMockLayout />}>
+            <Route index element={<TeamDirectory />} />
+            <Route path=":teamId" element={<TeamHome />} />
+          </Route>
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/statistics/nets/:netId" element={<NetStatistics />} />
           <Route path="/statistics/schedules/:templateId" element={<ScheduleStatistics />} />
