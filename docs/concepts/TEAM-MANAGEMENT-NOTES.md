@@ -575,6 +575,19 @@ Historical transitions retain authorized activity history and suppress pending t
 
 Task qualification is separate from course attendance: NCS training, observed competence, and authorization to run a particular net are distinct. A trainee may qualify for a supervised assignment while remaining ineligible for an unsupervised one. Training evidence uploads, when introduced, need private storage, authorized downloads, size/type limits, and a deletion policy.
 
+#### Training credit from a meeting or net
+
+Brad, 2026-12-08: apply training credit to everyone at a meeting at once, so a session on JS8Call, Winlink or NTS traffic handling gives each attendee a "last trained" date.
+
+- **Topics as well as courses.** Besides formal courses (IS-100, the ARRL emcomm courses), a team keeps its own training topics: JS8Call, Winlink, NTS traffic handling, net control, a kit's setup. A topic may carry a refresher period if the team wants one (none by default); a member past it shows in the Needs attention panel (section 5.1) for training staff and for the member.
+- **One action from the meeting.** On a logged meeting with the training purpose (section 5.19, "Logging a meeting or work session"), the EC picks one or more topics and **Give training credit**. Every attendee is ticked; untick anyone who should not get it, such as someone who left early. Each attendee gets a training record for each topic: the date, the meeting it came from, the trainer, and that person's time at the meeting.
+- **The trainer gets credit for teaching it.** The person who ran the session is recorded as the trainer, not as an attendee. Presenting a training session is a required task at the ARES Task Book's Advanced level (Task Book v3.0), so this is a credit of its own.
+- **"Last trained" is read from the records,** never typed: the newest training record for that topic. Older ones stay as the member's history.
+- **Who verified it.** Credit given by staff from attendance they recorded counts as verified attendance. Credit for a member who added themselves to the meeting waits until the EC confirms their attendance.
+- **Corrections follow the meeting.** Removing someone from a meeting's attendees asks whether to remove the training credit it gave them; the credit never stays behind silently.
+- **A net can do the same.** A training net logged in ECTLogger (an NTS traffic practice net, a Winlink check-in net) can give credit to the stations that checked in, by the same action.
+- **Training is not qualification.** Attending a Winlink session updates the Winlink training date. It does not mark the member Winlink-capable or qualified; those stay separate records (above, and section 5.16).
+
 **Capabilities are combinations, not unrelated checkboxes.** A capability entry describes a usable setup:
 
 - Station/configuration: home/fixed, mobile, or portable; named location if relevant, and optional equipment identifier for a shared resource.

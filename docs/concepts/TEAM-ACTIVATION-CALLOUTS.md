@@ -184,7 +184,7 @@ A meeting is a board, so attendance is the tag board above, not a second record.
 2. **Afterward, from paper:** the EC types the sign-in sheet in. The printed sheet can come from the board beforehand, pre-filled with the expected attendees (see "The agency sign-in sheet" above).
 3. **Afterward, by the member:** a member records "I was there", with their own times and travel, and it waits for the EC to confirm. This takes the typing off the EC for anyone who will do it themselves.
 
-**What the EC gets back without retyping:** the agency's attendance export (above), the person-hours for Form 2 row by row, and each member's participation history. A net logged in ECTLogger needs none of this: its check-ins already say who took part and when, and it reaches the monthly report on its own.
+**What the EC gets back without retyping:** the agency's attendance export (above), the person-hours for Form 2 row by row, each member's participation history, and, for a training session, training credit for every attendee in one action (hub section 5.9, "Training credit from a meeting or net"). A net logged in ECTLogger needs none of this: its check-ins already say who took part and when, and it reaches the monthly report on its own.
 
 ### 5.15 Optional SMS Callouts (Twilio Candidate)
 
