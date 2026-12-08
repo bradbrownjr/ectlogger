@@ -10,20 +10,21 @@ import { BackLink, Unavailable } from './MockPage';
 import MockTabs from './MockTabs';
 import { getTeamAccess } from './teamAccess';
 import { TeamsMockFrame, useTeamsMock } from './TeamsMockLayout';
+import AdminFilterBar from '../components/admin/AdminFilterBar';
 
 // Deployment values are stored lower case; show them in sentence case.
 const deploymentLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 const savedViews = [
   { label: 'All', description: 'All roster records', match: (_member: TeamMember) => true },
-  { label: 'Active and willing to deploy', description: 'Active and willing to deploy', match: (m: TeamMember) => m.stage === 'active' && m.deployment === 'willing' },
-  { label: 'Active, unable to deploy', description: 'Active and unable to deploy', match: (m: TeamMember) => m.stage === 'active' && m.deployment === 'unable' },
+  { label: 'Deployable', description: 'Active and willing to deploy', match: (m: TeamMember) => m.stage === 'active' && m.deployment === 'willing' },
+  { label: 'Unable to deploy', description: 'Active and unable to deploy', match: (m: TeamMember) => m.stage === 'active' && m.deployment === 'unable' },
   { label: 'Reserve', description: 'Reserve members', match: (m: TeamMember) => m.stage === 'reserve' },
-  { label: 'Home-based support', description: 'Active or reserve members supporting from home or remotely', match: (m: TeamMember) => (m.stage === 'active' || m.stage === 'reserve') && m.participation.some((place) => place === 'home' || place === 'remote') },
-  { label: 'Trainees', description: 'Trainee stage', match: (m: TeamMember) => m.stage === 'trainee' },
-  { label: 'Interested', description: 'Interested stage', match: (m: TeamMember) => m.stage === 'interested' },
+  { label: 'Home-based', description: 'Active or reserve members supporting from home or remotely', match: (m: TeamMember) => (m.stage === 'active' || m.stage === 'reserve') && m.participation.some((place) => place === 'home' || place === 'remote') },
+  { label: 'Trainees', description: 'Trainees', match: (m: TeamMember) => m.stage === 'trainee' },
+  { label: 'Interested', description: 'Interested, not yet in training', match: (m: TeamMember) => m.stage === 'interested' },
   { label: 'Historical', description: 'Historical records', match: (m: TeamMember) => m.stage === 'historical' },
-  { label: 'Needs classification', description: 'Conditional or unknown deployment', match: (m: TeamMember) => m.stage !== 'historical' && (m.deployment === 'unknown' || m.deployment === 'conditional') },
+  { label: 'Unclassified', description: 'Conditional or unknown deployment', match: (m: TeamMember) => m.stage !== 'historical' && (m.deployment === 'unknown' || m.deployment === 'conditional') },
 ] as const;
 
 export function MemberBadges({ member }: { member: TeamMember }) {
@@ -145,28 +146,38 @@ export default function TeamRoster() {
         {tab === 1 ? <ApplicationReview applications={team.applications} /> : (
           <Stack spacing={2}>
             {/* ========== SEARCH AND STAFF FILTERS ========== */}
-            <TextField label="Search name or callsign" value={query} onChange={(event) => setQuery(event.target.value)} fullWidth />
-            {staff && (
-              <>
-                <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} aria-label="Saved views">
-                  {savedViews.map((item, index) => (
-                    <Chip key={item.label} clickable color={saved === index ? 'primary' : 'default'} variant={saved === index ? 'filled' : 'outlined'}
-                      label={`${item.label} (${visible.filter(item.match).length})`} onClick={() => setSaved(index)} sx={{ minHeight: 44 }} />
-                  ))}
-                </Stack>
-                <Typography variant="body2" color="text.secondary">{savedViews[saved].description}</Typography>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                  <TextField select label="Training topic" value={training} onChange={(event) => setTraining(event.target.value)} fullWidth>
-                    <MenuItem value="">All</MenuItem>
-                    {topicOptions.map((topic) => <MenuItem key={topic} value={topic}>{topic}</MenuItem>)}
-                  </TextField>
-                  <TextField select label="Capability" value={capability} onChange={(event) => setCapability(event.target.value)} fullWidth>
-                    <MenuItem value="">All</MenuItem>
-                    {['HF', 'Winlink', 'LoRa mesh', 'Deployable station'].map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-                  </TextField>
-                </Stack>
-              </>
-            )}
+            {/* The app's standard filter row: a small search box with the other
+                filters beside it, wrapping to full lines on a phone. */}
+            <Box>
+              <AdminFilterBar value={query} onChange={setQuery} placeholder="Search name or callsign">
+                {staff && (
+                  <>
+                    <TextField select size="small" label="Training" value={training} onChange={(event) => setTraining(event.target.value)} sx={{ minWidth: 160, flex: { xs: '1 1 100%', sm: '0 1 auto' } }}>
+                      <MenuItem value="">All</MenuItem>
+                      {topicOptions.map((topic) => <MenuItem key={topic} value={topic}>{topic}</MenuItem>)}
+                    </TextField>
+                    <TextField select size="small" label="Capability" value={capability} onChange={(event) => setCapability(event.target.value)} sx={{ minWidth: 160, flex: { xs: '1 1 100%', sm: '0 1 auto' } }}>
+                      <MenuItem value="">All</MenuItem>
+                      {['HF', 'Winlink', 'LoRa mesh', 'Deployable station'].map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+                    </TextField>
+                  </>
+                )}
+              </AdminFilterBar>
+              {staff && (
+                <>
+                  {/* Saved views: one row of small chips, like the net header's frequency
+                      chips. On a narrow screen the row scrolls sideways instead of wrapping. */}
+                  <Stack direction="row" spacing={1} aria-label="Saved views"
+                    sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
+                    {savedViews.map((item, index) => (
+                      <Chip key={item.label} clickable size="small" color={saved === index ? 'primary' : 'default'} variant={saved === index ? 'filled' : 'outlined'}
+                        label={`${item.label} (${visible.filter(item.match).length})`} onClick={() => setSaved(index)} sx={{ flexShrink: 0 }} />
+                    ))}
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary">{savedViews[saved].description}</Typography>
+                </>
+              )}
+            </Box>
             {/* ========== DESKTOP TABLE ========== */}
             <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
               <Table>
