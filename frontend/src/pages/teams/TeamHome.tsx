@@ -78,7 +78,9 @@ export default function TeamHome() {
       setTeam(detail);
       setLoading(false);
       const requests: Promise<void>[] = [];
-      if (detail.kind === 'team' && detail.actions.see_section_share) requests.push(teamApi.sectionShare(id).then((result) => { if (active) setShare(result.data); }));
+      // Section leadership reads the share here. The team's own roster staff have the
+      // roster; their preview of the share belongs on the management page.
+      if (detail.kind === 'team' && detail.actions.see_section_share && !detail.actions.see_full_roster) requests.push(teamApi.sectionShare(id).then((result) => { if (active) setShare(result.data); }));
       if (detail.kind === 'section' && detail.actions.see_members_view) requests.push(teamApi.sectionLinks(id).then((result) => { if (active) setLinks(result.data); }));
       const results = await Promise.allSettled(requests);
       if (active && results.some((result) => result.status === 'rejected')) setExtraError('Could not load all team information.');
@@ -114,7 +116,7 @@ export default function TeamHome() {
       </Stack></Paper>
       {/* ========== MEMBER TOTALS ========== */}
       {team.stats && <Box component="section" aria-label="Team totals" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
-        {[{ label: 'Members', value: team.stats.member_count }, { label: 'Hours this month', value: team.stats.hours_this_month }, { label: 'Hours this year', value: team.stats.hours_this_year }].filter((stat) => stat.value != null).map((stat) => <Paper key={stat.label} sx={{ p: { xs: 1, sm: 2 }, textAlign: 'center' }}><Typography variant="h5" component="div">{stat.value}</Typography><Typography variant="body2" color="text.secondary">{stat.label}</Typography></Paper>)}
+        {[{ label: team.stats.member_count === 1 ? 'Member' : 'Members', value: team.stats.member_count }, { label: 'Hours this month', value: team.stats.hours_this_month }, { label: 'Hours this year', value: team.stats.hours_this_year }].filter((stat) => stat.value != null).map((stat) => <Paper key={stat.label} sx={{ p: { xs: 1, sm: 2 }, textAlign: 'center' }}><Typography variant="h5" component="div">{stat.value}</Typography><Typography variant="body2" color="text.secondary">{stat.label}</Typography></Paper>)}
       </Box>}
       {/* M3: Add training and capability attention when those records exist. */}
       {/* M4: Add upcoming nets and events when team schedules are available. */}
