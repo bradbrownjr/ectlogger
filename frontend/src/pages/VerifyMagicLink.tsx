@@ -1,3 +1,4 @@
+import Sensitive from '../components/shared/Sensitive';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Container, Typography, CircularProgress, Box, Button, TextField, Alert } from '@mui/material';
@@ -147,7 +148,7 @@ const VerifyMagicLink: React.FC = () => {
               Check your email
             </Typography>
             <Typography variant="body1" color="text.secondary" align="center">
-              We sent a new sign-in link to {resentTo}. Open it on this device to sign in.
+              We sent a new sign-in link to <Sensitive kind="email" value={resentTo} />. Open it on this device to sign in.
             </Typography>
           </>
         ) : expired ? (

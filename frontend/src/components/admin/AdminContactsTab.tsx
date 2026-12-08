@@ -1,3 +1,5 @@
+import { usePublicMode } from '../../contexts/PublicModeContext';
+import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Box,
@@ -53,6 +55,7 @@ interface Props {
 }
 
 const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
+  const { enabled: publicMode } = usePublicMode();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsLoading, setContactsLoading] = useState(false);
   const [deleteContactDialogOpen, setDeleteContactDialogOpen] = useState(false);
@@ -292,13 +295,13 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
       showSnackbar('Contact already has a linked user account', 'error');
       return;
     }
-    if (!confirm(`Send invite to ${contact.callsign} at ${contact.email}?`)) return;
+    if (!confirm(publicMode ? `Send invite to ${contact.callsign}?` : `Send invite to ${contact.callsign} at ${contact.email}?`)) return;
 
     try {
       const response = await contactApi.invite(contact.id);
       const msg = response.data.email_error
         ? `Account created but email failed: ${response.data.message}`
-        : response.data.message;
+        : publicMode ? `Invite sent to ${contact.callsign}.` : response.data.message;
       showSnackbar(msg, response.data.email_error ? 'error' : 'success');
       fetchContacts();
       onUserCreated?.();
@@ -469,7 +472,7 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                       {/* Email - inline editable */}
                       <TableCell data-field="email">
                         {isInlineEditing ? (
-                          <TextField
+                          <SensitiveTextField kind="email"
                             size="small"
                             type="email"
                             value={inlineEditContactValues.email || ''}
@@ -481,7 +484,7 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
                             sx={{ width: '100%' }}
                           />
                         ) : (
-                          contact.email || <Typography variant="body2" color="text.disabled">—</Typography>
+                          contact.email ? <Sensitive kind="email" value={contact.email} /> : <Typography variant="body2" color="text.disabled">—</Typography>
                         )}
                       </TableCell>
                       {/* Status chip - read-only */}
@@ -578,7 +581,7 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
               onChange={(e) => setAddContactForm({ ...addContactForm, location: e.target.value })}
               fullWidth
             />
-            <TextField
+            <SensitiveTextField kind="email"
               label="Email"
               type="email"
               value={addContactForm.email}

@@ -2596,6 +2596,10 @@ a rule exists.
 - Browser zoom on a short window was the cause of earlier reports that looked
   like missing menus; Diagnostics reports the zoom level for that reason.
 
+## Public mode
+
+`contexts/PublicModeContext.tsx` holds the on/off setting (`usePublicMode()`), saved per browser under `STORAGE_KEYS.PUBLIC_MODE` and synced between tabs. It is toggled from the account menu in `Navbar.tsx`, which also shows the "Public" chip. `components/shared/Sensitive.tsx` is the one place values are hidden: the server sends the same data, and a hidden value is simply not rendered (not blurred). The reveal timer is `utils/revealTimer.ts`, and `utils/sensitiveFields.ts` holds the pattern used to find contact values inside system text. `utils/publicMode.test.ts` scans every `.tsx` source for raw contact fields in JSX, so a new place that shows an email, phone, address or IP must use `Sensitive` or be added to that test's allowlist with a reason. Exports are never hidden.
+
 ## Documentation site (ectlogger.us)
 
 **The scheme, the voice, the figure rules, and the information architecture

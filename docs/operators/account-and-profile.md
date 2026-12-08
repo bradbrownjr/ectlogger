@@ -4,7 +4,7 @@ summary: Your callsign, your default location, your email preferences, and what 
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-08
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/account-and-profile/
@@ -46,6 +46,18 @@ If a field is greyed out with "Locked by an administrator" beneath it, an admin 
 **Settings** tab covers appearance and behavior: a color theme (or follow the system default), dark mode, whether times display in your local timezone or UTC, a **Show activity in chat** switch, a **Hide my callsign while watching a net** switch (see below), and [location awareness](/docs/operators/location-and-the-map/) (browser GPS used to keep a live grid square). It also has a **Remember Net View Layout** switch and a **Reset Net View Layout** button. Those control whether the panels in a net (chat, activity log, script, map, and so on) stay where you last left them on this device.
 
 **Notifications** tab is the email switchboard: a master switch, then per-event toggles for a subscribed net starting, a subscribed net closing (with the log attached, optionally as an [ICS-309](/docs/reference/emails/) form, even from a net that doesn't use one), a reminder an hour before a scheduled net, reminders about formal traffic you are holding (on by default), and an opt-in daily digest of what's new in ECTLogger.
+
+## Public mode
+
+Turn on **Public mode** before you share your screen, use a projector, or work where others can see it. While it is on, every email address, phone number, street address and IP address on screen is replaced by a grey bar. The value is not on the page behind the bar.
+
+To turn it on, open your avatar menu (the menu button on a phone) and switch on **Public mode**. A **Public** chip appears in the top bar while it is on. To turn it off, switch it off in the same menu or click the chip.
+
+To see one value, click its bar. It shows for 10 seconds and then hides again. A field you can edit, such as the email box in your profile, shows a bar until you click it.
+
+Public mode is saved in this browser only, so it stays on after you reload but does not follow you to another device. It is off until you turn it on, and administrators are covered like everyone else, in admin mode too.
+
+It does not hide check-in locations (town and state), callsigns, names, or anything people type as free text, such as chat, notes, scripts and announcements. Exports (PDF, CSV and the ICS forms) are the record of the net, so they stay complete.
 
 ## Your profile photo
 

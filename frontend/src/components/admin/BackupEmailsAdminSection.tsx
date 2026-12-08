@@ -1,3 +1,5 @@
+import { usePublicMode } from '../../contexts/PublicModeContext';
+import Sensitive from '../shared/Sensitive';
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { userApi } from '../../services/api';
@@ -12,6 +14,7 @@ import type { BackupEmail } from '../profile/BackupEmailsSection';
 const BackupEmailsAdminSection: React.FC<{ userId: number }> = ({ userId }) => {
   const [backups, setBackups] = useState<BackupEmail[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { enabled: publicMode } = usePublicMode();
 
   useEffect(() => {
     userApi.listBackupEmails(userId)
@@ -20,7 +23,8 @@ const BackupEmailsAdminSection: React.FC<{ userId: number }> = ({ userId }) => {
   }, [userId]);
 
   const handleRemove = async (backup: BackupEmail) => {
-    if (!confirm(`Remove ${backup.email}? Sign-in links sent to it will stop opening this account. Every address on the account is told.`)) return;
+    // A native confirm cannot hold a bar, so Public mode asks without the address.
+    if (!confirm(`Remove ${publicMode ? 'this address' : backup.email}? Sign-in links sent to it will stop opening this account. Every address on the account is told.`)) return;
     try {
       const response = await userApi.removeBackupEmail(userId, backup.id);
       setBackups(response.data.backups);
@@ -40,7 +44,7 @@ const BackupEmailsAdminSection: React.FC<{ userId: number }> = ({ userId }) => {
       {error && <Typography variant="body2" color="error">{error}</Typography>}
       {backups.map((backup) => (
         <Box key={backup.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 0.5 }}>
-          <Typography variant="body2" sx={{ flex: '1 1 200px', minWidth: 0, wordBreak: 'break-all' }}>{backup.email}</Typography>
+          <Typography variant="body2" sx={{ flex: '1 1 200px', minWidth: 0, wordBreak: 'break-all' }}><Sensitive kind="email" value={backup.email} /></Typography>
           <Button size="small" variant="outlined" color="error" onClick={() => handleRemove(backup)} sx={{ minHeight: 44 }}>
             Remove
           </Button>

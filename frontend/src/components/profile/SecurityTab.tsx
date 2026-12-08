@@ -1,3 +1,5 @@
+import { usePublicMode } from '../../contexts/PublicModeContext';
+import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -45,6 +47,7 @@ function getPasswordStrengthError(password: string): string {
 }
 
 const SecurityTab: React.FC = () => {
+  const { enabled: publicMode } = usePublicMode();
   const { user, login } = useAuth();
   const [searchParams] = useSearchParams();
   const mfaJustRequired = searchParams.get('mfaRequired') === '1';
@@ -217,13 +220,13 @@ const SecurityTab: React.FC = () => {
         Sign-in email
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        You sign in with <strong>{user?.email}</strong>. To change it, enter the new address and open the
+        You sign in with <strong><Sensitive kind="email" value={user?.email} /></strong>. To change it, enter the new address and open the
         link we send there. Your old address is told about the change.
       </Typography>
       {emailError && <Alert severity="error" sx={{ mb: 2 }}>{emailError}</Alert>}
       {emailSentTo && (
         <Alert severity="success" sx={{ mb: 2 }}>
-          We sent a link to {emailSentTo}. Open it within 24 hours to finish the change.
+          We sent a link to <Sensitive kind="email" value={emailSentTo} />. Open it within 24 hours to finish the change.
         </Alert>
       )}
       <Box
@@ -231,7 +234,7 @@ const SecurityTab: React.FC = () => {
         onSubmit={handleRequestEmailChange}
         sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start', mb: 2 }}
       >
-        <TextField
+        <SensitiveTextField kind="email"
           label="New email"
           type="email"
           autoComplete="email"
@@ -284,7 +287,7 @@ const SecurityTab: React.FC = () => {
         {/* A hidden username field pairs with the password fields below so
             password managers can associate this form with the account's
             login identifier, not just a bare password. */}
-        <input type="hidden" name="username" autoComplete="username" value={user?.email || ''} readOnly />
+        {!publicMode && <input type="hidden" name="username" autoComplete="username" value={user?.email || ''} readOnly />}
         {user?.has_password && (
           <TextField
             fullWidth

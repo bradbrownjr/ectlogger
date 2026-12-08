@@ -1,5 +1,6 @@
+import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import React, { useEffect, useState } from 'react';
-import { Box, IconButton, Link, Popover, TextField, Typography } from '@mui/material';
+import { Box, IconButton, Link, Popover, Typography } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import api from '../../services/api';
 
@@ -41,7 +42,7 @@ const DistributionListField: React.FC<DistributionListFieldProps> = ({ scope, va
   return (
     <Box sx={{ mt: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
-        <TextField
+        <SensitiveTextField kind="email"
           label="Distribution list"
           type="email"
           value={value}
@@ -70,15 +71,15 @@ const DistributionListField: React.FC<DistributionListFieldProps> = ({ scope, va
         <Box sx={{ p: 2, maxWidth: 380 }}>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Letting the group accept these emails</Typography>
           <Typography variant="body2" sx={{ mb: 1 }}>
-            The emails come from <strong>{sender}</strong>. Most groups take mail only from their members.
+            The emails come from <strong><Sensitive kind="email" value={fromAddress} />{!fromAddress && sender}</strong>. Most groups take mail only from their members.
           </Typography>
           <Typography variant="body2" component="div">
             On groups.io:
             <ul style={{ margin: '4px 0 8px', paddingLeft: 20 }}>
-              <li>A paid group's owner adds {sender} with Direct Add, then sets its posting to Override: not moderated.</li>
+              <li>A paid group's owner adds <Sensitive kind="email" value={fromAddress} />{!fromAddress && sender} with Direct Add, then sets its posting to Override: not moderated.</li>
               <li>A free group can't add it. Turn on Allow Nonmembers to Post, and a moderator approves each email.</li>
             </ul>
-            On other list services, allow {sender} to post.
+            On other list services, allow <Sensitive kind="email" value={fromAddress} />{!fromAddress && sender} to post.
           </Typography>
           <Link href={DOCS_URL} target="_blank" rel="noopener" variant="body2" sx={{ display: 'inline-block', mt: 1 }}>
             Learn more

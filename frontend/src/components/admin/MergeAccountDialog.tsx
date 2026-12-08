@@ -20,6 +20,8 @@ import {
   Typography,
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import Sensitive from '../shared/Sensitive';
+import { usePublicMode } from '../../contexts/PublicModeContext';
 import { userApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { formatDate } from '../../utils/dateUtils';
@@ -86,7 +88,7 @@ const PAIRED: { field: 'email' | 'callsign'; label: string; other: string }[] = 
 // Only one value survives; the other is dropped.
 const SINGLE = CHOOSABLE.filter(({ field }) => field !== 'email' && field !== 'callsign');
 
-const accountName = (u: MergeSide) => u.callsign || u.email;
+const accountName = (u: MergeSide) => u.callsign || <Sensitive kind="email" value={u.email} />;
 
 // A choice is offered only when both accounts have a value and they differ;
 // otherwise the merge keeps whichever value exists, as the server does.
@@ -120,9 +122,16 @@ interface MergeAccountDialogProps {
   onMerged: (message: string) => void;
 }
 
-const describe = (u: { callsign?: string | null; email: string }) => (u.callsign ? `${u.callsign} (${u.email})` : u.email);
+// On screen, the email goes through Sensitive so Public mode can hide it.
+const describe = (u: { callsign?: string | null; email: string }) => (
+  u.callsign ? <>{u.callsign} (<Sensitive kind="email" value={u.email} />)</> : <Sensitive kind="email" value={u.email} />
+);
+// The same label as plain text for the result message; Public mode leaves the address out.
+const describeText = (u: { callsign?: string | null; email: string }, publicMode: boolean) =>
+  publicMode ? (u.callsign || 'the account') : (u.callsign ? `${u.callsign} (${u.email})` : u.email);
 
 const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initialTargetId, users, currentUserId, preferUtc, onClose, onMerged }) => {
+  const { enabled: publicMode } = usePublicMode();
   const [target, setTarget] = useState<MergeCandidate | null>(null);
   const [preview, setPreview] = useState<MergePreview | null>(null);
   const [loading, setLoading] = useState(false);
@@ -173,7 +182,7 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
     try {
       await userApi.mergeAccount(target.id, source.id, code.trim(), choices);
       setConfirming(false);
-      onMerged(`Merged ${source.email} into ${describe(target)}.`);
+      onMerged(`Merged ${describeText(source, publicMode)} into ${describeText(target, publicMode)}.`);
     } catch (err: any) {
       setConfirmError(getErrorMessage(err, "Couldn't merge the accounts"));
     } finally {
@@ -200,7 +209,7 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
         <Box component="span" sx={{ minWidth: 0 }}>
           <Box component="span" sx={{ display: 'block', textDecoration: dropped ? 'line-through' : 'none',
             color: dropped ? 'text.secondary' : 'text.primary' }}>
-            {value}
+            {field === 'email' ? <Sensitive kind="email" value={value} /> : value}
           </Box>
           <Typography component="span" variant="caption" sx={{ display: 'block', color: used ? 'primary.main' : 'text.secondary' }}>
             {used ? roleUsed : roleOther}
@@ -214,7 +223,7 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
         <ButtonBase
           onClick={() => setChoices((c) => ({ ...c, [field]: side }))}
           aria-pressed={used}
-          aria-label={roleUsed === 'Primary' ? `Make ${value} primary` : `Keep ${value}`}
+          aria-label={field === 'email' && publicMode ? (roleUsed === 'Primary' ? 'Make email primary' : 'Keep email') : roleUsed === 'Primary' ? `Make ${value} primary` : `Keep ${value}`}
           sx={{
             width: '100%', minHeight: 44, px: 1, py: 0.5, justifyContent: 'flex-start', textAlign: 'left', borderRadius: 1,
             border: 1, borderColor: used ? 'primary.main' : 'divider',
@@ -275,7 +284,7 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
           options={candidates}
           value={target}
           onChange={(_, value) => setTarget(value)}
-          getOptionLabel={(u) => [u.callsign, u.name, u.email].filter(Boolean).join(' · ')}
+          getOptionLabel={(u) => [u.callsign, u.name, publicMode ? '' : u.email].filter(Boolean).join(' · ') || `Account ${u.id}`}
           isOptionEqualToValue={(a, b) => a.id === b.id}
           renderInput={(params) => <TextField {...params} label="Account to keep" autoFocus />}
           sx={{ mb: 2 }}
@@ -366,7 +375,7 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
       <DialogContent>
         {preview && (
           <Alert severity="warning" sx={{ mb: 2 }}>
-            {primaryEmail} will be the primary address and {backupEmail} a backup sign-in address, so either
+            <Sensitive kind="email" value={primaryEmail} /> will be the primary address and <Sensitive kind="email" value={backupEmail} /> a backup sign-in address, so either
             signs in. Where both accounts have the same thing, the kept account's stays. The other account is then
             deleted, and this can't be undone. Both addresses are told.
           </Alert>

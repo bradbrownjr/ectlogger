@@ -1,3 +1,4 @@
+import { SensitiveTextField } from '../shared/Sensitive';
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material';
 
@@ -39,7 +40,7 @@ const PlaceholderEditDialog: React.FC<{
             helperText="Changes it on the staff list, the rotation and any swaps."
             size="small"
           />
-          <TextField
+          <SensitiveTextField kind="email"
             label={staffMember?.invited ? 'Send the invite again to' : 'Email to invite'}
             type="email"
             value={email}

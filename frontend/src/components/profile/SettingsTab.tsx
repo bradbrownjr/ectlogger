@@ -1,9 +1,9 @@
+import { SensitiveTextField } from '../shared/Sensitive';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
   Typography,
-  TextField,
   Button,
   Alert,
   FormControlLabel,
@@ -233,7 +233,7 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
           Reset Net View Layout
         </Button>
 
-        <TextField
+        <SensitiveTextField kind="email"
           fullWidth
           label="Email"
           value={user?.email}

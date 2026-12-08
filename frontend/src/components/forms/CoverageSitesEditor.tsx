@@ -1,3 +1,4 @@
+import { SensitiveTextField } from '../shared/Sensitive';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -269,7 +270,7 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
             {/* ---- Address, coordinates, notes and imported columns (net staff only) ---- */}
             <Collapse in={open} unmountOnExit>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr 1fr' }, gap: 1, mt: 1, pl: { sm: 2 } }}>
-                <TextField size="small" label="Address" value={site.address} disabled={disabled}
+                <SensitiveTextField kind="address" size="small" label="Address" value={site.address} disabled={disabled}
                   onChange={(e) => update(site.key, { address: e.target.value })}
                   inputProps={{ maxLength: 255 }} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
                 <TextField size="small" label="Latitude" value={site.latitude} disabled={disabled}

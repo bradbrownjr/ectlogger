@@ -122,6 +122,8 @@ To switch, open your avatar menu at the top right and choose **Switch to admin**
 
 Admin mode turns off after 15 minutes without activity, or when you click the chip or choose **Lock admin** in the same menu. If it times out while you're working, you stay where you are as a regular user and see "Admin mode closed." On the Admin page, you're taken to the dashboard. Switching back to admin asks for your code.
 
+To show the admin tools to an audience, turn on [Public mode](/docs/operators/account-and-profile/#public-mode) first: the Users, Contacts and Activity lists then hide every email address and IP address until you click it.
+
 Admin mode belongs to the browser you switched in. Your phone stays a regular account while your laptop is in admin mode. Switching to admin and locking it are recorded in the [activity log](/docs/admins/activity-log/).
 
 ## Not here

@@ -1,3 +1,4 @@
+import Sensitive from '../shared/Sensitive';
 import React from 'react';
 import {
   Dialog,
@@ -134,7 +135,7 @@ const RoleAssignmentDialog: React.FC<RoleAssignmentDialogProps> = ({
                       </Box>
                     </ListItemAvatar>
                     <ListItemText
-                      primary={displayCallsign(role) || role.email}
+                      primary={displayCallsign(role, false) || <Sensitive kind="email" value={role.email} />}
                       secondary={`${role.role} • ${new Date(role.assigned_at).toLocaleDateString()}`}
                     />
                   </ListItem>

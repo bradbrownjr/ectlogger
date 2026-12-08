@@ -1,3 +1,4 @@
+import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -144,7 +145,7 @@ const BackupEmailsSection: React.FC<BackupEmailsSectionProps> = ({ onPrimaryChan
               disableGutters
               sx={{ flexWrap: 'wrap', gap: 1, borderBottom: 1, borderColor: 'divider', py: 1 }}
             >
-              <ListItemText primary={backup.email} sx={{ flex: '1 1 220px', minWidth: 0, wordBreak: 'break-all' }} />
+              <ListItemText primary={<Sensitive kind="email" value={backup.email} />} sx={{ flex: '1 1 220px', minWidth: 0, wordBreak: 'break-all' }} />
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button size="small" variant="outlined" disabled={locked} onClick={() => openAction('primary', backup.email)} sx={{ minHeight: 44 }}>
                   Make primary
@@ -165,7 +166,7 @@ const BackupEmailsSection: React.FC<BackupEmailsSectionProps> = ({ onPrimaryChan
         </Alert>
       )}
       <Box component="form" onSubmit={handleAdd} sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start', mb: 2 }}>
-        <TextField
+        <SensitiveTextField kind="email"
           label="Backup email"
           type="email"
           autoComplete="email"
@@ -198,8 +199,8 @@ const BackupEmailsSection: React.FC<BackupEmailsSectionProps> = ({ onPrimaryChan
         <DialogContent>
           <DialogContentText sx={{ mb: mfa ? 2 : 0 }}>
             {pending?.kind === 'remove'
-              ? <>Sign-in links sent to <strong>{pending?.email}</strong> will stop opening your account.</>
-              : <>Email from us goes to <strong>{pending?.email}</strong> from now on, and <strong>{user?.email}</strong> becomes a backup.</>}
+              ? <>Sign-in links sent to <strong><Sensitive kind="email" value={pending?.email} /></strong> will stop opening your account.</>
+              : <>Email from us goes to <strong><Sensitive kind="email" value={pending?.email} /></strong> from now on, and <strong><Sensitive kind="email" value={user?.email} /></strong> becomes a backup.</>}
           </DialogContentText>
           {/* Shows for accounts with two-factor turned on */}
           {mfa && (

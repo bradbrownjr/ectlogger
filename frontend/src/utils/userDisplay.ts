@@ -10,7 +10,7 @@ export function displayCallsign(user?: {
   gmrs_callsign?: string | null;
   name?: string | null;
   email?: string;
-} | null): string {
+} | null, includeEmail = true): string {
   if (!user) return '';
-  return user.callsign || user.gmrs_callsign || user.name || user.email || '';
+  return user.callsign || user.gmrs_callsign || user.name || (includeEmail ? user.email : '') || '';
 }

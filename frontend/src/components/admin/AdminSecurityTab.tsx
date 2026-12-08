@@ -28,6 +28,8 @@ import InfoIcon from '@mui/icons-material/Info';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
+import Sensitive, { SensitiveText } from '../shared/Sensitive';
+import { usePublicMode } from '../../contexts/PublicModeContext';
 import api from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import SignInProvidersSection from './SignInProvidersSection';
@@ -64,6 +66,7 @@ interface Props {
 }
 
 const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
+  const { enabled: publicMode } = usePublicMode();
   const [securityInfo, setSecurityInfo] = useState<SecurityInfo | null>(null);
   const [securityLoading, setSecurityLoading] = useState(false);
 
@@ -145,7 +148,7 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
   const handleUnbanIp = async (ip: string) => {
     try {
       await api.post(`/security/unban/${ip}`);
-      showSnackbar(`IP ${ip} has been unbanned`, 'success');
+      showSnackbar(`IP ${publicMode ? 'address' : ip} has been unbanned`, 'success');
       fetchSecurityInfo();
     } catch (error: any) {
       const message = getErrorMessage(error, 'Failed to unban IP');
@@ -374,7 +377,7 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                             <TableRow key={ip}>
                               <TableCell>
                                 <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-                                  {ip}
+                                  <Sensitive kind="ip" value={ip} />
                                 </Typography>
                               </TableCell>
                               <TableCell>
@@ -453,13 +456,13 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                           </TableCell>
                           <TableCell>
                             <Typography variant="body2" sx={{ fontSize: '0.85rem' }}>
-                              {event.message}
+                              <SensitiveText text={event.message} />
                             </Typography>
                           </TableCell>
                           <TableCell>
                             {event.ip && (
                               <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
-                                {event.ip}
+                                <Sensitive kind="ip" value={event.ip} />
                               </Typography>
                             )}
                           </TableCell>

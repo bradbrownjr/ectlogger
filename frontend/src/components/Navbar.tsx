@@ -23,11 +23,14 @@ import {
   Tooltip,
   Menu,
   MenuItem,
+  Switch,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { adminMinutesLeft } from '../utils/adminMode';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeMode } from '../contexts/ThemeContext';
+import Sensitive from './shared/Sensitive';
+import { usePublicMode } from '../contexts/PublicModeContext';
 import { useLocation } from '../contexts/LocationContext';
 import useTrafficInbox from '../hooks/useTrafficInbox';
 import UserAvatar from './UserAvatar';
@@ -40,6 +43,7 @@ import { userApi } from '../services/api';
 import LoginIcon from '@mui/icons-material/Login';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import MenuIcon from '@mui/icons-material/Menu';
 import RadioIcon from '@mui/icons-material/Radio';
 import EventIcon from '@mui/icons-material/Event';
@@ -209,6 +213,8 @@ const Navbar: React.FC = () => {
   };
   const { count: trafficInboxCount } = useTrafficInbox();
   const { mode, toggleColorMode } = useThemeMode();
+  // Public mode hides contact details on screen; saved per browser.
+  const { enabled: publicMode, setEnabled: setPublicMode } = usePublicMode();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -355,7 +361,7 @@ const Navbar: React.FC = () => {
             <AppLogo size={30} variant="nav" />
             {/* Under 390 px with admin mode open, the logo mark stands alone:
                 the wordmark would run into the clock (GitHub #21) */}
-            <Box component="span" sx={adminModeOpen ? { display: 'flex', '@media (max-width: 389.95px)': { display: 'none' } } : { display: 'flex' }}>
+            <Box component="span" sx={(adminModeOpen || publicMode) ? { display: 'flex', '@media (max-width: 389.95px)': { display: 'none' } } : { display: 'flex' }}>
               <AppWordmark height={22} variant="nav" />
             </Box>
           </Typography>
@@ -392,6 +398,31 @@ const Navbar: React.FC = () => {
                   '& .MuiChip-label': { px: { xs: 0.75, sm: 1 } },
                   cursor: 'pointer',
                   // 24 px chip + 10 px above and below = 44 px target
+                  '&::after': { content: '""', position: 'absolute', top: -10, bottom: -10, left: 0, right: 0 },
+                }}
+              />
+            </Tooltip>
+          )}
+
+          {/* Shows while Public mode is on; click to turn it off. Same size and
+              44 px touch pad as the Admin chip; icon only on a phone. */}
+          {publicMode && (
+            <Tooltip title="Public mode is on. Click to turn off.">
+              <Chip
+                aria-label="Public mode is on. Click to turn off."
+                label={<Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Public</Box>}
+                size="small"
+                icon={<VisibilityOffIcon />}
+                onClick={() => setPublicMode(false)}
+                sx={{
+                  position: 'relative',
+                  mr: { xs: 0.5, sm: 1 },
+                  flexShrink: 0,
+                  color: 'info.contrastText',
+                  bgcolor: 'info.main',
+                  '& .MuiChip-icon': { color: 'info.contrastText', mr: { xs: -0.5, sm: 0 } },
+                  '& .MuiChip-label': { px: { xs: 0.75, sm: 1 } },
+                  cursor: 'pointer',
                   '&::after': { content: '""', position: 'absolute', top: -10, bottom: -10, left: 0, right: 0 },
                 }}
               />
@@ -448,7 +479,7 @@ const Navbar: React.FC = () => {
                       <ListItem disablePadding>
                         <ListItemButton onClick={() => handleNavigate('/profile')}>
                           <ListItemIcon><PersonIcon /></ListItemIcon>
-                          <ListItemText primary="Profile" secondary={displayCallsign(user)} />
+                          <ListItemText primary="Profile" secondary={displayCallsign(user, false) || <Sensitive kind="email" value={user?.email} />} />
                         </ListItemButton>
                       </ListItem>
                       <ListItem disablePadding>
@@ -481,6 +512,13 @@ const Navbar: React.FC = () => {
                         <ListItemButton onClick={() => { toggleColorMode(); setDrawerOpen(false); }}>
                           <ListItemIcon>{mode === 'light' ? <Brightness4Icon /> : <Brightness7Icon />}</ListItemIcon>
                           <ListItemText primary={mode === 'light' ? 'Switch to Dark' : 'Switch to Light'} />
+                        </ListItemButton>
+                      </ListItem>
+                      <ListItem disablePadding>
+                        <ListItemButton onClick={() => { setPublicMode(!publicMode); setDrawerOpen(false); }}>
+                          <ListItemIcon><VisibilityOffIcon /></ListItemIcon>
+                          <ListItemText primary="Public mode" />
+                          <Switch edge="end" size="small" checked={publicMode} tabIndex={-1} inputProps={{ 'aria-label': 'Public mode' }} />
                         </ListItemButton>
                       </ListItem>
                       {isActualAdmin && (
@@ -554,7 +592,7 @@ const Navbar: React.FC = () => {
               {isAuthenticated ? (
                 <>
                   {/* ===== USER AVATAR MENU ===== */}
-                  <Tooltip title={displayCallsign(user) || 'Account'}>
+                  <Tooltip title={displayCallsign(user, false) || 'Account'}>
                     <IconButton
                       onClick={(e) => setUserMenuAnchor(e.currentTarget)}
                       sx={{ p: 0.5 }}
@@ -577,8 +615,11 @@ const Navbar: React.FC = () => {
                   >
                     {/* Identity header */}
                     <Box sx={{ px: 2, py: 1, pointerEvents: 'none' }}>
-                      <Typography variant="subtitle2">{displayCallsign(user)}</Typography>
-                      <Typography variant="caption" color="text.secondary">{user?.email}</Typography>
+                      <Typography variant="subtitle2">{displayCallsign(user, false)}</Typography>
+                      {/* Auto pointer events so a hidden address can be revealed */}
+                      <Typography variant="caption" color="text.secondary" component="div" sx={{ pointerEvents: 'auto' }}>
+                        <Sensitive kind="email" value={user?.email} />
+                      </Typography>
                     </Box>
                     <Divider />
 
@@ -612,6 +653,11 @@ const Navbar: React.FC = () => {
                         {mode === 'light' ? <Brightness4Icon fontSize="small" /> : <Brightness7Icon fontSize="small" />}
                       </ListItemIcon>
                       {mode === 'light' ? 'Switch to Dark' : 'Switch to Light'}
+                    </MenuItem>
+                    <MenuItem onClick={() => { setPublicMode(!publicMode); setUserMenuAnchor(null); }}>
+                      <ListItemIcon><VisibilityOffIcon fontSize="small" /></ListItemIcon>
+                      Public mode
+                      <Switch edge="end" size="small" checked={publicMode} tabIndex={-1} sx={{ ml: 2 }} inputProps={{ 'aria-label': 'Public mode' }} />
                     </MenuItem>
                     {isActualAdmin && (
                       <MenuItem onClick={() => { setUserMenuAnchor(null); handleToggleAdminMode(); }}>
