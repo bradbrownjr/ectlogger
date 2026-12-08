@@ -5,45 +5,14 @@ import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, L
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
-import Sensitive from '../../components/shared/Sensitive';
+import SectionSummary from '../../components/teams/SectionSummary';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSectionPerson, type TeamSectionShare } from '../../services/api';
+import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { mayManageTeam } from '../../utils/teams';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
-
-// ========== SECTION SHARE ==========
-function SharedPeople({ title, people }: { title: string; people: TeamSectionPerson[] }) {
-  return <Paper component="section" sx={panelPadding}>
-    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>{title}</Typography>
-    {people.length ? <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }}>
-      {people.map((person, index) => <Box component="li" key={index}>
-        <Typography>{person.name || person.callsign}</Typography>
-        <Typography variant="body2" color="text.secondary">{[person.name && person.callsign, ...person.titles].filter(Boolean).join(' · ')}</Typography>
-        {/* Contact details appear only when included in the share. */}
-        {person.contact && <>
-          <Typography variant="body2" color="text.secondary">{[
-            person.contact.email && <Sensitive key="email" kind="email" value={person.contact.email} />,
-            person.contact.phone_cell && <Sensitive key="cell" kind="phone" value={person.contact.phone_cell} />,
-            person.contact.phone_home && <Sensitive key="home" kind="phone" value={person.contact.phone_home} />,
-          ].filter(Boolean).map((part, index) => <span key={index}>{index > 0 && ' · '}{part}</span>)}</Typography>
-          {(person.contact.ok_to_text != null || person.contact.ok_to_call != null) && <Typography variant="body2" color="text.secondary">
-            {[person.contact.ok_to_text == null ? null : `Text: ${person.contact.ok_to_text ? 'Yes' : 'No'}`, person.contact.ok_to_call == null ? null : `Call: ${person.contact.ok_to_call ? 'Yes' : 'No'}`].filter(Boolean).join(' · ')}
-          </Typography>}
-        </>}
-      </Box>)}
-    </Stack> : <Typography variant="body2" color="text.secondary">No {title.toLowerCase()} listed.</Typography>}
-  </Paper>;
-}
-
-function SectionSummary({ share }: { share: TeamSectionShare }) {
-  return <>
-    {/* A field omitted by the API is not shared with this viewer. */}
-    {share.leadership && <SharedPeople title="Leadership" people={share.leadership} />}
-    {share.member_list && <SharedPeople title="Members" people={share.member_list} />}
-  </>;
-}
 
 // ========== LINKED TEAMS ==========
 function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
@@ -97,6 +66,8 @@ export default function TeamHome() {
     return () => { active = false; };
   }, [teamId, isAuthenticated, adminModeOpen]);
 
+  const mayManage = Boolean(team && mayManageTeam(team.actions));
+
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
     {/* No back link: the top bar's Teams goes to the list, as Schedule and Nets do. */}
     {/* A 404 covers both hidden and missing teams. */}
@@ -113,8 +84,10 @@ export default function TeamHome() {
           {team.section && <Typography variant="body2" color="text.secondary">Reports to: <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link></Typography>}
         </Stack>
         <ProgramChips programs={team.programs} />
-        {(team.actions.see_directory || team.actions.apply) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+        {(team.actions.see_directory || mayManage || team.actions.apply) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
           {team.actions.see_directory && <Button component={RouterLink} to={`/teams/${team.id}/roster`} variant="contained" startIcon={<GroupsIcon />} sx={{ minHeight: 44 }}>Roster</Button>}
+          {/* Management opens only when at least one management tab is available. */}
+          {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" sx={{ minHeight: 44 }}>Manage</Button>}
           {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
         </Stack></>}
       </Stack></Paper>

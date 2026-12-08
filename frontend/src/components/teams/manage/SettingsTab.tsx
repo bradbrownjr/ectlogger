@@ -1,0 +1,159 @@
+import { useState, type FormEvent } from 'react';
+import { Alert, Box, CircularProgress, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
+import { teamApi, type TeamSettingResponse } from '../../../services/api';
+import { getErrorMessage } from '../../../utils/apiErrors';
+import { settingsForTab } from '../../../utils/teams';
+import { ManagementFeedback, ManagementFooter } from './ManagementControls';
+import { useManagementData, useManagementMutation } from './managementRequests';
+
+export async function loadSettings(id: number) {
+  return (await teamApi.settings(id)).data;
+}
+
+function formatSetting(value: unknown): string {
+  if (value == null || value === '') return 'None';
+  if (typeof value === 'boolean') return value ? 'On' : 'Off';
+  if (Array.isArray(value)) return value.join(', ');
+  return String(value);
+}
+
+function defaultText(setting: TeamSettingResponse, value: unknown) {
+  return JSON.stringify(value) === JSON.stringify(setting.default) ? undefined : `Default: ${formatSetting(setting.default)}`;
+}
+
+export function SettingSwitch({ setting, checked, disabled, pending, onChange }: {
+  setting: TeamSettingResponse;
+  checked: boolean;
+  disabled?: boolean;
+  pending?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const caption = defaultText(setting, checked);
+  return <Box>
+    <FormControlLabel label={setting.label} sx={{ minHeight: 44, mr: 0 }}
+      control={<Box sx={{ position: 'relative', display: 'inline-flex' }}>
+        <Switch checked={checked} disabled={disabled || !setting.may_change} onChange={(_, next) => onChange(next)}
+          inputProps={{ 'aria-label': setting.label, role: 'switch', 'aria-busy': pending }} />
+        {/* An immediately saved switch shows progress on the switch itself. */}
+        {pending && <CircularProgress size={20} sx={{ position: 'absolute', inset: 0, m: 'auto', pointerEvents: 'none' }} />}
+      </Box>} />
+    {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
+  </Box>;
+}
+
+function numericSetting(setting: TeamSettingResponse) {
+  // The unit number sequence is numeric even though its default is unset.
+  return setting.key === 'unit_number_start' || typeof setting.default === 'number';
+}
+
+function settingValue(setting: TeamSettingResponse, input: unknown) {
+  if (numericSetting(setting)) return input == null || input === '' ? null : Number(input);
+  if (Array.isArray(input)) {
+    const names = input.map((name: string) => name.trim());
+    while (names[names.length - 1] === '') names.pop();
+    return names;
+  }
+  return input;
+}
+
+function SettingField({ setting, input, busy, onChange }: {
+  setting: TeamSettingResponse;
+  input: unknown;
+  busy: boolean;
+  onChange: (value: unknown) => void;
+}) {
+  // M2: Offer doctrine profiles when they have behavior. M1 ships "none" as the default.
+  const readOnly = !setting.may_change || setting.key === 'doctrine_profile';
+  const caption = defaultText(setting, settingValue(setting, input));
+
+  if (typeof input === 'boolean') {
+    return <SettingSwitch setting={setting} checked={input} disabled={busy || readOnly} onChange={onChange} />;
+  }
+  if (Array.isArray(input)) {
+    // New teams have three levels. Keep any extra levels already stored by the API.
+    const levelCount = Math.max(3, input.length);
+    return <Stack component="fieldset" spacing={1.5} sx={{ m: 0, p: 0, border: 0, minInlineSize: 0 }}>
+      <Typography component="legend" sx={{ p: 0, mb: 1 }}>{setting.label}</Typography>
+      {Array.from({ length: levelCount }, (_, index) =>
+        <TextField key={index} label={`Level ${index + 1}`} value={input[index] ?? ''}
+          required={index === 0 && !readOnly} disabled={busy} InputProps={{ readOnly }} inputProps={{ maxLength: 60 }}
+          onChange={(event) => {
+            const levels = Array.from({ length: levelCount }, (_, position) => input[position] ?? '');
+            levels[index] = event.target.value;
+            onChange(levels);
+          }} />)}
+      {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
+    </Stack>;
+  }
+  if (numericSetting(setting)) {
+    return <TextField label={setting.label} type="number" value={input == null ? '' : String(input)}
+      required={setting.key !== 'unit_number_start' && !readOnly} helperText={caption}
+      disabled={busy} InputProps={{ readOnly }} InputLabelProps={{ shrink: true }}
+      inputProps={{ min: 1, max: setting.key === 'needs_attention_days' ? 365 : undefined, step: 1 }}
+      onChange={(event) => onChange(event.target.value)} />;
+  }
+  return <TextField label={setting.label} value={input == null ? '' : String(input)} helperText={caption}
+    disabled={busy} InputProps={{ readOnly }} inputProps={{ maxLength: setting.key === 'unit_number_label' ? 60 : undefined }}
+    onChange={(event) => onChange(event.target.value)} />;
+}
+
+// ========== POLICY REGISTER ==========
+export default function SettingsTab({ teamId }: { teamId: number }) {
+  const { data, error: loadError } = useManagementData(teamId, loadSettings, 'Could not load settings.');
+  const { busy, run, error: saveError } = useManagementMutation();
+  const [saved, setSaved] = useState<Record<string, TeamSettingResponse>>({});
+  const [drafts, setDrafts] = useState<Record<string, unknown>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [success, setSuccess] = useState(false);
+  if (!data) return <ManagementFeedback error={loadError} label="Loading settings" />;
+
+  const settings = settingsForTab(data, 'settings').map((setting) => saved[setting.key] ?? setting);
+  const hasDraft = (key: string) => Object.prototype.hasOwnProperty.call(drafts, key);
+  const inputFor = (setting: TeamSettingResponse) => hasDraft(setting.key) ? drafts[setting.key] : setting.value;
+  const changes = settings.flatMap((setting) => {
+    if (!hasDraft(setting.key) || !setting.may_change || setting.key === 'doctrine_profile') return [];
+    const value = settingValue(setting, inputFor(setting));
+    return JSON.stringify(value) === JSON.stringify(setting.value) ? [] : [{ key: setting.key, value }];
+  });
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!changes.length) return;
+    void run('save', 'Could not save settings.', async () => {
+      setErrors({});
+      setSuccess(false);
+      const failed: Record<string, string> = {};
+      // Each PUT commits independently. Keep failed drafts and record each successful response.
+      for (const { key, value } of changes) {
+        try {
+          const result = await teamApi.setSetting(teamId, key, { value });
+          setSaved((current) => ({ ...current, [key]: result.data }));
+          setDrafts((current) => {
+            const next = { ...current };
+            delete next[key];
+            return next;
+          });
+        } catch (err) {
+          failed[key] = getErrorMessage(err, 'Could not save this setting.');
+        }
+      }
+      setErrors(failed);
+      setSuccess(!Object.keys(failed).length);
+    });
+  }
+
+  return <Box component="form" onSubmit={save}>
+    <Stack spacing={2.5}>
+      {saveError && <Alert severity="error">{saveError}</Alert>}
+      {success && <Alert severity="success" onClose={() => setSuccess(false)}>Changes saved.</Alert>}
+      {settings.map((setting) => <Stack key={setting.key} spacing={1}>
+        <SettingField setting={setting} input={inputFor(setting)} busy={Boolean(busy)}
+          onChange={(value) => { setDrafts((current) => ({ ...current, [setting.key]: value })); setSuccess(false); }} />
+        {/* The API may reject one setting while accepting the others. */}
+        {errors[setting.key] && <Alert severity="error">{errors[setting.key]}</Alert>}
+      </Stack>)}
+    </Stack>
+    <ManagementFooter dirty={changes.length > 0} busy={Boolean(busy)}
+      onDiscard={() => { setDrafts({}); setErrors({}); setSuccess(false); }} />
+  </Box>;
+}

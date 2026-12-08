@@ -996,9 +996,18 @@ export interface TeamStats {
   hours_this_month: number | null;
   hours_this_year: number | null;
 }
+export interface TeamOwnSectionLink {
+  section_team_id: number;
+  name: string;
+  status: 'pending' | 'active';
+  requested_at: string;
+  accepted_at: string | null;
+}
 export interface TeamDetail extends TeamOverview {
   description: string | null;
   stats?: TeamStats | null;
+  /** The team's own pending or active link, for whoever may manage it. */
+  section_link?: TeamOwnSectionLink | null;
   section?: TeamIdentity | null;
   version?: number | null;
 }

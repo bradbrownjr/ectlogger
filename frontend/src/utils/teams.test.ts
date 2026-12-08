@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, canEditMemberField, localDate, matchesRosterSearch, matchesRosterView, memberError, MEMBER_FIELD_GROUPS,
-  needsMemberRequest, proposedChangeLabel, ROSTER_VIEWS, sameFieldValue, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
+  applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
+  needsMemberRequest, proposedChangeLabel, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
 } from './teams';
-import type { TeamAnswerSection, TeamMemberResponse } from '../services/api';
+import type { TeamAnswerSection, TeamMemberResponse, TeamUnitResponse } from '../services/api';
 
 const teams = [
   { name: 'Zulu', region: null, member_count: 4 },
@@ -216,5 +216,81 @@ describe('application section chips', () => {
       { id: 'training', label: 'Training: Unanswered', state: undefined },
       { id: 'stations', label: 'Stations and equipment: Prefer not to say', state: 'private' },
     ]);
+  });
+});
+
+
+describe('buildUnitTree', () => {
+  const unit = (id: number, name: string, parent_id: number | null, level: number, fields: Partial<TeamUnitResponse> = {}): TeamUnitResponse =>
+    ({ id, name, parent_id, level, sort_order: 0, created_at: '2026-12-08', archived_at: null, ...fields });
+
+  it('keeps branches together in sort order, then sorts siblings by name and id', () => {
+    const units = [
+      unit(1, 'First by name', null, 0),
+      unit(6, 'Twin', 2, 1),
+      unit(4, 'Local', 3, 2),
+      unit(3, 'Alpha', 2, 1),
+      unit(5, 'Twin', 2, 1),
+      unit(2, 'First by order', null, 0, { sort_order: -1 }),
+    ];
+    const { active } = buildUnitTree(units);
+    expect(active.map(({ unit, indent }) => [unit.id, indent])).toEqual([
+      [2, 0], [3, 1], [4, 2], [5, 1], [6, 1], [1, 0],
+    ]);
+    expect(units.map(({ id }) => id)).toEqual([1, 6, 4, 3, 5, 2]);
+  });
+
+  it('lists archived units apart, without tree indentation', () => {
+    const archive = { archived_at: '2026-12-08' };
+    const { active, archived } = buildUnitTree([
+      unit(2, 'District B', 1, 1, archive),
+      unit(3, 'District A', 1, 1, archive),
+      unit(1, 'Section', null, 0),
+    ]);
+    expect(active.map(({ unit }) => unit.id)).toEqual([1]);
+    expect(archived.map(({ unit, indent }) => [unit.id, indent])).toEqual([[3, 0], [2, 0]]);
+    expect(buildUnitTree([])).toEqual({ active: [], archived: [] });
+  });
+});
+
+describe('settingsForTab', () => {
+  it('keeps sharing settings on Section and all other settings on Settings, in API order', () => {
+    const settings = [
+      { key: 'doctrine_profile', may_change: false },
+      { key: 'section_share.leadership', may_change: true },
+      { key: 'unit_level_names', may_change: true },
+      { key: 'section_share.capabilities', may_change: false },
+    ];
+    expect(settingsForTab(settings, 'settings')).toEqual([settings[0], settings[2]]);
+    expect(settingsForTab(settings, 'section')).toEqual([settings[1], settings[3]]);
+  });
+});
+
+describe('management tabs and entry point', () => {
+  it.each([
+    ['edit_team', 'team'],
+    ['manage_units', 'units'],
+    ['manage_grants', 'permissions'],
+    ['change_settings', 'settings'],
+    ['link_section', 'section'],
+    ['answer_section_link', 'section'],
+  ] as const)('shows Manage and %s alone in its corresponding tab', (action, tab) => {
+    expect(managementTabs({ [action]: true }).map(({ id }) => id)).toEqual([tab]);
+    expect(mayManageTeam({ [action]: true })).toBe(true);
+  });
+
+  it('keeps the display order and renders Section once when both actions are true', () => {
+    expect(managementTabs({
+      answer_section_link: true, manage_units: true, edit_team: true,
+      change_settings: true, link_section: true, manage_grants: true,
+    }).map(({ id }) => id)).toEqual(['team', 'units', 'permissions', 'settings', 'section']);
+  });
+
+  it('hides Manage when all management actions are missing or false', () => {
+    expect(managementTabs({})).toEqual([]);
+    expect(mayManageTeam({
+      edit_team: false, manage_units: false, manage_grants: false,
+      change_settings: false, link_section: false, answer_section_link: false,
+    })).toBe(false);
   });
 });

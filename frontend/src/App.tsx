@@ -35,6 +35,7 @@ import Unsubscribe from './pages/Unsubscribe';
 import ScheduleHome from './pages/ScheduleHome';
 import TeamsList from './pages/teams/TeamsList';
 import TeamHome from './pages/teams/TeamHome';
+import TeamManage from './pages/teams/TeamManage';
 import TeamRoster from './pages/teams/TeamRoster';
 import MemberProfile from './pages/teams/MemberProfile';
 import TeamApply from './pages/teams/TeamApply';
@@ -311,6 +312,7 @@ const AppRoutes: React.FC = () => {
           {/* ========== TEAMS ROUTES ========== */}
           <Route path="/teams" element={<TeamsList />} />
           <Route path="/teams/:teamId" element={<TeamHome />} />
+          <Route path="/teams/:teamId/manage" element={<TeamManage />} />
           <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
           <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />
           <Route path="/teams/:teamId/apply" element={<TeamApply />} />

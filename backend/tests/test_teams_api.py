@@ -423,3 +423,23 @@ async def test_section_share_respects_settings_and_consent_for_every_viewer(clie
     assert set((await _request(client, "GET", path, other)).json()) == {"leadership"}
     assert (await _request(client, "PUT", settings + "leadership", owner, {"value": False})).status_code == 200
     assert (await _request(client, "GET", path, other)).json() == {}
+
+
+async def test_team_detail_shows_its_own_pending_link_only_to_link_managers(client, db, owner, other):
+    county = await create_team(db, owner, name="County")
+    section = await create_team(db, other, name="Section", kind="section")
+    county.discoverable = True
+    section.discoverable = True
+    await db.commit()
+    assert "section_link" not in (await _request(client, "GET", f"/{county.id}", owner)).json()
+    requested = await _request(client, "POST", f"/{county.id}/section-link", owner, {"section_team_id": section.id})
+    assert requested.status_code == 201
+    # The team administrator sees the pending request after a reload.
+    detail = (await _request(client, "GET", f"/{county.id}", owner)).json()
+    assert detail["section_link"]["status"] == "pending" and detail["section_link"]["name"] == "Section"
+    assert "section" not in detail
+    # A visitor and the section's own administrator do not get the county's link state.
+    assert "section_link" not in (await _request(client, "GET", f"/{county.id}", None)).json()
+    assert "section_link" not in (await _request(client, "GET", f"/{county.id}", other)).json()
+    await _request(client, "POST", f"/{county.id}/section-link/end", owner)
+    assert "section_link" not in (await _request(client, "GET", f"/{county.id}", owner)).json()

@@ -4267,10 +4267,20 @@ class TeamStats(BaseModel):
     hours_this_year: float | None
 
 
+class TeamOwnSectionLink(BaseModel):
+    """A team's own pending or active link, for whoever may manage it."""
+    section_team_id: int
+    name: str
+    status: str
+    requested_at: datetime
+    accepted_at: datetime | None
+
+
 class TeamDetail(TeamOverview):
     description: str | None
     stats: TeamStats | None = None
     section: TeamIdentity | None = None
+    section_link: TeamOwnSectionLink | None = None
     version: int | None = None
 
 

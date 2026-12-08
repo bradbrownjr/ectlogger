@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { TeamAnswerSection, TeamApplicationApprove, TeamApplicationSummary, TeamChangeResponse, TeamListItem, TeamMemberResponse, TeamProfileUpdate } from '../services/api';
+import type { TeamActions, TeamAnswerSection, TeamApplicationApprove, TeamApplicationSummary, TeamChangeResponse, TeamListItem, TeamMemberResponse, TeamProfileUpdate, TeamSettingResponse, TeamUnitResponse } from '../services/api';
 import { getErrorMessage } from './apiErrors';
 
 // Keep these codes and labels in sync with backend/app/teams/constants.py.
@@ -270,4 +270,59 @@ export function applicationSectionChips(sections: TeamApplicationSummary['sectio
     const state = sections[id];
     return { id, label: `${label}: ${APPLICATION_STATE_LABELS[state] ?? 'Unanswered'}`, state };
   });
+}
+
+
+// ========== TEAM MANAGEMENT ==========
+const MANAGEMENT_TABS = [
+  { id: 'team', label: 'Team', actions: ['edit_team'] },
+  { id: 'units', label: 'Units', actions: ['manage_units'] },
+  { id: 'permissions', label: 'Permissions', actions: ['manage_grants'] },
+  { id: 'settings', label: 'Settings', actions: ['change_settings'] },
+  { id: 'section', label: 'Section', actions: ['link_section', 'answer_section_link'] },
+] as const;
+
+type ManagementAction = typeof MANAGEMENT_TABS[number]['actions'][number];
+
+export function managementTabs(actions: Partial<Pick<TeamActions, ManagementAction>>) {
+  return MANAGEMENT_TABS.filter((tab) => tab.actions.some((action) => actions[action]));
+}
+
+export function mayManageTeam(actions: Partial<Pick<TeamActions, ManagementAction>>) {
+  return managementTabs(actions).length > 0;
+}
+
+export function settingsForTab<T extends Pick<TeamSettingResponse, 'key'>>(settings: readonly T[], tab: 'settings' | 'section'): T[] {
+  return settings.filter(({ key }) => key.startsWith('section_share.') === (tab === 'section'));
+}
+
+export function buildUnitTree(units: readonly TeamUnitResponse[]) {
+  const sortUnits = (a: TeamUnitResponse, b: TeamUnitResponse) =>
+    a.sort_order - b.sort_order || a.name.localeCompare(b.name) || a.id - b.id;
+  const children = new Map<number, TeamUnitResponse[]>();
+  const open = units.filter((unit) => !unit.archived_at).sort(sortUnits);
+  const openIds = new Set(open.map((unit) => unit.id));
+  const roots: TeamUnitResponse[] = [];
+  for (const unit of open) {
+    if (unit.parent_id == null || !openIds.has(unit.parent_id)) {
+      roots.push(unit);
+    } else {
+      const siblings = children.get(unit.parent_id) ?? [];
+      siblings.push(unit);
+      children.set(unit.parent_id, siblings);
+    }
+  }
+
+  // Walk each branch before moving to its next sibling. The server owns level.
+  const active: TeamUnitResponse[] = [];
+  const append = (unit: TeamUnitResponse) => {
+    active.push(unit);
+    children.get(unit.id)?.forEach(append);
+  };
+  roots.forEach(append);
+  const archived = units.filter((unit) => unit.archived_at).sort(sortUnits);
+  return {
+    active: active.map((unit) => ({ unit, indent: unit.level })),
+    archived: archived.map((unit) => ({ unit, indent: 0 })),
+  };
 }

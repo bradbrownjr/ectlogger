@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, ListItemText, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { teamApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { PROGRAMS } from '../../utils/teams';
+import TeamProgramsField from './TeamProgramsField';
 
 export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
@@ -43,10 +43,7 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
             </TextField>
             <TextField label="Country" value={country} onChange={(event) => setCountry(event.target.value.toUpperCase())} inputProps={{ maxLength: 2, pattern: '[A-Za-z]{2}' }} helperText="Two-letter country code" />
             <TextField label="Region" value={region} onChange={(event) => setRegion(event.target.value)} inputProps={{ maxLength: 100 }} />
-            <TextField select label="Programs" value={programs} onChange={(event) => { const value = event.target.value; setPrograms(typeof value === 'string' ? value.split(',') : value); }} SelectProps={{ multiple: true, renderValue: (selected) => (selected as string[]).map((code) => PROGRAMS[code] ?? code).join(', ') }}>
-              {/* A multi-select shows a checkbox on each option (DESIGN.md Multi-Select Menus). */}
-              {Object.entries(PROGRAMS).map(([code, label]) => <MenuItem key={code} value={code}><Checkbox size="small" checked={programs.includes(code)} sx={{ p: 0, mr: 1.5 }} /><ListItemText primary={label} /></MenuItem>)}
-            </TextField>
+            <TeamProgramsField programs={programs} onChange={setPrograms} />
             <TextField label="Description" multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
             <Typography variant="body2" color="text.secondary">A new team is not listed until its team administrator chooses to list it.</Typography>
           </Stack>

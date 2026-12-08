@@ -120,6 +120,16 @@ async def _detail(db, team, access, user):
         if A.may_see_public_page(section_access):
             fields["section"] = S.TeamIdentity(id=section.id, name=section.name)
             A.note_support_read(db, section_access, user, section, "linked section", rule=A.may_see_public_page)
+    # The team's own pending or active link, so whoever may request or end it can
+    # see it after a reload. They chose the section, so its name is no disclosure.
+    if A.may_link_section(access):
+        link = await _open_link(db, team.id)
+        if link is not None:
+            linked = await db.get(Team, link.section_team_id)
+            fields["section_link"] = S.TeamOwnSectionLink(
+                section_team_id=link.section_team_id, name=linked.name, status=link.status,
+                requested_at=link.requested_at, accepted_at=link.accepted_at,
+            )
     return S.TeamDetail(**fields)
 
 
