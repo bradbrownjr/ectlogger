@@ -1115,6 +1115,13 @@ A page that lists things (Nets, Schedule, Teams) opens with one header row, buil
 - **The create action is the page's FAB** at the bottom right with a tooltip ("Create new schedule", "Start a team"), never a button in the header. See Floating Action Buttons.
 - Reference: `pages/Scheduler.tsx`, "HEADER WITH SORT, FILTER, AND VIEW TOGGLE".
 
+## Back Links
+
+Added 2026-12-08, after the Teams pages each opened with a "← Teams" or "← Roster" button on a row of its own (Brad: Schedule and Nets have none, and the top bar is the way back).
+
+- **A page the top bar leads to, or one opened straight from its list, has no back link**: the net view, a schedule's page, a team's page. The top bar's own item is the way back.
+- **A page under one of those** (a net's report or statistics, an ICS form, a team's roster, a member's profile) puts a small back `IconButton` with `ArrowBack` and `aria-label="Back to ..."` **before its title, in the title row**, never a button on a row of its own. Reference: `components/report/ReportPageHeader.tsx`.
+
 ## Filter Rows
 
 A list that can be searched or narrowed gets one filter row above it, built the same way everywhere. Added 2026-12-08, after the Teams roster mock-up drew its saved-view chips at touch-target size: they wrapped onto a second row and pushed the list down.

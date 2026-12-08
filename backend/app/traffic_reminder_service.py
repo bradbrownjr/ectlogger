@@ -20,6 +20,7 @@ No separate "still pending" query logic is hand-rolled here.
 import asyncio
 import re
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from sqlalchemy import and_, select
 from sqlalchemy.exc import IntegrityError
@@ -95,6 +96,22 @@ def parse_hxb_hours(handling: str | None) -> int | None:
         return int(match.group(1))
     except ValueError:
         return None
+
+
+def _form_snapshot(form: Form) -> SimpleNamespace:
+    """The Form fields a reminder reads, detached from the session."""
+    return SimpleNamespace(
+        id=form.id, handling=form.handling, precedence=form.precedence,
+        subject=form.subject, message_number=form.message_number,
+    )
+
+
+def _user_snapshot(user: User) -> SimpleNamespace:
+    """The User fields a reminder reads, detached from the session."""
+    return SimpleNamespace(
+        id=user.id, email=user.email, name=user.name, callsign=user.callsign,
+        unsubscribe_token=user.unsubscribe_token,
+    )
 
 
 class TrafficReminderService:
@@ -218,6 +235,12 @@ class TrafficReminderService:
             now = datetime.now(timezone.utc)
             sent = 0
 
+            # Copy what each send needs into plain values first. A failed send
+            # rolls the session back, which expires every loaded Form and User;
+            # reading one afterwards is a lazy load this task can't do
+            # (MissingGreenlet), and until 2026-12-08 that ended the whole pass
+            # at the first refused address, so every later form went unreminded.
+            jobs = []
             for form in forms:
                 user = form.held_by
                 if not user or not user.email:
@@ -231,7 +254,9 @@ class TrafficReminderService:
                 elapsed_hours = (now - held_since).total_seconds() / 3600
                 if elapsed_hours < 0:
                     continue
+                jobs.append((_form_snapshot(form), _user_snapshot(user), elapsed_hours))
 
+            for form, user, elapsed_hours in jobs:
                 try:
                     if await self._maybe_send_for_form(db, form, user, elapsed_hours):
                         sent += 1

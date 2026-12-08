@@ -22,6 +22,10 @@ All notable changes to ECTLogger are documented here.
 
 * **Privacy: Public mode** — Turn on Public mode in your account menu to hide email addresses, phone numbers and street addresses on every page, so you can present ECTLogger or share your screen without showing anyone's contact details. Click a hidden value to show just that one for a moment.
 
+## Bug Fixes
+
+* **Traffic: Reminders keep going** — When a reminder email to one operator could not be delivered, the reminders for every message after it were skipped. Each held message now gets its reminder even when another one fails to send.
+
 ---
 
 # December 7, 2026

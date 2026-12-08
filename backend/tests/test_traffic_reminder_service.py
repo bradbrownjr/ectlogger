@@ -419,3 +419,36 @@ class _patched_session_local:
         import app.traffic_reminder_service as svc_module
         svc_module.AsyncSessionLocal = self._original
         return False
+
+
+@pytest.mark.asyncio
+async def test_a_failed_send_does_not_stop_the_next_reminder(db, owner, other, monkeypatch):
+    # A refused address (SMTP 550) used to stop the whole pass: the rollback
+    # expired the user and form, and the error handler read them back from a
+    # background task, which raised again and left every later form unreminded.
+    definition = await _definition(db)
+    first = await _form(db, definition, created_by_id=owner.id, precedence="R")
+    second = await _form(db, definition, created_by_id=other.id, precedence="R")
+    for form, user in ((first, owner), (second, other)):
+        await append_entry(db, form, TrafficAction.ORIGINATED, reported_by_user_id=user.id)
+        form.held_since = datetime.utcnow() - timedelta(hours=30)
+    await db.commit()
+    # Read before the pass: its rollback expires these shared-session objects.
+    refused, expected, first_id, sent = owner.email, [(other.email, second.id)], first.id, []
+
+    async def fake_send(**kwargs):
+        if kwargs["to_email"] == refused:
+            raise RuntimeError("550 The mail server could not deliver mail")
+        sent.append((kwargs["to_email"], kwargs["form_id"]))
+
+    monkeypatch.setattr("app.traffic_reminder_service.EmailService.send_traffic_reminder", fake_send)
+
+    async with _patched_session_local(db):
+        await TrafficReminderService()._check_and_send_reminders()
+
+    assert sent == expected
+    # The refused stage is not recorded, so the next pass tries it again.
+    logged = (await db.execute(
+        TrafficReminderLog.__table__.select().where(TrafficReminderLog.form_id == first_id)
+    )).all()
+    assert logged == []
