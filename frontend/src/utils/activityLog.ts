@@ -37,6 +37,7 @@ export const ACTION_GROUPS: { prefix: string; label: string }[] = [
   { prefix: 'frequency.', label: 'Frequencies' },
   { prefix: 'training.', label: 'Training' },
   { prefix: 'contact.', label: 'Contacts' },
+  { prefix: 'email.', label: 'Email delivery' },
   { prefix: 'backup.', label: 'Backups' },
 ];
 
@@ -44,6 +45,10 @@ export const ACTION_LABELS: Record<string, string> = {
   'alert.failed_sign_ins': 'Failed sign-in alert sent',
   'alert.muted_often': 'Muted-by-others alert sent',
   'alert.callsign_taken': 'Callsign-taken alert sent',
+
+  'email.blocked': 'Email address blocked after a refusal',
+  'email.unblocked': 'Email address unblocked',
+  'email.blocking_paused': 'Email blocking paused: too many refusals',
 
   'auth.signed_in': 'Signed in',
   'auth.password_failed': 'Wrong password',

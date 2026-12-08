@@ -74,7 +74,8 @@ async def send_magic_link(email: str, token: str, expire_days: int = 30, redirec
     await send_email(
         to_email=email,
         subject=f"Sign in to {settings.app_name}",
-        html_content=html_content
+        html_content=html_content,
+        always_send=True,  # asked for; a block must not lock anyone out
     )
 
 
@@ -225,6 +226,7 @@ async def send_email_change_link(new_email: str, token: str):
         to_email=new_email,
         subject=f"Confirm your new {settings.app_name} email",
         html_content=template.render(app_name=settings.app_name, link=link),
+        always_send=True,  # asked for
     )
 
 
@@ -272,6 +274,7 @@ async def send_backup_email_link(email: str, token: str):
         to_email=email,
         subject=f"Confirm your backup {settings.app_name} email",
         html_content=template.render(app_name=settings.app_name, link=link),
+        always_send=True,  # asked for
     )
 
 
@@ -322,4 +325,32 @@ async def send_sign_in_address_notice(to_email: str, change: str, address: str, 
         to_email=to_email,
         subject=f"Your {settings.app_name} sign-in addresses changed",
         html_content=template.render(app_name=settings.app_name, message=message),
+    )
+
+
+async def send_test_email(email: str):
+    """The test email from Profile > Settings, sent to check that an address
+    its mail server refused before now takes mail (app/email/blocks.py)."""
+    template = Template("""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h2>{{ app_name }} email works</h2>
+            <p>Your mail server accepted this test email, so {{ app_name }} will send you email again.</p>
+        </div>
+    </body>
+    </html>
+    """)
+    await send_email(
+        to_email=email,
+        subject=f"{settings.app_name} test email",
+        html_content=template.render(app_name=settings.app_name),
+        always_send=True,  # asked for, and its acceptance lifts the block
     )

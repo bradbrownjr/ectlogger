@@ -142,7 +142,7 @@ def test_plain_email_is_text_then_html():
 
 
 @pytest.mark.asyncio
-async def test_attachment_email_has_a_text_part(monkeypatch):
+async def test_attachment_email_has_a_text_part(monkeypatch, email_blocks_db):
     """The whole send path, with SMTP replaced: the log's HTML sits in a
     multipart/alternative with a text copy, ahead of the attachments."""
     monkeypatch.setattr(settings, "email_enabled", True)

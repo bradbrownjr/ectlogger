@@ -68,11 +68,13 @@ def _reset_rate_limiters():
     from app.routers.auth import _limiter as auth_limiter
     from app.routers.feedback import _limiter as feedback_limiter
     from app.routers.templates_core import _limiter as templates_limiter
+    from app.routers.email_blocks import _limiter as email_blocks_limiter
     from app.routers.sign_in_providers import _limiter as sign_in_limiter
     auth_limiter.reset()
     sign_in_limiter.reset()
     feedback_limiter.reset()
     templates_limiter.reset()
+    email_blocks_limiter.reset()
     yield
 
 
@@ -149,6 +151,15 @@ async def admin(db):
     await db.commit()
     await db.refresh(user)
     return user
+
+
+@pytest_asyncio.fixture()
+async def email_blocks_db(engine, monkeypatch):
+    """Point app/email/blocks.py at the test database, for a test that sends
+    with mail switched on (every send checks for a block there first)."""
+    import app.email.blocks as blocks
+    monkeypatch.setattr(blocks, "AsyncSessionLocal",
+                        sessionmaker(engine, class_=AsyncSession, expire_on_commit=False))
 
 
 def in_admin_mode(user: User) -> User:
