@@ -4,7 +4,8 @@ import type { TeamMemberResponse } from '../../services/api';
 import {
   DEPLOYMENT_LABELS, memberLabel, PARTICIPATION_LABELS, type ProfileKey,
 } from '../../utils/teams';
-import ContactValue from './ContactValue';
+import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
+import type { SensitiveKind } from '../../utils/sensitiveFields';
 import { MemberBadges, MemberDateField, MemberFieldValue, MemberSelect, recordDate } from './MemberFields';
 
 // ========== THE PROFILE FORM ==========
@@ -41,16 +42,21 @@ export function memberTabs(member: TeamMemberResponse) {
 }
 
 // ========== FIELD BUILDING BLOCKS ==========
-function TextValue({ form, field, label, multiline, maxLength, type, contact }: {
-  form: ProfileForm; field: ProfileKey; label: string; multiline?: boolean; maxLength?: number; type?: string; contact?: boolean;
+function TextValue({ form, field, label, multiline, maxLength, type, sensitive }: {
+  form: ProfileForm; field: ProfileKey; label: string; multiline?: boolean; maxLength?: number; type?: string; sensitive?: SensitiveKind;
 }) {
   if (form.member[field] === undefined) return null;
   const text = (form.value(field) as string | null | undefined) ?? '';
-  // Contact values go through ContactValue, the one place that hides them in public mode.
-  const wrap = (node: ReactNode) => (contact ? <ContactValue>{node}</ContactValue> : node);
-  if (!form.canEdit(field)) return <MemberFieldValue label={label}>{wrap(text || 'None')}</MemberFieldValue>;
-  return wrap(<TextField fullWidth label={label} type={type} value={text} multiline={multiline} minRows={multiline ? 3 : undefined}
-    disabled={form.busy} inputProps={{ maxLength }} onChange={(event) => form.set(field, event.target.value)} />);
+  // Email, phone and street address go through Sensitive, which hides them in Public mode.
+  if (!form.canEdit(field)) {
+    return <MemberFieldValue label={label}>{sensitive && text ? <Sensitive kind={sensitive} value={text} /> : (text || 'None')}</MemberFieldValue>;
+  }
+  const props = {
+    fullWidth: true, label, type, value: text, multiline, minRows: multiline ? 3 : undefined,
+    disabled: form.busy, inputProps: { maxLength },
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => form.set(field, event.target.value),
+  };
+  return sensitive ? <SensitiveTextField kind={sensitive} {...props} /> : <TextField {...props} />;
 }
 
 function SwitchField({ form, field, label, sharing }: { form: ProfileForm; field: ProfileKey; label: string; sharing?: boolean }) {
@@ -108,10 +114,11 @@ function EmailField({ form }: { form: ProfileForm }) {
   const { member } = form;
   if (member.email === undefined) return null;
   if (!form.canEdit('email')) {
-    return <MemberFieldValue label="Email"><ContactValue>{(form.value('email') as string | null) || 'None'}</ContactValue></MemberFieldValue>;
+    const email = form.value('email') as string | null;
+    return <MemberFieldValue label="Email">{email ? <Sensitive kind="email" value={email} /> : 'None'}</MemberFieldValue>;
   }
   // A record with an account can follow the sign-in address; one with no account has just a field.
-  if (!member.has_account) return <TextValue form={form} field="email" label="Email" type="email" maxLength={255} contact />;
+  if (!member.has_account) return <TextValue form={form} field="email" label="Email" type="email" maxLength={255} sensitive="email" />;
   const mode = (form.value('email_mode') as string | null | undefined) ?? 'own';
   const mine = member.actions.request_change;
   return <Stack spacing={2}>
@@ -120,8 +127,8 @@ function EmailField({ form }: { form: ProfileForm }) {
       <MenuItem value="own">Use another address</MenuItem>
     </TextField>
     {mode === 'account'
-      ? <MemberFieldValue label="Sign-in address"><ContactValue>{member.email || 'None'}</ContactValue></MemberFieldValue>
-      : <TextValue form={form} field="email" label="Other address" type="email" maxLength={255} contact />}
+      ? <MemberFieldValue label="Sign-in address">{member.email ? <Sensitive kind="email" value={member.email} /> : 'None'}</MemberFieldValue>
+      : <TextValue form={form} field="email" label="Other address" type="email" maxLength={255} sensitive="email" />}
   </Stack>;
 }
 
@@ -132,13 +139,13 @@ export function ContactTab({ form }: { form: ProfileForm }) {
   const mine = member.actions.request_change;
   return <Stack spacing={2}>
     <EmailField form={form} />
-    <TextValue form={form} field="phone_cell" label="Cell phone" type="tel" maxLength={40} contact />
-    <TextValue form={form} field="phone_home" label="Home phone" type="tel" maxLength={40} contact />
+    <TextValue form={form} field="phone_cell" label="Cell phone" type="tel" maxLength={40} sensitive="phone" />
+    <TextValue form={form} field="phone_home" label="Home phone" type="tel" maxLength={40} sensitive="phone" />
     <SwitchField form={form} field="ok_to_text" label="Okay to text" />
     <SwitchField form={form} field="ok_to_call" label="Okay to call" />
-    <TextValue form={form} field="address" label="Street address" multiline contact />
-    <TextValue form={form} field="town" label="Town" maxLength={100} contact />
-    <TextValue form={form} field="county" label="County" maxLength={100} contact />
+    <TextValue form={form} field="address" label="Street address" multiline sensitive="address" />
+    <TextValue form={form} field="town" label="Town" maxLength={100} />
+    <TextValue form={form} field="county" label="County" maxLength={100} />
     {/* ========== SHARING ========== */}
     {sharingShown && <Stack spacing={1}>
       <Typography variant="h6" component="h2">Sharing</Typography>

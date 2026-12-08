@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { Alert, Checkbox, FormControl, InputLabel, ListItemText, MenuItem, Select, TextField } from '@mui/material';
 import { teamApi, type TeamDisposition, type TeamMemberCreate, type TeamStage, type TeamUnitResponse } from '../../services/api';
 import { DISPOSITION_LABELS, memberError, STAGE_LABELS } from '../../utils/teams';
-import ContactValue from './ContactValue';
 import MemberDialog from './MemberDialog';
 import { MemberDateField, MemberSelect } from './MemberFields';
 
@@ -57,9 +56,9 @@ export default function AddMemberDialog({ teamId, units, requireUnit, unitError,
     {field('last_name', 'Last name', 100)}
     {!hasName && <Alert severity="info">Enter a first or last name.</Alert>}
     {field('callsign', 'Callsign', 50)}
-    <ContactValue>{field('email', 'Email', 255, 'email')}</ContactValue>
-    <ContactValue>{field('phone_cell', 'Cell phone', 40, 'tel')}</ContactValue>
-    <ContactValue>{field('phone_home', 'Home phone', 40, 'tel')}</ContactValue>
+    {field('email', 'Email', 255, 'email')}
+    {field('phone_cell', 'Cell phone', 40, 'tel')}
+    {field('phone_home', 'Home phone', 40, 'tel')}
     <MemberSelect label="Stage" choices={STAGE_LABELS} value={draft.stage} disabled={busy}
       onChange={(event) => setDraft({ ...draft, stage: event.target.value as TeamStage })} />
     {/* Historical records require both details at creation. */}

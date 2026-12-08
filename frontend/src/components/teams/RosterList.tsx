@@ -2,15 +2,24 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Card, CardContent, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { TeamMemberResponse } from '../../services/api';
 import { DEPLOYMENT_LABELS, memberLabel } from '../../utils/teams';
-import ContactValue from './ContactValue';
+import Sensitive from '../shared/Sensitive';
 import { MemberBadges, recordDate } from './MemberFields';
 
 const titleText = (member: TeamMemberResponse) => member.titles?.join(', ') ?? '';
 
+// Each value goes through Sensitive, which hides it in Public mode.
+function ContactList({ email, phones, empty }: { email?: string | null; phones: (string | null | undefined)[]; empty?: string }) {
+  const parts = [
+    email ? <Sensitive key="email" kind="email" value={email} /> : null,
+    ...phones.map((phone, index) => (phone ? <Sensitive key={`phone-${index}`} kind="phone" value={phone} /> : null)),
+  ].filter(Boolean);
+  if (!parts.length) return <>{empty}</>;
+  return <>{parts.map((part, index) => <span key={index}>{index > 0 && ' · '}{part}</span>)}</>;
+}
+
 // Email and phone numbers arrive only when the member shares them with this viewer.
 function ContactCell({ member }: { member: TeamMemberResponse }) {
-  const parts = [member.email, member.phone_cell, member.phone_home].filter(Boolean);
-  return <ContactValue>{parts.length ? parts.join(' · ') : 'Not shared'}</ContactValue>;
+  return <ContactList email={member.email} phones={[member.phone_cell, member.phone_home]} empty="Not shared" />;
 }
 
 // ========== ROSTER TABLE AND PHONE LIST ==========
