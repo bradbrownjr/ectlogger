@@ -17,7 +17,7 @@ The Team Management concept is four interlinked documents, split once it outgrew
 
 | Document | Owns | Teams phases |
 |---|---|---|
-| [Hub — Team Management](TEAM-MANAGEMENT-NOTES.md) (this file) | 1–4, 5.1–5.11, 5.16, 5.20, 6–9, execution-plan overview, 11, 12 | M0, M1, M1B, M2, M3, M4 |
+| [Hub — Team Management](TEAM-MANAGEMENT-NOTES.md) (this file) | 1–4, 5.1–5.11, 5.16, 5.20, 5.21, 6–9, execution-plan overview, 11, 12 | M0, M1, M1B, M2, M3, M4 |
 | [Assets, Kits, and Custody](TEAM-ASSETS-CUSTODY.md) | 5.13 | M3A |
 | [Activation, Tag Board, and Callouts](TEAM-ACTIVATION-CALLOUTS.md) | 5.14, 5.15, 5.18, 5.19 | M1A, M3B |
 | [Incident and Drill Planner](TEAM-INCIDENT-PLANNER.md) | 5.12, 5.17 | M5, M6 |
@@ -135,6 +135,26 @@ Most self-hosted instances will have exactly one team, and the hosted instance s
 ## 2. Goals and Non-Goals
 
 ### Goals
+
+Four principles from Brad (2026-12-08) that every goal below is read against:
+
+- **Any country.** Usable by teams across the US, in Canada, and possibly
+  beyond. Programs, licence classes, course catalogs, regions and paper sizes
+  are data a team picks, never US assumptions in the schema. See section 5.20
+  "Profile scoping" and [TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md)
+  "Outside the US".
+- **Teams of any formality manage themselves.** A team may be ARES, RACES, a
+  CERT, several of those at once, or a group of volunteers with no program at
+  all. Nothing assumes a program the team has not chosen, and no platform
+  administrator is needed to run one.
+- **Members keep their own records.** Onboarding starts with an application
+  the team lead approves. The applicant fills in as much or as little as they
+  are comfortable sharing, and after approval maintains their own record, so
+  the coordinator reviews rather than types (section 5.7).
+- **Paper is a first-class output.** Team and individual deployment checklists,
+  PACE plans, manuals and field notebooks print or export as PDF, each member
+  printing their own from the contents the team's leadership sets (section
+  5.21).
 
 - Replace spreadsheet-based team tracking.
 - Ease new-team onboarding with downloadable, versioned CSV templates and guided imports for supported record types, not just member rosters.
@@ -467,6 +487,7 @@ A user's own "stations I can hear from home" map is **not** part of this section
 ### 5.7 Onboarding, Self-Service, and Assisted Maintenance
 
 - Provide a mobile-friendly, team-branded entry page explaining who the group serves, how volunteers can help, and what happens after submission. Private teams use an invitation entry point.
+- **The applicant decides how much to share** (Brad, 2026-12-08). Beyond the short minimum below, every section is optional and can be left for later or skipped for good. "Prefer not to say" is an answer of its own, stored apart from "not answered yet", so a reminder never nags someone who already declined. The application shows what the team will see and why it asks, and the lead approves the application, not each field.
 - Start with name, preferred contact method, intended unit/location, interests, and acknowledgment of the team's data-use notice. Do not require a callsign, full address, training certificate, or complete station inventory to express interest.
 - Use short sections: About You; Contact & Preferences; Participation; Training; Stations & Equipment. Show progress, save drafts, and allow "not sure" answers. Core status/mode values use labeled selections, following the existing UI guidance.
 - Account holders use ECTLogger authentication. A manager can enter the same information from a phone call or paper application without creating an account for the person. An unauthenticated interest submission, if offered, is an intake record with abuse controls and no roster access.
@@ -770,6 +791,8 @@ Three further rules:
 
 Section 5.2 already establishes that EMA-directed teams can omit ARES-specific levels and titles. The doctrine profile makes that a first-class choice: an agency-directed team, a SKYWARN group, or a club running public-service events is not nagged toward an ARES ladder it has not adopted, and **none** is a supported, unapologetic answer that suppresses the hint surface entirely. A team may also adopt ARES structure while declining particular recommendations; that is a decision record, not an incomplete setup.
 
+**A team picks its country, then any number of programs** (Brad, 2026-12-08). A profile is not one choice: WSSM-ECT is ARES and RACES under one manual, and a county team can also run a CERT. The country sets which programs, licence classes, course catalogs and regions are offered (for example ARRL ARES, RACES, CERT and SKYWARN in the US; the RAC Auxiliary Communications Service, which took over from RAC ARES, and CANWARN in Canada), and each program a team adopts brings its own hints, training ladder and titles. The hint catalog is therefore keyed by program and country, and **none** remains a valid choice in every country. Country-specific findings are in [TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) "Outside the US".
+
 #### What the ARES and ICS sources actually recommend
 
 Researched rather than recalled, September 2026. These seed the initial catalog:
@@ -792,6 +815,37 @@ This is not a naming regret. It is why section 5.19 chose "tag" over any word in
 #### Why this ships with the roster rather than later
 
 The register must exist when teams do. Every setting it names is already being defaulted today by the code that creates a team, and a setting introduced after teams exist is a migration plus a population guess. So the register and its defaults belong to M1's schema, inside M1's existing review gate, while the guided experience, the hint catalog, and the decision log are phase M1B and can follow at any time — including after M1A, whose who-may-open-a-board setting is one of the first register entries a real EC will want to reconsider.
+
+### 5.21 Personal Binders, Field Notebooks, and Printable Checklists
+
+Brad, 2026-12-08: "I want each member to be able to print their own manuals and field notebooks with guidance from the team's settings set by the team lead or leadership committee." Team and individual deployment checklists, PACE plans and the rest print or export as PDF for a member's own binder.
+
+**Leadership sets the contents; each member prints their own.** The team's leadership chooses which sections a binder and a field notebook contain, in what order, and which adopted version of each document goes in (a register entry under section 5.20). A member prints their own copy, which adds their own pages (their station configurations, their go-kit list, their unit number) but cannot change the team's pages. Nothing here is a new document store: every page renders from a record that already exists elsewhere in this design.
+
+| Binder section | Renders from |
+|---|---|
+| Cover: member, callsign, team unit number, print date | Membership record (section 5.8) |
+| Activation and quick-start procedures, the MOU's activation terms | Procedure library and served-agency record (sections 5.18, 5.14) |
+| PACE card and channel plan | The team's master channel and PACE records (section 5.14), the same records the ICS-205 and ICS-205A render from |
+| Contacts the member may see | Roster and agency contacts, filtered by that member's access (section 7) |
+| Team deployment checklist | Section 5.17 preparation checklists |
+| Individual deployment checklist: go-kit, home station, personal and family readiness | A team template, edited by the member for their own kit |
+| Site guides for supported sites | `TeamLocation` records (section 5.6), only the parts the member may see |
+| The member's station configurations and operating guides | Section 5.9 configurations; section 5.13 kit guides |
+| Blank forms: ICS-213, ICS-214, ICS-309, radiogram, log sheets | The print views ECTLogger already has (blank ICS-213 pad, ICS-205, ICS-214, ICS-309) |
+| Training record summary | Section 5.9 training records |
+
+**A field notebook** is a small selection for a pocket or clipboard: PACE card, frequencies, signal report and phonetic tables, message format, and ruled log pages. Leadership picks the pages, as for the binder.
+
+**Rules.**
+
+- **Every page says when it was printed and where to get the current copy.** The net document PDFs already print this. A revised procedure or channel plan tells each member their printed binder is out of date; it cannot recall the paper.
+- **Print only what the member may see, and as little private detail as works.** A printed contact list cannot be revoked (section 5.17 already says so for packets). Other members' personal details appear only where they agreed to be listed (section 8).
+- **Seeded templates are not adopted policy.** Default checklists ship from sourced templates (the ARRL Field Resources Manual and published ARES go-kit lists, with attribution), and a team adopts and edits them as a decision, the same rule as hints in section 5.20.
+- **Paper size is a team setting:** US Letter for the US and Canada, A4 elsewhere, plus pocket sizes for the field notebook. Light pages on paper, whatever the screen's theme.
+- Reuse the report PDF parts (`components/report/`, `utils/pdfExport.ts`) and the existing ICS print views rather than a second layout engine.
+
+**Phase.** Each section can print once the records it renders from exist, so this grows with the module rather than waiting for the end: the PACE card and individual checklist after M3B, the full binder after M5.
 
 ## 6. Data Model Draft
 

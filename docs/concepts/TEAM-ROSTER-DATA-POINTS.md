@@ -93,7 +93,7 @@ storage places an asset can be assigned to.
 
 ## 4. Data Points ARES, RACES, AUXCOMM and CERT Teams Need
 
-What the sources ask for that Brad's list does not have. The hub's section 6.3
+What US sources ask for that Brad's list does not have (section 6 covers other countries). The hub's section 6.3
 already proposes license expiry, availability windows, deployment willingness,
 affiliations and preferred contact time; those are not repeated here.
 
@@ -356,7 +356,53 @@ still not wanted, because it would disagree with both.
 How often a site should be retested is the team's policy (hub section 5.20),
 not a built-in interval.
 
-## 6. Questions for Brad
+## 6. Outside the US
+
+Teams Brad wants to serve include Canada and possibly further (2026-12-08).
+Everything in sections 2 to 5 was researched against US programs. This is what
+changes elsewhere, and so what the data model must not hard-code. Researched
+2026-12-08; the Canadian facts marked as checked were read on the source page.
+
+### Canada
+
+| Topic | What the source says | What it changes |
+|---|---|---|
+| Program | Radio Amateurs of Canada's Auxiliary Communications Service (ACS) "will assume the original function of the RAC Amateur Radio Emergency Service (RAC ARES)", operating under provincial and territorial law; its national training program is in development (checked) | ARES is not the Canadian program name, and EC/DEC titles do not appear on RAC's current pages. Program names, level names and organizational titles come from the program the team adopts, never from the schema. |
+| Licence | ISED operator certificate qualifications are Basic, Basic with Honours (80% or more), Morse (5 wpm) and Advanced, added to one another; the certificate replaced annual renewal (checked) | A set of qualifications, not one licence class. No expiry date to collect. |
+| Callsigns | VE, VA, VO and VY prefixes; the digit follows the province of residence (RAC requirements page) | Callsign checks accept non-US formats. A prefix is a hint at the province, never validated against the address. |
+| ICS training | ICS Canada courses are I-100 to I-400, instructor-delivered, recognized by each province's Authority Having Jurisdiction, which also decides who needs which level. Alberta does not accept an online I-200 toward I-300 (search result) | A course is (framework, code, issuer, date), so "ICS Canada I-100" and "FEMA IS-100" are different records. Whether a province accepts FEMA courses is unverified. FEMA admits international students, who need a Student ID. |
+| Weather spotting | CANWARN, run with Environment and Climate Change Canada; began with amateur operators in Ontario and now includes other trained spotters | The weather-spotter program is named per country (SKYWARN, CANWARN), and spotters need not be licensed. |
+| RACES | No federal equivalent of 47 CFR 97.407 found (unverified absence) | RACES is a US program a team may adopt, not a field every team has. |
+| Registration and coverage | British Columbia: radio volunteers must be licensed and join through the Provincial Emergency Radio Communications Service (PERCS), with WorkSafeBC workers' compensation policies for volunteers (page updated May 2026). RAC expects Ontario to handle record checks through a provincial program, and Community Response Groups to be backed by an MOU with the local emergency management organization | "Registered with (authority), ID number, registration date" and "record check done, date" as general fields, which also fit California (section 4) and Maine (no registration step). |
+| GMRS | FRS radios are licence-exempt (ISED exemptions page, checked); Canadian GMRS needs no licence (secondary source, unverified) | No GMRS callsign outside the US. FRS/GMRS is equipment, not a licence. |
+| Privacy | PIPEDA "does not generally apply to" not-for-profit and charity groups unless they carry on commercial activities not central to their mandate; municipalities fall under provincial law (Office of the Privacy Commissioner, checked) | No federal law in Canada makes these controls mandatory for a volunteer team, but a municipal team may be under provincial law. The design's privacy controls (hub section 8) stay the same everywhere. Quebec's law was not researched. |
+| French | Quebec's French-language duties apply to employers and organizations with staff; nothing found about volunteer groups (search results only) | Not a launch requirement. Printed checklists and manuals (hub section 5.21) should be able to carry the team's own text in its own language. |
+
+### Elsewhere, briefly
+
+- **RAYNET-UK:** 13 regional zones and 99 groups serving police, fire,
+  ambulance, local authorities and the British Red Cross.
+- **WICEN (Australia):** independent state and territory bodies with no national
+  layer.
+- **AREC (New Zealand):** groups under group leaders; members must belong to
+  NZART and sign the AREC rules.
+
+Licence classes and training schemes for these three were not researched. The
+point for the design: organizational levels and titles are configurable (hub
+section 5.2 already says so), and some programs have no national tier at all.
+
+### What the schema must not assume
+
+- One licence class per person, or a licence that expires.
+- US states, ZIP codes or US callsign formats. Use country, a region field
+  (state, province, territory) and free-form postal codes.
+- A fixed course catalog. Courses come from catalogs per country and program,
+  each seeded from its source, and a team adds its own.
+- RACES, GMRS, SKYWARN, CERT or FEMA as fields. Each is a program or service a
+  team or member opts into.
+- US Letter paper. A4 everywhere outside the US and Canada.
+
+## 7. Questions for Brad
 
 All answered 2026-12-08:
 
@@ -370,7 +416,7 @@ All answered 2026-12-08:
   for real events, per the MOU.
 - Past MOUs and members' training certificates need a place to be stored.
 
-## 7. Sources
+## 8. Sources
 
 Read 2026-12-08 unless noted. Claims marked unverified were not read in full.
 
@@ -397,5 +443,14 @@ Read 2026-12-08 unless noted. Claims marked unverified were not read in full.
 - [Montana DPHHS Disaster Facility Survey](https://dphhs.mt.gov/assets/publichealth/PHEP/PDR/AFN/DisasterFacilitySurvey.pdf): power and internet vocabulary, contacts. A state public health survey, not a Red Cross one.
 - [37-B M.R.S. section 784-A](https://legislature.maine.gov/statutes/37-B/title37-Bsec784-A.html) and [section 823](https://legislature.maine.gov/statutes/37-B/title37-Bsec823.html) (Maine Revisor of Statutes, read 2026-12-08): persons called to assist are state employees for immunity and workers' compensation.
 - [Meshtastic user configuration](https://meshtastic.org/docs/configuration/radio/user/) (Meshtastic docs, version 2.8): licensed (ham) mode. [MeshCore](https://github.com/meshcore-dev/MeshCore): the other LoRa mesh firmware.
+- [RAC Auxiliary Communications Service](https://www.rac.ca/acs/) and [How are Amateur Radio operators authorized in Canada?](https://www.rac.ca/requirements/) (Radio Amateurs of Canada): ACS replacing RAC ARES; ISED qualifications and prefixes.
+- [RAC Section Managers: Forms and Information Resources](https://www.rac.ca/emergency-services/): titles, Ontario record checks, Community Response Groups.
+- [ICS Canada courses](https://icscanada.ca/?p=414): I-100 to I-400 and the Authority Having Jurisdiction.
+- [FEMA international applicants](https://training.fema.gov/Apply/ForeignApp.aspx): Student ID for non-US students.
+- [CANWARN](https://www.canada.ca/en/environment-climate-change/services/report-severe-weather/canadian-amateur-radio-network-spotting.html) (Environment and Climate Change Canada, 2022).
+- [BC emergency radio communication volunteers](https://www2.gov.bc.ca/gov/content/safety/emergency-management/local-emergency-programs/volunteers/emergency-radio-communications) (updated May 2026): PERCS, WorkSafeBC.
+- [ISED licence exemptions](https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/node/2118) (2024): FRS.
+- [PIPEDA in brief](https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/pipeda_brief/) (Office of the Privacy Commissioner of Canada, 2024).
+- [RAYNET-UK](https://raynet-uk.net), [WICEN](https://www.wicen.org.au/), [AREC](https://arec.nz/about-us/): program overviews.
 - [NIFOG v2.01](https://www.cisa.gov/sites/default/files/2023-02/NIFOG%202.01%20508%20FINAL.pdf) (CISA): checked; has no signal report scale or site survey.
 - [Santa Clara County ARES/RACES Event Planning Checklists](https://www.scc-ares-races.org/training/core/event-planning/-6A2AED64-/SCCo_Event_Planning_Checklists.pdf): secondary example for power, antenna placement and feedline routing.
