@@ -33,8 +33,8 @@ import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
 import ScheduleHome from './pages/ScheduleHome';
 import TeamsMockLayout from './teams-mock/TeamsMockLayout';
-import TeamDirectory from './teams-mock/TeamDirectory';
-import TeamHome from './teams-mock/TeamHome';
+import TeamsList from './pages/teams/TeamsList';
+import TeamHome from './pages/teams/TeamHome';
 import TeamRoster from './teams-mock/TeamRoster';
 import MemberProfile from './teams-mock/MemberProfile';
 import TeamApplication from './teams-mock/TeamApplication';
@@ -308,10 +308,10 @@ const AppRoutes: React.FC = () => {
           {/* Schedule home page and its live-net link. Public, for a club's own website. */}
           <Route path="/scheduler/:scheduleId" element={<ScheduleHome />} />
           <Route path="/scheduler/:scheduleId/live" element={<ScheduleLiveRedirect />} />
-          {/* ========== TEAMS MOCK ROUTES ========== */}
+          {/* ========== TEAMS ROUTES ========== */}
+          <Route path="/teams" element={<TeamsList />} />
+          <Route path="/teams/:teamId" element={<TeamHome />} />
           <Route path="/teams" element={<TeamsMockLayout />}>
-            <Route index element={<TeamDirectory />} />
-            <Route path=":teamId" element={<TeamHome />} />
             <Route path=":teamId/roster" element={<TeamRoster />} />
             <Route path=":teamId/members/:memberId" element={<MemberProfile />} />
             <Route path=":teamId/apply" element={<TeamApplication />} />
