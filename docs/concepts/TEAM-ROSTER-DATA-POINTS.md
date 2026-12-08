@@ -34,7 +34,7 @@ Hub section 11 asked what four legacy columns meant. The list answers three:
 | Column | Meaning (from the list) | Design consequence |
 |---|---|---|
 | Door | "Door access (Key holder?)" | A yes/no plus the date issued and returned, restricted visibility. Never a door code (hub section 8 already forbids storing one). |
-| IaR | "I am ready (not used, but another pager app may be put in its place)" | Not a roster field. If a pager app is adopted it belongs with callouts (section 5.15), as the member's identity in that app. **Confirm:** IaR is usually the abbreviation for the IamResponding app; is that what the column was for? |
+| IaR | "I am ready (not used, but another pager app may be put in its place)" | The I Am Responding app (Brad, 2026-12-08). Not used today. Not a roster field: if the team adopts a pager app, the member's identity in it belongs with callouts (section 5.15). |
 | Shirts | "Uniform Shirt (received and when?)" | An issued-item record with a date, alongside the badge and shirt size. Stays out of readiness and general roster exports. |
 | Non-ham Y/F/G/M | Not answered. The new list names CB, FRS, GMRS, Marine and Starlink as services. | Still confirm the old sheet's letter legend before importing it. |
 
@@ -48,10 +48,13 @@ station) and Silent Key. These are three different facts under the hub's section
   member is also Active or Reserve.
 - Silent Key is a historical disposition with an effective date.
 
-**EMA Call # auto-increments.** A team-issued sequence number, unique within the
-team. **Suggested:** never reissue a number (a Silent Key's number stays retired)
-and keep it optional, since the list says "if assigned". **Confirm** with the
-EMA who issues the next number: the team or the EMA.
+**EMA Call # auto-increments.** The member's unit number on the EMA's commercial
+VHF repeater. Brad issues them for the team, and the team's numbers are in the
+400 series (Brad, 2026-12-08), so other teams on the same repeater hold other
+blocks. Design: the team sets its block (here 400 to 499) and the app offers the
+next unused number in it, unique within the team. Optional, since the list says
+"if assigned". **Suggested:** never reissue a number (a Silent Key's number stays
+retired), so an old log entry naming "unit 412" still means one person.
 
 ## 3. What Is New Since the September Mapping
 
@@ -108,7 +111,8 @@ affiliations and preferred contact time; those are not repeated here.
 | FEMA Student ID (SID) | FEMA | Mentions (needed to take IS courses) | ARES Task Book v3.0. Medium sensitivity. |
 | ARRL field appointments: EC, AEC, ASEC, VE, Instructor | ARRL | Recommends (tracked) | ARES Connect guide. Recorded with who appointed and when (hub section 6.1: the app records an appointment, never confers one). |
 | Years licensed | ARRL | Recommends (tracked) | ARES Connect guide |
-| Experience: HF, net control, CW, Winlink, APRS, packet, **mesh**, fldigi, digital voice, message handling | ARRL | Recommends (tracked) | ARES Connect guide. Mesh (AREDN) and fldigi are the two Brad's list lacks; both fit the section 5.9 capability model. |
+| Experience: HF, net control, CW, Winlink, APRS, packet, **mesh**, fldigi, digital voice, message handling | ARRL | Recommends (tracked) | ARES Connect guide. Mesh and fldigi are the two Brad's list lacks; both fit the section 5.9 capability model. |
+| LoRa mesh: Meshtastic or MeshCore | Brad, 2026-12-08 | Team choice | Two kinds of mesh, recorded separately: IP mesh (AREDN, on amateur microwave bands) and LoRa text mesh (Meshtastic, MeshCore). For LoRa, record the firmware and whether the node runs in licensed (amateur) mode or unlicensed. Meshtastic's licensed mode needs the callsign as the node name and an empty channel key, which removes encryption, so licensed and unlicensed nodes are separate networks ([Meshtastic user configuration](https://meshtastic.org/docs/configuration/radio/user/)). A home node, a vehicle node and a handheld node are separate configurations, like any other radio. |
 
 ### Registration, identity and safety
 
@@ -116,13 +120,37 @@ affiliations and preferred contact time; those are not repeated here.
 |---|---|---|---|
 | RACES enrollment: the civil defense organization the operator is enrolled with, and the date | FCC | Requires (for RACES operation) | 47 CFR 97.407 |
 | RACES drill time kept apart from other activity, because routine RACES drills are limited by rule | FCC | Suggested (the limit is in 97.407) | 47 CFR 97.407 |
-| Registered emergency worker: registering agency, registration date, expiration, ID card number | State programs | Requires (California) | Cal OES Disaster Service Worker registration form. **Maine and New Hampshire: unverified**; ask the EMA what its registration and workers' compensation coverage require. |
+| Registered emergency worker: registering agency, registration date, expiration, ID card number | State programs | Requires (California) | Cal OES Disaster Service Worker registration form. Maine has no registration form in its statute; see "Maine coverage" below. |
 | Emergency contact and phone | State programs | Requires (California) | Cal OES DSW form. Already high sensitivity in hub section 8. |
 | Driver's license class and expiration | State programs | Requires (California, "if applicable") | Cal OES DSW form. **Suggested:** collect only if the team drives agency vehicles. |
-| Background check: the date cleared, not the report | FEMA (CERT) | Recommends, "may be optional"; left to state and local law | G427 CERT Program Manager manual; FEMA P-2321 CERT Program Guide says FEMA sets no standard |
+| Background check: the date cleared, not the report | FEMA (CERT) | Recommends, "may be optional"; left to state and local law | G427 CERT Program Manager manual; FEMA P-2321 CERT Program Guide says FEMA sets no standard. For WSSM-ECT, Cumberland County EMA requires one only for a building key card (Brad, 2026-12-08), so it is recorded with the key card, not as a membership step. |
 | Signed waiver or release, and a scope-of-duties acknowledgment, with dates | FEMA (CERT) | Recommends | P-2321 ("Have all training participants sign waivers/releases"); G427 |
 | Languages spoken, and skills such as heavy equipment, medical, counseling | FEMA (Citizen Corps) | Recommends | "Managing Spontaneous Volunteers in Times of Disaster". Fits the Background skills list in section 3. |
 | Travel radius | none found | Unverified | Common practice only. The hub's availability and deployment-willingness fields may cover it. |
+
+### Maine coverage
+
+Brad's understanding is that every team member in attendance is covered, with no
+registration step (2026-12-08). Maine's statute supports that reading:
+
+- **37-B M.R.S. section 784-A:** MEMA and local emergency management
+  organizations "may employ any person considered necessary to assist with
+  emergency management activities". A person "called and employed for
+  assistance" is deemed a state employee for immunity from liability (section
+  822) and for workers' compensation (section 823).
+- **37-B M.R.S. section 823:** "All members of the emergency management forces
+  are deemed to be employees of the State while on, preparing for or training for
+  emergency management duty", with the rights of the Maine Workers' Compensation
+  Act of 1992.
+
+Neither section names a registration form, an ID card or a background check.
+What they turn on is being called by MEMA or the county EMA and being on,
+preparing for or training for duty. So the records that matter in Maine are the
+EMA's request (the activation record in section 5.14) and who was there and when
+(the same per-activity hours records as below). This is a reading of the
+statute, not legal advice; whether a given drill or meeting counts as "called"
+is the EMA's call. California registers volunteers first (the Cal OES form
+above), so it is not the same everywhere.
 
 ### Volunteer hours
 
@@ -206,7 +234,7 @@ only, and only sites the team staffs may ever show to anyone else.
 
 | Data point | Level | Source |
 |---|---|---|
-| Kind: shelter, or POD. For a POD, whether it is a commodity Point of **Distribution** (EMA) or a medical Point of **Dispensing** (public health). A county list can mix the two | Suggested | The two terms are defined in FEMA and CDC material; the Ohio POD guide uses the distribution meaning |
+| Kind: shelter or POD. Cumberland County EMA uses POD for Point of **Distribution**, where water and supplies are handed out (Brad, 2026-12-08, from the Deputy Director). Public health uses the same letters for Point of **Dispensing** (vaccines, medication); if a team ever lists one, it is a separate site type, not a POD | Mentions | Ohio EMA POD Field Operations Guide (distribution meaning) |
 | POD type I, II or III, when the EMA assigns one (throughput by lanes and people per day) | Mentions | Ohio EMA POD Field Operations Guide, citing FEMA typing |
 | National Shelter System facility ID, for a Red Cross shelter | Mentions (the NSS has an ID field) | HIFLD National Shelter System layer |
 | Shelter agreement or MOU on file, and its date. The Cumberland County POD list marks some sites "Private Property, Need MOU" | Requires (Red Cross, for its shelters) | Red Cross Sheltering Handbook, 2012 |
@@ -246,41 +274,64 @@ published example, and covers power, antenna placement and feedline routing):
 
 ### Coverage tests
 
-**Suggested: the last coverage test is derived, not typed.** A coverage test run
-as an ECTLogger net already records which stations operated from the site
-(`CheckIn.coverage_site_id`) and who heard whom on which channel
-(`CanHearReport`). The site's "last coverage test" is the newest such net, and
-its results are the paths that net confirmed: to the primary site (usually the
-EOC), on which channel, one-way or two-way. Hub section 5.6 already designs this
-rollup. A typed "last test" field would be a second record of the same fact and
-would go stale the first time a net was corrected.
+A site's coverage results come from two places, shown together (Brad,
+2026-12-08):
 
-Two gaps remain:
+1. **Nets logged in ECTLogger.** A coverage net already records which stations
+   operated from the site (`CheckIn.coverage_site_id`) and who heard whom on
+   which channel (`CanHearReport`). These results are derived from the net and
+   never copied; correcting the net corrects the site.
+2. **Results entered by hand.** For tests from before ECTLogger: Brad's backfill
+   from past SET reports, and other ARES teams catching up on their records.
+   Each entry is its own record, dated, naming where it came from ("2024 SET
+   report") and who entered it, and is shown as entered by hand.
 
-1. **Signal quality.** `CanHearReport` records only that a station was heard.
-   The ARRL Field Resources Manual's readability (1 to 5) and strength (1 to 9)
-   scales are the sourced convention for voice reports; NIFOG has none. Adding an
-   optional readability and strength to a can-hear report would let a test show
-   "heard, 3 by 5" instead of only "heard".
-2. **The test setup.** Where in the building the station operated, and with what
-   antenna and power, decides whether a result can be repeated. That is the
-   station configuration in hub section 5.9, linked to the check-in.
+A test can also be logged as a net after the fact. Backfilling a net's check-ins
+works today (the CSV import on a draft net takes the real start and end times);
+whether sites and can-hear reports can then be added to that closed net is to be
+checked when this is designed. Both routes are needed: a backfilled net when the
+old report lists the stations, a hand entry when it only lists the results.
 
-**Open:** tests done on paper before ECTLogger. Either log each one as a net
-after the fact, or allow a dated result entered by hand and marked as reported.
-The first keeps one source of truth; the second is faster for a backlog.
+The site's **last coverage test** is the newest date across both sources, and
+its **results** are the paths found: to the primary site (usually the EOC), on
+which channel, one-way or two-way. Hub section 5.6 already designs the rollup
+for the first source; the second joins it. A single typed "last test" field is
+still not wanted, because it would disagree with both.
+
+**What each result records**, from a net or by hand:
+
+| Field | Values | Source |
+|---|---|---|
+| From and to | A site or a station at each end | Existing model |
+| Channel | A net frequency, or typed text for a hand entry | Existing model |
+| Direction | Heard one way, or two-way | Existing model (two reports, one each way) |
+| Readability | 1 to 5 | ARRL Field Resources Manual, R-S-T scale (p. 63). Optional. NIFOG has no scale. |
+| Strength | 1 to 9 | Same. Optional, so "heard, 3 by 5" and plain "heard" are both valid. |
+| Radio type at each end | Fixed, mobile, or handheld | Brad, 2026-12-08. A handheld at a shelter and a mobile in its parking lot are different results. |
+| Notes | Free text, such as where in the building or the antenna used | Suggested |
+
+**For nets, where the new fields live:**
+
+- Readability and strength go on the can-hear report, since each report is one
+  station's view of another and the two directions can differ.
+- Radio type goes on the check-in, since it describes the station's setup at
+  that place for every report it makes or receives. A station that moves from
+  its handheld to its car rechecks, and the existing station rows already keep
+  each place separately. When the member's configurations exist (hub section
+  5.9), the check-in can point at one instead.
 
 How often a site should be retested is the team's policy (hub section 5.20),
 not a built-in interval.
 
 ## 6. Questions for Brad
 
-1. Is IaR the IamResponding app?
-2. Who issues the next EMA Call #, and are numbers ever reused?
-3. What does the EMA require for registration and workers' compensation coverage
-   of volunteers (background check, ID card, oath)?
-4. Paper coverage tests: log them as nets, or enter results by hand?
-5. Does the CCEMA POD list mix commodity distribution and dispensing sites?
+Answered 2026-12-08: IaR is I Am Responding; Brad issues EMA call numbers in
+the 400 series; background checks are only for key cards; coverage tests need
+both nets and hand entry; Cumberland's PODs are Points of Distribution.
+
+Still open:
+
+1. Should a retired EMA call number ever be reissued?
 
 ## 7. Sources
 
@@ -307,5 +358,7 @@ Read 2026-12-08 unless noted. Claims marked unverified were not read in full.
 - [American Red Cross Sheltering Handbook, May 2012](https://www.iavoad.org/wp-content/uploads/2023/09/American-Red-Cross-Sheltering-Handbook.pdf): shelter facility survey and agreement. The survey form itself could not be retrieved.
 - [HIFLD National Shelter System Facilities layer](https://services.arcgis.com/XG15cJAlne2vxtgt/ArcGIS/rest/services/Critical_Infrastructure_Map_Service/FeatureServer/0): NSS fields, including the facility ID.
 - [Montana DPHHS Disaster Facility Survey](https://dphhs.mt.gov/assets/publichealth/PHEP/PDR/AFN/DisasterFacilitySurvey.pdf): power and internet vocabulary, contacts. A state public health survey, not a Red Cross one.
+- [37-B M.R.S. section 784-A](https://legislature.maine.gov/statutes/37-B/title37-Bsec784-A.html) and [section 823](https://legislature.maine.gov/statutes/37-B/title37-Bsec823.html) (Maine Revisor of Statutes, read 2026-12-08): persons called to assist are state employees for immunity and workers' compensation.
+- [Meshtastic user configuration](https://meshtastic.org/docs/configuration/radio/user/) (Meshtastic docs, version 2.8): licensed (ham) mode. [MeshCore](https://github.com/meshcore-dev/MeshCore): the other LoRa mesh firmware.
 - [NIFOG v2.01](https://www.cisa.gov/sites/default/files/2023-02/NIFOG%202.01%20508%20FINAL.pdf) (CISA): checked; has no signal report scale or site survey.
 - [Santa Clara County ARES/RACES Event Planning Checklists](https://www.scc-ares-races.org/training/core/event-planning/-6A2AED64-/SCCo_Event_Planning_Checklists.pdf): secondary example for power, antenna placement and feedline routing.

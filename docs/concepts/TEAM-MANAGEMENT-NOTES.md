@@ -1040,7 +1040,7 @@ Every story in section 4.1 is accepted in exactly one phase (a few are split whe
 
 - Walk through a new application, annual update, EC report, and staffing request with Brad and, if available, Joel/an NH EC. Request a walkthrough or anonymized report examples for the unreviewed reporting interface; its absence need not block the Maine pilot.
 - Start the local procedure adoption register from WSSM version 09.25 and the York/Strafford references. Confirm agency authority, program eligibility, current channels, local course/task-book rules, and source discrepancies; obtain an approved radio rendezvous plan and identify deputies.
-- Confirm the dictionary: IaR (see TEAM-ROSTER-DATA-POINTS.md section 2), non-ham code legend, compound band cells, local deployment levels, organizational hierarchy, and required launch reports.
+- Confirm the dictionary: non-ham code legend, compound band cells, local deployment levels, organizational hierarchy, and required launch reports.
 - Inventory the two EMA office setups, trailer, and backpack kit with their actual owners/custodians. Confirm which accessories need individual tracking, expected manifests, loan/handoff authority, and readiness checks; record Brad's personal examples without assuming model specifications.
 - Review the GMARES references for local adoption: select initial digital paths/tests, seasonal/prestorm templates, guide reviewers, and resource permissions. Obtain an anonymized NH timecard example and confirm category/rounding rules before claiming adapter compatibility.
 - Agree field ownership, status transitions, evidence/qualification rules, consent, retention, support access, and pilot success targets. Draft the mobile onboarding and coordinator roster screens.
@@ -1162,7 +1162,7 @@ These are discovery questions, not blockers to maintaining this concept. Default
 
 ### Before a Real Roster Pilot
 
-- Door, IaR and Shirts were answered by Brad's December 2026 list ([TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) section 2); confirm IaR is the IamResponding app. What do the non-ham Y/F/G/M values mean? Which need restricted visibility, and which are still useful?
+- Door, IaR and Shirts were answered by Brad's December 2026 list ([TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) section 2); IaR is the I Am Responding app. What do the non-ham Y/F/G/M values mean? Which need restricted visibility, and which are still useful?
 - What deployment levels and task qualification rules do Maine and NH use? How do they distinguish course completion, local authorization, supervised training, and current availability?
 - Is NH best represented as one team with scoped section/district/county units, or separate teams? What can each EC/AEC see and edit, and who grants delegation?
 - Does a private team hide its existence or expose a membership-request page? Default to hidden unless the team chooses discovery; neither option exposes the roster.
