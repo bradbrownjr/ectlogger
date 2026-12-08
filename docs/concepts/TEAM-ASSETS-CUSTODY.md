@@ -1,6 +1,6 @@
 # Team Assets, Kits, and Custody (Concept Draft)
 
-Last updated: 2026-09-16
+Last updated: 2026-12-08
 
 Part of the Team Management concept. This document is the equipment half: the register of physical things a team owns or manages, who is holding each one, what a kit is supposed to contain, what maintenance it is due, and how any of that changes readiness. It answers one question the current app cannot answer at all — *where is the go-kit, who has it, is it complete, and can we use it?*
 
@@ -103,6 +103,20 @@ Capture test date/operator, purpose (baseline, periodic, post-repair, or changed
 Allow private upload/download of analyzer exports, sweep plots/screenshots, and supporting photographs, with file-type/size controls and metadata. Initially support attachments plus structured summary readings; automated parsing of vendor files, graph overlays, instrument control, and automatic measurements are optional later work, not prerequisites. A PDF/image alone need not be converted automatically into numeric data. Where sample data is supported, retain the original evidence and explicit units.
 
 Show prior/baseline results side by side with test context and reviewer notes; label different system revisions, measurement points, or test conditions rather than implying directly comparable trends. Replacing a feed line, moving a portable antenna, or changing the installation preserves prior results but flags the applicable retest requirement. Link findings to affected bands/tasks, service actions, station-readiness evidence, and the operating guide. Only approved completion/retest and any required return-to-service review can clear a blocking finding.
+
+#### Damage, Out of Service, and Swaps
+
+Brad, 2026-12-08: "Damage needs to be recorded, things might be swapped out or taken out of rotation until repaired", for personal and team equipment alike. The sections above already carry condition, out-for-repair, substitutions and return-to-service review; this makes the three everyday actions explicit.
+
+**Personal and team equipment work the same way.** Both are the same equipment record (section 5.9), so damage reports, out of service, swaps, test history and sweeps apply to a member's own radio exactly as to a team go-kit. The difference is who acts and who sees it. For personal equipment the member is the custodian: they report the damage, take the item out of service, swap a spare into their own go-kit, and log their own tests and sweeps, and the details stay private to them by default. The one thing that always reaches the team is the effect on anything the member has offered or a planner has reserved: "out of service" and what it affects, without the member's notes or photos.
+
+**Report damage.** On team equipment, any member who finds a problem can report it, not only the custodian: what is wrong, when and where it was found, during which activity if any (a net, a deployment, a return check), who found it, and optional photos. A report is a dated record of its own and stays on the item's timeline after the repair, so the history shows what failed and how often. A member who cannot report in the app tells a custodian, who records it on their behalf with the finder's name. Reporting damage never moves the item or closes anyone's checkout.
+
+**Take it out of service.** A custodian marks the item out of service, with the reason linked to the damage report. Out of service is the item's condition ("unserviceable" in the kit section above), not where it is: a broken radio still on the EMA shelf is out of service and on the shelf. While out of service it cannot be checked out or reserved, except to send it for repair. Its kits and station configurations show what they have lost, and planners with a reservation that depends on it are told. Only the return-to-service review after a repair or retest puts it back, and that review needs a passing test where the item's maintenance plan calls for one.
+
+**Swap it out.** Pulling a damaged radio from a go-kit and putting a spare in is one action: the damaged item is detached and given its new assignment (repair shelf, out for repair), the spare goes in, and the kit's manifest records the substitution with the date. The kit is ready again if the spare meets the kit's requirements. When the original comes back repaired, the custodian chooses whether it returns to the kit or the spare stays; either way is another dated manifest change, and earlier handoffs keep the contents they had at the time.
+
+**Last test, from history.** An item's "last tested" date and result are read from its work records and sweeps, never typed into a field: the newest passing completion of each task, shown beside the newest attempt when that one failed. A failed test after a passing one shows both. As with coverage tests (TEAM-ROSTER-DATA-POINTS.md section 5), past tests and sweeps from paper logs can be entered by hand, dated, marked as entered from a past record, and named with their source.
 
 #### Reservations and Planning Integration
 
