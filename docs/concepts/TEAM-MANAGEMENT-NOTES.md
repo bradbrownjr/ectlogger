@@ -1191,6 +1191,21 @@ Every story in section 4.1 is accepted in exactly one phase (a few are split whe
 
 **Exit:** reviewed data dictionary, permission matrix, sample import/mapping, pilot scenarios, and prioritized report/form checklist. Unresolved local fields have a safe raw-value holding path; critical privacy and identity decisions are resolved before real data is stored.
 
+#### M0 Exit for M1 (2026-12-08)
+
+Brad approved starting M1 on 2026-12-08. M0's outputs that M1 needs are settled below. The rest of M0 (the asset inventory, GMARES references, NH timecards, Events readiness, SMS) moves to the phase that needs it and does not gate M1.
+
+- **Data dictionary:** [TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md), from Brad's roster spreadsheet and the December 2026 additions. Importing the spreadsheet is M2.
+- **Pilot:** Cumberland County ARES (Maine), linked to a Maine section team (section 5.22). The test instance also carries a US CERT team and a Canadian ACS team, so country and program never get assumed.
+- **Permission matrix for M1:** section 7, limited to these grants: team administrator, roster manager (scoped to a unit), and member. Plus section leadership through the link (5.22), an applicant, and a signed-out visitor. Training reviewer, planner, asset manager and callout grants arrive with their phases, as new grant kinds, not new tables.
+
+**Decisions (Brad, 2026-12-08):**
+
+1. **Team contact email.** A member with an account starts with "same as my sign-in address": their team email follows `User.email` and changes when it does. The member can switch to a different address for the team. A lead's edit changes only the team copy, never the sign-in address (5.3). Phone and okay-to-text and okay-to-call are team-only (accounts have no phone). Name, callsign and GMRS callsign come from the account for a member who has one; the team holds its own copy only for a record with no account.
+2. **Site administrators.** An admin has no access to any team by role. In admin mode, an admin gets read-only support access to a team, and every read is written to the activity log. Admin mode never grants a write: changing a team's records takes a grant on that team.
+3. **Discovery.** A new team is hidden. Its administrator can turn on discovery, which lists the team and opens its application page. Neither setting shows the roster.
+4. **Review.** These changes wait for staff review: membership stage, a title or appointment, the EMA unit number, and training verification. The member keeps these without review: contact details and sharing choices, deployment willingness, stations and equipment, skills, and other memberships. A member marking themselves unavailable or unwilling takes effect at once (5.8).
+
 ### M1 — Team and Membership Foundation
 
 - Add team/unit records, scoped grants, membership/application lifecycle, and history with additive migrations compatible with both upgraded and fresh installations.

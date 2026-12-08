@@ -1105,6 +1105,14 @@ groups must report the same `left`; when sharing a row, the standard group's
 
 ---
 
+## Filter Rows
+
+A list that can be searched or narrowed gets one filter row above it, built the same way everywhere. Added 2026-12-08, after the Teams roster mock-up drew its saved-view chips at touch-target size: they wrapped onto a second row and pushed the list down.
+
+- **The search box and its filters are `AdminFilterBar`** (`components/admin/AdminFilterBar.tsx`): a small search field with a search icon and a clear button, with any menus passed as children beside it. The row wraps, and on a phone the search box takes a full line of its own. Menus beside it are `size="small"` selects with a short label ("Training", "Capability"). Never hand-build another search row.
+- **Quick filters are small chips in one row.** `size="small"`, `clickable`, outlined when off and filled primary when on, the same size as the net header's frequency chips. The label is a word or two with its count in parentheses ("Reserve (2)"); a longer explanation goes in a caption under the row for the selected chip. The row does not wrap: on a narrow screen it scrolls sideways (`flexWrap: 'nowrap'`, `overflowX: 'auto'`, each chip `flexShrink: 0`).
+- **The 44 px touch target does not apply to filter chips.** It is for primary actions (see Mobile / Responsive). Making a chip 44 px tall turns a row of filters into a wall of buttons.
+
 ## Select-All Checkboxes
 
 Any checkbox list long enough that "everything but these two" is a real
