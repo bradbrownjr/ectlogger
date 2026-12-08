@@ -58,7 +58,7 @@ export default function RosterList({ members, staff, profilePath }: {
           <TableBody>{members.map((member) => (
             <TableRow key={member.id} hover>
               <TableCell>
-                <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', textAlign: 'left' }}>
+                <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', textAlign: 'left', justifyContent: 'flex-start', minWidth: 0 }}>
                   {member.name || 'Unnamed'}
                 </Button>
               </TableCell>
@@ -78,7 +78,7 @@ export default function RosterList({ members, staff, profilePath }: {
         {members.map((member) => (
           <Card variant="outlined" key={member.id}>
             <CardContent sx={{ overflowWrap: 'anywhere' }}>
-              <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', p: 0, textAlign: 'left' }}>
+              <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', p: 0, textAlign: 'left', justifyContent: 'flex-start', minWidth: 0 }}>
                 {member.name || 'Unnamed'}
               </Button>
               <Typography variant="body2" color="text.secondary">
