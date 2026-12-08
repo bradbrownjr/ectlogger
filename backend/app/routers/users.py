@@ -1133,6 +1133,10 @@ async def delete_user(
     # And its closed training banners, for the same reason.
     from app.models import TrainingBannerDismissal
     await db.execute(sql_delete(TrainingBannerDismissal).where(TrainingBannerDismissal.user_id == user.id))
+    # Its team memberships stay on their rosters as records with no account
+    # (app/teams/accounts.py), or the account that reuses the id joins them.
+    from app.teams.accounts import unlink_deleted_account
+    await unlink_deleted_account(db, user, current_user)
     await db.flush()
     await forget_user(db, user.id)
     record_event(db, "user.deleted", current_user, target_type="user", target_label=user_label(user),

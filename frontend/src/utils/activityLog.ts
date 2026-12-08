@@ -36,6 +36,7 @@ export const ACTION_GROUPS: { prefix: string; label: string }[] = [
   { prefix: 'admin.', label: 'Site settings' },
   { prefix: 'frequency.', label: 'Frequencies' },
   { prefix: 'training.', label: 'Training' },
+  { prefix: 'team.', label: 'Teams' },
   { prefix: 'contact.', label: 'Contacts' },
   { prefix: 'backup.', label: 'Backups' },
 ];
@@ -145,6 +146,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'frequency.merged': 'Frequencies merged',
   'contact.deleted': 'Contact deleted',
 
+  'team.support_read': 'Team records viewed in admin mode',
   'training.session_created': 'Training session posted',
   'training.session_changed': 'Training session changed',
   'training.session_deleted': 'Training session removed',

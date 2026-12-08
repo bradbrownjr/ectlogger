@@ -158,6 +158,11 @@ async def merge_accounts(db: AsyncSession, source: User, target: User,
     src, tgt = source.id, target.id
     choices = choices or {}
 
+    # Both on one team: unlink the second account's membership rather than
+    # let the unique rule below delete it and orphan its records.
+    from app.teams.accounts import unlink_duplicate_memberships
+    await unlink_duplicate_memberships(db, source, target)
+
     # A personal mute of each other would become a mute of oneself.
     await db.execute(delete(ChatMute).where(
         ((ChatMute.muter_user_id == src) & (ChatMute.muted_user_id == tgt))

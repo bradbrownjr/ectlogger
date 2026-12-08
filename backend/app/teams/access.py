@@ -1,0 +1,399 @@
+"""Who may do what on a team. The only place that decides it.
+
+Same shape as app/permissions.py: load_team_access() gathers what the rules
+need about one user and one team into a TeamAccess, and each action has a
+pure may_* rule over it. Endpoints call the rule; responses send the same
+answers to the app (TeamActions), which gates each button on them. Never
+gate a team button on anything else, and never decide access from a title
+(TeamAppointment confers nothing) or from a team id the browser sent
+without loading the team.
+
+What a person can be on a team (TEAM-MANAGEMENT-NOTES.md 5.2, 5.22, 7, 8):
+- a signed-out visitor or a signed-in stranger: the public page of a
+  discoverable team, nothing else;
+- an applicant: their own application;
+- a membership in a teammate stage (trainee, active, reserve): the
+  members' view and the directory. Interested, external and historical
+  memberships grant nothing, and neither do their grants (lifecycle
+  suppression, 5.8);
+- roster staff: a team administrator (whole team), or a roster manager
+  over the whole team or over units. A unit grant covers its descendants
+  only when include_descendants is set;
+- section leadership: a team administrator or whole-team roster manager of
+  a section team this team has an active link to. They read the share the
+  team's settings allow (section_share.*), never the team's records;
+- a site administrator in admin mode: read-only support access, every read
+  logged in the site activity log (decision 2, 2026-12-08). Admin mode never
+  grants a write on a team.
+"""
+from dataclasses import dataclass
+from typing import Dict, FrozenSet, Iterable, Optional, Set
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.permissions import is_admin
+from app.teams.constants import GRANT_ROSTER_MANAGER, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+
+
+@dataclass(frozen=True)
+class TeamAccess:
+    """What the rules need to know about one user and one team."""
+    team_id: int
+    discoverable: bool
+    archived: bool
+    is_section_team: bool
+    signed_in: bool
+    user_id: Optional[int] = None
+    membership_id: Optional[int] = None
+    stage: Optional[str] = None
+    is_team_admin: bool = False
+    roster_whole_team: bool = False
+    # Units a unit-scoped roster grant covers, descendants already expanded
+    # where the grant asked for them.
+    roster_units: FrozenSet[int] = frozenset()
+    is_section_leader: bool = False
+    is_support_admin: bool = False
+    roster_visible_to_members: bool = True
+
+    @property
+    def is_teammate(self) -> bool:
+        return self.stage in TEAMMATE_STAGES
+
+    @property
+    def is_roster_staff(self) -> bool:
+        return self.is_team_admin or self.roster_whole_team or bool(self.roster_units)
+
+
+# =============================================================================
+# TEAM-LEVEL RULES
+# =============================================================================
+
+def may_see_public_page(a: TeamAccess) -> bool:
+    """The team's public page: name, description, region, programs, public
+    nets, and Apply. Hidden teams show nothing to outsiders (decision 3)."""
+    return (a.discoverable and not a.archived) or may_see_members_view(a) or a.is_section_leader
+
+
+def may_see_members_view(a: TeamAccess) -> bool:
+    """The members' home page: stats, Needs attention, upcoming."""
+    return a.is_teammate or a.is_roster_staff or a.is_support_admin
+
+
+def may_see_directory(a: TeamAccess) -> bool:
+    """The teammate directory (roster page for a member)."""
+    if a.is_roster_staff or a.is_support_admin:
+        return True
+    return a.is_teammate and a.roster_visible_to_members
+
+
+def may_see_full_roster(a: TeamAccess) -> bool:
+    """Every record, every stage, with staff columns. A unit-scoped manager
+    sees the whole list (they need to find people) but edits only in scope
+    (may_manage_member)."""
+    return a.is_roster_staff or a.is_support_admin
+
+
+def may_edit_team(a: TeamAccess) -> bool:
+    """Name, description, programs, discovery, archive and restore."""
+    return a.is_team_admin
+
+
+def may_change_settings(a: TeamAccess) -> bool:
+    """The policy register. Each entry names the grant that may change it;
+    in M1 every entry is the team administrator's."""
+    return a.is_team_admin and not a.archived
+
+
+def may_manage_units(a: TeamAccess) -> bool:
+    return a.is_team_admin and not a.archived
+
+
+def may_manage_grants(a: TeamAccess) -> bool:
+    """Give or take a grant (7: "Grant permissions / change privacy")."""
+    return a.is_team_admin and not a.archived
+
+
+def may_review_applications(a: TeamAccess) -> bool:
+    """Applications aren't in a unit yet, so a unit-scoped manager can't."""
+    return (a.is_team_admin or a.roster_whole_team) and not a.archived
+
+
+def may_create_member_record(a: TeamAccess) -> bool:
+    """Add someone by hand (a record with no account, 5.3). A unit-scoped
+    manager may, and must place the record in a unit they cover."""
+    return a.is_roster_staff and not a.archived
+
+
+def may_see_history(a: TeamAccess) -> bool:
+    return a.is_team_admin or a.is_support_admin
+
+
+def may_export_roster(a: TeamAccess) -> bool:
+    """Bulk export is scoped and audited (7); M1 gives it to the team
+    administrator only."""
+    return a.is_team_admin
+
+
+def may_link_section(a: TeamAccess) -> bool:
+    """Ask a section team to accept this team, or end the link."""
+    return a.is_team_admin and not a.archived and not a.is_section_team
+
+
+def may_answer_section_link(section: TeamAccess) -> bool:
+    """Accept, decline or end a link, on the section team's side."""
+    return section.is_section_team and section.is_team_admin and not section.archived
+
+
+def may_see_section_share(a: TeamAccess) -> bool:
+    """What linked section leadership read (5.22). The team's own
+    administrator may preview it."""
+    return a.is_section_leader or a.is_team_admin or a.is_support_admin
+
+
+def may_apply(a: TeamAccess, existing_stage: Optional[str]) -> bool:
+    """Apply to join. Needs an account, a discoverable team, and no
+    membership already, other than having attended once as an external
+    participant (5.8)."""
+    if not a.signed_in or a.archived or not a.discoverable:
+        return False
+    return existing_stage is None or existing_stage == "external"
+
+
+# =============================================================================
+# MEMBER RECORDS
+# =============================================================================
+# Field groups. A response includes a group only when member_read_groups
+# returns it; the router builds the response from the groups, so a field is
+# never sent by accident.
+IDENTITY = "identity"        # name, callsigns, titles, unit number
+ROSTER = "roster"            # stage, participation, deployment, units, last confirmed
+CONTACT = "contact"          # email, phones, okay to text or call
+ADDRESS = "address"          # address, town, county
+SHARING = "sharing"          # the two sharing choices and who changed them
+SKILLS = "skills"            # skills, other memberships
+BACKGROUND = "background"    # background check (information only)
+RESTRICTED = "restricted"    # staff note, historical disposition
+
+ALL_GROUPS = frozenset({IDENTITY, ROSTER, CONTACT, ADDRESS, SHARING, SKILLS, BACKGROUND, RESTRICTED})
+SELF_GROUPS = frozenset({IDENTITY, ROSTER, CONTACT, ADDRESS, SHARING, SKILLS, BACKGROUND})
+
+# What a member may change on their own record at once (decision 4).
+SELF_EDITABLE = frozenset({CONTACT, ADDRESS, SHARING, SKILLS, "deployment", "participation"})
+
+
+@dataclass(frozen=True)
+class MemberTarget:
+    """The record being read or changed."""
+    membership_id: int
+    stage: str
+    unit_ids: FrozenSet[int] = frozenset()
+    is_leader: bool = False  # holds a current title (EC, AEC...)
+    share_with_team: bool = False
+    share_with_section: bool = False
+
+
+def _in_scope(a: TeamAccess, t: MemberTarget) -> bool:
+    if a.is_team_admin or a.roster_whole_team:
+        return True
+    return bool(a.roster_units & t.unit_ids)
+
+
+def may_manage_member(a: TeamAccess, t: MemberTarget) -> bool:
+    """Staff edits to a record: stage, unit number, units, titles, the staff
+    note, and the member's own fields when the member asks for help. A
+    record in no unit is managed by whole-team staff only."""
+    return not a.archived and a.is_roster_staff and _in_scope(a, t)
+
+
+def is_self(a: TeamAccess, t: MemberTarget) -> bool:
+    return a.membership_id is not None and a.membership_id == t.membership_id
+
+
+def member_read_groups(a: TeamAccess, t: MemberTarget, section_share: Optional[Dict[str, bool]] = None) -> FrozenSet[str]:
+    """Which field groups of record t this viewer may read. Empty means the
+    record is not visible at all.
+
+    section_share: the team's section_share.* settings, needed only for
+    section leadership.
+    """
+    if a.is_support_admin or (a.is_roster_staff and (a.is_team_admin or a.roster_whole_team or _in_scope(a, t))):
+        return ALL_GROUPS
+    if a.is_roster_staff:
+        # A unit-scoped manager looking outside their units: the directory view.
+        return _directory_groups(t)
+    if is_self(a, t):
+        return SELF_GROUPS
+    if a.is_teammate and a.roster_visible_to_members:
+        return _directory_groups(t)
+    if a.is_section_leader and section_share is not None:
+        return _section_groups(t, section_share)
+    return frozenset()
+
+
+def _directory_groups(t: MemberTarget) -> FrozenSet[str]:
+    """A teammate's view: teammates only, contact details only with the
+    member's consent."""
+    if t.stage not in TEAMMATE_STAGES:
+        return frozenset()
+    return frozenset({IDENTITY, CONTACT}) if t.share_with_team else frozenset({IDENTITY})
+
+
+def _section_groups(t: MemberTarget, share: Dict[str, bool]) -> FrozenSet[str]:
+    """Section leadership (5.22): names, callsigns and titles when the team
+    shares its member list (leaders also when it shares leadership), and
+    contact details only with the member's own consent."""
+    if t.stage not in TEAMMATE_STAGES:
+        return frozenset()
+    listed = share.get("section_share.member_list") or (t.is_leader and share.get("section_share.leadership"))
+    if not listed:
+        return frozenset()
+    return frozenset({IDENTITY, CONTACT}) if t.share_with_section else frozenset({IDENTITY})
+
+
+def member_write_groups(a: TeamAccess, t: MemberTarget) -> FrozenSet[str]:
+    """What this viewer may change on record t directly. A member's change
+    to a reviewed field (stage, title, unit number) is a change request,
+    not a write (may_request_change)."""
+    if may_manage_member(a, t):
+        return ALL_GROUPS | SELF_EDITABLE
+    if is_self(a, t) and not a.archived:
+        return SELF_EDITABLE
+    return frozenset()
+
+
+def may_request_change(a: TeamAccess, t: MemberTarget) -> bool:
+    """Ask staff to change a reviewed field on one's own record."""
+    return is_self(a, t) and not a.archived and t.stage != "historical"
+
+
+def may_confirm_record(a: TeamAccess, t: MemberTarget) -> bool:
+    """"Confirm still correct": the member, or staff on the member's behalf."""
+    return (is_self(a, t) and not a.archived) or may_manage_member(a, t)
+
+
+# =============================================================================
+# LOADING
+# =============================================================================
+
+async def _section_leader_of(db: AsyncSession, team_id: int, user_id: int) -> bool:
+    """True when user_id leads a section team with an active link to team_id."""
+    from app.models import Team, TeamGrant, TeamMembership, TeamSectionLink
+    section_ids = (await db.execute(
+        select(TeamSectionLink.section_team_id).where(
+            TeamSectionLink.team_id == team_id, TeamSectionLink.status == "active")
+    )).scalars().all()
+    if not section_ids:
+        return False
+    found = (await db.execute(
+        select(TeamGrant.id)
+        .join(TeamMembership, TeamMembership.id == TeamGrant.membership_id)
+        .join(Team, Team.id == TeamMembership.team_id)
+        .where(
+            TeamMembership.team_id.in_(section_ids),
+            TeamMembership.user_id == user_id,
+            TeamMembership.stage.in_(TEAMMATE_STAGES),
+            Team.kind == "section",
+            Team.archived_at.is_(None),
+            TeamGrant.revoked_at.is_(None),
+            TeamGrant.unit_id.is_(None),
+            TeamGrant.kind.in_((GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER)),
+        ).limit(1)
+    )).first()
+    return found is not None
+
+
+async def _expand_units(db: AsyncSession, team_id: int, roots: Iterable[int], descend: Set[int]) -> FrozenSet[int]:
+    """The units a set of unit grants covers: each root, plus its descendants
+    for the roots in `descend`. Walks the team's own units only, and stops on
+    a cycle rather than looping."""
+    from app.models import TeamUnit
+    rows = (await db.execute(
+        select(TeamUnit.id, TeamUnit.parent_id).where(TeamUnit.team_id == team_id, TeamUnit.archived_at.is_(None))
+    )).all()
+    children: Dict[int, list] = {}
+    team_units = set()
+    for unit_id, parent_id in rows:
+        team_units.add(unit_id)
+        children.setdefault(parent_id, []).append(unit_id)
+    covered: Set[int] = set()
+    for root in roots:
+        if root not in team_units:
+            continue  # a grant naming another team's unit covers nothing
+        covered.add(root)
+        if root in descend:
+            stack = list(children.get(root, []))
+            while stack:
+                unit = stack.pop()
+                if unit in covered:
+                    continue
+                covered.add(unit)
+                stack.extend(children.get(unit, []))
+    return frozenset(covered)
+
+
+async def load_team_access(db: AsyncSession, team, user) -> TeamAccess:
+    """TeamAccess for `user` (None when signed out) on a loaded Team row."""
+    from app.models import TeamGrant, TeamMembership, TeamPolicySetting
+    from app.teams.policy import settings_dict
+
+    rows = (await db.execute(select(TeamPolicySetting).where(TeamPolicySetting.team_id == team.id))).scalars().all()
+    settings = settings_dict(rows)
+    base = dict(
+        team_id=team.id,
+        discoverable=bool(team.discoverable),
+        archived=team.archived_at is not None,
+        is_section_team=team.kind == "section",
+        roster_visible_to_members=bool(settings.get("roster_visible_to_members", True)),
+    )
+    if user is None:
+        return TeamAccess(signed_in=False, **base)
+
+    support = is_admin(user)
+    membership = (await db.execute(
+        select(TeamMembership).where(TeamMembership.team_id == team.id, TeamMembership.user_id == user.id)
+    )).scalar_one_or_none()
+
+    is_team_admin = roster_whole = False
+    roster_units: FrozenSet[int] = frozenset()
+    if membership is not None and membership.stage in TEAMMATE_STAGES:
+        grants = (await db.execute(
+            select(TeamGrant).where(TeamGrant.membership_id == membership.id, TeamGrant.revoked_at.is_(None))
+        )).scalars().all()
+        unit_roots, descend = set(), set()
+        for g in grants:
+            if g.kind == GRANT_TEAM_ADMIN and g.unit_id is None:
+                is_team_admin = True
+            elif g.kind == GRANT_ROSTER_MANAGER:
+                if g.unit_id is None:
+                    roster_whole = True
+                else:
+                    unit_roots.add(g.unit_id)
+                    if g.include_descendants:
+                        descend.add(g.unit_id)
+        if unit_roots:
+            roster_units = await _expand_units(db, team.id, unit_roots, descend)
+
+    return TeamAccess(
+        signed_in=True,
+        user_id=user.id,
+        membership_id=membership.id if membership else None,
+        stage=membership.stage if membership else None,
+        is_team_admin=is_team_admin,
+        roster_whole_team=roster_whole,
+        roster_units=roster_units,
+        is_section_leader=await _section_leader_of(db, team.id, user.id),
+        is_support_admin=support,
+        **base,
+    )
+
+
+def note_support_read(db: AsyncSession, a: TeamAccess, user, team, what: str) -> None:
+    """Write a site admin's support read to the activity log (decision 2).
+    Called by every read endpoint; does nothing unless the read was allowed
+    only by admin mode."""
+    if not a.is_support_admin or a.is_teammate or a.is_roster_staff or a.is_section_leader:
+        return
+    from app.audit import record_event
+    record_event(db, "team.support_read", user, target_type="team", target_id=team.id,
+                 target_label=team.name, details={"what": what})

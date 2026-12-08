@@ -2094,3 +2094,341 @@ class ProviderSignInCode(Base):
     created_at = Column(DateTime(timezone=True), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_at = Column(DateTime(timezone=True), nullable=True)
+
+
+# =============================================================================
+# TEAMS (Team Management module, phase M1)
+# =============================================================================
+# Design: docs/concepts/TEAM-MANAGEMENT-NOTES.md (sections 5.2, 5.3, 5.7, 5.8,
+# 5.20, 5.22, 6.1, 7, 8, and "M0 Exit for M1"). Who may do what is decided in
+# app/teams/access.py and nowhere else.
+#
+# Three rules every table here keeps:
+# - Values that look like an enum are plain strings checked against
+#   app/teams/constants.py. SQLAlchemy's Enum stores the member *name*, and
+#   SQLite compares case-sensitively; that mismatch broke two checks in 2026.
+# - Every instant is a UTCDateTime (app/types.py). A day with no time (a
+#   course date, an appointment's effective date) is a Date.
+# - Every reference to an account has a foreign key to users.id, so the
+#   account merge (services/account_merge.py) finds it. Account ids are
+#   reused after a delete, so routers/users.py::delete_user unlinks
+#   memberships and applications first (app/teams/accounts.py).
+
+from app.types import UTCDateTime  # noqa: E402  (kept beside the tables that use it)
+
+
+class Team(Base):
+    """A team, and the privacy boundary around everything it holds (5.2).
+
+    kind "section" is a section team (5.22): its leadership are the SEC and
+    DECs, and county teams link to it. A link shows the section a share the
+    county team controls, never the county team's records.
+
+    discoverable: listed on Teams with an application page. Off by default
+    (decision 3, 2026-12-08); neither setting shows the roster.
+    """
+    __tablename__ = "teams"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    kind = Column(String(20), nullable=False, default="team")  # constants.TEAM_KINDS
+    country = Column(String(2), nullable=True)  # ISO 3166-1 alpha-2: "US", "CA"
+    region = Column(String(100), nullable=True)  # state or province, as written
+    programs = Column(Text, nullable=False, default="[]")  # JSON list of constants.PROGRAMS keys
+    discoverable = Column(Boolean, nullable=False, default=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_at = Column(UTCDateTime, nullable=True)
+    archived_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)  # stale-edit check (6.1)
+
+
+class TeamUnit(Base):
+    """A named part of a team: section, district or county, local group (5.2).
+    Level names and depth are a team setting (policy register). The parent
+    must be in the same team and may not be the unit or one of its
+    descendants; app/teams/units.py checks both, since SQLite can't."""
+    __tablename__ = "team_units"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    parent_id = Column(Integer, ForeignKey("team_units.id", ondelete="SET NULL"), nullable=True, index=True)
+    name = Column(String(200), nullable=False)
+    level = Column(Integer, nullable=False, default=0)  # 0 = top level of the team's level names
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_at = Column(UTCDateTime, nullable=False)
+    archived_at = Column(UTCDateTime, nullable=True)
+
+
+class TeamMembership(Base):
+    """One person on one team's roster: the stable identity the rest hangs
+    from (5.3). May exist with no account (a record the lead keeps for
+    someone who never signs in); user_id is set when an account links to it.
+    A linked account holds at most one membership per team.
+
+    stage: constants.STAGES. Only trainee, active and reserve are teammates
+    (see app/teams/access.py); interested and external see no directory, and
+    historical keeps history but grants nothing.
+
+    unit_number: the EMA call number. Issued from team_unit_numbers, which
+    keeps every number ever issued so none is reused (Brad, 2026-12-08).
+    """
+    __tablename__ = "team_memberships"
+    __table_args__ = (UniqueConstraint("team_id", "user_id", name="uq_team_membership_user"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    stage = Column(String(20), nullable=False, default="interested")
+    stage_changed_at = Column(UTCDateTime, nullable=True)
+    historical_disposition = Column(String(20), nullable=True)  # constants.DISPOSITIONS, when stage is historical
+    historical_on = Column(Date, nullable=True)
+    unit_number = Column(Integer, nullable=True)
+    joined_on = Column(Date, nullable=True)
+    last_confirmed_at = Column(UTCDateTime, nullable=True)  # "Confirm still correct"
+    last_confirmed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamMemberProfile(Base):
+    """What the team holds about a member (one per membership), apart from
+    the account (6.1; decision 1, 2026-12-08).
+
+    Name and callsigns: for a member with an account they come from the
+    account, and these columns are ignored. They hold the values only for a
+    record with no account.
+
+    email_mode "account": the team email is the account's sign-in address
+    and follows it. "own": `email` below. A record with no account is always
+    "own". A lead's edit never changes a sign-in address (5.3).
+
+    share_with_team / share_with_section: the member's own consent to show
+    contact details to teammates, and to linked section leadership (5.22).
+    A lead may change either only at the member's request, and
+    share_changed_reason records which it was.
+    """
+    __tablename__ = "team_member_profiles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    first_name = Column(String(100), nullable=True)
+    last_name = Column(String(100), nullable=True)
+    callsign = Column(String(50), nullable=True, index=True)
+    gmrs_callsign = Column(String(50), nullable=True)
+    email_mode = Column(String(10), nullable=False, default="account")
+    email = Column(String(255), nullable=True)
+    phone_cell = Column(String(40), nullable=True)
+    phone_home = Column(String(40), nullable=True)
+    ok_to_text = Column(Boolean, nullable=True)  # None = not answered
+    ok_to_call = Column(Boolean, nullable=True)
+    address = Column(Text, nullable=True)
+    town = Column(String(100), nullable=True)
+    county = Column(String(100), nullable=True)
+    deployment = Column(String(20), nullable=False, default="unknown")  # constants.DEPLOYMENT
+    participation = Column(Text, nullable=False, default="[]")  # JSON list of constants.PARTICIPATION
+    skills = Column(Text, nullable=True)
+    other_memberships = Column(Text, nullable=True)
+    background_check = Column(String(10), nullable=False, default="unknown")  # yes, no, unknown (information only)
+    background_check_on = Column(Date, nullable=True)
+    share_with_team = Column(Boolean, nullable=False, default=False)
+    share_with_section = Column(Boolean, nullable=False, default=False)
+    share_changed_at = Column(UTCDateTime, nullable=True)
+    share_changed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    share_changed_reason = Column(String(20), nullable=True)  # "member", "member_request"
+    staff_note = Column(Text, nullable=True)  # restricted: roster staff only, never the member or the section
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamUnitNumber(Base):
+    """Every EMA unit number a team has issued, so none is given out twice
+    (Brad, 2026-12-08). A row is never deleted; membership_id goes null when
+    the record it was issued to is removed, and the number stays retired."""
+    __tablename__ = "team_unit_numbers"
+    __table_args__ = (UniqueConstraint("team_id", "number", name="uq_team_unit_number"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    number = Column(Integer, nullable=False)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True, index=True)
+    issued_at = Column(UTCDateTime, nullable=False)
+    issued_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamUnitAssignment(Base):
+    """A member's place in a unit, with dates (5.2). One may be primary.
+    A person counts once in team headcounts however many units they serve."""
+    __tablename__ = "team_unit_assignments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    unit_id = Column(Integer, ForeignKey("team_units.id", ondelete="CASCADE"), nullable=False, index=True)
+    is_primary = Column(Boolean, nullable=False, default=False)
+    starts_on = Column(Date, nullable=True)
+    ends_on = Column(Date, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamAppointment(Base):
+    """A title someone holds (EC, AEC, DEC...), who made the appointment, and
+    when (6.1). ARRL field appointments are made by the Section Manager, not
+    in this app: a row records an appointment and confers nothing. Access
+    comes only from TeamGrant."""
+    __tablename__ = "team_appointments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(60), nullable=False)
+    unit_id = Column(Integer, ForeignKey("team_units.id", ondelete="SET NULL"), nullable=True)
+    appointed_by = Column(String(200), nullable=True)  # as written: "Section Manager", a name
+    starts_on = Column(Date, nullable=True)
+    ends_on = Column(Date, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamGrant(Base):
+    """What a member may do on the team, and where (5.2, 7).
+
+    kind: constants.GRANT_KINDS. unit_id null means the whole team; a unit
+    grant covers that unit, and its descendants only when
+    include_descendants is set (5.2: belonging to a parent is not a blanket
+    rule). A revoked grant (revoked_at) grants nothing, and neither does any
+    grant held by a membership that is not a teammate stage.
+    """
+    __tablename__ = "team_grants"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(30), nullable=False)
+    unit_id = Column(Integer, ForeignKey("team_units.id", ondelete="CASCADE"), nullable=True, index=True)
+    include_descendants = Column(Boolean, nullable=False, default=False)
+    granted_at = Column(UTCDateTime, nullable=False)
+    granted_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    revoked_at = Column(UTCDateTime, nullable=True)
+    revoked_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamApplication(Base):
+    """An application to join, apart from the roster (5.2, 5.7). Saving a
+    draft or applying grants no directory access. Applying needs an account.
+
+    answers: JSON {section key: {"state": "answered"|"skipped"|"private",
+    "values": {...}}}. "private" is "Prefer not to say", kept apart from a
+    skipped section so the lead can tell them apart.
+    """
+    __tablename__ = "team_applications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    status = Column(String(20), nullable=False, default="draft")  # constants.APPLICATION_STATUSES
+    answers = Column(Text, nullable=False, default="{}")
+    data_use_accepted_at = Column(UTCDateTime, nullable=True)
+    submitted_at = Column(UTCDateTime, nullable=True)
+    decided_at = Column(UTCDateTime, nullable=True)
+    decided_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    next_step = Column(String(30), nullable=True)  # constants.NEXT_STEPS, required to approve
+    decision_note = Column(Text, nullable=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamChangeRequest(Base):
+    """A member's change to a field that waits for staff review (decision 4,
+    2026-12-08): stage, a title, the unit number. The last approved value
+    stays in force until staff decide."""
+    __tablename__ = "team_change_requests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    field = Column(String(40), nullable=False)  # constants.REVIEWED_FIELDS
+    proposed = Column(Text, nullable=False)  # JSON value
+    note = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="pending")  # pending, approved, declined, withdrawn
+    requested_at = Column(UTCDateTime, nullable=False)
+    requested_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decided_at = Column(UTCDateTime, nullable=True)
+    decided_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamPolicySetting(Base):
+    """One per-team policy decision: the 5.20 register. Every key in
+    app/teams/policy.py::REGISTER gets a row when the team is created, with
+    the default it was created under, so a later change to a default never
+    changes an existing team's value. Which role may change a key, and the
+    section that governs it, are in the register."""
+    __tablename__ = "team_policy_settings"
+    __table_args__ = (UniqueConstraint("team_id", "key", name="uq_team_policy_setting"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    key = Column(String(64), nullable=False)
+    value = Column(Text, nullable=False)  # JSON
+    default_value = Column(Text, nullable=False)  # JSON, as shipped when the row was made
+    changed_at = Column(UTCDateTime, nullable=True)
+    changed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamSectionLink(Base):
+    """A county team reporting to a section team (5.22). The team's
+    administrator asks, the section's administrator accepts, and either can
+    end it. While active, the section's leadership read the share the
+    team's policy settings allow (section_share.* keys), never its records.
+    At most one active or pending link per team, checked in
+    app/teams/sections.py."""
+    __tablename__ = "team_section_links"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    section_team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String(20), nullable=False, default="pending")  # pending, active, ended, declined
+    requested_at = Column(UTCDateTime, nullable=False)
+    requested_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    accepted_at = Column(UTCDateTime, nullable=True)
+    accepted_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    ended_at = Column(UTCDateTime, nullable=True)
+    ended_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamMemberInvite(Base):
+    """An invite for a record with no account to link to one (5.3). Single
+    use, expires, can be revoked. Only the hash of the token is stored.
+    (team_invites is the schedule staff invite, a different table.)"""
+    __tablename__ = "team_member_invites"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    email = Column(String(255), nullable=False)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    sent_at = Column(UTCDateTime, nullable=False)
+    sent_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    expires_at = Column(UTCDateTime, nullable=False)
+    used_at = Column(UTCDateTime, nullable=True)
+    used_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    revoked_at = Column(UTCDateTime, nullable=True)
+
+
+class TeamHistory(Base):
+    """The team's own record of who changed what (6.1), readable by its
+    administrators. Labels are copied, like AuditEvent's, because the person
+    or record may be gone. A site admin's support read goes to the site
+    activity log instead (decision 2, 2026-12-08)."""
+    __tablename__ = "team_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True, index=True)
+    action = Column(String(64), nullable=False)
+    actor_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    actor_label = Column(String(255), nullable=True)
+    subject_label = Column(String(255), nullable=True)
+    details = Column(Text, nullable=True)  # JSON
+    created_at = Column(UTCDateTime, nullable=False, index=True)
