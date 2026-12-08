@@ -53,8 +53,9 @@ VHF repeater. Brad issues them for the team, and the team's numbers are in the
 400 series (Brad, 2026-12-08), so other teams on the same repeater hold other
 blocks. Design: the team sets its block (here 400 to 499) and the app offers the
 next unused number in it, unique within the team. Optional, since the list says
-"if assigned". **Suggested:** never reissue a number (a Silent Key's number stays
-retired), so an old log entry naming "unit 412" still means one person.
+"if assigned". A number is never reissued, even after a member leaves or
+becomes a Silent Key, so an old log entry naming "unit 412" always means one
+person (Brad, 2026-12-08).
 
 ## 3. What Is New Since the September Mapping
 
@@ -123,7 +124,7 @@ affiliations and preferred contact time; those are not repeated here.
 | Registered emergency worker: registering agency, registration date, expiration, ID card number | State programs | Requires (California) | Cal OES Disaster Service Worker registration form. Maine has no registration form in its statute; see "Maine coverage" below. |
 | Emergency contact and phone | State programs | Requires (California) | Cal OES DSW form. Already high sensitivity in hub section 8. |
 | Driver's license class and expiration | State programs | Requires (California, "if applicable") | Cal OES DSW form. **Suggested:** collect only if the team drives agency vehicles. |
-| Background check: the date cleared, not the report | FEMA (CERT) | Recommends, "may be optional"; left to state and local law | G427 CERT Program Manager manual; FEMA P-2321 CERT Program Guide says FEMA sets no standard. For WSSM-ECT, Cumberland County EMA requires one only for a building key card (Brad, 2026-12-08), so it is recorded with the key card, not as a membership step. |
+| Background check: done, yes or no, with an optional date. Never the report | FEMA (CERT) | Recommends, "may be optional"; left to state and local law | G427 CERT Program Manager manual; FEMA P-2321 CERT Program Guide says FEMA sets no standard. Its own field, for information, not required by default (Brad, 2026-12-08). A team that requires one sets that as its policy (hub section 5.20). WSSM-ECT needs one only for a building key card. |
 | Signed waiver or release, and a scope-of-duties acknowledgment, with dates | FEMA (CERT) | Recommends | P-2321 ("Have all training participants sign waivers/releases"); G427 |
 | Languages spoken, and skills such as heavy equipment, medical, counseling | FEMA (Citizen Corps) | Recommends | "Managing Spontaneous Volunteers in Times of Disaster". Fits the Background skills list in section 3. |
 | Travel radius | none found | Unverified | Common practice only. The hub's availability and deployment-willingness fields may cover it. |
@@ -150,7 +151,39 @@ EMA's request (the activation record in section 5.14) and who was there and when
 (the same per-activity hours records as below). This is a reading of the
 statute, not legal advice; whether a given drill or meeting counts as "called"
 is the EMA's call. California registers volunteers first (the Cal OES form
-above), so it is not the same everywhere.
+above), so it is not the same everywhere. Brad's understanding of WSSM-ECT's
+coverage matches these sections (2026-12-08).
+
+**Who may activate the team** comes from the team's MOU with its EMA. For
+WSSM-ECT: the team activates itself for its own training and drills, and only
+the EMA activates it for a real-world event (Brad, 2026-12-08). The activation
+record (section 5.14) therefore says which it was, self-activated training or an
+EMA request, and for an EMA request who asked and when. That is the same
+distinction the statute turns on.
+
+### Documents: agreements and certificates
+
+Two kinds of file the team needs to keep (Brad, 2026-12-08). Both are private
+to the team, and both reuse designs already in the hub rather than adding a
+second file store.
+
+**Agreements with served agencies (MOUs), current and past.** The procedure
+library (section 5.18) already gives each document a version, effective date,
+review date, approver and a superseded-by link, and the served-agency record
+(section 5.14) already refers to its agreement. What this adds: keep every past
+MOU, not only the current one, with the dates it was in force, and record the
+activation terms it sets (who may activate the team, and for what). A past
+activation is then read against the MOU in force on that date.
+
+**Training certificates.** A certificate is evidence attached to a training
+record (section 5.9, which already calls for private storage, authorized
+downloads, size and type limits, and a deletion policy). Attaching one moves the
+record from "self-reported" to ready for staff to mark verified; a staff member
+still confirms it. It answers the question Brad has today: why an optional
+training box is checked. New members often email certificates, so staff can
+attach a file on a member's behalf, and the record shows who attached it.
+FEMA IS certificates carry the member's name and sometimes their FEMA Student
+ID, so they are medium sensitivity, visible to the member and training staff.
 
 ### Volunteer hours
 
@@ -325,13 +358,17 @@ not a built-in interval.
 
 ## 6. Questions for Brad
 
-Answered 2026-12-08: IaR is I Am Responding; Brad issues EMA call numbers in
-the 400 series; background checks are only for key cards; coverage tests need
-both nets and hand entry; Cumberland's PODs are Points of Distribution.
+All answered 2026-12-08:
 
-Still open:
-
-1. Should a retired EMA call number ever be reissued?
+- IaR is the I Am Responding app.
+- Brad issues EMA call numbers in the 400 series, and never reissues one.
+- Background check is an information field, not required by default.
+- Coverage tests come from nets and from hand entry.
+- Cumberland's PODs are Points of Distribution.
+- Coverage of members in attendance matches 37-B sections 784-A and 823.
+- The team self-activates for training and drills; only the EMA activates it
+  for real events, per the MOU.
+- Past MOUs and members' training certificates need a place to be stored.
 
 ## 7. Sources
 
