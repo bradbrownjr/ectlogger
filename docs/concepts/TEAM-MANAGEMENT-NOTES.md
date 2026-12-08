@@ -17,7 +17,7 @@ The Team Management concept is four interlinked documents, split once it outgrew
 
 | Document | Owns | Teams phases |
 |---|---|---|
-| [Hub — Team Management](TEAM-MANAGEMENT-NOTES.md) (this file) | 1–4, 5.1–5.11, 5.16, 5.20, 5.21, 6–9, execution-plan overview, 11, 12 | M0, M1, M1B, M2, M3, M4 |
+| [Hub — Team Management](TEAM-MANAGEMENT-NOTES.md) (this file) | 1–4, 5.1–5.11, 5.16, 5.20–5.22, 6–9, execution-plan overview, 11, 12 | M0, M1, M1B, M2, M3, M4 |
 | [Assets, Kits, and Custody](TEAM-ASSETS-CUSTODY.md) | 5.13 | M3A |
 | [Activation, Tag Board, and Callouts](TEAM-ACTIVATION-CALLOUTS.md) | 5.14, 5.15, 5.18, 5.19 | M1A, M3B |
 | [Incident and Drill Planner](TEAM-INCIDENT-PLANNER.md) | 5.12, 5.17 | M5, M6 |
@@ -868,6 +868,41 @@ Brad, 2026-12-08: "I want each member to be able to print their own manuals and 
 
 **Phase.** Each section can print once the records it renders from exist, so this grows with the module rather than waiting for the end: the PACE card and individual checklist after M3B, the full binder after M5.
 
+### 5.22 Sharing With the Section (SEC and DEC Access)
+
+**The request.** Maine's new Section Emergency Coordinator asked every EC in December 2026 for:
+
+- the end-of-month report ("we need to take credit for what we do");
+- a list of the team with titles (AEC and so on), callsign and name, and email and phone if possible;
+- a member checking into the Maine Emergency Communications Net, with the supported agencies and ARES members rather than waiting for general check-ins;
+- attendance at the monthly section meeting and monthly hours, with a second person named for when the EC can't make it;
+- state-level capabilities: who can help whom, for training and activation;
+- SOP expectations.
+
+Brad wants to give the SEC access to the data that matters to that role and nothing else (2026-12-08).
+
+**Model: teams stay separate, and share upward on their own terms.** Each team remains its own privacy boundary (section 5.2), which keeps Brad's principle that teams manage themselves. A section is represented as a team of its own, whose leadership is the SEC and the DECs. A county team links to the section it reports to: the team's leadership makes the link, the section accepts it, and either side can end it. The link gives the section's leadership read access to a **share** the county team controls, never to the county team's records themselves.
+
+A title grants nothing (section 5.20): access follows the link and the section team's own grants. When the SEC changes, the section team changes its leadership and every county team's share follows, with no county team having to re-grant anything. The program sets the name: an ARRL section in the US, a RAC section in Canada, a zone for RAYNET-UK.
+
+| What the section sees | Default | Notes |
+|---|---|---|
+| Monthly report: hours by category, member counts, nets, drills, events | On, once the EC submits it | The EC reviews and submits (section 5.5 builds it). The section sees submitted reports and which teams have not submitted; a draft stays inside the team. |
+| Leadership: name, callsign, title (EC, AEC), and team contact details | On | Leaders' contact details are part of the job; a leader can still keep a personal phone off it. |
+| Member list: name, callsign, title | Off; the team chooses | Email and phone only for members who agreed to be listed with the section (per-member consent, section 8). |
+| Section net participation by month | On, as counts | Names only if the member list is shared. Needs the section net to run in ECTLogger, or entered by hand. |
+| Section meeting attendance, and the named alternate | On | Who represented the team, and who covers when the EC can't. |
+| Deputy named | On, as yes or no | The deputy is section 5.20's first setup step; the section sees which teams have none. |
+| Capabilities summary: counts of HF stations, Winlink, deployable stations, go-kits, trained NCS | On, as counts | Answers "who can help whom" without names. Asking for specific people goes through the EC; sharing people between teams stays out of scope (section 5.6). |
+| Adopted SOP and policy decisions | The team chooses per document | The section 5.18 library gains a "shared with the section" classification. |
+| Never shared upward | | Addresses, emergency contacts, equipment details and custody, EMA site lists, background checks, certificates, and anything marked restricted. |
+
+**The section's home page** (section 5.1, members' view) lists each linked team: last month's report submitted or not, hours, meeting attendance, deputy named, and section net participation. Its Needs attention panel shows teams with no report, no one at the meeting, or no deputy.
+
+**Today.** The Maine Emergency Communications Net is not on ECTLogger, and the SEC has no account (production checked 2026-12-08). If the net ran here, its check-in log and statistics would answer the net-participation item now, by callsign; attributing a check-in to a team waits for M4.
+
+**Phase.** The link and the share settings are part of M1's privacy boundary (Opus, review gate). The monthly report share follows M4, and the capabilities summary follows M3.
+
 ## 6. Data Model Draft
 
 ### 6.1 Ownership and Proposed Records
@@ -1239,7 +1274,7 @@ These are discovery questions, not blockers to maintaining this concept. Default
 
 - Door, IaR and Shirts were answered by Brad's December 2026 list ([TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) section 2); IaR is the I Am Responding app. What do the non-ham Y/F/G/M values mean? Which need restricted visibility, and which are still useful?
 - What deployment levels and task qualification rules do Maine and NH use? How do they distinguish course completion, local authorization, supervised training, and current availability?
-- Is NH best represented as one team with scoped section/district/county units, or separate teams? What can each EC/AEC see and edit, and who grants delegation?
+- Is NH best represented as one team with scoped section/district/county units, or separate teams? Section 5.22 proposes separate county teams linked to a section team for Maine; confirm it fits NH too. What can each EC/AEC see and edit, and who grants delegation?
 - Does a private team hide its existence or expose a membership-request page? Default to hidden unless the team chooses discovery; neither option exposes the roster.
 - Which profile fields require staff review, and what exceptional platform support access is acceptable? Which records/attachments must be retained, minimized, or removed, and when?
 - What reports does Joel's EC interface produce, and which ARES/EMA columns, reporting timezone, attribution rules, and export formats are mandatory at launch?
