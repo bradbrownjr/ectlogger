@@ -1105,6 +1105,16 @@ groups must report the same `left`; when sharing a row, the standard group's
 
 ---
 
+## List Page Header
+
+A page that lists things (Nets, Schedule, Teams) opens with one header row, built the same way on each. Added 2026-12-08, after the Teams mock-up put its sort order in a "Sort by" box on its own line under the title and its create action in a header button.
+
+- **Title on the left, list controls on the right**, in one row that wraps on a phone: `display: 'flex'`, `justifyContent: 'space-between'`, `alignItems: 'center'`, `flexWrap: 'wrap'`, `gap: 1`.
+- **Sort order and view mode are small icon toggles**: a `ToggleButtonGroup` with `size="small"` and `exclusive`, one icon per choice (`fontSize="small"`), each with a tooltip saying what it does ("Sort alphabetically"). Sort comes before view mode. Never a select box or a row of its own.
+- **Filter and feed links are small `IconButton`s** placed before the toggles. The filter button opens the page's filter row (see Filter Rows) and turns primary while it is open.
+- **The create action is the page's FAB** at the bottom right with a tooltip ("Create new schedule", "Start a team"), never a button in the header. See Floating Action Buttons.
+- Reference: `pages/Scheduler.tsx`, "HEADER WITH SORT, FILTER, AND VIEW TOGGLE".
+
 ## Filter Rows
 
 A list that can be searched or narrowed gets one filter row above it, built the same way everywhere. Added 2026-12-08, after the Teams roster mock-up drew its saved-view chips at touch-target size: they wrapped onto a second row and pushed the list down.
