@@ -11,6 +11,9 @@ import MockTabs from './MockTabs';
 import { getTeamAccess } from './teamAccess';
 import { TeamsMockFrame, useTeamsMock } from './TeamsMockLayout';
 
+// Deployment values are stored lower case; show them in sentence case.
+const deploymentLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
 const savedViews = [
   { label: 'All', description: 'All roster records', match: (_member: TeamMember) => true },
   { label: 'Active and willing to deploy', description: 'Active and willing to deploy', match: (m: TeamMember) => m.stage === 'active' && m.deployment === 'willing' },
@@ -49,8 +52,17 @@ function ApplicationReview({ applications }: { applications: readonly Applicatio
       <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Pending applications</Typography>
       {applications.filter((item) => item.status === 'pending').map((application) => (
         <Box key={application.id} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Button fullWidth onClick={() => open(application)} sx={{ minHeight: 48, justifyContent: 'flex-start' }}>
-            {application.name}
+          <Button fullWidth onClick={() => open(application)} sx={{ minHeight: 56, justifyContent: 'flex-start', textTransform: 'none', textAlign: 'left' }}>
+            <Box>
+              <Typography>{application.name}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {application.sections?.find((s) => s.title === 'About you')?.answer ?? 'No interests given'}
+                {' · '}
+                {application.reviewDueInDays < 0 ? 'Review overdue' : `Review due in ${application.reviewDueInDays} days`}
+                {' · '}
+                {application.sections?.filter((s) => s.state === 'answered').length ?? 0} of 5 sections shared
+              </Typography>
+            </Box>
           </Button>
         </Box>
       ))}
@@ -167,9 +179,9 @@ export default function TeamRoster() {
                 <TableBody>{filtered.map((member) => (
                   <TableRow key={member.id} hover>
                     <TableCell><Button component={RouterLink} to={profile(member)} sx={{ minHeight: 44, textTransform: 'none' }}>{member.name}</Button></TableCell>
-                    <TableCell>{member.callsign || 'None'}</TableCell><TableCell>{member.title || 'None'}</TableCell>
-                    {access.member && <TableCell>{member.unitNumber ?? 'None'}</TableCell>}
-                    {staff && <><TableCell><MemberBadges member={member} /></TableCell><TableCell sx={{ textTransform: 'capitalize' }}>{member.deployment}</TableCell><TableCell>{member.lastConfirmed || 'Unknown'}</TableCell></>}
+                    <TableCell>{member.callsign}</TableCell><TableCell>{member.title}</TableCell>
+                    {access.member && <TableCell>{member.unitNumber}</TableCell>}
+                    {staff && <><TableCell><MemberBadges member={member} /></TableCell><TableCell>{deploymentLabel(member.deployment)}</TableCell><TableCell>{member.lastConfirmed || 'Unknown'}</TableCell></>}
                     {access.member && !staff && <TableCell>{contact(member) || 'Not shared'}</TableCell>}
                   </TableRow>
                 ))}</TableBody>
@@ -182,7 +194,7 @@ export default function TeamRoster() {
                   <CardContent>
                     <Button component={RouterLink} to={profile(member)} sx={{ minHeight: 44, textTransform: 'none', p: 0 }}>{member.name}</Button>
                     <Typography variant="body2" color="text.secondary">{[member.callsign, member.title, access.member && member.unitNumber ? `Unit ${member.unitNumber}` : ''].filter(Boolean).join(' · ') || 'No callsign'}</Typography>
-                    {staff && <Stack spacing={1} sx={{ mt: 1 }}><MemberBadges member={member} /><Typography variant="body2">Deployment: {member.deployment}</Typography><Typography variant="body2">Last confirmed: {member.lastConfirmed || 'Unknown'}</Typography></Stack>}
+                    {staff && <Stack spacing={1} sx={{ mt: 1 }}><MemberBadges member={member} /><Typography variant="body2">Deployment: {deploymentLabel(member.deployment).toLowerCase()}</Typography><Typography variant="body2">Last confirmed: {member.lastConfirmed || 'Unknown'}</Typography></Stack>}
                     {access.member && !staff && contact(member) && <Typography variant="body2" sx={{ mt: 1 }}>{contact(member)}</Typography>}
                   </CardContent>
                 </Card>

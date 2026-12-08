@@ -225,7 +225,7 @@ export const sampleTeams: readonly Team[] = [
     members,
     training: [
       { id: 'ics-100', memberId: 'priya', course: 'IS-100: Introduction to ICS', topic: 'IS-100', status: 'verified', completedOn: '2026-03-12', source: 'Added by member', trainer: 'External: FEMA', certificate: true },
-      { id: 'winlink', memberId: 'priya', course: 'Winlink message handling', topic: 'Winlink', status: 'verified', completedOn: '2026-05-18', source: 'December business meeting', trainer: 'Dana Whitfield' },
+      { id: 'winlink', memberId: 'priya', course: 'Winlink message handling', topic: 'Winlink', status: 'verified', completedOn: '2026-05-18', source: 'May business meeting', trainer: 'Dana Whitfield' },
       { id: 'winlink-new', memberId: 'priya', course: 'Winlink practice', topic: 'Winlink', status: 'pending', completedOn: '2026-11-18', source: 'Added by member', trainer: 'External: Example County EMA', reviewDueInDays: 5 },
       { id: 'js8', memberId: 'priya', course: 'JS8Call practice', topic: 'JS8Call', status: 'self-reported', completedOn: '2026-10-20', source: 'Added by member' },
       { id: 'nts', memberId: 'priya', course: 'NTS traffic handling', topic: 'NTS traffic handling', status: 'verified', completedOn: '2026-09-11', source: 'Training net', trainer: 'Alex Reed' },

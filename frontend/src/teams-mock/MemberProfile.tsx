@@ -157,7 +157,7 @@ function PersonalDetails({ team, member, staff, own }: { team: Team; member: Tea
           {stationNote && <Typography>Station update: {stationNote}</Typography>}
           {canEdit && <Box><Button variant="outlined" onClick={() => setEditing('Station')} sx={{ minHeight: 44 }}>Edit stations</Button></Box>}
         </Stack>}
-        {member.pendingChange && <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>Waiting for review: {member.pendingChange.field} changed from {member.pendingChange.approved} to {member.pendingChange.proposed}.</Alert>}
+        {tab === 0 && member.pendingChange && <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>Waiting for review: {member.pendingChange.field} changed from {member.pendingChange.approved} to {member.pendingChange.proposed}.</Alert>}
         {own && <Button variant="contained" onClick={() => setConfirmed(true)} sx={{ minHeight: 44, mt: 3 }}>Confirm still correct</Button>}
       </MockTabs>
       {editing && <EditDialog title={editing} value={editing === 'Email' ? email : editing === 'Phone' ? phone : editing === 'Skills' ? skills : editing === 'Training' ? trainingNote : stationNote} onClose={() => setEditing(null)} onApply={editing === 'Email' ? setEmail : editing === 'Phone' ? setPhone : editing === 'Skills' ? setSkills : editing === 'Training' ? setTrainingNote : setStationNote} />}
