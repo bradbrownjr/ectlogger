@@ -1,6 +1,22 @@
 {
-  "version": "2026.12.05c",
+  "version": "2026.12.07",
   "entries": [
+    {
+      "version": "2026.12.07",
+      "date": "2026-12-07",
+      "sections": [
+        {
+          "title": "Improvements",
+          "type": "improvement",
+          "items": [
+            {
+              "text": "Net View: Shorter frequency chips — The frequency chips at the top of a net and on each station show just the frequency and mode again. Hover over a chip, or press and hold on a phone, to see its offset, tone and description.",
+              "userImpact": true
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "2026.12.05c",
       "date": "2026-12-05",

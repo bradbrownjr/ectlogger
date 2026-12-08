@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-05
+revised: 2026-12-07
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,14 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 7, 2026
+
+## Improvements
+
+* **Net View: Shorter frequency chips** — The frequency chips at the top of a net and on each station show just the frequency and mode again. Hover over a chip, or press and hold on a phone, to see its offset, tone and description.
 
 ---
 
