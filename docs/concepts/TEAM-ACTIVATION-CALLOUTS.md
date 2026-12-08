@@ -1,6 +1,6 @@
 # Activation, Tag Board, and Callouts (Concept Draft)
 
-Last updated: 2026-09-17
+Last updated: 2026-12-08
 
 Part of the Team Management concept. This document covers what happens when a team is called on: who has the authority to activate it, what alert stages mean locally, which communications paths are planned and in what order, how members are reached, how the team knows who is actually where, and which versioned procedures govern all of it.
 
@@ -157,6 +157,34 @@ Four consequences follow, and they are the difference between this working and t
 - **[Public Service Events](PUBLIC-SERVICE-EVENTS.md)** -- an event's sign-in and sign-out against a staffed post remains the Events workflow. A tag board is for the case with no posts and no shifts. A team that finds itself building a post schedule on a tag board is doing Events, and the answer is to use Events.
 
 **Why this ships early.** A tag board needs a team, membership records, and optionally some named locations. It needs no training records, no capabilities, no assets, no nets, no Events, and no planner. That makes it the highest value-per-effort item in the entire module after the roster itself, which is why it is scheduled as M1A rather than buried behind the planner.
+
+#### Logging a meeting or work session
+
+Brad, 2026-12-08: "Will we have a simple means to track meeting attendance? Things like who attended, from when-to-when, travel time if supplied, purpose of meeting (training/business/equipment maintenance/multiple) maybe checkboxes, location, other pertinent items to track? ... as simple and frictionless as possible for me to be able to keep up with my paperwork."
+
+A meeting is a board, so attendance is the tag board above, not a second record. What this adds is the everyday shape of it: most meetings are logged by the EC afterward from a paper sheet or memory, not run live.
+
+**One short form, filled in once:**
+
+| Field | Notes |
+|---|---|
+| Name | "December business meeting". Copied from the last one of the same name as a starting point. |
+| Date, start and end | The attendees' default times. |
+| Place | A team location, "online" with the meeting link's service named (Zoom), or typed text. |
+| Purpose | Checkboxes, more than one allowed: business meeting, training, exercise, equipment maintenance, public service, community service, emergency, SKYWARN, other. |
+| Counts on the monthly report as | One Form 2 row, filled in from the purposes (section 5.5 "ARRL Form 2"). Shown, and the EC can change it. |
+| Attendees | Picked by callsign or name from the roster, with an "everyone who came last time" button. Each gets the meeting's times unless changed for someone who came late or left early. |
+| Travel time, round trip | Optional, per person, only as supplied by that person (rule 1 above: never added to their time). |
+| Guests | Agency staff and visitors in the external-participant stage, so they are counted present and never join the roster. |
+| Notes | Anything else: topics, decisions, who brought what. |
+
+**Three ways the attendee list gets filled,** all producing the same tags with their recorder and channel:
+
+1. **Live:** the board is open during the meeting and people tag themselves in on their phones (a QR code at the door opens the board), or the EC taps names.
+2. **Afterward, from paper:** the EC types the sign-in sheet in. The printed sheet can come from the board beforehand, pre-filled with the expected attendees (see "The agency sign-in sheet" above).
+3. **Afterward, by the member:** a member records "I was there", with their own times and travel, and it waits for the EC to confirm. This takes the typing off the EC for anyone who will do it themselves.
+
+**What the EC gets back without retyping:** the agency's attendance export (above), the person-hours for Form 2 row by row, and each member's participation history. A net logged in ECTLogger needs none of this: its check-ins already say who took part and when, and it reaches the monthly report on its own.
 
 ### 5.15 Optional SMS Callouts (Twilio Candidate)
 

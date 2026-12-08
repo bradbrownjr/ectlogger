@@ -455,6 +455,23 @@ When an authorized net manager creates or edits a net connected to a team, autom
 - **Travel time is a different quantity, not a fourth source.** The three above are competing measurements of one contribution, and the adapter picks one. Round-trip travel time, which a served agency's sign-in sheet may collect because a grant match counts it (see section 5.19), measures time spent *not* at the place. It is carried alongside a duration and never folded into it, never reconciled against it, and never inferred from a home address or a named location — it is self-reported by the person who travelled.
 - ARES/EMA adapters need coordinator-approved field mappings, units, and sample expected totals. Export preparation data first; do not claim that every activity maps automatically to a current official reporting category.
 
+#### ARRL Form 2, the monthly EC report
+
+Brad supplied the form as ARRL's ARES Field Reports site shows it (2026-12-08); the field definitions come from ARRL's [instructions for the automated Form 2](https://ares.arrl.org/aresform2instructions.pdf) (update of 11-13-2024, read 2026-12-08). The form goes to the SEC, who rolls it into the section's Form 4 for ARRL headquarters. ARRL's site has no way for another program to fill it in, so ECTLogger produces the numbers and the EC types them in, with each value showing the records behind it, then marks the month submitted (section 5.22 shares that mark with the section).
+
+| Form 2 item | What ARRL's instructions say | Filled from |
+|---|---|---|
+| 1-3. Section, month and year, jurisdiction | The jurisdiction is the county, city or district reported on | Team settings and the chosen month |
+| 4. Total ARES members | Registered members as of the end of the month | Roster count at month end, of the membership stages the team counts (default active and reserve) |
+| 5. ARES net sessions held | Voice and digital nets; SET and other special training nets go under item 9 | The team's nets in ECTLogger that month, excluding nets marked as training |
+| 6. Sessions with an NTS liaison | Sessions that report an NTS liaison attending | Nets with a station logged as NTS liaison. **Gap:** ECTLogger has no liaison role on a check-in yet. |
+| 7. Participants in nets | Total check-ins across all sessions, "only if data is available" | One per station per net (the station rows), so a recheck is not counted twice |
+| Activity details | Notable activity for the SEC: activations, training, community events | Names and purposes of the month's activities, editable |
+| 8-15. Number and person-hours, by category | Exercises; training (including served-agency training ARES took part in); public service (non-emergency support of a local agency, such as a clean-up day for the county communications van); community service (parades, bike rides); emergency (real activations); SKYWARN (weather events where a net reported to the NWS); meetings (in person or video); unclassified | Each logged activity counts once, in the row its purpose maps to; person-hours are the attendees' time, without travel |
+| Administrative comments | Names of the month's events | Activity names, editable |
+
+**Purposes map to rows, and the EC has the last word.** An activity can have several purposes (training and equipment maintenance at one session), but Form 2 counts each event in one row. The default mapping, in the order that wins when several purposes are checked: emergency to 12, exercise to 8, training to 9, SKYWARN to 13, public service to 10, community service to 11, business meeting to 14, equipment maintenance to 10, anything else to 15. Equipment maintenance goes to 10 following ARRL's own example of a clean-up day for the county van; the team can change that, for example when the equipment is its own rather than an agency's. The EC can pick a different row for any activity. This mapping is the first section 5.5 adapter, so it is versioned like the others, and changing it never recounts a month already submitted.
+
 The [NH ARES timecard v1-6 hosted by GMARES](https://gmares.org/wp-content/uploads/2025/12/NH-ARES-Timecard-v1-6.xlsx) is a concrete adapter example: nets, exercises, training, public service, community service, SKYWARN, meetings, emergencies, and unclassified activity. Support reviewed off-air activity such as mentoring and station maintenance without inventing a net. Retain source activity IDs, dates, actual durations, and the approved report mapping/version. Apply destination-specific rounding (the example workbook requests half-hour increments) only at export, preserving original time; confirm rounding granularity and category definitions with the receiving coordinator. Linked net, session, tag, and Events records represent one contribution, not additive hours. An NH mapping must not silently become the default for Maine or other programs.
 
 ### 5.6 Team Locations and Coverage Assessment
@@ -881,7 +898,7 @@ Brad, 2026-12-08: "I want each member to be able to print their own manuals and 
 
 Brad wants to give the SEC access to the data that matters to that role and nothing else (2026-12-08).
 
-**Model: teams stay separate, and share upward on their own terms.** Each team remains its own privacy boundary (section 5.2), which keeps Brad's principle that teams manage themselves. A section is represented as a team of its own, whose leadership is the SEC and the DECs. A county team links to the section it reports to: the team's leadership makes the link, the section accepts it, and either side can end it. The link gives the section's leadership read access to a **share** the county team controls, never to the county team's records themselves.
+**Model: teams stay separate, and share upward on their own terms** (Brad confirmed for Maine, 2026-12-08). Each team remains its own privacy boundary (section 5.2), which keeps Brad's principle that teams manage themselves. A section is represented as a team of its own, whose leadership is the SEC and the DECs. A county team links to the section it reports to: the team's leadership makes the link, the section accepts it, and either side can end it. The link gives the section's leadership read access to a **share** the county team controls, never to the county team's records themselves.
 
 A title grants nothing (section 5.20): access follows the link and the section team's own grants. When the SEC changes, the section team changes its leadership and every county team's share follows, with no county team having to re-grant anything. The program sets the name: an ARRL section in the US, a RAC section in Canada, a zone for RAYNET-UK.
 
@@ -889,7 +906,7 @@ A title grants nothing (section 5.20): access follows the link and the section t
 |---|---|---|
 | Monthly report: hours by category, member counts, nets, drills, events | On, once the EC submits it | The EC reviews and submits (section 5.5 builds it). The section sees submitted reports and which teams have not submitted; a draft stays inside the team. |
 | Leadership: name, callsign, title (EC, AEC), and team contact details | On | Leaders' contact details are part of the job; a leader can still keep a personal phone off it. |
-| Member list: name, callsign, title | Off; the team chooses | Email and phone only for members who agreed to be listed with the section (per-member consent, section 8). |
+| Member list: name, callsign, title | On (Brad, 2026-12-08) | Contact details stay off. A member's email and phone are shared only if that member agrees, set in their own profile. The team lead can change it at the member's request, and the change records that it was the member's request (section 8). |
 | Section net participation by month | On, as counts | Names only if the member list is shared. Needs the section net to run in ECTLogger, or entered by hand. |
 | Section meeting attendance, and the named alternate | On | Who represented the team, and who covers when the EC can't. |
 | Deputy named | On, as yes or no | The deputy is section 5.20's first setup step; the section sees which teams have none. |
@@ -1274,7 +1291,7 @@ These are discovery questions, not blockers to maintaining this concept. Default
 
 - Door, IaR and Shirts were answered by Brad's December 2026 list ([TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) section 2); IaR is the I Am Responding app. What do the non-ham Y/F/G/M values mean? Which need restricted visibility, and which are still useful?
 - What deployment levels and task qualification rules do Maine and NH use? How do they distinguish course completion, local authorization, supervised training, and current availability?
-- Is NH best represented as one team with scoped section/district/county units, or separate teams? Section 5.22 proposes separate county teams linked to a section team for Maine; confirm it fits NH too. What can each EC/AEC see and edit, and who grants delegation?
+- Is NH best represented as one team with scoped section/district/county units, or separate teams? Brad confirmed separate county teams linked to a section team for Maine (section 5.22, 2026-12-08); confirm it fits NH too. What can each EC/AEC see and edit, and who grants delegation?
 - Does a private team hide its existence or expose a membership-request page? Default to hidden unless the team chooses discovery; neither option exposes the roster.
 - Which profile fields require staff review, and what exceptional platform support access is acceptable? Which records/attachments must be retained, minimized, or removed, and when?
 - What reports does Joel's EC interface produce, and which ARES/EMA columns, reporting timezone, attribution rules, and export formats are mandatory at launch?
