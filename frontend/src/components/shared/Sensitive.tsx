@@ -56,16 +56,15 @@ interface SensitiveProps {
 
 function RevealValue({ kind, value, children }: SensitiveProps) {
   const { revealed, reveal } = useReveal();
+  // A revealed value shows at its full width: a fixed-width box cut it off,
+  // which defeated the reveal. The bar alone keeps a fixed width.
+  if (revealed) return <Box component="span" tabIndex={0}>{children ?? value}</Box>;
   return (
     <Box component="span" sx={{
       display: 'inline-grid', verticalAlign: 'baseline', width: '14ch', maxWidth: '100%',
       height: '1lh', alignItems: 'center',
     }}>
-      {revealed ? (
-        <Box component="span" tabIndex={0} sx={{ whiteSpace: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none' }}>
-          {children ?? value}
-        </Box>
-      ) : <RevealBar kind={kind} onClick={reveal} />}
+      <RevealBar kind={kind} onClick={reveal} />
     </Box>
   );
 }
