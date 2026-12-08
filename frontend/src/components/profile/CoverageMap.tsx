@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { parseUtc } from '../../utils/dateUtils';
 import { Box, Typography } from '@mui/material';
 import { MapContainer, TileLayer, Marker, Popup, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
@@ -70,8 +71,7 @@ function createStationIcon(tiers: BandTier[], stale: boolean) {
 }
 
 function daysSince(isoDate: string): number {
-  const normalized = isoDate.endsWith('Z') ? isoDate : `${isoDate}Z`;
-  const then = new Date(normalized).getTime();
+  const then = parseUtc(isoDate).getTime();
   return Math.floor((Date.now() - then) / (1000 * 60 * 60 * 24));
 }
 

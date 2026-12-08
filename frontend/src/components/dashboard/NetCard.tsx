@@ -1,3 +1,4 @@
+import { parseUtc } from '../../utils/dateUtils';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -468,7 +469,7 @@ const NetCard: React.FC<NetCardProps> = ({
           {net.scheduled_start_time && (net.status === 'draft' || net.status === 'scheduled') && <CalendarButton event={{
             uid: `net-${net.id}@${window.location.host}`,
             title: net.name,
-            start: /(?:Z|[+-]\d\d:\d\d)$/.test(net.scheduled_start_time) ? net.scheduled_start_time : `${net.scheduled_start_time}Z`,
+            start: parseUtc(net.scheduled_start_time).toISOString(),
             description: net.description || '',
             location: formatFrequencyList(net.frequencies),
             url: `${window.location.origin}/nets/${net.id}`,

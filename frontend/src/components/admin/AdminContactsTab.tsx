@@ -31,7 +31,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SendIcon from '@mui/icons-material/Send';
 import useSortableTable from '../../hooks/useSortableTable';
 import { contactApi } from '../../services/api';
-import { formatDate } from '../../utils/dateUtils';
+import { formatDate, parseUtc } from '../../utils/dateUtils';
 import { getErrorMessage } from '../../utils/apiErrors';
 
 interface Contact {
@@ -137,8 +137,8 @@ const AdminContactsTab: React.FC<Props> = ({ showSnackbar, onUserCreated }) => {
         bVal = b.user_id ? 1 : 0;
         break;
       case 'created_at':
-        aVal = new Date(a.created_at.endsWith('Z') ? a.created_at : a.created_at + 'Z').getTime();
-        bVal = new Date(b.created_at.endsWith('Z') ? b.created_at : b.created_at + 'Z').getTime();
+        aVal = parseUtc(a.created_at).getTime();
+        bVal = parseUtc(b.created_at).getTime();
         break;
     }
 

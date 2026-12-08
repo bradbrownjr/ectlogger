@@ -1,3 +1,4 @@
+import { parseUtc } from './dateUtils';
 // ========== FINISHING A NET'S LOG ==========
 // A net can close without its log being sent ("finish the log later",
 // POST /nets/{id}/close with hold_log). Until net control sends it
@@ -47,7 +48,7 @@ interface NetTimes {
   closed_at?: string | null;
 }
 
-const asUtc = (value: string): Date => new Date(value.endsWith('Z') || /[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`);
+const asUtc = parseUtc;
 
 /**
  * The moment a time of day ("HH:MM") typed for a held log refers to: that

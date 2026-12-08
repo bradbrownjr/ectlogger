@@ -1,7 +1,13 @@
+// ========== SERVER TIMES ==========
+// The backend sends UTC, mostly without a zone ("2026-12-08T20:57:31") and, from
+// timezone-aware columns such as the Teams tables, with one ("...+00:00"). Add
+// 'Z' only when there is none: "...+00:00Z" is an Invalid Date.
+/** A server time as an instant. */
+export const parseUtc = (iso: string): Date =>
+  new Date(/[zZ]$|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+
 export const formatDateTime = (dateString: string, preferUtc: boolean = false): string => {
-  // Backend sends UTC times without 'Z' suffix - append it so JavaScript parses correctly
-  const normalizedDateString = dateString.endsWith('Z') ? dateString : dateString + 'Z';
-  const date = new Date(normalizedDateString);
+  const date = parseUtc(dateString);
   
   if (preferUtc) {
     // toUTCString() returns "GMT" but we want to display "UTC"
@@ -21,9 +27,7 @@ export const formatDateTime = (dateString: string, preferUtc: boolean = false): 
  * Format just the date portion (for compact display with full datetime on hover)
  */
 export const formatDate = (dateString: string, preferUtc: boolean = false): string => {
-  // Backend sends UTC times without 'Z' suffix - append it so JavaScript parses correctly
-  const normalizedDateString = dateString.endsWith('Z') ? dateString : dateString + 'Z';
-  const date = new Date(normalizedDateString);
+  const date = parseUtc(dateString);
   
   if (preferUtc) {
     // Format as "Dec 19, 2025" in UTC
@@ -39,9 +43,7 @@ export const formatDate = (dateString: string, preferUtc: boolean = false): stri
 };
 
 export const formatTime = (dateString: string, preferUtc: boolean = false): string => {
-  // Backend sends UTC times without 'Z' suffix - append it so JavaScript parses correctly
-  const normalizedDateString = dateString.endsWith('Z') ? dateString : dateString + 'Z';
-  const date = new Date(normalizedDateString);
+  const date = parseUtc(dateString);
   
   if (preferUtc) {
     return date.toUTCString().split(' ')[4] + ' UTC'; // Extract just the time part
@@ -63,14 +65,12 @@ export const formatTimeWithDate = (
   preferUtc: boolean = false,
   referenceDate?: string
 ): string => {
-  const normalizedDateString = dateString.endsWith('Z') ? dateString : dateString + 'Z';
-  const date = new Date(normalizedDateString);
+  const date = parseUtc(dateString);
   
   // Check if we need to show the date (different day from reference)
   let showDate = false;
   if (referenceDate) {
-    const normalizedRefDate = referenceDate.endsWith('Z') ? referenceDate : referenceDate + 'Z';
-    const refDate = new Date(normalizedRefDate);
+    const refDate = parseUtc(referenceDate);
     
     if (preferUtc) {
       showDate = date.toISOString().split('T')[0] !== refDate.toISOString().split('T')[0];
@@ -105,8 +105,7 @@ export const formatTimeWithDate = (
 
 // ========== REPORT MASTHEAD DATES ==========
 
-const toDate = (dateString: string): Date =>
-  new Date(dateString.endsWith('Z') ? dateString : dateString + 'Z');
+const toDate = parseUtc;
 
 /**
  * The date line under a report's title: `when` is the long date the net ran

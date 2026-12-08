@@ -190,7 +190,7 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
     : 'You already have a roster record on this team.';
   const nextStep = application?.next_step && NEXT_STEPS[application.next_step as keyof typeof NEXT_STEPS];
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4 }}><Stack spacing={2}>
+  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
     {/* Shows while loading the team or if the team could not be read. */}
     {!team && (error ? <Alert severity="error"><SensitiveText text={error} /></Alert> : <CircularProgress aria-label="Loading application" />)}
     {team && <>

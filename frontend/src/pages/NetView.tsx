@@ -1,4 +1,5 @@
 import { revisionFooter } from '../utils/logRevision';
+import { parseUtc } from '../utils/dateUtils';
 import { formDate } from '../utils/ics214';
 import React, { useEffect, useState, useRef } from 'react';
 import CheckInLegend from '../components/netview/CheckInLegend';
@@ -611,9 +612,7 @@ const NetView: React.FC = () => {
       
       // Countdown timer: show time until scheduled start (for draft/scheduled/lobby nets)
       if (net.scheduled_start_time && (net.status === 'draft' || net.status === 'scheduled' || net.status === 'lobby')) {
-        // Ensure the timestamp is parsed as UTC (backend stores UTC without 'Z' suffix)
-        const scheduledTimeStr = net.scheduled_start_time.endsWith('Z') ? net.scheduled_start_time : net.scheduled_start_time + 'Z';
-        const scheduledTime = new Date(scheduledTimeStr);
+        const scheduledTime = parseUtc(net.scheduled_start_time);
         const diff = scheduledTime.getTime() - now.getTime();
         
         if (diff > 0) {
@@ -667,8 +666,7 @@ const NetView: React.FC = () => {
         (net.auto_lobby_minutes ?? 0) > 0 &&
         (net.status === 'draft' || net.status === 'scheduled')
       ) {
-        const scheduledTimeStr = net.scheduled_start_time.endsWith('Z') ? net.scheduled_start_time : net.scheduled_start_time + 'Z';
-        const scheduledTime = new Date(scheduledTimeStr);
+        const scheduledTime = parseUtc(net.scheduled_start_time);
         const opensAt = scheduledTime.getTime() - net.auto_lobby_minutes * 60 * 1000;
         const diff = opensAt - now.getTime();
 
@@ -697,13 +695,10 @@ const NetView: React.FC = () => {
       // Duration timer: show elapsed time since net started, minus any time
       // spent with no NCS actively present (only for active nets).
       if (net.started_at && net.status === 'active') {
-        // Ensure the timestamp is parsed as UTC (backend stores UTC without 'Z' suffix)
-        const startTimeStr = net.started_at.endsWith('Z') ? net.started_at : net.started_at + 'Z';
-        const startTime = new Date(startTimeStr);
+        const startTime = parseUtc(net.started_at);
         let pausedMs = (net.total_paused_seconds || 0) * 1000;
         if (net.paused_at) {
-          const pausedAtStr = net.paused_at.endsWith('Z') ? net.paused_at : net.paused_at + 'Z';
-          pausedMs += Math.max(0, now.getTime() - new Date(pausedAtStr).getTime());
+          pausedMs += Math.max(0, now.getTime() - parseUtc(net.paused_at).getTime());
         }
         const diff = now.getTime() - startTime.getTime() - pausedMs;
 
@@ -734,8 +729,7 @@ const NetView: React.FC = () => {
       // it's passed, since the scheduler itself only ticks once a minute)
       // the banner stays hidden rather than showing a stale/negative time.
       if (net.auto_close_at) {
-        const closeAtStr = net.auto_close_at.endsWith('Z') ? net.auto_close_at : net.auto_close_at + 'Z';
-        const diff = new Date(closeAtStr).getTime() - now.getTime();
+        const diff = parseUtc(net.auto_close_at).getTime() - now.getTime();
 
         if (diff > 0 && diff <= AUTO_CLOSE_WARNING_WINDOW_MS) {
           const minutes = Math.floor(diff / (1000 * 60));

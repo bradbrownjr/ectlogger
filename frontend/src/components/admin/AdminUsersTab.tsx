@@ -55,7 +55,7 @@ import HistoryIcon from '@mui/icons-material/History';
 import useSortableTable from '../../hooks/useSortableTable';
 import api, { BACKGROUND_REQUEST_CONFIG, userApi } from '../../services/api';
 import useVisibilityAwareInterval from '../../hooks/useVisibilityAwareInterval';
-import { formatDateTime, formatDate } from '../../utils/dateUtils';
+import { formatDateTime, formatDate, parseUtc } from '../../utils/dateUtils';
 import { displayCallsign } from '../../utils/userDisplay';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { isValidSpotterNumber, SPOTTER_NUMBER_RULE } from '../../utils/spotterNumber';
@@ -220,8 +220,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
   // ========== ONLINE STATUS HELPERS ==========
   const getOnlineStatusScore = (user: AdminUser): number => {
     if (!user.last_active) return 0;
-    const normalizedTimestamp = user.last_active.endsWith('Z') ? user.last_active : user.last_active + 'Z';
-    const lastActive = new Date(normalizedTimestamp);
+    const lastActive = parseUtc(user.last_active);
     const now = Date.now();
     const minutesAgo = (now - lastActive.getTime()) / (60 * 1000);
 
@@ -232,8 +231,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
 
   const getUserOnlineStatus = (user: AdminUser): OnlineStatus => {
     if (!user.last_active) return 'offline';
-    const normalizedTimestamp = user.last_active.endsWith('Z') ? user.last_active : user.last_active + 'Z';
-    const lastActive = new Date(normalizedTimestamp);
+    const lastActive = parseUtc(user.last_active);
     const now = Date.now();
     const minutesAgo = (now - lastActive.getTime()) / (60 * 1000);
 
@@ -339,15 +337,15 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         bVal = b.notify_whats_new ? 1 : 0;
         break;
       case 'last_active': {
-        const aTime = a.last_active ? new Date(a.last_active.endsWith('Z') ? a.last_active : a.last_active + 'Z').getTime() : 0;
-        const bTime = b.last_active ? new Date(b.last_active.endsWith('Z') ? b.last_active : b.last_active + 'Z').getTime() : 0;
+        const aTime = a.last_active ? parseUtc(a.last_active).getTime() : 0;
+        const bTime = b.last_active ? parseUtc(b.last_active).getTime() : 0;
         aVal = aTime;
         bVal = bTime;
         break;
       }
       case 'created_at':
-        aVal = new Date(a.created_at.endsWith('Z') ? a.created_at : a.created_at + 'Z').getTime();
-        bVal = new Date(b.created_at.endsWith('Z') ? b.created_at : b.created_at + 'Z').getTime();
+        aVal = parseUtc(a.created_at).getTime();
+        bVal = parseUtc(b.created_at).getTime();
         break;
     }
 
@@ -863,7 +861,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                         it did when it keyed off account age alone (GitHub #6). */}
                     {(scheduleMinAccountAgeDays > 0 || scheduleMinNetParticipations > 0) && (() => {
                       const accountAgeDays = Math.floor(
-                        (Date.now() - new Date(user.created_at.endsWith('Z') ? user.created_at : user.created_at + 'Z').getTime())
+                        (Date.now() - parseUtc(user.created_at).getTime())
                         / (1000 * 60 * 60 * 24)
                       );
                       const underAge = accountAgeDays < scheduleMinAccountAgeDays;

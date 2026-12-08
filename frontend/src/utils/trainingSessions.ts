@@ -5,9 +5,9 @@
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** A server time as an instant. */
-export const parseUtc = (iso: string): Date =>
-  new Date(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
+import { parseUtc } from './dateUtils';
+
+export { parseUtc };
 
 /** The value for a datetime-local field: the instant on the viewer's clock. */
 export const toLocalInput = (iso: string): string => {
