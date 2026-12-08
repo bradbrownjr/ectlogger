@@ -157,11 +157,13 @@ async def test_attachment_email_has_a_text_part(monkeypatch):
     html = ("<html><head><style>td { color: red; }</style></head><body><h2>Net Log</h2>"
             "<table><tr><th>Time</th><th>Callsign</th></tr><tr><td>19:00</td><td>N1PAT</td></tr></table>"
             "</body></html>")
-    await base.send_email_with_attachments("a@example.com", "📻 Net Log: Club Net - Thu, Dec 3", html,
+    # Not example.com: reserved domains are skipped before a message is built.
+    await base.send_email_with_attachments("a@ectlogger.us", "📻 Net Log: Club Net - Thu, Dec 3", html,
                                            [("a,b\n", "log.csv", "text/csv"), ("chat", "chat.txt", "text/plain")],
                                            unsubscribe_token="tok")
-    await base.send_email_with_attachment("a@example.com", "Log", html, "a,b\n", "log.csv")
+    await base.send_email_with_attachment("a@ectlogger.us", "Log", html, "a,b\n", "log.csv")
 
+    assert len(delivered) == 2
     for message in delivered:
         assert message.get_content_type() == "multipart/mixed"
         body, *files = message.get_payload()

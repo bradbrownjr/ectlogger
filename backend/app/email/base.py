@@ -33,6 +33,8 @@ def _send_suppressed(to_email: str, subject: str, what: str = "email") -> bool:
     """
     if not settings.email_enabled:
         reason = "EMAIL_ENABLED=false"
+    elif _reserved_domain(to_email):
+        reason = "reserved example domain"
     elif not _recipient_allowed(to_email):
         reason = "not in EMAIL_RECIPIENT_ALLOWLIST"
     else:
@@ -42,6 +44,24 @@ def _send_suppressed(to_email: str, subject: str, what: str = "email") -> bool:
         f"Suppressed {what} to {to_email} ({reason}): {subject}",
     )
     return True
+
+# Names no real mailbox can live under: the example second-level domains and
+# the test, example, invalid and localhost TLDs (RFC 2606 sections 2 and 3,
+# RFC 6761 section 6). Fixtures, the demo instance and docs use them, and a
+# send there only earns a 550 from the mail server.
+_RESERVED_DOMAINS = ("example.com", "example.net", "example.org")
+_RESERVED_TLDS = ("test", "example", "invalid", "localhost")
+
+
+def _reserved_domain(to_email: str) -> bool:
+    """True when the address is at a reserved example or test domain."""
+    domain = (to_email or "").strip().lower().rpartition("@")[2].rstrip(".")
+    if not domain:
+        return False
+    if any(domain == name or domain.endswith("." + name) for name in _RESERVED_DOMAINS):
+        return True
+    return domain.rpartition(".")[2] in _RESERVED_TLDS
+
 
 def _recipient_allowed(to_email: str) -> bool:
     """Check ``to_email`` against EMAIL_RECIPIENT_ALLOWLIST.
