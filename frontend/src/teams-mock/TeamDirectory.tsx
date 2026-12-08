@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box, Button, Card, CardActions, CardContent, Dialog, DialogActions,
-  DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography,
+  DialogContent, DialogTitle, Fab, MenuItem, Stack, TextField, ToggleButton,
+  ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import GroupsIcon from '@mui/icons-material/Groups';
+import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
+import SortByAlphaIcon from '@mui/icons-material/SortByAlpha';
 import CardActionButton from '../components/CardActionButton';
 import { getMemberCount, programsByCountry, sampleTeams, type Country, type Team } from './fixtures';
 import { getTeamAccess } from './teamAccess';
@@ -173,7 +177,9 @@ export default function TeamDirectory() {
   return (
     <TeamsMockFrame maxWidth="lg">
       {/* ========== PAGE TITLE AND CONTROLS ========== */}
-      <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} justifyContent="space-between" alignItems="center">
+      {/* Same header as the Schedule page: title on the left, list controls as
+          small icon toggles on the right (DESIGN.md "List Page Header"). */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Typography
           variant="h4"
           component="h1"
@@ -182,32 +188,40 @@ export default function TeamDirectory() {
           <GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />
           Teams
         </Typography>
-        {/* Only the team lead can open the setup preview. */}
-        {view === 'lead' && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowStart(true)} sx={{ minHeight: 44 }}>
-            Start a team
-          </Button>
-        )}
-      </Stack>
-      <Box>
-        <TextField
-          select
-          id="teams-sort"
-          label="Sort by"
+        {/* Sort order toggle */}
+        <ToggleButtonGroup
           value={sort}
-          onChange={(event) => setSort(event.target.value as SortOrder)}
-          sx={{ width: { xs: '100%', sm: 180 } }}
+          exclusive
+          onChange={(_, next: SortOrder | null) => { if (next) setSort(next); }}
+          size="small"
         >
-          <MenuItem value="name">Alphabetical</MenuItem>
-          <MenuItem value="size">Size</MenuItem>
-          <MenuItem value="region">Region</MenuItem>
-        </TextField>
+          <ToggleButton value="name" aria-label="sort alphabetically">
+            <Tooltip title="Sort alphabetically"><SortByAlphaIcon fontSize="small" /></Tooltip>
+          </ToggleButton>
+          <ToggleButton value="size" aria-label="sort by size">
+            <Tooltip title="Sort by number of members"><PeopleAltOutlinedIcon fontSize="small" /></Tooltip>
+          </ToggleButton>
+          <ToggleButton value="region" aria-label="sort by region">
+            <Tooltip title="Sort by region"><PlaceOutlinedIcon fontSize="small" /></Tooltip>
+          </ToggleButton>
+        </ToggleButtonGroup>
       </Box>
 
       {/* ========== TEAMS BY MEMBERSHIP ========== */}
       <TeamGroup title="Your teams" teams={memberships} />
       <TeamGroup title={memberships.length ? 'Other teams' : 'Discover teams'} teams={discoverable} />
 
+      {/* ========== FLOATING ACTION BUTTON ========== */}
+      {/* Start a team: the same place and look as Create schedule on the
+          Schedule page. Only the team lead sees the setup preview. */}
+      {view === 'lead' && (
+        <Tooltip title="Start a team">
+          <Fab color="primary" aria-label="start a team" sx={{ position: 'fixed', bottom: 16, right: 16 }}
+            onClick={() => setShowStart(true)}>
+            <AddIcon />
+          </Fab>
+        </Tooltip>
+      )}
       {view === 'lead' && showStart && <StartTeamDialog onClose={() => setShowStart(false)} />}
     </TeamsMockFrame>
   );
