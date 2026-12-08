@@ -362,6 +362,27 @@ EC/AEC are organizational appointments; NCS is an operational role. Neither a ti
 - Private teams:
   - hidden from non-members in browse results by default; metadata-only discovery is an explicit team setting if supported
 
+#### Team home page
+
+Each team has a home page with two views (Brad, 2026-12-08). It follows the schedule home page (`/scheduler/{id}`) that already exists: one address a team can link from its own site.
+
+- **Public view**, only when the team chooses to be discoverable: name, description, region, the programs it follows, its public schedules and nets, and how to apply. Never the roster, locations, equipment or anything in the members' view.
+- **Members' view**: the team summary from Brad's roster list (name, description, number of members, hours this month and this year, derived as [TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) section 4 describes), upcoming nets and training, and a **Needs attention** panel.
+
+**Needs attention** lists what is due or wrong, soonest first, each linking to where it is fixed. Each person sees only what they may act on or are responsible for:
+
+| Item | Shown to |
+|---|---|
+| Equipment checks, antenna sweeps and maintenance due soon or overdue (section 5.13 maintenance plans) | The item's custodian and equipment staff. Personal equipment only to its owner. |
+| Equipment out of service, out for repair, missing, or overdue for return | Equipment staff; the holder for items they hold. Personal equipment only to its owner, except its effect on anything they offered or a planner reserved. |
+| Applications waiting for a decision | Staff who approve applications |
+| Training records and certificates waiting to be verified | Training reviewers |
+| Profiles not confirmed within the team's review period | Roster staff; each member sees their own |
+| Procedures, agreements and MOUs due for review | Their owners (section 5.18) |
+| Sites with no coverage test within the team's retest period | Staff who plan coverage tests |
+
+"Due soon" is a team setting in the policy register (section 5.20), with a default of 30 days. Overdue never disappears from the panel until the work is done or deferred with a reason (section 5.13). The panel is read from the same records as the maintenance queue and the reminders, never a second list, so clearing an item in one place clears it everywhere. A member with nothing to do sees nothing, not an empty table.
+
 ### 5.2 Membership and Access Control
 
 - Users can request to join discoverable teams.
