@@ -1,6 +1,6 @@
 # Team Management Spec Draft (Back-Burner)
 
-Last updated: 2026-10-21
+Last updated: 2026-12-08
 
 This document is a structured draft spec for a future Team Management module. It is intentionally scoped as back-burner work while core web app stability and self-hosting priorities are completed.
 
@@ -23,6 +23,8 @@ The Team Management concept is four interlinked documents, split once it outgrew
 | [Incident and Drill Planner](TEAM-INCIDENT-PLANNER.md) | 5.12, 5.17 | M5, M6 |
 
 This hub owns everything shared: problem statement, goals and non-goals, scope boundaries, personas, the user-story index, the data-model conventions, the permissions matrix, the privacy classification, the phase overview with model assignments, and the reference bibliography. Read it first; nothing in the other three is standalone design. The three child documents keep their own phase sections, phase-specific validation cases, and phase-specific open questions, so each is executable on its own once this hub has been read.
+
+[Team Roster and Site Data Points](TEAM-ROSTER-DATA-POINTS.md) (2026-12-08) owns no section. It is M0 source data: Brad's roster column list, the data points ARES, RACES, AUXCOMM and CERT sources ask for, and what to record about shelters and PODs, with each point's source.
 
 Sections that moved out are left below as one-line pointers rather than being renumbered away, so that every existing "see section 5.x" reference in the codebase and the roadmap still lands somewhere useful.
 
@@ -423,6 +425,8 @@ This is the Teams-dependent half of the "can hear" inter-station propagation fea
 Context: teams support fixed locations (shelters, EOCs, hospitals, cooling centers, staging areas). A team manager needs to know, for each supported location, which other locations and which stations that location can reliably communicate with — and where the gaps are. This is the deliverable of a Coverage Assessment exercise, a common ARES/emcomm SET drill type, and today it is produced by hand from paper notes.
 
 #### Named locations
+
+What to record about a shelter or POD (power, the best place for a radio, coverage tests derived from nets) is researched in [TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) section 5.
 
 - New `TeamLocation` entity: a place a team supports, owned by one team.
 - Fields: name, type (shelter/EOC/hospital/staging/other), address or coordinates, optional grid square, notes, active flag.
@@ -836,6 +840,8 @@ For assets, validate that assignment destinations match their type and that all 
 
 ### 6.2 Spreadsheet Field Mapping
 
+Brad's December 2026 column list adds columns this table does not map yet (photo, okay to call, badge, other memberships, background skills, NTS and exercise attendance, cross-band repeat, Starlink, team stats, nested locations, asset value); see [TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) sections 2 and 3.
+
 This dictionary accounts for all supplied columns. It is an import mapping, not a mandate to reproduce the workbook's tabs or abbreviations in the interface.
 
 | Source fields | Proposed destination / interpretation |
@@ -1034,7 +1040,7 @@ Every story in section 4.1 is accepted in exactly one phase (a few are split whe
 
 - Walk through a new application, annual update, EC report, and staffing request with Brad and, if available, Joel/an NH EC. Request a walkthrough or anonymized report examples for the unreviewed reporting interface; its absence need not block the Maine pilot.
 - Start the local procedure adoption register from WSSM version 09.25 and the York/Strafford references. Confirm agency authority, program eligibility, current channels, local course/task-book rules, and source discrepancies; obtain an approved radio rendezvous plan and identify deputies.
-- Confirm the dictionary: Door, IaR, Shirts, non-ham code legend, compound band cells, local deployment levels, organizational hierarchy, and required launch reports.
+- Confirm the dictionary: IaR (see TEAM-ROSTER-DATA-POINTS.md section 2), non-ham code legend, compound band cells, local deployment levels, organizational hierarchy, and required launch reports.
 - Inventory the two EMA office setups, trailer, and backpack kit with their actual owners/custodians. Confirm which accessories need individual tracking, expected manifests, loan/handoff authority, and readiness checks; record Brad's personal examples without assuming model specifications.
 - Review the GMARES references for local adoption: select initial digital paths/tests, seasonal/prestorm templates, guide reviewers, and resource permissions. Obtain an anonymized NH timecard example and confirm category/rounding rules before claiming adapter compatibility.
 - Agree field ownership, status transitions, evidence/qualification rules, consent, retention, support access, and pilot success targets. Draft the mobile onboarding and coordinator roster screens.
@@ -1156,7 +1162,7 @@ These are discovery questions, not blockers to maintaining this concept. Default
 
 ### Before a Real Roster Pilot
 
-- What do Door, IaR, Shirts, and the non-ham Y/F/G/M values mean? Which need restricted visibility, and which are still useful?
+- Door, IaR and Shirts were answered by Brad's December 2026 list ([TEAM-ROSTER-DATA-POINTS.md](TEAM-ROSTER-DATA-POINTS.md) section 2); confirm IaR is the IamResponding app. What do the non-ham Y/F/G/M values mean? Which need restricted visibility, and which are still useful?
 - What deployment levels and task qualification rules do Maine and NH use? How do they distinguish course completion, local authorization, supervised training, and current availability?
 - Is NH best represented as one team with scoped section/district/county units, or separate teams? What can each EC/AEC see and edit, and who grants delegation?
 - Does a private team hide its existence or expose a membership-request page? Default to hidden unless the team chooses discovery; neither option exposes the roster.

@@ -1,0 +1,92 @@
+Team name
+Team description
+Team stats: Number of members
+Hours this month:
+Hours this year:
+
+Locations:
+	Building: "EMA Bunker"
+		Room: "Radio Room"
+			Station: "VHF/DMR"
+			Station: "HF"
+		Room: "Storage closet"
+			Position: "Shelf 2"
+				Kit: "Go-Kit 1" (consists of multiple assets)
+			Position: "Wall hook 1"
+	Building: "EMA Northport
+	Building: "NWS Gray Office"
+		Room: "Main"
+			Station: "Amateur radio station"
+
+Assets:
+	Name
+	Description
+	Type
+	Station or Kit
+	Room
+	Building
+	Loaned to
+	Value
+		
+Roster
+	Contact Info
+		Photo (if supplied)
+		Last Name
+		First Name
+		Ham Call Sign
+		GMRS Call Sign
+		EMA Call # (if assigned, auto-increments)
+		Address
+		County
+		Home number
+		Cell number
+		Okay to text?
+		Okay to call?
+		Email
+		Status (Active/reserve/ISS(independent support station)/Silent Key)
+		Door access (Key holder?)
+		I am ready (not used, but another pager app may be put in its place)
+		Uniform Shirt (received and when?)
+		Shirt size
+		Badge (received when?)
+		Other team memberships
+	Training
+		Background (IT, Fire fighting, lawyer, other useful life skills?)
+		IS-100 (list all required)
+		Additional FEMA courses (free-text)
+		SKYWARN (Y/N)
+		SKYWARN Spotter #
+		CERT Team Member (Y/N)
+		ARRL/OTHER (free-text)
+		NET Control (Trained and ready)
+		NTS Radiogram  (Trained, last drill)
+		SET Participant (Track attendance, last year attended)
+		Shelter Excercise (Track attendance, last year attended)
+		Winter Field Day (Track attendance, last year attended)
+		MARS COMEX (Trained, last drill, attendance)
+		SHARES (Trained, last drill, attendance)
+		Others I haven't thought of?
+	Capabilities
+		Home Station
+			Power: Battery, generator, solar
+			Bands: 160m-70cm
+			Modes per band type (HF/VHF/UHF):
+				Analog voice (AM/FM/SSB)
+				Digital voice (DMR/YSF/P25/M17/FREEDV/DSTAR)
+				Digital data
+					(packet/VARA/Data2g/Mercury/RTTY/PSK31/FSQ/etc)
+					(Winlink/Terminal/etc)
+		Mobile Station
+			Power: Battery, generator, solar
+			Bands: 160m-70cm
+			Modes per band type (HF/VHF/UHF):
+				Analog voice (AM/FM/SSB)
+				Digital voice (DMR/YSF/P25/M17/FREEDV/DSTAR)
+				Digital data
+					(packet/VARA/Data2g/Mercury/RTTY/PSK31/FSQ/etc)
+					(Winlink/Terminal/etc)
+			Cross-band repeat (Y/N)
+		Deployable assets (prepacked or quick-deployment from home and mobile to shelter or incident)
+		Non-Ham services
+			CB, FRS, GMRS, Marine
+			Starlink

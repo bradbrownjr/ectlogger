@@ -1,0 +1,311 @@
+# Team Roster and Site Data Points (M0 Source Data)
+
+Last updated: 2026-12-08
+
+This is input to Teams phase M0 ("Validate Workflow and Data Contracts" in the
+[hub](TEAM-MANAGEMENT-NOTES.md)). It records Brad's roster column list, reconciles
+it with the September field mapping (hub section 6.2), adds the data points that
+ARES, RACES, AUXCOMM and CERT sources ask teams to keep, and sets out what a team
+should record about the shelters and Points of Distribution (PODs) it may staff.
+Nothing here is built. It adds no section numbers; the hub's sections 5.6, 5.8,
+5.9, 6.2, 6.3 and 8 remain the design, and this file is their source data.
+
+Every point taken from a source says whether the source **requires**,
+**recommends**, or only **mentions** it. Points with no source are marked
+**suggested** (our judgment) or **unverified** (a source exists but was not read).
+Research done 2026-12-08; the sources and their editions are listed at the end.
+The key quotes were checked against the source text, not taken from summaries.
+
+## 1. The Source
+
+[`data/team-roster-data-points-2026-12-08.txt`](data/team-roster-data-points-2026-12-08.txt)
+is Brad's list, kept byte-for-byte as supplied (including its typos). In his words:
+"every column in the Team Roster spreadsheet and some additional nice-to-haves."
+It covers four areas: team summary, team locations, team assets, and the member
+roster (contact info, training, capabilities).
+
+It replaces the three-tab list from September as the column list for M0. The
+hub's section 6.2 mapping still applies to every column the two lists share.
+
+## 2. Open Questions This List Answers
+
+Hub section 11 asked what four legacy columns meant. The list answers three:
+
+| Column | Meaning (from the list) | Design consequence |
+|---|---|---|
+| Door | "Door access (Key holder?)" | A yes/no plus the date issued and returned, restricted visibility. Never a door code (hub section 8 already forbids storing one). |
+| IaR | "I am ready (not used, but another pager app may be put in its place)" | Not a roster field. If a pager app is adopted it belongs with callouts (section 5.15), as the member's identity in that app. **Confirm:** IaR is usually the abbreviation for the IamResponding app; is that what the column was for? |
+| Shirts | "Uniform Shirt (received and when?)" | An issued-item record with a date, alongside the badge and shirt size. Stays out of readiness and general roster exports. |
+| Non-ham Y/F/G/M | Not answered. The new list names CB, FRS, GMRS, Marine and Starlink as services. | Still confirm the old sheet's letter legend before importing it. |
+
+**Status values.** The list gives Active, Reserve, ISS (independent support
+station) and Silent Key. These are three different facts under the hub's section
+5.8 model, not four values of one field:
+
+- Active and Reserve are membership stages.
+- ISS is a participation setting: the "standalone home-based volunteer"
+  designation in section 5.8 (home/fixed support, no field deployment). An ISS
+  member is also Active or Reserve.
+- Silent Key is a historical disposition with an effective date.
+
+**EMA Call # auto-increments.** A team-issued sequence number, unique within the
+team. **Suggested:** never reissue a number (a Silent Key's number stays retired)
+and keep it optional, since the list says "if assigned". **Confirm** with the
+EMA who issues the next number: the team or the EMA.
+
+## 3. What Is New Since the September Mapping
+
+Columns in the new list that hub section 6.2 does not map yet:
+
+| New column(s) | Proposed treatment |
+|---|---|
+| Photo (if supplied) | Optional, member-supplied, team-visible only. Reuse the account avatar when the member chooses; a team photo for a badge is a separate restricted image. |
+| Okay to call? | A contact preference beside "Okay to text?". Blank grants nothing. Distinct from SMS consent (section 5.15). |
+| Badge (received when?) | Issued-item record with a date, like the uniform shirt. See also "ID card" in section 4. |
+| Other team memberships | `TeamAffiliation` (section 6.1): organization, role, dates. Repeating. |
+| Background (IT, firefighting, lawyer, other skills) | A repeating skills list with free text, searchable by staff (section 5.10 task matching). Not a single note. |
+| IS-100 "(list all required)" | Training records per course. The ARES Task Book sets which are required at each level; see section 4. |
+| NTS Radiogram (trained, last drill) | Training record plus dated exercise records. "Last drill" is the newest of those records, derived, never typed. |
+| SET, Shelter Exercise, Winter Field Day, MARS COMEX, SHARES (attendance, last year attended) | Dated participation records per activity type. When the activity ran as an ECTLogger net, attendance comes from the net's check-ins rather than a second ledger (hub section 6.1, "no duplicate attendance ledger"). "Last year attended" is derived. |
+| Cross-band repeat (Y/N), mobile | A function on the mobile station configuration (section 5.9), not a free-standing flag. |
+| Deployable assets | Section 5.9 "Deployable / portable" configurations, and the member's own equipment items. |
+| Starlink | A non-amateur service/backhaul capability on a configuration (home, mobile or deployable), so it can be matched to a site with no internet. |
+| Team stats: number of members, hours this month, hours this year | Derived counts. Hours come from per-activity records; see "Volunteer hours" in section 4 for why a monthly total cannot be the stored value. |
+| Locations: Building, Room, Station, Position, Kit | See "Locations and storage" below. |
+| Assets: Value | Replacement value, restricted to asset staff. New to the asset design ([TEAM-ASSETS-CUSTODY.md](TEAM-ASSETS-CUSTODY.md) keeps purchasing and depreciation out of scope; a single value field for insurance or grant reporting does not change that). |
+| Assets: Station or Kit, Room, Building, Loaned to | Already the custody model: one current assignment, derived through containment. Stored as three typed columns they would disagree the first time a kit moved. |
+
+**Locations and storage.** The list nests places: Building, then Room, then a
+radio Station or a storage Position, then a Kit at a position. In the current
+design a building is a `TeamLocation` (section 5.6) and a kit is a container
+asset, never a location ([TEAM-ASSETS-CUSTODY.md](TEAM-ASSETS-CUSTODY.md) section
+5.13). What is missing is the levels in between. **Suggested:** let a
+`TeamLocation` have an optional parent location (a tree, cycles refused) rather
+than three fixed levels, because the list's own examples differ in depth: "NWS
+Gray Office > Main > Amateur radio station" has no storage position, and "EMA
+Northport" has no rooms yet. A radio station in a room is a fixed station
+configuration (section 5.9) placed at that room. Shelf 2 and Wall hook 1 are
+storage places an asset can be assigned to.
+
+## 4. Data Points ARES, RACES, AUXCOMM and CERT Teams Need
+
+What the sources ask for that Brad's list does not have. The hub's section 6.3
+already proposes license expiry, availability windows, deployment willingness,
+affiliations and preferred contact time; those are not repeated here.
+
+### Training and qualification
+
+| Data point | Who asks | Level | Source |
+|---|---|---|---|
+| The specific IS courses per level. Basic: IS-100 and IS-700 required, IS-200 and IS-800 encouraged. Intermediate: IS-100, IS-200, IS-700, IS-800 required. Advanced: IS-120, 230, 235, 240, 241, 242, 244, 288, 802, 2200 required; ICS-300/400 and AUXCOMM encouraged; COML/COMT optional | ARRL | Requires (for each Task Book level) | ARES Task Book v3.0 |
+| The Intermediate level's IS courses are the minimum for deployment, and "Local EMA authorities may require additional training" | ARRL | Mentions | ARES Task Book v3.0 |
+| ARES Task Book level reached, each task's completion date and EC sign-off, plus the team's addendum tasks | ARRL | Recommends (the plan is voluntary) | ARES Task Book v3.0 |
+| Basic, Intermediate and Advanced EmComm courses, which replace EC-001 and EC-016 | ARRL | Requires (by level) | ARES Task Book v3.0. Keep imported EC-001/EC-016 as historical records. |
+| SKYWARN spotter training renewed every two years | ARRL | Mentions ("Biennially") | ARES Task Book v3.0. Gives the SKYWARN record a review date; no other FEMA course gets one (hub section 5.9). |
+| CPR, First Aid and AED, each "in the last 2 years" | ARRL | Recommends (ARRL's own volunteer database asks it) | ARES Connect guide, 2020 |
+| COML, COMT, PR-101 | ARRL | Recommends (tracked) | ARES Connect guide; Task Book v3.0 |
+| AUXC: the course, IS-100/200/700/800, a Position Task Book with evaluator sign-offs, then certification held by the Authority Having Jurisdiction | CISA | Requires (for the AUXC qualification) | CISA AUXC Position Task Book v1.2 |
+| FEMA Student ID (SID) | FEMA | Mentions (needed to take IS courses) | ARES Task Book v3.0. Medium sensitivity. |
+| ARRL field appointments: EC, AEC, ASEC, VE, Instructor | ARRL | Recommends (tracked) | ARES Connect guide. Recorded with who appointed and when (hub section 6.1: the app records an appointment, never confers one). |
+| Years licensed | ARRL | Recommends (tracked) | ARES Connect guide |
+| Experience: HF, net control, CW, Winlink, APRS, packet, **mesh**, fldigi, digital voice, message handling | ARRL | Recommends (tracked) | ARES Connect guide. Mesh (AREDN) and fldigi are the two Brad's list lacks; both fit the section 5.9 capability model. |
+
+### Registration, identity and safety
+
+| Data point | Who asks | Level | Source |
+|---|---|---|---|
+| RACES enrollment: the civil defense organization the operator is enrolled with, and the date | FCC | Requires (for RACES operation) | 47 CFR 97.407 |
+| RACES drill time kept apart from other activity, because routine RACES drills are limited by rule | FCC | Suggested (the limit is in 97.407) | 47 CFR 97.407 |
+| Registered emergency worker: registering agency, registration date, expiration, ID card number | State programs | Requires (California) | Cal OES Disaster Service Worker registration form. **Maine and New Hampshire: unverified**; ask the EMA what its registration and workers' compensation coverage require. |
+| Emergency contact and phone | State programs | Requires (California) | Cal OES DSW form. Already high sensitivity in hub section 8. |
+| Driver's license class and expiration | State programs | Requires (California, "if applicable") | Cal OES DSW form. **Suggested:** collect only if the team drives agency vehicles. |
+| Background check: the date cleared, not the report | FEMA (CERT) | Recommends, "may be optional"; left to state and local law | G427 CERT Program Manager manual; FEMA P-2321 CERT Program Guide says FEMA sets no standard |
+| Signed waiver or release, and a scope-of-duties acknowledgment, with dates | FEMA (CERT) | Recommends | P-2321 ("Have all training participants sign waivers/releases"); G427 |
+| Languages spoken, and skills such as heavy equipment, medical, counseling | FEMA (Citizen Corps) | Recommends | "Managing Spontaneous Volunteers in Times of Disaster". Fits the Background skills list in section 3. |
+| Travel radius | none found | Unverified | Common practice only. The hub's availability and deployment-willingness fields may cover it. |
+
+### Volunteer hours
+
+| Data point | Who asks | Level | Source |
+|---|---|---|---|
+| Per volunteer: sign-in sheet, name, date and hours worked, location, and description of work performed (title and function for professional services) | FEMA | Requires, for volunteer labor to count toward the local cost share of a declared disaster | Public Assistance Program and Policy Guide v5.0, Table 18; FEMA fact sheet, "Donated Resources Can Help Offset Public Assistance Project Costs" (2022) |
+| The same for donated equipment, including a volunteer's own, plus who donated it | FEMA | Requires (same condition) | Same fact sheet |
+| Per-event hours, approved by the EC | ARRL | Recommends | ARES Connect guide |
+| Value of a volunteer hour in 2025: $36.14 nationally, $32.99 in Maine | Independent Sector | Mentions | Value of Volunteer Time 2026 Report. Useful in a team's annual report; FEMA values donated labor at the pay of a similar employee instead. |
+
+This is why "Hours this month" and "Hours this year" must be totals over
+per-activity records (who, when, how long, where, doing what), never a number
+typed into the roster. A typed monthly total cannot back a cost-share claim
+after a declared disaster. The hub already plans one source of hours (tag board
+durations, net participation, timecards); the FEMA requirement means that source
+needs the location and work performed as well as the times.
+
+### Do not collect
+
+The California form also asks for Social Security number, date of birth, blood
+type, height, weight, hair and eye color, and a sample CERT application asks for
+medical conditions. **Suggested:** none of these, in line with hub section 6.3
+(no date of birth by default) and the CERT manual's own rule of not collecting
+what isn't needed. The agency that registers the member holds them. ARES
+Connect reports birthdays; that is not a reason to collect one.
+
+### CERT
+
+FEMA leaves member records to the local program. The CERT Program Guide (FEMA
+P-2321, 2022) says FEMA "does not credential or complete background checks on
+volunteers and does not establish a uniform standard"; credentialing follows
+state and local law. Its requirements bind the program (a drill or exercise a
+year, Basic Training once a year, annual registration), not individual members.
+
+| Data point | Level | Source |
+|---|---|---|
+| Date of graduation from CERT Basic Training (with where and who taught it) | Recommends | G427 CERT Program Manager manual, Unit 4 "Track Volunteers" |
+| Active or non-active status, and established role | Recommends | G427 Unit 4 |
+| Hours served | Recommends | G427 Unit 4 |
+| Supplemental training and exercises, with dates | Recommends | G427 Unit 4 |
+| Equipment issued (the CERT kit, vest, helmet) | Recommends | G427 Unit 4. The issued-item record for the uniform shirt and badge (section 3) covers it. |
+| Abilities and specialties | Recommends | G427 Unit 4 |
+| Operating area (the sponsor's fire district, precinct or town) | Recommends | G427 Unit 4. For an ARES team this is the member's town and county, already on the list. |
+| ID card, when the local program issues one | Recommends, optional | G427 Unit 4; NIMS Guideline for the Credentialing of Personnel (2011) |
+| CERT Team Leader qualification: IS-100, 200, 244, 288, 317, 505, 700, 703, 800 and 18 hours of Basic Training; currency means serving in the position at least once every two years | Requires (for that NQS position) | FEMA NQS CERT Team Leader qualification sheet, August 2021. NQS is optional for local programs. |
+| IS-317 is not a substitute for Basic Training | Requires | P-2321 |
+
+The same manual sets the privacy rule this module should follow: "The safer
+approach to protecting information is to not collect it unless you really need
+it," get each volunteer's permission before sharing their details even with
+other volunteers, and plan for archiving and destroying old records (G427 Unit
+6). No FEMA CERT source read requires CPR, First Aid or Stop the Bleed records,
+or an emergency contact; ARRL's ARES Connect asks the first three (above).
+
+**Qualification currency.** The NQS and AUXC task books give a common shape for
+any team qualification: position, who certified it, the date, and when it lapses
+(the CERT Team Leader lapses after two years without serving). Hub section 5.9
+already says to record an expiry only where a credential or the team's policy
+sets one; these are the first sourced cases.
+
+## 5. Shelters and Points of Distribution
+
+Brad wants each shelter and POD to carry its power sources, the best place to set
+up a radio, its last coverage test, and that test's results.
+
+**What the sources say.** No FEMA, ARRL, CISA or Red Cross document read for this
+defines a radio survey of a shelter or POD. The Red Cross shelter survey covers
+the building (capacity, toilets, heating, electricity, accessibility), and the
+FEMA and state POD guides cover traffic flow and commodities. The radio fields
+below are therefore **suggested**, drawn from secondary ARES examples and the
+team's own needs.
+
+**What exists today.** Net-scoped `CoverageSite` rows (name, type including
+`shelter` and `pod`, address, coordinates, notes, a JSON `details` of the EMA
+spreadsheet's other columns, supported flag). The hub's section 5.6 moves these
+to team-owned `TeamLocation` records. Every field below belongs on that record.
+Its sensitivity rules carry over unchanged: an EMA's full site list is staff
+only, and only sites the team staffs may ever show to anyone else.
+
+### Identity and agreements
+
+| Data point | Level | Source |
+|---|---|---|
+| Kind: shelter, or POD. For a POD, whether it is a commodity Point of **Distribution** (EMA) or a medical Point of **Dispensing** (public health). A county list can mix the two | Suggested | The two terms are defined in FEMA and CDC material; the Ohio POD guide uses the distribution meaning |
+| POD type I, II or III, when the EMA assigns one (throughput by lanes and people per day) | Mentions | Ohio EMA POD Field Operations Guide, citing FEMA typing |
+| National Shelter System facility ID, for a Red Cross shelter | Mentions (the NSS has an ID field) | HIFLD National Shelter System layer |
+| Shelter agreement or MOU on file, and its date. The Cumberland County POD list marks some sites "Private Property, Need MOU" | Requires (Red Cross, for its shelters) | Red Cross Sheltering Handbook, 2012 |
+| Owner or manager, a business-hours contact, and a 24/7 contact | Recommends | Montana Disaster Facility Survey |
+| Key holder or access arrangement, as a person and a phone number, never a code | Suggested | Hub section 8 |
+
+Capacity, accessibility, pet sheltering and floor space are the sheltering
+agency's data. Keep them as imported details for staff to read, not fields this
+module maintains.
+
+### Power
+
+The Montana survey gives the best-sourced vocabulary for what a site has:
+
+- Grid only, no backup
+- A place to set up a portable generator
+- An inlet to plug a generator into the building
+- Fixed backup (a permanent generator or batteries)
+
+**Suggested** additions: generator fuel and runtime if known, automatic or
+manual transfer switch, whether a backed-up outlet is near the radio spot and
+how far, and the date the owner last tested the generator. The team does not
+maintain a generator; record the date it was told, and when.
+
+### Best place for a radio
+
+All **suggested** (Santa Clara County ARES/RACES's event checklist is the nearest
+published example, and covers power, antenna placement and feedline routing):
+
+- Operating position: room and floor, with a photo
+- Antenna options: roof access, a mast or mount point, a window, ground mount
+- Feedline route: window, door, an existing pass-through or conduit
+- Radio or antenna already installed at the site
+- Parking for a mobile station, and whether a vehicle can operate there
+- Building notes that affect signals (metal roof, concrete, below grade)
+- Cell coverage by carrier, and internet (Montana records internet type)
+
+### Coverage tests
+
+**Suggested: the last coverage test is derived, not typed.** A coverage test run
+as an ECTLogger net already records which stations operated from the site
+(`CheckIn.coverage_site_id`) and who heard whom on which channel
+(`CanHearReport`). The site's "last coverage test" is the newest such net, and
+its results are the paths that net confirmed: to the primary site (usually the
+EOC), on which channel, one-way or two-way. Hub section 5.6 already designs this
+rollup. A typed "last test" field would be a second record of the same fact and
+would go stale the first time a net was corrected.
+
+Two gaps remain:
+
+1. **Signal quality.** `CanHearReport` records only that a station was heard.
+   The ARRL Field Resources Manual's readability (1 to 5) and strength (1 to 9)
+   scales are the sourced convention for voice reports; NIFOG has none. Adding an
+   optional readability and strength to a can-hear report would let a test show
+   "heard, 3 by 5" instead of only "heard".
+2. **The test setup.** Where in the building the station operated, and with what
+   antenna and power, decides whether a result can be repeated. That is the
+   station configuration in hub section 5.9, linked to the check-in.
+
+**Open:** tests done on paper before ECTLogger. Either log each one as a net
+after the fact, or allow a dated result entered by hand and marked as reported.
+The first keeps one source of truth; the second is faster for a backlog.
+
+How often a site should be retested is the team's policy (hub section 5.20),
+not a built-in interval.
+
+## 6. Questions for Brad
+
+1. Is IaR the IamResponding app?
+2. Who issues the next EMA Call #, and are numbers ever reused?
+3. What does the EMA require for registration and workers' compensation coverage
+   of volunteers (background check, ID card, oath)?
+4. Paper coverage tests: log them as nets, or enter results by hand?
+5. Does the CCEMA POD list mix commodity distribution and dispensing sites?
+
+## 7. Sources
+
+Read 2026-12-08 unless noted. Claims marked unverified were not read in full.
+
+- [ARES Individual Task Book, version 3.0, July 2024](https://www.arrl.org/files/file/ARES%20Taskbook%20July%202024%20%28improved%29.pdf) (ARRL): course levels, task sign-offs, biennial SKYWARN, FCC license copy.
+- [ARES Connect 2020 Version Summary, Rev A](https://ema.arrl.org/wp-content/uploads/2020/03/ARES-Connect-2020-Version-Summary-Rev-A.pdf) (ARRL, via Eastern Massachusetts section): member profile fields, CPR/First Aid/AED two-year questions, per-event hours.
+- [ARES Field Resources Manual, rev. 10, 2019](https://www.arrl.org/files/file/Public%20Service/ARES/ARESFieldResourcesManual_rev10-2019.pdf) (ARRL): ARES registration form fields, R-S-T readability scale (p. 63).
+- [EC Annual Report (ARES-003)](https://www.arrl.org/files/file/Public%20Service/2017%20Forms/EC%20Annual%20Report.pdf) (ARRL): the counts an EC reports each year.
+- [47 CFR 97.407, Radio amateur civil emergency service](https://www.law.cornell.edu/cfr/text/47/97.407): RACES enrollment and drill limits.
+- [CISA AUXC Position Task Book v1.2, October 2020](https://cisa.gov/sites/default/files/publications/CISA%20AUXCOMM%20PTB%20-%2012162020%20-%20508.pdf): AUXC prerequisites and certification by the Authority Having Jurisdiction.
+- [Maine EMA AUXCOMM course announcement, 2023](https://www.maine.gov/mema/sites/maine.gov.mema/files/2023-08/AUXCOMM%20Course%20Announcement.pdf): unverified (search summary only).
+- [Cal OES Disaster Service Worker Volunteer Registration, rev. 1.2023](https://www.caloes.ca.gov/wp-content/uploads/Admin-Services/Documents/DSW-Vol-Registration.Minor.Consent.Self-Cert-Oath.Gender-Neutral.1.2023.pdf): an example state registration; not Maine's.
+- [FEMA fact sheet, "Donated Resources Can Help Offset Public Assistance Project Costs," 2022](https://www.fema.gov/fact-sheet/donated-resources-can-help-offset-public-assistance-project-costs): volunteer hours documentation. The current Public Assistance Program and Policy Guide was not read.
+- [Independent Sector, Value of Volunteer Time 2026 Report](https://independentsector.org/wp-content/uploads/2026/04/Value-of-Volunteer-Time-2026-Report.pdf): 2025 national and Maine figures.
+- [FEMA Public Assistance Program and Policy Guide v5.0, amended, effective January 6, 2025](https://des.mt.gov/recovery/PAPPG-v5.0-amended-508-cleared-FINAL_SIGNED.pdf) (state-hosted copy): Table 18, donated resource documentation.
+- [FEMA P-2321 CERT Program Guide, November 2022](https://oregon.gov/oem/Documents/CERT-Program-Guide.pdf) (state-hosted copy): program requirements, waivers, credentialing left to the states.
+- [G427 CERT Program Manager Participant Manual, May 2011](https://webarchive.library.unt.edu/web/20201218061729/https://www.fema.gov/media-library-data/1449262990573-3dd6baf2f454bc314161016001397a96/cert_prog_mgr_pm_combined_508_112015.pdf) (FEMA, archived): what to track per volunteer, records privacy.
+- [FEMA NQS CERT Team Leader qualification sheet, August 2021](https://www.fema.gov/sites/default/files/documents/fema-nqs_cert-team-leader_job-title-position-qualifications.pdf): training, fitness and two-year currency.
+- [NIMS Guideline for the Credentialing of Personnel, August 2011](https://FEMA.Gov/sites/default/files/2020-04/nims_guideline_for_the_credentialing_of_personnel_aug2011.pdf): credentials held only while qualifications are current; ID cards optional.
+- [FEMA, Managing Spontaneous Volunteers in Times of Disaster](https://www.fema.gov/txt/donations/ManagingSpontaneousVolunteers.txt) (undated): skills, languages, release of liability, hours.
+- [Ohio EMA POD Field Operations Guide](https://dam.assets.ohio.gov/image/upload/ema.ohio.gov/Documents/Ohio_POD_FOG.pdf) (undated state guide): POD typing, site survey considerations, POD communications. FEMA's own POD field guide could not be retrieved.
+- [FEMA Distribution Management Plan Guide, August 2019](https://des.mt.gov/Preparedness/Distribution/FEMA_Distribution-Management-Plan-Guide_EMPG_FY2019.pdf): staging site criteria.
+- [American Red Cross Sheltering Handbook, May 2012](https://www.iavoad.org/wp-content/uploads/2023/09/American-Red-Cross-Sheltering-Handbook.pdf): shelter facility survey and agreement. The survey form itself could not be retrieved.
+- [HIFLD National Shelter System Facilities layer](https://services.arcgis.com/XG15cJAlne2vxtgt/ArcGIS/rest/services/Critical_Infrastructure_Map_Service/FeatureServer/0): NSS fields, including the facility ID.
+- [Montana DPHHS Disaster Facility Survey](https://dphhs.mt.gov/assets/publichealth/PHEP/PDR/AFN/DisasterFacilitySurvey.pdf): power and internet vocabulary, contacts. A state public health survey, not a Red Cross one.
+- [NIFOG v2.01](https://www.cisa.gov/sites/default/files/2023-02/NIFOG%202.01%20508%20FINAL.pdf) (CISA): checked; has no signal report scale or site survey.
+- [Santa Clara County ARES/RACES Event Planning Checklists](https://www.scc-ares-races.org/training/core/event-planning/-6A2AED64-/SCCo_Event_Planning_Checklists.pdf): secondary example for power, antenna placement and feedline routing.
