@@ -32,7 +32,9 @@ async def send_application_notice(to_email, team, kind, *, applicant=None, next_
     else:
         subject = f"Your application to {team.name}"
         message = f"{team.name} did not approve your application."
-        url, link_text = None, None
+        # The team page is where to find the team's contacts, but a hidden
+        # team's page would answer "not found" to someone who isn't a member.
+        url, link_text = (f"{base}/teams/{team.id}", "Open the team page") if team.discoverable else (None, None)
     html = Template("""
     <html><body><p>{{ message }}</p>
     {% if url %}<p><a href="{{ url }}">{{ link_text }}</a></p>{% endif %}
