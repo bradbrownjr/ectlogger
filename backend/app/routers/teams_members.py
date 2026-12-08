@@ -63,7 +63,11 @@ async def roster(team_id: int, db: Db, user: Viewer):
             A.member_read_groups(other_access, target) >= groups for target, groups in visible_targets
         )
     await _support_read(db, access, user, team, "roster", same_fields_without_support)
-    return {"members": records, "actions": A.team_actions(access, access.stage)}
+    response = {"members": records, "actions": A.team_actions(access, access.stage)}
+    if access.is_roster_staff:
+        response["manages_whole_team"] = access.is_team_admin or access.roster_whole_team
+        response["manageable_unit_ids"] = [] if response["manages_whole_team"] else sorted(access.roster_units)
+    return response
 
 
 @router.get("/{team_id}/me")
@@ -243,6 +247,29 @@ async def add_assignment(team_id: int, membership_id: int, data: S.TeamAssignmen
     await db.flush()
     bump_membership(member, user)
     record_team_history(db, team_id, "membership.unit_assigned", user, member, {"unit_id": unit.id})
+    await db.commit()
+    return {"id": assignment.id, "version": member.version}
+
+
+@router.patch("/{team_id}/members/{membership_id}/units/{assignment_id}")
+async def update_assignment(team_id: int, membership_id: int, assignment_id: int, data: S.TeamAssignmentUpdate,
+                            db: Db, user: Viewer):
+    """Mark a unit assignment primary or not. A member has at most one primary unit."""
+    _, access, member, _, _, _ = await _managed(db, team_id, membership_id, user, data.version)
+    assignment = await db.scalar(select(TeamUnitAssignment).where(
+        TeamUnitAssignment.id == assignment_id, TeamUnitAssignment.membership_id == member.id))
+    if assignment is None:
+        raise HTTPException(404, "Unit assignment not found.")
+    scoped = A.MemberTarget(membership_id=member.id, stage=member.stage, unit_ids=frozenset({assignment.unit_id}))
+    require_member_rule(access, scoped, A.may_manage_member)
+    if data.is_primary:
+        await db.execute(update(TeamUnitAssignment).where(
+            TeamUnitAssignment.membership_id == member.id, TeamUnitAssignment.id != assignment.id,
+        ).values(is_primary=False))
+    assignment.is_primary = data.is_primary
+    bump_membership(member, user)
+    record_team_history(db, team_id, "membership.unit_primary_changed", user, member,
+                        {"unit_id": assignment.unit_id, "is_primary": data.is_primary})
     await db.commit()
     return {"id": assignment.id, "version": member.version}
 

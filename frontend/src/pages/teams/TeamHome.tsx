@@ -6,6 +6,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
+import ContactValue from '../../components/teams/ContactValue';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSectionPerson, type TeamSectionShare } from '../../services/api';
@@ -23,7 +24,7 @@ function SharedPeople({ title, people }: { title: string; people: TeamSectionPer
         <Typography variant="body2" color="text.secondary">{[person.name && person.callsign, ...person.titles].filter(Boolean).join(' · ')}</Typography>
         {/* Contact details appear only when included in the share. */}
         {person.contact && <>
-          <Typography variant="body2" color="text.secondary">{[person.contact.email, person.contact.phone_cell, person.contact.phone_home].filter(Boolean).join(' · ')}</Typography>
+          <Typography variant="body2" color="text.secondary"><ContactValue>{[person.contact.email, person.contact.phone_cell, person.contact.phone_home].filter(Boolean).join(' · ')}</ContactValue></Typography>
           {(person.contact.ok_to_text != null || person.contact.ok_to_call != null) && <Typography variant="body2" color="text.secondary">
             {[person.contact.ok_to_text == null ? null : `Text: ${person.contact.ok_to_text ? 'Yes' : 'No'}`, person.contact.ok_to_call == null ? null : `Call: ${person.contact.ok_to_call ? 'Yes' : 'No'}`].filter(Boolean).join(' · ')}
           </Typography>}

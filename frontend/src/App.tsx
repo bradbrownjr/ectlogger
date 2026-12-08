@@ -35,8 +35,8 @@ import ScheduleHome from './pages/ScheduleHome';
 import TeamsMockLayout from './teams-mock/TeamsMockLayout';
 import TeamsList from './pages/teams/TeamsList';
 import TeamHome from './pages/teams/TeamHome';
-import TeamRoster from './teams-mock/TeamRoster';
-import MemberProfile from './teams-mock/MemberProfile';
+import TeamRoster from './pages/teams/TeamRoster';
+import MemberProfile from './pages/teams/MemberProfile';
 import TeamApplication from './teams-mock/TeamApplication';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
@@ -311,9 +311,10 @@ const AppRoutes: React.FC = () => {
           {/* ========== TEAMS ROUTES ========== */}
           <Route path="/teams" element={<TeamsList />} />
           <Route path="/teams/:teamId" element={<TeamHome />} />
+          <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
+          <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />
+          {/* The application form is still a mock-up with sample data. */}
           <Route path="/teams" element={<TeamsMockLayout />}>
-            <Route path=":teamId/roster" element={<TeamRoster />} />
-            <Route path=":teamId/members/:memberId" element={<MemberProfile />} />
             <Route path=":teamId/apply" element={<TeamApplication />} />
           </Route>
           <Route path="/statistics" element={<Statistics />} />

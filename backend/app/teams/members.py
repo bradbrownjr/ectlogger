@@ -100,9 +100,9 @@ async def member_response(db, membership, user, profile, target, access, *, deta
         values["participation"] = json.loads(profile.participation)
         if profile.email_mode == "account":
             values["email"] = user.email if user else None
-    result = {"id": membership.id}
+    result = {"id": membership.id, "has_account": membership.user_id is not None}
     for field, value in values.items():
-        if FIELD_GROUPS[field] in groups and (detail or field not in {"appointments", "version", "profile_version"}):
+        if FIELD_GROUPS[field] in groups and (detail or field not in {"appointments", "profile_version"}):
             result[field] = value
     result["actions"] = {
         "manage": A.may_manage_member(access, target),

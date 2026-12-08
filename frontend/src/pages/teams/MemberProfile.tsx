@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import axios from 'axios';
+import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import PersonIcon from '@mui/icons-material/Person';
+import FormWizardFooter from '../../components/forms/FormWizardFooter';
+import { MemberBadges, recordDate } from '../../components/teams/MemberFields';
+import MemberRequests from '../../components/teams/MemberRequests';
+import MemberStaffPanel from '../../components/teams/MemberStaffPanel';
+import { AboutTab, ContactTab, memberTabs, ParticipationTab, type ProfileForm } from '../../components/teams/MemberTabs';
+import TeamTabs from '../../components/teams/TeamTabs';
+import { useAuth } from '../../contexts/AuthContext';
+import { teamApi, type TeamMemberResponse, type TeamProfileUpdate, type TeamUnitResponse } from '../../services/api';
+import { getErrorMessage } from '../../utils/apiErrors';
+import {
+  canEditMemberField, memberError, needsMemberRequest, sameFieldValue, type ProfileKey,
+} from '../../utils/teams';
+
+// An account supplies these; only a record with no account holds its own copy.
+const ACCOUNT_NAME_FIELDS: ProfileKey[] = ['first_name', 'last_name', 'callsign', 'gmrs_callsign'];
+const SHARING_FIELDS: ProfileKey[] = ['share_with_team', 'share_with_section'];
+
+type Draft = Partial<Record<ProfileKey, unknown>>;
+
+// ========== CONFIRM RECORD ==========
+// "Still correct": the member, or staff on the member's behalf, records that the details were checked.
+function ConfirmRecord({ teamId, member, onChanged }: { teamId: number; member: TeamMemberResponse; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const confirm = async () => {
+    setBusy(true); setError('');
+    try {
+      await teamApi.confirmMember(teamId, member.id);
+      onChanged();
+    } catch (err) {
+      setError(memberError(err, 'Could not confirm the record.').message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <Stack spacing={1} component="section" aria-label="Confirm record">
+    <Typography variant="h6" component="h2">Record</Typography>
+    <Typography variant="body2" color="text.secondary">Last confirmed: {recordDate(member.last_confirmed_at)}</Typography>
+    {error && <Alert severity="error">{error}</Alert>}
+    <Box><Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }} onClick={confirm}>Confirm record</Button></Box>
+  </Stack>;
+}
+
+// ========== MEMBER PROFILE ==========
+export default function MemberProfile() {
+  const { teamId, memberId } = useParams();
+  const [params, setParams] = useSearchParams();
+  const { isAuthenticated, adminModeOpen } = useAuth();
+  const tid = Number(teamId);
+  const mid = Number(memberId);
+  const validIds = Number.isSafeInteger(tid) && tid >= 1 && Number.isSafeInteger(mid) && mid >= 1;
+
+  const [member, setMember] = useState<TeamMemberResponse | null>(null);
+  const [units, setUnits] = useState<TeamUnitResponse[]>([]);
+  const [error, setError] = useState('');
+  const [unavailable, setUnavailable] = useState(!validIds);
+  const [refresh, setRefresh] = useState(0);
+  const [draft, setDraft] = useState<Draft>({});
+  const [asked, setAsked] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const submitting = useRef(false);
+
+  // ---------- Load the record, and the team's units for staff ----------
+  useEffect(() => {
+    if (!validIds) return undefined;
+    let active = true;
+    setError(''); setUnavailable(false);
+    teamApi.member(tid, mid).then(async (response) => {
+      if (!active) return;
+      setMember(response.data);
+      if (response.data.actions.manage) {
+        try {
+          const list = await teamApi.units(tid);
+          if (active) setUnits(list.data);
+        } catch { /* The staff panel still works; unit names fall back to "Unit". */ }
+      }
+    }).catch((err) => {
+      if (!active) return;
+      // A 404 covers a missing record and one this viewer may not read.
+      if (axios.isAxiosError(err) && err.response?.status === 404) setUnavailable(true);
+      else setError(getErrorMessage(err, 'Could not load the member.'));
+    });
+    return () => { active = false; };
+  }, [tid, mid, validIds, isAuthenticated, adminModeOpen, refresh]);
+
+  const reload = () => setRefresh((value) => value + 1);
+  const tabs = useMemo(() => (member ? memberTabs(member) : []), [member]);
+  const tabId = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? tabs[0]?.id;
+  const tabIndex = tabs.findIndex((tab) => tab.id === tabId);
+  const setTab = (next: string) => {
+    const nextParams = new URLSearchParams(params);
+    if (next === tabs[0]?.id) nextParams.delete('tab'); else nextParams.set('tab', next);
+    setParams(nextParams);
+  };
+
+  // ---------- The form: what the viewer may change, and what they have changed ----------
+  const form: ProfileForm | null = member && {
+    member,
+    busy: saving,
+    requestNeeded: needsMemberRequest(member),
+    asked,
+    setAsked: (next) => {
+      setAsked(next);
+      // Unticking drops any sharing change that was made under it.
+      if (!next) setDraft((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !SHARING_FIELDS.includes(key as ProfileKey))));
+    },
+    value: (key) => (key in draft ? draft[key] : member[key]),
+    canEdit: (key) => canEditMemberField(member, key)
+      && !(member.has_account && ACCOUNT_NAME_FIELDS.includes(key)),
+    set: (key, value) => setDraft((current) => {
+      const next = { ...current };
+      if (sameFieldValue(member[key], value)) delete next[key]; else next[key] = value;
+      // Choosing the sign-in address makes the typed address moot.
+      if (key === 'email_mode' && value === 'account') delete next.email;
+      return next;
+    }),
+  };
+  const changed = Object.keys(draft) as ProfileKey[];
+  const sharingChanged = changed.some((key) => SHARING_FIELDS.includes(key));
+  // A record with no account must keep a first or last name.
+  const nameless = member != null && !member.has_account
+    && !String(((draft.first_name ?? member.first_name) ?? '')).trim() && !String(((draft.last_name ?? member.last_name) ?? '')).trim();
+  const canSave = changed.length > 0 && !nameless && !(sharingChanged && form?.requestNeeded && !asked);
+  const editable = Boolean(member?.write_groups?.length);
+
+  const discard = () => { setDraft({}); setAsked(false); setSaveError(''); setSaved(false); };
+
+  const save = async () => {
+    if (!member || submitting.current || member.profile_version == null) return;
+    submitting.current = true;
+    setSaving(true); setSaveError(''); setSaved(false);
+    try {
+      const body: Record<string, unknown> = {};
+      for (const key of changed) body[key] = draft[key] === '' ? null : draft[key];
+      // Switching from the sign-in address to another one saves the address shown in the box.
+      if (body.email_mode === 'own' && !('email' in body)) body.email = member.email ?? null;
+      const payload = {
+        version: member.profile_version, ...body,
+        ...(sharingChanged && form?.requestNeeded ? { at_member_request: true } : {}),
+      } as TeamProfileUpdate;
+      const { data } = await teamApi.updateProfile(tid, mid, payload);
+      setMember(data); setDraft({}); setAsked(false); setSaved(true);
+    } catch (err) {
+      const { message, reload: stale } = memberError(err, 'Could not save the changes.', true);
+      setSaveError(message);
+      // Someone else saved first: show their version and drop the stale changes.
+      if (stale) { setDraft({}); setAsked(false); reload(); }
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  };
+
+  const heading = member?.name || 'Member';
+  const callsignLine = [member?.callsign, member?.titles?.length ? member.titles.join(', ') : ''].filter(Boolean).join(' · ');
+
+  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+    <Box><Button component={RouterLink} to={`/teams/${teamId}/roster`} startIcon={<ArrowBackIcon />} sx={{ minHeight: 44 }}>Roster</Button></Box>
+    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1">Member unavailable</Typography></Paper>}
+    {error && <Alert severity="error">{error}</Alert>}
+    {!member && !error && !unavailable && <CircularProgress aria-label="Loading member" />}
+    {member && form && <>
+      {/* ========== HEADER: NAME, CALLSIGN, TITLES, STAGE ========== */}
+      <Stack spacing={1}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
+          <PersonIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary', flexShrink: 0 }} />{heading}
+        </Typography>
+        {callsignLine && <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{callsignLine}</Typography>}
+        {member.stage !== undefined && <MemberBadges member={member} />}
+      </Stack>
+      {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
+      {saveError && <Alert severity="error">{saveError}</Alert>}
+      {!tabs.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography color="text.secondary">No details are shared with you.</Typography></Paper>}
+      {tabId && <TeamTabs label="Member sections" tabs={tabs} value={tabId} onChange={setTab}>
+        {/* ========== ABOUT ========== */}
+        {tabId === 'about' && <AboutTab form={form}>
+          {/* Staff panel: shown when the API says the viewer manages this record. */}
+          {member.actions.manage && <MemberStaffPanel key={member.version} teamId={tid} member={member} units={units} onChanged={reload} />}
+          <MemberRequests teamId={tid} member={member} onChanged={reload} />
+          {member.actions.confirm && <ConfirmRecord teamId={tid} member={member} onChanged={reload} />}
+        </AboutTab>}
+        {/* ========== CONTACT AND SHARING ========== */}
+        {tabId === 'contact' && <ContactTab form={form} />}
+        {/* ========== PARTICIPATION ========== */}
+        {tabId === 'participation' && <ParticipationTab form={form} />}
+        {/* ========== TABBED FORM FOOTER ========== */}
+        {/* Only people who may change something here get a Save button. */}
+        {editable && <FormWizardFooter cancelLabel="Discard" onCancel={discard}
+          onPrevious={tabIndex > 0 ? () => setTab(tabs[tabIndex - 1].id) : undefined}
+          onNext={tabIndex < tabs.length - 1 ? () => setTab(tabs[tabIndex + 1].id) : undefined}>
+          <Button variant="contained" color="primary" disabled={!canSave || saving} onClick={save} sx={{ minHeight: 44 }}>Save changes</Button>
+        </FormWizardFooter>}
+      </TeamTabs>}
+    </>}
+  </Stack></Container>;
+}

@@ -1,0 +1,90 @@
+import { Link as RouterLink } from 'react-router-dom';
+import { Box, Button, Card, CardContent, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import type { TeamMemberResponse } from '../../services/api';
+import { DEPLOYMENT_LABELS, memberLabel } from '../../utils/teams';
+import ContactValue from './ContactValue';
+import { MemberBadges, recordDate } from './MemberFields';
+
+const titleText = (member: TeamMemberResponse) => member.titles?.join(', ') ?? '';
+
+// Email and phone numbers arrive only when the member shares them with this viewer.
+function ContactCell({ member }: { member: TeamMemberResponse }) {
+  const parts = [member.email, member.phone_cell, member.phone_home].filter(Boolean);
+  return <ContactValue>{parts.length ? parts.join(' · ') : 'Not shared'}</ContactValue>;
+}
+
+// ========== ROSTER TABLE AND PHONE LIST ==========
+// Columns appear only when the API sent the field, so each viewer sees exactly what they may read.
+export default function RosterList({ members, staff, profilePath }: {
+  members: TeamMemberResponse[];
+  /** True for roster staff (actions.see_full_roster): adds the staff columns. */
+  staff: boolean;
+  profilePath: (member: TeamMemberResponse) => string;
+}) {
+  const has = (field: keyof TeamMemberResponse) => members.some((member) => member[field] !== undefined);
+  const showTitle = has('titles');
+  const showUnit = has('unit_number');
+  const showCallsign = has('callsign');
+  // Teammates see contact details only for members who share them; staff read them on the profile.
+  const showContact = !staff;
+  const showDeployment = staff && has('deployment');
+  const showConfirmed = staff && has('last_confirmed_at');
+  const showBadges = staff && has('stage');
+
+  return (
+    <>
+      {/* ========== ROSTER LIST 1: Table (md and wider) ========== */}
+      <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+        <Table size="small">
+          <TableHead><TableRow>
+            <TableCell>Name</TableCell>
+            {showCallsign && <TableCell>Callsign</TableCell>}
+            {showTitle && <TableCell>Title</TableCell>}
+            {showUnit && <TableCell>Unit number</TableCell>}
+            {showBadges && <TableCell>Stage and participation</TableCell>}
+            {showDeployment && <TableCell>Deployment</TableCell>}
+            {showConfirmed && <TableCell>Last confirmed</TableCell>}
+            {showContact && <TableCell>Contact</TableCell>}
+          </TableRow></TableHead>
+          <TableBody>{members.map((member) => (
+            <TableRow key={member.id} hover>
+              <TableCell>
+                <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', textAlign: 'left' }}>
+                  {member.name || 'Unnamed'}
+                </Button>
+              </TableCell>
+              {showCallsign && <TableCell>{member.callsign}</TableCell>}
+              {showTitle && <TableCell>{titleText(member)}</TableCell>}
+              {showUnit && <TableCell>{member.unit_number ?? ''}</TableCell>}
+              {showBadges && <TableCell><MemberBadges member={member} /></TableCell>}
+              {showDeployment && <TableCell>{memberLabel(DEPLOYMENT_LABELS, member.deployment)}</TableCell>}
+              {showConfirmed && <TableCell>{recordDate(member.last_confirmed_at)}</TableCell>}
+              {showContact && <TableCell sx={{ overflowWrap: 'anywhere' }}><ContactCell member={member} /></TableCell>}
+            </TableRow>
+          ))}</TableBody>
+        </Table>
+      </TableContainer>
+      {/* ========== ROSTER LIST 2: Phone rows (below md) ========== */}
+      <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' } }}>
+        {members.map((member) => (
+          <Card variant="outlined" key={member.id}>
+            <CardContent sx={{ overflowWrap: 'anywhere' }}>
+              <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', p: 0, textAlign: 'left' }}>
+                {member.name || 'Unnamed'}
+              </Button>
+              <Typography variant="body2" color="text.secondary">
+                {[member.callsign, titleText(member), member.unit_number != null ? `Unit ${member.unit_number}` : ''].filter(Boolean).join(' · ') || 'No callsign'}
+              </Typography>
+              {showBadges && <Box sx={{ mt: 1 }}><MemberBadges member={member} /></Box>}
+              {(showDeployment || showConfirmed) && <Stack spacing={0.25} sx={{ mt: 1 }}>
+                {showDeployment && <Typography variant="body2">Deployment: {memberLabel(DEPLOYMENT_LABELS, member.deployment)}</Typography>}
+                {showConfirmed && <Typography variant="body2">Last confirmed: {recordDate(member.last_confirmed_at)}</Typography>}
+              </Stack>}
+              {showContact && <Typography variant="body2" sx={{ mt: 1 }}><ContactCell member={member} /></Typography>}
+            </CardContent>
+          </Card>
+        ))}
+      </Stack>
+    </>
+  );
+}

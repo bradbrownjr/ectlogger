@@ -1153,6 +1153,9 @@ export interface TeamAssignmentCreate extends TeamVersion {
   unit_id: number;
   is_primary?: boolean;
 }
+export interface TeamAssignmentUpdate extends TeamVersion {
+  is_primary: boolean;
+}
 export interface TeamNoteUpdate extends TeamVersion {
   staff_note: string | null;
 }
@@ -1203,6 +1206,8 @@ export interface TeamMemberActions {
 export interface TeamMemberResponse {
   id: number;
   actions: TeamMemberActions;
+  // True when the record is linked to an account: name and callsign then come from the account.
+  has_account?: boolean | null;
   name?: string | null;
   first_name?: string | null;
   last_name?: string | null;
@@ -1248,6 +1253,9 @@ export interface TeamMemberResponse {
 export interface TeamRosterResponse {
   members: TeamMemberResponse[];
   actions: TeamActions;
+  // Roster staff only: the grant covers the whole team, or else these units (descendants included).
+  manages_whole_team?: boolean | null;
+  manageable_unit_ids?: number[] | null;
 }
 export interface TeamApplicationResponse {
   id: number;
@@ -1323,6 +1331,7 @@ export const teamApi = {
   createAppointment: (id: number, memberId: number, data: TeamAppointmentCreate) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments`, data),
   endAppointment: (id: number, memberId: number, appointmentId: number, data: TeamAppointmentEnd) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments/${appointmentId}/end`, data),
   addAssignment: (id: number, memberId: number, data: TeamAssignmentCreate) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/units`, data),
+  updateAssignment: (id: number, memberId: number, assignmentId: number, data: TeamAssignmentUpdate) => api.patch<TeamRecordVersion>(`${memberPath(id, memberId)}/units/${assignmentId}`, data),
   removeAssignment: (id: number, memberId: number, assignmentId: number, data: TeamVersion) => api.delete<TeamRecordVersion>(`${memberPath(id, memberId)}/units/${assignmentId}`, { data }),
   updateStaffNote: (id: number, memberId: number, data: TeamNoteUpdate) => api.patch<TeamVersion>(`${memberPath(id, memberId)}/staff-note`, data),
   requestChange: (id: number, memberId: number, data: TeamChangeCreate) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests`, data),

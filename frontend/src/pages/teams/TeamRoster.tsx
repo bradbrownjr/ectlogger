@@ -1,0 +1,163 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import axios from 'axios';
+import { Alert, Box, Button, Chip, CircularProgress, Container, Fab, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import GroupsIcon from '@mui/icons-material/Groups';
+import AdminFilterBar from '../../components/admin/AdminFilterBar';
+import AddMemberDialog from '../../components/teams/AddMemberDialog';
+import ChangeRequestsPanel from '../../components/teams/ChangeRequestsPanel';
+import RosterList from '../../components/teams/RosterList';
+import TeamTabs from '../../components/teams/TeamTabs';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  teamApi, type TeamActions, type TeamChangeResponse, type TeamDetail, type TeamMemberResponse, type TeamUnitResponse,
+} from '../../services/api';
+import { getErrorMessage } from '../../utils/apiErrors';
+import { matchesRosterSearch, matchesRosterView, ROSTER_VIEWS, type RosterView } from '../../utils/teams';
+
+// ========== ROSTER TABS ==========
+// One entry per tab. The applications tab (?tab=applications) is added here as one more
+// entry, shown when actions.review_applications, with its content below.
+function rosterTabs(_actions: TeamActions) {
+  return [
+    { id: 'roster', label: 'Roster' },
+  ] as const;
+}
+
+// ========== TEAM ROSTER ==========
+export default function TeamRoster() {
+  const { teamId } = useParams();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const { isAuthenticated, adminModeOpen } = useAuth();
+  const id = Number(teamId);
+  const validId = Number.isSafeInteger(id) && id >= 1;
+
+  const [team, setTeam] = useState<TeamDetail | null>(null);
+  const [members, setMembers] = useState<TeamMemberResponse[] | null>(null);
+  const [actions, setActions] = useState<TeamActions | null>(null);
+  // Roster staff only: the units a unit-scoped grant covers (empty when it covers the whole team).
+  const [wholeTeam, setWholeTeam] = useState(true);
+  const [manageableUnitIds, setManageableUnitIds] = useState<number[]>([]);
+  const [requests, setRequests] = useState<TeamChangeResponse[]>([]);
+  const [units, setUnits] = useState<TeamUnitResponse[]>([]);
+  const [unitError, setUnitError] = useState('');
+  const [error, setError] = useState('');
+  const [extraError, setExtraError] = useState('');
+  const [unavailable, setUnavailable] = useState(!validId);
+  const [refresh, setRefresh] = useState(0);
+  const [query, setQuery] = useState('');
+  const [view, setView] = useState<RosterView>('all');
+  const [showAdd, setShowAdd] = useState(false);
+
+  // ---------- Load the team, its roster, and what staff need besides ----------
+  useEffect(() => {
+    if (!validId) return undefined;
+    let active = true;
+    setError(''); setExtraError(''); setUnitError(''); setUnavailable(false);
+    (async () => {
+      try {
+        const [teamResponse, rosterResponse] = await Promise.all([teamApi.get(id), teamApi.roster(id)]);
+        if (!active) return;
+        const { members: list, actions: rosterActions, manages_whole_team: whole, manageable_unit_ids: unitIds } = rosterResponse.data;
+        setTeam(teamResponse.data); setMembers(list); setActions(rosterActions);
+        setWholeTeam(whole !== false); setManageableUnitIds(unitIds ?? []);
+        // Staff also read the waiting change requests, and anyone who may add a record needs the units.
+        const [changes, unitList] = await Promise.allSettled([
+          rosterActions.see_full_roster ? teamApi.changeRequests(id) : Promise.resolve(null),
+          rosterActions.create_member_record ? teamApi.units(id) : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        setRequests(changes.status === 'fulfilled' && changes.value ? changes.value.data : []);
+        setUnits(unitList.status === 'fulfilled' && unitList.value ? unitList.value.data : []);
+        if (changes.status === 'rejected') setExtraError('Could not load the waiting changes.');
+        if (unitList.status === 'rejected') setUnitError('Could not load the team’s units.');
+      } catch (err) {
+        if (!active) return;
+        // A 404 covers a hidden team and a roster the viewer may not read.
+        if (axios.isAxiosError(err) && err.response?.status === 404) setUnavailable(true);
+        else setError(getErrorMessage(err, 'Could not load the roster.'));
+      }
+    })();
+    return () => { active = false; };
+  }, [id, validId, isAuthenticated, adminModeOpen, refresh]);
+
+  const staff = Boolean(actions?.see_full_roster);
+  const tabs = actions ? rosterTabs(actions) : [];
+  const tabId = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? tabs[0]?.id ?? 'roster';
+  const setTab = (next: string) => {
+    const nextParams = new URLSearchParams(params);
+    if (next === tabs[0]?.id) nextParams.delete('tab'); else nextParams.set('tab', next);
+    setParams(nextParams);
+  };
+
+  const filtered = useMemo(
+    () => (members ?? []).filter((member) => matchesRosterSearch(member, query) && (!staff || matchesRosterView(member, view))),
+    [members, query, view, staff],
+  );
+
+  // ---------- Which units the Add member dialog may offer ----------
+  // Whole-team staff may use any active unit (optional). A unit-scoped manager may use only the
+  // units their grant covers, and must pick at least one.
+  const scoped = !wholeTeam;
+  const offeredUnits = useMemo(() => {
+    const active = units.filter((unit) => !unit.archived_at);
+    return scoped ? active.filter((unit) => manageableUnitIds.includes(unit.id)) : active;
+  }, [units, scoped, manageableUnitIds]);
+
+  const nameFor = (membershipId: number) => members?.find((member) => member.id === membershipId)?.name || 'A member';
+  const versionFor = (membershipId: number) => members?.find((member) => member.id === membershipId)?.version;
+  const reload = () => setRefresh((value) => value + 1);
+  const loading = !members && !error && !unavailable;
+
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+    <Box><Button component={RouterLink} to={`/teams/${teamId}`} startIcon={<ArrowBackIcon />} sx={{ minHeight: 44 }}>{team?.name ?? 'Team'}</Button></Box>
+    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1">Roster unavailable</Typography></Paper>}
+    {error && <Alert severity="error">{error}</Alert>}
+    {loading && <CircularProgress aria-label="Loading roster" />}
+    {members && actions && team && <>
+      {/* ========== LIST PAGE HEADER ========== */}
+      {/* The server sorts the roster by last name, so there are no sort toggles. */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
+          <GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Roster
+          <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
+        </Typography>
+      </Box>
+      {extraError && <Alert severity="error">{extraError}</Alert>}
+      <TeamTabs label="Roster sections" tabs={tabs} value={tabId} onChange={setTab}>
+        {tabId === 'roster' && <Stack spacing={2}>
+          {/* ========== WAITING CHANGE REQUESTS (staff) ========== */}
+          {staff && requests.length > 0 && <ChangeRequestsPanel teamId={id} requests={requests} nameFor={nameFor} versionFor={versionFor} onChanged={reload} />}
+          {/* ========== SEARCH AND SAVED VIEWS ========== */}
+          <Box>
+            <AdminFilterBar value={query} onChange={setQuery} placeholder="Search name or callsign" />
+            {/* M3: a Training select and a Capability select join the search row for staff. */}
+            {staff && <>
+              {/* Saved views: one row of small chips, scrolling sideways on a narrow screen. */}
+              <Stack direction="row" spacing={1} aria-label="Saved views" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
+                {ROSTER_VIEWS.map((item) => (
+                  <Chip key={item.id} clickable size="small" color={view === item.id ? 'primary' : 'default'} variant={view === item.id ? 'filled' : 'outlined'}
+                    label={`${item.label} (${members.filter((member) => matchesRosterView(member, item.id)).length})`}
+                    onClick={() => setView(item.id)} sx={{ flexShrink: 0 }} />
+                ))}
+              </Stack>
+              <Typography variant="caption" color="text.secondary">{ROSTER_VIEWS.find((item) => item.id === view)?.caption}</Typography>
+            </>}
+          </Box>
+          {/* ========== ROSTER ========== */}
+          <RosterList members={filtered} staff={staff} profilePath={(member) => `/teams/${id}/members/${member.id}`} />
+          {!filtered.length && <Typography color="text.secondary">No matching members.</Typography>}
+          <Typography variant="body2" color="text.secondary">{filtered.length} {filtered.length === 1 ? 'person' : 'people'}</Typography>
+        </Stack>}
+      </TeamTabs>
+      {/* ========== FLOATING ACTION BUTTON ========== */}
+      {/* Staff who may add a record without an account. */}
+      {actions.create_member_record && <Tooltip title="Add member"><Fab color="primary" aria-label="Add member" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={() => setShowAdd(true)}><AddIcon /></Fab></Tooltip>}
+      {showAdd && <AddMemberDialog teamId={id} units={offeredUnits} requireUnit={scoped} unitError={unitError}
+        onClose={() => setShowAdd(false)} onCreated={(memberId) => navigate(`/teams/${id}/members/${memberId}`)} />}
+    </>}
+  </Stack></Container>;
+}

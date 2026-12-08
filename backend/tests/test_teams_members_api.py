@@ -110,9 +110,16 @@ async def test_scoped_manager_sees_all_and_changes_only_scope(client, db, owner,
     await db.flush()
     db.add(TeamMemberProfile(membership_id=outsider.id, first_name="Former"))
     await db.commit()
-    roster = (await request(client, "GET", f"/{team.id}/roster", other)).json()["members"]
+    response = (await request(client, "GET", f"/{team.id}/roster", other)).json()
+    roster = response["members"]
     row = next(item for item in roster if item["id"] == outsider.id)
     assert row["stage"] == "historical" and not row["actions"]["manage"]
+    # The page offers a scoped manager only their units, and knows who has an account.
+    assert response["manages_whole_team"] is False and response["manageable_unit_ids"] == [unit.id]
+    assert row["has_account"] is False and "version" in row
+    assert next(item for item in roster if item["id"] == member.id)["has_account"] is True
+    whole = (await request(client, "GET", f"/{team.id}/roster", owner)).json()
+    assert whole["manages_whole_team"] is True and whole["manageable_unit_ids"] == []
     result = await request(client, "PATCH", f"/{team.id}/members/{outsider.id}/membership", other,
                            {"version": 1, "stage": "active"})
     assert result.status_code == 403
@@ -231,6 +238,7 @@ async def test_related_ids_from_another_team_return_404(client, db, owner, other
     base = f"/{team.id}/members/{member.id}"
     requests = [
         ("DELETE", f"{base}/units/{assignment.id}", {"version": 1}),
+        ("PATCH", f"{base}/units/{assignment.id}", {"version": 1, "is_primary": True}),
         ("POST", f"{base}/appointments/{appointment.id}/end", {"version": 1, "ends_on": "2026-12-08"}),
         ("POST", f"{base}/change-requests/{change.id}/approve", {"version": 1}),
     ]
@@ -261,3 +269,28 @@ async def test_decline_request_does_not_need_a_membership_version(client, db, ow
     created = await request(client, "POST", path, other, {"field": "title", "proposed": "AEC"})
     result = await request(client, "POST", f"{path}/{created.json()['id']}/decline", owner)
     assert result.status_code == 200 and result.json()["status"] == "declined"
+
+
+async def test_mark_primary_unit_keeps_one_primary(client, db, owner, other):
+    team, member = await setup_team(db, owner, other)
+    first = TeamUnit(team_id=team.id, name="North", created_at=NOW)
+    second = TeamUnit(team_id=team.id, name="South", created_at=NOW)
+    db.add_all([first, second])
+    await db.flush()
+    a = TeamUnitAssignment(membership_id=member.id, unit_id=first.id, is_primary=True, created_at=NOW)
+    b = TeamUnitAssignment(membership_id=member.id, unit_id=second.id, created_at=NOW)
+    db.add_all([a, b])
+    await db.commit()
+    result = await request(client, "PATCH", f"/{team.id}/members/{member.id}/units/{b.id}", owner,
+                           {"version": member.version, "is_primary": True})
+    assert result.status_code == 200
+    await db.refresh(a)
+    await db.refresh(b)
+    assert b.is_primary and not a.is_primary
+    # The member (no grant) cannot do it, and a stale version is refused.
+    refused = await request(client, "PATCH", f"/{team.id}/members/{member.id}/units/{a.id}", other,
+                            {"version": result.json()["version"], "is_primary": True})
+    assert refused.status_code == 403
+    stale = await request(client, "PATCH", f"/{team.id}/members/{member.id}/units/{a.id}", owner,
+                          {"version": 1, "is_primary": True})
+    assert stale.status_code == 409

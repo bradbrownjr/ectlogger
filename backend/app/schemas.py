@@ -4465,6 +4465,10 @@ class TeamAssignmentCreate(TeamVersion):
     is_primary: bool = False
 
 
+class TeamAssignmentUpdate(TeamVersion):
+    is_primary: bool
+
+
 class TeamNoteUpdate(TeamVersion):
     staff_note: str | None
 
@@ -4565,6 +4569,9 @@ class TeamMemberActions(BaseModel):
 class TeamMemberResponse(BaseModel):
     id: int
     actions: TeamMemberActions
+    # Whether the record is linked to an account: name and callsign then come
+    # from the account and are not editable here, and the account email can be used.
+    has_account: bool | None = None
     name: str | None = None
     first_name: str | None = None
     last_name: str | None = None
@@ -4611,6 +4618,10 @@ class TeamMemberResponse(BaseModel):
 class TeamRosterResponse(BaseModel):
     members: list[TeamMemberResponse]
     actions: TeamActions
+    # Roster staff only: whether their grant covers the whole team, and if not,
+    # the units it covers (with descendants), so the page offers only those.
+    manages_whole_team: bool | None = None
+    manageable_unit_ids: list[int] | None = None
 
 
 class TeamApplicationResponse(BaseModel):

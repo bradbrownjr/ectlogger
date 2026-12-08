@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { sortTeams } from './teams';
+import {
+  canEditMemberField, localDate, matchesRosterSearch, matchesRosterView, memberError, MEMBER_FIELD_GROUPS,
+  needsMemberRequest, proposedChangeLabel, ROSTER_VIEWS, sameFieldValue, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
+} from './teams';
+import type { TeamMemberResponse } from '../services/api';
 
 const teams = [
   { name: 'Zulu', region: null, member_count: 4 },
@@ -19,5 +23,133 @@ describe('sortTeams', () => {
   });
   it('sorts by region, then name, with missing regions last', () => {
     expect(sortTeams(teams, 'region').map((team) => team.name)).toEqual(['Charlie', 'Alpha', 'Bravo', 'Delta', 'Zulu']);
+  });
+});
+
+const record = (extra: Partial<TeamMemberResponse>): TeamMemberResponse => ({
+  id: 1, actions: { manage: false, request_change: false, confirm: false }, ...extra,
+});
+
+const conflict = (detail: string) => Object.assign(new Error('conflict'), { isAxiosError: true, response: { status: 409, data: { detail } } });
+
+describe('matchesRosterView', () => {
+  const sample = [
+    { stage: 'active', deployment: 'willing', participation: ['field'] },
+    { stage: 'active', deployment: 'unable', participation: ['home'] },
+    { stage: 'reserve', deployment: 'conditional', participation: ['remote'] },
+    { stage: 'trainee', deployment: 'unknown', participation: [] },
+    { stage: 'interested', deployment: 'unknown', participation: [] },
+    { stage: 'historical', deployment: 'unknown', participation: ['home'] },
+  ];
+  const ids = (view: Parameters<typeof matchesRosterView>[1]) => sample.map((m, i) => (matchesRosterView(m, view) ? i : -1)).filter((i) => i >= 0);
+
+  it('matches each saved view from stage, deployment and participation', () => {
+    expect(ids('all')).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(ids('deployable')).toEqual([0]);
+    expect(ids('unable')).toEqual([1]);
+    expect(ids('reserve')).toEqual([2]);
+    expect(ids('home')).toEqual([1, 2]);
+    expect(ids('trainee')).toEqual([3]);
+    expect(ids('interested')).toEqual([4]);
+    expect(ids('historical')).toEqual([5]);
+    expect(ids('unclassified')).toEqual([2, 3, 4]);
+  });
+  it('treats missing fields as no match rather than throwing', () => {
+    expect(matchesRosterView({}, 'home')).toBe(false);
+    expect(matchesRosterView({}, 'deployable')).toBe(false);
+    expect(ROSTER_VIEWS.map((view) => view.id)).toContain('unclassified');
+  });
+});
+
+describe('matchesRosterSearch', () => {
+  it('matches a name or callsign, ignoring case and spaces at the ends', () => {
+    expect(matchesRosterSearch({ name: 'Pat Doe', callsign: 'W1ABC' }, ' w1a ')).toBe(true);
+    expect(matchesRosterSearch({ name: 'Pat Doe', callsign: null }, 'doe')).toBe(true);
+    expect(matchesRosterSearch({ name: 'Pat Doe', callsign: 'W1ABC' }, 'zzz')).toBe(false);
+    expect(matchesRosterSearch({}, '')).toBe(true);
+  });
+});
+
+describe('canEditMemberField', () => {
+  it('needs the field in the response and its group in write_groups', () => {
+    const member = record({ phone_cell: '1', skills: 'x', write_groups: ['contact'] });
+    expect(canEditMemberField(member, 'phone_cell')).toBe(true);
+    expect(canEditMemberField(member, 'skills')).toBe(false);
+    expect(canEditMemberField(member, 'phone_home')).toBe(false);
+  });
+  it('lets a member change deployment and participation through their own grants', () => {
+    const member = record({ deployment: 'willing', participation: [], write_groups: ['deployment', 'participation'] });
+    expect(canEditMemberField(member, 'deployment')).toBe(true);
+    expect(canEditMemberField(member, 'participation')).toBe(true);
+    expect(canEditMemberField(record({ stage: 'active', write_groups: ['deployment'] }), 'stage')).toBe(false);
+  });
+  it('maps every profile field the form edits to a group', () => {
+    expect(MEMBER_FIELD_GROUPS.staff_note).toBe('restricted');
+    expect(MEMBER_FIELD_GROUPS.share_with_team).toBe('sharing');
+  });
+});
+
+describe('needsMemberRequest', () => {
+  it('asks for the member request only from staff on someone else', () => {
+    expect(needsMemberRequest(record({ actions: { manage: true, request_change: false, confirm: true } }))).toBe(true);
+    expect(needsMemberRequest(record({ actions: { manage: true, request_change: true, confirm: true } }))).toBe(false);
+    expect(needsMemberRequest(record({ actions: { manage: false, request_change: true, confirm: true } }))).toBe(false);
+  });
+});
+
+describe('sameFieldValue', () => {
+  it('treats empty text, null and undefined as the same, and an unset switch as off', () => {
+    expect(sameFieldValue(null, '')).toBe(true);
+    expect(sameFieldValue(undefined, '')).toBe(true);
+    expect(sameFieldValue('a', 'b')).toBe(false);
+    expect(sameFieldValue(null, false)).toBe(true);
+    expect(sameFieldValue(null, true)).toBe(false);
+    expect(sameFieldValue(['home'], ['home'])).toBe(true);
+    expect(sameFieldValue(['home'], ['home', 'field'])).toBe(false);
+  });
+});
+
+describe('memberError', () => {
+  it('shows the API message as given and reloads only for the stale-record message', () => {
+    expect(memberError(conflict(STALE_MEMBER_MESSAGE), 'x')).toEqual({ message: STALE_MEMBER_MESSAGE, reload: true });
+    expect(memberError(conflict('Unit 4 was issued before and is not reused.'), 'x'))
+      .toEqual({ message: 'Unit 4 was issued before and is not reused.', reload: false });
+  });
+  it('maps any conflict to the stale message when asked', () => {
+    expect(memberError(conflict('anything'), 'x', true)).toEqual({ message: STALE_MEMBER_MESSAGE, reload: true });
+  });
+  it('falls back when the API sent nothing', () => {
+    expect(memberError(new Error('boom'), 'Could not save.')).toEqual({ message: 'Could not save.', reload: false });
+  });
+});
+
+describe('proposedChangeLabel', () => {
+  const change = (field: string, proposed: unknown) => ({ id: 1, membership_id: 1, field, proposed, note: null, status: 'pending', requested_at: '', decided_at: null });
+  it('reads a stage, a title and a unit number whether sent bare or in an object', () => {
+    expect(proposedChangeLabel(change('stage', { stage: 'active' }))).toBe('Active');
+    expect(proposedChangeLabel(change('stage', 'reserve'))).toBe('Reserve');
+    expect(proposedChangeLabel(change('title', { title: 'Assistant EC' }))).toBe('Assistant EC');
+    expect(proposedChangeLabel(change('unit_number', 12))).toBe('12');
+    expect(proposedChangeLabel(change('unit_number', null))).toBe('Issue next');
+  });
+});
+
+describe('splitAppointments', () => {
+  it('keeps titles that have ended as history and the rest as current', () => {
+    const rows = [
+      { id: 1, title: 'EC', unit_id: null, appointed_by: null, starts_on: '2020-01-01', ends_on: '2021-01-01' },
+      { id: 2, title: 'AEC', unit_id: null, appointed_by: null, starts_on: null, ends_on: null },
+      { id: 3, title: 'PIO', unit_id: null, appointed_by: null, starts_on: null, ends_on: '2030-01-01' },
+    ];
+    const { current, past } = splitAppointments(rows, '2026-12-08');
+    expect(past.map((row) => row.id)).toEqual([1]);
+    expect(current.map((row) => row.id)).toEqual([2, 3]);
+    expect(splitAppointments(null, '2026-12-08')).toEqual({ current: [], past: [] });
+  });
+});
+
+describe('localDate', () => {
+  it('formats the local calendar day with zero padding', () => {
+    expect(localDate(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
 });
