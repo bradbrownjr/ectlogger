@@ -1,12 +1,12 @@
+import BackArrow from '../../components/teams/BackArrow';
 import { useEffect, useMemo, useState } from 'react';
-import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, Chip, CircularProgress, Container, Fab, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Chip, CircularProgress, Container, Fab, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import GroupsIcon from '@mui/icons-material/Groups';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import AddMemberDialog from '../../components/teams/AddMemberDialog';
+import ApplicationsPanel from '../../components/teams/ApplicationsPanel';
 import ChangeRequestsPanel from '../../components/teams/ChangeRequestsPanel';
 import RosterList from '../../components/teams/RosterList';
 import TeamTabs from '../../components/teams/TeamTabs';
@@ -18,12 +18,11 @@ import { getErrorMessage } from '../../utils/apiErrors';
 import { matchesRosterSearch, matchesRosterView, ROSTER_VIEWS, type RosterView } from '../../utils/teams';
 
 // ========== ROSTER TABS ==========
-// One entry per tab. The applications tab (?tab=applications) is added here as one more
-// entry, shown when actions.review_applications, with its content below.
-function rosterTabs(_actions: TeamActions) {
+function rosterTabs(actions: TeamActions) {
   return [
     { id: 'roster', label: 'Roster' },
-  ] as const;
+    ...(actions.review_applications ? [{ id: 'applications', label: 'Applications' }] : []),
+  ];
 }
 
 // ========== TEAM ROSTER ==========
@@ -31,7 +30,7 @@ export default function TeamRoster() {
   const { teamId } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { isAuthenticated, adminModeOpen } = useAuth();
+  const { isAuthenticated, adminModeOpen, user } = useAuth();
   const id = Number(teamId);
   const validId = Number.isSafeInteger(id) && id >= 1;
 
@@ -113,8 +112,7 @@ export default function TeamRoster() {
   const loading = !members && !error && !unavailable;
 
   return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    <Box><Button component={RouterLink} to={`/teams/${teamId}`} startIcon={<ArrowBackIcon />} sx={{ minHeight: 44 }}>{team?.name ?? 'Team'}</Button></Box>
-    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1">Roster unavailable</Typography></Paper>}
+    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><BackArrow to={`/teams/${teamId}`} label="Back to the team" />Roster unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
     {loading && <CircularProgress aria-label="Loading roster" />}
     {members && actions && team && <>
@@ -122,7 +120,7 @@ export default function TeamRoster() {
       {/* The server sorts the roster by last name, so there are no sort toggles. */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
-          <GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Roster
+          <BackArrow to={`/teams/${teamId}`} label={`Back to ${team.name}`} />Roster
           <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
         </Typography>
       </Box>
@@ -152,10 +150,13 @@ export default function TeamRoster() {
           {!filtered.length && <Typography color="text.secondary">No matching members.</Typography>}
           <Typography variant="body2" color="text.secondary">{filtered.length} {filtered.length === 1 ? 'person' : 'people'}</Typography>
         </Stack>}
+        {/* Reviewers open the application queue from its tab or a Teams card. */}
+        {tabId === 'applications' && actions.review_applications &&
+          <ApplicationsPanel key={id} teamId={id} members={members} preferUtc={user?.prefer_utc} onChanged={reload} />}
       </TeamTabs>
       {/* ========== FLOATING ACTION BUTTON ========== */}
       {/* Staff who may add a record without an account. */}
-      {actions.create_member_record && <Tooltip title="Add member"><Fab color="primary" aria-label="Add member" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={() => setShowAdd(true)}><AddIcon /></Fab></Tooltip>}
+      {tabId === 'roster' && actions.create_member_record && <Tooltip title="Add member"><Fab color="primary" aria-label="Add member" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={() => setShowAdd(true)}><AddIcon /></Fab></Tooltip>}
       {showAdd && <AddMemberDialog teamId={id} units={offeredUnits} requireUnit={scoped} unitError={unitError}
         onClose={() => setShowAdd(false)} onCreated={(memberId) => navigate(`/teams/${id}/members/${memberId}`)} />}
     </>}

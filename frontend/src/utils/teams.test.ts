@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canEditMemberField, localDate, matchesRosterSearch, matchesRosterView, memberError, MEMBER_FIELD_GROUPS,
+  applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, canEditMemberField, localDate, matchesRosterSearch, matchesRosterView, memberError, MEMBER_FIELD_GROUPS,
   needsMemberRequest, proposedChangeLabel, ROSTER_VIEWS, sameFieldValue, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
 } from './teams';
-import type { TeamMemberResponse } from '../services/api';
+import type { TeamAnswerSection, TeamMemberResponse } from '../services/api';
 
 const teams = [
   { name: 'Zulu', region: null, member_count: 4 },
@@ -151,5 +151,70 @@ describe('splitAppointments', () => {
 describe('localDate', () => {
   it('formats the local calendar day with zero padding', () => {
     expect(localDate(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+});
+
+describe('application answers', () => {
+  it('keeps answered values and drops values from skipped and private sections', () => {
+    const sections: Record<string, TeamAnswerSection> = {
+      contact: { state: 'answered', values: { phone: '555-0100', ok_to_text: false } },
+      participation: { state: 'answered', values: { participation: ['home', 'field'] } },
+      training: { state: 'skipped', values: { training: 'want_training' } },
+      stations: { state: 'private', values: { equipment: 'home' } },
+    };
+    expect(buildApplicationAnswers(sections)).toEqual({
+      contact: sections.contact,
+      participation: sections.participation,
+      training: { state: 'skipped', values: {} },
+      stations: { state: 'private', values: {} },
+    });
+    expect(sections.stations.values).toEqual({ equipment: 'home' });
+  });
+
+  it('keeps draft sections absent until they are filled or explicitly skipped', () => {
+    expect(buildApplicationAnswers({ about: { state: 'answered' } })).toEqual({
+      about: { state: 'answered', values: {} },
+    });
+  });
+});
+
+describe('application submit checks', () => {
+  const about: TeamAnswerSection = { state: 'answered', values: { last_name: 'Doe', interests: 'Logging' } };
+
+  it('matches the API validation messages and order', () => {
+    expect(applicationSubmitIssues({ about: { state: 'answered', values: { first_name: '  ', interests: '  ' } } }, '', false)).toEqual([
+      { section: 'about', message: 'Enter a name.' },
+      { section: 'contact', message: 'Enter a way to reach you.' },
+      { section: 'about', message: 'Enter your interests.' },
+      { section: 'contact', message: 'Accept the data use statement.' },
+    ]);
+  });
+
+  it.each([{ email: 'pat@example.org' }, { phone: '555-0100' }])('accepts either a supplied email or phone', (values) => {
+    expect(applicationSubmitIssues({ about, contact: { state: 'answered', values } }, '', true)).toEqual([]);
+  });
+
+  it('uses the account email for contact when the contact section is private', () => {
+    const answers = { about, contact: { state: 'private', values: { phone: '555-0100' } } } as const;
+    expect(applicationSubmitIssues(answers, 'pat@example.org', true)).toEqual([]);
+    expect(applicationSubmitIssues(answers, '', true)).toEqual([{ section: 'contact', message: 'Enter a way to reach you.' }]);
+  });
+
+  it('ignores values in an about section that was skipped', () => {
+    const answers = { about: { ...about, state: 'skipped' } } as const;
+    expect(applicationSubmitIssues(answers, 'pat@example.org', true).map(({ message }) => message))
+      .toEqual(['Enter a name.', 'Enter your interests.']);
+  });
+});
+
+describe('application section chips', () => {
+  it('shows each section in form order and distinguishes answered, skipped, private and absent', () => {
+    expect(applicationSectionChips({ stations: 'private', contact: 'skipped', about: 'answered' })).toEqual([
+      { id: 'about', label: 'About you: Answered', state: 'answered' },
+      { id: 'contact', label: 'Contact: Skipped', state: 'skipped' },
+      { id: 'participation', label: 'Participation: Unanswered', state: undefined },
+      { id: 'training', label: 'Training: Unanswered', state: undefined },
+      { id: 'stations', label: 'Stations and equipment: Prefer not to say', state: 'private' },
+    ]);
   });
 });

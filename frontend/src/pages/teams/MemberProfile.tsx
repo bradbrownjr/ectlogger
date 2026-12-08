@@ -1,9 +1,8 @@
+import BackArrow from '../../components/teams/BackArrow';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import PersonIcon from '@mui/icons-material/Person';
 import FormWizardFooter from '../../components/forms/FormWizardFooter';
 import { MemberBadges, recordDate } from '../../components/teams/MemberFields';
 import MemberRequests from '../../components/teams/MemberRequests';
@@ -163,15 +162,14 @@ export default function MemberProfile() {
   const callsignLine = [member?.callsign, member?.titles?.length ? member.titles.join(', ') : ''].filter(Boolean).join(' · ');
 
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    <Box><Button component={RouterLink} to={`/teams/${teamId}/roster`} startIcon={<ArrowBackIcon />} sx={{ minHeight: 44 }}>Roster</Button></Box>
-    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1">Member unavailable</Typography></Paper>}
+    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />Member unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
     {!member && !error && !unavailable && <CircularProgress aria-label="Loading member" />}
     {member && form && <>
       {/* ========== HEADER: NAME, CALLSIGN, TITLES, STAGE ========== */}
       <Stack spacing={1}>
         <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
-          <PersonIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary', flexShrink: 0 }} />{heading}
+          <BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />{heading}
         </Typography>
         {callsignLine && <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{callsignLine}</Typography>}
         {member.stage !== undefined && <MemberBadges member={member} />}

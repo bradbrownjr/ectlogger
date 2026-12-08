@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { TeamChangeResponse, TeamListItem, TeamMemberResponse, TeamProfileUpdate } from '../services/api';
+import type { TeamAnswerSection, TeamApplicationApprove, TeamApplicationSummary, TeamChangeResponse, TeamListItem, TeamMemberResponse, TeamProfileUpdate } from '../services/api';
 import { getErrorMessage } from './apiErrors';
 
 // Keep these codes and labels in sync with backend/app/teams/constants.py.
@@ -207,4 +207,64 @@ export function localDate(now = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
   return `${now.getFullYear()}-${month}-${day}`;
+}
+
+// ========== APPLICATIONS ==========
+export const APPLICATION_SECTIONS = [
+  { id: 'about', label: 'About you' },
+  { id: 'contact', label: 'Contact' },
+  { id: 'participation', label: 'Participation' },
+  { id: 'training', label: 'Training' },
+  { id: 'stations', label: 'Stations and equipment' },
+] as const;
+
+export type ApplicationSectionId = typeof APPLICATION_SECTIONS[number]['id'];
+
+export const APPLICATION_STATE_LABELS = {
+  answered: 'Answered',
+  skipped: 'Skipped',
+  private: 'Prefer not to say',
+};
+
+export const TRAINING_CHOICES = {
+  not_sure: 'Not sure', have_training: 'I have training to share', want_training: 'I would like training',
+};
+
+export const STATION_CHOICES = {
+  not_sure: 'Not sure', home: 'Home station', mobile: 'Mobile station', portable: 'Portable station',
+};
+
+// Matches NEXT_STEP_TEXT in backend/app/email/team_applications.py.
+export const NEXT_STEPS = {
+  coordinator_call: 'a call with the coordinator',
+  orientation: 'an orientation session',
+  mentor: 'meeting your mentor',
+  training: 'training',
+  introductory_net: 'checking in to an introductory net',
+} satisfies Record<TeamApplicationApprove['next_step'], string>;
+
+export function buildApplicationAnswers(sections: Record<string, TeamAnswerSection>): Record<string, TeamAnswerSection> {
+  return Object.fromEntries(Object.entries(sections).map(([id, section]) => [
+    id, { state: section.state, values: section.state === 'answered' ? { ...section.values } : {} },
+  ]));
+}
+
+export function applicationSubmitIssues(answers: Record<string, TeamAnswerSection>, accountEmail: string, accepted: boolean) {
+  const about = answers.about?.state === 'answered' ? answers.about.values : undefined;
+  const contact = answers.contact?.state === 'answered' ? answers.contact.values : undefined;
+  const hasText = (value: unknown) => typeof value === 'string' && Boolean(value.trim());
+  const issues: { section: ApplicationSectionId; message: string }[] = [];
+  // Same checks and order as the API. The account email can supply the contact method.
+  if (!hasText(about?.first_name) && !hasText(about?.last_name)) issues.push({ section: 'about', message: 'Enter a name.' });
+  if (!contact?.email && !contact?.phone && !accountEmail) issues.push({ section: 'contact', message: 'Enter a way to reach you.' });
+  if (!hasText(about?.interests)) issues.push({ section: 'about', message: 'Enter your interests.' });
+  if (!accepted) issues.push({ section: 'contact', message: 'Accept the data use statement.' });
+  return issues;
+}
+
+export function applicationSectionChips(sections: TeamApplicationSummary['sections']) {
+  return APPLICATION_SECTIONS.map(({ id, label }) => {
+    const state = sections[id];
+    return { id, label: `${label}: ${APPLICATION_STATE_LABELS[state] ?? 'Unanswered'}`, state };
+  });
 }

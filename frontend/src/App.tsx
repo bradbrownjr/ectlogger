@@ -33,12 +33,11 @@ import Ics205Page from './pages/Ics205';
 import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
 import ScheduleHome from './pages/ScheduleHome';
-import TeamsMockLayout from './teams-mock/TeamsMockLayout';
 import TeamsList from './pages/teams/TeamsList';
 import TeamHome from './pages/teams/TeamHome';
 import TeamRoster from './pages/teams/TeamRoster';
 import MemberProfile from './pages/teams/MemberProfile';
-import TeamApplication from './teams-mock/TeamApplication';
+import TeamApply from './pages/teams/TeamApply';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
 import Traffic from './pages/Traffic';
@@ -314,10 +313,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId" element={<TeamHome />} />
           <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
           <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />
-          {/* The application form is still a mock-up with sample data. */}
-          <Route path="/teams" element={<TeamsMockLayout />}>
-            <Route path=":teamId/apply" element={<TeamApplication />} />
-          </Route>
+          <Route path="/teams/:teamId/apply" element={<TeamApply />} />
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/statistics/nets/:netId" element={<NetStatistics />} />
           <Route path="/statistics/schedules/:templateId" element={<ScheduleStatistics />} />
