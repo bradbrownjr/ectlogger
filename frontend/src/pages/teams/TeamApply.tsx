@@ -243,13 +243,9 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
                 <TextField label="Callsign" value={text('callsign')} onChange={(e) => setValue('callsign', e.target.value)} inputProps={{ maxLength: 50 }} />
                 <TextField required multiline label="Interests" value={text('interests')} onChange={(e) => setValue('interests', e.target.value)} helperText="For example, radio, logging, or technical support." />
               </>}
-              {/* An account email can serve as the contact method if the contact section is withheld. */}
-              {sectionId !== 'about' && (sectionId !== 'contact' || user.email) &&
-                <TextField select label="Share this section" value={section?.state ?? 'answered'} onChange={(e) => setState(e.target.value as TeamAnswerSection['state'])}>
-                  <MenuItem value="answered">Answer</MenuItem><MenuItem value="skipped">Skip</MenuItem><MenuItem value="private">Prefer not to say</MenuItem>
-                </TextField>}
-              {/* Hide fields the applicant has chosen to skip or keep private. Consent is separate. */}
-              {(!section || section.state === 'answered') && <>
+              {/* The questions show unless the applicant ticked Prefer not to say. A section left
+                  blank counts as skipped on submission. Consent is separate. */}
+              {section?.state !== 'private' && <>
                 {sectionId === 'contact' && <>
                   <SensitiveTextField kind="email" label="Email" type="email" autoComplete="email" value={text('email')} onChange={(e) => setValue('email', e.target.value)} inputProps={{ maxLength: 255 }} />
                   <SensitiveTextField kind="phone" label="Cell phone" type="tel" autoComplete="tel" value={text('phone')} onChange={(e) => setValue('phone', e.target.value)} inputProps={{ maxLength: 40 }} />
@@ -279,6 +275,11 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
                   {Object.entries(optionalChoice.choices).map(([value, title]) => <MenuItem key={value} value={value}>{title}</MenuItem>)}
                 </TextField>}
               </>}
+              {/* ========== PREFER NOT TO SAY ========== */}
+              {/* Every optional section. On Contact only when the account email can stand in as the way to reach them. */}
+              {sectionId !== 'about' && (sectionId !== 'contact' || user.email) &&
+                <FormControlLabel label="Prefer not to say" control={<Checkbox checked={section?.state === 'private'}
+                  onChange={(e) => setState(e.target.checked ? 'private' : 'answered')} />} />}
               {sectionId === 'contact' && <>
                 <Typography variant="body2">The team uses these details to review your application and contact you about joining. Application notices go to your account email.</Typography>
                 <FormControlLabel control={<Checkbox required checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError(''); }} />}
