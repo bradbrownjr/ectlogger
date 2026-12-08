@@ -95,7 +95,10 @@ function OwnSectionLink({ team, refreshTeam }: { team: TeamDetail; refreshTeam: 
     {link
       ? <Typography sx={{ overflowWrap: 'anywhere' }}>{link.name} · {link.status === 'pending' ? 'Waiting for the section to accept' : 'Linked'}</Typography>
       : <Typography color="text.secondary">Not linked to a section.</Typography>}
-    <Typography variant="body2" color="text.secondary">After the section accepts, its leaders can see the leadership details, member list and other information you choose to share below.</Typography>
+    {/* Says what linking shares, in the tense that fits the link's state. */}
+    <Typography variant="body2" color="text.secondary">{link?.status === 'active'
+      ? 'The section\u2019s leaders can see what you share below.'
+      : 'Once a section accepts, its leaders can see what you share below.'}</Typography>
     {loadError && <Box><Alert severity="error">{loadError}</Alert><ManagementButton onClick={reload}>Retry</ManagementButton></Box>}
     {link
       ? <Box><ManagementButton variant="outlined" color="error" onClick={() => setDialog('end')}>{link.status === 'pending' ? 'Withdraw request' : 'End link'}</ManagementButton></Box>

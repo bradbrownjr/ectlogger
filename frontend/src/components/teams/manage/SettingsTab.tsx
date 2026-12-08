@@ -62,8 +62,7 @@ function SettingField({ setting, input, busy, onChange }: {
   busy: boolean;
   onChange: (value: unknown) => void;
 }) {
-  // M2: Offer doctrine profiles when they have behavior. M1 ships "none" as the default.
-  const readOnly = !setting.may_change || setting.key === 'doctrine_profile';
+  const readOnly = !setting.may_change;
   const caption = defaultText(setting, settingValue(setting, input));
 
   if (typeof input === 'boolean') {
@@ -111,7 +110,7 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
   const hasDraft = (key: string) => Object.prototype.hasOwnProperty.call(drafts, key);
   const inputFor = (setting: TeamSettingResponse) => hasDraft(setting.key) ? drafts[setting.key] : setting.value;
   const changes = settings.flatMap((setting) => {
-    if (!hasDraft(setting.key) || !setting.may_change || setting.key === 'doctrine_profile') return [];
+    if (!hasDraft(setting.key) || !setting.may_change) return [];
     const value = settingValue(setting, inputFor(setting));
     return JSON.stringify(value) === JSON.stringify(setting.value) ? [] : [{ key: setting.key, value }];
   });

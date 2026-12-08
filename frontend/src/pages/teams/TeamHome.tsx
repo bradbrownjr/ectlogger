@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
+import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import SectionSummary from '../../components/teams/SectionSummary';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
@@ -87,7 +88,7 @@ export default function TeamHome() {
         {(team.actions.see_directory || mayManage || team.actions.apply) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
           {team.actions.see_directory && <Button component={RouterLink} to={`/teams/${team.id}/roster`} variant="contained" startIcon={<GroupsIcon />} sx={{ minHeight: 44 }}>Roster</Button>}
           {/* Management opens only when at least one management tab is available. */}
-          {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" sx={{ minHeight: 44 }}>Manage</Button>}
+          {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" startIcon={<SettingsIcon />} sx={{ minHeight: 44 }}>Manage</Button>}
           {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
         </Stack></>}
       </Stack></Paper>

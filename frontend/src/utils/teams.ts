@@ -292,8 +292,11 @@ export function mayManageTeam(actions: Partial<Pick<TeamActions, ManagementActio
   return managementTabs(actions).length > 0;
 }
 
+// Settings not shown yet. M2: offer doctrine profiles once choosing one changes something.
+const HIDDEN_SETTINGS = new Set(['doctrine_profile']);
+
 export function settingsForTab<T extends Pick<TeamSettingResponse, 'key'>>(settings: readonly T[], tab: 'settings' | 'section'): T[] {
-  return settings.filter(({ key }) => key.startsWith('section_share.') === (tab === 'section'));
+  return settings.filter(({ key }) => !HIDDEN_SETTINGS.has(key) && key.startsWith('section_share.') === (tab === 'section'));
 }
 
 export function buildUnitTree(units: readonly TeamUnitResponse[]) {

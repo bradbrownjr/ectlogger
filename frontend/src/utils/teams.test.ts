@@ -254,14 +254,14 @@ describe('buildUnitTree', () => {
 });
 
 describe('settingsForTab', () => {
-  it('keeps sharing settings on Section and all other settings on Settings, in API order', () => {
+  it('keeps sharing settings on Section and all other settings on Settings, in API order, without the doctrine profile', () => {
     const settings = [
       { key: 'doctrine_profile', may_change: false },
       { key: 'section_share.leadership', may_change: true },
       { key: 'unit_level_names', may_change: true },
       { key: 'section_share.capabilities', may_change: false },
     ];
-    expect(settingsForTab(settings, 'settings')).toEqual([settings[0], settings[2]]);
+    expect(settingsForTab(settings, 'settings')).toEqual([settings[2]]);
     expect(settingsForTab(settings, 'section')).toEqual([settings[1], settings[3]]);
   });
 });
