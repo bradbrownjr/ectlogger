@@ -338,9 +338,13 @@ async def test_section_link_targets_scope_and_transitions(client, db, owner, oth
         assert (await _request(client, "POST", f"/{second_section.id}/section-links/{link_id}/{action}",
                                other)).status_code == 404
     links = (await _request(client, "GET", f"/{section.id}/section-links", other)).json()
-    assert links == [requested.json()]
+    # A pending request names a hidden county the section can't open yet.
+    assert links == [requested.json()] and links[0]["may_open"] is False
     accepted = await _request(client, "POST", link_path + "/accept", other)
     assert accepted.status_code == 200 and accepted.json()["accepted_at"] is not None
+    # Once active, the section's administrator is the county's section leadership.
+    links = (await _request(client, "GET", f"/{section.id}/section-links", other)).json()
+    assert links[0]["may_open"] is True
     assert (await _request(client, "POST", link_path + "/decline", other)).status_code == 409
     assert (await _request(client, "GET", f"/{county.id}", owner)).json()["section"] == {
         "id": section.id, "name": section.name,

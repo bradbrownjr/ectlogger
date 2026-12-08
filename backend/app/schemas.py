@@ -4351,6 +4351,9 @@ class TeamSectionLinkResponse(BaseModel):
     requested_at: datetime
     accepted_at: datetime | None
     ended_at: datetime | None
+    # Whether the viewer may open the linked team's page. Set only by the
+    # section's list, so the page links only the rows that will open.
+    may_open: bool = False
 
 
 class TeamSectionContact(BaseModel):

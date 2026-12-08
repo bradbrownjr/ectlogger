@@ -585,7 +585,15 @@ async def get_section_links(section_id: int, db: Db, user: Viewer):
         .order_by(func.lower(Team.name), TeamSectionLink.id)
     )).all()
     await _support_read(db, access, user, section, "section links", A.may_see_section_links)
-    return [_link_response(link, team) for link, team in rows]
+    links = []
+    for link, team in rows:
+        response = _link_response(link, team)
+        # A row may name a hidden team the viewer can't open (a pending request,
+        # or a plain section member). Admin mode's support read doesn't count.
+        team_access = await A.load_team_access(db, team, user)
+        response.may_open = A.may_see_public_page(replace(team_access, is_support_admin=False))
+        links.append(response)
+    return links
 
 
 # ========== SECTION SHARE ==========
