@@ -1,0 +1,213 @@
+"""Shared member loading and the staff changes used by review."""
+import json
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlalchemy import func, or_, select, update
+
+from app.audit import record_event
+from app.models import (
+    TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberProfile, TeamMembership,
+    TeamUnitAssignment, TeamUnitNumber, User,
+)
+from app.teams import access as A
+from app.teams.administrators import require_administrator
+from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, FIELD_GROUPS
+from app.teams.history import record_team_history
+from app.teams.people import display_callsign, display_name
+from app.teams.policy import settings_dict
+from app.teams.units import get_team_unit
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def check_version(record, version):
+    if record.version != version:
+        raise HTTPException(409, "This record was changed by someone else. Reload and try again.")
+
+
+async def load_member(db, team_id, membership_id, access):
+    row = (await db.execute(
+        select(TeamMembership, User, TeamMemberProfile)
+        .outerjoin(User, User.id == TeamMembership.user_id)
+        .outerjoin(TeamMemberProfile, TeamMemberProfile.membership_id == TeamMembership.id)
+        .where(TeamMembership.team_id == team_id, TeamMembership.id == membership_id)
+    )).one_or_none()
+    if row is None:
+        raise HTTPException(404, "Member not found.")
+    membership, user, profile = row
+    today = now().date()
+    assignments = (await db.scalars(select(TeamUnitAssignment).where(
+        TeamUnitAssignment.membership_id == membership.id,
+        or_(TeamUnitAssignment.starts_on.is_(None), TeamUnitAssignment.starts_on <= today),
+        or_(TeamUnitAssignment.ends_on.is_(None), TeamUnitAssignment.ends_on >= today),
+    ))).all()
+    target = A.MemberTarget(
+        membership_id=membership.id, stage=membership.stage,
+        unit_ids=frozenset(a.unit_id for a in assignments),
+        share_with_team=bool(profile and profile.share_with_team),
+        share_with_section=bool(profile and profile.share_with_section),
+    )
+    if not A.member_read_groups(access, target):
+        raise HTTPException(404, "Member not found.")
+    return membership, user, profile, target
+
+
+def require_member_rule(access, target, rule):
+    if not rule(access, target):
+        raise HTTPException(403, "You do not have permission for this member action.")
+
+
+async def member_response(db, membership, user, profile, target, access, *, detail=False):
+    groups = A.member_read_groups(access, target)
+    today = now().date()
+    appointments = (await db.scalars(select(TeamAppointment).where(
+        TeamAppointment.membership_id == membership.id,
+    ).order_by(TeamAppointment.id))).all()
+    assignments = (await db.scalars(select(TeamUnitAssignment).where(
+        TeamUnitAssignment.membership_id == membership.id,
+    ).order_by(TeamUnitAssignment.id))).all()
+    current_titles = [a.title for a in appointments
+                      if (a.starts_on is None or a.starts_on <= today)
+                      and (a.ends_on is None or a.ends_on >= today)]
+    values = {
+        "name": display_name(membership, user, profile),
+        "first_name": profile.first_name if membership.user_id is None and profile else None,
+        "last_name": profile.last_name if membership.user_id is None and profile else None,
+        "callsign": display_callsign(membership, user, profile),
+        "gmrs_callsign": user.gmrs_callsign if user else profile.gmrs_callsign if profile else None,
+        "titles": current_titles,
+        "appointments": [
+            {key: getattr(appointment, key) for key, group in APPOINTMENT_FIELDS.items() if group in groups}
+            for appointment in appointments
+        ],
+        "unit_assignments": [
+            {key: getattr(assignment, key) for key, group in ASSIGNMENT_FIELDS.items() if group in groups}
+            for assignment in assignments
+        ],
+    }
+    for field in FIELD_GROUPS:
+        if field in values:
+            continue
+        if hasattr(membership, field):
+            values[field] = getattr(membership, field)
+        elif profile is not None and hasattr(profile, field):
+            values[field] = getattr(profile, field)
+    if profile is not None:
+        values["participation"] = json.loads(profile.participation)
+        if profile.email_mode == "account":
+            values["email"] = user.email if user else None
+    result = {"id": membership.id}
+    for field, value in values.items():
+        if FIELD_GROUPS[field] in groups and (detail or field not in {"appointments", "version", "profile_version"}):
+            result[field] = value
+    result["actions"] = {
+        "manage": A.may_manage_member(access, target),
+        "request_change": A.may_request_change(access, target),
+        "confirm": A.may_confirm_record(access, target),
+    }
+    if detail:
+        result["write_groups"] = sorted(A.member_write_groups(access, target))
+        if profile is not None and FIELD_GROUPS["profile_version"] in groups:
+            result["profile_version"] = profile.version
+        if A.may_see_change_request(access, target):
+            requests = (await db.scalars(select(TeamChangeRequest).where(
+                TeamChangeRequest.membership_id == membership.id, TeamChangeRequest.status == "pending",
+            ).order_by(TeamChangeRequest.id))).all()
+            result["change_requests"] = [request_response(r) for r in requests]
+    return result
+
+
+def request_response(request):
+    return {
+        "id": request.id, "membership_id": request.membership_id, "field": request.field,
+        "proposed": json.loads(request.proposed), "note": request.note, "status": request.status,
+        "requested_at": request.requested_at, "decided_at": request.decided_at,
+    }
+
+
+def bump_membership(membership, actor):
+    membership.version += 1
+    membership.updated_at = now()
+
+
+async def change_stage(db, membership, values, actor):
+    stage = values.get("stage", membership.stage)
+    if stage is None:
+        raise HTTPException(422, "Choose a stage.")
+    if stage == "historical":
+        disposition = values.get("historical_disposition", membership.historical_disposition)
+        on = values.get("historical_on", membership.historical_on)
+        if disposition is None or on is None:
+            raise HTTPException(422, "Enter a historical disposition and date.")
+    if membership.stage in TEAMMATE_STAGES and stage not in TEAMMATE_STAGES:
+        has_admin = await db.scalar(select(TeamGrant.id).where(
+            TeamGrant.membership_id == membership.id, TeamGrant.kind == GRANT_TEAM_ADMIN,
+            TeamGrant.unit_id.is_(None), TeamGrant.revoked_at.is_(None),
+        ).limit(1))
+        if has_admin is not None:
+            await require_administrator(db, membership.team_id, excluding_member=membership.id)
+    if stage != membership.stage:
+        record_event(db, "team.membership_stage_changed", actor, target_type="team", target_id=membership.team_id,
+                     subject_user_id=membership.user_id,
+                     details={"membership_id": membership.id, "stage": [membership.stage, stage]})
+        membership.stage_changed_at = now()
+    membership.stage = stage
+    membership.historical_disposition = values.get("historical_disposition", membership.historical_disposition) if stage == "historical" else None
+    membership.historical_on = values.get("historical_on", membership.historical_on) if stage == "historical" else None
+    if "joined_on" in values:
+        membership.joined_on = values["joined_on"]
+    if stage == "historical":
+        await db.execute(update(TeamChangeRequest).where(
+            TeamChangeRequest.membership_id == membership.id, TeamChangeRequest.status == "pending",
+        ).values(status="withdrawn", decided_at=now(), decided_by_id=actor.id))
+    bump_membership(membership, actor)
+    record_team_history(db, membership.team_id, "membership.updated", actor, membership,
+                        {"fields": sorted(values)})
+
+
+async def assign_number(db, membership, number, actor):
+    if number is None:
+        highest = await db.scalar(select(func.max(TeamUnitNumber.number)).where(
+            TeamUnitNumber.team_id == membership.team_id))
+        if highest is None:
+            from app.models import TeamPolicySetting
+            rows = (await db.scalars(select(TeamPolicySetting).where(
+                TeamPolicySetting.team_id == membership.team_id))).all()
+            number = settings_dict(rows)["unit_number_start"]
+            if number is None:
+                raise HTTPException(400, "Set the first unit number in the team's settings first.")
+        else:
+            number = highest + 1
+    if type(number) is not int or number < 1:
+        raise HTTPException(422, "Enter a positive unit number.")
+    issued = await db.scalar(select(TeamUnitNumber.id).where(
+        TeamUnitNumber.team_id == membership.team_id, TeamUnitNumber.number == number))
+    if issued is not None:
+        raise HTTPException(409, f"Unit {number} was issued before and is not reused.")
+    db.add(TeamUnitNumber(team_id=membership.team_id, membership_id=membership.id, number=number,
+                          issued_at=now(), issued_by_id=actor.id))
+    membership.unit_number = number
+    bump_membership(membership, actor)
+    record_team_history(db, membership.team_id, "membership.unit_number_changed", actor, membership,
+                        {"number": number})
+
+
+async def add_appointment(db, membership, values, actor):
+    title = values["title"].strip()
+    if not title or len(title) > 60:
+        raise HTTPException(422, "Enter a title of up to 60 characters.")
+    if values.get("unit_id") is not None:
+        await get_team_unit(db, membership.team_id, values["unit_id"])
+    appointment = TeamAppointment(membership_id=membership.id, title=title, unit_id=values.get("unit_id"),
+                                  appointed_by=values.get("appointed_by"), starts_on=values.get("starts_on"),
+                                  created_at=now(), created_by_id=actor.id)
+    db.add(appointment)
+    await db.flush()
+    bump_membership(membership, actor)
+    record_team_history(db, membership.team_id, "membership.appointment_created", actor, membership,
+                        {"appointment_id": appointment.id, "title": title})
+    return appointment

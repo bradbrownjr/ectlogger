@@ -101,7 +101,7 @@ def test_unit_scoped_manager_edits_only_in_scope():
     assert A.may_manage_member(a, inside)
     assert A.member_read_groups(a, inside) == A.ALL_GROUPS
     assert not A.may_manage_member(a, outside)
-    assert A.member_read_groups(a, outside) == {A.IDENTITY}
+    assert A.member_read_groups(a, outside) == {A.IDENTITY, A.ROSTER}
     assert not A.may_manage_member(a, no_unit)
     assert A.may_see_full_roster(a)
     assert A.may_create_member_record(a)

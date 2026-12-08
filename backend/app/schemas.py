@@ -4376,3 +4376,251 @@ class TeamSectionShare(BaseModel):
     net_participation: int | None = None
     meeting_attendance: int | None = None
     capabilities: dict[str, int] | None = None
+
+
+class TeamMemberCreate(BaseModel):
+    first_name: str | None = Field(None, max_length=100)
+    last_name: str | None = Field(None, max_length=100)
+    callsign: str | None = Field(None, max_length=50)
+    email: EmailStr | None = Field(None, max_length=255)
+    phone_cell: str | None = Field(None, max_length=40)
+    phone_home: str | None = Field(None, max_length=40)
+    ok_to_text: bool | None = None
+    ok_to_call: bool | None = None
+    stage: Literal["interested", "trainee", "active", "reserve", "historical", "external"] = "interested"
+    historical_disposition: Literal["left", "transferred", "silent_key", "other"] | None = None
+    historical_on: date | None = None
+    units: list[int] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def has_name(self):
+        if not ((self.first_name or "").strip() or (self.last_name or "").strip()):
+            raise ValueError("Enter a first or last name")
+        if self.stage == "historical" and (self.historical_disposition is None or self.historical_on is None):
+            raise ValueError("Enter a historical disposition and date")
+        if self.stage != "historical" and (self.historical_disposition is not None or self.historical_on is not None):
+            raise ValueError("Historical details require a historical stage")
+        return self
+
+
+class TeamProfileUpdate(BaseModel):
+    model_config = {"extra": "allow"}
+    version: int = Field(ge=1, strict=True)
+    at_member_request: bool = False
+    first_name: str | None = Field(None, max_length=100)
+    last_name: str | None = Field(None, max_length=100)
+    callsign: str | None = Field(None, max_length=50)
+    gmrs_callsign: str | None = Field(None, max_length=50)
+    email: EmailStr | None = Field(None, max_length=255)
+    email_mode: Literal["account", "own"] | None = None
+    phone_cell: str | None = Field(None, max_length=40)
+    phone_home: str | None = Field(None, max_length=40)
+    ok_to_text: bool | None = None
+    ok_to_call: bool | None = None
+    address: str | None = None
+    town: str | None = Field(None, max_length=100)
+    county: str | None = Field(None, max_length=100)
+    deployment: Literal["willing", "unable", "not_willing", "conditional", "unknown"] | None = None
+    participation: list[Literal["home", "mobile", "field", "remote"]] | None = None
+    skills: str | None = None
+    other_memberships: str | None = None
+    background_check: Literal["yes", "no", "unknown"] | None = None
+    background_check_on: date | None = None
+    share_with_team: bool | None = None
+    share_with_section: bool | None = None
+    staff_note: str | None = None
+
+
+class TeamVersion(BaseModel):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamMembershipUpdate(TeamVersion):
+    stage: Literal["interested", "trainee", "active", "reserve", "historical", "external"] | None = None
+    historical_disposition: Literal["left", "transferred", "silent_key", "other"] | None = None
+    historical_on: date | None = None
+    joined_on: date | None = None
+
+
+class TeamNumberUpdate(TeamVersion):
+    number: int | None = Field(None, ge=1, strict=True)
+
+
+class TeamAppointmentCreate(TeamVersion):
+    title: str = Field(min_length=1, max_length=60)
+    unit_id: int | None = None
+    appointed_by: str | None = Field(None, max_length=200)
+    starts_on: date | None = None
+
+
+class TeamAppointmentEnd(TeamVersion):
+    ends_on: date
+
+
+class TeamAssignmentCreate(TeamVersion):
+    unit_id: int
+    is_primary: bool = False
+
+
+class TeamNoteUpdate(TeamVersion):
+    staff_note: str | None
+
+
+class TeamChangeCreate(BaseModel):
+    field: Literal["stage", "title", "unit_number"]
+    proposed: Any
+    note: str | None = None
+
+
+class TeamChangeDecision(BaseModel):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamAnswerSection(BaseModel):
+    model_config = {"extra": "forbid"}
+    state: Literal["answered", "skipped", "private"]
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
+class TeamApplicationInput(BaseModel):
+    model_config = {"extra": "forbid"}
+    answers: dict[str, TeamAnswerSection] = Field(default_factory=dict)
+    data_use_accepted: bool = False
+    submit: bool = False
+
+    @field_validator("answers")
+    @classmethod
+    def validate_answers(cls, sections):
+        from app.teams.constants import DEPLOYMENT, PARTICIPATION
+
+        allowed = {"about", "contact", "participation", "training", "stations"}
+        if set(sections) - allowed:
+            raise ValueError("Unknown application section")
+        for key, section in sections.items():
+            if section.state != "answered":
+                section.values = {}
+                continue
+            if len(json.dumps(section.values, ensure_ascii=False)) > 4000:
+                raise ValueError("Application section exceeds 4000 characters")
+            values = section.values
+            if key == "about":
+                if set(values) - {"first_name", "last_name", "callsign", "interests"}:
+                    raise ValueError("Unknown about field")
+                for field, value in values.items():
+                    limit = 50 if field == "callsign" else 100 if field in {"first_name", "last_name"} else 4000
+                    if not isinstance(value, str) or len(value) > limit:
+                        raise ValueError("Invalid about field")
+            elif key == "contact":
+                if set(values) - {"email", "phone", "ok_to_text", "ok_to_call"}:
+                    raise ValueError("Unknown contact field")
+                if "email" in values and values["email"] is not None:
+                    from pydantic import TypeAdapter
+                    values["email"] = str(TypeAdapter(EmailStr).validate_python(values["email"]))
+                    if len(values["email"]) > 255:
+                        raise ValueError("Email is too long")
+                if "phone" in values and values["phone"] is not None:
+                    if not isinstance(values["phone"], str) or len(values["phone"]) > 40:
+                        raise ValueError("Invalid phone")
+                if any(type(values[key]) is not bool and values[key] is not None
+                       for key in ("ok_to_text", "ok_to_call") if key in values):
+                    raise ValueError("Invalid contact preference")
+            elif key == "participation":
+                if set(values) - {"deployment", "participation"}:
+                    raise ValueError("Unknown participation field")
+                if "deployment" in values and values["deployment"] not in DEPLOYMENT:
+                    raise ValueError("Invalid deployment value")
+                choices = values.get("participation", [])
+                if not isinstance(choices, list) or any(choice not in PARTICIPATION for choice in choices):
+                    raise ValueError("Invalid participation value")
+        return sections
+
+
+class TeamApplicationUpdate(TeamApplicationInput):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamApplicationSubmit(BaseModel):
+    data_use_accepted: bool
+
+
+class TeamApplicationApprove(BaseModel):
+    next_step: Literal["coordinator_call", "orientation", "mentor", "training", "introductory_net"]
+    stage: Literal["interested", "trainee", "active", "reserve"]
+    link_membership_id: int | None = None
+
+
+class TeamApplicationDecline(BaseModel):
+    note: str | None = None
+
+
+class TeamMemberActions(BaseModel):
+    manage: bool
+    request_change: bool
+    confirm: bool
+
+
+class TeamMemberResponse(BaseModel):
+    id: int
+    actions: TeamMemberActions
+    name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    callsign: str | None = None
+    gmrs_callsign: str | None = None
+    titles: list[str] | None = None
+    unit_number: int | None = None
+    appointments: list[dict[str, Any]] | None = None
+    unit_assignments: list[dict[str, Any]] | None = None
+    stage: str | None = None
+    historical_disposition: str | None = None
+    historical_on: date | None = None
+    joined_on: date | None = None
+    stage_changed_at: datetime | None = None
+    last_confirmed_at: datetime | None = None
+    last_confirmed_by_id: int | None = None
+    deployment: str | None = None
+    participation: list[str] | None = None
+    email: str | None = None
+    email_mode: str | None = None
+    phone_cell: str | None = None
+    phone_home: str | None = None
+    ok_to_text: bool | None = None
+    ok_to_call: bool | None = None
+    address: str | None = None
+    town: str | None = None
+    county: str | None = None
+    share_with_team: bool | None = None
+    share_with_section: bool | None = None
+    share_changed_at: datetime | None = None
+    share_changed_by_id: int | None = None
+    share_changed_reason: str | None = None
+    skills: str | None = None
+    other_memberships: str | None = None
+    background_check: str | None = None
+    background_check_on: date | None = None
+    staff_note: str | None = None
+    write_groups: list[str] | None = None
+    version: int | None = None
+    profile_version: int | None = None
+    change_requests: list[dict[str, Any]] | None = None
+
+
+class TeamRosterResponse(BaseModel):
+    members: list[TeamMemberResponse]
+    actions: TeamActions
+
+
+class TeamApplicationResponse(BaseModel):
+    id: int
+    status: str
+    answers: dict[str, TeamAnswerSection]
+    data_use_accepted_at: datetime | None
+    submitted_at: datetime | None
+    decided_at: datetime | None
+    next_step: str | None
+    membership_id: int | None
+    created_at: datetime
+    updated_at: datetime | None
+    version: int
+    decision_note: str | None = None
+    user_id: int | None = None

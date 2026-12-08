@@ -18,6 +18,7 @@ from app.models import (
     TeamPolicySetting, TeamSectionLink, TeamUnit, User,
 )
 from app.teams import access as A
+from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.people import display_callsign, display_name
@@ -278,6 +279,15 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         valid = isinstance(value, list) and all(isinstance(item, str) for item in value)
     if not valid:
         raise HTTPException(422, "Use the same value type as the setting's default.")
+    in_range = (
+        (key != "needs_attention_days" or 1 <= value <= 365)
+        and (key != "unit_number_start" or value is None or value >= 1)
+        and (key != "unit_level_names" or
+             (1 <= len(value) <= 6 and all(name.strip() and len(name) <= 60 for name in value)))
+        and (key not in ("doctrine_profile", "unit_number_label") or len(value) <= 60)
+    )
+    if not in_range:
+        raise HTTPException(422, "Value is outside the allowed range.")
     if key == "unit_level_names":
         # A policy change cannot strand an open unit beyond the last level.
         too_deep = select(TeamUnit.id).where(
@@ -431,14 +441,7 @@ async def revoke_grant(team_id: int, grant_id: int, db: Db, user: Viewer):
         return Response(status_code=204)
 
     if grant.kind == GRANT_TEAM_ADMIN and grant.unit_id is None and membership.stage in TEAMMATE_STAGES:
-        other_admin = await db.scalar(
-            select(TeamGrant.id).join(TeamMembership, TeamMembership.id == TeamGrant.membership_id)
-            .where(TeamMembership.team_id == team.id, TeamMembership.stage.in_(TEAMMATE_STAGES),
-                   TeamGrant.kind == GRANT_TEAM_ADMIN, TeamGrant.unit_id.is_(None),
-                   TeamGrant.revoked_at.is_(None), TeamGrant.id != grant.id).limit(1)
-        )
-        if other_admin is None:
-            raise HTTPException(409, "A team needs at least one administrator.")
+        await require_administrator(db, team.id, excluding_grant=grant.id)
 
     grant.revoked_at = datetime.now(timezone.utc)
     grant.revoked_by_id = user.id

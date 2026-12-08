@@ -1,0 +1,243 @@
+"""HTTP coverage for application privacy and review."""
+import pytest
+
+from app.models import TeamMembership
+from app.teams.service import create_team
+from tests.conftest import auth_headers
+
+pytestmark = pytest.mark.asyncio
+
+
+async def call(client, method, path, user, body=None):
+    args = {"headers": auth_headers(user)}
+    if body is not None:
+        args["json"] = body
+    return await client.request(method, "/api/teams" + path, **args)
+
+
+def answers():
+    return {
+        "about": {"state": "answered", "values": {"first_name": "Pat", "interests": "Radio"}},
+        "contact": {"state": "private", "values": {"email": "hidden@example.test"}},
+        "participation": {"state": "answered", "values": {"deployment": "willing", "participation": ["home"]}},
+        "training": {"state": "skipped", "values": {"course": "not copied"}},
+    }
+
+
+async def test_application_submission_approval_and_private_sections(client, db, owner, other):
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    path = f"/{team.id}/applications"
+    draft = await call(client, "POST", path, other, {"answers": answers()})
+    assert draft.status_code == 201, draft.text
+    assert draft.json()["answers"]["contact"] == {"state": "private", "values": {}}
+    assert (await call(client, "POST", path, other, {"answers": answers()})).status_code == 409
+    assert (await call(client, "GET", f"/{team.id}/roster", other)).status_code == 404
+    assert (await call(client, "POST", path + "/mine/submit", other, {"data_use_accepted": False})).status_code == 422
+    submitted = await call(client, "POST", path + "/mine/submit", other, {"data_use_accepted": True})
+    assert submitted.status_code == 200
+    applications = (await call(client, "GET", path, owner)).json()
+    assert applications[0]["sections"]["contact"] == "private"
+    application_id = draft.json()["id"]
+    assert (await call(client, "POST", f"{path}/{application_id}/approve", owner, {})).status_code == 422
+    approved = await call(client, "POST", f"{path}/{application_id}/approve", owner, {
+        "next_step": "orientation", "stage": "trainee",
+    })
+    assert approved.status_code == 200, approved.text
+    roster = await call(client, "GET", f"/{team.id}/roster", other)
+    assert roster.status_code == 200
+    member = await db.get(TeamMembership, approved.json()["membership_id"])
+    assert member.user_id == other.id and member.stage == "trainee"
+    mine = (await call(client, "GET", path + "/mine", other)).json()
+    assert "decision_note" not in mine
+
+
+async def test_altered_application_ids_and_decline_note(client, db, owner, other):
+    team = await create_team(db, owner, name="County")
+    foreign = await create_team(db, owner, name="Other")
+    team.discoverable = foreign.discoverable = True
+    await db.commit()
+    draft = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    app_id = draft.json()["id"]
+    assert (await call(client, "GET", f"/{foreign.id}/applications/{app_id}", owner)).status_code == 404
+    declined = await call(client, "POST", f"/{team.id}/applications/{app_id}/decline", owner, {"note": "staff"})
+    assert declined.status_code == 200
+    mine = await call(client, "GET", f"/{team.id}/applications/mine", other)
+    assert mine.json()["status"] == "declined" and "decision_note" not in mine.json()
+
+
+async def test_application_link_requires_unlinked_same_team_record(client, db, owner, other):
+    team = await create_team(db, owner, name="County")
+    foreign = await create_team(db, owner, name="Other")
+    team.discoverable = True
+    await db.commit()
+    draft = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    app_id = draft.json()["id"]
+    local = await call(client, "POST", f"/{team.id}/members", owner, {"first_name": "Pat"})
+    linked = await call(client, "POST", f"/{foreign.id}/members", owner, {"first_name": "Foreign"})
+    path = f"/{team.id}/applications/{app_id}/approve"
+    body = {"next_step": "mentor", "stage": "active"}
+    result = await call(client, "POST", path, owner, {**body, "link_membership_id": linked.json()["id"]})
+    assert result.status_code == 404
+    result = await call(client, "POST", path, owner, {**body, "link_membership_id": local.json()["id"]})
+    assert result.status_code == 200 and result.json()["membership_id"] == local.json()["id"]
+
+
+async def test_application_notices_follow_team_email(client, db, owner, other, monkeypatch):
+    from sqlalchemy import select
+    from app.models import TeamMemberProfile
+    from app.routers import teams_applications
+
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    membership = await db.scalar(select(TeamMembership).where(
+        TeamMembership.team_id == team.id, TeamMembership.user_id == owner.id))
+    profile = await db.scalar(select(TeamMemberProfile).where(TeamMemberProfile.membership_id == membership.id))
+    profile.email_mode = "own"
+    profile.email = "team-admin@example.com"
+    await db.commit()
+
+    notices = []
+
+    async def notice(address, team, kind, **kwargs):
+        notices.append((address, kind, kwargs.get("next_step")))
+
+    monkeypatch.setattr(teams_applications, "send_application_notice", notice)
+    submitted = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    assert submitted.status_code == 201
+    assert notices == [("team-admin@example.com", "submitted", None)]
+    approved = await call(client, "POST", f"/{team.id}/applications/{submitted.json()['id']}/approve",
+                          owner, {"stage": "active", "next_step": "training"})
+    assert approved.status_code == 200
+    assert notices[-1] == (other.email, "approved", "training")
+
+
+async def test_application_patch_preserves_other_sections_and_checks_version(client, db, owner, other):
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    path = f"/{team.id}/applications"
+    created = await call(client, "POST", path, other, {"answers": answers()})
+    assert created.status_code == 201
+    changed = await call(client, "PATCH", path + "/mine", other, {
+        "version": 1, "answers": {"training": {"state": "private", "values": {"course": "secret"}}},
+    })
+    assert changed.status_code == 200
+    assert changed.json()["answers"]["about"]["values"]["first_name"] == "Pat"
+    assert changed.json()["answers"]["training"] == {"state": "private", "values": {}}
+    stale = await call(client, "PATCH", path + "/mine", other, {"version": 1})
+    assert stale.status_code == 409
+
+
+async def test_support_reads_applications_and_cannot_decide(client, db, owner, other, admin):
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    application = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    app_id = application.json()["id"]
+    assert (await call(client, "GET", f"/{team.id}/applications", admin)).status_code == 200
+    assert (await call(client, "GET", f"/{team.id}/applications/{app_id}", admin)).status_code == 200
+    denied = await call(client, "POST", f"/{team.id}/applications/{app_id}/approve", admin, {
+        "stage": "active", "next_step": "training",
+    })
+    assert denied.status_code == 403
+    from sqlalchemy import select
+    from app.models import AuditEvent
+    events = (await db.scalars(select(AuditEvent).where(AuditEvent.action == "team.support_read"))).all()
+    assert len(events) == 2
+
+
+async def test_already_linked_record_cannot_be_claimed(client, db, owner, other):
+    from sqlalchemy import select
+
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    created = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    linked = await db.scalar(select(TeamMembership).where(TeamMembership.team_id == team.id,
+                                                          TeamMembership.user_id == owner.id))
+    response = await call(client, "POST", f"/{team.id}/applications/{created.json()['id']}/approve", owner, {
+        "stage": "trainee", "next_step": "mentor", "link_membership_id": linked.id,
+    })
+    assert response.status_code == 409
+
+
+async def test_older_private_values_are_never_returned_or_copied(client, db, owner, other):
+    import json
+    from app.models import TeamApplication, TeamMemberProfile
+    from sqlalchemy import select
+
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    created = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    application = await db.get(TeamApplication, created.json()["id"])
+    saved = json.loads(application.answers)
+    saved["contact"]["values"] = {"email": "private@example.com", "phone": "555-0100"}
+    application.answers = json.dumps(saved)
+    await db.commit()
+
+    response = await call(client, "GET", f"/{team.id}/applications/{application.id}", owner)
+    assert response.json()["answers"]["contact"]["values"] == {}
+    approved = await call(client, "POST", f"/{team.id}/applications/{application.id}/approve", owner, {
+        "stage": "active", "next_step": "training",
+    })
+    profile = await db.scalar(select(TeamMemberProfile).where(
+        TeamMemberProfile.membership_id == approved.json()["membership_id"]))
+    assert profile.phone_cell is None and profile.email is None
+
+
+async def test_application_phone_fills_an_empty_cell_number(client, db, owner, other):
+    from app.models import TeamMemberProfile
+    from sqlalchemy import select
+
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    sections = answers()
+    sections["contact"] = {"state": "answered", "values": {"phone": "555-0100"}}
+    created = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": sections, "submit": True, "data_use_accepted": True,
+    })
+    approved = await call(client, "POST", f"/{team.id}/applications/{created.json()['id']}/approve", owner, {
+        "stage": "active", "next_step": "mentor",
+    })
+    assert approved.status_code == 200
+    profile = await db.scalar(select(TeamMemberProfile).where(
+        TeamMemberProfile.membership_id == approved.json()["membership_id"]))
+    assert profile.phone_cell == "555-0100" and profile.phone_home is None
+    assert approved.json()["answers"]["contact"]["values"]["phone"] == "555-0100"
+
+
+async def test_a_failed_notice_does_not_fail_the_decision(client, db, owner, other, monkeypatch):
+    from app.email import team_applications as notices
+
+    async def broken(**kwargs):
+        raise ConnectionError("mail server down")
+
+    monkeypatch.setattr(notices, "send_email", broken)
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    created = await call(client, "POST", f"/{team.id}/applications", other, {
+        "answers": answers(), "submit": True, "data_use_accepted": True,
+    })
+    assert created.status_code == 201
+    approved = await call(client, "POST", f"/{team.id}/applications/{created.json()['id']}/approve", owner, {
+        "stage": "trainee", "next_step": "orientation",
+    })
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"

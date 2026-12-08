@@ -138,6 +138,11 @@ def may_review_applications(a: TeamAccess) -> bool:
     return (a.is_team_admin or a.roster_whole_team) and not a.archived
 
 
+def may_see_applications(a: TeamAccess) -> bool:
+    """Reviewers and support administrators can read applications."""
+    return may_review_applications(a) or a.is_support_admin
+
+
 def may_create_member_record(a: TeamAccess) -> bool:
     """Add someone by hand (a record with no account, 5.3). A unit-scoped
     manager may, and must place the record in a unit they cover."""
@@ -177,6 +182,11 @@ def may_apply(a: TeamAccess, existing_stage: Optional[str]) -> bool:
     if not a.signed_in or a.archived or not a.discoverable:
         return False
     return existing_stage is None or existing_stage == "external"
+
+
+def may_use_own_application(a: TeamAccess, application) -> bool:
+    """An account may read and withdraw its own application."""
+    return a.signed_in and application.user_id == a.user_id
 
 
 def team_actions(a: TeamAccess, existing_stage: Optional[str]) -> Dict[str, bool]:
@@ -246,6 +256,11 @@ def may_manage_member(a: TeamAccess, t: MemberTarget) -> bool:
     return not a.archived and a.is_roster_staff and _in_scope(a, t)
 
 
+def may_see_change_request(a: TeamAccess, t: MemberTarget) -> bool:
+    """A member, staff in scope, or a support administrator can read a request."""
+    return may_manage_member(a, t) or a.is_support_admin or is_self(a, t)
+
+
 def is_self(a: TeamAccess, t: MemberTarget) -> bool:
     return a.membership_id is not None and a.membership_id == t.membership_id
 
@@ -266,8 +281,11 @@ def member_read_groups(
     if a.is_support_admin or (a.is_roster_staff and (a.is_team_admin or a.roster_whole_team or _in_scope(a, t))):
         return ALL_GROUPS
     if a.is_roster_staff:
-        # A unit-scoped manager looking outside their units: the directory view.
-        return _directory_groups(t)
+        # Roster staff find every record, even where their grant cannot edit it.
+        groups = {IDENTITY, ROSTER}
+        if t.stage in TEAMMATE_STAGES and t.share_with_team:
+            groups.add(CONTACT)
+        return frozenset(groups)
     if is_self(a, t):
         return SELF_GROUPS
     if a.is_teammate and a.roster_visible_to_members:
