@@ -21,6 +21,8 @@ All notable changes to ECTLogger are documented here.
 ## New Features
 
 * **Privacy: Public mode** — Turn on Public mode in your account menu to hide email addresses, phone numbers and street addresses on every page, so you can present ECTLogger or share your screen without showing anyone's contact details. Click a hidden value to show just that one for a moment.
+* **Email: Refused addresses** — When your email provider refuses our messages outright, ECTLogger stops sending to that address and shows a notice on your profile, so you know to fix it. Send a test from there to start receiving email again.
+* **Admin: Blocked addresses** — Admin > Users lists every address whose mail server refused our email, with the server's reply, and unblocks it with one click.
 
 ## Bug Fixes
 
