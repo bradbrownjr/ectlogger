@@ -1,3 +1,4 @@
+import { parseUtc } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -64,7 +65,6 @@ const fromInput = (value: string, preferUtc: boolean): string =>
   (preferUtc ? new Date(`${value}:00Z`) : new Date(value)).toISOString();
 
 // Backend times are UTC, sometimes without the 'Z'
-const parseUtc = (iso: string): Date => new Date(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
 
 const emptyDraft = (preferUtc: boolean, fromStation: string): Draft => ({
   id: null,

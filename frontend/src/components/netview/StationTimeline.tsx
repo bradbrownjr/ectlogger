@@ -1,4 +1,5 @@
 import React from 'react';
+import { parseUtc } from '../../utils/dateUtils';
 import { Box, IconButton, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { formatTimeWithDate } from '../../utils/dateUtils';
@@ -30,7 +31,7 @@ interface TimelineEvent {
   checkIn?: any;
 }
 
-const stamp = (value: string) => new Date(value.endsWith('Z') || /[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`).getTime();
+const stamp = (value: string) => parseUtc(value).getTime();
 
 const StationTimeline: React.FC<StationTimelineProps> = ({
   group, frequencies, formatFrequencyDisplay, getStatusLabel, preferUtc, netStartedAt, onDelete,

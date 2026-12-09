@@ -2094,3 +2094,25 @@ class ProviderSignInCode(Base):
     created_at = Column(DateTime(timezone=True), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class EmailBlock(Base):
+    """An address our mail server refused outright, so nothing more is sent
+    to it (app/email/blocks.py). Recorded only for a permanent (5xx) refusal
+    of that one recipient (RFC 5321 section 4.2.1; RFC 3463 "5.XXX.XXX
+    Permanent Failure"), never for a sign-in, sender or connection error.
+
+    A sign-in link or address confirmation is still sent, since the person
+    asked for it; if the mail server accepts one, the block is lifted.
+    Unblocking (admin, or the person's own test email) deletes the row and
+    is recorded in the activity log.
+    """
+    __tablename__ = "email_blocks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), nullable=False, unique=True, index=True)  # normalized (app.utils.normalize_email)
+    smtp_code = Column(Integer, nullable=False)
+    smtp_reply = Column(String(500), nullable=False)
+    blocked_at = Column(DateTime(timezone=True), nullable=False)
+    skipped_count = Column(Integer, nullable=False, default=0)
+    last_skipped_at = Column(DateTime(timezone=True), nullable=True)

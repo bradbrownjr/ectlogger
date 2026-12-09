@@ -13,6 +13,7 @@ import aiosmtplib
 import css_inline
 
 from app.config import settings
+from app.email import blocks
 from app.logger import logger
 
 def _send_suppressed(to_email: str, subject: str, what: str = "email") -> bool:
@@ -323,31 +324,54 @@ def _file_part(data: bytes, filename: str, mime_type: str = "application/octet-s
     return part
 
 
-async def _deliver(message: MIMEMultipart) -> None:
-    """Hand *message* to the SMTP relay. Port 465 uses TLS, 587 STARTTLS."""
+class BlockedAddress(Exception):
+    """Internal: the address is blocked, so the send was skipped."""
+
+
+async def _deliver(message: MIMEMultipart, always_send: bool = False) -> None:
+    """Hand *message* to the SMTP relay. Port 465 uses TLS, 587 STARTTLS.
+
+    Skips an address its mail server refused outright before (raising
+    BlockedAddress, which each send function turns into a normal return),
+    and blocks one refused now. always_send is for a send the person asked
+    for; see app/email/blocks.py."""
+    to_email, subject = message["To"], message["Subject"]
+    if not always_send and await blocks.skip_if_blocked(to_email, subject):
+        raise BlockedAddress(to_email)
     use_tls = settings.smtp_port == 465
     ssl_mode = 'TLS (port 465)' if use_tls else 'STARTTLS (port 587)' if settings.smtp_port == 587 else 'Plain'
     logger.debug("SMTP", f"Connecting with {ssl_mode}...")
-    await aiosmtplib.send(
-        message,
-        hostname=settings.smtp_host,
-        port=settings.smtp_port,
-        username=settings.smtp_user,
-        password=settings.smtp_password,
-        use_tls=use_tls,
-        start_tls=(settings.smtp_port == 587),
-        timeout=30,
-    )
+    try:
+        await aiosmtplib.send(
+            message,
+            hostname=settings.smtp_host,
+            port=settings.smtp_port,
+            username=settings.smtp_user,
+            password=settings.smtp_password,
+            use_tls=use_tls,
+            start_tls=(settings.smtp_port == 587),
+            timeout=30,
+        )
+    except (aiosmtplib.SMTPRecipientRefused, aiosmtplib.SMTPRecipientsRefused) as e:
+        await blocks.record_refusals(e)
+        raise
+    if always_send:
+        await blocks.lift_after_accepted(to_email)
 
 
 async def send_email(to_email: str, subject: str, html_content: str,
                      unsubscribe_token: str = None,
-                     unsubscribe_list: Optional[str] = None):
+                     unsubscribe_list: Optional[str] = None,
+                     always_send: bool = False):
     """Send an email using SMTP.
 
     ``unsubscribe_list`` (optional) routes the List-Unsubscribe header and
     plain-text unsubscribe link to a per-list opt-out (e.g. ``"whats_new"``)
     instead of the master unsubscribe.
+
+    ``always_send`` is for an email the person asked for (a sign-in link, an
+    address confirmation): it goes even to a blocked address, and lifts the
+    block when the mail server accepts it (app/email/blocks.py).
     """
     if _send_suppressed(to_email, subject):
         return
@@ -360,8 +384,10 @@ async def send_email(to_email: str, subject: str, html_content: str,
 
     message = _build_message(to_email, subject, html_content, unsubscribe_token, unsubscribe_list)
     try:
-        await _deliver(message)
+        await _deliver(message, always_send)
         logger.info("EMAIL", f"Email sent successfully to {to_email}")
+    except BlockedAddress:
+        return
     except aiosmtplib.SMTPException as e:
         logger.error("SMTP", f"SMTP error: {type(e).__name__}: {str(e)}")
         logger.info("SMTP", "Check SMTP credentials in .env file")
@@ -386,6 +412,8 @@ async def send_email_with_attachment(to_email: str, subject: str, html_content: 
     try:
         await _deliver(message)
         logger.info("EMAIL", f"Email with attachment sent successfully to {to_email}")
+    except BlockedAddress:
+        return
     except Exception as e:
         logger.error("EMAIL", f"Failed to send email with attachment: {str(e)}")
         raise
@@ -411,6 +439,8 @@ async def send_email_with_binary_attachment(to_email: str, subject: str, html_co
     try:
         await _deliver(message)
         logger.info("EMAIL", f"Email with binary attachment sent successfully to {to_email}")
+    except BlockedAddress:
+        return
     except Exception as e:
         logger.error("EMAIL", f"Failed to send email with binary attachment: {str(e)}")
         raise
@@ -429,6 +459,8 @@ async def send_email_with_attachments(to_email: str, subject: str, html_content:
     try:
         await _deliver(message)
         logger.info("EMAIL", f"Email with attachments sent successfully to {to_email}")
+    except BlockedAddress:
+        return
     except Exception as e:
         logger.error("EMAIL", f"Failed to send email with attachments: {str(e)}")
         raise

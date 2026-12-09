@@ -1,3 +1,4 @@
+import { parseUtc } from '../utils/dateUtils';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -284,12 +285,8 @@ const CreateNet: React.FC = () => {
       setChannelPlan(net.channel_plan || []);
       setIcs205SpecialInstructions(net.ics205_special_instructions || '');
       // Convert UTC from server to local datetime-local format.
-      // The server omits the 'Z' suffix; append it so the browser parses as UTC.
       if (net.scheduled_start_time) {
-        const isoStr = net.scheduled_start_time.endsWith('Z')
-          ? net.scheduled_start_time
-          : net.scheduled_start_time + 'Z';
-        const dt = new Date(isoStr);
+        const dt = parseUtc(net.scheduled_start_time);
         const tzOffset = dt.getTimezoneOffset() * 60000;
         const localDt = new Date(dt.getTime() - tzOffset);
         setScheduledStartTime(localDt.toISOString().slice(0, 16));
@@ -298,8 +295,7 @@ const CreateNet: React.FC = () => {
       // Reuses the same UTC-to-local conversion as scheduled_start_time above.
       const toLocalDateTime = (isoStr?: string) => {
         if (!isoStr) return '';
-        const withZ = isoStr.endsWith('Z') ? isoStr : isoStr + 'Z';
-        const dt = new Date(withZ);
+        const dt = parseUtc(isoStr);
         const tzOffset = dt.getTimezoneOffset() * 60000;
         return new Date(dt.getTime() - tzOffset).toISOString().slice(0, 16);
       };

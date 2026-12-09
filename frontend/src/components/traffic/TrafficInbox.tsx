@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { parseUtc } from '../../utils/dateUtils';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -23,8 +24,7 @@ import RelayLogDialog from './RelayLogDialog';
 
 function formatAge(isoDate: string | null): string {
   if (!isoDate) return '';
-  const withZ = isoDate.endsWith('Z') ? isoDate : `${isoDate}Z`;
-  const ms = Date.now() - new Date(withZ).getTime();
+  const ms = Date.now() - parseUtc(isoDate).getTime();
   const minutes = Math.floor(ms / 60000);
   if (minutes < 1) return 'just now';
   if (minutes < 60) return `${minutes}m ago`;
