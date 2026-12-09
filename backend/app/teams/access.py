@@ -180,6 +180,14 @@ def claim_refusal(team, member, existing_membership_id) -> str | None:
     return None
 
 
+def may_import(a: TeamAccess) -> bool:
+    """Import a roster file, review it, commit it and reverse it (5.11). An
+    import can touch any record, so it takes whole-team roster staff: a
+    team administrator or a whole-team roster manager. Support access never
+    imports, and only reads the list of imports (routers/teams_imports.py)."""
+    return (a.is_team_admin or a.roster_whole_team) and not a.archived
+
+
 def may_review_claims(a: TeamAccess) -> bool:
     """A claim already has a record, so a manager can review it within their unit scope (5.3, 8)."""
     return a.is_roster_staff and not a.archived

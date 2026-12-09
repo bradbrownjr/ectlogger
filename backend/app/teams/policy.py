@@ -54,6 +54,10 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Delete unsent application drafts after this many days"),
     PolicyEntry("retention.former_contact_days", 730, GRANT_TEAM_ADMIN, "8",
                 "Remove a former member's contact details after this many days"),
+    # An import's original cells and applied changes (app/teams/imports/);
+    # its counts and row outcomes stay. Unsent drafts go after 14 days.
+    PolicyEntry("retention.import_source_days", 90, GRANT_TEAM_ADMIN, "5.11, 8",
+                "Delete imported files' original rows after this many days"),
     # What linked section leadership may read (5.22). Contact details of
     # members are never in the share; each member's own consent is.
     PolicyEntry("section_share.monthly_report", True, GRANT_TEAM_ADMIN, "5.22", "Share the monthly report"),

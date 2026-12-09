@@ -116,7 +116,7 @@ async def test_closed_applications_boundary_and_what_stays(db, owner):
     left = set((await db.scalars(select(TeamApplication.id))).all())
     assert left == {declined_new, withdrawn_new, approved, pending, fresh_draft}
     assert declined_old not in left and withdrawn_old not in left
-    assert result == {team.id: {"applications_deleted": 2, "drafts_deleted": 0, "contacts_cleared": 0}}
+    assert result == {team.id: {"applications_deleted": 2, "drafts_deleted": 0, "contacts_cleared": 0, "imports_purged": 0}}
 
 
 async def test_draft_applications_boundary(db, owner):
@@ -131,7 +131,7 @@ async def test_draft_applications_boundary(db, owner):
     result = await apply_retention(db, NOW)
 
     assert set((await db.scalars(select(TeamApplication.id))).all()) == {inside, old_pending}
-    assert result == {team.id: {"applications_deleted": 0, "drafts_deleted": 2, "contacts_cleared": 0}}
+    assert result == {team.id: {"applications_deleted": 0, "drafts_deleted": 2, "contacts_cleared": 0, "imports_purged": 0}}
     assert past and never_edited
 
 
@@ -192,7 +192,7 @@ async def test_former_contact_boundary_and_what_stays(db, owner):
 
     result = await apply_retention(db, NOW)
 
-    assert result == {team.id: {"applications_deleted": 0, "drafts_deleted": 0, "contacts_cleared": 1}}
+    assert result == {team.id: {"applications_deleted": 0, "drafts_deleted": 0, "contacts_cleared": 1, "imports_purged": 0}}
     assert has_contact(await profile_of(db, inside))
     cleared = await profile_of(db, past)
     assert not has_contact(cleared)
@@ -329,7 +329,7 @@ async def test_history_rows_name_the_job_and_hold_no_values(db, owner):
     assert [row.action for row in new] == ["member.contact_cleared", "retention.applied"]
     cleared, applied = new
     assert json.loads(cleared.details) == {"how": "retention"} and cleared.membership_id == member.id
-    assert json.loads(applied.details) == {"applications_deleted": 1, "drafts_deleted": 1, "contacts_cleared": 1}
+    assert json.loads(applied.details) == {"applications_deleted": 1, "drafts_deleted": 1, "contacts_cleared": 1, "imports_purged": 0}
     assert applied.membership_id is None
     for row in new:
         assert (row.actor_label, row.actor_user_id) == (RETENTION_ACTOR, None)

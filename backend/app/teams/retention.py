@@ -10,6 +10,10 @@ What each rule covers, and nothing else:
 - retention.former_contact_days: the contact details of a record in stage
   "historical". Name, callsigns, stage, dates, unit number, appointments,
   unit assignments and the team history stay.
+- retention.import_source_days: a committed or reversed import's original
+  cells and applied changes (imports/service.py::purge_imports). Its counts
+  and row outcomes stay. An import left as a draft is deleted after 14 days
+  whatever the setting.
 
 A current member's record, the team history, and anything outside Teams are
 never touched. A removed value is never written to the history.
@@ -126,7 +130,7 @@ async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: dat
     def days(key):
         return _days(settings[key] if key in settings else REGISTER[key].default)
 
-    counts = {"applications_deleted": 0, "drafts_deleted": 0, "contacts_cleared": 0}
+    counts = {"applications_deleted": 0, "drafts_deleted": 0, "contacts_cleared": 0, "imports_purged": 0}
 
     closed = days("retention.closed_application_days")
     if closed is not None:
@@ -161,6 +165,9 @@ async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: dat
             if await clear_contact_details(db, membership, profile, None, how="retention"):
                 cleared.append(membership)
         counts["contacts_cleared"] = len(cleared)
+
+    from app.teams.imports.service import purge_imports
+    counts["imports_purged"] = await purge_imports(db, team_id, days("retention.import_source_days"), now)
 
     if any(counts.values()):
         record_team_history(db, team_id, "retention.applied", None, None, dict(counts), actor_label=RETENTION_ACTOR)

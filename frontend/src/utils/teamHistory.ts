@@ -13,13 +13,19 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'application.declined': 'Declined an application',
   'application.submitted': 'Sent an application',
   'application.withdrawn': 'Withdrew an application',
+  'import.committed': 'Imported a roster file',
+  'import.keys_exported': 'Downloaded the record keys for an import',
+  'import.reversed': 'Reversed a roster import',
   'invite.claim_decided': 'Decided an account link',
   'invite.claim_held': 'Held an account link for review',
   'invite.claim_refused': 'Refused an account link',
   'invite.revoked': 'Cancelled an invite',
   'invite.sent': 'Sent an invite',
   'member.contact_cleared': "Removed a former member's contact details",
+  'member.import_reversed': 'Undid an import on a record',
+  'member.imported': 'Added a roster record by import',
   'member.self_exported': 'Downloaded their own record',
+  'member.updated': "Changed a member's details by import",
   'membership.account_deleted': "Unlinked a member's deleted account",
   'membership.appointment_created': 'Added a title',
   'membership.appointment_ended': 'Ended a title',
@@ -112,6 +118,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     }
     case 'membership.updated':
+    case 'member.updated':
     case 'membership.profile_updated':
     case 'membership.staff_note_updated': {
       // A staff note names its field but is not worth repeating.
@@ -143,11 +150,36 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'member.contact_cleared':
       extra = details.how === 'retention' ? 'retention settings' : details.how === 'staff' ? 'by staff' : '';
       break;
+    case 'import.committed': {
+      // Counts only: an import's history never holds a value from the file.
+      const counts = asRecord(details.counts);
+      extra = [
+        count(counts.created) > 0 && `${count(counts.created)} added`,
+        count(counts.updated) > 0 && `${count(counts.updated)} updated`,
+        count(counts.unchanged) > 0 && `${count(counts.unchanged)} unchanged`,
+        count(counts.error) + count(counts.conflict) > 0 && `${count(counts.error) + count(counts.conflict)} not applied`,
+      ].filter(Boolean).join(', ');
+      break;
+    }
+    case 'import.reversed':
+      extra = [
+        count(details.restored) > 0 && `${count(details.restored)} undone`,
+        count(details.conflicts) > 0 && `${count(details.conflicts)} kept`,
+      ].filter(Boolean).join(', ');
+      break;
+    case 'import.keys_exported':
+      extra = typeof details.rows === 'number' ? plural(details.rows, 'row', 'rows') : '';
+      break;
+    case 'member.import_reversed':
+      if (details.removed === true) return 'Removed a record an import had added';
+      extra = names(details.fields).map(words).join(', ');
+      break;
     case 'retention.applied': {
       const parts = [
         count(details.applications_deleted) > 0 && `${plural(count(details.applications_deleted), 'closed application', 'closed applications')} deleted`,
         count(details.drafts_deleted) > 0 && `${plural(count(details.drafts_deleted), 'draft', 'drafts')} deleted`,
         count(details.contacts_cleared) > 0 && `contact details removed for ${plural(count(details.contacts_cleared), 'former member', 'former members')}`,
+        count(details.imports_purged) > 0 && `original rows deleted for ${plural(count(details.imports_purged), 'import', 'imports')}`,
       ].filter(Boolean);
       extra = parts.join(', ');
       break;

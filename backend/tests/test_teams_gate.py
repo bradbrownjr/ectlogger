@@ -160,6 +160,8 @@ async def build(db) -> World:
     db.add_all([change, draft, pending, link, net])
     await db.commit()
 
+    imports = await _imports(db, w)
+
     grant_id = await db.scalar(select(TeamGrant.id).where(TeamGrant.membership_id == unit_mgr.id))
     appointment_id = await db.scalar(select(TeamAppointment.id).where(TeamAppointment.membership_id == south_rec.id))
     assignment_id = await db.scalar(select(TeamUnitAssignment.id).where(TeamUnitAssignment.membership_id == south_rec.id))
@@ -168,8 +170,35 @@ async def build(db) -> World:
                  held_rec=held_rec.id, hist_rec=hist_rec.id, member=member.id, unit_mgr=unit_mgr.id,
                  grant=grant_id, appointment=appointment_id, assignment=assignment_id,
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
-                 draft=draft.id, pending=pending.id, link=link.id)
+                 draft=draft.id, pending=pending.id, link=link.id, **imports)
     return w
+
+
+async def _imports(db, w):
+    """Two imports on team B, made the way the API makes them: a draft whose
+    one row holds a private value, and a committed one (its row skipped) to
+    reverse."""
+    from app.schemas import TeamImportMapping, TeamImportRowDecision
+    from app.teams.access import load_team_access
+    from app.teams.imports import rows as R
+    from app.teams.imports import service as I
+
+    access = await load_team_access(db, w.b, w.users["b_admin"])
+    ids = {}
+    for name in ("import_draft", "import_done"):
+        data = b"First,Email\r\nGate,b-secret@example.com\r\n"
+        batch = await I.create_batch(db, w.b, w.users["b_admin"], filename="gate.csv", data=data,
+                                     kind="members", namespace=None)
+        state = await R.load_state(db, w.b.id, batch.namespace, access)
+        await I.set_mapping(db, batch, TeamImportMapping(
+            version=batch.version, columns={"First": "first_name", "Email": "email"}), state)
+        row = (await I.batch_rows(db, batch))[0]
+        ids[name], ids[name + "_row"] = batch.id, row.id
+        if name == "import_done":
+            await I.decide_row(db, batch, row, TeamImportRowDecision(version=batch.version, decision="skip"), state)
+            await I.commit_batch(db, w.b, batch, batch.version, state, w.users["b_admin"])
+    await db.commit()
+    return ids
 
 
 async def version(db, model, id_):
@@ -197,6 +226,8 @@ class Case:
     token: bool = False             # authorized by the token alone (covered in test_teams_claims_api.py)
     prepare: Optional[Callable] = None
     staff: bool = True              # step 3 applies: a staff route nobody else may write
+    multipart: bool = False         # body is {"files": ..., "data": ...}, sent as a form upload
+    whole_team: bool = False        # a unit-scoped manager is refused too (roster import)
 
 
 def team(w):
@@ -205,6 +236,17 @@ def team(w):
 
 def rec(name):
     return lambda w: {"team_id": w.B, "membership_id": w.ids[name]}
+
+
+def batch(name):
+    return lambda w: {"team_id": w.B, "batch_id": w.ids[name]}
+
+
+def batch_ver(name, **extra):
+    async def body(db, w):
+        from app.models import TeamImportBatch
+        return {"version": await version(db, TeamImportBatch, w.ids[name]), **extra}
+    return body
 
 
 def ver(model, name=None, team_version=False):
@@ -418,6 +460,30 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lambda w: {"team_id": w.B, "invite_id": w.ids["held_invite"]}, _held_body),
     # History
     ("GET", "/api/teams/{team_id}/history"): Case("b_admin", team),
+    # Roster import: whole-team roster staff only. Support access reads the list.
+    ("GET", "/api/teams/{team_id}/imports"): Case("b_admin", team, whole_team=True),
+    ("POST", "/api/teams/{team_id}/imports"): Case(
+        "b_admin", team, const({"files": {"file": ("more.csv", b"First\r\nNell\r\n", "text/csv")},
+                                "data": {"kind": "members"}}), multipart=True, whole_team=True),
+    ("GET", "/api/teams/{team_id}/imports/reference-keys.csv"): Case(
+        "b_admin", team, query="?namespace=Roster%20spreadsheet", whole_team=True),
+    ("GET", "/api/teams/{team_id}/imports/{batch_id}"): Case("b_admin", batch("import_draft"), whole_team=True),
+    ("DELETE", "/api/teams/{team_id}/imports/{batch_id}"): Case(
+        "b_admin", batch("import_draft"), batch_ver("import_draft"), whole_team=True),
+    ("PUT", "/api/teams/{team_id}/imports/{batch_id}/mapping"): Case(
+        "b_admin", batch("import_draft"), batch_ver("import_draft", columns={"First": "first_name"}), whole_team=True),
+    ("GET", "/api/teams/{team_id}/imports/{batch_id}/rows"): Case("b_admin", batch("import_draft"), whole_team=True),
+    ("PUT", "/api/teams/{team_id}/imports/{batch_id}/rows/{row_id}"): Case(
+        "b_admin", lambda w: {**batch("import_draft")(w), "row_id": w.ids["import_draft_row"]},
+        batch_ver("import_draft", decision="skip"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/imports/{batch_id}/rows/accept-suggested"): Case(
+        "b_admin", batch("import_draft"), batch_ver("import_draft"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/imports/{batch_id}/commit"): Case(
+        "b_admin", batch("import_draft"), batch_ver("import_draft"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/imports/{batch_id}/reverse"): Case(
+        "b_admin", batch("import_done"), batch_ver("import_done"), whole_team=True),
+    ("GET", "/api/teams/{team_id}/imports/{batch_id}/corrections.csv"): Case(
+        "b_admin", batch("import_draft"), whole_team=True),
 }
 
 
@@ -450,9 +516,11 @@ def _headers(user_id):
     return {"Authorization": f"Bearer {create_access_token(data={'sub': str(user_id)})}"}
 
 
-async def _call(client, method, url, user_id, body):
+async def _call(client, method, url, user_id, body, multipart=False):
     kwargs = {"headers": _headers(user_id)}
-    if body is not None:
+    if multipart:
+        kwargs.update(body)
+    elif body is not None:
         kwargs["json"] = body
     return await client.request(method, url, **kwargs)
 
@@ -504,7 +572,7 @@ async def test_gate(client, db, route):
     if not case.token:
         # 1. Another team's administrator, team B's ids.
         before = await fingerprint(db)
-        response = await _call(client, method, _url(path, params, case.query), w.uid["a_admin"], await body())
+        response = await _call(client, method, _url(path, params, case.query), w.uid["a_admin"], await body(), case.multipart)
         assert not _leaks(response), (response.status_code, _leaks(response))
         if not case.public:
             assert not _ok(response), f"team A's administrator reached team B: {response.status_code} {response.text[:200]}"
@@ -515,7 +583,7 @@ async def test_gate(client, db, route):
         if set(params) - {"team_id", "section_id", "key"}:
             altered = await _sub_ids_from_b(w, params)
             before = await fingerprint(db)
-            response = await _call(client, method, _url(path, altered, case.query), w.uid["a_admin"], await body())
+            response = await _call(client, method, _url(path, altered, case.query), w.uid["a_admin"], await body(), case.multipart)
             assert not _ok(response), f"altered id reached team B: {response.status_code} {response.text[:200]}"
             assert not _leaks(response)
             assert await fingerprint(db) == before
@@ -527,9 +595,11 @@ async def test_gate(client, db, route):
         # except b_member's, which they may manage.
         if ("membership_id" in params or "invite_id" in params) and params.get("membership_id") != w.ids["member"]:
             actors.append("b_unit_mgr")
+        if case.whole_team:
+            actors.append("b_unit_mgr")
         for actor in actors:
             before = await fingerprint(db)
-            response = await _call(client, method, _url(path, params, case.query), w.uid[actor], await body())
+            response = await _call(client, method, _url(path, params, case.query), w.uid[actor], await body(), case.multipart)
             if actor == "site_admin" and method == "GET":
                 continue  # read-only support access; its logging is tested in test_team_access.py
             if method == "GET":
@@ -541,7 +611,7 @@ async def test_gate(client, db, route):
     # 4. The right person succeeds with the same request.
     if case.prepare:
         await case.prepare(client, db, w)
-    response = await _call(client, method, _url(path, params, case.query), w.uid[case.actor], await body())
+    response = await _call(client, method, _url(path, params, case.query), w.uid[case.actor], await body(), case.multipart)
     assert _ok(response), f"control failed for {case.actor}: {response.status_code} {response.text[:300]}"
 
     # No team action changes a site role or grants a net permission.

@@ -2452,6 +2452,98 @@ class TeamHistory(Base):
     details = Column(Text, nullable=True)  # JSON
     created_at = Column(UTCDateTime, nullable=False, index=True)
 
+
+class TeamImportBatch(Base):
+    """One uploaded roster file and what became of it (5.11): a draft while
+    the importer maps and reviews it, then committed, then perhaps reversed.
+    app/teams/imports/ holds the rules; routers/teams_imports.py the API.
+
+    headers: JSON list of the file's column names, made unique ("Name",
+    "Name (2)"). mapping: JSON {columns: {header: target}, key_column,
+    date_format, update_policy, value_maps}, null until the importer saves
+    one. counts: JSON, by row outcome (app/teams/imports/rows.py).
+    purged_at: when the retention job removed the rows' original cells and
+    applied changes; a purged batch can no longer be reversed.
+    """
+    __tablename__ = "team_import_batches"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False, default="members")  # members now; units, appointments next
+    template_version = Column(String(60), nullable=True)  # "members v1" from the template's marker line
+    source_name = Column(String(200), nullable=False)
+    namespace = Column(String(100), nullable=False)  # the source key namespace, e.g. "Roster spreadsheet"
+    key_column = Column(Text, nullable=True)
+    headers = Column(Text, nullable=False, default="[]")
+    mapping = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="draft")  # draft, committed, reversed
+    counts = Column(Text, nullable=False, default="{}")
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    committed_at = Column(UTCDateTime, nullable=True)
+    committed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reversed_at = Column(UTCDateTime, nullable=True)
+    reversed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    purged_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+# The key purpose for an import's original cells and applied changes. Never change it once data is stored.
+TEAM_IMPORT_PURPOSE = "ectlogger-teams-import-v1"
+
+
+class TeamImportRow(Base):
+    """One data row of an imported file, as it is in the file (row_number
+    counts the header as row 1) and what the import does with it.
+
+    outcome: see app/teams/imports/rows.py for the scheme. messages: JSON
+    list of {column, text}; they name the column and the problem, never the
+    value. raw (every cell, restricted) and changes (the preview while a
+    draft, then what commit applied, which reversal needs) are encrypted at
+    rest and cleared by retention.
+
+    membership_id: the record the row updates or created. match_membership_id:
+    the record the reviewer chose, or the one suggestion preselected.
+    target_version / target_profile_version: the record's versions the
+    preview was computed against; after commit, the versions commit left.
+    """
+    __tablename__ = "team_import_rows"
+
+    id = Column(Integer, primary_key=True, index=True)
+    batch_id = Column(Integer, ForeignKey("team_import_batches.id", ondelete="CASCADE"), nullable=False, index=True)
+    row_number = Column(Integer, nullable=False)
+    key_value = Column(String(200), nullable=True)
+    outcome = Column(String(20), nullable=False)
+    decision = Column(String(10), nullable=True)  # accept, skip, or null
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True, index=True)
+    match_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    target_version = Column(Integer, nullable=True)
+    target_profile_version = Column(Integer, nullable=True)
+    messages = Column(Text, nullable=False, default="[]")
+    raw = Column(EncryptedText(TEAM_IMPORT_PURPOSE), nullable=True)
+    changes = Column(EncryptedText(TEAM_IMPORT_PURPOSE), nullable=True)
+
+
+class TeamExternalKey(Base):
+    """A source system's key for a team record, so a re-import finds the same
+    person (5.11). Keys are text, compared exactly after trimming, leading
+    zeros kept. record_id names a row of the table `kind` stands for
+    (member: team_memberships); it has no foreign key because kind varies,
+    so removing a record removes its keys by hand
+    (app/teams/imports/reverse.py)."""
+    __tablename__ = "team_external_keys"
+    __table_args__ = (UniqueConstraint("team_id", "namespace", "kind", "key", name="uq_team_external_key"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    namespace = Column(String(100), nullable=False)
+    kind = Column(String(20), nullable=False)  # member
+    key = Column(String(200), nullable=False)
+    record_id = Column(Integer, nullable=False, index=True)
+    batch_id = Column(Integer, ForeignKey("team_import_batches.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_at = Column(UTCDateTime, nullable=False)
+
+
 class EmailBlock(Base):
     """An address our mail server refused outright, so nothing more is sent
     to it (app/email/blocks.py). Recorded only for a permanent (5xx) refusal

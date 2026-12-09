@@ -207,6 +207,103 @@ def bump_membership(membership, actor):
     membership.updated_at = now()
 
 
+# ========== SHARED RECORD WRITES ==========
+# A hand edit (routers/teams_members.py) and a roster import
+# (app/teams/imports/) write a record through these same functions, so an
+# import follows the rules a hand edit does. Each adds to the caller's
+# transaction; the caller checks permission and versions first.
+
+def profile_changes(profile, values):
+    """The fields in `values` whose value differs from the profile's, in
+    the order given. participation is stored as JSON text."""
+    return [field for field, value in values.items()
+            if getattr(profile, field) != (json.dumps(value) if field == "participation" else value)]
+
+
+def write_profile_fields(profile, values, fields, actor):
+    """Write `fields` from `values` to the profile and take a new profile
+    version. Writes no history: the caller says how the change was made."""
+    for field in fields:
+        value = values[field]
+        setattr(profile, field, json.dumps(value) if field == "participation" else value)
+    profile.version += 1
+    profile.updated_at, profile.updated_by_id = now(), actor.id
+
+
+async def check_new_record_units(db, team_id, access, stage, unit_ids):
+    """A new record's units: each active and on this team, and each one the
+    caller could assign it to afterwards. may_manage_member passes when any
+    one unit is in scope, so a unit-scoped manager is checked unit by unit,
+    the way add_assignment does."""
+    for unit_id in unit_ids:
+        unit = await get_team_unit(db, team_id, unit_id)
+        if unit.archived_at:
+            raise HTTPException(400, "Choose an active unit.")
+    target = A.MemberTarget(membership_id=0, stage=stage, unit_ids=frozenset(unit_ids))
+    if not A.may_manage_member(access, target):
+        raise HTTPException(403, "Choose a unit you manage.")
+    for unit_id in unit_ids:
+        scoped = A.MemberTarget(membership_id=0, stage=stage, unit_ids=frozenset({unit_id}))
+        require_member_rule(access, scoped, A.may_manage_member)
+
+
+async def new_member_record(db, team_id, actor, *, stage, historical_disposition=None, historical_on=None,
+                            joined_on=None, profile_fields=None, unit_ids=()):
+    """Add a record with no account, its profile ("own" email) and its unit
+    assignments. Returns (membership, profile). Writes no history: the caller
+    says how the record was made."""
+    member = TeamMembership(team_id=team_id, stage=stage, stage_changed_at=now(),
+                            historical_disposition=historical_disposition, historical_on=historical_on,
+                            joined_on=joined_on, created_at=now(), created_by_id=actor.id)
+    db.add(member)
+    await db.flush()
+    fields = dict(profile_fields or {})
+    if "participation" in fields:
+        fields["participation"] = json.dumps(fields["participation"])
+    profile = TeamMemberProfile(membership_id=member.id, email_mode="own", **fields)
+    db.add(profile)
+    for unit_id in unit_ids:
+        db.add(TeamUnitAssignment(membership_id=member.id, unit_id=unit_id, created_at=now()))
+    return member, profile
+
+
+async def assign_unit(db, membership, unit, is_primary, actor):
+    """Put the record in a unit. The caller checks the unit is active and in
+    its scope."""
+    existing = await db.scalar(select(TeamUnitAssignment.id).where(
+        TeamUnitAssignment.membership_id == membership.id, TeamUnitAssignment.unit_id == unit.id,
+        TeamUnitAssignment.ends_on.is_(None)))
+    if existing:
+        raise HTTPException(409, "This member is already assigned to the unit.")
+    if is_primary:
+        await db.execute(update(TeamUnitAssignment).where(
+            TeamUnitAssignment.membership_id == membership.id,
+            or_(TeamUnitAssignment.ends_on.is_(None), TeamUnitAssignment.ends_on >= now().date()),
+        ).values(is_primary=False))
+    assignment = TeamUnitAssignment(membership_id=membership.id, unit_id=unit.id,
+                                    is_primary=is_primary, created_at=now())
+    db.add(assignment)
+    await db.flush()
+    bump_membership(membership, actor)
+    record_team_history(db, membership.team_id, "membership.unit_assigned", actor, membership, {"unit_id": unit.id})
+    return assignment
+
+
+async def remove_unit_assignment(db, membership, assignment, actor):
+    """Take the record out of a unit. The caller checks scope."""
+    await db.delete(assignment)
+    bump_membership(membership, actor)
+    record_team_history(db, membership.team_id, "membership.unit_removed", actor, membership,
+                        {"unit_id": assignment.unit_id})
+
+
+def clear_unit_number(db, membership, actor):
+    """Clear the record's number. Its ledger entry stays, so it is never reissued."""
+    membership.unit_number = None
+    bump_membership(membership, actor)
+    record_team_history(db, membership.team_id, "membership.unit_number_cleared", actor, membership)
+
+
 async def change_stage(db, membership, values, actor):
     stage = values.get("stage", membership.stage)
     if stage is None:

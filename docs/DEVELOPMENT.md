@@ -862,6 +862,50 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 
 `Net.team_id` and `NetTemplate.team_id` count an activity toward a team. The activity editor can clear the link. Setting or moving it also requires `teams/access.py::may_link_activity` on the destination, a team administrator grant on an unarchived team. The same rule allows unlinking from the team page. Explicit decisions go in team history. Both scheduled creation paths inherit the link through `build_net_from_template` without a history row. A clone keeps the team only if its creator may link it. Net permissions, schedule staff and the NCS rotation are independent of the link.
 
+## Teams: roster import
+
+A roster CSV becomes team records through `app/teams/imports/`
+(`targets.py` what a column can fill, `csvfile.py` reading and limits,
+`rows.py` one row's values, match, preview and outcome, `service.py`
+batches) and `routers/teams_imports.py`. Only `access.may_import` (a team
+administrator or whole-team roster manager, team not archived) may use it;
+support access reads the list of imports and nothing else.
+
+- **Tables** (Alembic `0005`): `team_import_batches` (one upload: headers,
+  mapping, status `draft`/`committed`/`reversed`, counts, a version for
+  stale-edit checks, `purged_at`), `team_import_rows` (one data row: its file
+  row number, outcome, decision, the record it updates, the record versions
+  the preview saw, and `raw` and `changes`, both `EncryptedText` with the
+  purpose `TEAM_IMPORT_PURPOSE`), and `team_external_keys` (a source key per
+  record and namespace, unique per team, so a re-import finds the same
+  person). `messages` name the column and the problem, never a value.
+- **One evaluation.** `rows.py::evaluate_rows` computes the preview from
+  the cells, the mapping, the decisions and a `TeamState` loaded once. Commit
+  runs it again under the team write lock; an accepted row whose outcome or
+  record versions differ from what the importer saw becomes `conflict` and
+  is not applied.
+- **Same writes as a hand edit.** Commit and reversal write only through
+  `teams/members.py` (`new_member_record`, `write_profile_fields`,
+  `change_stage`, `assign_number`, `assign_unit`, `add_appointment`,
+  `remove_unit_assignment`, `clear_unit_number`), which the member routes
+  also use, and values are checked with the hand edit's own schemas
+  (`TeamProfileUpdate`, `TeamMembershipUpdate`, `TeamMemberCreate`). Each
+  accepted row runs in a savepoint, so a refusal part way leaves nothing.
+  A blank cell is unknown and changes nothing; an import never
+  invites, emails, links an account, grants, or changes a sharing choice.
+- **Reversal** undoes only what is untouched. A created record is removed
+  when its versions are still the ones commit left and it has no account,
+  invite, grant, change request or application; its rows go by foreign key
+  (`services/net_purge.py::_delete_rows`), its unit number stays retired in
+  the ledger, and its keys are deleted. On an updated record each field whose
+  value is still the imported one is restored; a field changed since stays
+  and the row is `kept`. Once retention has purged the batch's cells
+  (`retention.import_source_days`, counted from commit; drafts go after 14
+  days), it can no longer be reversed.
+
+Tests: `backend/tests/test_teams_import.py`, and the import routes in
+`test_teams_gate.py`.
+
 ## Participants-only nets and blocking a station
 
 `Net.participants_only` (and `NetTemplate.participants_only`, copied by

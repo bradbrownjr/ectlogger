@@ -4529,6 +4529,26 @@ class TeamChangeDecision(BaseModel):
     version: int = Field(ge=1, strict=True)
 
 
+# ========== TEAM ROSTER IMPORT (app/teams/imports/) ==========
+
+class TeamImportMapping(TeamVersion):
+    """What each column of an uploaded file holds. columns: {header: target
+    key} (app/teams/imports/targets.py); a header left out is not imported.
+    value_maps: {target: {source value: what it means}}."""
+    columns: dict[str, str] = Field(default_factory=dict)
+    key_column: str | None = None
+    namespace: str | None = Field(None, min_length=1, max_length=100)
+    date_format: Literal["YYYY-MM-DD", "M/D/YYYY", "D/M/YYYY"] = "YYYY-MM-DD"
+    update_policy: Literal["fill_blanks", "update"] = "fill_blanks"
+    value_maps: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class TeamImportRowDecision(TeamVersion):
+    """accept with match_membership_id null makes a new record."""
+    decision: Literal["accept", "skip"]
+    match_membership_id: int | None = None
+
+
 class TeamAnswerSection(BaseModel):
     model_config = {"extra": "forbid"}
     state: Literal["answered", "skipped", "private"]

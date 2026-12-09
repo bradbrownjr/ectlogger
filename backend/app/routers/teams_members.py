@@ -2,18 +2,19 @@
 import json
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import or_, select, update
+from sqlalchemy import select, update
 
 from app import schemas as S
-from app.models import TeamAppointment, TeamChangeRequest, TeamMemberProfile, TeamMembership, TeamUnitAssignment
+from app.models import TeamAppointment, TeamChangeRequest, TeamMembership, TeamUnitAssignment
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
 from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams.history import record_team_history
 from app.teams.members import (
-    add_appointment, assign_number, bump_membership, change_proposal, change_stage, check_version, load_member,
-    load_roster, load_team_targets,
-    member_response, now, request_response, require_member_rule,
+    add_appointment, assign_number, assign_unit, bump_membership, change_proposal, change_stage,
+    check_new_record_units, check_version, clear_unit_number, load_member, load_roster, load_team_targets,
+    member_response, new_member_record, now, profile_changes, remove_unit_assignment, request_response,
+    require_member_rule, write_profile_fields,
 )
 from app.teams.retention import clear_contact_details
 from app.teams.units import get_team_unit
@@ -93,29 +94,12 @@ async def create_member(team_id: int, data: S.TeamMemberCreate, db: Db, user: Vi
     """Create a roster record that has no linked account."""
     team, access = await _team_for(db, team_id, user, A.may_create_member_record, write=True)
     units = list(dict.fromkeys(data.units))
-    for unit_id in units:
-        unit = await get_team_unit(db, team.id, unit_id)
-        if unit.archived_at:
-            raise HTTPException(400, "Choose an active unit.")
-    target = A.MemberTarget(membership_id=0, stage=data.stage, unit_ids=frozenset(units))
-    if not A.may_manage_member(access, target):
-        raise HTTPException(403, "Choose a unit you manage.")
-    # may_manage_member passes when any one unit is in scope. A unit-scoped
-    # manager may place the record only in units they could assign it to
-    # afterwards, so check each unit the way add_assignment does.
-    for unit_id in units:
-        scoped = A.MemberTarget(membership_id=0, stage=data.stage, unit_ids=frozenset({unit_id}))
-        require_member_rule(access, scoped, A.may_manage_member)
-    member = TeamMembership(team_id=team.id, stage=data.stage, stage_changed_at=now(),
-                            historical_disposition=data.historical_disposition, historical_on=data.historical_on,
-                            created_at=now(), created_by_id=user.id)
-    db.add(member)
-    await db.flush()
-    fields = data.model_dump(exclude={"stage", "units", "historical_disposition", "historical_on"})
-    profile = TeamMemberProfile(membership_id=member.id, email_mode="own", **fields)
-    db.add(profile)
-    for unit_id in units:
-        db.add(TeamUnitAssignment(membership_id=member.id, unit_id=unit_id, created_at=now()))
+    await check_new_record_units(db, team.id, access, data.stage, units)
+    member, profile = await new_member_record(
+        db, team.id, user, stage=data.stage, historical_disposition=data.historical_disposition,
+        historical_on=data.historical_on,
+        profile_fields=data.model_dump(exclude={"stage", "units", "historical_disposition", "historical_on"}),
+        unit_ids=units)
     record_team_history(db, team.id, "membership.created", user, member)
     await db.flush()
     target = A.MemberTarget(membership_id=member.id, stage=member.stage, unit_ids=frozenset(units))
@@ -148,8 +132,7 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
             raise HTTPException(422, f"{field} cannot be null.")
     if values.get("email_mode") == "account" and member.user_id is None:
         raise HTTPException(400, "This member has no account.")
-    changed = [field for field, value in values.items()
-               if getattr(profile, field) != (json.dumps(value) if field == "participation" else value)]
+    changed = profile_changes(profile, values)
     if not changed:
         # Nothing to change: no new version, no history row, the record as it is.
         return await member_response(db, member, account, profile, target, access, detail=True)
@@ -161,11 +144,7 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
         profile.share_changed_at = now()
         profile.share_changed_by_id = user.id
         profile.share_changed_reason = "member" if A.is_self(access, target) else "member_request"
-    for field in changed:
-        value = values[field]
-        setattr(profile, field, json.dumps(value) if field == "participation" else value)
-    profile.version += 1
-    profile.updated_at, profile.updated_by_id = now(), user.id
+    write_profile_fields(profile, values, changed, user)
     record_team_history(db, team.id, "membership.profile_updated", user, member, {"fields": sorted(changed)})
     await db.flush()
     result = await member_response(db, member, account, profile, target, access, detail=True)
@@ -198,9 +177,7 @@ async def issue_number(team_id: int, membership_id: int, data: S.TeamNumberUpdat
 async def clear_number(team_id: int, membership_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Clear the member's number while keeping its ledger entry."""
     _, _, member, _, _, _ = await _managed(db, team_id, membership_id, user, data.version)
-    member.unit_number = None
-    bump_membership(member, user)
-    record_team_history(db, team_id, "membership.unit_number_cleared", user, member)
+    clear_unit_number(db, member, user)
     await db.commit()
     return {"unit_number": None, "version": member.version}
 
@@ -241,22 +218,7 @@ async def add_assignment(team_id: int, membership_id: int, data: S.TeamAssignmen
         raise HTTPException(400, "Choose an active unit.")
     scoped = A.MemberTarget(membership_id=member.id, stage=member.stage, unit_ids=frozenset({unit.id}))
     require_member_rule(access, scoped, A.may_manage_member)
-    existing = await db.scalar(select(TeamUnitAssignment.id).where(
-        TeamUnitAssignment.membership_id == member.id, TeamUnitAssignment.unit_id == unit.id,
-        TeamUnitAssignment.ends_on.is_(None)))
-    if existing:
-        raise HTTPException(409, "This member is already assigned to the unit.")
-    if data.is_primary:
-        await db.execute(update(TeamUnitAssignment).where(
-            TeamUnitAssignment.membership_id == member.id,
-            or_(TeamUnitAssignment.ends_on.is_(None), TeamUnitAssignment.ends_on >= now().date()),
-        ).values(is_primary=False))
-    assignment = TeamUnitAssignment(membership_id=member.id, unit_id=unit.id,
-                                    is_primary=data.is_primary, created_at=now())
-    db.add(assignment)
-    await db.flush()
-    bump_membership(member, user)
-    record_team_history(db, team_id, "membership.unit_assigned", user, member, {"unit_id": unit.id})
+    assignment = await assign_unit(db, member, unit, data.is_primary, user)
     await db.commit()
     return {"id": assignment.id, "version": member.version}
 
@@ -295,9 +257,7 @@ async def remove_assignment(team_id: int, membership_id: int, assignment_id: int
         raise HTTPException(404, "Unit assignment not found.")
     scoped = A.MemberTarget(membership_id=member.id, stage=member.stage, unit_ids=frozenset({assignment.unit_id}))
     require_member_rule(access, scoped, A.may_manage_member)
-    await db.delete(assignment)
-    bump_membership(member, user)
-    record_team_history(db, team_id, "membership.unit_removed", user, member, {"unit_id": assignment.unit_id})
+    await remove_unit_assignment(db, member, assignment, user)
     await db.commit()
     return {"id": assignment.id, "version": member.version}
 
