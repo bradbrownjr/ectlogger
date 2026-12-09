@@ -224,6 +224,42 @@ export const calendarFeedApi = {
   turnOff: () => api.delete('/calendar-feed'),
 };
 
+// ========== EMAIL BLOCKS ==========
+
+export interface EmailBlockAccount {
+  id: number;
+  callsign: string | null;
+  name: string | null;
+}
+
+export interface EmailBlockResponse {
+  id: number;
+  email: string;
+  smtp_code: number;
+  smtp_reply: string;
+  blocked_at: string;
+  skipped_count: number;
+  last_skipped_at: string | null;
+  account: EmailBlockAccount | null;
+}
+
+export interface EmailBlockList {
+  blocks: EmailBlockResponse[];
+  paused_at: string | null;
+}
+
+export interface EmailTestResult {
+  delivered: boolean;
+  message: string;
+}
+
+export const emailBlockApi = {
+  list: () => api.get<EmailBlockList>('/email-blocks'),
+  unblock: (id: number) => api.delete<void>(`/email-blocks/${id}`),
+  mine: () => api.get<EmailBlockResponse | null>('/email-blocks/me'),
+  sendTest: () => api.post<EmailTestResult>('/email-blocks/me/test'),
+};
+
 // User API
 export const userApi = {
   // The schedules the signed-in person starred (routers/schedule_favorites.py).

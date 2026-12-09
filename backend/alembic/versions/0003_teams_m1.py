@@ -11,7 +11,7 @@ Design: docs/concepts/TEAM-MANAGEMENT-NOTES.md, "M0 Exit for M1".
 Downgrade is not supported: restore the backup taken before the upgrade.
 
 Revision ID: 0003
-Revises: 0002
+Revises: 0003_email_blocks
 Create Date: 2026-12-08
 """
 from typing import Sequence, Union
@@ -23,7 +23,7 @@ import app.types  # noqa: F401  (autogenerate writes app.types.UTCDateTime())
 
 # revision identifiers, used by Alembic.
 revision: str = '0003'
-down_revision: Union[str, Sequence[str], None] = '0002'
+down_revision: Union[str, Sequence[str], None] = '0003_email_blocks'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

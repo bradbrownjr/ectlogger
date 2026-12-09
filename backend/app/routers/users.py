@@ -7,7 +7,7 @@ from typing import List, Optional
 from io import BytesIO
 from PIL import Image, ImageOps
 from app.database import get_db
-from app.models import User, UserEmail, UserRole, Contact, NetRole, CanHearReport, CheckIn, Frequency, net_frequencies
+from app.models import EmailBlock, User, UserEmail, UserRole, Contact, NetRole, CanHearReport, CheckIn, Frequency, net_frequencies
 from app.audit import record_event, field_changes, forget_user, user_label
 from app.services.demo_nets import not_on_demo_net
 from app.services.account_email import (
@@ -426,10 +426,12 @@ async def list_users(
         .offset(skip)
         .limit(limit)  # None means no limit
     )
+    blocked = set((await db.execute(select(EmailBlock.email))).scalars().all())
     responses = []
     for user, is_ncs in result.all():
         response = UserResponse.from_orm(user)
         response.is_ncs = bool(is_ncs)
+        response.email_blocked = (user.email or "").lower() in blocked
         responses.append(response)
     return responses
 

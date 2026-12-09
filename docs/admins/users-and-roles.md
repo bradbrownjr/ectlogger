@@ -4,7 +4,7 @@ summary: Inviting people, editing an account's identity and role, undoing a call
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-03
+revised: 2026-12-08
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/users-and-roles/
@@ -97,6 +97,19 @@ Because a merge gives the kept account a new sign-in address, never merge on som
 ## Backup emails
 
 Operators can add up to three backup addresses from their own Profile page, each confirmed from that mailbox (see [signing in](/docs/operators/signing-in/#add-a-backup-email)). **Edit User** lists an account's backups under its email, and **Remove** takes one off; every address on the account is told. The padlock on Email also stops the operator adding, removing, or swapping backups. Typing one of an account's own backups into its Email field makes that backup the primary.
+
+## Blocked email addresses
+
+When our mail server refuses an address outright, ECTLogger stops sending to it. A temporary reply, such as a request to try again later because the mailbox is full, leaves the address unblocked. If our mail server accepts a message and the recipient's server bounces it later, ECTLogger doesn't see that bounce.
+
+In **Admin > Users**, **Blocked email addresses** lists the server's reply, when the block started, and how many emails were skipped. The **Email blocked** chip marks an account whose primary address is blocked.
+
+1. Check the reply and have the address or its mail filter fixed.
+2. Click **Unblock** and confirm. ECTLogger starts sending to that address again. Another outright refusal can block it again.
+
+When more than five addresses are refused outright within an hour, ECTLogger pauses new blocks. Check your mail server settings if you see **Blocking paused**. A run of refusals usually points to a problem with your mail server. The notice stays visible for 24 hours after the pause was recorded.
+
+Sign-in links and address confirmations still go out. If our mail server accepts one, ECTLogger lifts the block.
 
 ## Undoing a callsign that isn't theirs
 

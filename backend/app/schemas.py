@@ -299,6 +299,7 @@ class UserResponse(UserBase):
     # always defaults to False when a UserResponse is built from a bare User
     # (e.g. /users/me). Only the admin users list (GET /users) sets it.
     is_ncs: bool = False
+    email_blocked: bool = False  # admin users list only (app/email/blocks.py)
     created_at: datetime
     live_location: Optional[str] = None
     live_location_updated: Optional[datetime] = None
@@ -4691,3 +4692,37 @@ class TeamApplicationResponse(BaseModel):
     version: int
     decision_note: str | None = None
     user_id: int | None = None
+
+# ========== EMAIL BLOCKS (app/email/blocks.py) ==========
+
+class EmailBlockAccount(BaseModel):
+    id: int
+    callsign: Optional[str] = None
+    name: Optional[str] = None
+
+
+class EmailBlockResponse(BaseModel):
+    """An address its mail server refused outright, so nothing more is sent to it."""
+    id: int
+    email: str
+    smtp_code: int
+    smtp_reply: str
+    blocked_at: datetime
+    skipped_count: int = 0
+    last_skipped_at: Optional[datetime] = None
+    account: Optional[EmailBlockAccount] = None  # admin list only
+
+    class Config:
+        from_attributes = True
+
+
+class EmailBlockList(BaseModel):
+    blocks: List[EmailBlockResponse]
+    # Set while blocking is paused: too many addresses refused in the last
+    # hour, which points at the mail server rather than the addresses.
+    paused_at: Optional[datetime] = None
+
+
+class EmailTestResult(BaseModel):
+    delivered: bool
+    message: str

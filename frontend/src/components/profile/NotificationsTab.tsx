@@ -9,6 +9,7 @@ import {
   Switch,
 } from '@mui/material';
 import type { ProfileFormData } from './profileFormTypes';
+import BlockedEmailNotice from './BlockedEmailNotice';
 
 // ========== NOTIFICATIONS TAB ==========
 // Email notification toggles, split out of Settings into their own tab as
@@ -38,6 +39,8 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
 
   return (
     <>
+      {/* Shows only when our mail server refused this account's address */}
+      <BlockedEmailNotice />
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {success && <Alert severity="success" sx={{ mb: 2 }}>Settings updated successfully!</Alert>}
 
