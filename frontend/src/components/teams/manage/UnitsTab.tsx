@@ -76,7 +76,8 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
   const parentLevel = parent === '' ? -1 : (data.units.find((unit) => unit.id === parent)?.level ?? -1);
   return <Stack spacing={2}>
     <Typography color="text.secondary">
-      Units split the team into smaller groups.{data.levels.length > 0
+      Units are groups inside this team, such as the districts or towns its members belong to. They
+      don't change which section this team reports to: that is set under Section.{data.levels.length > 0
         ? ` This team's levels, from the top: ${data.levels.join(', then ')}. A top-level unit is a ${data.levels[0]}; a unit inside it takes the next level. Rename the levels under Settings, "Unit level names".`
         : ''}
     </Typography>
