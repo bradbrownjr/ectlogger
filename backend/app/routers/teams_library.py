@@ -239,9 +239,11 @@ async def _item_detail(db, team_id, access, item) -> S.TeamLibraryItemDetail:
                 S.TeamLibraryPageVersionSummary(id=v.id, saved_at=v.saved_at, saved_by=_saved_by(u), is_current=i == 0)
                 for i, (v, u) in enumerate(rows)]
         if item.kind == "file":
-            detail.files = [_file_summary(row) for row in (await db.scalars(
-                select(TeamLibraryFile).where(TeamLibraryFile.item_id == item.id).order_by(TeamLibraryFile.id.desc())
-            )).all()]
+            rows = (await db.execute(
+                select(TeamLibraryFile, User).outerjoin(User, User.id == TeamLibraryFile.uploaded_by_id)
+                .where(TeamLibraryFile.item_id == item.id).order_by(TeamLibraryFile.id.desc())
+            )).all()
+            detail.files = [_file_summary(row).model_copy(update={"uploaded_by": _saved_by(u)}) for row, u in rows]
     return detail
 
 

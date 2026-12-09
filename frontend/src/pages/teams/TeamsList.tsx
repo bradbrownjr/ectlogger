@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Alert, Box, Card, CardActions, CardContent, Chip, CircularProgress, Container, Fab, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Alert, Box, Button, Card, CardActions, CardContent, Chip, CircularProgress, Container, Fab, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import GroupsIcon from '@mui/icons-material/Groups';
+import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
@@ -90,11 +91,15 @@ export default function TeamsList() {
         {/* ========== PAGE TITLE AND SORT ========== */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}><GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Teams</Typography>
-          <ToggleButtonGroup value={sort} exclusive onChange={(_, next: TeamSortOrder | null) => { if (next) setSort(next); }} size="small">
-            <ToggleButton value="name" aria-label="Sort alphabetically"><Tooltip title="Sort alphabetically"><SortByAlphaIcon fontSize="small" /></Tooltip></ToggleButton>
-            <ToggleButton value="size" aria-label="Sort by number of members"><Tooltip title="Sort by number of members"><PeopleAltOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>
-            <ToggleButton value="region" aria-label="Sort by region"><Tooltip title="Sort by region"><PlaceOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>
-          </ToggleButtonGroup>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            {/* The shared library (public documents every team can pin) is a page under this list. */}
+            <Button component={RouterLink} to="/teams/library" size="small" color="inherit" startIcon={<LibraryBooksIcon />} sx={{ minHeight: 44 }}>Library</Button>
+            <ToggleButtonGroup value={sort} exclusive onChange={(_, next: TeamSortOrder | null) => { if (next) setSort(next); }} size="small">
+              <ToggleButton value="name" aria-label="Sort alphabetically"><Tooltip title="Sort alphabetically"><SortByAlphaIcon fontSize="small" /></Tooltip></ToggleButton>
+              <ToggleButton value="size" aria-label="Sort by number of members"><Tooltip title="Sort by number of members"><PeopleAltOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>
+              <ToggleButton value="region" aria-label="Sort by region"><Tooltip title="Sort by region"><PlaceOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
         </Box>
         {/* ========== TEAMS BY MEMBERSHIP ========== */}
         {error && <Alert severity="error">{error}</Alert>}

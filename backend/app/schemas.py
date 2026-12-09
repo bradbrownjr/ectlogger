@@ -4937,6 +4937,8 @@ class TeamLibraryFileSummary(BaseModel):
     size: int
     uploaded_at: datetime
     is_current: bool
+    # Who uploaded it: only in the file history, which only editors see.
+    uploaded_by: Optional[str] = None
 
 
 class TeamLibraryItemActions(BaseModel):

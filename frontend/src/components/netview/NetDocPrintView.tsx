@@ -32,13 +32,25 @@ export interface DocNet {
 // text instead, numbers from a CSS counter, in the same gutter, so a bulleted
 // list lines up with a numbered one rather than looking nested under it.
 const listMarker = { display: 'inline-block', minWidth: '1.6em', ml: '-1.6em' };
-const printListSx = {
+export const printListSx = {
   '& ul': { listStyle: 'none' },
   '& ul > li::before': { content: '"•"', ...listMarker },
   '& ol': { listStyle: 'none', counterReset: 'paperwork-item' },
   '& ol > li': { counterIncrement: 'paperwork-item' },
   '& ol > li::before': { content: 'counter(paperwork-item) "."', ...listMarker },
 };
+
+// A Markdown list that starts at 3 renders as <ol start="3">, which a CSS
+// counter ignores; seed each counter from it. Layout effect, so it is in
+// place before the synchronous render in markdownDocsPdf.tsx is captured.
+export function useOrderedListStarts(rootRef: React.RefObject<HTMLElement>) {
+  useLayoutEffect(() => {
+    rootRef.current?.querySelectorAll('ol').forEach((ol) => {
+      const start = Number(ol.getAttribute('start') || '1');
+      ol.style.counterReset = `paperwork-item ${start - 1}`;
+    });
+  });
+}
 
 interface NetDocPrintViewProps {
   id: string;
@@ -52,7 +64,8 @@ interface NetDocPrintViewProps {
 }
 
 // Inside ReportPaper, so headings and links take the logo's accent color.
-const DocBody: React.FC<{ content: string }> = ({ content }) => {
+// Exported for the team library's page print view, which prints a Markdown page the same way.
+export const DocBody: React.FC<{ content: string; sx?: object }> = ({ content, sx }) => {
   const { accent } = useReportAccent();
   return (
     <MarkdownRender
@@ -67,6 +80,7 @@ const DocBody: React.FC<{ content: string }> = ({ content }) => {
         '& h1, & h2, & h3': { mt: 2.5, mb: 1, color: accent },
         '& a': { color: accent },
         ...printListSx,
+        ...sx,
       }}
     />
   );
@@ -78,12 +92,7 @@ const NetDocPrintView: React.FC<NetDocPrintViewProps> = ({ id, net, title, conte
   // A Markdown list that starts at 3 renders as <ol start="3">, which a CSS
   // counter ignores; seed each counter from it. Layout effect, so it is in
   // place before the synchronous render in markdownDocsPdf.tsx is captured.
-  useLayoutEffect(() => {
-    rootRef.current?.querySelectorAll('ol').forEach((ol) => {
-      const start = Number(ol.getAttribute('start') || '1');
-      ol.style.counterReset = `paperwork-item ${start - 1}`;
-    });
-  });
+  useOrderedListStarts(rootRef);
 
   return (
     <div ref={rootRef} style={{ width: PRINT_PAGE_WIDTH, backgroundColor: '#ffffff' }}>

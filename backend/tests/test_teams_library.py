@@ -471,6 +471,9 @@ async def test_replacing_a_file_keeps_history(client, db):
     detail = r.json()
     assert detail["file"]["file_name"] == "plan-v2.pdf"
     assert [f["is_current"] for f in detail["files"]] == [True, False]
+    # The history names who uploaded each file; the item's own file summary does not.
+    assert all(f["uploaded_by"] for f in detail["files"])
+    assert detail["file"].get("uploaded_by") is None
     old = detail["files"][1]["id"]
     old_url = f"/api/teams/{w.T}/library/{item['id']}/files/{old}"
     assert (await client.get(old_url, headers=headers(w.u["editor"]))).content == PDF
