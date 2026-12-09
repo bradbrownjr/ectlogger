@@ -618,8 +618,7 @@ async def test_seed_entries_are_valid_and_state_no_guesses():
     assert len(keys) == len(set(keys))
     for entry in SEED_REFERENCES:
         LibraryReferenceCreate(**{k: v for k, v in entry.items() if k != "seed_key"})
-        # A date is stated only where the source gives the whole date.
-        if entry["published_on"] is not None:
-            assert entry["edition"] is not None
-    broken = next(e for e in SEED_REFERENCES if e["seed_key"] == "arrl-ares-connect-2020")
-    assert broken["status"] == "link_broken"
+        # Each was read on the checked date; none is seeded broken or replaced.
+        assert entry["last_reviewed_on"] is not None
+        assert entry["status"] == "current"
+        assert entry["url"].startswith("https://") or entry["url"].startswith("http://")
