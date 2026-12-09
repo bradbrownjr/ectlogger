@@ -162,6 +162,11 @@ async def merge_accounts(db: AsyncSession, source: User, target: User,
     # let the unique rule below delete it and orphan its records.
     from app.teams.accounts import unlink_duplicate_memberships
     await unlink_duplicate_memberships(db, source, target)
+    # The unlink and its grant revokes are ORM changes, and production's
+    # session never autoflushes (app/database.py). Write them now, or the
+    # loop below finds the membership still on source and deletes it as a
+    # duplicate, and the later flush updates a row that is gone.
+    await db.flush()
 
     # A personal mute of each other would become a mute of oneself.
     await db.execute(delete(ChatMute).where(

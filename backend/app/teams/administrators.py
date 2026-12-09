@@ -30,7 +30,15 @@ async def require_administrator(db, team_id, *, excluding_grant=None, excluding_
 
 
 async def administrator_addresses(db, team_id):
-    """Yield the team contact address and unsubscribe token of each active administrator."""
+    """Yield the team contact address of each active administrator, with
+    their unsubscribe token only when that address is one the account signs
+    in with. A team address (profile.email) can be a shared or staff-typed
+    mailbox the account never confirmed, and the token changes the account's
+    own email settings, so a team address gets None and the sender uses the
+    team-address footer (email/base.py::get_team_address_footer), as a net's
+    distribution list does."""
+    from app.services.account_email import account_addresses
+    from app.utils import normalize_email
     administrators = (await db.execute(
         select(User, TeamMemberProfile).distinct().join(TeamMembership, TeamMembership.user_id == User.id)
         .join(TeamGrant, TeamGrant.membership_id == TeamMembership.id)
@@ -41,5 +49,7 @@ async def administrator_addresses(db, team_id):
     )).all()
     for admin, profile in administrators:
         address = profile.email if profile and profile.email_mode == "own" else admin.email
-        if address:
-            yield address, admin.unsubscribe_token
+        if not address:
+            continue
+        own = {normalize_email(a) for a in await account_addresses(db, admin)}
+        yield address, admin.unsubscribe_token if normalize_email(address) in own else None

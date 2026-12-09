@@ -298,6 +298,10 @@ describe('hasContactDetails', () => {
       expect(hasContactDetails({ [field]: 'x' })).toBe(true);
     }
     expect(hasContactDetails({ ok_to_call: false })).toBe(true);
+    // An invite's address counts even when the profile holds nothing; a cleared invite's does not.
+    const invite = { id: 1, email: 'pat@example.test', sent_at: '', expires_at: '', status: 'open' as const };
+    expect(hasContactDetails({ invite })).toBe(true);
+    expect(hasContactDetails({ invite: { ...invite, email: '', status: 'revoked' as const } })).toBe(false);
   });
 });
 

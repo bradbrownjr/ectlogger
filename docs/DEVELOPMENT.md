@@ -2596,6 +2596,27 @@ a rule exists.
 - Browser zoom on a short window was the cause of earlier reports that looked
   like missing menus; Diagnostics reports the zoom level for that reason.
 
+## Teams: fields encrypted at rest
+
+A team member's street address (`TeamMemberProfile.address`) and the
+restricted staff note (`TeamMemberProfile.staff_note`) are stored encrypted,
+so a copy of the database file holds no plain text for them
+(TEAM-MANAGEMENT-NOTES.md asks this of high-sensitivity roster fields). The
+column type is `app/encrypted_types.py::EncryptedText(purpose)`, a
+SQLAlchemy `TypeDecorator` over `Text`: it encrypts on write and decrypts on
+read, so routers, exports, retention and the member's own download see
+plain strings and needed no change. A stored value is `enc1:` plus a Fernet
+token; a value without the prefix is read as it is, and null stays null.
+Switching a `Text` column to it needs no Alembic revision. Never filter or
+compare these columns in SQL: every write produces a different token.
+
+The key is derived from `SECRET_KEY` with a purpose of its own
+(`models.TEAM_PROFILE_PURPOSE`, through `app/auth.py::fernet_for_purpose`),
+the same scheme as two-factor secrets. **Changing `SECRET_KEY` makes these
+values unreadable**: they read as empty and an error is logged. Back up
+`SECRET_KEY` with the database, and restore both together. The next
+encrypted columns (import rows) reuse the same type with their own purpose.
+
 ## Public mode
 
 `contexts/PublicModeContext.tsx` holds the on/off setting (`usePublicMode()`), saved per browser under `STORAGE_KEYS.PUBLIC_MODE` and synced between tabs. It is toggled from the account menu in `Navbar.tsx`, which also shows the "Public" chip. `components/shared/Sensitive.tsx` is the one place values are hidden: the server sends the same data, and a hidden value is simply not rendered (not blurred). The reveal timer is `utils/revealTimer.ts`, and `utils/sensitiveFields.ts` holds the pattern used to find contact values inside system text. `utils/publicMode.test.ts` scans every `.tsx` source for raw contact fields in JSX, so a new place that shows an email, phone, address or IP must use `Sensitive` or be added to that test's allowlist with a reason. Exports are never hidden.

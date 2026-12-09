@@ -144,7 +144,7 @@ async def export_roster(export: Export, db: Db, user: Viewer):
     writer.writerows([spreadsheet_cell(value) for value in row] for row in rows)
     record_team_history(db, team.id, "roster.exported", user, details={
         "kind": kind, "fields": keys, "rows": len(rows), "stage": stage, "unit_id": unit_id,
-    }, include_actor_email=False)
+    })
     await db.commit()
     return Response(buffer.getvalue().encode("utf-8-sig"), media_type="text/csv",
                     headers=download_headers(team, kind + "-{day}.csv"))
@@ -177,6 +177,6 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
         "applications": [application_response(a) for a in applications],
         "change_requests": [request_response(c) for c in changes],
     }
-    record_team_history(db, team.id, "member.self_exported", user, member, include_actor_email=False)
+    record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

@@ -3,7 +3,7 @@ from jinja2 import Template
 from markupsafe import Markup
 
 from app.config import settings
-from app.email.base import get_unsubscribe_footer, send_email
+from app.email.base import send_email, team_email_footer
 from app.logger import logger
 
 # How the approval notice names the team's chosen next step.
@@ -44,7 +44,7 @@ async def send_application_notice(to_email, team, kind, *, applicant=None, next_
     {% if url %}<p><a href="{{ url }}">{{ link_text }}</a></p>{% endif %}
     <p>{{ app_name }}</p>{{ footer }}</body></html>
     """, autoescape=True).render(message=message, url=url, link_text=link_text, app_name=settings.app_name,
-                               footer=Markup(get_unsubscribe_footer(unsubscribe_token)))
+                               footer=Markup(team_email_footer(unsubscribe_token)))
     try:
         await send_email(to_email=to_email, subject=subject, html_content=html, unsubscribe_token=unsubscribe_token)
     except Exception as e:

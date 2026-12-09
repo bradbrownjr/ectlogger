@@ -104,9 +104,10 @@ export const DEPLOYMENT_LABELS = {
 
 export const PARTICIPATION_LABELS = { home: 'Home', mobile: 'Mobile', field: 'Field', remote: 'Remote' };
 
-/** True while the record still shows any contact detail (what "Remove contact details" would clear). */
-export function hasContactDetails(member: Pick<TeamMemberResponse, 'email' | 'phone_cell' | 'phone_home' | 'ok_to_text' | 'ok_to_call' | 'address' | 'town' | 'county'>): boolean {
-  const text = [member.email, member.phone_cell, member.phone_home, member.address, member.town, member.county];
+/** True while the record still holds any contact detail (what "Remove contact details" would clear),
+ * including the address an invite was sent to (backend teams/retention.py::clear_contact_details). */
+export function hasContactDetails(member: Pick<TeamMemberResponse, 'email' | 'phone_cell' | 'phone_home' | 'ok_to_text' | 'ok_to_call' | 'address' | 'town' | 'county' | 'invite'>): boolean {
+  const text = [member.email, member.phone_cell, member.phone_home, member.address, member.town, member.county, member.invite?.email];
   return text.some((value) => Boolean(value)) || member.ok_to_text != null || member.ok_to_call != null;
 }
 

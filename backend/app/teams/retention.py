@@ -19,13 +19,14 @@ import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, Optional
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, or_, select
 
 from app.models import (
     Team, TeamApplication, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamPolicySetting,
 )
 from app.teams.history import record_team_history
 from app.teams.invites import record_invite_history
+from app.teams.locks import lock_team
 from app.teams.policy import REGISTER, RETENTION_KEYS
 
 # Who the history names for a change nobody made by hand.
@@ -37,14 +38,27 @@ CONTACT_COLUMNS = ("email", "phone_cell", "phone_home", "ok_to_text", "ok_to_cal
 
 
 def has_contact_details(membership, profile) -> bool:
-    """True while the team still holds, or shows, any contact detail for the
-    record. A linked record in account mode shows the account's address, so
-    it counts until clearing sets it to "own"."""
+    """True while the team still holds, or shows, any contact detail on the
+    record's profile. A linked record in account mode shows the account's
+    address, so it counts until clearing sets it to "own". Invites are
+    checked separately (_invite_holds_address)."""
     if profile is None:
         return False
     if profile.email_mode == "account" and membership.user_id is not None:
         return True
     return any(getattr(profile, column) not in (None, "") for column in CONTACT_COLUMNS)
+
+
+def _invite_holds_address(membership_id, now):
+    """An invite to the record that still holds an address, or is still open.
+    The invite dialog takes an address the profile may never have had, so a
+    record with an empty profile can still hold one here."""
+    return select(TeamMemberInvite.id).where(
+        TeamMemberInvite.membership_id == membership_id,
+        or_(TeamMemberInvite.email != "",
+            and_(TeamMemberInvite.used_at.is_(None), TeamMemberInvite.revoked_at.is_(None),
+                 TeamMemberInvite.expires_at > now)),
+    ).limit(1)
 
 
 async def clear_contact_details(db, membership, profile, actor, *, how: str) -> bool:
@@ -53,9 +67,10 @@ async def clear_contact_details(db, membership, profile, actor, *, how: str) -> 
     no change and no history, when nothing is left to clear (so a cleared
     record is not cleared twice). The caller checks the record is historical
     and who may do it. `actor` is None for the retention job."""
-    if not has_contact_details(membership, profile):
-        return False
     now = datetime.now(timezone.utc)
+    if not has_contact_details(membership, profile) and await db.scalar(
+            _invite_holds_address(membership.id, now)) is None:
+        return False
     for column in CONTACT_COLUMNS:
         setattr(profile, column, None)
     # A linked record in account mode follows the account's address; own mode
@@ -98,15 +113,13 @@ def _former_since(membership) -> Optional[date]:
     return None
 
 
-async def _team_settings(db) -> Dict[int, Dict[str, object]]:
-    """{team_id: {retention key: days or None}}. A key with no row reads as
-    its register default, the same as policy.settings_dict."""
-    found: Dict[int, Dict[str, object]] = {}
-    rows = await db.execute(select(TeamPolicySetting.team_id, TeamPolicySetting.key, TeamPolicySetting.value)
-                            .where(TeamPolicySetting.key.in_(RETENTION_KEYS)))
-    for team_id, key, value in rows:
-        found.setdefault(team_id, {})[key] = json.loads(value)
-    return found
+async def _team_settings(db, team_id: int) -> Dict[str, object]:
+    """{retention key: days or None} for one team, read inside that team's
+    lock. A key with no row reads as its register default, the same as
+    policy.settings_dict."""
+    rows = await db.execute(select(TeamPolicySetting.key, TeamPolicySetting.value)
+                            .where(TeamPolicySetting.team_id == team_id, TeamPolicySetting.key.in_(RETENTION_KEYS)))
+    return {key: json.loads(value) for key, value in rows}
 
 
 async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: datetime) -> Dict[str, int]:
@@ -163,12 +176,19 @@ async def apply_retention(db, now: Optional[datetime] = None) -> Dict[int, Dict[
     from app.logger import logger
 
     now = now or datetime.now(timezone.utc)
-    settings = await _team_settings(db)
     team_ids = (await db.scalars(select(Team.id).order_by(Team.id))).all()
     result: Dict[int, Dict[str, int]] = {}
     for team_id in team_ids:
         try:
-            counts = await _apply_to_team(db, team_id, settings.get(team_id, {}), now)
+            # One transaction per team: take its write lock, the same one a
+            # manager's change takes, then read its settings and records as
+            # they are now. A setting changed while an earlier team was being
+            # processed is honoured, and no member can be made current again
+            # between the read and the clearing.
+            if await lock_team(db, team_id) is None:
+                await db.rollback()
+                continue  # deleted since the list was read
+            counts = await _apply_to_team(db, team_id, await _team_settings(db, team_id), now)
             await db.commit()
         except Exception as exc:
             await db.rollback()

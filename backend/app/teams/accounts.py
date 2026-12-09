@@ -6,7 +6,9 @@ A membership or application left pointing at a deleted account's id would
 be inherited, roster access included, by the next account given that id.
 So routers/users.py::delete_user calls unlink_deleted_account first: each
 record stays on the roster as a record with no account, with the person's
-name and callsigns copied onto the team profile so it still reads right.
+name and callsigns copied onto the team profile so it still reads right,
+and every other team column naming the account (who gave a permission,
+confirmed a record, decided a request...) is cleared.
 
 The account merge (services/account_merge.py) moves every users.id column
 by its foreign key. When both accounts are on the same team, the unique
@@ -87,9 +89,6 @@ async def unlink_deleted_account(db: AsyncSession, user, actor=None) -> None:
                             .with_for_update())
     for invite, member in held:
         decide_claim(db, member, invite, "declined", actor)
-    # SQLite also needs the SET NULL explicitly, or a reused id inherits attribution.
-    for column in (TeamMemberInvite.used_by_id, TeamMemberInvite.sent_by_id, TeamMemberInvite.claim_decided_by_id):
-        await db.execute(update(TeamMemberInvite).where(column == user.id).values({column: None}))
 
     for membership in (await db.execute(
         select(TeamMembership).where(TeamMembership.user_id == user.id).with_for_update()
@@ -98,6 +97,33 @@ async def unlink_deleted_account(db: AsyncSession, user, actor=None) -> None:
                             {"callsign": user.callsign})
         await _detach_account(db, membership, user, actor)
     await db.execute(update(TeamApplication).where(TeamApplication.user_id == user.id).values(user_id=None))
+    # Write the changes above (production never autoflushes) before the sweep,
+    # so an actor id they set is cleared too when the actor is this account.
+    await db.flush()
+    await _clear_team_references(db, user.id)
+
+
+def _team_user_columns():
+    """Every nullable column of a team table that holds a users.id, found
+    from the models' foreign keys (as services/account_merge.py::user_columns
+    does), so a team table added later is covered with no change here."""
+    from app.database import Base
+    for table in Base.metadata.sorted_tables:
+        if table.name != "teams" and not table.name.startswith("team_"):
+            continue
+        for column in table.columns:
+            if column.nullable and any(fk.column.table.name == "users" for fk in column.foreign_keys):
+                yield table, column
+
+
+async def _clear_team_references(db: AsyncSession, user_id: int) -> None:
+    """Do what each column's ON DELETE SET NULL says, which SQLite here does
+    not: otherwise the next account given this id (ids are reused) would
+    show as whoever gave a permission, confirmed a record, decided a
+    request, and so on. Where the app shows who did something it keeps its
+    own text (team_history.actor_label); elsewhere it then shows nobody."""
+    for table, column in _team_user_columns():
+        await db.execute(update(table).where(column == user_id).values({column.name: None}))
 
 
 async def unlink_duplicate_memberships(db: AsyncSession, source, target, actor=None) -> None:

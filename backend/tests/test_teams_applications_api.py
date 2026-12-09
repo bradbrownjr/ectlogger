@@ -358,3 +358,44 @@ async def test_saved_draft_rechecks_eligibility(client, db, owner, other, method
     assert response.status_code == 403 and response.json()["detail"] == "You cannot apply to this team."
     mine = (await call(client, "GET", path + "/mine", other)).json()
     assert mine["status"] == "draft" and mine["version"] == 1
+
+
+@pytest.mark.parametrize("address,personal", [
+    ("team-admin@example.com", False),   # a team address the account never signs in with
+    ("Owner-Backup@example.com", True),  # the account's own backup sign-in address
+])
+async def test_team_address_gets_no_personal_unsubscribe(db, owner, monkeypatch, address, personal):
+    """The unsubscribe token changes the account's own email settings, so it
+    goes only to an address the account signs in with (finding 4)."""
+    from sqlalchemy import select
+    from app.email import team_applications, team_member_invites
+    from app.models import TeamMemberProfile, UserEmail
+    from app.teams.administrators import administrator_addresses
+
+    owner.unsubscribe_token = "personal-token"
+    db.add(UserEmail(user_id=owner.id, email="owner-backup@example.com"))
+    team = await create_team(db, owner, name="County")
+    membership = await db.scalar(select(TeamMembership).where(
+        TeamMembership.team_id == team.id, TeamMembership.user_id == owner.id))
+    profile = await db.scalar(select(TeamMemberProfile).where(TeamMemberProfile.membership_id == membership.id))
+    profile.email_mode, profile.email = "own", address
+    await db.commit()
+
+    recipients = [pair async for pair in administrator_addresses(db, team.id)]
+    assert recipients == [(address, "personal-token" if personal else None)]
+
+    sent = []
+
+    async def fake_send(**kwargs):
+        sent.append(kwargs)
+
+    monkeypatch.setattr(team_applications, "send_email", fake_send)
+    monkeypatch.setattr(team_member_invites, "send_email", fake_send)
+    for to, token in recipients:
+        await team_applications.send_application_notice(to, team, "submitted", applicant="Pat",
+                                                        unsubscribe_token=token)
+        await team_member_invites.send_held_notice(to, team, "KC1NEW", "pat@example.com", token)
+    for message in sent:
+        assert message.get("unsubscribe_token") == ("personal-token" if personal else None)
+        assert ("personal-token" in message["html_content"]) is personal
+        assert ("team record" in message["html_content"]) is not personal

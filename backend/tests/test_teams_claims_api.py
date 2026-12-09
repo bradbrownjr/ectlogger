@@ -275,7 +275,8 @@ async def test_deleted_claimant_declined_before_account_id_reuse(client, db, tea
     assert (await client.get(link)).json()["status"] == "declined"
     assert (await client.get(f"{ROOT}/{team.id}/claims", headers=auth_headers(owner))).json() == []
     held, decision = (await history(db, path))[-2:]
-    assert held.actor_label is None and "@" not in held.details
+    # No callsign and no name: a plain phrase, never the sign-in address (teams/people.py::account_label).
+    assert held.actor_label == "An account without a callsign" and "@" not in held.details
     assert decision.action == "invite.claim_decided"
 
 
