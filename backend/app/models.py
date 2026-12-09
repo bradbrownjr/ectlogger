@@ -204,6 +204,7 @@ class Net(Base):
     __tablename__ = "nets"
 
     id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="SET NULL"), nullable=True, index=True)
     name = Column(String(255), nullable=False)
     description = Column(Text)
     info_url = Column(String(500))  # URL for net, club, or organization info
@@ -375,6 +376,7 @@ class NetTemplate(Base):
     __tablename__ = "net_templates"
 
     id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="SET NULL"), nullable=True, index=True)
     name = Column(String(200), nullable=False)
     description = Column(Text)
     info_url = Column(String(500))  # URL for net, club, or organization info

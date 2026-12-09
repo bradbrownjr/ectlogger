@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.config import settings
+from app.teams.activity import change_activity_team, visible_activity_team
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.audit import record_net_event
@@ -875,6 +876,7 @@ async def clone_net(
     )
     db.add(new_net)
     await db.flush()
+    await change_activity_team(db, new_net, original_net.team_id, current_user, cloning=True)
     
     # Copy frequencies
     for freq in original_net.frequencies:
@@ -885,6 +887,6 @@ async def clone_net(
     await db.commit()
     await db.refresh(new_net, ['frequencies'])
     
-    return NetResponse.from_orm(new_net, signed_in=True)
+    return NetResponse.from_orm(new_net, signed_in=True, team=await visible_activity_team(db, new_net, current_user))
 
 

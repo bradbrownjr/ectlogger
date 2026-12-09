@@ -2,6 +2,7 @@ import React from 'react';
 import { TextField } from '@mui/material';
 import { useCreateScheduleContext } from '../../contexts/CreateScheduleContext';
 import NetFeaturesPanel from '../forms/NetFeaturesPanel';
+import ActivityTeamSelect, { type ActivityTeamField } from '../forms/ActivityTeamSelect';
 import NetLogoSection from '../NetLogoSection';
 import DemoNudge from '../forms/DemoNudge';
 import { demoOffered } from '../../utils/demoNet';
@@ -10,7 +11,7 @@ import { demoOffered } from '../../utils/demoNet';
 // Name, description, info URL, logo, then the feature switches
 // (components/forms/NetFeaturesPanel.tsx)
 
-const BasicInfoTab: React.FC = () => {
+const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField }) => {
   const ctx = useCreateScheduleContext();
   const {
     isEdit,
@@ -57,6 +58,8 @@ const BasicInfoTab: React.FC = () => {
         rows={4}
         helperText="Optional description of the net schedule"
       />
+
+      <ActivityTeamSelect kind="schedule" {...teamField} />
 
       <TextField
         fullWidth

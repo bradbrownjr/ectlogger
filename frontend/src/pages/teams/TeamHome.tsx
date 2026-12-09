@@ -6,6 +6,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
+import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
@@ -32,7 +33,7 @@ function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
 // ========== TEAM HOME ==========
 export default function TeamHome() {
   const { teamId } = useParams();
-  const { isAuthenticated, adminModeOpen } = useAuth();
+  const { user, isAuthenticated, adminModeOpen } = useAuth();
   const [team, setTeam] = useState<TeamDetail | null>(null);
   const [share, setShare] = useState<TeamSectionShare | null>(null);
   const [links, setLinks] = useState<TeamSectionLinkResponse[] | null>(null);
@@ -97,11 +98,11 @@ export default function TeamHome() {
         {[{ label: team.stats.member_count === 1 ? 'Member' : 'Members', value: team.stats.member_count }, { label: 'Hours this month', value: team.stats.hours_this_month }, { label: 'Hours this year', value: team.stats.hours_this_year }].filter((stat) => stat.value != null).map((stat) => <Paper key={stat.label} sx={{ p: { xs: 1, sm: 2 }, textAlign: 'center' }}><Typography variant="h5" component="div">{stat.value}</Typography><Typography variant="body2" color="text.secondary">{stat.label}</Typography></Paper>)}
       </Box>}
       {/* M3: Add training and capability attention when those records exist. */}
-      {/* M4: Add upcoming nets and events when team schedules are available. */}
       {extraError && <Alert severity="error">{extraError}</Alert>}
       {/* Section share and section links appear only for eligible viewers. */}
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
+      <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
     </>}
   </Stack></Container>;
 }

@@ -13,6 +13,13 @@ describe('describeTeamHistory', () => {
     expect(describeTeamHistory(entry('membership.invented', { a: 1 }))).toBe('membership.invented');
   });
 
+  it('names the net or schedule in a link decision', () => {
+    expect(describeTeamHistory(entry('activity.linked', { kind: 'schedule', name: 'Weekly', id: 6 })))
+      .toBe('Linked a net or schedule: schedule Weekly');
+    expect(describeTeamHistory(entry('activity.unlinked', { kind: 'net', name: 'Exercise', id: 7 })))
+      .toBe('Unlinked a net or schedule: net Exercise');
+  });
+
   it('names an export by kind and row count', () => {
     expect(describeTeamHistory(entry('roster.exported', { kind: 'staff', rows: 12, fields: ['name'] })))
       .toBe('Exported the roster: full roster, 12 rows');

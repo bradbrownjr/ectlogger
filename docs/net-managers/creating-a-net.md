@@ -4,8 +4,8 @@ summary: The net form field by field: frequencies and the ICS-205 channel plan, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-07
-review_by: 2027-09-19
+revised: 2026-12-09
+review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/creating-a-net/
 ---
@@ -45,6 +45,12 @@ Below that the switches come in four groups. Most are off by default; a net from
 - **SKYWARN Features**: the RRI / weather strip fields for a spotter net. Pick the strip type staff collect, or paste the originating strip so staff get its fields in the same order. Strips are filed as traffic, so choosing or pasting one turns on **Enable Assisted Traffic Handling** under General Net Features, and if you've narrowed **Traffic this net takes**, adds the strip's form type to that list.
 
 Once the net exists, a **Net Logo** uploader appears here too. It's shown on net cards, beside the net name on the check-in page, and at the top of the net's report, and accepts PNG, JPEG, or WebP. Whichever format you upload is what gets stored, so a transparent PNG logo stays transparent.
+
+### Count a net toward a team
+
+**Team**, below the description, counts the net or schedule toward a team's reports. It appears when you're a team administrator, or when the net or schedule already has a team. To choose a team you need both the right to edit the net or schedule and the team administrator permission on that team, and the team can't be archived. The link gives nobody access to the net, the schedule or the team, and adds nobody to the staff or the NCS rotation.
+
+Each net made from a schedule starts with the schedule's team, whether you click **Create Net** or the net is created automatically. Changing a schedule's team changes only the nets it makes after that. To stop one net counting, open **Edit Net**, choose **None** and save. Anyone who can edit the net or schedule can clear its team.
 
 ### Using a logo that's already here
 

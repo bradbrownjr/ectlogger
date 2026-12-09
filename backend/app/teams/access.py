@@ -29,7 +29,7 @@ What a person can be on a team (TEAM-MANAGEMENT-NOTES.md 5.2, 5.22, 7, 8):
 from dataclasses import dataclass, replace
 from typing import Dict, FrozenSet, Iterable, Optional, Set
 
-from sqlalchemy import select
+from sqlalchemy import and_, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.permissions import is_admin
@@ -97,6 +97,11 @@ def may_see_full_roster(a: TeamAccess) -> bool:
 def may_edit_team(a: TeamAccess) -> bool:
     """Name, description, programs, discovery, archive and restore."""
     return a.is_team_admin
+
+
+def may_link_activity(a: TeamAccess) -> bool:
+    """Count a net or schedule toward this team, or remove it from the team's list."""
+    return a.is_team_admin and not a.archived
 
 
 def may_change_settings(a: TeamAccess) -> bool:
@@ -382,21 +387,16 @@ def may_confirm_record(a: TeamAccess, t: MemberTarget) -> bool:
 # LOADING
 # =============================================================================
 
-async def _section_leader_of(db: AsyncSession, team_id: int, user_id: int) -> bool:
-    """True when user_id leads a section team with an active link to team_id."""
+def _led_team_ids(user_id: int):
+    """Teams sharing with a section the viewer leads."""
     from app.models import Team, TeamGrant, TeamMembership, TeamSectionLink
-    section_ids = (await db.execute(
-        select(TeamSectionLink.section_team_id).where(
-            TeamSectionLink.team_id == team_id, TeamSectionLink.status == "active")
-    )).scalars().all()
-    if not section_ids:
-        return False
-    found = (await db.execute(
-        select(TeamGrant.id)
-        .join(TeamMembership, TeamMembership.id == TeamGrant.membership_id)
-        .join(Team, Team.id == TeamMembership.team_id)
+    return (
+        select(TeamSectionLink.team_id)
+        .join(Team, Team.id == TeamSectionLink.section_team_id)
+        .join(TeamMembership, TeamMembership.team_id == Team.id)
+        .join(TeamGrant, TeamGrant.membership_id == TeamMembership.id)
         .where(
-            TeamMembership.team_id.in_(section_ids),
+            TeamSectionLink.status == "active",
             TeamMembership.user_id == user_id,
             TeamMembership.stage.in_(TEAMMATE_STAGES),
             Team.kind == "section",
@@ -404,9 +404,55 @@ async def _section_leader_of(db: AsyncSession, team_id: int, user_id: int) -> bo
             TeamGrant.revoked_at.is_(None),
             TeamGrant.unit_id.is_(None),
             TeamGrant.kind.in_((GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER)),
-        ).limit(1)
-    )).first()
-    return found is not None
+        ).correlate(None)
+    )
+
+
+async def _section_leader_of(db: AsyncSession, team_id: int, user_id: int) -> bool:
+    from app.models import TeamSectionLink
+    return await db.scalar(_led_team_ids(user_id).where(TeamSectionLink.team_id == team_id).limit(1)) is not None
+
+
+async def activity_team_identities(db, user, *, team_ids=None):
+    """Visible linked team names, or the viewer's picker choices when no ids are supplied.
+
+    Load the facts for the two activity rules in one query for a whole page of schedules.
+    Only teammate stages can hold effective grants, so stage covers roster staff for
+    public-page visibility. Unit scope and policy settings aren't used by either rule.
+    """
+    from app.models import Team, TeamGrant, TeamMembership
+    from app.schemas import TeamIdentity
+
+    if team_ids is not None and not team_ids:
+        return {}
+    signed_in = user is not None
+    mine = TeamMembership.user_id == user.id if signed_in else false()
+    admin_grant = select(TeamGrant.id).where(
+        TeamGrant.membership_id == TeamMembership.id, TeamGrant.kind == GRANT_TEAM_ADMIN,
+        TeamGrant.unit_id.is_(None), TeamGrant.revoked_at.is_(None),
+    ).exists()
+    section_leader = Team.id.in_(_led_team_ids(user.id)) if signed_in else false()
+    query = select(Team, TeamMembership.stage, admin_grant, section_leader).outerjoin(
+        TeamMembership, and_(TeamMembership.team_id == Team.id, mine))
+    if team_ids is None:
+        query = query.where(TeamMembership.id.is_not(None))
+    else:
+        query = query.where(Team.id.in_(team_ids))
+
+    identities = {}
+    logged = False
+    for team, stage, grant, leader in await db.execute(query.order_by(func.lower(Team.name), Team.id)):
+        a = TeamAccess(team.id, team.discoverable, team.archived_at is not None, team.kind == "section",
+                       signed_in, stage=stage, is_team_admin=grant and stage in TEAMMATE_STAGES,
+                       is_section_leader=leader, is_support_admin=signed_in and is_admin(user))
+        rule = may_link_activity if team_ids is None else may_see_public_page
+        if rule(a):
+            identities[team.id] = TeamIdentity(id=team.id, name=team.name)
+            if note_support_read(db, a, user, team, "linked activity", rule=rule):
+                logged = True
+    if logged:
+        await db.commit()
+    return identities
 
 
 async def _expand_units(db: AsyncSession, team_id: int, roots: Iterable[int], descend: Set[int]) -> FrozenSet[int]:

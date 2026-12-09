@@ -40,6 +40,8 @@ from app.schemas import (
     NetTemplateUpdate,
     public_display_name,
 )
+from app.teams.access import activity_team_identities
+from app.teams.activity import change_activity_team, visible_activity_team
 from app.utils import NET_LOGO_DIR, save_resized_logo, user_callsigns
 from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
@@ -341,6 +343,11 @@ async def create_template(
     )
     db.add(template)
     await db.flush()
+    if template_data.team_id is not None:
+        # A creator may have assigned the schedule to someone else.
+        if not await check_template_permission(db, template, current_user):
+            raise HTTPException(403, "Not authorized to update this template")
+        await change_activity_team(db, template, template_data.team_id, current_user)
     record_distribution_list_change(db, current_user, template, None, template.distribution_list)
     
     # Add frequencies
@@ -376,7 +383,7 @@ async def create_template(
     # different user via template_data.owner_id above, in which case the
     # creator themselves is not actually that template's owner or staff.
     is_owner_or_staff = await check_template_staff_access(db, template, current_user)
-    return NetTemplateResponse.from_orm(template, subscriber_count=0, is_subscribed=False, can_manage=True, can_create_net=True, is_owner_or_staff=is_owner_or_staff, signed_in=True, is_owner_or_co_manager=await is_owner_or_co_manager(db, template, current_user))
+    return NetTemplateResponse.from_orm(template, team=await visible_activity_team(db, template, current_user), subscriber_count=0, is_subscribed=False, can_manage=True, can_create_net=True, is_owner_or_staff=is_owner_or_staff, signed_in=True, is_owner_or_co_manager=await is_owner_or_co_manager(db, template, current_user))
 
 
 async def _existing_frequency_ids(db: AsyncSession, ids) -> list[int]:
@@ -388,7 +395,7 @@ async def _existing_frequency_ids(db: AsyncSession, ids) -> list[int]:
 
 
 async def _template_response_for_viewer(
-    db: AsyncSession, template: NetTemplate, current_user: Optional[User]
+    db: AsyncSession, template: NetTemplate, current_user: Optional[User], team
 ) -> NetTemplateResponse:
     """Build one schedule's response for whoever is asking, guest included.
 
@@ -425,6 +432,7 @@ async def _template_response_for_viewer(
 
     return NetTemplateResponse.from_orm(
         template,
+        team=team,
         subscriber_count=subscriber_count,
         is_subscribed=is_subscribed,
         owner_callsign=template.owner.callsign if template.owner else None,
@@ -475,7 +483,8 @@ async def list_templates(
     result = await db.execute(query)
     templates = result.scalars().all()
     
-    return [await _template_response_for_viewer(db, template, current_user) for template in templates]
+    teams = await activity_team_identities(db, current_user, team_ids={t.team_id for t in templates if t.team_id is not None})
+    return [await _template_response_for_viewer(db, template, current_user, teams.get(template.team_id)) for template in templates]
 
 
 @router.get("/{template_id}", response_model=NetTemplateResponse)
@@ -505,7 +514,8 @@ async def get_template(
     if not template:
         raise HTTPException(status_code=404, detail="Template not found")
 
-    return await _template_response_for_viewer(db, template, current_user)
+    team = await visible_activity_team(db, template, current_user)
+    return await _template_response_for_viewer(db, template, current_user, team)
 
 
 # Schedule text fields that may be emptied from Edit Schedule (see update_template).
@@ -539,6 +549,8 @@ async def update_template(
     # Update fields
     if template_data.name is not None:
         template.name = template_data.name
+    if "team_id" in template_data.model_fields_set:
+        await change_activity_team(db, template, template_data.team_id, current_user)
     # Text a manager can clear: an explicit null (the form sends `|| null` for
     # an emptied field) must clear it, so these go by model_fields_set, not
     # "is not None". Until 2026-11-12 a null was skipped, and the ME Dirigo
@@ -725,7 +737,7 @@ async def update_template(
     # rather than assumed true (an admin editing a template they aren't
     # actually owner/staff of is exactly the case this field exists for).
     is_owner_or_staff = await check_template_staff_access(db, template, current_user)
-    return NetTemplateResponse.from_orm(template, subscriber_count=subscriber_count, is_subscribed=is_subscribed, can_manage=True, can_create_net=True, is_owner_or_staff=is_owner_or_staff, signed_in=True, is_owner_or_co_manager=await is_owner_or_co_manager(db, template, current_user))
+    return NetTemplateResponse.from_orm(template, team=await visible_activity_team(db, template, current_user), subscriber_count=subscriber_count, is_subscribed=is_subscribed, can_manage=True, can_create_net=True, is_owner_or_staff=is_owner_or_staff, signed_in=True, is_owner_or_co_manager=await is_owner_or_co_manager(db, template, current_user))
 
 
 @router.post("/{template_id}/logo", response_model=NetTemplateResponse)

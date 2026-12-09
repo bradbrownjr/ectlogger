@@ -25,6 +25,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { CreateNetContext, CreateNetContextValue, NetUser } from '../contexts/CreateNetContext';
 import { FrequencyItem } from '../components/forms/CommunicationPlanPanel';
 import { FieldDefinitionItem, FieldConfigEntry } from '../components/forms/CheckInFieldsPanel';
+import { useActivityTeam } from '../hooks/useActivityTeam';
 import BasicInfoTab from '../components/create-net/BasicInfoTab';
 import NCSStaffTab from '../components/create-net/NCSStaffTab';
 import { SiteDraft, draftsToPayload, siteToDraft } from '../utils/siteDrafts';
@@ -90,6 +91,7 @@ const CreateNet: React.FC = () => {
 
   // ---- Core form fields ----
   const [name, setName] = useState('');
+  const activityTeam = useActivityTeam();
   const [description, setDescription] = useState('');
   const [infoUrl, setInfoUrl] = useState('');
   const [streamUrl, setStreamUrl] = useState('');
@@ -234,6 +236,7 @@ const CreateNet: React.FC = () => {
       const net = response.data;
       setNetStatus(net.status);
       setName(net.name);
+      activityTeam.load(net.team ?? null);
       setDescription(net.description || '');
       setInfoUrl(net.info_url || '');
       setStreamUrl(net.stream_url || '');
@@ -411,6 +414,7 @@ const CreateNet: React.FC = () => {
   // last week's topic (ME Dirigo Net, net 157). A schedule's standing
   // default is set in the schedule's own editor.
   const buildNetPayload = () => ({
+    ...activityTeam.payload,
     ...buildSharedSettings(),
     announcements,
     topic_of_week_prompt: topicOfWeekPrompt || null,
@@ -594,7 +598,7 @@ const CreateNet: React.FC = () => {
 
           {/* ========== TAB 0: BASIC INFO ========== */}
           <TabPanel value={activeTab} index={0}>
-            <BasicInfoTab />
+            <BasicInfoTab teamField={activityTeam.field} />
           </TabPanel>
 
           {/* ========== TAB 1: NET STAFF ========== */}

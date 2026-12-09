@@ -11,6 +11,7 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import { useCreateNetContext } from '../../contexts/CreateNetContext';
 import NetFeaturesPanel, { FeatureSwitch } from '../forms/NetFeaturesPanel';
 import CoverageSitesEditor from '../forms/CoverageSitesEditor';
+import ActivityTeamSelect, { type ActivityTeamField } from '../forms/ActivityTeamSelect';
 import NetLogoSection from '../NetLogoSection';
 import DemoNudge from '../forms/DemoNudge';
 import { draftsToPayload } from '../../utils/siteDrafts';
@@ -127,7 +128,7 @@ const NetTimingSwitches: React.FC = () => {
 // Net name, description, URLs, stream URL, scheduled start time, logo,
 // actual times, then the feature switches (components/forms/NetFeaturesPanel.tsx)
 
-const BasicInfoTab: React.FC = () => {
+const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField }) => {
   const ctx = useCreateNetContext();
   const {
     name, setName,
@@ -171,6 +172,8 @@ const BasicInfoTab: React.FC = () => {
         margin="normal" multiline rows={4}
         placeholder="Describe the purpose and scope of this net..."
       />
+
+      <ActivityTeamSelect kind="net" {...teamField} />
 
       <TextField
         fullWidth label="Info URL" value={infoUrl}

@@ -5,7 +5,7 @@ kind: Reference
 audience: Everyone
 owner: KC1JMH
 revised: 2026-12-09
-review_by: 2027-09-19
+review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
 ---
@@ -138,6 +138,7 @@ A title such as EC or AEC grants nothing. Only a permission does.
 | Review applications | Team administrators and roster managers over the whole team |
 | Change team details, list or archive, restore | Team administrators |
 | Change settings, units and permissions | Team administrators, while the team isn't archived |
+| Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page |
 | Read the team's history | Team administrators; admins in admin mode |
 | Download the Directory | Anyone who may see it, except an admin in admin mode |
 | Download the Full roster | Team administrators and roster managers, limited to their scope |

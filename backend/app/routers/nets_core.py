@@ -56,6 +56,7 @@ from app.schemas import (
 from app.services.demo_nets import DELETE_DEMO_ONLY
 from app.services.net_closure import close_net_and_notify, compute_auto_close_at, schedule_net_log
 from app.services.net_purge import purge_net
+from app.teams.activity import change_activity_team, visible_activity_team
 from app.utils import NET_LOGO_DIR, display_callsign, save_resized_logo
 from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
@@ -156,6 +157,9 @@ async def create_net(
     )
     db.add(net)
     await db.flush()
+    if net_data.team_id is not None:
+        # The creator owns the new net.
+        await change_activity_team(db, net, net_data.team_id, current_user)
     record_distribution_list_change(db, current_user, net, None, net.distribution_list)
     
     # Add frequencies using the association table directly to avoid lazy loading
@@ -183,7 +187,7 @@ async def create_net(
         net.active_frequency_id = net.frequencies[0].id
         await db.commit()
     
-    return NetResponse.from_orm(net, signed_in=True)
+    return NetResponse.from_orm(net, signed_in=True, team=await visible_activity_team(db, net, current_user))
 
 
 def _actions_for(access):
@@ -424,6 +428,7 @@ async def get_net(
         template_schedule_type=net.template.schedule_type if net.template else None,
         auto_close_at=auto_close_at,
         has_drill_plan=has_drill_plan,
+        team=await visible_activity_team(db, net, current_user),
     )
 
 
@@ -519,7 +524,7 @@ async def update_net(
     
     # Update fields
     import json
-    update_data = net_update.dict(exclude_unset=True, exclude={'frequency_ids', 'channel_plan'})
+    update_data = net_update.dict(exclude_unset=True, exclude={'frequency_ids', 'channel_plan', 'team_id'})
     if 'distribution_list' in update_data:
         record_distribution_list_change(db, current_user, net, net.distribution_list, update_data['distribution_list'])
     for field, value in update_data.items():
@@ -539,6 +544,9 @@ async def update_net(
         else:
             setattr(net, field, value)
     
+    if "team_id" in net_update.model_fields_set:
+        await change_activity_team(db, net, net_update.team_id, current_user)
+
     # Update frequencies if provided
     if net_update.frequency_ids is not None:
         result = await db.execute(
@@ -560,7 +568,7 @@ async def update_net(
     await db.commit()
     await db.refresh(net, ['frequencies'])
 
-    return NetResponse.from_orm(net, signed_in=True)
+    return NetResponse.from_orm(net, signed_in=True, team=await visible_activity_team(db, net, current_user))
 
 
 # A second Subscribers or Distribution list resend this soon after the last
