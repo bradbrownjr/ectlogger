@@ -5,6 +5,7 @@ import axios from 'axios';
 import { Alert, Box, Chip, CircularProgress, Container, Fab, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import AddMemberDialog from '../../components/teams/AddMemberDialog';
 import ApplicationsPanel from '../../components/teams/ApplicationsPanel';
@@ -18,7 +19,7 @@ import {
   teamApi, type TeamActions, type TeamChangeResponse, type TeamDetail, type TeamHeldClaim, type TeamMemberResponse, type TeamUnitResponse,
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { matchesRosterSearch, matchesRosterView, ROSTER_VIEWS, teamViewKey, type RosterView } from '../../utils/teams';
+import { matchesRosterSearch, matchesRosterView, mayImportRoster, ROSTER_VIEWS, teamViewKey, type RosterView } from '../../utils/teams';
 
 // ========== ROSTER TABS ==========
 function rosterTabs(actions: TeamActions) {
@@ -50,6 +51,8 @@ function TeamRosterPage() {
   const [actions, setActions] = useState<TeamActions | null>(null);
   // Roster staff only: the units a unit-scoped grant covers (empty when it covers the whole team).
   const [wholeTeam, setWholeTeam] = useState(true);
+  // As the API sent it: true or false for roster staff, absent for everyone else (utils/teams.ts::mayImportRoster).
+  const [managesWholeTeam, setManagesWholeTeam] = useState<boolean | null | undefined>();
   const [manageableUnitIds, setManageableUnitIds] = useState<number[]>([]);
   const [requests, setRequests] = useState<TeamChangeResponse[]>([]);
   const [claims, setClaims] = useState<{ teamId: number; userId?: number; rows: TeamHeldClaim[] }>();
@@ -76,7 +79,7 @@ function TeamRosterPage() {
         if (!active) return;
         const { members: list, actions: rosterActions, manages_whole_team: whole, manageable_unit_ids: unitIds } = rosterResponse.data;
         setTeam(teamResponse.data); setMembers(list); setActions(rosterActions);
-        setWholeTeam(whole !== false); setManageableUnitIds(unitIds ?? []);
+        setWholeTeam(whole !== false); setManagesWholeTeam(whole); setManageableUnitIds(unitIds ?? []);
         // The API sends roster scope only to roster staff. Claim review also requires an active team.
         if (isAuthenticated && typeof whole === 'boolean' && !teamResponse.data.archived) {
           void teamApi.heldClaims(id).then(({ data }) => {
@@ -103,7 +106,7 @@ function TeamRosterPage() {
         if (!active) return;
         // A refused or failed reload shows no earlier copy of the roster: drop everything loaded for it.
         setTeam(null); setMembers(null); setActions(null); setRequests([]); setUnits([]);
-        setWholeTeam(true); setManageableUnitIds([]);
+        setWholeTeam(true); setManagesWholeTeam(undefined); setManageableUnitIds([]);
         setClaims(undefined);
         // A 404 covers a hidden team and a roster the viewer may not read.
         if (axios.isAxiosError(err) && err.response?.status === 404) setUnavailable(true);
@@ -157,10 +160,16 @@ function TeamRosterPage() {
           <BackArrow to={`/teams/${teamId}`} label={`Back to ${team.name}`} />Roster
           <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
         </Typography>
-        {/* Shows for anyone who may download a roster file: the directory, the full roster, or both. */}
-        {(actions.export_directory || actions.export_staff_roster) && <Tooltip title="Export the roster">
-          <IconButton size="small" aria-label="Export the roster" onClick={() => setShowExport(true)}><FileDownloadOutlinedIcon fontSize="small" /></IconButton>
-        </Tooltip>}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          {/* Shows for those who may import (an administrator or whole-team roster manager, team not archived). */}
+          {mayImportRoster({ manages_whole_team: managesWholeTeam }, team) && <Tooltip title="Import a roster file">
+            <IconButton size="small" aria-label="Import" onClick={() => navigate(`/teams/${id}/roster/import`)}><FileUploadOutlinedIcon fontSize="small" /></IconButton>
+          </Tooltip>}
+          {/* Shows for anyone who may download a roster file: the directory, the full roster, or both. */}
+          {(actions.export_directory || actions.export_staff_roster) && <Tooltip title="Export the roster">
+            <IconButton size="small" aria-label="Export the roster" onClick={() => setShowExport(true)}><FileDownloadOutlinedIcon fontSize="small" /></IconButton>
+          </Tooltip>}
+        </Box>
       </Box>
       {extraError && <Alert severity="error">{extraError}</Alert>}
       <TeamTabs label="Roster sections" tabs={tabs} value={tabId} onChange={setTab}>

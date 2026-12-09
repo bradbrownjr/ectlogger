@@ -1,6 +1,6 @@
 ---
 title: Keeping records
-summary: What happens to a former member's details, how long applications and drafts are kept, the three retention settings, and removing a former member's contact details by hand.
+summary: What happens to a former member's details, how long applications and drafts are kept, the four retention settings, and removing a former member's contact details by hand.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -20,7 +20,7 @@ When someone leaves, move their record to **Historical** and give it a **Histori
 
 Their contact details are the part with a time limit.
 
-## The three retention settings
+## The four retention settings
 
 On **Manage**, open **Settings**, and look under **Keeping records**. Each setting is a number of days, from 30 to 3650, or the **Keep** box ticked, which means never delete.
 
@@ -31,6 +31,7 @@ On **Manage**, open **Settings**, and look under **Keeping records**. Each setti
 | Delete declined and withdrawn applications after this many days | 365 | An application that was declined, or that the applicant withdrew. Counted from the day it was declined or withdrawn. An approved application and one still waiting for review are never deleted |
 | Delete unsent application drafts after this many days | 90 | An application a person started and never sent. Counted from its last change |
 | Remove a former member's contact details after this many days | 730 | The contact details on a Historical record. Counted from its **Historical date**, or from the day its stage changed when no date was given |
+| Delete imported files' original rows after this many days | 90 | What an imported roster file said, row by row, and what the import changed. Counted from the day it was imported. The import's totals and each row's outcome stay, and the people it added stay on the roster. Once this is gone the import can't be reversed. An import that was never finished is deleted after 14 days whatever this says. See [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/) |
 
 </div>
 

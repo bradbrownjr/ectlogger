@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, hasContactDetails, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
+  applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, hasContactDetails, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayImportRoster, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
   needsMemberRequest, proposedChangeLabel, teamViewKey, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
 } from './teams';
 import type { TeamAnswerSection, TeamMemberResponse, TeamUnitResponse } from '../services/api';
@@ -345,5 +345,17 @@ describe('teamViewKey', () => {
       expect(teamViewKey({ ...base, ...change })).not.toBe(key);
     }
     expect(teamViewKey({ teamId: '3', userId: 5, adminMode: false })).not.toBe(key);
+  });
+});
+
+describe('mayImportRoster', () => {
+  it('lets whole-team roster staff import on a team that is not archived', () => {
+    expect(mayImportRoster({ manages_whole_team: true }, { archived: false })).toBe(true);
+  });
+  it('refuses an archived team, a roster manager over units, and a viewer the API sent no scope to', () => {
+    expect(mayImportRoster({ manages_whole_team: true }, { archived: true })).toBe(false);
+    expect(mayImportRoster({ manages_whole_team: false }, { archived: false })).toBe(false);
+    expect(mayImportRoster({ manages_whole_team: null }, { archived: false })).toBe(false);
+    expect(mayImportRoster({}, { archived: false })).toBe(false);
   });
 });

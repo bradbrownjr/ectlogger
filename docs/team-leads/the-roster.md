@@ -12,7 +12,7 @@ permalink: /docs/team-leads/the-roster/
 
 # The roster
 
-Open **Teams** in the top bar, open the team, and click **Roster**. As a team administrator or roster manager you see every record on it, with a search box, a row of saved views, and the staff columns: stage and participation, deployment, and when each record was last confirmed. A **+** button (**Add member**) at the bottom right adds a record. The icon beside the page title exports the roster (see [Exports and history](/docs/team-leads/exports-and-history/)).
+Open **Teams** in the top bar, open the team, and click **Roster**. As a team administrator or roster manager you see every record on it, with a search box, a row of saved views, and the staff columns: stage and participation, deployment, and when each record was last confirmed. A **+** button (**Add member**) at the bottom right adds a record. The icons beside the page title import a spreadsheet (see [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/)) and export the roster (see [Exports and history](/docs/team-leads/exports-and-history/)).
 
 **Search name or callsign** narrows the list as you type. The saved views under it are chips, each with a count. Clicking one filters the list, and the line under the chips says what it holds:
 
@@ -132,4 +132,4 @@ Records, units, settings and applications each remember the state you opened the
 
 ## Next
 
-[Applications](/docs/team-leads/applications/) covers people who ask to join. [Invites and account links](/docs/team-leads/invites-and-account-links/) covers giving a record an account.
+[Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/) covers bringing in a whole roster at once. [Applications](/docs/team-leads/applications/) covers people who ask to join. [Invites and account links](/docs/team-leads/invites-and-account-links/) covers giving a record an account.

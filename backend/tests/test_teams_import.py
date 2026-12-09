@@ -799,3 +799,13 @@ async def test_a_key_protected_by_the_key_download_matches_when_imported_back(cl
     batch = await mapped(client, team, owner, csv_bytes("Key,First", "'-12,Ada"), {"Key": "key", "First": "first_name"})
     (row,) = await rows_of(client, team, owner, batch["id"])
     assert row["key_value"] == "-12" and row["membership_id"] == member.id, row
+
+
+async def test_import_reads_are_not_cached(client, db):
+    # The detail and rows carry the file's own cells: no browser keeps a copy.
+    owner = await make_user(db, "owner")
+    team = await make_team(db, owner)
+    batch = await mapped(client, team, owner, csv_bytes("First", "Ada"), {"First": "first_name"})
+    for path in (f"/{team.id}/imports", f"/{team.id}/imports/{batch['id']}", f"/{team.id}/imports/{batch['id']}/rows"):
+        response = await call(client, "GET", path, owner)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store", path

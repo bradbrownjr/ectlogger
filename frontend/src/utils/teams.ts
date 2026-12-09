@@ -170,6 +170,16 @@ export function matchesRosterView(member: RosterFields, view: RosterView): boole
   }
 }
 
+// ========== ROSTER IMPORT ACCESS ==========
+/** May this viewer use the roster import screens? Mirrors backend teams/access.py::may_import: a team
+ * administrator, or a roster manager over the whole team, on a team that is not archived. The roster
+ * response sends `manages_whole_team` to roster staff only, true for exactly those two roles, and M2-1
+ * added no TeamActions flag, so the rule is derived here and nowhere else. The server checks it again
+ * on every import call. */
+export function mayImportRoster(roster: { manages_whole_team?: boolean | null }, team: { archived: boolean }): boolean {
+  return roster.manages_whole_team === true && !team.archived;
+}
+
 // ========== API ERRORS ==========
 export const STALE_MEMBER_MESSAGE = 'Someone else changed this. Reload to see their change.';
 

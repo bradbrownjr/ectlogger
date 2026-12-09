@@ -1646,3 +1646,158 @@ export const teamLibraryApi = {
   downloadFile: (teamId: number, itemId: number, fileId: number) =>
     api.get<Blob>(`${teamPath(teamId)}/library/${itemId}/files/${fileId}`, { responseType: 'blob' }),
 };
+
+// ========== TEAM ROSTER IMPORT ==========
+// Mirrors backend/app/routers/teams_imports.py and app/teams/imports/ (docs/DEVELOPMENT.md "Teams: roster
+// import"). What comes back holds values from the uploaded file, so a page keeps them in its own state only.
+
+/** Rows by outcome. A draft counts create, update, skip and unmapped; a committed batch counts created, updated
+ * and skipped. `reversal` appears once the import has been reversed. */
+export interface TeamImportCounts {
+  rows?: number;
+  create?: number; update?: number; unchanged?: number; review?: number; skip?: number; error?: number; unmapped?: number;
+  created?: number; updated?: number; skipped?: number; conflict?: number;
+  reversal?: { reversed: number; kept: number };
+}
+export type TeamImportStatus = 'draft' | 'committed' | 'reversed';
+export interface TeamImportSummary {
+  id: number;
+  kind: string;
+  status: TeamImportStatus;
+  /** The uploaded file's name. */
+  source_name: string;
+  /** The name that makes a re-import find the same people. */
+  namespace: string;
+  template_version: string | null;
+  created_at: string;
+  created_by: string | null;
+  committed_at: string | null;
+  committed_by: string | null;
+  reversed_at: string | null;
+  reversed_by: string | null;
+  purged: boolean;
+  /** When the original cells are removed; null once they are, or while a draft. */
+  source_purge_after: string | null;
+  counts: TeamImportCounts;
+  reconciled: boolean;
+  version: number;
+}
+export type TeamImportDateFormat = 'YYYY-MM-DD' | 'M/D/YYYY' | 'D/M/YYYY';
+export type TeamImportUpdatePolicy = 'fill_blanks' | 'update';
+/** What a stage value means: {stage, historical_disposition?, participation?}; yes or no; a choice code; a list of
+ * participation codes; a unit id; null for blank (the screens never offer it). */
+export type TeamImportMeaning = Record<string, unknown> | boolean | string | string[] | number | null;
+export interface TeamImportMapping {
+  columns: Record<string, string>;
+  key_column: string | null;
+  date_format: TeamImportDateFormat;
+  update_policy: TeamImportUpdatePolicy;
+  /** {target: {source value: meaning}} */
+  value_maps: Record<string, Record<string, TeamImportMeaning>>;
+}
+export interface TeamImportValueNeed {
+  target: string;
+  column: string;
+  values: { value: string; rows: number; mapped: boolean; maps_to: TeamImportMeaning | undefined; suggestion: TeamImportMeaning | null }[];
+  /** More distinct values than are listed. */
+  more: boolean;
+}
+export interface TeamImportTarget {
+  key: string;
+  label: string;
+  kind: string;
+  /** The field group a viewer needs for the value; null for the key and for ignored columns. */
+  group: string | null;
+  choices: { value: string; label: string }[];
+}
+export interface TeamImportDetail extends TeamImportSummary {
+  headers: string[];
+  key_column: string | null;
+  mapping: TeamImportMapping | null;
+  suggested_mapping: TeamImportMapping;
+  value_needs: TeamImportValueNeed[];
+  /** The first rows as uploaded; none once the batch's cells are removed. */
+  sample_rows: { row_number: number; cells: string[] }[];
+  targets: TeamImportTarget[];
+}
+export interface TeamImportMessage {
+  column: string;
+  text: string;
+}
+export interface TeamImportItem {
+  field: string;
+  label: string;
+  current: unknown;
+  new: unknown;
+  action: 'set' | 'change' | 'same' | 'account';
+  applied: boolean;
+  note?: string;
+}
+export interface TeamImportSuggestion {
+  membership_id: number;
+  name: string | null;
+  callsign: string | null;
+  /** What matched: callsign, email, name. */
+  by: string[];
+}
+export interface TeamImportRow {
+  id: number;
+  row_number: number;
+  key_value: string | null;
+  outcome: string;
+  decision: 'accept' | 'skip' | null;
+  membership_id: number | null;
+  match_membership_id: number | null;
+  messages: TeamImportMessage[];
+  /** The row as uploaded; null once the batch's cells are removed. */
+  cells: string[] | null;
+  /** While a draft. */
+  items?: TeamImportItem[];
+  suggestions?: TeamImportSuggestion[];
+  not_imported?: string[];
+  /** Once committed: {field: [old, new]} */
+  applied?: Record<string, [unknown, unknown]>;
+}
+export interface TeamImportRows {
+  total: number;
+  rows: TeamImportRow[];
+}
+export interface TeamImportRowDecision extends TeamVersion {
+  decision: 'accept' | 'skip';
+  match_membership_id?: number | null;
+}
+
+const importPath = (teamId: number) => `${teamPath(teamId)}/imports`;
+export const teamImportApi = {
+  list: (teamId: number) => api.get<TeamImportSummary[]>(importPath(teamId)),
+  /** The multipart upload; the server reads at most 2 MB and 2,000 rows. */
+  upload: (teamId: number, file: File, namespace: string, onProgress?: (percent: number) => void) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('kind', 'members');
+    if (namespace.trim()) form.append('namespace', namespace.trim());
+    return api.post<TeamImportDetail>(importPath(teamId), form, {
+      headers: multipart,
+      onUploadProgress: (event) => { if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100)); },
+    });
+  },
+  get: (teamId: number, batchId: number) => api.get<TeamImportDetail>(`${importPath(teamId)}/${batchId}`),
+  remove: (teamId: number, batchId: number, version: number) =>
+    api.delete<{ id: number }>(`${importPath(teamId)}/${batchId}`, { data: { version } }),
+  saveMapping: (teamId: number, batchId: number, data: TeamVersion & Partial<TeamImportMapping> & { namespace?: string }) =>
+    api.put<TeamImportDetail>(`${importPath(teamId)}/${batchId}/mapping`, data),
+  rows: (teamId: number, batchId: number, params: { outcome?: string; offset?: number; limit?: number }) =>
+    api.get<TeamImportRows>(`${importPath(teamId)}/${batchId}/rows`, { params }),
+  decideRow: (teamId: number, batchId: number, rowId: number, data: TeamImportRowDecision) =>
+    api.put<{ version: number; counts: TeamImportCounts; row: TeamImportRow }>(`${importPath(teamId)}/${batchId}/rows/${rowId}`, data),
+  acceptSuggested: (teamId: number, batchId: number, version: number) =>
+    api.post<{ accepted: number; version: number; counts: TeamImportCounts }>(`${importPath(teamId)}/${batchId}/rows/accept-suggested`, { version }),
+  commit: (teamId: number, batchId: number, version: number) =>
+    api.post<TeamImportSummary>(`${importPath(teamId)}/${batchId}/commit`, { version }),
+  reverse: (teamId: number, batchId: number, version: number) =>
+    api.post<TeamImportSummary>(`${importPath(teamId)}/${batchId}/reverse`, { version }),
+  referenceKeys: (teamId: number, namespace: string) =>
+    api.get<Blob>(`${importPath(teamId)}/reference-keys.csv`, { params: { namespace }, responseType: 'blob' }),
+  corrections: (teamId: number, batchId: number) =>
+    api.get<Blob>(`${importPath(teamId)}/${batchId}/corrections.csv`, { responseType: 'blob' }),
+};

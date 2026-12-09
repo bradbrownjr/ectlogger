@@ -54,6 +54,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
 
+**[Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/)** — Preparing a CSV file, mapping its columns and values, reviewing what the import will do, importing the same source again, reversing an import, and how long the original cells are kept.
+
 **[Applications](/docs/team-leads/applications/)** — Reading an application, approving it with a stage and a next step, or declining it.
 
 **[Invites and account links](/docs/team-leads/invites-and-account-links/)** — Inviting a record to link an account, what happens when the person signs in with another address, and what never links a record by itself.

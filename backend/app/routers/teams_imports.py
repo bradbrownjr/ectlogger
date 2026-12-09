@@ -15,7 +15,7 @@ grants a permission or changes a sharing choice.
 import json
 from datetime import timedelta
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from sqlalchemy import select
 
 from app import schemas as S
@@ -31,6 +31,12 @@ from app.teams.people import account_label
 from app.teams.policy import settings_dict
 
 router = APIRouter()
+
+
+def _no_store(response: Response) -> None:
+    """An import's reads hold restricted source values (the file's cells): no
+    browser or proxy may keep a copy (the downloads already say so)."""
+    response.headers["Cache-Control"] = "no-store"
 
 
 def _may_list(a):
@@ -100,7 +106,7 @@ async def _detail(db, team, batch, access):
 
 # ========== BATCHES ==========
 
-@router.get("/{team_id}/imports")
+@router.get("/{team_id}/imports", dependencies=[Depends(_no_store)])
 async def list_imports(team_id: int, db: Db, user: Viewer):
     """Imports, newest first, with no values from the files:
     [{id, kind, status, source_name, namespace, template_version,
@@ -144,7 +150,7 @@ async def reference_keys(team_id: int, db: Db, user: Viewer, namespace: str = Qu
     return Response(body, media_type="text/csv", headers=download_headers(team, "reference-keys-{day}.csv"))
 
 
-@router.get("/{team_id}/imports/{batch_id}")
+@router.get("/{team_id}/imports/{batch_id}", dependencies=[Depends(_no_store)])
 async def get_import(team_id: int, batch_id: int, db: Db, user: Viewer):
     """The batch summary plus: headers; key_column; mapping (null until
     saved); suggested_mapping {columns, key_column, date_format,
@@ -191,7 +197,7 @@ async def save_mapping(team_id: int, batch_id: int, data: S.TeamImportMapping, d
 
 # ========== ROWS ==========
 
-@router.get("/{team_id}/imports/{batch_id}/rows")
+@router.get("/{team_id}/imports/{batch_id}/rows", dependencies=[Depends(_no_store)])
 async def list_rows(team_id: int, batch_id: int, db: Db, user: Viewer, outcome: str | None = None,
                     offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200)):
     """{total, rows: [{id, row_number, key_value, outcome, decision,
