@@ -2,10 +2,10 @@
 import json
 from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import and_, false, func, or_, select, update
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -14,17 +14,18 @@ from app.audit import field_changes, record_event, user_label
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.models import (
-    Team, TeamAppointment, TeamGrant, TeamMemberProfile, TeamMembership,
+    Net, NetTemplate, Team, TeamAppointment, TeamGrant, TeamMemberProfile, TeamMembership,
     TeamPolicySetting, TeamSectionLink, TeamUnit, User,
 )
 from app.teams import access as A
+from app.teams.activity import change_activity_team
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.members import check_version
 from app.teams.people import display_callsign, display_name
 from app.teams.policy import REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, settings_dict
-from app.teams.service import create_team
+from app.teams.service import create_team, load_team as _load_team
 from app.teams.units import check_unit_archive, get_team_unit, place_unit
 
 router = APIRouter()
@@ -32,22 +33,6 @@ Db = Annotated[AsyncSession, Depends(get_db)]
 Viewer = Annotated[User | None, Depends(get_current_user_optional)]
 SignedIn = Annotated[User, Depends(get_current_user)]
 OPEN_LINK_STATUSES = ("pending", "active")
-
-
-async def _load_team(db, team_id, *, lock=False, kind=None):
-    scope = [Team.id == team_id]
-    if kind is not None:
-        scope.append(Team.kind == kind)
-    statement = select(Team).where(*scope)
-    if lock:
-        # Serialize team writes before checking grants or state. SQLite has no
-        # SELECT FOR UPDATE, so take its write lock without changing the row.
-        if db.get_bind().dialect.name == "sqlite":
-            await db.execute(update(Team).where(*scope).values(id=Team.id))
-        else:
-            statement = statement.with_for_update()
-        statement = statement.execution_options(populate_existing=True)
-    return await db.scalar(statement)
 
 
 async def _begin_team_write(db):
@@ -101,7 +86,6 @@ async def _member_counts(db, team_ids):
 async def _detail(db, team, access, user):
     fields = _overview(team, access)
     fields["description"] = team.description
-    # M4: List public schedules and nets once teams can link to them.
     if A.may_see_members_view(access):
         counts = await _member_counts(db, [team.id])
         # M4: Populate hours from recorded team participation.
@@ -175,6 +159,45 @@ async def add_team(data: S.TeamCreate, db: Db, user: SignedIn):
     response = await _detail(db, team, access, user)
     await db.commit()
     return response
+
+
+@router.get("/linkable", response_model=list[S.TeamIdentity])
+async def linkable_teams(db: Db, user: SignedIn):
+    """Return the team's id and name for each choice in the activity picker."""
+    return list((await A.activity_team_identities(db, user)).values())
+
+
+@router.get("/{team_id}/linked", response_model=S.TeamLinkedActivity)
+async def linked_activity(team_id: int, db: Db, user: Viewer):
+    """Return the team's schedules, twenty most recent nets, and unlink permission."""
+    team, access = await _team_for(db, team_id, user)
+    schedules = await db.execute(
+        select(NetTemplate.id, NetTemplate.name, NetTemplate.is_active)
+        .where(NetTemplate.team_id == team_id).order_by(func.lower(NetTemplate.name), NetTemplate.id)
+    )
+    nets = await db.execute(
+        select(Net.id, Net.name, Net.status, Net.scheduled_start_time, Net.started_at)
+        .where(Net.team_id == team_id)
+        .order_by(func.coalesce(Net.started_at, Net.scheduled_start_time, Net.created_at).desc(), Net.id.desc())
+        .limit(20)
+    )
+    await _support_read(db, access, user, team, "linked activity", A.may_see_public_page)
+    return S.TeamLinkedActivity(schedules=schedules.mappings().all(), nets=nets.mappings().all(),
+                                may_unlink=A.may_link_activity(access))
+
+
+@router.delete("/{team_id}/linked/{kind}/{id}", status_code=204)
+async def unlink_activity(team_id: int, kind: Literal["net", "schedule"], id: int, db: Db, user: Viewer):
+    """Clear only this team's link to the named net or schedule."""
+    await _team_for(db, team_id, user, A.may_link_activity, write=True)
+    model = Net if kind == "net" else NetTemplate
+    activity = await db.scalar(select(model).where(model.id == id, model.team_id == team_id)
+                               .execution_options(populate_existing=True))
+    if activity is None:
+        raise HTTPException(404, "Linked activity not found.")
+    await change_activity_team(db, activity, None, user, team_side=True)
+    await db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/{team_id}", response_model=S.TeamDetail, response_model_exclude_unset=True)

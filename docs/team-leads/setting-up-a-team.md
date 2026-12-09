@@ -1,6 +1,6 @@
 ---
 title: Setting up a team
-summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the two permissions, the settings, and linking to a section team.
+summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the two permissions, the settings, linking to a section team, and choosing which nets count toward the team.
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
@@ -97,6 +97,17 @@ Under **What the section sees**, each switch saves as soon as you click it:
 Both are on by default. Only teammates are ever shared; Interested, Historical and External records are not. The tab shows a **Preview** of what the section sees.
 
 On the section team's side, a section team's administrators open **Manage**, then **Section**. **Requests** lists the teams waiting, each with **Accept** and **Decline**. **Linked teams** lists the active links, each with **End link**. The section's own page shows its linked teams under **Teams**.
+
+## Nets on the team page
+
+Anyone who can open your team page can see **Nets**. **Schedules** lists the schedules that count toward the team. **Recent nets** shows the latest 20 nets, including cancelled ones. Select a name to open it.
+
+To stop counting an item while your team is active:
+
+1. On the team page, find the schedule or net under **Nets**.
+2. Click **Unlink** beside its name, then **Unlink** to confirm.
+
+You need the team administrator permission. You can unlink a net owned by someone else. Unlinking a schedule clears the team for future nets. Nets it already created keep their own links.
 
 ## Next
 

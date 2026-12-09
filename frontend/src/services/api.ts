@@ -1009,6 +1009,11 @@ export interface TeamIdentity {
   id: number;
   name: string;
 }
+export interface TeamLinkedActivity {
+  schedules: (TeamIdentity & { is_active: boolean })[];
+  nets: (TeamIdentity & { status: string; scheduled_start_time: string | null; started_at: string | null })[];
+  may_unlink: boolean;
+}
 export interface TeamOverview extends TeamIdentity {
   kind: string;
   region: string | null;
@@ -1404,6 +1409,10 @@ const teamPath = (id: number) => `/teams/${id}`;
 const memberPath = (teamId: number, memberId: number) => `${teamPath(teamId)}/members/${memberId}`;
 const invitePath = (token: string) => `/teams/invites/${encodeURIComponent(token)}`;
 export const teamApi = {
+  linkable: () => api.get<TeamIdentity[]>('/teams/linkable'),
+  linked: (id: number) => api.get<TeamLinkedActivity>(`${teamPath(id)}/linked`),
+  unlink: (teamId: number, kind: 'net' | 'schedule', id: number) =>
+    api.delete(`${teamPath(teamId)}/linked/${kind}/${id}`),
   list: () => api.get<TeamList>('/teams'),
   create: (data: TeamCreate) => api.post<TeamDetail>('/teams', data),
   get: (id: number) => api.get<TeamDetail>(teamPath(id)),

@@ -858,6 +858,10 @@ and schedule rows, keeping rows sent with an `id`, like coverage sites.
 
 Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.ts`.
 
+## Teams and activity links
+
+`Net.team_id` and `NetTemplate.team_id` count an activity toward a team. The activity editor can clear the link. Setting or moving it also requires `teams/access.py::may_link_activity` on the destination, a team administrator grant on an unarchived team. The same rule allows unlinking from the team page. Explicit decisions go in team history. Both scheduled creation paths inherit the link through `build_net_from_template` without a history row. A clone keeps the team only if its creator may link it. Net permissions, schedule staff and the NCS rotation are independent of the link.
+
 ## Participants-only nets and blocking a station
 
 `Net.participants_only` (and `NetTemplate.participants_only`, copied by

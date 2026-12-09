@@ -7,6 +7,8 @@ import type { TeamHistoryEntry } from '../services/api';
 // shows as the raw key, which tells the reader something is missing rather than
 // hiding the row.
 export const TEAM_HISTORY_LABELS: Record<string, string> = {
+  'activity.linked': 'Linked a net or schedule',
+  'activity.unlinked': 'Unlinked a net or schedule',
   'application.approved': 'Approved an application',
   'application.created': 'Started an application',
   'application.declined': 'Declined an application',
@@ -90,8 +92,8 @@ const count = (value: unknown) => typeof value === 'number' && Number.isFinite(v
 
 /**
  * The sentence for one history row. Adds only what is safe to show: field and
- * setting names, counts, and fixed choices. It never shows a value that was
- * changed, and never reads an address, a note or free text out of the details.
+ * setting names, activity names, counts, and fixed choices. It never shows a value that was
+ * changed, and never reads an address, a note or profile text out of the details.
  */
 export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'details'>): string {
   const base = TEAM_HISTORY_LABELS[entry.action] ?? entry.action;
@@ -99,6 +101,12 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
   let extra = '';
 
   switch (entry.action) {
+    case 'activity.linked':
+    case 'activity.unlinked':
+      if ((details.kind === 'net' || details.kind === 'schedule') && typeof details.name === 'string') {
+        extra = `${details.kind} ${details.name}`;
+      }
+      break;
     case 'roster.exported': {
       const kind = typeof details.kind === 'string' ? EXPORT_KIND_NAMES[details.kind] ?? details.kind : '';
       const rows = typeof details.rows === 'number' ? plural(details.rows, 'row', 'rows') : '';

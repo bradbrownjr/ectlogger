@@ -30,6 +30,7 @@ import {
   FieldConfigEntry,
   PendingStaff,
 } from '../contexts/CreateScheduleContext';
+import { useActivityTeam } from '../hooks/useActivityTeam';
 import BasicInfoTab from '../components/create-schedule/BasicInfoTab';
 import ScheduleTab from '../components/create-schedule/ScheduleTab';
 import StaffRotationTab from '../components/create-schedule/StaffRotationTab';
@@ -82,6 +83,7 @@ const CreateSchedule: React.FC = () => {
 
   // ---- Form text fields ----
   const [name, setName] = useState('');
+  const activityTeam = useActivityTeam();
   const [description, setDescription] = useState('');
   const [infoUrl, setInfoUrl] = useState('');
   const [streamUrl, setStreamUrl] = useState('');
@@ -267,6 +269,7 @@ const CreateSchedule: React.FC = () => {
       const response = await templateApi.get(Number(scheduleId));
       const schedule = response.data;
       setName(schedule.name);
+      activityTeam.load(schedule.team ?? null);
       setDescription(schedule.description || '');
       setInfoUrl(schedule.info_url || '');
       setStreamUrl(schedule.stream_url || '');
@@ -362,6 +365,7 @@ const CreateSchedule: React.FC = () => {
     const scheduleData: any = {
       name,
       description,
+      ...activityTeam.payload,
       info_url: infoUrl || null,
       stream_url: streamUrl || null,
       script,
@@ -538,7 +542,7 @@ const CreateSchedule: React.FC = () => {
           <Box component="form" onSubmit={handleSubmit}>
             {/* ========== TAB 0: BASIC INFO ========== */}
             <TabPanel value={activeTab} index={0}>
-              <BasicInfoTab />
+              <BasicInfoTab teamField={activityTeam.field} />
             </TabPanel>
 
             {/* ========== TAB 1: SCHEDULE CONFIGURATION ========== */}

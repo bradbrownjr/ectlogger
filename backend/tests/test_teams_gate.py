@@ -35,7 +35,7 @@ from sqlalchemy import delete, func, select
 from app.database import Base
 from app.main import app
 from app.models import (
-    NetRole, Team, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
+    Net, NetRole, Team, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment,
     TemplateStaff, User, UserRole,
 )
@@ -156,14 +156,15 @@ async def build(db) -> World:
                               data_use_accepted_at=NOW, submitted_at=NOW, created_at=NOW, updated_at=NOW)
     link = TeamSectionLink(team_id=b.id, section_team_id=w.s.id, status="pending", requested_at=NOW,
                            requested_by_id=w.users["b_admin"].id)
-    db.add_all([change, draft, pending, link])
+    net = Net(name="County net", owner_id=w.uid["stranger"], team_id=w.B)
+    db.add_all([change, draft, pending, link, net])
     await db.commit()
 
     grant_id = await db.scalar(select(TeamGrant.id).where(TeamGrant.membership_id == unit_mgr.id))
     appointment_id = await db.scalar(select(TeamAppointment.id).where(TeamAppointment.membership_id == south_rec.id))
     assignment_id = await db.scalar(select(TeamUnitAssignment.id).where(TeamUnitAssignment.membership_id == south_rec.id))
     invites = dict((await db.execute(select(TeamMemberInvite.membership_id, TeamMemberInvite.id))).all())
-    w.ids = dict(north=north.id, south=south.id, spare=spare.id, south_rec=south_rec.id, open_rec=open_rec.id,
+    w.ids = dict(net=net.id, north=north.id, south=south.id, spare=spare.id, south_rec=south_rec.id, open_rec=open_rec.id,
                  held_rec=held_rec.id, hist_rec=hist_rec.id, member=member.id, unit_mgr=unit_mgr.id,
                  grant=grant_id, appointment=appointment_id, assignment=assignment_id,
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
@@ -324,6 +325,10 @@ CASES: Dict[tuple, Case] = {
     ("DELETE", "/api/teams/{team_id}/grants/{grant_id}"): Case(
         "b_admin", lambda w: {"team_id": w.B, "grant_id": w.ids["grant"]},
         lambda db, w: _version_body(db, TeamGrant, w.ids["grant"])),
+    ("GET", "/api/teams/linkable"): Case("b_admin", lambda w: {}, public=True, staff=False),
+    ("GET", "/api/teams/{team_id}/linked"): Case("stranger", team, public=True, staff=False),
+    ("DELETE", "/api/teams/{team_id}/linked/{kind}/{id}"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "kind": "net", "id": w.ids["net"]}),
     # Section links
     ("POST", "/api/teams/{team_id}/section-link"): Case(
         "b_admin", team, lambda db, w: _const({"section_team_id": w.S}), prepare=_drop_link),

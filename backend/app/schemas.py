@@ -700,6 +700,11 @@ DistributionList = Annotated[Optional[str], Field(max_length=254), AfterValidato
 
 
 # Net Schemas
+class TeamIdentity(BaseModel):
+    id: int
+    name: str
+
+
 class NetBase(BaseModel):
     name: str = Field(max_length=200, min_length=1)
     description: Optional[str] = Field(None, max_length=2000)
@@ -757,6 +762,7 @@ class NetBase(BaseModel):
 
 
 class NetCreate(NetBase):
+    team_id: int | None = None
     frequency_ids: List[int] = []
 
 
@@ -765,6 +771,7 @@ class NetCancelRequest(BaseModel):
 
 
 class NetUpdate(BaseModel):
+    team_id: int | None = None
     name: Optional[str] = Field(None, max_length=200, min_length=1)
     description: Optional[str] = Field(None, max_length=2000)
     info_url: Optional[str] = Field(None, max_length=500)
@@ -892,6 +899,7 @@ class NetWatchersResponse(BaseModel):
 
 
 class NetResponse(NetBase):
+    team: TeamIdentity | None = None
     id: int
     status: NetStatus
     owner_id: int
@@ -974,11 +982,12 @@ class NetResponse(NetBase):
     delete_after: Optional[datetime] = None
 
     @classmethod
-    def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False):
+    def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False, team: TeamIdentity | None = None):
         import json
         data = {
             'id': net.id,
             'name': net.name,
+            'team': team,
             'description': net.description,
             'info_url': net.info_url,
             'stream_url': net.stream_url,
@@ -1112,11 +1121,13 @@ class NetTemplateBase(BaseModel):
 
 
 class NetTemplateCreate(NetTemplateBase):
+    team_id: int | None = None
     frequency_ids: Optional[List[int]] = []
     owner_id: Optional[int] = None  # Admin can assign to another user
 
 
 class NetTemplateUpdate(BaseModel):
+    team_id: int | None = None
     name: Optional[str] = Field(None, max_length=200, min_length=1)
     description: Optional[str] = Field(None, max_length=2000)
     info_url: Optional[str] = Field(None, max_length=500)
@@ -1165,6 +1176,7 @@ class NetTemplateUpdate(BaseModel):
 
 
 class NetTemplateResponse(NetTemplateBase):
+    team: TeamIdentity | None = None
     id: int
     owner_id: int
     owner_callsign: Optional[str] = None
@@ -1194,11 +1206,12 @@ class NetTemplateResponse(NetTemplateBase):
     rotation_skip_mode: str = 'sit_out'
 
     @classmethod
-    def from_orm(cls, template, subscriber_count: int = 0, is_subscribed: bool = False, owner_callsign: str = None, owner_name: str = None, can_manage: bool = False, can_create_net: bool = False, is_owner_or_staff: bool = False, signed_in: bool = False, is_owner_or_co_manager: bool = False):
+    def from_orm(cls, template, subscriber_count: int = 0, is_subscribed: bool = False, owner_callsign: str = None, owner_name: str = None, can_manage: bool = False, can_create_net: bool = False, is_owner_or_staff: bool = False, signed_in: bool = False, is_owner_or_co_manager: bool = False, team: TeamIdentity | None = None):
         import json
         data = {
             'id': template.id,
             'name': template.name,
+            'team': team,
             'description': template.description,
             'info_url': template.info_url,
             'stream_url': template.stream_url,
@@ -4239,9 +4252,20 @@ class TeamUpdate(BaseModel):
     discoverable: bool = False
 
 
-class TeamIdentity(BaseModel):
-    id: int
-    name: str
+class LinkedSchedule(TeamIdentity):
+    is_active: bool
+
+
+class LinkedNet(TeamIdentity):
+    status: NetStatus
+    scheduled_start_time: datetime | None
+    started_at: datetime | None
+
+
+class TeamLinkedActivity(BaseModel):
+    schedules: list[LinkedSchedule]
+    nets: list[LinkedNet]
+    may_unlink: bool
 
 
 class TeamOverview(TeamIdentity):
