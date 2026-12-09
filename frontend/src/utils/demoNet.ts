@@ -1,3 +1,4 @@
+import { parseUtc } from './dateUtils';
 // ========== DEMO NETS ==========
 // A demo schedule makes throwaway nets for trying the app. The server deletes
 // each one 24 hours after it closes (Net.delete_after), with its check-ins,
@@ -33,9 +34,6 @@ export const demoOffered = (isEdit: boolean, originalScheduleType: string | null
 export const looksLikeThrowawayName = (name: string | null | undefined): boolean =>
   THROWAWAY_NAME.test((name || '').trim());
 
-// The backend sends UTC datetimes without a 'Z'
-const parseUtc = (value: string): Date =>
-  new Date(/(Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`);
 
 const SIX_DAYS_MS = 6 * 24 * 60 * 60 * 1000;
 

@@ -10,6 +10,7 @@
 //   offline - channels net control marked offline, still shown, greyed
 // The group's rows are its timeline. Mirror of the backend's
 // services/station_rows.py::group_station_rows, held to the same cases.
+import { parseUtc } from './dateUtils';
 import { stationPlaceKey } from './stationPlace';
 
 export interface StationRowSource {
@@ -50,7 +51,7 @@ export interface StationRow<T extends StationRowSource> {
   marks: ChannelMark[];
 }
 
-const time = (value: string): number => new Date(value.endsWith('Z') || /[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`).getTime();
+const time = (value: string): number => parseUtc(value).getTime();
 
 export function groupStationRows<T extends StationRowSource>(rows: T[], marks: ChannelMark[] = []): StationRow<T>[] {
   const sorted = rows.slice().sort((a, b) => time(a.checked_in_at) - time(b.checked_in_at) || a.id - b.id);

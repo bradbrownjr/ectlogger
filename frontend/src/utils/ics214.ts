@@ -1,3 +1,4 @@
+import { parseUtc } from './dateUtils';
 // ========== ICS-214 ACTIVITY LOG ==========
 // Types for GET /nets/{id}/ics214 (backend/app/routers/ics214.py), the
 // form's 24-hour times, and splitting the form into pages. The lines are
@@ -44,7 +45,7 @@ export interface Ics214Form {
   exercise: boolean;
 }
 
-const asUtc = (value: string) => new Date(/[zZ]$|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`);
+const asUtc = parseUtc;
 
 const parts = (date: Date, preferUtc: boolean) => preferUtc
   ? { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate(), h: date.getUTCHours(), min: date.getUTCMinutes() }

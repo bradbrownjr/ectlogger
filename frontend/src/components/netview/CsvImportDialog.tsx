@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { parseUtc } from '../../utils/dateUtils';
 import {
   Dialog,
   DialogTitle,
@@ -47,7 +48,7 @@ const COMMON_IMPORT_TIMEZONES = [
 // with this dialog's own Import Time Zone selector and silently shift the window.
 const formatForInputInZone = (iso: string | null | undefined, timeZone: string): string => {
   if (!iso) return '';
-  const parsed = new Date(iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`);
+  const parsed = parseUtc(iso);
   if (Number.isNaN(parsed.getTime())) return '';
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,

@@ -1,3 +1,4 @@
+import { parseUtc } from './dateUtils';
 // ========== OPEN LOBBY / START NET ==========
 // Which of the two pre-start buttons a draft or scheduled net offers, shared by
 // the net toolbar (NetViewHeader.tsx) and the Dashboard card and list views.
@@ -16,7 +17,7 @@ interface StartTiming {
 const scheduledMs = (net: StartTiming): number | null => {
   const s = net.scheduled_start_time;
   if (!s) return null;
-  return new Date(s.endsWith('Z') ? s : s + 'Z').getTime();
+  return parseUtc(s).getTime();
 };
 
 /** Start net would begin the net before its scheduled start time. */
