@@ -120,9 +120,10 @@ function ImportBatchPage() {
     return data;
   };
 
-  // Save what is unsaved on leaving Columns or Values, then move. Going from Columns straight to Review
-  // also saves the server's suggestions for the values the importer has not seen (they appear once the
-  // columns are saved); from Values the importer has seen and chosen them.
+  // Save what is unsaved on leaving Columns or Values, then move. Leaving Columns also saves the
+  // server's suggestions for the values (they appear once the columns are saved), so the counts shown
+  // on Values and Review are what the import would do, not "every row is an error" until Values is
+  // saved. Values opens with those suggestions chosen, and the importer can change them there.
   const proceed = async (target: number) => {
     if (!detail) return;
     setBusy(true); setError(''); setNotice('');
@@ -132,7 +133,7 @@ function ImportBatchPage() {
         current = await saveOnce(current);
         applyDetail(current);
       }
-      if (target === REVIEW && step === 0) {
+      if (step === 0) {
         const suggested = initialMeaningChoices(current.value_needs);
         const body = mappingBody({ columns: importedColumns(startingMapping(current).columns), dateFormat, updatePolicy, valueMaps: meaningValueMaps(suggested) }, current.targets);
         if (current.mapping !== null && !sameMapping(body, current.mapping)) {
