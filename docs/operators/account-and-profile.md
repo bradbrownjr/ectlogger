@@ -49,7 +49,7 @@ If a field is greyed out with "Locked by an administrator" beneath it, an admin 
 
 ## If our email to you is blocked
 
-If you see **Email to your address is blocked** in **Profile > Settings**, our mail server refused email to your address. The notice shows the address and the server's reply.
+If you see **Email to your address is blocked** at the top of **Profile > Notifications**, our mail server refused email to your address. The notice shows the address and the server's reply.
 
 1. Check that the address is correct. If it is, ask your email provider to accept email from ECTLogger.
 2. Click **Send test**. If our mail server accepts the test, ECTLogger lifts the block and resumes sending.

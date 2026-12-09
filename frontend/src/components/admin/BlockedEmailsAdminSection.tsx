@@ -78,7 +78,7 @@ export default function BlockedEmailsAdminSection({ preferUtc, onOpenProfile, on
   const rows = list.blocks.map((block) => {
     const account = block.account;
     const fields = [
-      <Sensitive kind="email" value={block.email} />,
+      <Box component="span" sx={{ overflowWrap: 'anywhere' }}><Sensitive kind="email" value={block.email} /></Box>,
       account ? (
         <>
           {account.callsign && (
@@ -90,7 +90,7 @@ export default function BlockedEmailsAdminSection({ preferUtc, onOpenProfile, on
           {!account.callsign && !account.name && `Account ${account.id}`}
         </>
       ) : 'No account',
-      <SensitiveText text={block.smtp_reply} />,
+      <Box component="span" sx={{ overflowWrap: 'anywhere' }}><SensitiveText text={block.smtp_reply} /></Box>,
       formatDateTime(block.blocked_at, preferUtc),
       block.skipped_count,
     ];
@@ -98,7 +98,7 @@ export default function BlockedEmailsAdminSection({ preferUtc, onOpenProfile, on
       <Button
         variant="outlined"
         disabled={unblocking}
-        sx={{ minHeight: 44 }}
+        sx={{ minHeight: 44, whiteSpace: 'nowrap' }}
         onClick={() => {
           setUnblockError('');
           setSelected(block);
@@ -111,7 +111,7 @@ export default function BlockedEmailsAdminSection({ preferUtc, onOpenProfile, on
   });
 
   return (
-    <Box component="section" aria-labelledby={headingId} sx={{ mt: 3, pb: 8, overflowWrap: 'anywhere' }}>
+    <Box component="section" aria-labelledby={headingId} sx={{ mt: 3, pb: 8 }}>
       <Typography id={headingId} component="h2" variant="h6" gutterBottom>
         Blocked email addresses
       </Typography>
@@ -153,7 +153,7 @@ export default function BlockedEmailsAdminSection({ preferUtc, onOpenProfile, on
           <Table size="small" aria-labelledby={headingId}>
             <TableHead>
               <TableRow>
-                {fieldLabels.map((label) => <TableCell key={label} scope="col">{label}</TableCell>)}
+                {fieldLabels.map((label) => <TableCell key={label} scope="col" sx={{ whiteSpace: 'nowrap' }}>{label}</TableCell>)}
                 <TableCell scope="col" aria-label="Actions" />
               </TableRow>
             </TableHead>
