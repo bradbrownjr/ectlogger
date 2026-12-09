@@ -299,8 +299,20 @@ export function mayManageTeam(actions: Partial<Pick<TeamActions, ManagementActio
   return managementTabs(actions).length > 0;
 }
 
-// Settings not shown yet. M2: offer doctrine profiles once choosing one changes something.
-const HIDDEN_SETTINGS = new Set(['doctrine_profile']);
+// Settings in the register that nothing reads yet. Each is shown once the work that reads it
+// ships, so a lead never changes a setting that has no effect.
+const HIDDEN_SETTINGS = new Set([
+  'doctrine_profile', // M2: once choosing a profile changes something.
+  'unit_number_label', // Once the roster names the unit number with it.
+  'background_check_required', // Once a missing background check holds anything up.
+  'needs_attention_days', // With the Needs attention panel (TEAM-MANAGEMENT-NOTES 5.1).
+  // Section shares with no data behind them yet (teams_core.py::get_section_share).
+  'section_share.deputy_named', // M1B: guided setup records a deputy.
+  'section_share.monthly_report', // M4
+  'section_share.net_participation', // M4
+  'section_share.meeting_attendance', // M4
+  'section_share.capabilities', // M3
+]);
 
 // The three retention settings (days, or null to keep) have their own group on the Settings tab.
 export const RETENTION_PREFIX = 'retention.';

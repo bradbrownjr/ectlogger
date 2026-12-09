@@ -8,8 +8,10 @@ per-team setting is added here in the same change that introduces it, and
 a revision that adds a key also adds its row to existing teams; otherwise
 the register stops covering the team's policy (5.20).
 
-Values are JSON. Only settings M1 reads are listed; later phases append
-theirs (the 5.20 table lists what is coming).
+Values are JSON. A few keys are registered ahead of the phase that reads
+them, so a team records the default it was created under; the app hides
+those until then (frontend/src/utils/teams.ts::HIDDEN_SETTINGS). Later
+phases append the rest (the 5.20 table lists what is coming).
 """
 import json
 from dataclasses import dataclass

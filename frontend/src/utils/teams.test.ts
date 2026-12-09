@@ -254,15 +254,24 @@ describe('buildUnitTree', () => {
 });
 
 describe('settingsForTab', () => {
-  it('keeps sharing settings on Section and all other settings on Settings, in API order, without the doctrine profile', () => {
+  it('keeps sharing settings on Section and all other settings on Settings, in API order', () => {
     const settings = [
-      { key: 'doctrine_profile', may_change: false },
       { key: 'section_share.leadership', may_change: true },
       { key: 'unit_level_names', may_change: true },
-      { key: 'section_share.capabilities', may_change: false },
+      { key: 'section_share.member_list', may_change: false },
+      { key: 'roster_visible_to_members', may_change: true },
     ];
-    expect(settingsForTab(settings, 'settings')).toEqual([settings[2]]);
-    expect(settingsForTab(settings, 'section')).toEqual([settings[1], settings[3]]);
+    expect(settingsForTab(settings, 'settings')).toEqual([settings[1], settings[3]]);
+    expect(settingsForTab(settings, 'section')).toEqual([settings[0], settings[2]]);
+  });
+
+  it('leaves out settings nothing reads yet', () => {
+    const hidden = ['doctrine_profile', 'unit_number_label', 'background_check_required', 'needs_attention_days',
+      'section_share.deputy_named', 'section_share.monthly_report', 'section_share.net_participation',
+      'section_share.meeting_attendance', 'section_share.capabilities'].map((key) => ({ key }));
+    const shown = [{ key: 'unit_number_start' }, { key: 'section_share.leadership' }];
+    expect(settingsForTab([...hidden, ...shown], 'settings')).toEqual([shown[0]]);
+    expect(settingsForTab([...hidden, ...shown], 'section')).toEqual([shown[1]]);
   });
 
   it('gives the retention settings their own group, on neither tab', () => {

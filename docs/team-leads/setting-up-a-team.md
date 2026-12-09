@@ -79,8 +79,6 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 
 </div>
 
-Three more settings are on the page, and nothing reads them yet, so changing them has no effect: **Name for the unit number** (default "EMA unit"), **Background check required** (off) and **Days ahead that count as due soon** (30).
-
 ## Link to a section team
 
 A county team can report to a section team. Linking is what lets the section's leaders see the leadership and member list you choose to share. It is a request the section accepts.
@@ -96,7 +94,7 @@ Under **What the section sees**, each switch saves as soon as you click it:
 - **Share leadership and their contact details** shows the section the people who hold a current title, such as EC or AEC. A person's email and phone numbers appear only if that person turned on **Share my contact details with the section** on their own record.
 - **Share the member list (names, callsigns, titles)** shows every teammate, with the same rule for contact details.
 
-Both are on by default. Only teammates are ever shared; Interested, Historical and External records are not. The tab shows a **Preview** of what the section sees. Five more switches sit below these (the monthly report, section net participation, meeting attendance, whether a deputy is named, and capability counts). They are on by default, and none shares anything yet.
+Both are on by default. Only teammates are ever shared; Interested, Historical and External records are not. The tab shows a **Preview** of what the section sees.
 
 On the section team's side, a section team's administrators open **Manage**, then **Section**. **Requests** lists the teams waiting, each with **Accept** and **Decline**. **Linked teams** lists the active links, each with **End link**. The section's own page shows its linked teams under **Teams**.
 
