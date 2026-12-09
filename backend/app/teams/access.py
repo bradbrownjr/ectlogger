@@ -411,14 +411,17 @@ def member_read_groups(
         return ALL_GROUPS
     if a.is_support_admin:
         return RECORD_GROUPS
+    # A unit-scoped manager whose own record sits outside their units still
+    # reads it as its member does. Checked before the out-of-scope fallback
+    # below, which is narrower than SELF_GROUPS.
+    if is_self(a, t):
+        return SELF_GROUPS
     if a.is_roster_staff:
         # Roster staff find every record, even where their grant cannot edit it.
         groups = {IDENTITY, ROSTER}
         if t.stage in TEAMMATE_STAGES and t.share_with_team:
             groups.add(CONTACT)
         return frozenset(groups)
-    if is_self(a, t):
-        return SELF_GROUPS
     if a.is_teammate and a.roster_visible_to_members:
         return directory_groups(t)
     if a.is_section_leader and section_share is not None:
@@ -552,17 +555,23 @@ async def _expand_units(db: AsyncSession, team_id: int, roots: Iterable[int], de
     for unit_id, parent_id in rows:
         team_units.add(unit_id)
         children.setdefault(parent_id, []).append(unit_id)
+    # `covered` is every unit some grant reaches; `expanded` is the units whose
+    # children have been walked. Kept apart so a direct-only grant on a child
+    # never stops a descendant grant on its parent from reaching the
+    # grandchildren, whichever root comes first (roots is a set).
     covered: Set[int] = set()
+    expanded: Set[int] = set()
     for root in roots:
         if root not in team_units:
             continue  # a grant naming another team's unit covers nothing
         covered.add(root)
         if root in descend:
-            stack = list(children.get(root, []))
+            stack = [root]
             while stack:
                 unit = stack.pop()
-                if unit in covered:
-                    continue
+                if unit in expanded:
+                    continue  # already walked, or a cycle
+                expanded.add(unit)
                 covered.add(unit)
                 stack.extend(children.get(unit, []))
     return frozenset(covered)

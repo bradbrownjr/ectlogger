@@ -302,3 +302,100 @@ async def test_a_listed_next_step_drops_any_note(client, db, owner, other):
     })
     assert approved.status_code == 200
     assert approved.json()["next_step"] == "meeting" and approved.json()["next_step_note"] is None
+
+
+async def test_unsubmitted_application_hidden_from_staff(client, db, owner, other):
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    path = f"/{team.id}/applications"
+    draft = (await call(client, "POST", path, other, {"answers": answers()})).json()
+    staff_path = f"{path}/{draft['id']}"
+    for status in ("draft", "withdrawn"):
+        if status == "withdrawn":
+            draft = (await call(client, "POST", path + "/mine/withdraw", other)).json()
+        for method, suffix, body in (("GET", "", None), ("POST", "/approve", {"stage": "active", "next_step": "mentor"}),
+                                     ("POST", "/decline", {})):
+            response = await call(client, method, staff_path + suffix, owner,
+                                  {**body, "version": draft["version"]} if body is not None else None)
+            assert response.status_code == 404, (status, suffix, response.text)
+
+
+async def test_only_submitted_applications_write_history(client, db, owner, other):
+    from sqlalchemy import select
+    from app.models import TeamHistory
+
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    path = f"/{team.id}/applications"
+    for submit in (False, True):
+        assert (await call(client, "POST", path, other, {"answers": answers()})).status_code == 201
+        updated = await call(client, "PATCH", path + "/mine", other, {
+            "version": 1, "answers": answers(), "submit": submit, "data_use_accepted": submit})
+        assert updated.status_code == 200
+        assert (await call(client, "POST", path + "/mine/withdraw", other)).status_code == 200
+    actions = await db.scalars(select(TeamHistory.action).where(
+        TeamHistory.team_id == team.id, TeamHistory.action.like("application.%")).order_by(TeamHistory.id))
+    assert actions.all() == ["application.submitted", "application.withdrawn"]
+
+
+@pytest.mark.parametrize("method,suffix", [("PATCH", "/mine"), ("POST", "/mine/submit")])
+async def test_saved_draft_rechecks_eligibility(client, db, owner, other, method, suffix):
+    from app.teams.members import now
+
+    team = await create_team(db, owner, name="County")
+    team.discoverable = True
+    await db.commit()
+    path = f"/{team.id}/applications"
+    assert (await call(client, "POST", path, other, {"answers": answers()})).status_code == 201
+    db.add(TeamMembership(team_id=team.id, user_id=other.id, stage="active", created_at=now()))
+    await db.commit()
+    body = {"version": 1, "data_use_accepted": True}
+    if method == "PATCH":
+        body["submit"] = True
+    response = await call(client, method, path + suffix, other, body)
+    assert response.status_code == 403 and response.json()["detail"] == "You cannot apply to this team."
+    mine = (await call(client, "GET", path + "/mine", other)).json()
+    assert mine["status"] == "draft" and mine["version"] == 1
+
+
+@pytest.mark.parametrize("address,personal", [
+    ("team-admin@example.com", False),   # a team address the account never signs in with
+    ("Owner-Backup@example.com", True),  # the account's own backup sign-in address
+])
+async def test_team_address_gets_no_personal_unsubscribe(db, owner, monkeypatch, address, personal):
+    """The unsubscribe token changes the account's own email settings, so it
+    goes only to an address the account signs in with (finding 4)."""
+    from sqlalchemy import select
+    from app.email import team_applications, team_member_invites
+    from app.models import TeamMemberProfile, UserEmail
+    from app.teams.administrators import administrator_addresses
+
+    owner.unsubscribe_token = "personal-token"
+    db.add(UserEmail(user_id=owner.id, email="owner-backup@example.com"))
+    team = await create_team(db, owner, name="County")
+    membership = await db.scalar(select(TeamMembership).where(
+        TeamMembership.team_id == team.id, TeamMembership.user_id == owner.id))
+    profile = await db.scalar(select(TeamMemberProfile).where(TeamMemberProfile.membership_id == membership.id))
+    profile.email_mode, profile.email = "own", address
+    await db.commit()
+
+    recipients = [pair async for pair in administrator_addresses(db, team.id)]
+    assert recipients == [(address, "personal-token" if personal else None)]
+
+    sent = []
+
+    async def fake_send(**kwargs):
+        sent.append(kwargs)
+
+    monkeypatch.setattr(team_applications, "send_email", fake_send)
+    monkeypatch.setattr(team_member_invites, "send_email", fake_send)
+    for to, token in recipients:
+        await team_applications.send_application_notice(to, team, "submitted", applicant="Pat",
+                                                        unsubscribe_token=token)
+        await team_member_invites.send_held_notice(to, team, "KC1NEW", "pat@example.com", token)
+    for message in sent:
+        assert message.get("unsubscribe_token") == ("personal-token" if personal else None)
+        assert ("personal-token" in message["html_content"]) is personal
+        assert ("team record" in message["html_content"]) is not personal

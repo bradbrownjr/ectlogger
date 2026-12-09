@@ -101,6 +101,24 @@ def get_distribution_list_footer() -> str:
     '''
 
 
+def get_team_address_footer() -> str:
+    """Footer for a team email sent to the address on someone's team record
+    rather than an address their account signs in with, in place of
+    get_unsubscribe_footer: that mailbox may be shared, so it gets no link
+    that changes the account's settings (teams/administrators.py)."""
+    return f'''
+    <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #666; text-align: center;">
+        <p>This email went to the address on your team record in {settings.app_name}. To get it at another address, change the email on your team record.</p>
+    </div>
+    '''
+
+
+def team_email_footer(unsubscribe_token: Optional[str]) -> str:
+    """The personal unsubscribe footer when the address is the account's own
+    (a token was given), else the team-address footer."""
+    return get_unsubscribe_footer(unsubscribe_token) if unsubscribe_token else get_team_address_footer()
+
+
 def get_unsubscribe_footer(unsubscribe_token: str, list_name: Optional[str] = None,
                             list_label: Optional[str] = None) -> str:
     """Generate HTML footer with unsubscribe link for email compliance.

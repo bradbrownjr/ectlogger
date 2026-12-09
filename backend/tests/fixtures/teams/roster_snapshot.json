@@ -1,0 +1,3232 @@
+{
+ "guest": {
+  "directory_default": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "directory_preview": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "roster": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "staff_default": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "staff_preview": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  }
+ },
+ "roster_manager": {
+  "directory_all_columns": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign\r\n,KC1OWN,,,,,,,,\r\nBlair,KB1BLRX,,,,,,Blair,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101,,,,\r\nPerson 2,KC1S2,AEC,,,,,,,\r\nPerson 3,KC1S3,,,,,,,,WRAB123\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110,207-555-0111,Alex,Rivera,\r\n",
+   "status": 200
+  },
+  "directory_default": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone\r\n,KC1OWN,,,,\r\nBlair,KB1BLRX,,,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101\r\nPerson 2,KC1S2,AEC,,,\r\nPerson 3,KC1S3,,,,\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110\r\n",
+   "status": 200
+  },
+  "directory_preview": {
+   "body": {
+    "available": [
+     {
+      "group": "identity",
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "group": "identity",
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "group": "identity",
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "group": "identity",
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "group": "contact",
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "group": "contact",
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "group": "contact",
+      "key": "phone_home",
+      "label": "Home phone"
+     },
+     {
+      "group": "identity",
+      "key": "first_name",
+      "label": "First name"
+     },
+     {
+      "group": "identity",
+      "key": "last_name",
+      "label": "Last name"
+     },
+     {
+      "group": "identity",
+      "key": "gmrs_callsign",
+      "label": "GMRS callsign"
+     }
+    ],
+    "columns": [
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "key": "phone_cell",
+      "label": "Cell phone"
+     }
+    ],
+    "rows": 6
+   },
+   "status": 200
+  },
+  "roster": {
+   "body": {
+    "actions": {
+     "answer_section_link": false,
+     "apply": false,
+     "change_settings": false,
+     "create_member_record": true,
+     "edit_team": false,
+     "export_directory": true,
+     "export_staff_roster": true,
+     "link_section": false,
+     "manage_grants": false,
+     "manage_units": false,
+     "review_applications": true,
+     "see_directory": true,
+     "see_full_roster": true,
+     "see_history": false,
+     "see_members_view": true,
+     "see_section_share": false
+    },
+    "manageable_unit_ids": [],
+    "manages_whole_team": true,
+    "members": [
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1OWN",
+      "county": null,
+      "deployment": "unknown",
+      "email": "owner@test.com",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 1,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": null,
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KB1BLRX",
+      "county": null,
+      "deployment": "conditional",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Blair",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 6,
+      "invite": {
+       "email": "blair-old@example.test",
+       "expires_at": "2099-01-01T00:00:00Z",
+       "id": 2,
+       "sent_at": "2025-03-01T12:00:00Z",
+       "status": "used"
+      },
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Blair",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": null,
+      "stage": "reserve",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 5,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": null,
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Casey",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 7,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Casey",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "interested",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": true
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S1",
+      "county": null,
+      "deployment": "unknown",
+      "email": "user1@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 2,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 1",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": "207-555-0101",
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S2",
+      "county": null,
+      "deployment": "unknown",
+      "email": "um-team@example.test",
+      "email_mode": "own",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 3,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 2",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "AEC"
+      ],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 1,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S3",
+      "county": null,
+      "deployment": "unknown",
+      "email": "user3@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": "WRAB123",
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 4,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 3",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": "207-555-0103",
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": "HF, packet",
+      "staff_note": null,
+      "stage": "trainee",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 2,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": null,
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Drew",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 8,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Agency",
+      "name": "Drew Agency",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "external",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "W1ERNA",
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Erin",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": "transferred",
+      "historical_on": "2021-06-30",
+      "id": 9,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Former",
+      "name": "Erin Former",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Moved away",
+      "stage": "historical",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 6,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": "1 Elm Street",
+      "background_check": "yes",
+      "background_check_on": "2020-01-01",
+      "callsign": "N1ALXA",
+      "county": "York",
+      "deployment": "willing",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Alex",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 5,
+      "invite": {
+       "email": "alex@example.test",
+       "expires_at": "2099-01-01T00:00:00Z",
+       "id": 1,
+       "sent_at": "2025-03-01T12:00:00Z",
+       "status": "open"
+      },
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Rivera",
+      "name": "Alex Rivera",
+      "ok_to_call": false,
+      "ok_to_text": true,
+      "other_memberships": null,
+      "participation": [
+       "home",
+       "field"
+      ],
+      "phone_cell": "207-555-0110",
+      "phone_home": "207-555-0111",
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": true,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Prefers evenings",
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "EC"
+      ],
+      "town": "Alfred",
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 3,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 2
+       },
+       {
+        "ends_on": "2021-06-30",
+        "id": 4,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     }
+    ]
+   },
+   "status": 200
+  },
+  "staff_all_columns": {
+   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Historical date,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\n,KC1OWN,,,,owner@test.com,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nBlair,KB1BLRX,,South,,,,,Blair,,,Reserve,2020-01-01,2025-03-01 12:00:00+00:00,,,,Conditional,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nCasey,,,,,,,,Casey,,,Interested,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nPerson 1,KC1S1,,,,user1@example.test,207-555-0101,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nPerson 3,KC1S3,,South,,user3@example.test,207-555-0103,,,,WRAB123,Trainee,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,\"HF, packet\",,Unknown,\r\nDrew Agency,,,,,,,,Drew,Agency,,External,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Historical,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
+   "status": 200
+  },
+  "staff_default": {
+   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\n,KC1OWN,Active,,,owner@test.com,,Unknown\r\nBlair,KB1BLRX,Reserve,South,,,,Conditional\r\nCasey,,Interested,,,,,Unknown\r\nPerson 1,KC1S1,Active,,,user1@example.test,207-555-0101,Unknown\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nPerson 3,KC1S3,Trainee,South,,user3@example.test,207-555-0103,Unknown\r\nDrew Agency,,External,,,,,Unknown\r\nErin Former,W1ERNA,Historical,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
+   "status": 200
+  },
+  "staff_preview": {
+   "body": {
+    "available": [
+     {
+      "group": "identity",
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "group": "identity",
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "group": "identity",
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "group": "roster",
+      "key": "units",
+      "label": "Units"
+     },
+     {
+      "group": "identity",
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "group": "contact",
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "group": "contact",
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "group": "contact",
+      "key": "phone_home",
+      "label": "Home phone"
+     },
+     {
+      "group": "identity",
+      "key": "first_name",
+      "label": "First name"
+     },
+     {
+      "group": "identity",
+      "key": "last_name",
+      "label": "Last name"
+     },
+     {
+      "group": "identity",
+      "key": "gmrs_callsign",
+      "label": "GMRS callsign"
+     },
+     {
+      "group": "roster",
+      "key": "stage",
+      "label": "Stage"
+     },
+     {
+      "group": "roster",
+      "key": "joined_on",
+      "label": "Date joined"
+     },
+     {
+      "group": "roster",
+      "key": "stage_changed_at",
+      "label": "Stage changed"
+     },
+     {
+      "group": "roster",
+      "key": "historical_on",
+      "label": "Historical date"
+     },
+     {
+      "group": "roster",
+      "key": "last_confirmed_at",
+      "label": "Last confirmed"
+     },
+     {
+      "group": "roster",
+      "key": "last_confirmed_by_id",
+      "label": "Confirmed by (account ID)"
+     },
+     {
+      "group": "roster",
+      "key": "deployment",
+      "label": "Deployment"
+     },
+     {
+      "group": "roster",
+      "key": "participation",
+      "label": "Participation"
+     },
+     {
+      "group": "contact",
+      "key": "email_mode",
+      "label": "Email source"
+     },
+     {
+      "group": "contact",
+      "key": "ok_to_call",
+      "label": "OK to call"
+     },
+     {
+      "group": "contact",
+      "key": "ok_to_text",
+      "label": "OK to text"
+     },
+     {
+      "group": "address",
+      "key": "address",
+      "label": "Street address"
+     },
+     {
+      "group": "address",
+      "key": "town",
+      "label": "Town"
+     },
+     {
+      "group": "address",
+      "key": "county",
+      "label": "County"
+     },
+     {
+      "group": "sharing",
+      "key": "share_with_team",
+      "label": "Share with team"
+     },
+     {
+      "group": "sharing",
+      "key": "share_with_section",
+      "label": "Share with section"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_at",
+      "label": "Sharing changed"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_by_id",
+      "label": "Sharing changed by (account ID)"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_reason",
+      "label": "Reason for sharing change"
+     },
+     {
+      "group": "skills",
+      "key": "skills",
+      "label": "Skills"
+     },
+     {
+      "group": "skills",
+      "key": "other_memberships",
+      "label": "Other memberships"
+     },
+     {
+      "group": "background",
+      "key": "background_check",
+      "label": "Background check"
+     },
+     {
+      "group": "background",
+      "key": "background_check_on",
+      "label": "Background check date"
+     }
+    ],
+    "columns": [
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "key": "stage",
+      "label": "Stage"
+     },
+     {
+      "key": "units",
+      "label": "Units"
+     },
+     {
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "key": "deployment",
+      "label": "Deployment"
+     }
+    ],
+    "rows": 9
+   },
+   "status": 200
+  }
+ },
+ "stranger": {
+  "directory_default": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "directory_preview": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "roster": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "staff_default": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  },
+  "staff_preview": {
+   "body": {
+    "detail": "Roster not found."
+   },
+   "status": 404
+  }
+ },
+ "support_admin": {
+  "directory_default": {
+   "body": {
+    "detail": "Leave admin mode to download a record."
+   },
+   "status": 403
+  },
+  "directory_preview": {
+   "body": {
+    "detail": "Leave admin mode to download a record."
+   },
+   "status": 403
+  },
+  "roster": {
+   "body": {
+    "actions": {
+     "answer_section_link": false,
+     "apply": true,
+     "change_settings": false,
+     "create_member_record": false,
+     "edit_team": false,
+     "export_directory": false,
+     "export_staff_roster": false,
+     "link_section": false,
+     "manage_grants": false,
+     "manage_units": false,
+     "review_applications": false,
+     "see_directory": true,
+     "see_full_roster": true,
+     "see_history": true,
+     "see_members_view": true,
+     "see_section_share": true
+    },
+    "members": [
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1OWN",
+      "county": null,
+      "deployment": "unknown",
+      "email": "owner@test.com",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 1,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": null,
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KB1BLRX",
+      "county": null,
+      "deployment": "conditional",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Blair",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 6,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Blair",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": null,
+      "stage": "reserve",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 5,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": null,
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Casey",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 7,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Casey",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "interested",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S1",
+      "county": null,
+      "deployment": "unknown",
+      "email": "user1@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 2,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 1",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": "207-555-0101",
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S2",
+      "county": null,
+      "deployment": "unknown",
+      "email": "um-team@example.test",
+      "email_mode": "own",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 3,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 2",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "AEC"
+      ],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 1,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S3",
+      "county": null,
+      "deployment": "unknown",
+      "email": "user3@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": "WRAB123",
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 4,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 3",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": "207-555-0103",
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": "HF, packet",
+      "staff_note": null,
+      "stage": "trainee",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 2,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": null,
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Drew",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 8,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Agency",
+      "name": "Drew Agency",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "external",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "W1ERNA",
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Erin",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": "transferred",
+      "historical_on": "2021-06-30",
+      "id": 9,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Former",
+      "name": "Erin Former",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Moved away",
+      "stage": "historical",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 6,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "address": "1 Elm Street",
+      "background_check": "yes",
+      "background_check_on": "2020-01-01",
+      "callsign": "N1ALXA",
+      "county": "York",
+      "deployment": "willing",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Alex",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 5,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Rivera",
+      "name": "Alex Rivera",
+      "ok_to_call": false,
+      "ok_to_text": true,
+      "other_memberships": null,
+      "participation": [
+       "home",
+       "field"
+      ],
+      "phone_cell": "207-555-0110",
+      "phone_home": "207-555-0111",
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": true,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Prefers evenings",
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "EC"
+      ],
+      "town": "Alfred",
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 3,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 2
+       },
+       {
+        "ends_on": "2021-06-30",
+        "id": 4,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     }
+    ]
+   },
+   "status": 200
+  },
+  "staff_default": {
+   "body": {
+    "detail": "Leave admin mode to download a record."
+   },
+   "status": 403
+  },
+  "staff_preview": {
+   "body": {
+    "detail": "Leave admin mode to download a record."
+   },
+   "status": 403
+  }
+ },
+ "team_admin": {
+  "directory_all_columns": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign\r\n,KC1OWN,,,,,,,,\r\nBlair,KB1BLRX,,,,,,Blair,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101,,,,\r\nPerson 2,KC1S2,AEC,,,,,,,\r\nPerson 3,KC1S3,,,,,,,,WRAB123\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110,207-555-0111,Alex,Rivera,\r\n",
+   "status": 200
+  },
+  "directory_default": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone\r\n,KC1OWN,,,,\r\nBlair,KB1BLRX,,,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101\r\nPerson 2,KC1S2,AEC,,,\r\nPerson 3,KC1S3,,,,\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110\r\n",
+   "status": 200
+  },
+  "directory_preview": {
+   "body": {
+    "available": [
+     {
+      "group": "identity",
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "group": "identity",
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "group": "identity",
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "group": "identity",
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "group": "contact",
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "group": "contact",
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "group": "contact",
+      "key": "phone_home",
+      "label": "Home phone"
+     },
+     {
+      "group": "identity",
+      "key": "first_name",
+      "label": "First name"
+     },
+     {
+      "group": "identity",
+      "key": "last_name",
+      "label": "Last name"
+     },
+     {
+      "group": "identity",
+      "key": "gmrs_callsign",
+      "label": "GMRS callsign"
+     }
+    ],
+    "columns": [
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "key": "phone_cell",
+      "label": "Cell phone"
+     }
+    ],
+    "rows": 6
+   },
+   "status": 200
+  },
+  "roster": {
+   "body": {
+    "actions": {
+     "answer_section_link": false,
+     "apply": false,
+     "change_settings": true,
+     "create_member_record": true,
+     "edit_team": true,
+     "export_directory": true,
+     "export_staff_roster": true,
+     "link_section": true,
+     "manage_grants": true,
+     "manage_units": true,
+     "review_applications": true,
+     "see_directory": true,
+     "see_full_roster": true,
+     "see_history": true,
+     "see_members_view": true,
+     "see_section_share": true
+    },
+    "manageable_unit_ids": [],
+    "manages_whole_team": true,
+    "members": [
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": true
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1OWN",
+      "county": null,
+      "deployment": "unknown",
+      "email": "owner@test.com",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 1,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": null,
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KB1BLRX",
+      "county": null,
+      "deployment": "conditional",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Blair",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 6,
+      "invite": {
+       "email": "blair-old@example.test",
+       "expires_at": "2099-01-01T00:00:00Z",
+       "id": 2,
+       "sent_at": "2025-03-01T12:00:00Z",
+       "status": "used"
+      },
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Blair",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": null,
+      "stage": "reserve",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 5,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": null,
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Casey",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 7,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Casey",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "interested",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S1",
+      "county": null,
+      "deployment": "unknown",
+      "email": "user1@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 2,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 1",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": "207-555-0101",
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S2",
+      "county": null,
+      "deployment": "unknown",
+      "email": "um-team@example.test",
+      "email_mode": "own",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 3,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 2",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "AEC"
+      ],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 1,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S3",
+      "county": null,
+      "deployment": "unknown",
+      "email": "user3@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": "WRAB123",
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 4,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 3",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": "207-555-0103",
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": "HF, packet",
+      "staff_note": null,
+      "stage": "trainee",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 2,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": null,
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Drew",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 8,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Agency",
+      "name": "Drew Agency",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "external",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "W1ERNA",
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Erin",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": "transferred",
+      "historical_on": "2021-06-30",
+      "id": 9,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Former",
+      "name": "Erin Former",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Moved away",
+      "stage": "historical",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 6,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": "1 Elm Street",
+      "background_check": "yes",
+      "background_check_on": "2020-01-01",
+      "callsign": "N1ALXA",
+      "county": "York",
+      "deployment": "willing",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Alex",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 5,
+      "invite": {
+       "email": "alex@example.test",
+       "expires_at": "2099-01-01T00:00:00Z",
+       "id": 1,
+       "sent_at": "2025-03-01T12:00:00Z",
+       "status": "open"
+      },
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Rivera",
+      "name": "Alex Rivera",
+      "ok_to_call": false,
+      "ok_to_text": true,
+      "other_memberships": null,
+      "participation": [
+       "home",
+       "field"
+      ],
+      "phone_cell": "207-555-0110",
+      "phone_home": "207-555-0111",
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": true,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Prefers evenings",
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "EC"
+      ],
+      "town": "Alfred",
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 3,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 2
+       },
+       {
+        "ends_on": "2021-06-30",
+        "id": 4,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     }
+    ]
+   },
+   "status": 200
+  },
+  "staff_all_columns": {
+   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Historical date,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\n,KC1OWN,,,,owner@test.com,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nBlair,KB1BLRX,,South,,,,,Blair,,,Reserve,2020-01-01,2025-03-01 12:00:00+00:00,,,,Conditional,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nCasey,,,,,,,,Casey,,,Interested,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nPerson 1,KC1S1,,,,user1@example.test,207-555-0101,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nPerson 3,KC1S3,,South,,user3@example.test,207-555-0103,,,,WRAB123,Trainee,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,\"HF, packet\",,Unknown,\r\nDrew Agency,,,,,,,,Drew,Agency,,External,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Historical,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
+   "status": 200
+  },
+  "staff_default": {
+   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\n,KC1OWN,Active,,,owner@test.com,,Unknown\r\nBlair,KB1BLRX,Reserve,South,,,,Conditional\r\nCasey,,Interested,,,,,Unknown\r\nPerson 1,KC1S1,Active,,,user1@example.test,207-555-0101,Unknown\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nPerson 3,KC1S3,Trainee,South,,user3@example.test,207-555-0103,Unknown\r\nDrew Agency,,External,,,,,Unknown\r\nErin Former,W1ERNA,Historical,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
+   "status": 200
+  },
+  "staff_preview": {
+   "body": {
+    "available": [
+     {
+      "group": "identity",
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "group": "identity",
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "group": "identity",
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "group": "roster",
+      "key": "units",
+      "label": "Units"
+     },
+     {
+      "group": "identity",
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "group": "contact",
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "group": "contact",
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "group": "contact",
+      "key": "phone_home",
+      "label": "Home phone"
+     },
+     {
+      "group": "identity",
+      "key": "first_name",
+      "label": "First name"
+     },
+     {
+      "group": "identity",
+      "key": "last_name",
+      "label": "Last name"
+     },
+     {
+      "group": "identity",
+      "key": "gmrs_callsign",
+      "label": "GMRS callsign"
+     },
+     {
+      "group": "roster",
+      "key": "stage",
+      "label": "Stage"
+     },
+     {
+      "group": "roster",
+      "key": "joined_on",
+      "label": "Date joined"
+     },
+     {
+      "group": "roster",
+      "key": "stage_changed_at",
+      "label": "Stage changed"
+     },
+     {
+      "group": "roster",
+      "key": "historical_on",
+      "label": "Historical date"
+     },
+     {
+      "group": "roster",
+      "key": "last_confirmed_at",
+      "label": "Last confirmed"
+     },
+     {
+      "group": "roster",
+      "key": "last_confirmed_by_id",
+      "label": "Confirmed by (account ID)"
+     },
+     {
+      "group": "roster",
+      "key": "deployment",
+      "label": "Deployment"
+     },
+     {
+      "group": "roster",
+      "key": "participation",
+      "label": "Participation"
+     },
+     {
+      "group": "contact",
+      "key": "email_mode",
+      "label": "Email source"
+     },
+     {
+      "group": "contact",
+      "key": "ok_to_call",
+      "label": "OK to call"
+     },
+     {
+      "group": "contact",
+      "key": "ok_to_text",
+      "label": "OK to text"
+     },
+     {
+      "group": "address",
+      "key": "address",
+      "label": "Street address"
+     },
+     {
+      "group": "address",
+      "key": "town",
+      "label": "Town"
+     },
+     {
+      "group": "address",
+      "key": "county",
+      "label": "County"
+     },
+     {
+      "group": "sharing",
+      "key": "share_with_team",
+      "label": "Share with team"
+     },
+     {
+      "group": "sharing",
+      "key": "share_with_section",
+      "label": "Share with section"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_at",
+      "label": "Sharing changed"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_by_id",
+      "label": "Sharing changed by (account ID)"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_reason",
+      "label": "Reason for sharing change"
+     },
+     {
+      "group": "skills",
+      "key": "skills",
+      "label": "Skills"
+     },
+     {
+      "group": "skills",
+      "key": "other_memberships",
+      "label": "Other memberships"
+     },
+     {
+      "group": "background",
+      "key": "background_check",
+      "label": "Background check"
+     },
+     {
+      "group": "background",
+      "key": "background_check_on",
+      "label": "Background check date"
+     }
+    ],
+    "columns": [
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "key": "stage",
+      "label": "Stage"
+     },
+     {
+      "key": "units",
+      "label": "Units"
+     },
+     {
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "key": "deployment",
+      "label": "Deployment"
+     }
+    ],
+    "rows": 9
+   },
+   "status": 200
+  }
+ },
+ "teammate": {
+  "directory_all_columns": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign\r\n,KC1OWN,,,,,,,,\r\nBlair,KB1BLRX,,,,,,Blair,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101,,,,\r\nPerson 2,KC1S2,AEC,,,,,,,\r\nPerson 3,KC1S3,,,,,,,,WRAB123\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110,207-555-0111,Alex,Rivera,\r\n",
+   "status": 200
+  },
+  "directory_default": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone\r\n,KC1OWN,,,,\r\nBlair,KB1BLRX,,,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101\r\nPerson 2,KC1S2,AEC,,,\r\nPerson 3,KC1S3,,,,\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110\r\n",
+   "status": 200
+  },
+  "directory_preview": {
+   "body": {
+    "available": [
+     {
+      "group": "identity",
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "group": "identity",
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "group": "identity",
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "group": "identity",
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "group": "contact",
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "group": "contact",
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "group": "contact",
+      "key": "phone_home",
+      "label": "Home phone"
+     },
+     {
+      "group": "identity",
+      "key": "first_name",
+      "label": "First name"
+     },
+     {
+      "group": "identity",
+      "key": "last_name",
+      "label": "Last name"
+     },
+     {
+      "group": "identity",
+      "key": "gmrs_callsign",
+      "label": "GMRS callsign"
+     }
+    ],
+    "columns": [
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "key": "phone_cell",
+      "label": "Cell phone"
+     }
+    ],
+    "rows": 6
+   },
+   "status": 200
+  },
+  "roster": {
+   "body": {
+    "actions": {
+     "answer_section_link": false,
+     "apply": false,
+     "change_settings": false,
+     "create_member_record": false,
+     "edit_team": false,
+     "export_directory": true,
+     "export_staff_roster": false,
+     "link_section": false,
+     "manage_grants": false,
+     "manage_units": false,
+     "review_applications": false,
+     "see_directory": true,
+     "see_full_roster": false,
+     "see_history": false,
+     "see_members_view": true,
+     "see_section_share": false
+    },
+    "members": [
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KC1OWN",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "id": 1,
+      "last_name": null,
+      "name": null,
+      "titles": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KB1BLRX",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Blair",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "id": 6,
+      "last_name": null,
+      "name": "Blair",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "phone_cell": null,
+      "phone_home": null,
+      "titles": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KC1S1",
+      "email": "user1@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "id": 2,
+      "last_name": null,
+      "name": "Person 1",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "phone_cell": "207-555-0101",
+      "phone_home": null,
+      "titles": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KC1S2",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "id": 3,
+      "last_name": null,
+      "name": "Person 2",
+      "titles": [
+       "AEC"
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": false,
+       "request_change": true
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S3",
+      "county": null,
+      "deployment": "unknown",
+      "email": "user3@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": "WRAB123",
+      "has_account": true,
+      "historical_on": null,
+      "id": 4,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 3",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": "207-555-0103",
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": "HF, packet",
+      "stage": "trainee",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 2,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "N1ALXA",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Alex",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "id": 5,
+      "last_name": "Rivera",
+      "name": "Alex Rivera",
+      "ok_to_call": false,
+      "ok_to_text": true,
+      "phone_cell": "207-555-0110",
+      "phone_home": "207-555-0111",
+      "titles": [
+       "EC"
+      ],
+      "unit_number": null,
+      "version": 1
+     }
+    ]
+   },
+   "status": 200
+  },
+  "staff_default": {
+   "body": {
+    "detail": "You do not have permission to export the full roster."
+   },
+   "status": 403
+  },
+  "staff_preview": {
+   "body": {
+    "detail": "You do not have permission to export the full roster."
+   },
+   "status": 403
+  }
+ },
+ "unit_manager": {
+  "directory_all_columns": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign\r\n,KC1OWN,,,,,,,,\r\nBlair,KB1BLRX,,,,,,Blair,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101,,,,\r\nPerson 2,KC1S2,AEC,,,,,,,\r\nPerson 3,KC1S3,,,,,,,,WRAB123\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110,207-555-0111,Alex,Rivera,\r\n",
+   "status": 200
+  },
+  "directory_default": {
+   "body": "\ufeffName,Callsign,Titles,Unit number,Email,Cell phone\r\n,KC1OWN,,,,\r\nBlair,KB1BLRX,,,,\r\nPerson 1,KC1S1,,,user1@example.test,207-555-0101\r\nPerson 2,KC1S2,AEC,,,\r\nPerson 3,KC1S3,,,,\r\nAlex Rivera,N1ALXA,EC,,,207-555-0110\r\n",
+   "status": 200
+  },
+  "directory_preview": {
+   "body": {
+    "available": [
+     {
+      "group": "identity",
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "group": "identity",
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "group": "identity",
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "group": "identity",
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "group": "contact",
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "group": "contact",
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "group": "contact",
+      "key": "phone_home",
+      "label": "Home phone"
+     },
+     {
+      "group": "identity",
+      "key": "first_name",
+      "label": "First name"
+     },
+     {
+      "group": "identity",
+      "key": "last_name",
+      "label": "Last name"
+     },
+     {
+      "group": "identity",
+      "key": "gmrs_callsign",
+      "label": "GMRS callsign"
+     }
+    ],
+    "columns": [
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "key": "phone_cell",
+      "label": "Cell phone"
+     }
+    ],
+    "rows": 6
+   },
+   "status": 200
+  },
+  "roster": {
+   "body": {
+    "actions": {
+     "answer_section_link": false,
+     "apply": false,
+     "change_settings": false,
+     "create_member_record": true,
+     "edit_team": false,
+     "export_directory": true,
+     "export_staff_roster": true,
+     "link_section": false,
+     "manage_grants": false,
+     "manage_units": false,
+     "review_applications": false,
+     "see_directory": true,
+     "see_full_roster": true,
+     "see_history": false,
+     "see_members_view": true,
+     "see_section_share": false
+    },
+    "manageable_unit_ids": [
+     1,
+     2
+    ],
+    "manages_whole_team": false,
+    "members": [
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KC1OWN",
+      "deployment": "unknown",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_on": null,
+      "id": 1,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": null,
+      "participation": [],
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KB1BLRX",
+      "deployment": "conditional",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Blair",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_on": null,
+      "id": 6,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Blair",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "stage": "reserve",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 5,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": null,
+      "deployment": "unknown",
+      "first_name": "Casey",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_on": null,
+      "id": 7,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Casey",
+      "participation": [],
+      "stage": "interested",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KC1S1",
+      "deployment": "unknown",
+      "email": "user1@example.test",
+      "email_mode": "account",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_on": null,
+      "id": 2,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 1",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "participation": [],
+      "phone_cell": "207-555-0101",
+      "phone_home": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": true
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "KC1S2",
+      "county": null,
+      "deployment": "unknown",
+      "email": "um-team@example.test",
+      "email_mode": "own",
+      "first_name": null,
+      "gmrs_callsign": null,
+      "has_account": true,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 3,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 2",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": false,
+      "skills": null,
+      "staff_note": null,
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "AEC"
+      ],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 1,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": "KC1S3",
+      "deployment": "unknown",
+      "first_name": null,
+      "gmrs_callsign": "WRAB123",
+      "has_account": true,
+      "historical_on": null,
+      "id": 4,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": null,
+      "name": "Person 3",
+      "participation": [],
+      "stage": "trainee",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 2,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": false,
+       "manage": false,
+       "request_change": false
+      },
+      "callsign": null,
+      "deployment": "unknown",
+      "first_name": "Drew",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_on": null,
+      "id": 8,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Agency",
+      "name": "Drew Agency",
+      "participation": [],
+      "stage": "external",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "unit_assignments": [],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": null,
+      "background_check": "unknown",
+      "background_check_on": null,
+      "callsign": "W1ERNA",
+      "county": null,
+      "deployment": "unknown",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Erin",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": "transferred",
+      "historical_on": "2021-06-30",
+      "id": 9,
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Former",
+      "name": "Erin Former",
+      "ok_to_call": null,
+      "ok_to_text": null,
+      "other_memberships": null,
+      "participation": [],
+      "phone_cell": null,
+      "phone_home": null,
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": false,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Moved away",
+      "stage": "historical",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [],
+      "town": null,
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 6,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 1
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     },
+     {
+      "actions": {
+       "confirm": true,
+       "manage": true,
+       "request_change": false
+      },
+      "address": "1 Elm Street",
+      "background_check": "yes",
+      "background_check_on": "2020-01-01",
+      "callsign": "N1ALXA",
+      "county": "York",
+      "deployment": "willing",
+      "email": null,
+      "email_mode": "account",
+      "first_name": "Alex",
+      "gmrs_callsign": null,
+      "has_account": false,
+      "historical_disposition": null,
+      "historical_on": null,
+      "id": 5,
+      "invite": {
+       "email": "alex@example.test",
+       "expires_at": "2099-01-01T00:00:00Z",
+       "id": 1,
+       "sent_at": "2025-03-01T12:00:00Z",
+       "status": "open"
+      },
+      "joined_on": "2020-01-01",
+      "last_confirmed_at": null,
+      "last_confirmed_by_id": null,
+      "last_name": "Rivera",
+      "name": "Alex Rivera",
+      "ok_to_call": false,
+      "ok_to_text": true,
+      "other_memberships": null,
+      "participation": [
+       "home",
+       "field"
+      ],
+      "phone_cell": "207-555-0110",
+      "phone_home": "207-555-0111",
+      "share_changed_at": null,
+      "share_changed_by_id": null,
+      "share_changed_reason": null,
+      "share_with_section": true,
+      "share_with_team": true,
+      "skills": null,
+      "staff_note": "Prefers evenings",
+      "stage": "active",
+      "stage_changed_at": "2025-03-01T12:00:00Z",
+      "titles": [
+       "EC"
+      ],
+      "town": "Alfred",
+      "unit_assignments": [
+       {
+        "ends_on": null,
+        "id": 3,
+        "is_primary": true,
+        "starts_on": "2020-01-01",
+        "unit_id": 2
+       },
+       {
+        "ends_on": "2021-06-30",
+        "id": 4,
+        "is_primary": false,
+        "starts_on": "2020-01-01",
+        "unit_id": 3
+       }
+      ],
+      "unit_number": null,
+      "version": 1
+     }
+    ]
+   },
+   "status": 200
+  },
+  "staff_all_columns": {
+   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Historical date,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Historical,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
+   "status": 200
+  },
+  "staff_default": {
+   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nErin Former,W1ERNA,Historical,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
+   "status": 200
+  },
+  "staff_preview": {
+   "body": {
+    "available": [
+     {
+      "group": "identity",
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "group": "identity",
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "group": "identity",
+      "key": "titles",
+      "label": "Titles"
+     },
+     {
+      "group": "roster",
+      "key": "units",
+      "label": "Units"
+     },
+     {
+      "group": "identity",
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "group": "contact",
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "group": "contact",
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "group": "contact",
+      "key": "phone_home",
+      "label": "Home phone"
+     },
+     {
+      "group": "identity",
+      "key": "first_name",
+      "label": "First name"
+     },
+     {
+      "group": "identity",
+      "key": "last_name",
+      "label": "Last name"
+     },
+     {
+      "group": "identity",
+      "key": "gmrs_callsign",
+      "label": "GMRS callsign"
+     },
+     {
+      "group": "roster",
+      "key": "stage",
+      "label": "Stage"
+     },
+     {
+      "group": "roster",
+      "key": "joined_on",
+      "label": "Date joined"
+     },
+     {
+      "group": "roster",
+      "key": "stage_changed_at",
+      "label": "Stage changed"
+     },
+     {
+      "group": "roster",
+      "key": "historical_on",
+      "label": "Historical date"
+     },
+     {
+      "group": "roster",
+      "key": "last_confirmed_at",
+      "label": "Last confirmed"
+     },
+     {
+      "group": "roster",
+      "key": "last_confirmed_by_id",
+      "label": "Confirmed by (account ID)"
+     },
+     {
+      "group": "roster",
+      "key": "deployment",
+      "label": "Deployment"
+     },
+     {
+      "group": "roster",
+      "key": "participation",
+      "label": "Participation"
+     },
+     {
+      "group": "contact",
+      "key": "email_mode",
+      "label": "Email source"
+     },
+     {
+      "group": "contact",
+      "key": "ok_to_call",
+      "label": "OK to call"
+     },
+     {
+      "group": "contact",
+      "key": "ok_to_text",
+      "label": "OK to text"
+     },
+     {
+      "group": "address",
+      "key": "address",
+      "label": "Street address"
+     },
+     {
+      "group": "address",
+      "key": "town",
+      "label": "Town"
+     },
+     {
+      "group": "address",
+      "key": "county",
+      "label": "County"
+     },
+     {
+      "group": "sharing",
+      "key": "share_with_team",
+      "label": "Share with team"
+     },
+     {
+      "group": "sharing",
+      "key": "share_with_section",
+      "label": "Share with section"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_at",
+      "label": "Sharing changed"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_by_id",
+      "label": "Sharing changed by (account ID)"
+     },
+     {
+      "group": "sharing",
+      "key": "share_changed_reason",
+      "label": "Reason for sharing change"
+     },
+     {
+      "group": "skills",
+      "key": "skills",
+      "label": "Skills"
+     },
+     {
+      "group": "skills",
+      "key": "other_memberships",
+      "label": "Other memberships"
+     },
+     {
+      "group": "background",
+      "key": "background_check",
+      "label": "Background check"
+     },
+     {
+      "group": "background",
+      "key": "background_check_on",
+      "label": "Background check date"
+     }
+    ],
+    "columns": [
+     {
+      "key": "name",
+      "label": "Name"
+     },
+     {
+      "key": "callsign",
+      "label": "Callsign"
+     },
+     {
+      "key": "stage",
+      "label": "Stage"
+     },
+     {
+      "key": "units",
+      "label": "Units"
+     },
+     {
+      "key": "unit_number",
+      "label": "Unit number"
+     },
+     {
+      "key": "email",
+      "label": "Email"
+     },
+     {
+      "key": "phone_cell",
+      "label": "Cell phone"
+     },
+     {
+      "key": "deployment",
+      "label": "Deployment"
+     }
+    ],
+    "rows": 3
+   },
+   "status": 200
+  }
+ }
+}

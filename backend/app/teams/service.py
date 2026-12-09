@@ -5,7 +5,6 @@ import json
 from datetime import datetime, timezone
 from typing import Iterable, Optional
 
-from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Team
@@ -54,17 +53,5 @@ async def create_team(
     return team
 
 
-async def load_team(db, team_id, *, lock=False, kind=None):
-    scope = [Team.id == team_id]
-    if kind is not None:
-        scope.append(Team.kind == kind)
-    statement = select(Team).where(*scope)
-    if lock:
-        # Serialize team writes before checking grants or state. SQLite has no
-        # SELECT FOR UPDATE, so take its write lock without changing the row.
-        if db.get_bind().dialect.name == "sqlite":
-            await db.execute(update(Team).where(*scope).values(id=Team.id))
-        else:
-            statement = statement.with_for_update()
-        statement = statement.execution_options(populate_existing=True)
-    return await db.scalar(statement)
+# The team write lock lives in app/teams/locks.py (shared with the retention job).
+from app.teams.locks import load_team  # noqa: E402,F401

@@ -59,6 +59,19 @@ async def db(engine):
         yield session
 
 
+@pytest_asyncio.fixture()
+async def prod_db(engine):
+    """A session with production's settings (app/database.py: autoflush off).
+    The db fixture above autoflushes, which can hide a missing flush: a
+    pending ORM change that a later bulk UPDATE or DELETE must see."""
+    from app.database import AsyncSessionLocal
+    settings = {k: v for k, v in AsyncSessionLocal.kw.items() if k != "bind"}
+    assert settings.get("autoflush") is False
+    factory = sessionmaker(engine, class_=AsyncSessionLocal.class_, **settings)
+    async with factory() as session:
+        yield session
+
+
 @pytest.fixture(autouse=True)
 def _reset_rate_limiters():
     """Per-route slowapi limiters (routers/auth.py, routers/feedback.py, routers/templates_core.py) keep
@@ -70,13 +83,13 @@ def _reset_rate_limiters():
     from app.routers.templates_core import _limiter as templates_limiter
     from app.routers.email_blocks import _limiter as email_blocks_limiter
     from app.routers.sign_in_providers import _limiter as sign_in_limiter
-    from app.routers.teams_claims import _limiter as teams_claims_limiter
+    from app.routers.teams_claims import _limiter as team_invites_limiter
     auth_limiter.reset()
+    team_invites_limiter.reset()
     sign_in_limiter.reset()
     feedback_limiter.reset()
     templates_limiter.reset()
     email_blocks_limiter.reset()
-    teams_claims_limiter.reset()
     yield
 
 

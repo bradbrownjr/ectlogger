@@ -2117,6 +2117,10 @@ class ProviderSignInCode(Base):
 #   memberships and applications first (app/teams/accounts.py).
 
 from app.types import UTCDateTime  # noqa: E402  (kept beside the tables that use it)
+from app.encrypted_types import EncryptedText  # noqa: E402
+
+# The key purpose for the encrypted Teams profile fields. Never change it once data is stored.
+TEAM_PROFILE_PURPOSE = "ectlogger-teams-profile-v1"
 
 
 class Team(Base):
@@ -2229,7 +2233,7 @@ class TeamMemberProfile(Base):
     phone_home = Column(String(40), nullable=True)
     ok_to_text = Column(Boolean, nullable=True)  # None = not answered
     ok_to_call = Column(Boolean, nullable=True)
-    address = Column(Text, nullable=True)
+    address = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)  # encrypted at rest (app/encrypted_types.py)
     town = Column(String(100), nullable=True)
     county = Column(String(100), nullable=True)
     deployment = Column(String(20), nullable=False, default="unknown")  # constants.DEPLOYMENT
@@ -2243,7 +2247,8 @@ class TeamMemberProfile(Base):
     share_changed_at = Column(UTCDateTime, nullable=True)
     share_changed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     share_changed_reason = Column(String(20), nullable=True)  # "member", "member_request"
-    staff_note = Column(Text, nullable=True)  # restricted: roster staff only, never the member or the section
+    # restricted: roster staff only, never the member or the section. Encrypted at rest.
+    staff_note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     updated_at = Column(UTCDateTime, nullable=True)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     version = Column(Integer, nullable=False, default=1)

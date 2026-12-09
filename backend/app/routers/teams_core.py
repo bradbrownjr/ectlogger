@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app import schemas as S
-from app.audit import field_changes, record_event, user_label
+from app.audit import field_changes, record_event
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.models import (
@@ -22,10 +22,11 @@ from app.teams.activity import change_activity_team
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.history import record_team_history
+from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
-from app.teams.people import display_callsign, display_name
+from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, settings_dict
-from app.teams.service import create_team, load_team as _load_team
+from app.teams.service import create_team
 from app.teams.units import check_unit_archive, get_team_unit, place_unit
 
 router = APIRouter()
@@ -35,11 +36,9 @@ SignedIn = Annotated[User, Depends(get_current_user)]
 OPEN_LINK_STATUSES = ("pending", "active")
 
 
-async def _begin_team_write(db):
-    # MySQL's first plain read fixes the transaction snapshot. End the
-    # authentication snapshot before the team lock and the permission reads.
-    if db.get_bind().dialect.name == "mysql":
-        await db.commit()
+# The team write lock lives in app/teams/locks.py, shared with the retention job.
+_load_team = load_team
+_begin_team_write = begin_team_write
 
 
 async def _require_access(db, team, user, rule):
@@ -416,7 +415,7 @@ def _grant_response(grant, membership, account, profile, grantor):
         id=grant.id, version=grant.version, membership_id=membership.id, name=display_name(membership, account, profile),
         callsign=display_callsign(membership, account, profile), kind=grant.kind, unit_id=grant.unit_id,
         include_descendants=grant.include_descendants, granted_at=grant.granted_at,
-        granted_by_id=grant.granted_by_id, granted_by=user_label(grantor),
+        granted_by_id=grant.granted_by_id, granted_by=account_label(grantor),
     )
 
 
@@ -451,6 +450,11 @@ async def give_grant(team_id: int, data: S.TeamGrantCreate, db: Db, user: Viewer
     if row is None:
         raise HTTPException(404, "Member not found.")
     membership, account, profile = row
+    # A grant belongs to the person, so it goes only on a record with an
+    # account. Detaching an account revokes its grants (app/teams/accounts.py),
+    # so linking an account to a record never hands it someone else's.
+    if membership.user_id is None:
+        raise HTTPException(400, "Link an account to this record before giving it a permission.")
     # Grants only take effect for teammates, and a team administrator serves the whole team.
     if membership.stage not in TEAMMATE_STAGES:
         raise HTTPException(400, "Choose a trainee, active member, or reserve member.")

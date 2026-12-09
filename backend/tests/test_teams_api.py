@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.models import (
     AuditEvent, TeamAppointment, TeamGrant, TeamHistory, TeamMemberProfile, TeamMembership,
-    TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment,
+    TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment, User,
 )
 from app.teams.policy import REGISTER
 from app.teams.service import create_team
@@ -274,7 +274,11 @@ async def test_grants_scope_last_administrator_and_history(client, db, teams, ow
     path = f"/{county.id}/grants"
     historical = await _membership(db, county, stage="historical")
     teammate = await _membership(db, county, other, first_name="Old name", callsign="OLD")
-    record = await _membership(db, county, first_name="Pat", last_name="Lee", callsign="N1PAT")
+    # A grant goes only on a record with an account (test_grant_requires_linked_account).
+    pat = User(email="pat@test.com", callsign="N1PAT", name="Pat Lee", is_active=True)
+    db.add(pat)
+    await db.flush()
+    record = await _membership(db, county, pat)
     foreign_unit = TeamUnit(team_id=section.id, name="Foreign", created_at=NOW)
     db.add(foreign_unit)
     await db.commit()
@@ -449,3 +453,26 @@ async def test_team_detail_shows_its_own_pending_link_only_to_link_managers(clie
     link = detail["section_link"]
     await _request(client, "POST", f"/{county.id}/section-link/end", owner, {"version": link["version"], "link_id": link["id"]})
     assert "section_link" not in (await _request(client, "GET", f"/{county.id}", owner)).json()
+
+
+async def test_grant_requires_linked_account(client, db, teams, owner):
+    county, _ = teams
+    record = await _membership(db, county)
+    await db.commit()
+    response = await _request(client, "POST", f"/{county.id}/grants", owner,
+                              {"membership_id": record.id, "kind": "team_admin"})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Link an account to this record before giving it a permission."
+
+
+@pytest.mark.parametrize("linked", [True, False], ids=["inactive", "unlinked"])
+async def test_last_admin_needs_usable_replacement(client, db, teams, owner, other, linked):
+    county, _ = teams
+    member = await _membership(db, county, other if linked else None)
+    other.is_active = False
+    db.add(TeamGrant(membership_id=member.id, kind="team_admin", granted_at=NOW))
+    await db.commit()
+    current = await db.scalar(select(TeamGrant).join(TeamMembership).where(
+        TeamMembership.team_id == county.id, TeamMembership.user_id == owner.id))
+    result = await _request(client, "DELETE", f"/{county.id}/grants/{current.id}", owner, {"version": current.version})
+    assert result.status_code == 409 and result.json()["detail"] == "A team needs at least one administrator."

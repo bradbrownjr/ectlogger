@@ -2,16 +2,16 @@
 import json
 from datetime import datetime, timezone
 
-from app.audit import user_label
 from app.models import TeamHistory
+from app.teams.people import account_label
 
 
-def record_team_history(db, team_id, action, actor, membership=None, details=None, *, include_actor_email=True,
-                        actor_label=None):
+def record_team_history(db, team_id, action, actor, membership=None, details=None, *, actor_label=None):
     """actor_label names a change nobody made by hand (the daily retention job
-    is "ECTLogger"); with an actor it is ignored, since the actor names itself."""
+    is "ECTLogger"); with an actor it is ignored, since the actor names itself
+    (teams/people.py::account_label, never an email address)."""
     if actor is not None:
-        actor_label = user_label(actor) if include_actor_email else getattr(actor, "callsign", None)
+        actor_label = account_label(actor)
     db.add(TeamHistory(
         team_id=team_id,
         membership_id=membership.id if membership is not None else None,

@@ -52,6 +52,6 @@ def test_no_label_names_an_action_nothing_writes():
 
 
 def test_only_record_team_history_adds_history_rows():
-    """A second writer would bypass include_actor_email and the label scan above."""
+    """A second writer would bypass the actor label rule (teams/people.py::account_label) and the label scan above."""
     writers = [p.name for p in (BACKEND / "app").rglob("*.py") if re.search(r"(?<!class )\bTeamHistory\(", p.read_text())]
     assert writers == ["history.py"]

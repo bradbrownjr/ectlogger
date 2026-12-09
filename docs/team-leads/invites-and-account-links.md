@@ -70,7 +70,7 @@ ECTLogger never links a record to an account by itself. A callsign or a name tha
 
 ## When an account is deleted or merged
 
-When an account is deleted, its records stay on every team it was on, with no account. The person's name and callsigns are copied onto the record, so it still reads right, and a held link from that account is declined. When an administrator of the site merges two accounts of one person who were both on the same team, the record of the account that goes away is unlinked and kept, and you see two records. The team's history notes both cases. You can invite the record that should have the account.
+When an account is deleted, its records stay on every team it was on, with no account. The person's name and callsigns are copied onto the record, so it still reads right, and a held link from that account is declined. When an administrator of the site merges two accounts of one person who were both on the same team, the record of the account that goes away is unlinked and kept, and you see two records. Either way, any permission that record held is removed, so an account linked to it later starts with none. The team's history notes both cases. You can invite the record that should have the account.
 
 ## Next
 

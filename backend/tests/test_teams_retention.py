@@ -573,3 +573,84 @@ async def test_a_support_admins_history_read_is_logged(db, client, owner, admin)
     # The team's own administrator reading it is not a support read.
     await request(client, "GET", f"/{team.id}/history", owner)
     assert len((await db.scalars(select(AuditEvent).where(AuditEvent.action == "team.support_read"))).all()) == 1
+
+
+async def _invite_only_record(db, team):
+    """A historical record whose only address is the one an invite was sent to
+    (typed into the invite dialog, never saved on the profile)."""
+    member = TeamMembership(team_id=team.id, stage="historical", created_at=ago(900), stage_changed_at=ago(800),
+                            historical_on=(NOW - timedelta(days=800)).date(), historical_disposition="left")
+    db.add(member)
+    await db.flush()
+    db.add(TeamMemberProfile(membership_id=member.id, first_name="Pat", email_mode="own"))
+    db.add(TeamMemberInvite(membership_id=member.id, email="pat@example.test", token_hash="f" * 64,
+                            sent_at=ago(1), expires_at=NOW + timedelta(days=13)))
+    await db.commit()
+    return member
+
+
+async def _invite_of(db):
+    return await db.scalar(select(TeamMemberInvite).where(TeamMemberInvite.token_hash == "f" * 64)
+                           .execution_options(populate_existing=True))
+
+
+async def test_retention_clears_an_address_held_only_by_an_invite(db, owner):
+    team = await new_team(db, owner, name="County")
+    await _invite_only_record(db, team)
+
+    result = await apply_retention(db, NOW)
+
+    invite = await _invite_of(db)
+    assert invite.revoked_at is not None and invite.email == ""
+    assert result[team.id]["contacts_cleared"] == 1
+    # Nothing left: the next day's run changes nothing.
+    assert await apply_retention(db, NOW) == {}
+
+
+async def test_manual_removal_clears_an_address_held_only_by_an_invite(db, client, owner):
+    team = await new_team(db, owner, name="County")
+    member = await _invite_only_record(db, team)
+    path = f"/{team.id}/members/{member.id}/clear-contact"
+
+    done = await request(client, "POST", path, owner, {"version": 1})
+
+    assert done.status_code == 200, done.text
+    invite = await _invite_of(db)
+    assert invite.revoked_at is not None and invite.email == ""
+    assert len(await history(db, team, "member.contact_cleared")) == 1
+    again = await request(client, "POST", path, owner, {"version": done.json()["version"]})
+    assert again.status_code == 200 and len(await history(db, team, "member.contact_cleared")) == 1
+
+
+async def test_each_team_is_locked_and_read_at_its_own_turn(db, owner, monkeypatch):
+    """A team that switches a rule to Keep while an earlier team is being
+    processed is judged by the setting it has at its own turn, read after
+    that team's write lock is taken (finding 11)."""
+    from sqlalchemy import update
+    from app.teams import retention
+
+    first = await new_team(db, owner, name="First")
+    second = await new_team(db, owner, name="Second")
+    member = await former_member(db, second, days_ago=5000)
+    order = []
+
+    real_apply, real_lock = retention._apply_to_team, getattr(retention, "lock_team", None)
+
+    async def lock(session, team_id):
+        order.append(("lock", team_id))
+        return await real_lock(session, team_id)
+
+    async def apply(session, team_id, settings, now):
+        order.append(("apply", team_id))
+        if team_id == first.id:
+            # Second team's manager sets "Keep" while the first team is processed.
+            await session.execute(update(TeamPolicySetting).where(
+                TeamPolicySetting.team_id == second.id, TeamPolicySetting.key == FORMER).values(value="null"))
+        return await real_apply(session, team_id, settings, now)
+
+    monkeypatch.setattr(retention, "lock_team", lock, raising=False)
+    monkeypatch.setattr(retention, "_apply_to_team", apply)
+    await apply_retention(db, NOW)
+
+    assert has_contact(await profile_of(db, member))
+    assert order == [("lock", first.id), ("apply", first.id), ("lock", second.id), ("apply", second.id)]

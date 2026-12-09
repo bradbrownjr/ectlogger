@@ -1,8 +1,9 @@
 """Email for record-bound roster invites and held claims (section 5.3)."""
 from jinja2 import Template
+from markupsafe import Markup
 
 from app.config import settings
-from app.email.base import send_email
+from app.email.base import send_email, team_email_footer
 from app.logger import logger
 from app.utils import format_net_date
 
@@ -22,9 +23,10 @@ async def send_held_notice(address, team, callsign, invite_email, unsubscribe_to
     """A notification failure after commit must not prevent another administrator being told."""
     html = Template("""
     <p>{{ account }} used the invite sent to {{ email }}, but signed in with a different address. Review it before the account is linked.</p>
-    <p><a href="{{ url }}">Review account link</a></p>
+    <p><a href="{{ url }}">Review account link</a></p>{{ footer }}
     """, autoescape=True).render(account=callsign or "An account without a callsign", email=invite_email,
-                                url=f"{settings.frontend_url.rstrip('/')}/teams/{team.id}/roster")
+                                url=f"{settings.frontend_url.rstrip('/')}/teams/{team.id}/roster",
+                                footer=Markup(team_email_footer(unsubscribe_token)))
     try:
         await send_email(to_email=address, subject=f"Account link to review on {team.name}",
                          html_content=html, unsubscribe_token=unsubscribe_token)

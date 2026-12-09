@@ -369,16 +369,156 @@ async def test_deleted_account_leaves_a_record_and_no_access_for_a_reused_id(db,
 
 
 @pytest.mark.asyncio
-async def test_merge_keeps_both_records_when_both_accounts_are_on_a_team(db, owner, other, admin):
+async def test_merge_keeps_both_records_when_both_accounts_are_on_a_team(db, prod_db, owner, other, admin):
     from app.services.account_merge import merge_accounts
     team = await create_team(db, owner, name="T")
     kept = await _member(db, team, other)
     second = await _user(db, "second@test.com", None)
-    dup = await _member(db, team, second)
+    dup = await _member(db, team, second, grants=[("roster_manager", None, False, False)])
     await db.commit()
-    await merge_accounts(db, second, other)
-    await db.commit()
-    rows = (await db.execute(select(TeamMembership).where(TeamMembership.team_id == team.id))).scalars().all()
+    # The merge runs in a session set up like production's (no autoflush), so
+    # the unlink and grant revokes must be flushed before the merge's bulk
+    # UPDATE and DELETE statements run.
+    source, target = await prod_db.get(User, second.id), await prod_db.get(User, other.id)
+    await merge_accounts(prod_db, source, target)
+    await prod_db.commit()
+    rows = (await prod_db.execute(select(TeamMembership).where(TeamMembership.team_id == team.id))).scalars().all()
     by_id = {r.id: r for r in rows}
     assert by_id[kept.id].user_id == other.id
     assert by_id[dup.id].user_id is None  # kept as a record, not deleted
+    live = await prod_db.scalar(select(TeamGrant.id).where(TeamGrant.membership_id == dup.id,
+                                                           TeamGrant.revoked_at.is_(None)))
+    assert live is None
+
+
+def test_scoped_manager_reads_own_self_service_fields():
+    manager = acc(stage="active", membership_id=50, roster_units=frozenset({1}))
+    assert A.member_read_groups(manager, target(unit_ids=frozenset({2}))) == A.SELF_GROUPS
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("child_first", [False, True])
+async def test_overlapping_unit_grants_cover_grandchildren(db, owner, child_first):
+    team = await create_team(db, owner, name="County")
+    units = []
+    for name in ("County", "Town", "Station"):
+        unit = TeamUnit(team_id=team.id, name=name, parent_id=units[-1] if units else None, created_at=NOW)
+        db.add(unit)
+        await db.flush()
+        units.append(unit.id)
+    roots = units[:2]
+    if child_first:
+        roots.reverse()
+    assert await A._expand_units(db, team.id, roots, {units[0]}) == set(units)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("detach", ["delete", "merge"])
+async def test_detaching_account_revokes_grants(db, owner, other, detach):
+    from sqlalchemy import func
+    from app.services.account_merge import merge_accounts
+    from app.teams.accounts import unlink_deleted_account
+
+    team = await create_team(db, owner, name="County")
+    member = await _member(db, team, other, grants=[("team_admin", None, False, False),
+                                                    ("roster_manager", None, False, False),
+                                                    ("roster_manager", None, False, True)])
+    await db.commit()
+    if detach == "delete":
+        await unlink_deleted_account(db, other, owner)
+    else:
+        await merge_accounts(db, other, owner)
+    await db.commit()
+    live_unlinked = await db.scalar(select(func.count()).select_from(TeamGrant).join(TeamMembership).where(
+        TeamMembership.user_id.is_(None), TeamGrant.revoked_at.is_(None)))
+    assert live_unlinked == 0
+    # The two live grants are revoked and logged; the one already revoked is left alone.
+    rows = (await db.scalars(select(TeamHistory).where(TeamHistory.membership_id == member.id,
+                                                       TeamHistory.action == "team.grant_revoked"))).all()
+    details = [json.loads(row.details) for row in rows]
+    assert [(d["kind"], d["how"]) for d in details] == [("team_admin", "account_detached"),
+                                                        ("roster_manager", "account_detached")]
+    # Linking another account to the record later gives it nothing.
+    if detach == "delete":
+        newcomer = User(email="new@test.com", callsign="KC1NEW", is_active=True)
+        db.add(newcomer)
+        await db.flush()
+        await db.refresh(member)
+        member.user_id = newcomer.id
+        await db.commit()
+        access = await A.load_team_access(db, team, newcomer)
+        assert not access.is_roster_staff
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_clears_every_team_reference_before_its_id_is_reused(client, db, owner, other, admin):
+    """SQLite here enforces no foreign key and reuses a deleted account's id
+    (no AUTOINCREMENT), so every team column naming the account is cleared
+    on delete, or the next account with that id would show as the one who
+    gave a permission, confirmed a record, and so on (finding 18)."""
+    from sqlalchemy import text
+    from app.database import Base
+    from app.models import TeamChangeRequest
+    from tests.conftest import auth_headers
+
+    team = await create_team(db, other, name="T")  # other: creator, administrator, grantor
+    owner_member = await _member(db, team, owner)
+    other_member = await db.scalar(select(TeamMembership).where(TeamMembership.user_id == other.id))
+    db.add(TeamGrant(membership_id=owner_member.id, kind="team_admin", granted_at=NOW, granted_by_id=other.id))
+    owner_member.last_confirmed_by_id = other.id
+    db.add(TeamChangeRequest(membership_id=owner_member.id, field="title", proposed='"EC"', status="declined",
+                             requested_at=NOW, requested_by_id=owner.id, decided_by_id=other.id))
+    await db.commit()
+    gone_id = other.id
+
+    response = await client.delete(f"/api/users/{gone_id}", headers=auth_headers(admin))
+    assert response.status_code == 204, response.text
+
+    # No team column still names the deleted id.
+    for table in Base.metadata.sorted_tables:
+        if table.name != "teams" and not table.name.startswith("team_"):
+            continue
+        for column in table.columns:
+            if any(fk.column.table.name == "users" for fk in column.foreign_keys):
+                found = await db.scalar(text(f"SELECT COUNT(*) FROM {table.name} WHERE {column.name} = :id"),
+                                        {"id": gone_id})
+                assert found == 0, (table.name, column.name)
+    # The history keeps its own label for who did what.
+    labels = (await db.scalars(select(TeamHistory.actor_label).where(TeamHistory.team_id == team.id))).all()
+    assert "KC1OTH" in labels
+
+    # A new account given the same id inherits nothing and is shown as nobody.
+    newcomer = User(id=gone_id, email="newcomer@test.com", callsign="KC1NEW", is_active=True)
+    db.add(newcomer)
+    await db.commit()
+    grants = (await client.get(f"/api/teams/{team.id}/grants", headers=auth_headers(owner))).json()
+    assert grants and all(g["granted_by"] != "KC1NEW" and g["granted_by_id"] != gone_id for g in grants)
+    await db.refresh(other_member)
+    assert other_member.user_id is None  # the record stayed, with no account
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name,label", [("Dana Whitfield", "Dana Whitfield"), (None, "An account without a callsign")])
+async def test_team_history_never_names_an_account_by_its_email(client, db, owner, name, label):
+    """An unlicensed member (no callsign) is named by their name, else a
+    plain phrase, in the team's history and its list of permissions, never by
+    their sign-in address (finding 19)."""
+    from tests.conftest import auth_headers
+
+    unlicensed = User(email="dana@example.test", callsign=None, name=name, is_active=True)
+    db.add(unlicensed)
+    await db.flush()
+    team = await create_team(db, unlicensed, name="T")
+    member = await db.scalar(select(TeamMembership).where(TeamMembership.user_id == unlicensed.id))
+    await _member(db, team, owner)
+    await db.commit()
+
+    confirmed = await client.post(f"/api/teams/{team.id}/members/{member.id}/confirm",
+                                  headers=auth_headers(unlicensed), json={"version": member.version})
+    assert confirmed.status_code == 200, confirmed.text
+    rows = (await db.scalars(select(TeamHistory).where(TeamHistory.team_id == team.id)
+                             .execution_options(populate_existing=True))).all()
+    assert {row.actor_label for row in rows} == {label}
+    assert not any("dana@example.test" in (row.details or "") for row in rows)
+    grants = (await client.get(f"/api/teams/{team.id}/grants", headers=auth_headers(unlicensed))).json()
+    assert {g["granted_by"] for g in grants} == {label}

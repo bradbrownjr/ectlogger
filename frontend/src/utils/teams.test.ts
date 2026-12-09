@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, hasContactDetails, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
-  needsMemberRequest, proposedChangeLabel, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
+  needsMemberRequest, proposedChangeLabel, teamViewKey, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
 } from './teams';
 import type { TeamAnswerSection, TeamMemberResponse, TeamUnitResponse } from '../services/api';
 
@@ -131,6 +131,10 @@ describe('proposedChangeLabel', () => {
     expect(proposedChangeLabel(change('title', { title: 'Assistant EC' }))).toBe('Assistant EC');
     expect(proposedChangeLabel(change('unit_number', 12))).toBe('12');
     expect(proposedChangeLabel(change('unit_number', null))).toBe('Issue next');
+  });
+  it('shows the disposition and date a historical stage request would write', () => {
+    expect(proposedChangeLabel(change('stage', { stage: 'historical', historical_disposition: 'transferred', historical_on: '2026-11-30' })))
+      .toBe('Historical (Transferred, 2026-11-30)');
   });
 });
 
@@ -294,6 +298,10 @@ describe('hasContactDetails', () => {
       expect(hasContactDetails({ [field]: 'x' })).toBe(true);
     }
     expect(hasContactDetails({ ok_to_call: false })).toBe(true);
+    // An invite's address counts even when the profile holds nothing; a cleared invite's does not.
+    const invite = { id: 1, email: 'pat@example.test', sent_at: '', expires_at: '', status: 'open' as const };
+    expect(hasContactDetails({ invite })).toBe(true);
+    expect(hasContactDetails({ invite: { ...invite, email: '', status: 'revoked' as const } })).toBe(false);
   });
 });
 
@@ -325,5 +333,17 @@ describe('management tabs and entry point', () => {
       edit_team: false, manage_units: false, manage_grants: false,
       change_settings: false, link_section: false, answer_section_link: false, see_history: false,
     })).toBe(false);
+  });
+});
+
+describe('teamViewKey', () => {
+  it('changes with the team, the record, the account and admin mode', () => {
+    const base = { teamId: '3', memberId: '7', userId: 5, adminMode: false };
+    const key = teamViewKey(base);
+    expect(teamViewKey({ ...base })).toBe(key);
+    for (const change of [{ teamId: '4' }, { memberId: '8' }, { userId: 6 }, { userId: null }, { adminMode: true }]) {
+      expect(teamViewKey({ ...base, ...change })).not.toBe(key);
+    }
+    expect(teamViewKey({ teamId: '3', userId: 5, adminMode: false })).not.toBe(key);
   });
 });

@@ -74,6 +74,14 @@ async def _notify_administrators(db, team, application, applicant):
                                       unsubscribe_token=unsubscribe_token)
 
 
+def _require_may_apply(access):
+    """Checked again at each submission, under the team write lock: a
+    saved draft does not keep its applicant eligible (they may have joined
+    the roster since, or the team may have stopped taking applications)."""
+    if not A.may_apply(access, access.stage):
+        raise HTTPException(403, "You cannot apply to this team.")
+
+
 async def _own(db, team_id, user, *, write=False):
     team, access = await _team_for(db, team_id, user, write=write)
     application = await db.scalar(select(TeamApplication).where(
@@ -88,8 +96,7 @@ async def _own(db, team_id, user, *, write=False):
 async def create_application(team_id: int, data: S.TeamApplicationInput, db: Db, user: Viewer):
     """Create a draft or submit a new application."""
     team, access = await _team_for(db, team_id, user, write=True)
-    if not A.may_apply(access, access.stage):
-        raise HTTPException(403, "You cannot apply to this team.")
+    _require_may_apply(access)
     existing = await db.scalar(select(TeamApplication.id).where(
         TeamApplication.team_id == team.id, TeamApplication.user_id == user.id,
         TeamApplication.status.in_(("draft", "pending"))))
@@ -102,8 +109,10 @@ async def create_application(team_id: int, data: S.TeamApplicationInput, db: Db,
         _submit(application, user, data.data_use_accepted)
     db.add(application)
     await db.flush()
-    record_team_history(db, team.id, "application.submitted" if data.submit else "application.created",
-                        user, details={"application_id": application.id})
+    # A draft is the applicant's alone until they submit it, so only
+    # submitting reaches the team's history (see _staff_application).
+    if data.submit:
+        record_team_history(db, team.id, "application.submitted", user, details={"application_id": application.id})
     await db.commit()
     if data.submit:
         await _notify_administrators(db, team, application, user)
@@ -121,10 +130,12 @@ async def get_my_application(team_id: int, db: Db, user: Viewer):
 @router.patch("/{team_id}/applications/mine", response_model=S.TeamApplicationResponse, response_model_exclude_unset=True)
 async def update_my_application(team_id: int, data: S.TeamApplicationUpdate, db: Db, user: Viewer):
     """Replace a draft's answers at the submitted version."""
-    team, _, application = await _own(db, team_id, user, write=True)
+    team, access, application = await _own(db, team_id, user, write=True)
     check_version(application, data.version)
     if application.status != "draft":
         raise HTTPException(409, "Only a draft can be changed.")
+    if data.submit:
+        _require_may_apply(access)
     if "answers" in data.model_fields_set:
         answers = json.loads(application.answers)
         answers.update({key: section.model_dump() for key, section in data.answers.items()})
@@ -133,8 +144,7 @@ async def update_my_application(team_id: int, data: S.TeamApplicationUpdate, db:
     application.updated_at = now()
     if data.submit:
         _submit(application, user, data.data_use_accepted)
-    record_team_history(db, team.id, "application.submitted" if data.submit else "application.updated",
-                        user, details={"application_id": application.id})
+        record_team_history(db, team.id, "application.submitted", user, details={"application_id": application.id})
     await db.commit()
     if data.submit:
         await _notify_administrators(db, team, application, user)
@@ -144,10 +154,11 @@ async def update_my_application(team_id: int, data: S.TeamApplicationUpdate, db:
 @router.post("/{team_id}/applications/mine/submit", response_model=S.TeamApplicationResponse, response_model_exclude_unset=True)
 async def submit_my_application(team_id: int, data: S.TeamApplicationSubmit, db: Db, user: Viewer):
     """Submit a draft after accepting the data use statement."""
-    team, _, application = await _own(db, team_id, user, write=True)
+    team, access, application = await _own(db, team_id, user, write=True)
     check_version(application, data.version)
     if application.status != "draft":
         raise HTTPException(409, "Only a draft can be submitted.")
+    _require_may_apply(access)
     _submit(application, user, data.data_use_accepted)
     application.version += 1
     application.updated_at = now()
@@ -167,7 +178,9 @@ async def withdraw_my_application(team_id: int, data: S.TeamVersion, db: Db, use
     application.status = "withdrawn"
     application.updated_at = now()
     application.version += 1
-    record_team_history(db, team.id, "application.withdrawn", user, details={"application_id": application.id})
+    # Withdrawing a draft nobody else saw leaves no trace in the team's history.
+    if application.submitted_at is not None:
+        record_team_history(db, team.id, "application.withdrawn", user, details={"application_id": application.id})
     await db.commit()
     return _response(application)
 
@@ -196,8 +209,12 @@ async def list_applications(team_id: int, db: Db, user: Viewer):
 async def _staff_application(db, team_id, application_id, user, *, write=False):
     rule = A.may_review_applications if write else A.may_see_applications
     team, access = await _team_for(db, team_id, user, rule, write=write)
+    # Staff never see an application its applicant has not submitted: before
+    # that it is a private draft, contact details and all, and they have not
+    # yet accepted the data use statement. A withdrawn draft stays private too.
     application = await db.scalar(select(TeamApplication).where(
-        TeamApplication.team_id == team.id, TeamApplication.id == application_id))
+        TeamApplication.team_id == team.id, TeamApplication.id == application_id,
+        TeamApplication.submitted_at.is_not(None)))
     if application is None:
         raise HTTPException(404, "Application not found.")
     return team, access, application

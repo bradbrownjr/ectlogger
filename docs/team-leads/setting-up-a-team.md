@@ -59,7 +59,7 @@ A team administrator always covers the whole team. A roster manager over units c
 
 Each row shows who gave the permission and when. **Remove** takes it back. Two limits protect the team:
 
-- A team always keeps at least one administrator. Removing the last one, or moving the last one to Historical, Interested or External, is refused with "A team needs at least one administrator."
+- A team always keeps at least one administrator. Removing the last one, or moving the last one to Historical, Interested or External, is refused with "A team needs at least one administrator." Only an administrator whose account is still active counts.
 - A permission only counts while its holder is a trainee, active member or reserve. Move someone to Historical and their permissions stop working. They are still on the list and come back if the person returns to a teammate stage.
 
 ## Settings
