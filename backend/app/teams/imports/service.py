@@ -34,6 +34,7 @@ from app.teams.members import (
     clear_unit_number, new_member_record, now, profile_changes, remove_unit_assignment, require_member_rule,
     write_profile_fields,
 )
+from app.utils import resolve_display_tz, to_display_tz
 from app.utils_csv import spreadsheet_cell
 
 DEFAULT_NAMESPACE = "Roster spreadsheet"
@@ -280,9 +281,11 @@ async def _create_record(db, team, batch, result, state, actor):
         await assign_number(db, member, apply["unit_number"], actor)
         applied["unit_number"] = [None, apply["unit_number"]]
     if "title" in apply:
-        appointment = await add_appointment(db, member, {"title": apply["title"]}, actor)
+        # Recorded waiting for review: an import never approves an appointment (5.11).
+        appointment = await add_appointment(db, member, {"title": apply["title"]}, actor, pending=True)
         applied["title"] = [None, appointment.title]
         refs["appointment_id"] = appointment.id
+        refs["pending"] = ["title"]
     await db.flush()
     if unit_ids:
         refs["assignment_id"] = await db.scalar(select(TeamUnitAssignment.id).where(
@@ -314,9 +317,10 @@ async def _update_record(db, team, batch, result, state, actor):
         applied["unit"] = [None, R.unit_path(state, unit.id)]
         refs["assignment_id"] = assignment.id
     if "title" in apply:
-        appointment = await add_appointment(db, membership, {"title": apply["title"]}, actor)
+        appointment = await add_appointment(db, membership, {"title": apply["title"]}, actor, pending=True)
         applied["title"] = [None, appointment.title]
         refs["appointment_id"] = appointment.id
+        refs["pending"] = ["title"]
     fields = profile_changes(profile, apply["profile"]) if apply["profile"] else []
     if fields:
         old = {name: getattr(profile, name) for name in fields}
@@ -510,7 +514,8 @@ async def _restore_updated(db, team, batch, row, state, actor):
     if "title" in applied:
         appointment = await db.get(TeamAppointment, changes.get("appointment_id") or 0)
         if (appointment is None or appointment.membership_id != membership.id or appointment.ends_on is not None
-                or appointment.title != applied["title"][1]):
+                or appointment.title != applied["title"][1] or appointment.pending_since is None):
+            # Declined, ended or approved since: a team administrator acted on it, so it stays.
             conflicts.append("title")
         else:
             # An imported title that is undone was never held: removed, not ended.
@@ -550,6 +555,36 @@ async def _take_back_key(db, team, batch, row) -> bool:
     return found.rowcount > 0
 
 
+APPLIED = ("created", "updated")  # row outcomes that wrote to a record
+
+
+async def _refuse_if_newer_import(db, team, batch, actor):
+    """Refuse to reverse an import while a newer import, committed and not
+    reversed, changed any of the same records. Reversing the older first
+    would leave its values behind once the newer is reversed too (the newer
+    one puts back what it found). The message names each newer import by its
+    file name and day only, in the reverser's own time zone (UTC when they
+    have none set)."""
+    mine = select(TeamImportRow.membership_id).where(
+        TeamImportRow.batch_id == batch.id, TeamImportRow.outcome.in_(APPLIED),
+        TeamImportRow.membership_id.is_not(None))
+    newer = (await db.scalars(select(TeamImportBatch).where(
+        TeamImportBatch.team_id == team.id, TeamImportBatch.status == "committed",
+        TeamImportBatch.id != batch.id,
+        (TeamImportBatch.committed_at > batch.committed_at)
+        | ((TeamImportBatch.committed_at == batch.committed_at) & (TeamImportBatch.id > batch.id)),
+        TeamImportBatch.id.in_(select(TeamImportRow.batch_id).where(
+            TeamImportRow.outcome.in_(APPLIED), TeamImportRow.membership_id.in_(mine))),
+    ).order_by(TeamImportBatch.committed_at, TeamImportBatch.id))).all()
+    if not newer:
+        return
+    zone = resolve_display_tz(actor)
+    names = "; ".join(
+        f"{b.source_name}, imported {to_display_tz(b.committed_at, zone).date().isoformat()}"
+        + ("" if zone else " (UTC)") for b in newer)
+    raise HTTPException(409, f"A newer import changed some of these records. Reverse it first: {names}.")
+
+
 async def reverse_batch(db, team, batch, version, state, actor) -> dict:
     """Undo a committed import where nothing has happened since (5.11:
     "reversal of untouched imported changes"). A field or record changed
@@ -565,6 +600,7 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
         raise HTTPException(409, "This import was already reversed.")
     if batch.purged_at is not None:
         raise HTTPException(409, "This import is too old to reverse.")
+    await _refuse_if_newer_import(db, team, batch, actor)
     reversed_rows = kept = 0
     for row in await batch_rows(db, batch):
         if row.outcome == "created":
@@ -663,6 +699,8 @@ def row_response(row) -> dict:
                       not_imported=changes["not_imported"])
     elif changes is not None:
         result["applied"] = changes.get("applied", {})
+        # Fields the import recorded waiting for review (an imported title).
+        result["pending_review"] = changes.get("pending", [])
     return result
 
 

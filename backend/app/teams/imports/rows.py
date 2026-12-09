@@ -60,6 +60,9 @@ DATE_FORMATS = ("YYYY-MM-DD", "M/D/YYYY", "D/M/YYYY")
 UPDATE_POLICIES = ("fill_blanks", "update")
 # Values that mean "not known" on a record, so a file value fills them ("set").
 BLANK_VALUES = (None, "", [], "unknown")
+# An imported title is recorded waiting for a team administrator's review
+# (members.py::add_appointment pending=True; TEAM-MANAGEMENT-NOTES.md 5.11).
+PENDING_NOTE = "Pending review: a team administrator approves it before it counts as a title."
 
 
 # ========== TEAM STATE ==========
@@ -152,14 +155,15 @@ def resolve_unit(state: TeamState, text: str):
 def parse_date(text: str, date_format: str):
     """(date, None) or (None, problem). ISO dates always; M/D/YYYY or
     D/M/YYYY only when the importer chose that format. A slash date with no
-    format chosen is refused, never guessed."""
-    if re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", text):
+    format chosen is refused, never guessed. Digits are ASCII 0-9 only:
+    a regex \\d also takes other scripts' digits, which int() converts."""
+    if re.fullmatch(r"[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}", text):
         try:
             y, m, d = (int(p) for p in text.split("-"))
             return date(y, m, d), None
         except ValueError:
             return None, "Enter a real date."
-    match = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", text)
+    match = re.fullmatch(r"([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})", text)
     if match is None:
         return None, "Enter a date like 2026-12-08."
     a, b, y = (int(p) for p in match.groups())
@@ -305,7 +309,7 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
                 read.values[key] = value
             continue
         if target.kind == "unit_number":
-            if not re.fullmatch(r"\d{1,9}", cell):
+            if not re.fullmatch(r"[0-9]{1,9}", cell):  # ASCII digits only, as in parse_date
                 _error(read, header, "Enter a whole number from 1.")
             else:
                 read.values[key] = int(cell)
@@ -553,12 +557,17 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
 
     if "title" in values:
         current = [a.title for a in appointments if _is_current(a, state.today)]
+        # A title an earlier import added and still waiting for review is the
+        # same title: importing the file again never adds it twice.
+        waiting = [a.title for a in appointments if a.pending_since is not None]
         new = values["title"]
-        action = ("same" if any(t.casefold() == new.casefold() for t in current)
+        action = ("same" if any(t.casefold() == new.casefold() for t in current + waiting)
                   else "set" if not current else "change")
         applied = action == "set" or (action == "change" and update)
-        item("title", current, new, action, applied, "Added beside the member's other titles."
-             if action == "change" else None)
+        note = PENDING_NOTE if applied else None
+        if action == "change":
+            note = "Added beside the member's other titles" + (f". {PENDING_NOTE}" if applied else ".")
+        item("title", current, new, action, applied, note)
         if applied:
             apply["title"] = new
 
@@ -597,8 +606,11 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
         elif name in ("unit", "title"):
             apply[name] = values[name]
         new = unit_path(state, values[name]) if name == "unit" else values[name]
-        result.items.append({"field": name, "label": TARGETS[name].label, "current": None, "new": plain(new),
-                             "action": "set", "applied": True})
+        entry = {"field": name, "label": TARGETS[name].label, "current": None, "new": plain(new),
+                 "action": "set", "applied": True}
+        if name == "title":
+            entry["note"] = PENDING_NOTE
+        result.items.append(entry)
     if "stage" not in values:
         result.items.append({"field": "stage", "label": TARGETS["stage"].label, "current": None,
                              "new": stage, "action": "set", "applied": True, "note": "The stage a new record starts at."})

@@ -225,13 +225,17 @@ export interface AppointmentRecord {
   appointed_by: string | null;
   starts_on: string | null;
   ends_on: string | null;
+  /** Set on a title an import added, until a team administrator approves or declines it. Only staff receive these. */
+  pending_since?: string | null;
 }
 
-// Appointments whose end date has passed are history; they are never deleted.
+// Appointments whose end date has passed are history; they are never deleted. A title an import added
+// waits for review and is neither current nor past until it is approved.
 export function splitAppointments(records: Record<string, unknown>[] | null | undefined, today: string) {
   const all = (records ?? []) as unknown as AppointmentRecord[];
-  const past = all.filter((item) => item.ends_on != null && item.ends_on < today);
-  return { current: all.filter((item) => !past.includes(item)), past };
+  const pending = all.filter((item) => item.pending_since != null);
+  const past = all.filter((item) => !pending.includes(item) && item.ends_on != null && item.ends_on < today);
+  return { current: all.filter((item) => !pending.includes(item) && !past.includes(item)), past, pending };
 }
 
 // Local calendar day as YYYY-MM-DD, for comparing with the API's date-only fields.

@@ -148,7 +148,18 @@ describe('splitAppointments', () => {
     const { current, past } = splitAppointments(rows, '2026-12-08');
     expect(past.map((row) => row.id)).toEqual([1]);
     expect(current.map((row) => row.id)).toEqual([2, 3]);
-    expect(splitAppointments(null, '2026-12-08')).toEqual({ current: [], past: [] });
+    expect(splitAppointments(null, '2026-12-08')).toEqual({ current: [], past: [], pending: [] });
+  });
+
+  it('keeps a title waiting for review out of current and past', () => {
+    const rows = [
+      { id: 1, title: 'EC', unit_id: null, appointed_by: null, starts_on: null, ends_on: null, pending_since: '2026-12-08T12:00:00Z' },
+      { id: 2, title: 'AEC', unit_id: null, appointed_by: null, starts_on: null, ends_on: null, pending_since: null },
+    ];
+    const { current, past, pending } = splitAppointments(rows, '2026-12-08');
+    expect(pending.map((row) => row.id)).toEqual([1]);
+    expect(current.map((row) => row.id)).toEqual([2]);
+    expect(past).toEqual([]);
   });
 });
 

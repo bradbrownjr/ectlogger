@@ -2287,7 +2287,13 @@ class TeamAppointment(Base):
     """A title someone holds (EC, AEC, DEC...), who made the appointment, and
     when (6.1). ARRL field appointments are made by the Section Manager, not
     in this app: a row records an appointment and confers nothing. Access
-    comes only from TeamGrant."""
+    comes only from TeamGrant.
+
+    pending_since: set on a title a roster import added (5.11: "pending
+    authorized review"). A pending title is not current for any purpose
+    (members.py::_is_current) and only staff see it, until a team
+    administrator approves it (it becomes current from that day) or declines
+    it (the row is deleted). Null means current, as every hand-added title is."""
     __tablename__ = "team_appointments"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -2297,6 +2303,7 @@ class TeamAppointment(Base):
     appointed_by = Column(String(200), nullable=True)  # as written: "Section Manager", a name
     starts_on = Column(Date, nullable=True)
     ends_on = Column(Date, nullable=True)
+    pending_since = Column(UTCDateTime, nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 

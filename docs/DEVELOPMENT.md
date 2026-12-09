@@ -911,7 +911,25 @@ support access reads the list of imports and nothing else.
   nothing, so a wrong match is not repeated by the next import with no
   review; a `kept` record keeps it. Once retention has purged the batch's cells
   (`retention.import_source_days`, counted from commit; drafts go after 14
-  days), it can no longer be reversed.
+  days), it can no longer be reversed. An import is not reversed while a
+  newer committed import changed any of the same records
+  (`service.py::_refuse_if_newer_import`, 409 naming the newer one by file
+  name and day): reversing the older first would leave its values behind
+  once the newer one puts back what it found.
+- **Imported titles wait for review** (revision `0007`,
+  `TeamAppointment.pending_since`). An import adds a title with
+  `add_appointment(pending=True)`; a pending title is not current for
+  anything (`members.py::_is_current`, the section share query in
+  `teams_core.py`), only roster staff over the record are sent it
+  (`access.may_see_pending_titles`), and a team administrator approves it
+  (current from that day) or declines it (deleted) at
+  `POST .../appointments/{id}/approve|decline`
+  (`access.may_review_appointment`, `members.py::review_appointment`). A
+  title added by hand or by an approved change request is current at once.
+  A re-import counts a waiting title as the same title; reversal removes a
+  title still waiting and keeps one reviewed or ended since.
+- Dates and unit numbers take ASCII digits only (`[0-9]`, not `\d`, which
+  also matches other scripts' digits).
 
 Tests: `backend/tests/test_teams_import.py`, and the import routes in
 `test_teams_gate.py`.

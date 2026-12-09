@@ -129,6 +129,8 @@ async def build(db) -> World:
                                   staff_note="staff-note-b-secret", share_with_team=False)
     db.add(TeamUnitAssignment(membership_id=south_rec.id, unit_id=south.id, is_primary=True, created_at=NOW))
     db.add(TeamAppointment(membership_id=south_rec.id, title="Secretary", created_at=NOW))
+    # A title an import added, waiting for a team administrator's review.
+    db.add(TeamAppointment(membership_id=south_rec.id, title="Imported EC", pending_since=NOW, created_at=NOW))
     open_rec = await _membership(db, b, first_name="Olive", last_name="Open", email="b-open@example.com")
     held_rec = await _membership(db, b, first_name="Hal", last_name="Held", email="b-held@example.com")
     hist_rec = await _membership(db, b, stage="historical", first_name="Hank", last_name="Former",
@@ -183,12 +185,15 @@ async def build(db) -> World:
     imports = await _imports(db, w)
 
     grant_id = await db.scalar(select(TeamGrant.id).where(TeamGrant.membership_id == unit_mgr.id))
-    appointment_id = await db.scalar(select(TeamAppointment.id).where(TeamAppointment.membership_id == south_rec.id))
+    appointment_id = await db.scalar(select(TeamAppointment.id).where(
+        TeamAppointment.membership_id == south_rec.id, TeamAppointment.pending_since.is_(None)))
+    pending_title_id = await db.scalar(select(TeamAppointment.id).where(
+        TeamAppointment.membership_id == south_rec.id, TeamAppointment.pending_since.is_not(None)))
     assignment_id = await db.scalar(select(TeamUnitAssignment.id).where(TeamUnitAssignment.membership_id == south_rec.id))
     invites = dict((await db.execute(select(TeamMemberInvite.membership_id, TeamMemberInvite.id))).all())
     w.ids = dict(net=net.id, north=north.id, south=south.id, spare=spare.id, south_rec=south_rec.id, open_rec=open_rec.id,
                  held_rec=held_rec.id, hist_rec=hist_rec.id, member=member.id, unit_mgr=unit_mgr.id,
-                 grant=grant_id, appointment=appointment_id, assignment=assignment_id,
+                 grant=grant_id, appointment=appointment_id, pending_title=pending_title_id, assignment=assignment_id,
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
                  page_version=page_version.id, file_item=file_item.id, file=stored_file.id, **imports)
@@ -432,6 +437,11 @@ CASES: Dict[tuple, Case] = {
     ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments/{appointment_id}/end"): Case(
         "b_admin", lambda w: {**rec("south_rec")(w), "appointment_id": w.ids["appointment"]},
         member_ver("south_rec", ends_on=str(date.today()))),
+    # Reviewing an imported title: team administrators only (access.may_review_appointment).
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments/{appointment_id}/approve"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "appointment_id": w.ids["pending_title"]}, member_ver("south_rec")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments/{appointment_id}/decline"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "appointment_id": w.ids["pending_title"]}, member_ver("south_rec")),
     ("POST", "/api/teams/{team_id}/members/{membership_id}/units"): Case("b_admin", rec("south_rec"), _assign_body),
     ("PATCH", "/api/teams/{team_id}/members/{membership_id}/units/{assignment_id}"): Case(
         "b_admin", lambda w: {**rec("south_rec")(w), "assignment_id": w.ids["assignment"]},

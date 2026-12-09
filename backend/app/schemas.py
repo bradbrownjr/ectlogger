@@ -4640,6 +4640,9 @@ class TeamMemberActions(BaseModel):
     manage: bool
     request_change: bool
     confirm: bool
+    # Member page only (left out of the roster): approve or decline a title
+    # an import added (access.may_review_appointment).
+    review_titles: bool | None = None
 
 
 class TeamMemberInviteInput(BaseModel):

@@ -31,7 +31,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'member.self_exported': 'Downloaded their own record',
   'member.updated': "Changed a member's details by import",
   'membership.account_deleted': "Unlinked a member's deleted account",
+  'membership.appointment_approved': 'Approved an imported title',
   'membership.appointment_created': 'Added a title',
+  'membership.appointment_declined': 'Declined an imported title',
   'membership.appointment_ended': 'Ended a title',
   'membership.change_decided': 'Decided a change request',
   'membership.change_requested': 'Asked for a change',
@@ -166,6 +168,10 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     case 'membership.claimed':
       if (details.how === 'reviewed') return 'Linked an account after review';
+      break;
+    case 'membership.appointment_created':
+      // An imported title waits for a team administrator's review.
+      if (details.pending === true) return 'Added a title by import, pending review';
       break;
     case 'member.contact_cleared':
       extra = details.how === 'retention' ? 'retention settings' : details.how === 'staff' ? 'by staff' : '';

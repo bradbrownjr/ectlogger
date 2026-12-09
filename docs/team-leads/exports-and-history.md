@@ -55,7 +55,7 @@ The file shows the words the app shows, such as Trainee or Willing, and not inte
 - A **staff note**.
 - A former member's **historical disposition** (Left, Transferred, Silent key or Other).
 - Invites, account links, applications and change requests.
-- Past titles, and who appointed anyone or when. The **Titles** column lists current titles by name only.
+- Past titles, and who appointed anyone or when. The **Titles** column lists current titles by name only, and leaves out a title an import added that is still waiting for review.
 
 No export has a filter in the dialog. Pick the columns, download, and sort or filter the file in your spreadsheet program.
 

@@ -1256,6 +1256,8 @@ export interface TeamMemberActions {
   manage: boolean;
   request_change: boolean;
   confirm: boolean;
+  /** Member page only: approve or decline a title an import added (team administrators). */
+  review_titles?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -1463,6 +1465,8 @@ export const teamApi = {
   clearNumber: (id: number, memberId: number, data: TeamVersion) => api.delete<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, { data }),
   createAppointment: (id: number, memberId: number, data: TeamAppointmentCreate) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments`, data),
   endAppointment: (id: number, memberId: number, appointmentId: number, data: TeamAppointmentEnd) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments/${appointmentId}/end`, data),
+  approveAppointment: (id: number, memberId: number, appointmentId: number, data: TeamVersion) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments/${appointmentId}/approve`, data),
+  declineAppointment: (id: number, memberId: number, appointmentId: number, data: TeamVersion) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments/${appointmentId}/decline`, data),
   addAssignment: (id: number, memberId: number, data: TeamAssignmentCreate) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/units`, data),
   updateAssignment: (id: number, memberId: number, assignmentId: number, data: TeamAssignmentUpdate) => api.patch<TeamRecordVersion>(`${memberPath(id, memberId)}/units/${assignmentId}`, data),
   removeAssignment: (id: number, memberId: number, assignmentId: number, data: TeamVersion) => api.delete<TeamRecordVersion>(`${memberPath(id, memberId)}/units/${assignmentId}`, { data }),
@@ -1757,6 +1761,8 @@ export interface TeamImportRow {
   not_imported?: string[];
   /** Once committed: {field: [old, new]} */
   applied?: Record<string, [unknown, unknown]>;
+  /** Once committed: fields recorded waiting for review (an imported title). */
+  pending_review?: string[];
 }
 export interface TeamImportRows {
   total: number;

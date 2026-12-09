@@ -114,7 +114,9 @@ export default function ImportRowCard({ row, name, targets, draft, canDecide, bu
         {Object.entries(row.applied).map(([field, [before, after]]) => <Box component="li" key={field} sx={{ ...fieldSx, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr)' } }}>
           <Typography sx={{ fontWeight: 500 }}>{labelFor(field)}</Typography>
           <Typography variant="body2"><Box component="span" sx={{ color: 'text.secondary' }}>Was: </Box><PreviewValue field={field} value={before} /></Typography>
-          <Typography variant="body2"><Box component="span" sx={{ color: 'text.secondary' }}>Now: </Box><PreviewValue field={field} value={after} /></Typography>
+          <Typography variant="body2"><Box component="span" sx={{ color: 'text.secondary' }}>Now: </Box><PreviewValue field={field} value={after} />
+            {/* An imported title waits for a team administrator's review. */}
+            {row.pending_review?.includes(field) && <Box component="span" sx={{ color: 'text.secondary' }}> (pending review)</Box>}</Typography>
         </Box>)}
       </Box>}
     </Box>}

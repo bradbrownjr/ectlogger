@@ -31,7 +31,10 @@ def check_version(record, version):
 
 
 def _is_current(row, today) -> bool:
-    """A unit assignment or appointment in effect today."""
+    """A unit assignment or appointment in effect today. A title waiting for
+    review (an imported one, TeamAppointment.pending_since) is not in effect."""
+    if getattr(row, "pending_since", None) is not None:
+        return False
     return (row.starts_on is None or row.starts_on <= today) and (row.ends_on is None or row.ends_on >= today)
 
 
@@ -80,6 +83,8 @@ def _record_values(membership, user, profile, target, access, appointments, assi
     Shared by member_response (one record) and load_roster (a team's)."""
     groups = A.member_read_groups(access, target)
     current_titles = [a.title for a in appointments if _is_current(a, today)]
+    if not A.may_see_pending_titles(access, target):
+        appointments = [a for a in appointments if a.pending_since is None]
     values = {
         "name": display_name(membership, user, profile),
         "first_name": profile.first_name if membership.user_id is None and profile else None,
@@ -138,6 +143,7 @@ async def member_response(db, membership, user, profile, target, access, *, deta
                             detail=detail, today=now().date())
     if detail:
         result["write_groups"] = sorted(A.member_write_groups(access, target))
+        result["actions"]["review_titles"] = A.may_review_appointment(access)
         if profile is not None and RESPONSE_FIELD_GROUPS["profile_version"] in groups:
             result["profile_version"] = profile.version
         if A.may_see_change_request(access, target):
@@ -411,7 +417,10 @@ async def assign_number(db, membership, number, actor):
                         {"number": number})
 
 
-async def add_appointment(db, membership, values, actor):
+async def add_appointment(db, membership, values, actor, *, pending=False):
+    """Record a title. A hand-added one (staff, or an approved change
+    request) is current at once; pending=True (a roster import) records it
+    waiting for a team administrator's review (review_appointment)."""
     title = values["title"].strip()
     if not title or len(title) > 60:
         raise HTTPException(422, "Enter a title of up to 60 characters.")
@@ -419,10 +428,30 @@ async def add_appointment(db, membership, values, actor):
         await get_team_unit(db, membership.team_id, values["unit_id"])
     appointment = TeamAppointment(membership_id=membership.id, title=title, unit_id=values.get("unit_id"),
                                   appointed_by=values.get("appointed_by"), starts_on=values.get("starts_on"),
+                                  pending_since=now() if pending else None,
                                   created_at=now(), created_by_id=actor.id)
     db.add(appointment)
     await db.flush()
     bump_membership(membership, actor)
-    record_team_history(db, membership.team_id, "membership.appointment_created", actor, membership,
-                        {"appointment_id": appointment.id, "title": title})
+    details = {"appointment_id": appointment.id, "title": title}
+    if pending:
+        details["pending"] = True
+    record_team_history(db, membership.team_id, "membership.appointment_created", actor, membership, details)
     return appointment
+
+
+async def review_appointment(db, membership, appointment, approve, actor):
+    """Approve or decline a title waiting for review. Approved, it is current
+    from today; declined, it is deleted, since it was never held. The caller
+    checks access.may_review_appointment and the record's version."""
+    if appointment.pending_since is None:
+        raise HTTPException(409, "This title is not waiting for review.")
+    details = {"appointment_id": appointment.id, "title": appointment.title}
+    if approve:
+        appointment.pending_since = None
+        appointment.starts_on = now().date()
+        record_team_history(db, membership.team_id, "membership.appointment_approved", actor, membership, details)
+    else:
+        await db.delete(appointment)
+        record_team_history(db, membership.team_id, "membership.appointment_declined", actor, membership, details)
+    bump_membership(membership, actor)

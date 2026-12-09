@@ -679,7 +679,8 @@ async def _share_people(db, team, access, settings, fields):
         .join(TeamMembership, TeamMembership.id == TeamAppointment.membership_id)
         .where(TeamMembership.team_id == team.id,
                or_(TeamAppointment.starts_on.is_(None), TeamAppointment.starts_on <= today),
-               or_(TeamAppointment.ends_on.is_(None), TeamAppointment.ends_on >= today))
+               or_(TeamAppointment.ends_on.is_(None), TeamAppointment.ends_on >= today),
+               TeamAppointment.pending_since.is_(None))  # a title waiting for review is not one yet
         .order_by(TeamAppointment.id)
     )
     for membership_id, title in appointments:

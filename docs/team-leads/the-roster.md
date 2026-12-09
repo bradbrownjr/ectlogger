@@ -87,7 +87,18 @@ A title records an appointment, such as EC or AEC. It grants no permission. Give
 2. Type the **Title** (up to 60 characters). Choose a **Unit**, or leave **Whole team**. **Appointed by** and **Start date** are optional.
 3. Click **Add title**.
 
-**End title** asks for an **End date**. An ended title moves under **Past titles** and stays on the record. Titles are never deleted.
+**End title** asks for an **End date**. An ended title moves under **Past titles** and stays on the record. A title you add or end by hand is never deleted.
+
+### Titles added by an import
+
+A title that came from a [spreadsheet import](/docs/team-leads/importing-your-roster-spreadsheet/) shows under **Titles** as **Pending review**. It is not a title yet: it isn't on the roster, the directory, exports or the section share, and only roster staff see it on the record.
+
+A team administrator reviews it on the person's record:
+
+- **Approve** makes it a current title from today.
+- **Decline** deletes it. It was never held, so it doesn't go under **Past titles**.
+
+A roster manager sees the title waiting but can't approve or decline it. A title waiting for review can't be ended; approve or decline it first.
 
 ## Unit numbers
 

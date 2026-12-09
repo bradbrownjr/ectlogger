@@ -13,6 +13,7 @@ with a four-letter suffix.
 import json
 import sys
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 import pytest_asyncio
@@ -148,11 +149,14 @@ async def test_reversal_keeps_each_later_edit_on_updated_records(client, db):
     m = await member("unit")
     r = await call(client, "POST", f"/{team.id}/members/{m.id}/units", owner, {"version": m.version, "unit_id": south.id})
     assert r.status_code == 201, r.text
-    # ended: the imported title is ended by hand.
+    # ended: the imported title is approved, then ended by hand.
     m = await member("ended")
     appointment = await db.scalar(select(TeamAppointment).where(TeamAppointment.membership_id == m.id))
+    r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{appointment.id}/approve", owner,
+                   {"version": m.version})
+    assert r.status_code == 200, r.text
     r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{appointment.id}/end", owner,
-                   {"version": m.version, "ends_on": NOW.date().isoformat()})
+                   {"version": r.json()["version"], "ends_on": NOW.date().isoformat()})
     assert r.status_code == 200, r.text
     # linked: an account is linked (as an approved claim does).
     linked_user = await make_user(db, "linkd")
@@ -230,8 +234,11 @@ async def test_reversal_keeps_created_records_that_were_used_since(client, db):
     await db.commit()
     m = await db.get(TeamMembership, ids["ended"])
     appointment = await db.scalar(select(TeamAppointment).where(TeamAppointment.membership_id == m.id))
+    r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{appointment.id}/approve", owner,
+                   {"version": m.version})
+    assert r.status_code == 200, r.text
     r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{appointment.id}/end", owner,
-                   {"version": m.version, "ends_on": NOW.date().isoformat()})
+                   {"version": r.json()["version"], "ends_on": NOW.date().isoformat()})
     assert r.status_code == 200, r.text
     m = await db.get(TeamMembership, ids["unit"])
     r = await call(client, "POST", f"/{team.id}/members/{m.id}/units", owner, {"version": m.version, "unit_id": south.id})
@@ -283,25 +290,64 @@ async def test_reversing_the_newer_import_first_then_the_older(client, db):
     assert (p.town, p.phone_cell) == (None, None)
 
 
-async def test_reversing_the_older_import_never_undoes_the_newer(client, db):
+async def test_reversing_the_older_import_is_refused_while_a_newer_one_stands(client, db):
+    """Decided 2026-12-09: reversing an older import while a newer committed
+    one changed any of the same records is refused, naming the newer import
+    by file name and day only. Reversing the newer first, then the older,
+    leaves the record as it was before both."""
     team, owner, member_id, a, b = await two_imports(client, db)
-    result = await reverse(client, team, owner, a["id"], a["version"])
-    assert result["counts"]["reversal"] == {"reversed": 0, "kept": 1}
+    response = await call(client, "POST", f"/{team.id}/imports/{a['id']}/reverse", owner, {"version": a["version"]})
+    assert response.status_code == 409
+    day = (await db.get(TeamImportBatch, b["id"])).committed_at.date().isoformat()
+    assert response.json()["detail"] == (
+        f"A newer import changed some of these records. Reverse it first: roster.csv, imported {day} (UTC).")
     db.expunge_all()
     p = await profile_of(db, member_id)
-    # B's town stands; A's cell phone, untouched since, is undone.
-    assert (p.town, p.phone_cell) == ("Saco", None)
-    (row,) = await rows_of(client, team, owner, a["id"])
-    assert row["messages"] == [{"column": "Town", "text": "Changed after the import, so it was kept."}]
-    # Then reversing B puts back what B found: A's town (see the gate report:
-    # reversing oldest first leaves the older import's value).
+    assert (p.town, p.phone_cell) == ("Saco", "555-0101")
+    assert (await db.get(TeamImportBatch, a["id"])).status == "committed"
+    # Newer first, then older: both go through.
     await reverse(client, team, owner, b["id"], b["version"])
+    result = await reverse(client, team, owner, a["id"], a["version"])
+    assert result["counts"]["reversal"] == {"reversed": 1, "kept": 0}
     db.expunge_all()
     p = await profile_of(db, member_id)
-    assert (p.town, p.phone_cell) == ("Gorham", None)
+    assert (p.town, p.phone_cell) == (None, None)
 
 
-async def test_reversing_an_import_keeps_a_record_a_later_import_updated(client, db):
+async def test_the_newer_import_check_counts_only_what_still_stands_on_the_same_records(client, db):
+    owner = await make_user(db, "owner")
+    owner.timezone = "America/Denver"  # the message's day is in the reverser's own zone
+    await db.commit()
+    team = await make_team(db, owner)
+    first = await keyed(db, team, "a", first_name="Ada")
+    await keyed(db, team, "b", first_name="Bea")
+    columns = {"Key": "key", "Town": "town"}
+    older = await commit(client, team, owner, await mapped(client, team, owner, csv_bytes("Key,Town", "a,Gorham"), columns))
+    # A newer import of another record, and a newer one whose only row for
+    # the same record changed nothing, do not hold the older one back.
+    await commit(client, team, owner, await mapped(client, team, owner, csv_bytes("Key,Town", "b,Saco"), columns))
+    same = await commit(client, team, owner, await mapped(client, team, owner, csv_bytes("Key,Town", "a,Gorham"), columns))
+    assert same["counts"] == {"rows": 1, "unchanged": 1}
+    # A newer import that changed the record and was then reversed does not either.
+    newer = await commit(client, team, owner, await mapped(client, team, owner, csv_bytes("Key,Cell", "a,555-0101"),
+                                                           {"Key": "key", "Cell": "phone_cell"}))
+    response = await call(client, "POST", f"/{team.id}/imports/{older['id']}/reverse", owner, {"version": older["version"]})
+    committed = (await db.get(TeamImportBatch, newer["id"])).committed_at
+    day = committed.astimezone(ZoneInfo("America/Denver")).date().isoformat()
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        f"A newer import changed some of these records. Reverse it first: roster.csv, imported {day}.")
+    await reverse(client, team, owner, newer["id"], newer["version"])
+    result = await reverse(client, team, owner, older["id"], older["version"])
+    assert result["counts"]["reversal"] == {"reversed": 1, "kept": 0}
+    db.expunge_all()
+    assert (await profile_of(db, first.id)).town is None
+
+
+async def test_reversing_the_newer_import_then_the_older_keeps_a_record_both_touched(client, db):
+    """A created a record and B updated it. A is refused until B is reversed;
+    then A keeps the record, since B's reversal moved its version (accepted
+    2026-12-09: the conservative result)."""
     owner = await make_user(db, "owner")
     team = await make_team(db, owner)
     columns = {"Key": "key", "First": "first_name", "Town": "town"}
@@ -310,11 +356,14 @@ async def test_reversing_an_import_keeps_a_record_a_later_import_updated(client,
     b = await commit(client, team, owner, await mapped(client, team, owner, csv_bytes("Key,First,Town", "n,Ned,Saco"),
                                                        columns))
     assert (a["counts"], b["counts"]) == ({"rows": 1, "created": 1}, {"rows": 1, "updated": 1})
+    response = await call(client, "POST", f"/{team.id}/imports/{a['id']}/reverse", owner, {"version": a["version"]})
+    assert response.status_code == 409
+    await reverse(client, team, owner, b["id"], b["version"])
     result = await reverse(client, team, owner, a["id"], a["version"])
     assert result["counts"]["reversal"] == {"reversed": 0, "kept": 1}
     db.expunge_all()
     member_id = await db.scalar(select(TeamExternalKey.record_id).where(TeamExternalKey.key == "n"))
-    assert (await profile_of(db, member_id)).town == "Saco"
+    assert (await profile_of(db, member_id)).town is None
 
 
 # ========== 2. RE-IMPORT IDEMPOTENCY ==========
@@ -891,3 +940,155 @@ async def test_a_record_made_by_hand_after_the_preview_turns_a_create_into_a_con
     result = await commit(client, team, owner, batch)
     assert result["counts"] == {"rows": 1, "conflict": 1}
     assert await count(db, TeamMemberProfile, TeamMemberProfile.callsign == "KC1ADAA") == 1
+
+
+# ========== DECIDED 2026-12-09: IMPORTED TITLES WAIT FOR REVIEW ==========
+
+async def test_an_imported_title_waits_for_review_and_counts_for_nothing(client, db):
+    """TEAM-MANAGEMENT-NOTES.md 5.11: imported staff appointments are
+    "pending authorized review". Until a team administrator approves one it
+    is no title anywhere: not on the roster, the section share or a
+    teammate's view; staff see it on the member page as waiting."""
+    from app.models import TeamSectionLink
+    owner = await make_user(db, "owner")
+    team = await make_team(db, owner)
+    section_owner = await make_user(db, "sect")
+    from app.teams.service import create_team
+    section = await create_team(db, section_owner, name="Section", kind="section")
+    db.add(TeamSectionLink(team_id=team.id, section_team_id=section.id, status="active", requested_at=NOW))
+    mate_user = await make_user(db, "mate")
+    await record(db, team, user=mate_user)
+    existing = await keyed(db, team, "e", first_name="Eve", last_name="Lane", share_with_section=True)
+    data = csv_bytes("Key,First,Title", "e,,Emergency Coordinator", "n,Ned,AEC")
+    batch = await mapped(client, team, owner, data, {"Key": "key", "First": "first_name", "Title": "title"})
+    rows = {r["key_value"]: r for r in await rows_of(client, team, owner, batch["id"])}
+    for key in ("e", "n"):
+        assert items(rows[key])["title"]["note"].startswith("Pending review"), rows[key]
+    await commit(client, team, owner, batch)
+    rows = {r["key_value"]: r for r in await rows_of(client, team, owner, batch["id"])}
+    assert rows["e"]["pending_review"] == ["title"] and rows["n"]["pending_review"] == ["title"]
+    db.expunge_all()
+    ned = await db.scalar(select(TeamExternalKey.record_id).where(TeamExternalKey.key == "n"))
+    assert all(a.pending_since is not None for a in (await db.scalars(select(TeamAppointment))).all())
+
+    # The roster, for staff and for a teammate: no titles.
+    for viewer in (owner, mate_user):
+        roster = (await call(client, "GET", f"/{team.id}/roster", viewer)).json()["members"]
+        assert all(not m.get("titles") for m in roster), roster
+    # The member page: staff see it waiting, with the review action; a teammate sees nothing.
+    staff_view = (await call(client, "GET", f"/{team.id}/members/{existing.id}", owner)).json()
+    (waiting,) = staff_view["appointments"]
+    assert waiting["title"] == "Emergency Coordinator" and waiting["pending_since"] is not None
+    assert staff_view["titles"] == [] and staff_view["actions"]["review_titles"] is True
+    mate_view = (await call(client, "GET", f"/{team.id}/members/{existing.id}", mate_user)).json()
+    assert not mate_view.get("appointments") and not mate_view.get("titles")
+    assert "review_titles" not in (await call(client, "GET", f"/{team.id}/roster", owner)).json()["members"][0]["actions"]
+    # The section share: not a leader, no title.
+    share = (await call(client, "GET", f"/{team.id}/section-share", owner)).json()
+    assert share["leadership"] == []
+    eve = next(p for p in share["member_list"] if p["name"] == "Eve Lane")
+    assert eve["titles"] == []
+    # Staff cannot end a title that was never approved.
+    m = await db.get(TeamMembership, existing.id)
+    r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{waiting['id']}/end", owner,
+                   {"version": m.version, "ends_on": NOW.date().isoformat()})
+    assert r.status_code == 409
+
+    # Approved: current from today, shown everywhere a title is.
+    r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{waiting['id']}/approve", owner,
+                   {"version": m.version})
+    assert r.status_code == 200, r.text
+    db.expunge_all()
+    approved = await db.get(TeamAppointment, waiting["id"])
+    assert approved.pending_since is None and approved.starts_on == NOW.date()
+    share = (await call(client, "GET", f"/{team.id}/section-share", owner)).json()
+    assert [p["name"] for p in share["leadership"]] == ["Eve Lane"]
+    mate_view = (await call(client, "GET", f"/{team.id}/members/{existing.id}", mate_user)).json()
+    assert mate_view["titles"] == ["Emergency Coordinator"]
+    # Declined: deleted, never held.
+    ned_title = await db.scalar(select(TeamAppointment).where(TeamAppointment.membership_id == ned))
+    m = await db.get(TeamMembership, ned)
+    r = await call(client, "POST", f"/{team.id}/members/{ned}/appointments/{ned_title.id}/decline", owner,
+                   {"version": m.version})
+    assert r.status_code == 200, r.text
+    db.expunge_all()
+    assert await db.get(TeamAppointment, ned_title.id) is None
+    actions = [h.action for h in (await db.scalars(select(TeamHistory).order_by(TeamHistory.id))).all()]
+    assert "membership.appointment_approved" in actions and "membership.appointment_declined" in actions
+    # Neither can be reviewed again.
+    m = await db.get(TeamMembership, existing.id)
+    r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{waiting['id']}/decline", owner,
+                   {"version": m.version})
+    assert r.status_code == 409
+
+
+async def test_only_a_team_administrator_reviews_an_imported_title(client, db):
+    owner = await make_user(db, "owner")
+    team = await make_team(db, owner)
+    manager_user = await make_user(db, "mgr")
+    manager = await record(db, team, user=manager_user)
+    db.add(TeamGrant(membership_id=manager.id, kind="roster_manager", granted_at=NOW))
+    await db.commit()
+    # A whole-team roster manager may import, and sees the title waiting...
+    batch = await mapped(client, team, manager_user, csv_bytes("Key,First,Title", "n,Ned,EC"),
+                         {"Key": "key", "First": "first_name", "Title": "title"})
+    await commit(client, team, manager_user, batch)
+    ned = await db.scalar(select(TeamExternalKey.record_id).where(TeamExternalKey.key == "n"))
+    view = (await call(client, "GET", f"/{team.id}/members/{ned}", manager_user)).json()
+    (waiting,) = view["appointments"]
+    assert view["actions"]["review_titles"] is False
+    # ...but cannot approve or decline it.
+    m = await db.get(TeamMembership, ned)
+    for action in ("approve", "decline"):
+        r = await call(client, "POST", f"/{team.id}/members/{ned}/appointments/{waiting['id']}/{action}",
+                       manager_user, {"version": m.version})
+        assert r.status_code == 403
+    db.expunge_all()
+    assert (await db.get(TeamAppointment, waiting["id"])).pending_since is not None
+    # A title a staff member adds by hand is current at once, as before.
+    m = await db.get(TeamMembership, ned)
+    r = await call(client, "POST", f"/{team.id}/members/{ned}/appointments", manager_user,
+                   {"version": m.version, "title": "PIO"})
+    assert r.status_code == 201
+    view = (await call(client, "GET", f"/{team.id}/members/{ned}", manager_user)).json()
+    assert view["titles"] == ["PIO"]
+
+
+async def test_reimport_does_not_add_a_waiting_title_twice_and_reversal_respects_review(client, db):
+    owner = await make_user(db, "owner")
+    team = await make_team(db, owner)
+    member = await keyed(db, team, "a", first_name="Ada")
+    other = await keyed(db, team, "b", first_name="Bea")
+    data = csv_bytes("Key,Title", "a,AEC", "b,AEC")
+    first = await commit(client, team, owner, await mapped(client, team, owner, data, {"Key": "key", "Title": "title"}))
+    assert first["counts"] == {"rows": 2, "updated": 2}
+    # The same file again: the waiting title is the same title.
+    for policy in ("fill_blanks", "update"):
+        again = await mapped(client, team, owner, data, {"Key": "key", "Title": "title"}, update_policy=policy)
+        assert again["counts"] == {"rows": 2, "unchanged": 2}
+    # Ada's title is approved; Bea's still waits. Reversal keeps the approved one.
+    db.expunge_all()
+    title = await db.scalar(select(TeamAppointment).where(TeamAppointment.membership_id == member.id))
+    m = await db.get(TeamMembership, member.id)
+    r = await call(client, "POST", f"/{team.id}/members/{m.id}/appointments/{title.id}/approve", owner, {"version": m.version})
+    assert r.status_code == 200
+    db.expunge_all()
+    result = await reverse(client, team, owner, first["id"], (await db.get(TeamImportBatch, first["id"])).version)
+    assert result["counts"]["reversal"] == {"reversed": 1, "kept": 1}
+    db.expunge_all()
+    assert await count(db, TeamAppointment, TeamAppointment.membership_id == member.id) == 1
+    assert await count(db, TeamAppointment, TeamAppointment.membership_id == other.id) == 0
+
+
+async def test_dates_and_unit_numbers_take_ascii_digits_only(client, db):
+    owner = await make_user(db, "owner")
+    team = await make_team(db, owner)
+    arabic_indic = "\u0662\u0660\u0662\u0665-\u0660\u0663-\u0660\u0664"  # 2025-03-04 in Arabic-Indic digits
+    fullwidth = "\uff14\uff10\uff17"  # 407 in full-width digits
+    data = csv_bytes("Key,First,Joined,Num", f"a,Ada,{arabic_indic},", f"b,Bea,,{fullwidth}", "c,Cal,2025-03-04,407")
+    batch = await mapped(client, team, owner, data, {"Key": "key", "First": "first_name", "Joined": "joined_on",
+                                                     "Num": "unit_number"})
+    rows = {r["key_value"]: r for r in await rows_of(client, team, owner, batch["id"])}
+    assert rows["a"]["outcome"] == "error" and rows["a"]["messages"][0]["column"] == "Joined"
+    assert rows["b"]["outcome"] == "error" and rows["b"]["messages"][0]["column"] == "Num"
+    assert rows["c"]["outcome"] == "create"

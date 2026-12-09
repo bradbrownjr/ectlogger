@@ -95,11 +95,16 @@ If two rows in the file name the same key, the same record or the same new unit 
 
 When the counts are right, click **Import**. The confirmation says what will be applied, for example "Add 12 people, update 30. 3 rows will not be imported." It also states that an import never invites anyone, sends email, links accounts or gives permissions. Click **Import** again and wait on the page: a file with 2,000 rows can take several seconds.
 
-Each row is checked once more as it is applied. A row whose record changed after you reviewed it, or that the roster's own rules refuse, is not imported. The result lists it as "Changed by someone since you reviewed it; not imported", with the reason, and it is in the problems file. The rest of the import still goes through. After an import, opening a row shows each field it changed, with the old and the new value.
+Each row is checked once more as it is applied. A row whose record changed after you reviewed it, or that the roster's own rules refuse, is not imported. The result lists it as "Changed by someone since you reviewed it; not imported", with the reason, and it is in the problems file. The rest of the import still goes through. After an import, opening a row shows each field it changed, with the old and the new value. A title shows "(pending review)".
+
+### Titles wait for review
+
+A title from your file, such as EC or AEC, is added to the record as **Pending review**. Until a team administrator approves it on the person's record, it isn't a title anywhere: not on the roster, the directory, exports or what the team shares with its section. See [Titles added by an import](/docs/team-leads/the-roster/#titles-added-by-an-import). Importing the same file again doesn't add it twice.
 
 ## What an import never does
 
 - It never invites anyone, sends an email, links an account, or gives a permission.
+- It never makes a title count until a team administrator approves it.
 - It never changes a person's sharing choices.
 - It never deletes a record. A person missing from the file is left as they are.
 - It never overwrites a value with a blank cell, or with one that says "Unknown".
@@ -120,6 +125,14 @@ Without a key, a second import offers the people it added the first time as matc
 **Reverse import** is on an import that has been run. The confirmation reads "Reverse this import?" It says that records the import added, which nobody has changed since, are removed, and that values it changed are put back unless someone changed them since. Those stay and are listed.
 
 The result reads, for example, "Reversed 40, kept 2", and the rows that were kept show as **Kept** with the fields that changed. A record is kept if it has an account, an invite, a permission, a change request or an application, or if anyone has edited it since. A unit number the import issued stays retired. When the import matched a row to someone already on the roster and gave them the row's key, reversing takes the key back unless the person is kept, so the next import asks you about that match again.
+
+If a newer import changed any of the same people, reversing the older one is refused with "A newer import changed some of these records. Reverse it first", followed by the newer import's file name and date. Reverse the newer import, then the older one.
+
+A value put back can be one that a later import's file also holds, when that import found it already on the record and so changed nothing. Import that file again to set it.
+
+If the import moved someone to **Historical**, any changes they had asked for were withdrawn at that moment. Reversing puts their stage back but not those requests; they can ask again.
+
+A title the import added that a team administrator has approved, declined or ended since stays as it is. One still waiting for review is removed.
 
 An import can be reversed once. It can't be reversed after its original cells are removed.
 

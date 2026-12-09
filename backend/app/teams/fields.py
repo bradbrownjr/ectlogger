@@ -27,6 +27,7 @@ RESPONSE_FIELD_GROUPS = {**FIELD_GROUPS, "invite": A.INVITE}
 APPOINTMENT_FIELDS = {
     "id": A.IDENTITY, "title": A.IDENTITY, "unit_id": A.IDENTITY,
     "appointed_by": A.IDENTITY, "starts_on": A.IDENTITY, "ends_on": A.IDENTITY,
+    "pending_since": A.IDENTITY,  # only staff are sent a pending title (members.py::_record_values)
 }
 ASSIGNMENT_FIELDS = {
     "id": A.ROSTER, "unit_id": A.ROSTER, "is_primary": A.ROSTER,

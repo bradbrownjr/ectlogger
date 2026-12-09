@@ -193,6 +193,15 @@ def may_import(a: TeamAccess) -> bool:
     return (a.is_team_admin or a.roster_whole_team) and not a.archived
 
 
+def may_review_appointment(a: TeamAccess) -> bool:
+    """Approve or decline a title a roster import added (5.11: imported staff
+    appointments are "pending authorized review"; M2: "verify that imported
+    titles cannot ... bypass appointment review"). Team administrators only:
+    importing is also a whole-team roster manager's, so review takes the tier
+    above it. A hand-added title needs no review: staff add it in person."""
+    return a.is_team_admin and not a.archived
+
+
 def may_review_claims(a: TeamAccess) -> bool:
     """A claim already has a record, so a manager can review it within their unit scope (5.3, 8)."""
     return a.is_roster_staff and not a.archived
@@ -391,6 +400,13 @@ def may_manage_member(a: TeamAccess, t: MemberTarget) -> bool:
     note, and the member's own fields when the member asks for help. A
     record in no unit is managed by whole-team staff only."""
     return not a.archived and a.is_roster_staff and in_roster_scope(a, t)
+
+
+def may_see_pending_titles(a: TeamAccess, t: MemberTarget) -> bool:
+    """A title waiting for review is shown to roster staff over the record,
+    and to nobody else (teammates, the section share, the member) until it is
+    approved: it is not a title yet."""
+    return a.is_roster_staff and in_roster_scope(a, t)
 
 
 def may_see_change_request(a: TeamAccess, t: MemberTarget) -> bool:
