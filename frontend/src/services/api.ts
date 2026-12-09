@@ -945,7 +945,8 @@ export interface TeamActions {
   review_applications: boolean;
   create_member_record: boolean;
   see_history: boolean;
-  export_roster: boolean;
+  export_directory: boolean;
+  export_staff_roster: boolean;
   link_section: boolean;
   answer_section_link: boolean;
   see_section_share: boolean;
@@ -996,7 +997,8 @@ export interface TeamStats {
   hours_this_month: number | null;
   hours_this_year: number | null;
 }
-export interface TeamOwnSectionLink {
+export interface TeamOwnSectionLink extends TeamVersion {
+  id: number;
   section_team_id: number;
   name: string;
   status: 'pending' | 'active';
@@ -1011,10 +1013,10 @@ export interface TeamDetail extends TeamOverview {
   section?: TeamIdentity | null;
   version?: number | null;
 }
-export interface TeamSettingUpdate {
+export interface TeamSettingUpdate extends TeamVersion {
   value: unknown;
 }
-export interface TeamSettingResponse {
+export interface TeamSettingResponse extends TeamVersion {
   key: string;
   label: string;
   value: unknown;
@@ -1028,12 +1030,12 @@ export interface TeamUnitCreate {
   parent_id?: number | null;
   sort_order?: number;
 }
-export interface TeamUnitUpdate {
+export interface TeamUnitUpdate extends TeamVersion {
   name?: string;
   parent_id?: number | null;
   sort_order?: number;
 }
-export interface TeamUnitResponse extends TeamIdentity {
+export interface TeamUnitResponse extends TeamIdentity, TeamVersion {
   parent_id: number | null;
   level: number;
   sort_order: number;
@@ -1046,7 +1048,7 @@ export interface TeamGrantCreate {
   unit_id?: number | null;
   include_descendants?: boolean;
 }
-export interface TeamGrantResponse {
+export interface TeamGrantResponse extends TeamVersion {
   id: number;
   membership_id: number;
   name: string | null;
@@ -1061,7 +1063,7 @@ export interface TeamGrantResponse {
 export interface TeamSectionLinkCreate {
   section_team_id: number;
 }
-export interface TeamSectionLinkResponse {
+export interface TeamSectionLinkResponse extends TeamVersion {
   id: number;
   team_id: number;
   section_team_id: number;
@@ -1196,17 +1198,17 @@ export interface TeamApplicationInput {
 export interface TeamApplicationUpdate extends TeamApplicationInput {
   version: number;
 }
-export interface TeamApplicationSubmit {
+export interface TeamApplicationSubmit extends TeamVersion {
   data_use_accepted: boolean;
 }
-export interface TeamApplicationApprove {
+export interface TeamApplicationApprove extends TeamVersion {
   next_step: 'meeting' | 'coordinator_call' | 'orientation' | 'mentor' | 'training' | 'introductory_net' | 'other';
   /** The reviewer's own wording; required when next_step is 'other'. */
   next_step_note?: string | null;
   stage: 'interested' | 'trainee' | 'active' | 'reserve';
   link_membership_id?: number | null;
 }
-export interface TeamApplicationDecline {
+export interface TeamApplicationDecline extends TeamVersion {
   note?: string | null;
 }
 export interface TeamMemberActions {
@@ -1320,6 +1322,12 @@ export interface TeamApplicationSummary {
   submitted_at: string | null;
   sections: Record<string, TeamAnswerSection['state']>;
 }
+export type RosterExportKind = 'directory' | 'staff';
+export interface RosterExportPreview {
+  columns: { key: string; label: string }[];
+  available: { key: string; label: string; group: string }[];
+  rows: number;
+}
 export interface TeamMembershipIdentity {
   membership_id: number | null;
   stage: string | null;
@@ -1344,25 +1352,30 @@ export const teamApi = {
   create: (data: TeamCreate) => api.post<TeamDetail>('/teams', data),
   get: (id: number) => api.get<TeamDetail>(teamPath(id)),
   update: (id: number, data: TeamUpdate) => api.patch<TeamDetail>(teamPath(id), data),
-  archive: (id: number) => api.post<TeamDetail>(`${teamPath(id)}/archive`),
-  restore: (id: number) => api.post<TeamDetail>(`${teamPath(id)}/restore`),
+  archive: (id: number, version: number) => api.post<TeamDetail>(`${teamPath(id)}/archive`, { version }),
+  restore: (id: number, version: number) => api.post<TeamDetail>(`${teamPath(id)}/restore`, { version }),
   settings: (id: number) => api.get<TeamSettingResponse[]>(`${teamPath(id)}/settings`),
   setSetting: (id: number, key: string, data: TeamSettingUpdate) => api.put<TeamSettingResponse>(`${teamPath(id)}/settings/${encodeURIComponent(key)}`, data),
   units: (id: number) => api.get<TeamUnitResponse[]>(`${teamPath(id)}/units`),
   createUnit: (id: number, data: TeamUnitCreate) => api.post<TeamUnitResponse>(`${teamPath(id)}/units`, data),
   updateUnit: (id: number, unitId: number, data: TeamUnitUpdate) => api.patch<TeamUnitResponse>(`${teamPath(id)}/units/${unitId}`, data),
-  archiveUnit: (id: number, unitId: number) => api.post<TeamUnitResponse>(`${teamPath(id)}/units/${unitId}/archive`),
+  archiveUnit: (id: number, unitId: number, version: number) => api.post<TeamUnitResponse>(`${teamPath(id)}/units/${unitId}/archive`, { version }),
   grants: (id: number) => api.get<TeamGrantResponse[]>(`${teamPath(id)}/grants`),
   createGrant: (id: number, data: TeamGrantCreate) => api.post<TeamGrantResponse>(`${teamPath(id)}/grants`, data),
-  revokeGrant: (id: number, grantId: number) => api.delete<void>(`${teamPath(id)}/grants/${grantId}`),
+  revokeGrant: (id: number, grantId: number, version: number) => api.delete<void>(`${teamPath(id)}/grants/${grantId}`, { data: { version } }),
   requestSectionLink: (id: number, data: TeamSectionLinkCreate) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-link`, data),
   sectionLinks: (id: number) => api.get<TeamSectionLinkResponse[]>(`${teamPath(id)}/section-links`),
-  acceptSectionLink: (id: number, linkId: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/accept`),
-  declineSectionLink: (id: number, linkId: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/decline`),
-  endSectionLink: (id: number, linkId: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/end`),
-  endOwnSectionLink: (id: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-link/end`),
+  acceptSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/accept`, { version }),
+  declineSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/decline`, { version }),
+  endSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/end`, { version }),
+  endOwnSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-link/end`, { version, link_id: linkId }),
   sectionShare: (id: number) => api.get<TeamSectionShare>(`${teamPath(id)}/section-share`),
   roster: (id: number) => api.get<TeamRosterResponse>(`${teamPath(id)}/roster`),
+  exportPreview: (id: number, kind: RosterExportKind) =>
+    api.get<RosterExportPreview>(`${teamPath(id)}/roster/export/preview`, { params: { kind } }),
+  exportRoster: (id: number, kind: RosterExportKind, fields: string[]) =>
+    api.get<Blob>(`${teamPath(id)}/roster/export.csv`, { params: { kind, fields: fields.join(',') }, responseType: 'blob' }),
+  exportMyRecord: (id: number) => api.get<Blob>(`${teamPath(id)}/me/export.json`, { responseType: 'blob' }),
   me: (id: number) => api.get<TeamMembershipIdentity>(`${teamPath(id)}/me`),
   member: (id: number, memberId: number) => api.get<TeamMemberResponse>(memberPath(id, memberId)),
   // ========== RECORD INVITES AND CLAIMS ==========
@@ -1394,12 +1407,12 @@ export const teamApi = {
   withdrawChange: (id: number, memberId: number, changeId: number) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/withdraw`),
   approveChange: (id: number, memberId: number, changeId: number, data: TeamChangeDecision) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/approve`, data),
   declineChange: (id: number, memberId: number, changeId: number) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/decline`),
-  confirmMember: (id: number, memberId: number) => api.post<TeamConfirmResponse>(`${memberPath(id, memberId)}/confirm`),
+  confirmMember: (id: number, memberId: number, version: number) => api.post<TeamConfirmResponse>(`${memberPath(id, memberId)}/confirm`, { version }),
   createApplication: (id: number, data: TeamApplicationInput) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications`, data),
   myApplication: (id: number) => api.get<TeamApplicationResponse>(`${teamPath(id)}/applications/mine`),
   updateApplication: (id: number, data: TeamApplicationUpdate) => api.patch<TeamApplicationResponse>(`${teamPath(id)}/applications/mine`, data),
   submitApplication: (id: number, data: TeamApplicationSubmit) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications/mine/submit`, data),
-  withdrawApplication: (id: number) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications/mine/withdraw`),
+  withdrawApplication: (id: number, version: number) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications/mine/withdraw`, { version }),
   applications: (id: number) => api.get<TeamApplicationSummary[]>(`${teamPath(id)}/applications`),
   application: (id: number, applicationId: number) => api.get<TeamApplicationResponse>(`${teamPath(id)}/applications/${applicationId}`),
   approveApplication: (id: number, applicationId: number, data: TeamApplicationApprove) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications/${applicationId}/approve`, data),

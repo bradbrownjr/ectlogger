@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { Alert, Box, Button, Checkbox, Divider, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Divider, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamDisposition, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamStage, type TeamUnitResponse } from '../../services/api';
 import {
   DISPOSITION_LABELS, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
 } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
+import TeamError from './TeamError';
 import { MemberDateField, MemberSelect, recordDate } from './MemberFields';
 import MemberInvites from './MemberInvites';
 
@@ -21,15 +22,15 @@ type Submit = (call: () => Promise<unknown>, fallback: string) => Promise<boolea
 const heading = (text: string) => <Typography variant="subtitle1" component="h3">{text}</Typography>;
 
 // ========== DIALOGS ==========
-function TitleDialog({ units, version, teamId, memberId, busy, error, submit, onClose }: {
+function TitleDialog({ units, version, teamId, memberId, busy, error, submit, onClose, onReload }: {
   units: TeamUnitResponse[]; version: number; teamId: number; memberId: number;
-  busy: boolean; error: string; submit: Submit; onClose: () => void;
+  busy: boolean; error: string; submit: Submit; onClose: () => void; onReload: () => void;
 }) {
   const [title, setTitle] = useState('');
   const [unitId, setUnitId] = useState<number | ''>('');
   const [by, setBy] = useState('');
   const [start, setStart] = useState('');
-  return <MemberDialog title="Add title" action="Add title" busy={busy} error={error} disabled={!title.trim()} onClose={onClose}
+  return <MemberDialog title="Add title" action="Add title" busy={busy} error={error} onReload={onReload} disabled={!title.trim()} onClose={onClose}
     onSubmit={() => submit(() => teamApi.createAppointment(teamId, memberId, {
       version, title: title.trim(), unit_id: unitId === '' ? null : unitId, appointed_by: by.trim() || null, starts_on: start || null,
     }), 'Could not add the title.')}>
@@ -43,13 +44,13 @@ function TitleDialog({ units, version, teamId, memberId, busy, error, submit, on
   </MemberDialog>;
 }
 
-function EndTitleDialog({ item, version, teamId, memberId, busy, error, submit, onClose }: {
+function EndTitleDialog({ item, version, teamId, memberId, busy, error, submit, onClose, onReload }: {
   item: AppointmentRecord; version: number; teamId: number; memberId: number;
-  busy: boolean; error: string; submit: Submit; onClose: () => void;
+  busy: boolean; error: string; submit: Submit; onClose: () => void; onReload: () => void;
 }) {
   const [ends, setEnds] = useState(localDate());
   const early = Boolean(item.starts_on && ends < item.starts_on);
-  return <MemberDialog title={`End title: ${item.title}`} action="End title" busy={busy} error={error} disabled={!ends || early} onClose={onClose}
+  return <MemberDialog title={`End title: ${item.title}`} action="End title" busy={busy} error={error} onReload={onReload} disabled={!ends || early} onClose={onClose}
     onSubmit={() => submit(() => teamApi.endAppointment(teamId, memberId, item.id, { version, ends_on: ends }), 'Could not end the title.')}>
     <Typography variant="body2" color="text.secondary">The title stays in the member&apos;s history.</Typography>
     <MemberDateField label="End date" required value={ends} disabled={busy} error={early}
@@ -57,13 +58,13 @@ function EndTitleDialog({ item, version, teamId, memberId, busy, error, submit, 
   </MemberDialog>;
 }
 
-function UnitDialog({ units, version, teamId, memberId, busy, error, submit, onClose }: {
+function UnitDialog({ units, version, teamId, memberId, busy, error, submit, onClose, onReload }: {
   units: TeamUnitResponse[]; version: number; teamId: number; memberId: number;
-  busy: boolean; error: string; submit: Submit; onClose: () => void;
+  busy: boolean; error: string; submit: Submit; onClose: () => void; onReload: () => void;
 }) {
   const [unitId, setUnitId] = useState<number | ''>('');
   const [primary, setPrimary] = useState(false);
-  return <MemberDialog title="Add to a unit" action="Add to unit" busy={busy} error={error} disabled={unitId === ''} onClose={onClose}
+  return <MemberDialog title="Add to a unit" action="Add to unit" busy={busy} error={error} onReload={onReload} disabled={unitId === ''} onClose={onClose}
     onSubmit={() => submit(() => teamApi.addAssignment(teamId, memberId, { version, unit_id: Number(unitId), is_primary: primary }), 'Could not add the unit.')}>
     <TextField select required label="Unit" fullWidth value={unitId} disabled={busy} onChange={(event) => setUnitId(Number(event.target.value))}>
       {units.map((unit) => <MenuItem key={unit.id} value={unit.id}>{unit.name}</MenuItem>)}
@@ -72,13 +73,13 @@ function UnitDialog({ units, version, teamId, memberId, busy, error, submit, onC
   </MemberDialog>;
 }
 
-function NumberDialog({ version, teamId, memberId, busy, error, submit, onClose }: {
-  version: number; teamId: number; memberId: number; busy: boolean; error: string; submit: Submit; onClose: () => void;
+function NumberDialog({ version, teamId, memberId, busy, error, submit, onClose, onReload }: {
+  version: number; teamId: number; memberId: number; busy: boolean; error: string; submit: Submit; onClose: () => void; onReload: () => void;
 }) {
   const [value, setValue] = useState('');
   const number = Number(value);
   const valid = Number.isInteger(number) && number >= 1;
-  return <MemberDialog title="Enter a unit number" action="Set number" busy={busy} error={error} disabled={!valid} onClose={onClose}
+  return <MemberDialog title="Enter a unit number" action="Set number" busy={busy} error={error} onReload={onReload} disabled={!valid} onClose={onClose}
     onSubmit={() => submit(() => teamApi.issueNumber(teamId, memberId, { version, number }), 'Could not set the unit number.')}>
     <TextField label="Unit number" required fullWidth type="number" value={value} disabled={busy} inputProps={{ min: 1, step: 1 }}
       onChange={(event) => setValue(event.target.value)} />
@@ -125,9 +126,8 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
       onChanged();
       return true;
     } catch (err) {
-      const { message, reload } = memberError(err, fallback);
+      const { message } = memberError(err, fallback);
       setError(message);
-      if (reload) onChanged();
       return false;
     } finally {
       working.current = false;
@@ -142,13 +142,15 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
   const assignments = (member.unit_assignments ?? []).filter((item) => isCurrentUnit(item, today));
   const assigned = new Set(assignments.map((item) => Number(item.unit_id)));
   const addable = units.filter((unit) => !unit.archived_at && !assigned.has(unit.id));
-  const dialogProps = { version, teamId, memberId: member.id, busy, error, submit, onClose: close };
+  // Stale record: fetch the other person's version. The page reloads and drops these unsaved edits.
+  const reloadRecord = () => { setError(''); setDialog(null); onChanged(); };
+  const dialogProps = { version, teamId, memberId: member.id, busy, error, submit, onClose: close, onReload: reloadRecord };
 
   return <Paper variant="outlined" component="section" aria-label="Staff" sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack spacing={2}>
       <Typography variant="h6" component="h2">Staff</Typography>
       {/* An error from a button outside a dialog shows here; a dialog shows its own. */}
-      {error && !dialog && <Alert severity="error">{error}</Alert>}
+      {error && !dialog && <TeamError message={error} onReload={reloadRecord} />}
 
       {/* ========== ACCOUNT LINK INVITE ========== */}
       {/* Staff may invite only a current record without an account. */}
@@ -249,7 +251,7 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
     {dialog?.kind === 'endTitle' && <EndTitleDialog item={dialog.item} {...dialogProps} />}
     {dialog?.kind === 'unit' && <UnitDialog units={addable} {...dialogProps} />}
     {dialog?.kind === 'number' && <NumberDialog {...dialogProps} />}
-    {dialog?.kind === 'removeUnit' && <MemberDialog title="Remove from unit?" action="Remove" color="error" busy={busy} error={error} onClose={close}
+    {dialog?.kind === 'removeUnit' && <MemberDialog title="Remove from unit?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
       onSubmit={() => submit(() => teamApi.removeAssignment(teamId, member.id, dialog.id, { version }), 'Could not remove the unit.')}>
       <Typography>Remove this member from {dialog.name}?</Typography>
     </MemberDialog>}

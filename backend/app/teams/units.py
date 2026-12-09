@@ -45,6 +45,8 @@ async def place_unit(db, team_id: int, parent_id: int | None, level_count: int, 
     ):
         raise HTTPException(400, "This move exceeds the team's unit levels.")
     for child, child_level in placements:
+        if child is not unit and child.level != child_level:
+            child.version += 1
         child.level = child_level
     return level
 

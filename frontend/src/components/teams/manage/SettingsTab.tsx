@@ -3,6 +3,7 @@ import { Alert, Box, CircularProgress, FormControlLabel, Stack, Switch, TextFiel
 import { teamApi, type TeamSettingResponse } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { settingsForTab } from '../../../utils/teams';
+import TeamError from '../TeamError';
 import { ManagementFeedback, ManagementFooter } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
 
@@ -98,8 +99,8 @@ function SettingField({ setting, input, busy, onChange }: {
 
 // ========== POLICY REGISTER ==========
 export default function SettingsTab({ teamId }: { teamId: number }) {
-  const { data, error: loadError } = useManagementData(teamId, loadSettings, 'Could not load settings.');
-  const { busy, run, error: saveError } = useManagementMutation();
+  const { data, error: loadError, reload } = useManagementData(teamId, loadSettings, 'Could not load settings.');
+  const { busy, run, error: saveError, clearError } = useManagementMutation();
   const [saved, setSaved] = useState<Record<string, TeamSettingResponse>>({});
   const [drafts, setDrafts] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -109,10 +110,12 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
   const settings = settingsForTab(data, 'settings').map((setting) => saved[setting.key] ?? setting);
   const hasDraft = (key: string) => Object.prototype.hasOwnProperty.call(drafts, key);
   const inputFor = (setting: TeamSettingResponse) => hasDraft(setting.key) ? drafts[setting.key] : setting.value;
+  // Fetch the other person's values and drop the unsaved ones, which were made against old values.
+  const reloadSettings = () => { setSaved({}); setDrafts({}); setErrors({}); setSuccess(false); clearError(); reload(); };
   const changes = settings.flatMap((setting) => {
     if (!hasDraft(setting.key) || !setting.may_change) return [];
     const value = settingValue(setting, inputFor(setting));
-    return JSON.stringify(value) === JSON.stringify(setting.value) ? [] : [{ key: setting.key, value }];
+    return JSON.stringify(value) === JSON.stringify(setting.value) ? [] : [{ key: setting.key, value, version: setting.version }];
   });
 
   function save(event: FormEvent) {
@@ -123,9 +126,9 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
       setSuccess(false);
       const failed: Record<string, string> = {};
       // Each PUT commits independently. Keep failed drafts and record each successful response.
-      for (const { key, value } of changes) {
+      for (const { key, value, version } of changes) {
         try {
-          const result = await teamApi.setSetting(teamId, key, { value });
+          const result = await teamApi.setSetting(teamId, key, { value, version });
           setSaved((current) => ({ ...current, [key]: result.data }));
           setDrafts((current) => {
             const next = { ...current };
@@ -143,13 +146,13 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
 
   return <Box component="form" onSubmit={save}>
     <Stack spacing={2.5}>
-      {saveError && <Alert severity="error">{saveError}</Alert>}
+      {saveError && <TeamError message={saveError} onReload={reloadSettings} />}
       {success && <Alert severity="success" onClose={() => setSuccess(false)}>Changes saved.</Alert>}
       {settings.map((setting) => <Stack key={setting.key} spacing={1}>
         <SettingField setting={setting} input={inputFor(setting)} busy={Boolean(busy)}
           onChange={(value) => { setDrafts((current) => ({ ...current, [setting.key]: value })); setSuccess(false); }} />
         {/* The API may reject one setting while accepting the others. */}
-        {errors[setting.key] && <Alert severity="error">{errors[setting.key]}</Alert>}
+        {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
       </Stack>)}
     </Stack>
     <ManagementFooter dirty={changes.length > 0} busy={Boolean(busy)}

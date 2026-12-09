@@ -80,7 +80,7 @@ async def test_administrator_stage_numbers_and_requests(client, db, owner, other
     assert blocked.status_code == 409
     number = f"{root}/members/{member.id}/unit-number"
     assert (await request(client, "POST", number, owner, {"version": 1})).status_code == 400
-    assert (await request(client, "PUT", root + "/settings/unit_number_start", owner, {"value": 403})).status_code == 200
+    assert (await request(client, "PUT", root + "/settings/unit_number_start", owner, {"version": 1, "value": 403})).status_code == 200
     issued = await request(client, "POST", number, owner, {"version": 1})
     assert issued.status_code == 200 and issued.json()["unit_number"] == 403
     replaced = await request(client, "POST", number, owner, {"version": 2})

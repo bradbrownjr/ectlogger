@@ -2151,6 +2151,8 @@ class TeamUnit(Base):
     descendants; app/teams/units.py checks both, since SQLite can't."""
     __tablename__ = "team_units"
 
+    version = Column(Integer, nullable=False, default=1)
+
     id = Column(Integer, primary_key=True, index=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
     parent_id = Column(Integer, ForeignKey("team_units.id", ondelete="SET NULL"), nullable=True, index=True)
@@ -2303,6 +2305,8 @@ class TeamGrant(Base):
     """
     __tablename__ = "team_grants"
 
+    version = Column(Integer, nullable=False, default=1)
+
     id = Column(Integer, primary_key=True, index=True)
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
     kind = Column(String(30), nullable=False)
@@ -2367,6 +2371,8 @@ class TeamPolicySetting(Base):
     changes an existing team's value. Which role may change a key, and the
     section that governs it, are in the register."""
     __tablename__ = "team_policy_settings"
+
+    version = Column(Integer, nullable=False, default=1)
     __table_args__ = (UniqueConstraint("team_id", "key", name="uq_team_policy_setting"),)
 
     id = Column(Integer, primary_key=True, index=True)
@@ -2386,6 +2392,8 @@ class TeamSectionLink(Base):
     At most one active or pending link per team, checked in
     app/teams/sections.py."""
     __tablename__ = "team_section_links"
+
+    version = Column(Integer, nullable=False, default=1)
 
     id = Column(Integer, primary_key=True, index=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)

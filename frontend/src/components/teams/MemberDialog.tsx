@@ -1,7 +1,8 @@
 import { useId, type FormEvent, type ReactNode } from 'react';
 import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from '@mui/material';
+import TeamError from './TeamError';
 
-export default function MemberDialog({ title, action, color = 'primary', busy, error, disabled, onClose, onSubmit, children }: {
+export default function MemberDialog({ title, action, color = 'primary', busy, error, disabled, onClose, onSubmit, onReload, children }: {
   title: string;
   action: string;
   color?: 'primary' | 'error' | 'warning' | 'success';
@@ -10,6 +11,8 @@ export default function MemberDialog({ title, action, color = 'primary', busy, e
   disabled?: boolean;
   onClose: () => void;
   onSubmit: () => void;
+  /** Offered beside the stale-record message: close this dialog and fetch the other person's change. */
+  onReload?: () => void;
   children: ReactNode;
 }) {
   const id = useId();
@@ -23,7 +26,7 @@ export default function MemberDialog({ title, action, color = 'primary', busy, e
     <DialogTitle id={id}>{title}</DialogTitle>
     <DialogContent>
       <Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
-        {error && <Alert severity="error">{error}</Alert>}
+        {typeof error === 'string' ? error && <TeamError message={error} onReload={onReload} /> : error && <Alert severity="error">{error}</Alert>}
         {children}
       </Stack>
     </DialogContent>

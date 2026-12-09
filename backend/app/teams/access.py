@@ -184,10 +184,12 @@ def may_see_history(a: TeamAccess) -> bool:
     return a.is_team_admin or a.is_support_admin
 
 
-def may_export_roster(a: TeamAccess) -> bool:
-    """Bulk export is scoped and audited (7); M1 gives it to the team
-    administrator only."""
-    return a.is_team_admin
+def may_export_directory(a: TeamAccess) -> bool:
+    return may_see_directory(a) and not a.is_support_admin
+
+
+def may_export_staff_roster(a: TeamAccess) -> bool:
+    return a.is_roster_staff and not a.is_support_admin
 
 
 def may_link_section(a: TeamAccess) -> bool:
@@ -233,7 +235,8 @@ def team_actions(a: TeamAccess, existing_stage: Optional[str]) -> Dict[str, bool
         "review_applications": may_review_applications(a),
         "create_member_record": may_create_member_record(a),
         "see_history": may_see_history(a),
-        "export_roster": may_export_roster(a),
+        "export_directory": may_export_directory(a),
+        "export_staff_roster": may_export_staff_roster(a),
         "link_section": may_link_section(a),
         "answer_section_link": may_answer_section_link(a),
         "see_section_share": may_see_section_share(a),
@@ -277,7 +280,7 @@ class MemberTarget:
     share_with_section: bool = False
 
 
-def _in_scope(a: TeamAccess, t: MemberTarget) -> bool:
+def in_roster_scope(a: TeamAccess, t: MemberTarget) -> bool:
     if a.is_team_admin or a.roster_whole_team:
         return True
     return bool(a.roster_units & t.unit_ids)
@@ -287,7 +290,7 @@ def may_manage_member(a: TeamAccess, t: MemberTarget) -> bool:
     """Staff edits to a record: stage, unit number, units, titles, the staff
     note, and the member's own fields when the member asks for help. A
     record in no unit is managed by whole-team staff only."""
-    return not a.archived and a.is_roster_staff and _in_scope(a, t)
+    return not a.archived and a.is_roster_staff and in_roster_scope(a, t)
 
 
 def may_see_change_request(a: TeamAccess, t: MemberTarget) -> bool:
@@ -312,7 +315,7 @@ def member_read_groups(
     """
     if as_section_share:
         return _section_groups(t, section_share or {}) if may_see_section_share(a) else frozenset()
-    if a.is_roster_staff and _in_scope(a, t):
+    if a.is_roster_staff and in_roster_scope(a, t):
         return ALL_GROUPS
     if a.is_support_admin:
         return RECORD_GROUPS
@@ -325,13 +328,13 @@ def member_read_groups(
     if is_self(a, t):
         return SELF_GROUPS
     if a.is_teammate and a.roster_visible_to_members:
-        return _directory_groups(t)
+        return directory_groups(t)
     if a.is_section_leader and section_share is not None:
         return _section_groups(t, section_share)
     return frozenset()
 
 
-def _directory_groups(t: MemberTarget) -> FrozenSet[str]:
+def directory_groups(t: MemberTarget) -> FrozenSet[str]:
     """A teammate's view: teammates only, contact details only with the
     member's consent."""
     if t.stage not in TEAMMATE_STAGES:

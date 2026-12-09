@@ -46,17 +46,17 @@ async def teams(db, owner):
 def _writes(county, section):
     return [
         ("PATCH", f"/{county.id}", {"version": 1, "name": "County renamed"}),
-        ("POST", f"/{county.id}/archive", None),
-        ("POST", f"/{county.id}/restore", None),
-        ("PUT", f"/{county.id}/settings/roster_visible_to_members", {"value": False}),
+        ("POST", f"/{county.id}/archive", {"version": 1}),
+        ("POST", f"/{county.id}/restore", {"version": 1}),
+        ("PUT", f"/{county.id}/settings/roster_visible_to_members", {"version": 1, "value": False}),
         ("POST", f"/{county.id}/units", {"name": "Unit"}),
-        ("PATCH", f"/{county.id}/units/1", {"name": "Unit renamed"}),
-        ("POST", f"/{county.id}/units/1/archive", None),
+        ("PATCH", f"/{county.id}/units/1", {"version": 1, "name": "Unit renamed"}),
+        ("POST", f"/{county.id}/units/1/archive", {"version": 1}),
         ("POST", f"/{county.id}/grants", {"membership_id": 1, "kind": "team_admin"}),
-        ("DELETE", f"/{county.id}/grants/1", None),
+        ("DELETE", f"/{county.id}/grants/1", {"version": 1}),
         ("POST", f"/{county.id}/section-link", {"section_team_id": section.id}),
-        ("POST", f"/{county.id}/section-link/end", None),
-        *(("POST", f"/{section.id}/section-links/1/{action}", None) for action in ("accept", "decline", "end")),
+        ("POST", f"/{county.id}/section-link/end", {"version": 1, "link_id": 1}),
+        *(("POST", f"/{section.id}/section-links/1/{action}", {"version": 1}) for action in ("accept", "decline", "end")),
     ]
 
 
@@ -146,7 +146,7 @@ async def test_discovery_create_edit_and_archive(client, db, owner, other):
     assert edited.status_code == 200 and edited.json()["version"] == team["version"] + 1
     stale = await _request(client, "PATCH", path, owner, {"version": team["version"], "name": "Stale"})
     assert stale.status_code == 409
-    assert stale.json()["detail"] == "This team was changed by someone else. Reload and try again."
+    assert stale.json()["detail"] == "Someone else changed this. Reload to see their change."
     for viewer in (None, other):
         public = (await _request(client, "GET", path, viewer)).json()
         assert set(public) == {"id", "name", "kind", "description", "region", "country", "programs",
@@ -158,11 +158,12 @@ async def test_discovery_create_edit_and_archive(client, db, owner, other):
         assert [row["id"] for row in listing["other_teams"]] == [team_id]
         assert listing["other_teams"][0]["member_count"] == 2
 
-    archived = await _request(client, "POST", path + "/archive", owner)
+    version = edited.json()["version"]
+    archived = await _request(client, "POST", path + "/archive", owner, {"version": version})
     assert archived.status_code == 200 and archived.json()["archived"]
     assert (await _request(client, "GET", path, other)).status_code == 404
     assert (await _request(client, "GET", "", other)).json()["other_teams"] == []
-    restored = await _request(client, "POST", path + "/restore", owner)
+    restored = await _request(client, "POST", path + "/restore", owner, {"version": archived.json()["version"]})
     assert restored.status_code == 200 and not restored.json()["archived"]
     assert (await _request(client, "GET", path, other)).status_code == 200
 
@@ -211,11 +212,11 @@ async def test_settings_show_saved_defaults_and_validate_json_types(client, db, 
     invalid = {"roster_visible_to_members": 1, "needs_attention_days": True, "unit_number_start": True,
                "unit_number_label": None, "unit_level_names": ["Area", 9]}
     for key, value in invalid.items():
-        assert (await _request(client, "PUT", f"{path}/{key}", owner, {"value": value})).status_code == 422
-    assert (await _request(client, "PUT", f"{path}/unknown", owner, {"value": True})).status_code == 404
-    for value in (120, None):
-        saved = await _request(client, "PUT", f"{path}/unit_number_start", owner, {"value": value})
-        assert saved.status_code == 200 and saved.json()["value"] == value
+        assert (await _request(client, "PUT", f"{path}/{key}", owner, {"version": 1, "value": value})).status_code == 422
+    assert (await _request(client, "PUT", f"{path}/unknown", owner, {"version": 1, "value": True})).status_code == 404
+    for version, value in ((1, 120), (2, None)):
+        saved = await _request(client, "PUT", f"{path}/unit_number_start", owner, {"version": version, "value": value})
+        assert saved.status_code == 200 and saved.json()["value"] == value and saved.json()["version"] == version + 1
     history = (await db.scalars(select(TeamHistory).where(
         TeamHistory.action == "team.setting_changed",
     ).order_by(TeamHistory.id))).all()
@@ -241,27 +242,30 @@ async def test_units_validate_scope_depth_cycles_and_assignments(client, db, tea
 
     for method, suffix, body in [
         ("POST", "", {"name": "Wrong parent", "parent_id": foreign}),
-        ("PATCH", f"/{foreign}", {"name": "Wrong unit"}),
-        ("POST", f"/{foreign}/archive", None),
+        ("PATCH", f"/{foreign}", {"version": 1, "name": "Wrong unit"}),
+        ("POST", f"/{foreign}/archive", {"version": 1}),
     ]:
         assert (await _request(client, method, path + suffix, owner, body)).status_code == 404
 
     for target in (root, child, roof):
         # Self and descendant moves make a cycle. Moving under roof exceeds the depth.
-        assert (await _request(client, "PATCH", f"{path}/{root}", owner, {"parent_id": target})).status_code == 400
-    response = await _request(client, "PATCH", f"{path}/{child}", owner, {"parent_id": None})
-    assert response.status_code == 200
+        assert (await _request(client, "PATCH", f"{path}/{root}", owner, {"version": 1, "parent_id": target})).status_code == 400
+    response = await _request(client, "PATCH", f"{path}/{child}", owner, {"version": 1, "parent_id": None})
+    assert response.status_code == 200 and response.json()["version"] == 2
     listing = (await _request(client, "GET", path, owner)).json()
     assert {row["id"]: row["level"] for row in listing}[grandchild] == 1
-    assert (await _request(client, "POST", f"{path}/{child}/archive", owner)).status_code == 409
+    # Moving a branch also changes its descendants, so their saved copies are stale.
+    assert {row["id"]: row["version"] for row in listing}[grandchild] == 2
+    assert (await _request(client, "POST", f"{path}/{child}/archive", owner, {"version": 2})).status_code == 409
 
     assignment = TeamUnitAssignment(membership_id=1, unit_id=grandchild, created_at=NOW)
     db.add(assignment)
     await db.commit()
-    assert (await _request(client, "POST", f"{path}/{grandchild}/archive", owner)).status_code == 409
+    grandchild_version = {row["id"]: row["version"] for row in (await _request(client, "GET", path, owner)).json()}[grandchild]
+    assert (await _request(client, "POST", f"{path}/{grandchild}/archive", owner, {"version": grandchild_version})).status_code == 409
     assignment.ends_on = (NOW - timedelta(days=1)).date()
     await db.commit()
-    assert (await _request(client, "POST", f"{path}/{grandchild}/archive", owner)).status_code == 200
+    assert (await _request(client, "POST", f"{path}/{grandchild}/archive", owner, {"version": grandchild_version})).status_code == 200
     assert (await _request(client, "POST", path, owner, {"name": "New", "parent_id": grandchild})).status_code == 400
 
 
@@ -275,7 +279,7 @@ async def test_grants_scope_last_administrator_and_history(client, db, teams, ow
     db.add(foreign_unit)
     await db.commit()
 
-    assert (await _request(client, "DELETE", f"{path}/2", owner)).status_code == 404
+    assert (await _request(client, "DELETE", f"{path}/2", owner, {"version": 1})).status_code == 404
     assert (await _request(client, "POST", path, owner, {"membership_id": 2, "kind": "team_admin"})).status_code == 404
     assert (await _request(client, "POST", path, owner, {
         "membership_id": teammate.id, "kind": "roster_manager", "unit_id": foreign_unit.id,
@@ -287,14 +291,14 @@ async def test_grants_scope_last_administrator_and_history(client, db, teams, ow
     # A live grant on a historical record cannot help satisfy the last-admin rule.
     db.add(TeamGrant(membership_id=historical.id, kind="team_admin", granted_at=NOW))
     await db.commit()
-    denied = await _request(client, "DELETE", f"{path}/1", owner)
+    denied = await _request(client, "DELETE", f"{path}/1", owner, {"version": 1})
     assert denied.status_code == 409 and denied.json()["detail"] == "A team needs at least one administrator."
 
     for membership, kind, callsign in [(teammate, "team_admin", other.callsign), (record, "roster_manager", "N1PAT")]:
         added = await _request(client, "POST", path, owner, {"membership_id": membership.id, "kind": kind})
         assert added.status_code == 201, added.text
         assert added.json()["callsign"] == callsign and added.json()["granted_by_id"] == owner.id
-    assert (await _request(client, "DELETE", f"{path}/1", other)).status_code == 204
+    assert (await _request(client, "DELETE", f"{path}/1", other, {"version": 1})).status_code == 204
     revoked = await db.get(TeamGrant, 1)
     assert revoked.revoked_at is not None and revoked.revoked_by_id == other.id
 
@@ -336,20 +340,20 @@ async def test_section_link_targets_scope_and_transitions(client, db, owner, oth
     link_path = f"/{section.id}/section-links/{link_id}"
     for action in ("accept", "decline", "end"):
         assert (await _request(client, "POST", f"/{second_section.id}/section-links/{link_id}/{action}",
-                               other)).status_code == 404
+                               other, {"version": 1})).status_code == 404
     links = (await _request(client, "GET", f"/{section.id}/section-links", other)).json()
     # A pending request names a hidden county the section can't open yet.
     assert links == [requested.json()] and links[0]["may_open"] is False
-    accepted = await _request(client, "POST", link_path + "/accept", other)
+    accepted = await _request(client, "POST", link_path + "/accept", other, {"version": 1})
     assert accepted.status_code == 200 and accepted.json()["accepted_at"] is not None
     # Once active, the section's administrator is the county's section leadership.
     links = (await _request(client, "GET", f"/{section.id}/section-links", other)).json()
     assert links[0]["may_open"] is True
-    assert (await _request(client, "POST", link_path + "/decline", other)).status_code == 409
+    assert (await _request(client, "POST", link_path + "/decline", other, {"version": 2})).status_code == 409
     assert (await _request(client, "GET", f"/{county.id}", owner)).json()["section"] == {
         "id": section.id, "name": section.name,
     }
-    assert (await _request(client, "POST", request_path + "/end", owner)).json()["status"] == "ended"
+    assert (await _request(client, "POST", request_path + "/end", owner, {"version": 2, "link_id": link_id})).json()["status"] == "ended"
 
     # Once both teams are public, a visitor can see the active section on the county page.
     section.discoverable = True
@@ -360,9 +364,10 @@ async def test_section_link_targets_scope_and_transitions(client, db, owner, oth
         assert result.status_code == 201
         path = f"/{section.id}/section-links/{result.json()['id']}"
         if action == "end":
-            assert (await _request(client, "POST", path + "/accept", other)).status_code == 200
+            assert (await _request(client, "POST", path + "/accept", other, {"version": 1})).status_code == 200
             assert (await _request(client, "GET", f"/{county.id}", None)).json()["section"]["id"] == section.id
-        answer = await _request(client, "POST", f"{path}/{action}", other)
+        answer = await _request(client, "POST", f"{path}/{action}", other,
+                                {"version": 2 if action == "end" else 1})
         assert answer.status_code == 200 and answer.json()["status"] == expected
         assert answer.json()["ended_at"] is not None
     links = (await _request(client, "GET", f"/{section.id}/section-links", other)).json()
@@ -419,9 +424,9 @@ async def test_section_share_respects_settings_and_consent_for_every_viewer(clie
 
     settings = f"/{county.id}/settings/section_share."
     for key in ("member_list", "deputy_named", "monthly_report", "meeting_attendance", "capabilities", "net_participation"):
-        assert (await _request(client, "PUT", settings + key, owner, {"value": False})).status_code == 200
+        assert (await _request(client, "PUT", settings + key, owner, {"version": 1, "value": False})).status_code == 200
     assert set((await _request(client, "GET", path, other)).json()) == {"leadership"}
-    assert (await _request(client, "PUT", settings + "leadership", owner, {"value": False})).status_code == 200
+    assert (await _request(client, "PUT", settings + "leadership", owner, {"version": 1, "value": False})).status_code == 200
     assert (await _request(client, "GET", path, other)).json() == {}
 
 
@@ -441,5 +446,6 @@ async def test_team_detail_shows_its_own_pending_link_only_to_link_managers(clie
     # A visitor and the section's own administrator do not get the county's link state.
     assert "section_link" not in (await _request(client, "GET", f"/{county.id}", None)).json()
     assert "section_link" not in (await _request(client, "GET", f"/{county.id}", other)).json()
-    await _request(client, "POST", f"/{county.id}/section-link/end", owner)
+    link = detail["section_link"]
+    await _request(client, "POST", f"/{county.id}/section-link/end", owner, {"version": link["version"], "link_id": link["id"]})
     assert "section_link" not in (await _request(client, "GET", f"/{county.id}", owner)).json()

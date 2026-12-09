@@ -12,7 +12,7 @@ from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
 from app.teams.administrators import administrator_addresses
 from app.teams.history import record_team_history
-from app.teams.members import now
+from app.teams.members import check_version, now
 
 router = APIRouter()
 
@@ -122,10 +122,9 @@ async def get_my_application(team_id: int, db: Db, user: Viewer):
 async def update_my_application(team_id: int, data: S.TeamApplicationUpdate, db: Db, user: Viewer):
     """Replace a draft's answers at the submitted version."""
     team, _, application = await _own(db, team_id, user, write=True)
+    check_version(application, data.version)
     if application.status != "draft":
         raise HTTPException(409, "Only a draft can be changed.")
-    if application.version != data.version:
-        raise HTTPException(409, "This application was changed by someone else. Reload and try again.")
     if "answers" in data.model_fields_set:
         answers = json.loads(application.answers)
         answers.update({key: section.model_dump() for key, section in data.answers.items()})
@@ -146,6 +145,7 @@ async def update_my_application(team_id: int, data: S.TeamApplicationUpdate, db:
 async def submit_my_application(team_id: int, data: S.TeamApplicationSubmit, db: Db, user: Viewer):
     """Submit a draft after accepting the data use statement."""
     team, _, application = await _own(db, team_id, user, write=True)
+    check_version(application, data.version)
     if application.status != "draft":
         raise HTTPException(409, "Only a draft can be submitted.")
     _submit(application, user, data.data_use_accepted)
@@ -158,9 +158,10 @@ async def submit_my_application(team_id: int, data: S.TeamApplicationSubmit, db:
 
 
 @router.post("/{team_id}/applications/mine/withdraw", response_model=S.TeamApplicationResponse, response_model_exclude_unset=True)
-async def withdraw_my_application(team_id: int, db: Db, user: Viewer):
+async def withdraw_my_application(team_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Withdraw the caller's draft or pending application."""
     team, _, application = await _own(db, team_id, user, write=True)
+    check_version(application, data.version)
     if application.status not in ("draft", "pending"):
         raise HTTPException(409, "This application has already been decided.")
     application.status = "withdrawn"
@@ -214,6 +215,7 @@ async def get_application(team_id: int, application_id: int, db: Db, user: Viewe
 async def approve_application(team_id: int, application_id: int, data: S.TeamApplicationApprove, db: Db, user: Viewer):
     """Approve a pending application and create or link the membership."""
     team, _, application = await _staff_application(db, team_id, application_id, user, write=True)
+    check_version(application, data.version)
     if application.status != "pending":
         raise HTTPException(409, "This application has already been decided.")
     applicant = await db.get(User, application.user_id) if application.user_id else None
@@ -248,6 +250,8 @@ async def approve_application(team_id: int, application_id: int, data: S.TeamApp
     if profile is None:
         profile = TeamMemberProfile(membership_id=member.id)
         db.add(profile)
+    else:
+        profile.version += 1
     answers = json.loads(application.answers)
     contact = _answered(answers, "contact")
     participation = _answered(answers, "participation")
@@ -290,6 +294,7 @@ async def approve_application(team_id: int, application_id: int, data: S.TeamApp
 async def decline_application(team_id: int, application_id: int, data: S.TeamApplicationDecline, db: Db, user: Viewer):
     """Decline a pending application; the note stays with the staff record."""
     team, _, application = await _staff_application(db, team_id, application_id, user, write=True)
+    check_version(application, data.version)
     if application.status != "pending":
         raise HTTPException(409, "This application has already been decided.")
     applicant = await db.get(User, application.user_id) if application.user_id else None

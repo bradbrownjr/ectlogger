@@ -4,10 +4,12 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
 import FormWizardFooter from '../../components/forms/FormWizardFooter';
+import DownloadMyRecord from '../../components/teams/DownloadMyRecord';
 import { MemberBadges, recordDate } from '../../components/teams/MemberFields';
 import MemberRequests from '../../components/teams/MemberRequests';
 import MemberStaffPanel from '../../components/teams/MemberStaffPanel';
 import { AboutTab, ContactTab, memberTabs, ParticipationTab, type ProfileForm } from '../../components/teams/MemberTabs';
+import TeamError from '../../components/teams/TeamError';
 import TeamTabs from '../../components/teams/TeamTabs';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamMemberResponse, type TeamProfileUpdate, type TeamUnitResponse } from '../../services/api';
@@ -28,9 +30,10 @@ function ConfirmRecord({ teamId, member, onChanged }: { teamId: number; member: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const confirm = async () => {
+    if (member.version == null) return;
     setBusy(true); setError('');
     try {
-      await teamApi.confirmMember(teamId, member.id);
+      await teamApi.confirmMember(teamId, member.id, member.version);
       onChanged();
     } catch (err) {
       setError(memberError(err, 'Could not confirm the record.').message);
@@ -41,7 +44,7 @@ function ConfirmRecord({ teamId, member, onChanged }: { teamId: number; member: 
   return <Stack spacing={1} component="section" aria-label="Confirm record">
     <Typography variant="h6" component="h2">Record</Typography>
     <Typography variant="body2" color="text.secondary">Last confirmed: {recordDate(member.last_confirmed_at)}</Typography>
-    {error && <Alert severity="error">{error}</Alert>}
+    {error && <TeamError message={error} onReload={onChanged} />}
     <Box><Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }} onClick={confirm}>Confirm record</Button></Box>
   </Stack>;
 }
@@ -56,6 +59,8 @@ export default function MemberProfile() {
   const validIds = Number.isSafeInteger(tid) && tid >= 1 && Number.isSafeInteger(mid) && mid >= 1;
 
   const [member, setMember] = useState<TeamMemberResponse | null>(null);
+  // The viewer's own record on this team, so only they are offered "Download my record".
+  const [ownMembershipId, setOwnMembershipId] = useState<number | null>(null);
   const [units, setUnits] = useState<TeamUnitResponse[]>([]);
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(!validIds);
@@ -72,6 +77,11 @@ export default function MemberProfile() {
     if (!validIds) return undefined;
     let active = true;
     setError(''); setUnavailable(false);
+    // Admin mode reads a record as support, which never downloads it, and a second read would be logged.
+    if (!adminModeOpen) {
+      teamApi.me(tid).then(({ data }) => { if (active) setOwnMembershipId(data.membership_id); })
+        .catch(() => { if (active) setOwnMembershipId(null); });
+    }
     teamApi.member(tid, mid).then(async (response) => {
       if (!active) return;
       setMember(response.data);
@@ -148,10 +158,8 @@ export default function MemberProfile() {
       const { data } = await teamApi.updateProfile(tid, mid, payload);
       setMember(data); setDraft({}); setAsked(false); setSaved(true);
     } catch (err) {
-      const { message, reload: stale } = memberError(err, 'Could not save the changes.', true);
+      const { message } = memberError(err, 'Could not save the changes.', true);
       setSaveError(message);
-      // Someone else saved first: show their version and drop the stale changes.
-      if (stale) { setDraft({}); setAsked(false); reload(); }
     } finally {
       submitting.current = false;
       setSaving(false);
@@ -173,9 +181,12 @@ export default function MemberProfile() {
         </Typography>
         {callsignLine && <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{callsignLine}</Typography>}
         {member.stage !== undefined && <MemberBadges member={member} />}
+        {/* ========== OWN-RECORD DOWNLOAD ========== */}
+        {/* Shows only on the viewer's own record, including after they have left the team. */}
+        {ownMembershipId === member.id && <DownloadMyRecord teamId={tid} />}
       </Stack>
       {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
-      {saveError && <Alert severity="error">{saveError}</Alert>}
+      {saveError && <TeamError message={saveError} onReload={() => { setDraft({}); setAsked(false); setSaveError(''); reload(); }} />}
       {!tabs.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography color="text.secondary">No details are shared with you.</Typography></Paper>}
       {tabId && <TeamTabs label="Member sections" tabs={tabs} value={tabId} onChange={setTab}>
         {/* ========== ABOUT ========== */}

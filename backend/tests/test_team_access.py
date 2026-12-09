@@ -118,7 +118,7 @@ def test_whole_team_roster_manager_is_not_team_admin():
     assert not A.may_manage_grants(a)
     assert not A.may_change_settings(a)
     assert not A.may_edit_team(a)
-    assert not A.may_export_roster(a)
+    assert A.may_export_staff_roster(a)
 
 
 def test_section_leader_reads_only_the_share():
@@ -149,7 +149,7 @@ def test_support_admin_reads_record_fields_and_changes_nothing():
     assert A.may_see_members_view(a) and A.may_see_full_roster(a) and A.may_see_history(a)
     assert A.member_read_groups(a, target()) == A.RECORD_GROUPS
     for rule in (A.may_edit_team, A.may_change_settings, A.may_manage_units, A.may_manage_grants,
-                 A.may_review_applications, A.may_create_member_record, A.may_link_section, A.may_export_roster):
+                 A.may_review_applications, A.may_create_member_record, A.may_link_section, A.may_export_directory, A.may_export_staff_roster):
         assert not rule(a), rule.__name__
     assert not A.may_manage_member(a, target())
     assert A.member_write_groups(a, target()) == frozenset()

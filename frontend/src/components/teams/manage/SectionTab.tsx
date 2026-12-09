@@ -3,6 +3,7 @@ import { Alert, Autocomplete, Box, Divider, Stack, TextField, Typography } from 
 import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSettingResponse } from '../../../services/api';
 import { settingsForTab, sortTeams } from '../../../utils/teams';
 import MemberDialog from '../MemberDialog';
+import TeamError from '../TeamError';
 import SectionSummary from '../SectionSummary';
 import { ManagementButton, ManagementFeedback, ManagementList, managementRow } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
@@ -26,15 +27,15 @@ function SharePreview({ teamId }: { teamId: number }) {
 }
 
 function ShareSettings({ team }: { team: TeamDetail }) {
-  const { data, error: loadError } = useManagementData(team.id, loadSettings, 'Could not load sharing settings.');
-  const { busy, error, run } = useManagementMutation();
+  const { data, error: loadError, reload: reloadSettings } = useManagementData(team.id, loadSettings, 'Could not load sharing settings.');
+  const { busy, error, run, clearError } = useManagementMutation();
   const [saved, setSaved] = useState<Record<string, TeamSettingResponse>>({});
   const [revision, setRevision] = useState(0);
 
   function toggle(setting: TeamSettingResponse, value: boolean) {
     if (!setting.may_change) return;
     void run(setting.key, 'Could not change sharing.', async () => {
-      const { data: updated } = await teamApi.setSetting(team.id, setting.key, { value });
+      const { data: updated } = await teamApi.setSetting(team.id, setting.key, { value, version: setting.version });
       setSaved((current) => ({ ...current, [setting.key]: updated }));
       setRevision((current) => current + 1);
     });
@@ -43,7 +44,7 @@ function ShareSettings({ team }: { team: TeamDetail }) {
   return <Stack spacing={1.5} component="section">
     <Typography variant="h6" component="h2">What the section sees</Typography>
     {!data && <ManagementFeedback error={loadError} label="Loading sharing settings" />}
-    {error && <Alert severity="error">{error}</Alert>}
+    {error && <TeamError message={error} onReload={() => { setSaved({}); clearError(); reloadSettings(); }} />}
     {/* The settings register controls whether each switch can be changed. */}
     {data && settingsForTab(data, 'section').map((original) => {
       const setting = saved[original.key] ?? original;
@@ -81,9 +82,9 @@ function OwnSectionLink({ team, refreshTeam }: { team: TeamDetail; refreshTeam: 
         close();
         refreshTeam();
       });
-    } else if (dialog === 'end') {
+    } else if (dialog === 'end' && link) {
       void run('end', 'Could not end the link.', async () => {
-        await teamApi.endOwnSectionLink(team.id);
+        await teamApi.endOwnSectionLink(team.id, link.id, link.version);
         close();
         refreshTeam();
       });
@@ -106,7 +107,7 @@ function OwnSectionLink({ team, refreshTeam }: { team: TeamDetail; refreshTeam: 
 
     {/* ========== REQUEST OR END THE LINK ========== */}
     {dialog === 'request' && <MemberDialog title="Request a link" action="Request"
-      busy={Boolean(busy)} disabled={target == null} error={error} onClose={close} onSubmit={submit}>
+      busy={Boolean(busy)} disabled={target == null} error={error} onReload={() => { close(); refreshTeam(); }} onClose={close} onSubmit={submit}>
       <Autocomplete options={candidates ?? []} value={candidates?.find(({ id }) => id === target) ?? null}
         getOptionLabel={(section) => [section.name, section.region].filter(Boolean).join(' · ')}
         isOptionEqualToValue={(option, value) => option.id === value.id}
@@ -116,7 +117,7 @@ function OwnSectionLink({ team, refreshTeam }: { team: TeamDetail; refreshTeam: 
     </MemberDialog>}
     {dialog === 'end' && <MemberDialog title={link?.status === 'pending' ? 'Withdraw request' : 'End link'}
       action={link?.status === 'pending' ? 'Withdraw request' : 'End link'} color="error"
-      busy={Boolean(busy)} error={error} onClose={close} onSubmit={submit}>
+      busy={Boolean(busy)} error={error} onReload={() => { close(); refreshTeam(); }} onClose={close} onSubmit={submit}>
       <Typography>{link?.status === 'pending' ? 'Withdraw the request to link to ' + link.name + '?' : 'End the link to ' + (link?.name ?? 'the section') + '? Its leaders will no longer see your team\u2019s share.'}</Typography>
     </MemberDialog>}
   </Stack>;
@@ -138,7 +139,7 @@ function SectionRequests({ teamId }: { teamId: number }) {
   function change(link: TeamSectionLinkResponse, action: 'accept' | 'decline' | 'end') {
     void run(busyId(link, action), 'Could not change the link.', async () => {
       const update = { accept: teamApi.acceptSectionLink, decline: teamApi.declineSectionLink, end: teamApi.endSectionLink }[action];
-      await update(teamId, link.id);
+      await update(teamId, link.id, link.version);
       close();
       reload();
     });
@@ -166,7 +167,7 @@ function SectionRequests({ teamId }: { teamId: number }) {
   return <Stack spacing={2} divider={<Divider />}>
     <Stack spacing={1} component="section">
       <Typography variant="h6" component="h2">Requests</Typography>
-      {!end && error && <Alert severity="error">{error}</Alert>}
+      {!end && error && <TeamError message={error} onReload={() => { clearError(); reload(); }} />}
       <ManagementList items={data.filter(({ status }) => status === 'pending')} label="requests"
         empty="No requests waiting." matches={match} render={linkRow} />
     </Stack>
@@ -176,7 +177,7 @@ function SectionRequests({ teamId }: { teamId: number }) {
         empty="No linked teams." matches={match} render={linkRow} />
       {/* Ending access requires confirmation by the section team. */}
       {end && <MemberDialog title="End link" action="End link" color="error" busy={Boolean(busy)}
-        error={error} onClose={close} onSubmit={() => change(end, 'end')}>
+        error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={() => change(end, 'end')}>
         <Typography>End the link to {end.name}? The section will lose access to the team’s share.</Typography>
       </MemberDialog>}
     </Stack>

@@ -2,13 +2,15 @@ import BackArrow from '../../components/teams/BackArrow';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Chip, CircularProgress, Container, Fab, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Chip, CircularProgress, Container, Fab, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import AddMemberDialog from '../../components/teams/AddMemberDialog';
 import ApplicationsPanel from '../../components/teams/ApplicationsPanel';
 import ChangeRequestsPanel from '../../components/teams/ChangeRequestsPanel';
 import ClaimsPanel from '../../components/teams/ClaimsPanel';
+import RosterExportDialog from '../../components/teams/RosterExportDialog';
 import RosterList from '../../components/teams/RosterList';
 import TeamTabs from '../../components/teams/TeamTabs';
 import { useAuth } from '../../contexts/AuthContext';
@@ -53,6 +55,7 @@ export default function TeamRoster() {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<RosterView>('all');
   const [showAdd, setShowAdd] = useState(false);
+  const [showExport, setShowExport] = useState(false);
 
   // ---------- Load the team, its roster, and what staff need besides ----------
   useEffect(() => {
@@ -143,6 +146,10 @@ export default function TeamRoster() {
           <BackArrow to={`/teams/${teamId}`} label={`Back to ${team.name}`} />Roster
           <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
         </Typography>
+        {/* Shows for anyone who may download a roster file: the directory, the full roster, or both. */}
+        {(actions.export_directory || actions.export_staff_roster) && <Tooltip title="Export the roster">
+          <IconButton size="small" aria-label="Export the roster" onClick={() => setShowExport(true)}><FileDownloadOutlinedIcon fontSize="small" /></IconButton>
+        </Tooltip>}
       </Box>
       {extraError && <Alert severity="error">{extraError}</Alert>}
       <TeamTabs label="Roster sections" tabs={tabs} value={tabId} onChange={setTab}>
@@ -182,6 +189,7 @@ export default function TeamRoster() {
       {/* ========== FLOATING ACTION BUTTON ========== */}
       {/* Staff who may add a record without an account. */}
       {tabId === 'roster' && actions.create_member_record && <Tooltip title="Add member"><Fab color="primary" aria-label="Add member" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={() => setShowAdd(true)}><AddIcon /></Fab></Tooltip>}
+      {showExport && <RosterExportDialog teamId={id} actions={actions} onClose={() => setShowExport(false)} />}
       {showAdd && <AddMemberDialog teamId={id} units={offeredUnits} requireUnit={scoped} unitError={unitError}
         onClose={() => setShowAdd(false)} onCreated={(memberId) => navigate(`/teams/${id}/members/${memberId}`)} />}
     </>}

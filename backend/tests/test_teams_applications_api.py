@@ -1,4 +1,6 @@
 """HTTP coverage for application privacy and review."""
+import re
+
 import pytest
 
 from app.models import TeamMembership
@@ -8,8 +10,18 @@ from tests.conftest import auth_headers
 pytestmark = pytest.mark.asyncio
 
 
+_VERSIONED = re.compile(r"^(/\d+/applications)/(?:(mine)/(submit|withdraw)|(\d+)/(approve|decline))$")
+
+
 async def call(client, method, path, user, body=None):
+    """Send a request; decisions carry the application version the caller just read."""
     args = {"headers": auth_headers(user)}
+    match = _VERSIONED.match(path)
+    if match and "version" not in (body or {}):
+        read = match.group(1) + "/" + (match.group(2) or match.group(4))
+        loaded = await client.get("/api/teams" + read, **args)
+        if loaded.status_code == 200:
+            body = {**(body or {}), "version": loaded.json()["version"]}
     if body is not None:
         args["json"] = body
     return await client.request(method, "/api/teams" + path, **args)
@@ -147,7 +159,7 @@ async def test_support_reads_applications_and_cannot_decide(client, db, owner, o
     assert (await call(client, "GET", f"/{team.id}/applications", admin)).status_code == 200
     assert (await call(client, "GET", f"/{team.id}/applications/{app_id}", admin)).status_code == 200
     denied = await call(client, "POST", f"/{team.id}/applications/{app_id}/approve", admin, {
-        "stage": "active", "next_step": "training",
+        "version": 2, "stage": "active", "next_step": "training",
     })
     assert denied.status_code == 403
     from sqlalchemy import select

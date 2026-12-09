@@ -27,7 +27,7 @@ def now():
 
 def check_version(record, version):
     if record.version != version:
-        raise HTTPException(409, "This record was changed by someone else. Reload and try again.")
+        raise HTTPException(409, "Someone else changed this. Reload to see their change.")
 
 
 async def load_member(db, team_id, membership_id, access):

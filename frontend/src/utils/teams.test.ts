@@ -222,7 +222,7 @@ describe('application section chips', () => {
 
 describe('buildUnitTree', () => {
   const unit = (id: number, name: string, parent_id: number | null, level: number, fields: Partial<TeamUnitResponse> = {}): TeamUnitResponse =>
-    ({ id, name, parent_id, level, sort_order: 0, created_at: '2026-12-08', archived_at: null, ...fields });
+    ({ id, name, parent_id, level, version: 1, sort_order: 0, created_at: '2026-12-08', archived_at: null, ...fields });
 
   it('keeps branches together in sort order, then sorts siblings by name and id', () => {
     const units = [

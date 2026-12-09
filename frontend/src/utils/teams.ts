@@ -149,7 +149,7 @@ export function matchesRosterView(member: RosterFields, view: RosterView): boole
 }
 
 // ========== API ERRORS ==========
-export const STALE_MEMBER_MESSAGE = 'This record was changed by someone else. Reload and try again.';
+export const STALE_MEMBER_MESSAGE = 'Someone else changed this. Reload to see their change.';
 
 export function memberError(error: unknown, fallback: string, mapConflict = false) {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined;

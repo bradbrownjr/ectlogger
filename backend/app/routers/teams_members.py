@@ -33,15 +33,10 @@ async def _managed(db, team_id, membership_id, user, version):
     return result
 
 
-@router.get("/{team_id}/roster", response_model=S.TeamRosterResponse, response_model_exclude_unset=True)
-async def roster(team_id: int, db: Db, user: Viewer):
-    """Return visible records and per-record actions."""
-    team, access = await _team_for(db, team_id, user)
-    if not A.may_see_directory(access):
-        raise HTTPException(404, "Roster not found.")
+async def roster_rows(db, team, access):
+    """Read and sort the visible member responses for the roster and its exports."""
     ids = (await db.scalars(select(TeamMembership.id).where(TeamMembership.team_id == team.id))).all()
     records = []
-    visible_targets = []
     for member_id in ids:
         try:
             member, account, profile, target = await load_member(db, team.id, member_id, access)
@@ -49,21 +44,32 @@ async def roster(team_id: int, db: Db, user: Viewer):
             if exc.status_code == 404:
                 continue
             raise
-        records.append(await member_response(db, member, account, profile, target, access))
-        visible_targets.append((target, A.member_read_groups(access, target)))
-    def sort_key(record):
+        record = await member_response(db, member, account, profile, target, access)
+        records.append((record, target))
+    def sort_key(row):
+        record, _ = row
         if record.get("last_name") or record.get("first_name"):
             first, last = record.get("first_name") or "", record.get("last_name") or ""
         else:
             first, _, last = (record.get("name") or "").rpartition(" ")
         return (last.casefold(), first.casefold(), (record.get("callsign") or "").casefold())
     records.sort(key=sort_key)
+    return records
+
+
+@router.get("/{team_id}/roster", response_model=S.TeamRosterResponse, response_model_exclude_unset=True)
+async def roster(team_id: int, db: Db, user: Viewer):
+    """Return visible records and per-record actions."""
+    team, access = await _team_for(db, team_id, user)
+    if not A.may_see_directory(access):
+        raise HTTPException(404, "Roster not found.")
+    rows = await roster_rows(db, team, access)
     def same_fields_without_support(other_access):
         return A.may_see_directory(other_access) and all(
-            A.member_read_groups(other_access, target) >= groups for target, groups in visible_targets
+            A.member_read_groups(other_access, target) >= A.member_read_groups(access, target) for _, target in rows
         )
     await _support_read(db, access, user, team, "roster", same_fields_without_support)
-    response = {"members": records, "actions": A.team_actions(access, access.stage)}
+    response = {"members": [record for record, _ in rows], "actions": A.team_actions(access, access.stage)}
     if access.is_roster_staff:
         response["manages_whole_team"] = access.is_team_admin or access.roster_whole_team
         response["manageable_unit_ids"] = [] if response["manages_whole_team"] else sorted(access.roster_units)
@@ -364,6 +370,7 @@ async def withdraw_change(team_id: int, membership_id: int, change_id: int, db: 
     """Withdraw the member's own pending request."""
     _, access, member, _, _, target, change = await _load_change(db, team_id, membership_id, change_id, user)
     require_member_rule(access, target, A.may_request_change)
+    # A change request has no version of its own; its pending status is the guard.
     if change.status != "pending":
         raise HTTPException(409, "This request has already been decided.")
     change.status, change.decided_at, change.decided_by_id = "withdrawn", now(), user.id
@@ -376,6 +383,8 @@ async def _decide_change(db, team_id, membership_id, change_id, data, user, appr
     _, access, member, _, _, target, change = await _load_change(db, team_id, membership_id, change_id, user)
     require_member_rule(access, target, A.may_manage_member)
     if approve:
+        # Approving writes to the record, so it needs the version the reviewer saw. A decline
+        # changes only the request, which its pending status already guards.
         check_version(member, data.version)
     if change.status != "pending":
         raise HTTPException(409, "This request has already been decided.")
@@ -418,10 +427,11 @@ async def decline_change(team_id: int, membership_id: int, change_id: int, db: D
 
 
 @router.post("/{team_id}/members/{membership_id}/confirm")
-async def confirm_member(team_id: int, membership_id: int, db: Db, user: Viewer):
+async def confirm_member(team_id: int, membership_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Record that the member's information was confirmed."""
     _, access, member, _, _, target = await _member(db, team_id, membership_id, user, write=True)
     require_member_rule(access, target, A.may_confirm_record)
+    check_version(member, data.version)
     member.last_confirmed_at, member.last_confirmed_by_id = now(), user.id
     bump_membership(member, user)
     record_team_history(db, team_id, "membership.confirmed", user, member)

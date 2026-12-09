@@ -57,7 +57,7 @@ export default function PermissionsTab({ teamId, refreshTeam }: { teamId: number
           membership_id: membership, kind, unit_id: scope, include_descendants: scope !== null && descendants,
         });
       } else if (dialog !== 'add') {
-        await teamApi.revokeGrant(teamId, dialog.id);
+        await teamApi.revokeGrant(teamId, dialog.id, dialog.version);
       }
       close();
       // A team administrator may have removed their own permission.
@@ -97,7 +97,7 @@ export default function PermissionsTab({ teamId, refreshTeam }: { teamId: number
 
     {/* ========== ADD OR REMOVE A PERMISSION ========== */}
     {dialog === 'add' && <MemberDialog title="Add permission" action="Add" busy={Boolean(busy)}
-      disabled={membership == null} error={error} onClose={close} onSubmit={submit}>
+      disabled={membership == null} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
       <Autocomplete options={data.members} value={data.members.find(({ id }) => id === membership) ?? null}
         getOptionLabel={personLabel} isOptionEqualToValue={(option, value) => option.id === value.id}
         disabled={Boolean(busy)} onChange={(_, member) => setMembership(member?.id)}
@@ -120,7 +120,7 @@ export default function PermissionsTab({ teamId, refreshTeam }: { teamId: number
       </>}
     </MemberDialog>}
     {dialog && dialog !== 'add' && <MemberDialog title="Remove permission" action="Remove" color="error"
-      busy={Boolean(busy)} error={error} onClose={close} onSubmit={submit}>
+      busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
       <Typography>Remove the {permissionGroups.find(({ kind }) => kind === dialog.kind)?.label.toLowerCase() ?? 'selected'} permission from {personLabel(dialog)}?</Typography>
     </MemberDialog>}
   </Stack>;

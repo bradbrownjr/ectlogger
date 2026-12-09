@@ -86,6 +86,7 @@ def upgrade() -> None:
 
     if 'team_policy_settings' not in existing:
         op.create_table('team_policy_settings',
+        sa.Column('version', sa.Integer(), nullable=False),
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('team_id', sa.Integer(), nullable=False),
         sa.Column('key', sa.String(length=64), nullable=False),
@@ -104,6 +105,7 @@ def upgrade() -> None:
 
     if 'team_section_links' not in existing:
         op.create_table('team_section_links',
+        sa.Column('version', sa.Integer(), nullable=False),
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('team_id', sa.Integer(), nullable=False),
         sa.Column('section_team_id', sa.Integer(), nullable=False),
@@ -128,6 +130,7 @@ def upgrade() -> None:
 
     if 'team_units' not in existing:
         op.create_table('team_units',
+        sa.Column('version', sa.Integer(), nullable=False),
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('team_id', sa.Integer(), nullable=False),
         sa.Column('parent_id', sa.Integer(), nullable=True),
@@ -217,6 +220,7 @@ def upgrade() -> None:
 
     if 'team_grants' not in existing:
         op.create_table('team_grants',
+        sa.Column('version', sa.Integer(), nullable=False),
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('membership_id', sa.Integer(), nullable=False),
         sa.Column('kind', sa.String(length=30), nullable=False),

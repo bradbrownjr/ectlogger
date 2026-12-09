@@ -4186,7 +4186,8 @@ class TeamActions(BaseModel):
     review_applications: bool
     create_member_record: bool
     see_history: bool
-    export_roster: bool
+    export_directory: bool
+    export_staff_roster: bool
     link_section: bool
     answer_section_link: bool
     see_section_share: bool
@@ -4221,6 +4222,10 @@ class TeamCreate(BaseModel):
     region: TeamRegion | None = None
     country: TeamCountry | None = None
     programs: TeamPrograms = Field(default_factory=list)
+
+
+class TeamVersion(BaseModel):
+    version: int = Field(ge=1, strict=True)
 
 
 class TeamUpdate(BaseModel):
@@ -4269,6 +4274,8 @@ class TeamStats(BaseModel):
 
 class TeamOwnSectionLink(BaseModel):
     """A team's own pending or active link, for whoever may manage it."""
+    id: int
+    version: int
     section_team_id: int
     name: str
     status: str
@@ -4284,11 +4291,12 @@ class TeamDetail(TeamOverview):
     version: int | None = None
 
 
-class TeamSettingUpdate(BaseModel):
+class TeamSettingUpdate(TeamVersion):
     value: Any
 
 
 class TeamSettingResponse(BaseModel):
+    version: int
     key: str
     label: str
     value: Any
@@ -4304,13 +4312,14 @@ class TeamUnitCreate(BaseModel):
     sort_order: int = 0
 
 
-class TeamUnitUpdate(BaseModel):
+class TeamUnitUpdate(TeamVersion):
     name: TeamName = Field(default_factory=str)
     parent_id: int | None = None
     sort_order: int = 0
 
 
 class TeamUnitResponse(TeamIdentity):
+    version: int
     parent_id: int | None
     level: int
     sort_order: int
@@ -4335,6 +4344,7 @@ class TeamGrantCreate(BaseModel):
 
 
 class TeamGrantResponse(BaseModel):
+    version: int
     id: int
     membership_id: int
     name: str | None
@@ -4347,11 +4357,16 @@ class TeamGrantResponse(BaseModel):
     granted_by: str | None
 
 
+class TeamSectionLinkEnd(TeamVersion):
+    link_id: int
+
+
 class TeamSectionLinkCreate(BaseModel):
     section_team_id: int
 
 
 class TeamSectionLinkResponse(BaseModel):
+    version: int
     id: int
     team_id: int
     section_team_id: int
@@ -4442,10 +4457,6 @@ class TeamProfileUpdate(BaseModel):
     share_with_team: bool | None = None
     share_with_section: bool | None = None
     staff_note: str | None = None
-
-
-class TeamVersion(BaseModel):
-    version: int = Field(ge=1, strict=True)
 
 
 class TeamMembershipUpdate(TeamVersion):
@@ -4556,11 +4567,11 @@ class TeamApplicationUpdate(TeamApplicationInput):
     version: int = Field(ge=1, strict=True)
 
 
-class TeamApplicationSubmit(BaseModel):
+class TeamApplicationSubmit(TeamVersion):
     data_use_accepted: bool
 
 
-class TeamApplicationApprove(BaseModel):
+class TeamApplicationApprove(TeamVersion):
     next_step: Literal["meeting", "coordinator_call", "orientation", "mentor", "training", "introductory_net", "other"]
     # The reviewer's own wording, required for "other" and dropped for the rest.
     next_step_note: str | None = Field(None, max_length=200)
@@ -4576,7 +4587,7 @@ class TeamApplicationApprove(BaseModel):
         return self
 
 
-class TeamApplicationDecline(BaseModel):
+class TeamApplicationDecline(TeamVersion):
     note: str | None = None
 
 

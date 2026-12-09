@@ -1,0 +1,157 @@
+"""Roster CSV downloads, value-free previews, and a member's own JSON download."""
+import csv
+import io
+import re
+from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from sqlalchemy import select
+
+from app.models import TeamApplication, TeamChangeRequest, TeamUnit
+from app.routers.teams_applications import _response as application_response
+from app.routers.teams_core import Db, SignedIn, Viewer, _load_team, _team_for
+from app.routers.teams_members import roster_rows
+from app.teams import access as A
+from app.teams.constants import STAGES
+from app.teams.fields import FIELD_GROUPS
+from app.teams.history import record_team_history
+from app.teams.members import load_member, member_response, now, request_response
+from app.utils_csv import spreadsheet_cell
+
+router = APIRouter()
+Kind = Literal["directory", "staff"]
+DEFAULTS = {
+    "directory": ("name", "callsign", "titles", "unit_number", "email", "phone_cell"),
+    "staff": ("name", "callsign", "stage", "units", "unit_number", "email", "phone_cell", "deployment"),
+}
+# An explicit list keeps internal response metadata and future private fields out of downloads.
+LABELS = {
+    "name": "Name", "callsign": "Callsign", "titles": "Titles", "units": "Units",
+    "unit_number": "Unit number", "email": "Email", "phone_cell": "Cell phone", "phone_home": "Home phone",
+    "first_name": "First name", "last_name": "Last name", "gmrs_callsign": "GMRS callsign",
+    "stage": "Stage", "joined_on": "Date joined", "stage_changed_at": "Stage changed",
+    "historical_on": "Historical date", "last_confirmed_at": "Last confirmed",
+    "last_confirmed_by_id": "Confirmed by (account ID)", "deployment": "Deployment", "participation": "Participation",
+    "email_mode": "Email source", "ok_to_call": "OK to call", "ok_to_text": "OK to text",
+    "address": "Street address", "town": "Town", "county": "County",
+    "share_with_team": "Share with team", "share_with_section": "Share with section",
+    "share_changed_at": "Sharing changed", "share_changed_by_id": "Sharing changed by (account ID)",
+    "share_changed_reason": "Reason for sharing change", "skills": "Skills", "other_memberships": "Other memberships",
+    "background_check": "Background check", "background_check_on": "Background check date",
+}
+CONTACT_COLUMNS = {"email", "phone_cell", "phone_home"}
+
+
+async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: str | None = None,
+                      stage: Annotated[list[str] | None, Query()] = None,
+                      unit_id: Annotated[list[int] | None, Query()] = None):
+    team, access = await _team_for(db, team_id, user)
+    if access.is_support_admin:
+        raise HTTPException(403, "Leave admin mode to download a record.")
+    if not A.may_export_directory(access):
+        raise HTTPException(404, "Roster not found.")
+    if kind == "staff" and not A.may_export_staff_roster(access):
+        raise HTTPException(403, "You do not have permission to export the full roster.")
+
+    available = []
+    for key, label in LABELS.items():
+        group = FIELD_GROUPS["unit_assignments" if key == "units" else key]
+        if kind == "staff" or group == A.IDENTITY or key in CONTACT_COLUMNS:
+            available.append({"key": key, "label": label, "group": group})
+    keys = list(dict.fromkeys(k.strip() for k in fields.split(","))) if fields is not None else list(DEFAULTS[kind])
+    if set(keys) - {col["key"] for col in available}:
+        raise HTTPException(422, "Choose columns available for this export.")
+    if stage and set(stage) - set(STAGES):
+        raise HTTPException(422, "Choose a listed stage.")
+
+    unit_names = {}
+    if "units" in keys:
+        unit_names = dict((await db.execute(select(TeamUnit.id, TeamUnit.name).where(TeamUnit.team_id == team.id))).all())
+    rows = []
+    for record, target in await roster_rows(db, team, access):
+        directory = A.directory_groups(target)
+        if kind == "directory" and not directory or kind == "staff" and not A.in_roster_scope(access, target):
+            continue
+        # Filtering a hidden field would disclose it through preview counts.
+        if stage and record.get("stage") not in stage:
+            continue
+        if unit_id and ("unit_assignments" not in record or not target.unit_ids.intersection(unit_id)):
+            continue
+        row = []
+        for key in keys:
+            value = record.get(key)
+            if key == "units":
+                value = [unit_names[a["unit_id"]] for a in record.get("unit_assignments", [])
+                         if a["unit_id"] in target.unit_ids and a["unit_id"] in unit_names]
+            if kind == "directory" and key in CONTACT_COLUMNS and A.CONTACT not in directory:
+                value = None
+            row.append(", ".join(value) if isinstance(value, list) else value)
+        rows.append(row)
+    return team, kind, keys, available, rows, stage or [], unit_id or []
+
+
+Export = Annotated[tuple, Depends(export_data)]
+
+
+@router.get("/{team_id}/roster/export/preview")
+async def preview_roster(export: Export):
+    """Describe the authorized export without returning values or recording a download."""
+    _, _, keys, available, rows, _, _ = export
+    return {"columns": [{"key": k, "label": LABELS[k]} for k in keys], "available": available, "rows": len(rows)}
+
+
+def download_headers(team, suffix):
+    slug = re.sub(r"[^a-z0-9]+", "-", team.name.lower()).strip("-") or f"team-{team.id}"
+    day = now().astimezone(ZoneInfo("America/New_York")).date()
+    return {"Content-Disposition": f'attachment; filename="{slug}-{suffix.format(day=day)}"', "Cache-Control": "no-store"}
+
+
+@router.get("/{team_id}/roster/export.csv")
+async def export_roster(export: Export, db: Db, user: Viewer):
+    """Download the selected columns and record only the scope and row count."""
+    team, kind, keys, _, rows, stage, unit_id = export
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow([LABELS[k] for k in keys])
+    writer.writerows([spreadsheet_cell(value) for value in row] for row in rows)
+    record_team_history(db, team.id, "roster.exported", user, details={
+        "kind": kind, "fields": keys, "rows": len(rows), "stage": stage, "unit_id": unit_id,
+    }, include_actor_email=False)
+    await db.commit()
+    return Response(buffer.getvalue().encode("utf-8-sig"), media_type="text/csv",
+                    headers=download_headers(team, kind + "-{day}.csv"))
+
+
+@router.get("/{team_id}/me/export.json")
+async def export_own_record(team_id: int, db: Db, user: SignedIn):
+    """Download this account's own team record, including after departure from a hidden team."""
+    team = await _load_team(db, team_id)
+    if team is None:
+        raise HTTPException(404, "Member not found.")
+    access = await A.load_team_access(db, team, user)
+    if access.is_support_admin:
+        raise HTTPException(403, "Leave admin mode to download a record.")
+    if access.membership_id is None:
+        raise HTTPException(404, "Member not found.")
+    member, account, profile, target = await load_member(db, team.id, access.membership_id, access)
+    record = await member_response(db, member, account, profile, target, access, detail=True)
+    membership_fields = {"id", "stage", "unit_number", "joined_on", "stage_changed_at", "historical_on",
+                         "last_confirmed_at", "last_confirmed_by_id"}
+    applications = await db.scalars(select(TeamApplication).where(
+        TeamApplication.team_id == team.id, TeamApplication.user_id == user.id).order_by(TeamApplication.id))
+    changes = await db.scalars(select(TeamChangeRequest).where(
+        TeamChangeRequest.membership_id == member.id, TeamChangeRequest.requested_by_id == user.id,
+    ).order_by(TeamChangeRequest.id))
+    result = {
+        "membership": {k: record[k] for k in membership_fields if k in record},
+        "profile": {k: record[k] for k in LABELS if k in record and k not in membership_fields},
+        "appointments": record.get("appointments", []), "unit_assignments": record.get("unit_assignments", []),
+        "applications": [application_response(a) for a in applications],
+        "change_requests": [request_response(c) for c in changes],
+    }
+    record_team_history(db, team.id, "member.self_exported", user, member, include_actor_email=False)
+    await db.commit()
+    return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

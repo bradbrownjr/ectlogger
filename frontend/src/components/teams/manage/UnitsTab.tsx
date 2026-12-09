@@ -35,10 +35,10 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
     if (!dialog) return;
     void run(dialog.kind, dialog.kind === 'archive' ? 'Could not archive the unit.' : 'Could not save the unit.', async () => {
       if (dialog.kind === 'archive') {
-        await teamApi.archiveUnit(teamId, dialog.unit.id);
+        await teamApi.archiveUnit(teamId, dialog.unit.id, dialog.unit.version);
       } else {
         const fields = { name: name.trim(), parent_id: parent === '' ? null : parent };
-        if (dialog.unit) await teamApi.updateUnit(teamId, dialog.unit.id, fields);
+        if (dialog.unit) await teamApi.updateUnit(teamId, dialog.unit.id, { ...fields, version: dialog.unit.version });
         else await teamApi.createUnit(teamId, fields);
       }
       close();
@@ -82,7 +82,7 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
 
     {/* ========== ADD, EDIT OR ARCHIVE ========== */}
     {dialog?.kind === 'edit' && <MemberDialog title={dialog.unit ? 'Edit unit' : 'Add unit'}
-      action="Save" busy={Boolean(busy)} disabled={!name.trim()} error={error} onClose={close} onSubmit={submit}>
+      action="Save" busy={Boolean(busy)} disabled={!name.trim()} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
       <TextField label="Name" required autoFocus value={name} inputProps={{ maxLength: 200 }}
         disabled={Boolean(busy)} onChange={(event) => setName(event.target.value)} />
       <TextField select label="Parent" value={parent || 'top'} disabled={Boolean(busy)}
@@ -93,7 +93,7 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
       </TextField>
     </MemberDialog>}
     {dialog?.kind === 'archive' && <MemberDialog title="Archive unit" action="Archive" color="error"
-      busy={Boolean(busy)} error={error} onClose={close} onSubmit={submit}>
+      busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
       <Typography>Archive {dialog.unit.name}? Move its assigned members and move or archive its open units first.</Typography>
     </MemberDialog>}
   </Stack>;

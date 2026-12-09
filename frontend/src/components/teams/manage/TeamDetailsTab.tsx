@@ -1,13 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import axios from 'axios';
 import { Alert, Box, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamDetail } from '../../../services/api';
 import MemberDialog from '../MemberDialog';
+import TeamError from '../TeamError';
 import TeamProgramsField from '../TeamProgramsField';
 import { ManagementButton, ManagementFooter } from './ManagementControls';
 import { useManagementMutation } from './managementRequests';
-
-const staleTeamMessage = 'This team was changed by someone else. Reload and try again.';
 
 function teamFields(team: TeamDetail) {
   return {
@@ -42,33 +40,33 @@ export default function TeamDetailsTab({ team, onUpdate }: {
     const version = draft?.base.version;
     if (!dirty || !form.name.trim() || version == null) return;
     void run('save', 'Could not save the team.', async () => {
-      try {
-        const { data } = await teamApi.update(team.id, {
-          ...form, version,
-          name: form.name.trim(), description: form.description.trim() || null,
-          region: form.region.trim() || null, country: form.country.trim().toUpperCase() || null,
-        });
-        onUpdate(data);
-        setDraft(undefined);
-        setSaved(true);
-      } catch (err) {
-        if (axios.isAxiosError(err) && err.response?.status === 409) {
-          try {
-            const { data } = await teamApi.get(team.id);
-            onUpdate(data);
-            setDraft(undefined);
-          } finally {
-            throw new Error(staleTeamMessage);
-          }
-        }
-        throw err;
-      }
+      const { data } = await teamApi.update(team.id, {
+        ...form, version,
+        name: form.name.trim(), description: form.description.trim() || null,
+        region: form.region.trim() || null, country: form.country.trim().toUpperCase() || null,
+      });
+      onUpdate(data);
+      setDraft(undefined);
+      setSaved(true);
+    });
+  }
+
+  // Fetch the other person's version of the team and drop the unsaved edits made against the old one.
+  function reloadTeam() {
+    void run('reload', 'Could not reload the team.', async () => {
+      const { data } = await teamApi.get(team.id);
+      onUpdate(data);
+      setDraft(undefined);
+      setArchiveOpen(false);
+      setSaved(false);
     });
   }
 
   function changeArchive(archive: boolean) {
+    const version = team.version;
+    if (version == null) return;
     void run(archive ? 'archive' : 'restore', archive ? 'Could not archive the team.' : 'Could not restore the team.', async () => {
-      const { data } = await (archive ? teamApi.archive(team.id) : teamApi.restore(team.id));
+      const { data } = await (archive ? teamApi.archive(team.id, version) : teamApi.restore(team.id, version));
       setArchiveOpen(false);
       setSaved(false);
       // Archive and restore change version. Keep the draft if the team fields stayed the same.
@@ -84,7 +82,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
     <Box component="form" onSubmit={save}>
       <Stack spacing={2}>
         {/* Archive errors stay in the open confirmation. */}
-        {!archiveOpen && error && <Alert severity="error">{error}</Alert>}
+        {!archiveOpen && error && <TeamError message={error} onReload={reloadTeam} />}
         {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
         <TextField label="Team name" value={form.name} required inputProps={{ maxLength: 200 }}
           disabled={Boolean(busy)} onChange={(event) => change('name', event.target.value)} />
@@ -117,7 +115,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
     </Box>
     {/* Confirm before the team is hidden from public discovery. */}
     {archiveOpen && <MemberDialog title="Archive team" action="Archive" color="error" busy={busy === 'archive'}
-      error={error} onClose={() => { setArchiveOpen(false); clearError(); }} onSubmit={() => changeArchive(true)}>
+      error={error} onReload={reloadTeam} onClose={() => { setArchiveOpen(false); clearError(); }} onSubmit={() => changeArchive(true)}>
       <Typography>Archiving hides the team from public discovery and stops new applications. It pauses roster, settings, unit and permission changes. The team keeps its records and any existing section link. A team administrator can restore it.</Typography>
     </MemberDialog>}
   </Stack>;

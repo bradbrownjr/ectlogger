@@ -21,6 +21,7 @@ from app.teams import access as A
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.history import record_team_history
+from app.teams.members import check_version
 from app.teams.people import display_callsign, display_name
 from app.teams.policy import REGISTER, settings_dict
 from app.teams.service import create_team
@@ -127,7 +128,7 @@ async def _detail(db, team, access, user):
         if link is not None:
             linked = await db.get(Team, link.section_team_id)
             fields["section_link"] = S.TeamOwnSectionLink(
-                section_team_id=link.section_team_id, name=linked.name, status=link.status,
+                id=link.id, version=link.version, section_team_id=link.section_team_id, name=linked.name, status=link.status,
                 requested_at=link.requested_at, accepted_at=link.accepted_at,
             )
     return S.TeamDetail(**fields)
@@ -190,8 +191,7 @@ async def get_team(team_id: int, db: Db, user: Viewer):
 async def update_team(team_id: int, data: S.TeamUpdate, db: Db, user: Viewer):
     """Save supplied fields if the submitted team version is still current."""
     team, _ = await _team_for(db, team_id, user, A.may_edit_team, write=True)
-    if data.version != team.version:
-        raise HTTPException(409, "This team was changed by someone else. Reload and try again.")
+    check_version(team, data.version)
 
     values = data.model_dump(exclude_unset=True, exclude={"version"})
     changes = field_changes(team, values, values)
@@ -209,8 +209,9 @@ async def update_team(team_id: int, data: S.TeamUpdate, db: Db, user: Viewer):
     return response
 
 
-async def _set_archived(db, team_id, user, *, archived):
+async def _set_archived(db, team_id, user, version, *, archived):
     team, _ = await _team_for(db, team_id, user, A.may_edit_team, write=True)
+    check_version(team, version)
     if archived != (team.archived_at is not None):
         now = datetime.now(timezone.utc)
         team.archived_at = now if archived else None
@@ -231,15 +232,15 @@ async def _set_archived(db, team_id, user, *, archived):
 
 
 @router.post("/{team_id}/archive", response_model=S.TeamDetail, response_model_exclude_unset=True)
-async def archive_team(team_id: int, db: Db, user: Viewer):
+async def archive_team(team_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Archive a team and return its updated page."""
-    return await _set_archived(db, team_id, user, archived=True)
+    return await _set_archived(db, team_id, user, data.version, archived=True)
 
 
 @router.post("/{team_id}/restore", response_model=S.TeamDetail, response_model_exclude_unset=True)
-async def restore_team(team_id: int, db: Db, user: Viewer):
+async def restore_team(team_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Restore an archived team and return its updated page."""
-    return await _set_archived(db, team_id, user, archived=False)
+    return await _set_archived(db, team_id, user, data.version, archived=False)
 
 
 # ========== SETTINGS ==========
@@ -250,7 +251,7 @@ async def _policy_rows(db, team_id):
 
 def _setting_response(entry, row, access):
     return S.TeamSettingResponse(
-        key=entry.key, label=entry.label, governs=entry.governs,
+        version=row.version if row is not None else 1, key=entry.key, label=entry.label, governs=entry.governs,
         value=json.loads(row.value) if row is not None else entry.default,
         default=json.loads(row.default_value) if row is not None else entry.default,
         changed_at=row.changed_at if row is not None else None,
@@ -280,7 +281,13 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     row = await db.scalar(select(TeamPolicySetting).where(
         TeamPolicySetting.team_id == team.id, TeamPolicySetting.key == key,
     ))
-    default = json.loads(row.default_value) if row is not None else entry.default
+    if row is None:
+        # An unseeded register entry is shown at its initial version.
+        row = TeamPolicySetting(team_id=team.id, key=key, version=1, default_value=json.dumps(entry.default),
+                                value=json.dumps(entry.default))
+        db.add(row)
+    check_version(row, data.version)
+    default = json.loads(row.default_value)
     value = data.value
     valid = type(value) is type(default)
     if key == "unit_number_start":
@@ -306,9 +313,7 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         if await db.scalar(too_deep) is not None:
             raise HTTPException(409, "Move or archive the units at those levels first.")
 
-    if row is None:
-        row = TeamPolicySetting(team_id=team.id, key=key, default_value=json.dumps(default), value=json.dumps(default))
-        db.add(row)
+    row.version += 1
     previous = json.loads(row.value)
     row.value = json.dumps(value)
     row.changed_at = datetime.now(timezone.utc)
@@ -349,7 +354,9 @@ async def update_unit(team_id: int, unit_id: int, data: S.TeamUnitUpdate, db: Db
     """Update supplied fields and keep any moved branch within the team's levels."""
     team, _ = await _team_for(db, team_id, user, A.may_manage_units, write=True)
     unit = await get_team_unit(db, team.id, unit_id)
-    values = data.model_dump(exclude_unset=True)
+    check_version(unit, data.version)
+    unit.version += 1
+    values = data.model_dump(exclude_unset=True, exclude={"version"})
     changes = field_changes(unit, values, values)
     if "parent_id" in changes:
         settings = settings_dict(await _policy_rows(db, team.id))
@@ -362,13 +369,15 @@ async def update_unit(team_id: int, unit_id: int, data: S.TeamUnitUpdate, db: Db
 
 
 @router.post("/{team_id}/units/{unit_id}/archive", response_model=S.TeamUnitResponse)
-async def archive_unit(team_id: int, unit_id: int, db: Db, user: Viewer):
+async def archive_unit(team_id: int, unit_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Archive a unit once its assignments and open child units are cleared."""
     team, _ = await _team_for(db, team_id, user, A.may_manage_units, write=True)
     unit = await get_team_unit(db, team.id, unit_id)
+    check_version(unit, data.version)
     if unit.archived_at is None:
         now = datetime.now(timezone.utc)
         await check_unit_archive(db, unit, now.date())
+        unit.version += 1
         unit.archived_at = now
         record_team_history(db, team.id, "team.unit_archived", user, details={"unit_id": unit.id})
     await db.commit()
@@ -379,7 +388,7 @@ async def archive_unit(team_id: int, unit_id: int, db: Db, user: Viewer):
 
 def _grant_response(grant, membership, account, profile, grantor):
     return S.TeamGrantResponse(
-        id=grant.id, membership_id=membership.id, name=display_name(membership, account, profile),
+        id=grant.id, version=grant.version, membership_id=membership.id, name=display_name(membership, account, profile),
         callsign=display_callsign(membership, account, profile), kind=grant.kind, unit_id=grant.unit_id,
         include_descendants=grant.include_descendants, granted_at=grant.granted_at,
         granted_by_id=grant.granted_by_id, granted_by=user_label(grantor),
@@ -437,7 +446,7 @@ async def give_grant(team_id: int, data: S.TeamGrantCreate, db: Db, user: Viewer
 
 
 @router.delete("/{team_id}/grants/{grant_id}", status_code=204)
-async def revoke_grant(team_id: int, grant_id: int, db: Db, user: Viewer):
+async def revoke_grant(team_id: int, grant_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Revoke a grant while keeping at least one team administrator."""
     team, _ = await _team_for(db, team_id, user, A.may_manage_grants, write=True)
     row = (await db.execute(
@@ -447,12 +456,14 @@ async def revoke_grant(team_id: int, grant_id: int, db: Db, user: Viewer):
     if row is None:
         raise HTTPException(404, "Grant not found.")
     grant, membership = row
+    check_version(grant, data.version)
     if grant.revoked_at is not None:
         return Response(status_code=204)
 
     if grant.kind == GRANT_TEAM_ADMIN and grant.unit_id is None and membership.stage in TEAMMATE_STAGES:
         await require_administrator(db, team.id, excluding_grant=grant.id)
 
+    grant.version += 1
     grant.revoked_at = datetime.now(timezone.utc)
     grant.revoked_by_id = user.id
     details = {"grant_id": grant.id, "membership_id": membership.id, "kind": grant.kind, "unit_id": grant.unit_id}
@@ -467,7 +478,7 @@ async def revoke_grant(team_id: int, grant_id: int, db: Db, user: Viewer):
 
 def _link_response(link, team):
     return S.TeamSectionLinkResponse(
-        id=link.id, team_id=team.id, section_team_id=link.section_team_id,
+        id=link.id, version=link.version, team_id=team.id, section_team_id=link.section_team_id,
         name=team.name, region=team.region, status=link.status, requested_at=link.requested_at,
         accepted_at=link.accepted_at, ended_at=link.ended_at,
     )
@@ -523,11 +534,13 @@ async def request_section_link(team_id: int, data: S.TeamSectionLinkCreate, db: 
     return _link_response(link, team)
 
 
-async def _change_link(db, team, link, user, status):
+async def _change_link(db, team, link, user, status, version):
+    check_version(link, version)
     previous = link.status
     if previous not in OPEN_LINK_STATUSES or (status != "ended" and previous != "pending"):
         raise HTTPException(409, "This section link has already changed.")
     now = datetime.now(timezone.utc)
+    link.version += 1
     link.status = status
     if status == "active":
         link.accepted_at, link.accepted_by_id = now, user.id
@@ -538,7 +551,7 @@ async def _change_link(db, team, link, user, status):
     return _link_response(link, team)
 
 
-async def _section_link_action(db, section_id, link_id, user, status):
+async def _section_link_action(db, section_id, link_id, user, status, version):
     section, _ = await _team_for(db, section_id, user, A.may_answer_section_link)
     link_scope = (TeamSectionLink.id == link_id, TeamSectionLink.section_team_id == section.id)
     team_id = await db.scalar(select(TeamSectionLink.team_id).where(*link_scope))
@@ -554,35 +567,37 @@ async def _section_link_action(db, section_id, link_id, user, status):
     link = await db.scalar(select(TeamSectionLink).where(*link_scope))
     if team is None or link is None:
         raise HTTPException(404, "Section link not found.")
-    return await _change_link(db, team, link, user, status)
+    return await _change_link(db, team, link, user, status, version)
 
 
 @router.post("/{section_id}/section-links/{link_id}/accept", response_model=S.TeamSectionLinkResponse)
-async def accept_section_link(section_id: int, link_id: int, db: Db, user: Viewer):
+async def accept_section_link(section_id: int, link_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Accept a pending request on this section team."""
-    return await _section_link_action(db, section_id, link_id, user, "active")
+    return await _section_link_action(db, section_id, link_id, user, "active", data.version)
 
 
 @router.post("/{section_id}/section-links/{link_id}/decline", response_model=S.TeamSectionLinkResponse)
-async def decline_section_link(section_id: int, link_id: int, db: Db, user: Viewer):
+async def decline_section_link(section_id: int, link_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Decline a pending request on this section team."""
-    return await _section_link_action(db, section_id, link_id, user, "declined")
+    return await _section_link_action(db, section_id, link_id, user, "declined", data.version)
 
 
 @router.post("/{section_id}/section-links/{link_id}/end", response_model=S.TeamSectionLinkResponse)
-async def end_section_link_as_section(section_id: int, link_id: int, db: Db, user: Viewer):
+async def end_section_link_as_section(section_id: int, link_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """End a pending or active link on this section team."""
-    return await _section_link_action(db, section_id, link_id, user, "ended")
+    return await _section_link_action(db, section_id, link_id, user, "ended", data.version)
 
 
 @router.post("/{team_id}/section-link/end", response_model=S.TeamSectionLinkResponse)
-async def end_section_link_as_team(team_id: int, db: Db, user: Viewer):
+async def end_section_link_as_team(team_id: int, data: S.TeamSectionLinkEnd, db: Db, user: Viewer):
     """End the team's pending or active link to its section."""
     team, _ = await _team_for(db, team_id, user, A.may_link_section, write=True)
-    link = await _open_link(db, team.id)
+    # Pin the row seen by the county. A replacement link can also start at version one.
+    link = await db.scalar(select(TeamSectionLink).where(
+        TeamSectionLink.team_id == team.id, TeamSectionLink.id == data.link_id))
     if link is None:
         raise HTTPException(404, "Section link not found.")
-    return await _change_link(db, team, link, user, "ended")
+    return await _change_link(db, team, link, user, "ended", data.version)
 
 
 @router.get("/{section_id}/section-links", response_model=list[S.TeamSectionLinkResponse])

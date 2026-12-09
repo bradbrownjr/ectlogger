@@ -12,6 +12,7 @@ import { APPLICATION_SECTIONS, applicationSectionChips, NEXT_STEPS, STAGE_LABELS
 import AdminFilterBar from '../admin/AdminFilterBar';
 import { SensitiveText } from '../shared/Sensitive';
 import ApplicationAnswer from './ApplicationAnswer';
+import TeamError from './TeamError';
 
 const pageSize = 25;
 const touchTarget = { minHeight: 44 };
@@ -118,16 +119,23 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
     return () => { active = false; };
   }, [teamId, item.id]);
 
+  // Stale application: fetch the current copy and its version, and keep the reviewer's choices.
+  const reloadApplication = () => {
+    setError('');
+    teamApi.application(teamId, item.id).then(({ data }) => setApplication(data))
+      .catch((err) => setError(getErrorMessage(err, 'Could not load the application.')));
+  };
+
   const decide = async () => {
-    if (!decision || (decision === 'approve' && !stepReady)) return;
+    if (!application || !decision || (decision === 'approve' && !stepReady)) return;
     setBusy(true); setError('');
     try {
       if (decision === 'approve' && nextStep) {
         await teamApi.approveApplication(teamId, item.id, {
-          stage, next_step: nextStep, next_step_note: nextStep === 'other' ? nextStepNote.trim() : null, link_membership_id: record?.id ?? null,
+          version: application.version, stage, next_step: nextStep, next_step_note: nextStep === 'other' ? nextStepNote.trim() : null, link_membership_id: record?.id ?? null,
         });
       } else if (decision === 'decline') {
-        await teamApi.declineApplication(teamId, item.id, { note: note.trim() || null });
+        await teamApi.declineApplication(teamId, item.id, { version: application.version, note: note.trim() || null });
       }
       onDecided();
     } catch (err) {
@@ -143,7 +151,7 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
     </DialogTitle>
     <DialogContent dividers>
       <Stack spacing={2}>
-        {error && <Alert severity="error"><SensitiveText text={error} /></Alert>}
+        {error && <TeamError message={error} onReload={reloadApplication}><SensitiveText text={error} /></TeamError>}
         {!application && !error && <CircularProgress size={24} aria-label="Loading answers" />}
         {/* ========== APPLICANT ANSWERS ========== */}
         {application && !decision && APPLICATION_SECTIONS.map(({ id, label }) => <Box key={id}>

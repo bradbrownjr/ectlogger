@@ -9,6 +9,7 @@ import {
 import FormWizardFooter from '../../components/forms/FormWizardFooter';
 import { SensitiveText, SensitiveTextField } from '../../components/shared/Sensitive';
 import ApplicationAnswer from '../../components/teams/ApplicationAnswer';
+import TeamError from '../../components/teams/TeamError';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamAnswerSection, type TeamApplicationResponse, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
@@ -151,7 +152,7 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
         // The answers have already been saved on the server.
       }
       if (submit) {
-        const result = await teamApi.submitApplication(teamId, { data_use_accepted: accepted });
+        const result = await teamApi.submitApplication(teamId, { version: saved.data.version, data_use_accepted: accepted });
         setApplication(result.data);
       } else setNotice('Draft saved.');
     } catch (err) {
@@ -160,10 +161,25 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
       setBusy(undefined);
     }
   };
+  // Stale application: fetch the saved copy, and drop answers typed against the old one.
+  const reloadApplication = async () => {
+    setError(''); setNotice(''); setConfirmWithdraw(false);
+    try {
+      const { data } = await teamApi.myApplication(teamId);
+      setApplication(data);
+      if (data.status === 'draft') {
+        setAnswers((defaults) => ({ ...defaults, ...data.answers }));
+        setStep(savedStep(data));
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not reload the application.'));
+    }
+  };
   const withdraw = async () => {
+    if (!application) return;
     setBusy('withdraw'); setError(''); setNotice('');
     try {
-      const { data } = await teamApi.withdrawApplication(teamId);
+      const { data } = await teamApi.withdrawApplication(teamId, application.version);
       setApplication(data);
       setConfirmWithdraw(false);
     } catch (err) {
@@ -293,7 +309,7 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
               {sectionId === 'contact' && accepted && <Typography variant="body2">Data use statement accepted.</Typography>}
             </Paper>
             {notice && <Alert severity="success">{notice}</Alert>}
-            {error && !confirmWithdraw && <Alert severity="error"><SensitiveText text={error} /></Alert>}
+            {error && !confirmWithdraw && <TeamError message={error} onReload={() => void reloadApplication()}><SensitiveText text={error} /></TeamError>}
             {/* ========== FORM FOOTER ========== */}
             <Box component="fieldset" disabled={Boolean(busy)} sx={{ border: 0, p: 0, m: 0, minWidth: 0, '& .MuiButton-root': touchTarget }}>
               <FormWizardFooter onCancel={() => navigate(teamPath)} onPrevious={step > 0 ? () => move(step - 1) : undefined}
@@ -316,7 +332,7 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
       <DialogTitle id="withdraw-title">Withdraw application?</DialogTitle>
       <DialogContent>
         <Typography>{draft ? 'This ends your draft.' : 'The team will stop reviewing your application.'}</Typography>
-        {error && <Alert severity="error" sx={{ mt: 2 }}><SensitiveText text={error} /></Alert>}
+        {error && <TeamError message={error} onReload={() => void reloadApplication()} sx={{ mt: 2 }}><SensitiveText text={error} /></TeamError>}
       </DialogContent>
       <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1 }}>
         <Button color="inherit" variant="outlined" disabled={Boolean(busy)} sx={touchTarget} onClick={() => setConfirmWithdraw(false)}>Cancel</Button>
