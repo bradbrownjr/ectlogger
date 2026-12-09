@@ -176,6 +176,51 @@ async def change_stage(db, membership, values, actor):
                         {"fields": sorted(values)})
 
 
+def change_proposal(field, proposed):
+    """The values a member's change request carries, checked by kind. These
+    are exactly what the review panel shows and what approval writes, so a
+    reviewer never approves a value they were not shown. Raises ValueError.
+
+    - stage: the stage (a bare stage or {"stage": ...}); a historical stage
+      also needs historical_disposition and historical_on, as change_stage
+      does. Nothing else, so no joined date rides along.
+    - title: the title only (a bare title or {"title": ...}), 1 to 60
+      characters. Who appointed them and from when are staff's to record.
+    - unit_number: a whole number from 1, or None to ask for the next one.
+    """
+    from datetime import date
+    from app.teams.constants import DISPOSITIONS, STAGES
+    if field == "stage":
+        values = dict(proposed) if isinstance(proposed, dict) else {"stage": proposed}
+        stage = values.get("stage")
+        if stage not in STAGES:
+            raise ValueError("Choose a listed stage.")
+        historical = {"historical_disposition", "historical_on"}
+        if set(values) - {"stage"} - (historical if stage == "historical" else set()):
+            raise ValueError("A stage request can change only the stage.")
+        if stage == "historical":
+            if values.get("historical_disposition") not in DISPOSITIONS or values.get("historical_on") is None:
+                raise ValueError("Enter a historical disposition and date.")
+            on = values["historical_on"]
+            if not isinstance(on, date):
+                if not isinstance(on, str):
+                    raise ValueError("Enter a historical disposition and date.")
+                on = date.fromisoformat(on)  # ValueError on a bad date
+            values["historical_on"] = on
+        return values
+    if field == "title":
+        values = proposed if isinstance(proposed, dict) else {"title": proposed}
+        title = values.get("title")
+        if set(values) != {"title"} or not isinstance(title, str) or not 1 <= len(title.strip()) <= 60:
+            raise ValueError("Enter a title of up to 60 characters.")
+        return {"title": title.strip()}
+    if field == "unit_number":
+        if proposed is not None and (type(proposed) is not int or proposed < 1):
+            raise ValueError("Enter a positive unit number.")
+        return proposed
+    raise ValueError("Choose a listed field.")
+
+
 async def assign_number(db, membership, number, actor):
     if number is None:
         highest = await db.scalar(select(func.max(TeamUnitNumber.number)).where(

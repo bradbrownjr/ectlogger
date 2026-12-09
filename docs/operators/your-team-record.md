@@ -56,7 +56,7 @@ By default, other teammates see only your name, callsign, titles and unit number
 - **Share my contact details with the team** shows them to the team's other trainees, active members and reserves, on the Roster page and in the directory download.
 - **Share my contact details with the section** shows them to the leaders of a section team your team reports to. Leaders get your name, callsign and titles anyway, if your team chose to share them. See [Setting up a team](/docs/team-leads/setting-up-a-team/#link-to-a-section-team).
 
-Neither switch affects the team's own leads. Its administrators, and roster managers over your part of the team, see your whole record whatever you share, and they alone can read the staff note on it. Nobody outside the team sees your record. A lead who changes a sharing choice for you has to confirm that you asked, and the record says so.
+Neither switch affects the team's own leads. Its administrators, and roster managers over your part of the team, see your whole record whatever you share, and they alone can read the staff note on it and the reason recorded if you leave the team. Nobody outside the team sees your record. A lead who changes a sharing choice for you has to confirm that you asked, and the record says so.
 
 A team lead may also open your record while helping you. A site administrator can read it in admin mode only, and each of those reads goes in the site's activity log; see [Supporting a team in admin mode](/docs/admins/teams-support/).
 

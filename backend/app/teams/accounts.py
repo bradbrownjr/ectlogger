@@ -14,7 +14,14 @@ rule on team_memberships would delete the second account's membership,
 and SQLite would leave its profile, grants and history behind with no
 parent. unlink_duplicate_memberships runs first and unlinks it instead,
 so the team's staff see two records and can tell which to keep.
+
+Grants follow the account, never the record: both paths detach through
+_detach_account, which revokes the record's live grants in the same
+transaction. A roster manager can later link another account to the record
+(invite, claim, application), and that account must not inherit them.
 """
+from datetime import datetime, timezone
+
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +50,31 @@ async def _keep_identity(db: AsyncSession, membership, user) -> None:
         profile.email = profile.email or user.email
 
 
+async def _detach_account(db: AsyncSession, membership, user, actor) -> None:
+    """Unlink `user` from `membership`, keeping the record, and revoke the
+    record's live grants. The caller writes the history row saying why. No
+    last-administrator check: a grant on a record with no account
+    administers nothing (administrators.require_administrator does not count
+    it either)."""
+    from app.models import TeamGrant
+    await _keep_identity(db, membership, user)
+    membership.user_id = None
+    # The actor may be the account going away; never leave its id behind.
+    revoked_by = actor.id if actor is not None and actor.id != user.id else None
+    grants = (await db.execute(select(TeamGrant).where(
+        TeamGrant.membership_id == membership.id, TeamGrant.revoked_at.is_(None)).order_by(TeamGrant.id)
+    )).scalars().all()
+    for grant in grants:
+        grant.version += 1
+        grant.revoked_at = datetime.now(timezone.utc)
+        grant.revoked_by_id = revoked_by
+        # Same action and details as a revoke by hand (routers/teams_core.py::revoke_grant), plus why.
+        record_team_history(db, membership.team_id, "team.grant_revoked", actor, membership, {
+            "grant_id": grant.id, "membership_id": membership.id, "kind": grant.kind, "unit_id": grant.unit_id,
+            "how": "account_detached",
+        })
+
+
 async def unlink_deleted_account(db: AsyncSession, user, actor=None) -> None:
     """Before an account is deleted: unlink its memberships (kept as records
     with no account) and its applications, and close its held roster claims."""
@@ -62,10 +94,9 @@ async def unlink_deleted_account(db: AsyncSession, user, actor=None) -> None:
     for membership in (await db.execute(
         select(TeamMembership).where(TeamMembership.user_id == user.id).with_for_update()
     )).scalars().all():
-        await _keep_identity(db, membership, user)
-        membership.user_id = None
         record_team_history(db, membership.team_id, "membership.account_deleted", actor, membership,
                             {"callsign": user.callsign})
+        await _detach_account(db, membership, user, actor)
     await db.execute(update(TeamApplication).where(TeamApplication.user_id == user.id).values(user_id=None))
 
 
@@ -80,7 +111,6 @@ async def unlink_duplicate_memberships(db: AsyncSession, source, target, actor=N
         select(TeamMembership).where(TeamMembership.user_id == source.id)
     )).scalars().all():
         if membership.team_id in target_teams:
-            await _keep_identity(db, membership, source)
-            membership.user_id = None
             record_team_history(db, membership.team_id, "membership.unlinked_by_merge", actor, membership,
                                 {"callsign": source.callsign, "kept_account_id": target.id})
+            await _detach_account(db, membership, source, actor)

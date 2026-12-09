@@ -428,6 +428,11 @@ async def give_grant(team_id: int, data: S.TeamGrantCreate, db: Db, user: Viewer
     if row is None:
         raise HTTPException(404, "Member not found.")
     membership, account, profile = row
+    # A grant belongs to the person, so it goes only on a record with an
+    # account. Detaching an account revokes its grants (app/teams/accounts.py),
+    # so linking an account to a record never hands it someone else's.
+    if membership.user_id is None:
+        raise HTTPException(400, "Link an account to this record before giving it a permission.")
     # Grants only take effect for teammates, and a team administrator serves the whole team.
     if membership.stage not in TEAMMATE_STAGES:
         raise HTTPException(400, "Choose a trainee, active member, or reserve member.")

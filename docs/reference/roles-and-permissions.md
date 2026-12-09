@@ -129,7 +129,7 @@ A title such as EC or AEC grants nothing. Only a permission does.
 | Apply | Anyone signed in, to a listed team that isn't archived, who has no record on it. An External record may apply |
 | See the directory | Roster managers and team administrators; teammates, while **Members see the team directory** is on; admins in admin mode |
 | See the full roster | Team administrators and roster managers; admins in admin mode |
-| Add a record | Team administrators and roster managers. A manager over units must put it in one of theirs |
+| Add a record | Team administrators and roster managers. A manager over units must put it in their units, and in no other |
 | Change a record, issue a unit number, add a title or unit, invite, or confirm it | The permission holder whose scope covers the record |
 | Change or confirm your own record | The member. Name and callsign come from the account |
 | Ask to change your stage, title or unit number | The member, unless Historical |

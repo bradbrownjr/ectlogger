@@ -6,7 +6,10 @@ FIELD_GROUPS = {
     "name": A.IDENTITY, "first_name": A.IDENTITY, "last_name": A.IDENTITY,
     "callsign": A.IDENTITY, "gmrs_callsign": A.IDENTITY, "titles": A.IDENTITY,
     "unit_number": A.IDENTITY, "appointments": A.IDENTITY,
-    "stage": A.ROSTER, "historical_disposition": A.ROSTER, "historical_on": A.ROSTER,
+    # Why someone left is restricted: staff outside the record's units see
+    # that it is historical (stage, historical_on), not why.
+    "historical_disposition": A.RESTRICTED,
+    "stage": A.ROSTER, "historical_on": A.ROSTER,
     "joined_on": A.ROSTER, "stage_changed_at": A.ROSTER, "last_confirmed_at": A.ROSTER,
     "last_confirmed_by_id": A.ROSTER, "unit_assignments": A.ROSTER,
     "deployment": A.ROSTER, "participation": A.ROSTER,

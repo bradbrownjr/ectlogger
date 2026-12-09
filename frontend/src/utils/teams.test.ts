@@ -132,6 +132,10 @@ describe('proposedChangeLabel', () => {
     expect(proposedChangeLabel(change('unit_number', 12))).toBe('12');
     expect(proposedChangeLabel(change('unit_number', null))).toBe('Issue next');
   });
+  it('shows the disposition and date a historical stage request would write', () => {
+    expect(proposedChangeLabel(change('stage', { stage: 'historical', historical_disposition: 'transferred', historical_on: '2026-11-30' })))
+      .toBe('Historical (Transferred, 2026-11-30)');
+  });
 });
 
 describe('splitAppointments', () => {

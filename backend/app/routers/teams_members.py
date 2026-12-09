@@ -11,7 +11,7 @@ from app.teams import access as A
 from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams.history import record_team_history
 from app.teams.members import (
-    add_appointment, assign_number, bump_membership, change_stage, check_version, load_member,
+    add_appointment, assign_number, bump_membership, change_proposal, change_stage, check_version, load_member,
     member_response, now, request_response, require_member_rule,
 )
 from app.teams.retention import clear_contact_details
@@ -109,6 +109,12 @@ async def create_member(team_id: int, data: S.TeamMemberCreate, db: Db, user: Vi
     target = A.MemberTarget(membership_id=0, stage=data.stage, unit_ids=frozenset(units))
     if not A.may_manage_member(access, target):
         raise HTTPException(403, "Choose a unit you manage.")
+    # may_manage_member passes when any one unit is in scope. A unit-scoped
+    # manager may place the record only in units they could assign it to
+    # afterwards, so check each unit the way add_assignment does.
+    for unit_id in units:
+        scoped = A.MemberTarget(membership_id=0, stage=data.stage, unit_ids=frozenset({unit_id}))
+        require_member_rule(access, scoped, A.may_manage_member)
     member = TeamMembership(team_id=team.id, stage=data.stage, stage_changed_at=now(),
                             historical_disposition=data.historical_disposition, historical_on=data.historical_on,
                             created_at=now(), created_by_id=user.id)
@@ -133,9 +139,13 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
     team, access, member, account, profile, target = await _member(db, team_id, membership_id, user, write=True)
     if profile is None:
         raise HTTPException(404, "Member profile not found.")
+    # Refuse a caller who may change nothing on this record before anything
+    # else, so an update naming no field cannot get past the field check below.
+    allowed = A.member_write_groups(access, target)
+    if not allowed:
+        raise HTTPException(403, "You do not have permission for this member action.")
     check_version(profile, data.version)
     values = data.model_dump(exclude_unset=True, exclude={"version", "at_member_request"})
-    allowed = A.member_write_groups(access, target)
     denied = [field for field in values if field not in S.TeamProfileUpdate.model_fields
               or not may_write_field(field, allowed)]
     if member.user_id is not None:
@@ -147,6 +157,11 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
             raise HTTPException(422, f"{field} cannot be null.")
     if values.get("email_mode") == "account" and member.user_id is None:
         raise HTTPException(400, "This member has no account.")
+    changed = [field for field, value in values.items()
+               if getattr(profile, field) != (json.dumps(value) if field == "participation" else value)]
+    if not changed:
+        # Nothing to change: no new version, no history row, the record as it is.
+        return await member_response(db, member, account, profile, target, access, detail=True)
     changed_sharing = [key for key in ("share_with_team", "share_with_section")
                        if key in values and values[key] != getattr(profile, key)]
     if changed_sharing:
@@ -155,12 +170,9 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
         profile.share_changed_at = now()
         profile.share_changed_by_id = user.id
         profile.share_changed_reason = "member" if A.is_self(access, target) else "member_request"
-    changed = []
-    for field, value in values.items():
-        stored = json.dumps(value) if field == "participation" else value
-        if getattr(profile, field) != stored:
-            changed.append(field)
-        setattr(profile, field, stored)
+    for field in changed:
+        value = values[field]
+        setattr(profile, field, json.dumps(value) if field == "participation" else value)
     profile.version += 1
     profile.updated_at, profile.updated_by_id = now(), user.id
     record_team_history(db, team.id, "membership.profile_updated", user, member, {"fields": sorted(changed)})
@@ -340,11 +352,15 @@ async def request_change(team_id: int, membership_id: int, data: S.TeamChangeCre
     """Submit one reviewed change, replacing an earlier pending request for that field."""
     _, access, member, _, _, target = await _member(db, team_id, membership_id, user, write=True)
     require_member_rule(access, target, A.may_request_change)
+    try:
+        proposed = change_proposal(data.field, data.proposed)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     await db.execute(update(TeamChangeRequest).where(
         TeamChangeRequest.membership_id == member.id, TeamChangeRequest.field == data.field,
         TeamChangeRequest.status == "pending",
     ).values(status="withdrawn", decided_at=now(), decided_by_id=user.id))
-    change = TeamChangeRequest(membership_id=member.id, field=data.field, proposed=json.dumps(data.proposed),
+    change = TeamChangeRequest(membership_id=member.id, field=data.field, proposed=json.dumps(proposed, default=str),
                                note=data.note, status="pending", requested_at=now(), requested_by_id=user.id)
     db.add(change)
     await db.flush()
@@ -409,22 +425,19 @@ async def _decide_change(db, team_id, membership_id, change_id, data, user, appr
     if change.status != "pending":
         raise HTTPException(409, "This request has already been decided.")
     if approve:
-        proposed = json.loads(change.proposed)
-        from pydantic import ValidationError
+        # The stored proposal goes through the same check as on submission, so
+        # approval writes only the keys the review panel shows (a request
+        # saved before that check could carry more).
         try:
-            if change.field == "stage":
-                values = proposed if isinstance(proposed, dict) else {"stage": proposed}
-                parsed = S.TeamMembershipUpdate(version=member.version, **values)
-                await change_stage(db, member, parsed.model_dump(exclude_unset=True, exclude={"version"}), user)
-            elif change.field == "unit_number":
-                parsed = S.TeamNumberUpdate(version=member.version, number=proposed)
-                await assign_number(db, member, parsed.number, user)
-            else:
-                values = proposed if isinstance(proposed, dict) else {"title": proposed}
-                parsed = S.TeamAppointmentCreate(version=member.version, **values)
-                await add_appointment(db, member, parsed.model_dump(exclude={"version"}), user)
-        except (ValidationError, TypeError, ValueError) as exc:
+            proposed = change_proposal(change.field, json.loads(change.proposed))
+        except ValueError as exc:
             raise HTTPException(422, "The proposed value is invalid.") from exc
+        if change.field == "stage":
+            await change_stage(db, member, proposed, user)
+        elif change.field == "unit_number":
+            await assign_number(db, member, proposed, user)
+        else:
+            await add_appointment(db, member, proposed, user)
     change.status = "approved" if approve else "declined"
     change.decided_at, change.decided_by_id = now(), user.id
     record_team_history(db, team_id, "membership.change_decided", user, member,

@@ -105,7 +105,7 @@ async def test_scoped_manager_sees_all_and_changes_only_scope(client, db, owner,
     await db.flush()
     db.add(TeamGrant(membership_id=member.id, kind="roster_manager", unit_id=unit.id, granted_at=NOW))
     db.add(TeamUnitAssignment(membership_id=member.id, unit_id=unit.id, created_at=NOW))
-    outsider = TeamMembership(team_id=team.id, stage="historical", created_at=NOW)
+    outsider = TeamMembership(team_id=team.id, stage="historical", historical_disposition="left", created_at=NOW)
     db.add(outsider)
     await db.flush()
     db.add(TeamMemberProfile(membership_id=outsider.id, first_name="Former"))
@@ -114,6 +114,7 @@ async def test_scoped_manager_sees_all_and_changes_only_scope(client, db, owner,
     roster = response["members"]
     row = next(item for item in roster if item["id"] == outsider.id)
     assert row["stage"] == "historical" and not row["actions"]["manage"]
+    assert "historical_disposition" not in row
     # The page offers a scoped manager only their units, and knows who has an account.
     assert response["manages_whole_team"] is False and response["manageable_unit_ids"] == [unit.id]
     assert row["has_account"] is False and "version" in row
@@ -294,3 +295,86 @@ async def test_mark_primary_unit_keeps_one_primary(client, db, owner, other):
     stale = await request(client, "PATCH", f"/{team.id}/members/{member.id}/units/{a.id}", owner,
                           {"version": 1, "is_primary": True})
     assert stale.status_code == 409
+
+
+async def test_create_record_checks_each_unit(client, db, owner, other):
+    team, manager = await setup_team(db, owner, other)
+    north, south = [TeamUnit(team_id=team.id, name=name, created_at=NOW) for name in ("North", "South")]
+    db.add_all([north, south])
+    await db.flush()
+    db.add(TeamGrant(membership_id=manager.id, kind="roster_manager", unit_id=north.id, granted_at=NOW))
+    await db.commit()
+    path = f"/{team.id}/members"
+    refused = await request(client, "POST", path, other, {"first_name": "Pat", "units": [north.id, south.id]})
+    assert refused.status_code == 403 and refused.json()["detail"] == "You do not have permission for this member action."
+    created = await request(client, "POST", path, other, {"first_name": "Pat", "units": [north.id]})
+    assert created.status_code == 201
+
+
+@pytest.mark.parametrize("viewer", ["reader", "support", "writer"])
+async def test_empty_profile_update(client, db, owner, other, admin, viewer):
+    from app.models import TeamHistory
+
+    team, member = await setup_team(db, owner, other)
+    if viewer == "reader":
+        member = await db.scalar(select(TeamMembership).where(TeamMembership.user_id == owner.id))
+    user = admin if viewer == "support" else other
+    path = f"/{team.id}/members/{member.id}"
+    before = (await request(client, "GET", path, user)).json()
+    result = await request(client, "PATCH", path + "/profile", user, {"version": 1})
+    if viewer == "writer":
+        assert result.status_code == 200 and result.json() == before
+    else:
+        assert result.status_code == 403
+    assert await db.scalar(select(TeamHistory.id).where(TeamHistory.action == "membership.profile_updated")) is None
+    assert await db.scalar(select(TeamMemberProfile.version).where(TeamMemberProfile.membership_id == member.id)) == 1
+
+
+@pytest.mark.parametrize("field,proposed", [
+    ("stage", {"stage": "reserve", "joined_on": "2025-01-01"}),
+    ("stage", {"stage": "active", "historical_on": None}),
+    ("stage", {"stage": "historical", "historical_disposition": "left"}),
+    ("stage", {"stage": "unknown"}),
+    ("title", {"title": "EC", "appointed_by": "Staff"}),
+    ("title", "  "),
+    ("unit_number", {"number": 10, "title": "EC"}),
+    ("unit_number", False),
+])
+async def test_change_proposal_validated_on_submission(client, db, owner, other, field, proposed):
+    team, member = await setup_team(db, owner, other)
+    path = f"/{team.id}/members/{member.id}/change-requests"
+    result = await request(client, "POST", path, other, {"field": field, "proposed": proposed})
+    assert result.status_code == 422
+
+
+async def test_approval_revalidates_stored_proposal(client, db, owner, other):
+    from app.models import TeamChangeRequest
+
+    team, member = await setup_team(db, owner, other)
+    change = TeamChangeRequest(membership_id=member.id, field="stage", requested_at=NOW,
+                               proposed='{"stage":"reserve","joined_on":"2025-01-01"}', status="pending")
+    db.add(change)
+    await db.commit()
+    result = await request(client, "POST", f"/{team.id}/members/{member.id}/change-requests/{change.id}/approve",
+                           owner, {"version": 1})
+    assert result.status_code == 422
+    await db.refresh(member)
+    assert member.stage == "active" and member.joined_on is None and member.version == 1
+
+
+async def test_approved_stage_request_writes_what_the_reviewer_sees(client, db, owner, other):
+    from datetime import date
+
+    team, member = await setup_team(db, owner, other)
+    path = f"/{team.id}/members/{member.id}/change-requests"
+    created = await request(client, "POST", path, other, {"field": "stage", "proposed": {
+        "stage": "historical", "historical_disposition": "transferred", "historical_on": "2026-11-30"}})
+    assert created.status_code == 201, created.text
+    # Stored and shown in one shape; these are the only values approval writes.
+    assert created.json()["proposed"] == {"stage": "historical", "historical_disposition": "transferred",
+                                          "historical_on": "2026-11-30"}
+    approved = await request(client, "POST", f"{path}/{created.json()['id']}/approve", owner, {"version": 1})
+    assert approved.status_code == 200, approved.text
+    await db.refresh(member)
+    assert (member.stage, member.historical_disposition, member.historical_on, member.joined_on) == (
+        "historical", "transferred", date(2026, 11, 30), None)

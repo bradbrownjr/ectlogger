@@ -8,10 +8,8 @@ import type { TeamHistoryEntry } from '../services/api';
 // hiding the row.
 export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'application.approved': 'Approved an application',
-  'application.created': 'Started an application',
   'application.declined': 'Declined an application',
   'application.submitted': 'Sent an application',
-  'application.updated': 'Edited an application draft',
   'application.withdrawn': 'Withdrew an application',
   'invite.claim_decided': 'Decided an account link',
   'invite.claim_held': 'Held an account link for review',

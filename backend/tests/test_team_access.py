@@ -382,3 +382,62 @@ async def test_merge_keeps_both_records_when_both_accounts_are_on_a_team(db, own
     by_id = {r.id: r for r in rows}
     assert by_id[kept.id].user_id == other.id
     assert by_id[dup.id].user_id is None  # kept as a record, not deleted
+
+
+def test_scoped_manager_reads_own_self_service_fields():
+    manager = acc(stage="active", membership_id=50, roster_units=frozenset({1}))
+    assert A.member_read_groups(manager, target(unit_ids=frozenset({2}))) == A.SELF_GROUPS
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("child_first", [False, True])
+async def test_overlapping_unit_grants_cover_grandchildren(db, owner, child_first):
+    team = await create_team(db, owner, name="County")
+    units = []
+    for name in ("County", "Town", "Station"):
+        unit = TeamUnit(team_id=team.id, name=name, parent_id=units[-1] if units else None, created_at=NOW)
+        db.add(unit)
+        await db.flush()
+        units.append(unit.id)
+    roots = units[:2]
+    if child_first:
+        roots.reverse()
+    assert await A._expand_units(db, team.id, roots, {units[0]}) == set(units)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("detach", ["delete", "merge"])
+async def test_detaching_account_revokes_grants(db, owner, other, detach):
+    from sqlalchemy import func
+    from app.services.account_merge import merge_accounts
+    from app.teams.accounts import unlink_deleted_account
+
+    team = await create_team(db, owner, name="County")
+    member = await _member(db, team, other, grants=[("team_admin", None, False, False),
+                                                    ("roster_manager", None, False, False),
+                                                    ("roster_manager", None, False, True)])
+    await db.commit()
+    if detach == "delete":
+        await unlink_deleted_account(db, other, owner)
+    else:
+        await merge_accounts(db, other, owner)
+    await db.commit()
+    live_unlinked = await db.scalar(select(func.count()).select_from(TeamGrant).join(TeamMembership).where(
+        TeamMembership.user_id.is_(None), TeamGrant.revoked_at.is_(None)))
+    assert live_unlinked == 0
+    # The two live grants are revoked and logged; the one already revoked is left alone.
+    rows = (await db.scalars(select(TeamHistory).where(TeamHistory.membership_id == member.id,
+                                                       TeamHistory.action == "team.grant_revoked"))).all()
+    details = [json.loads(row.details) for row in rows]
+    assert [(d["kind"], d["how"]) for d in details] == [("team_admin", "account_detached"),
+                                                        ("roster_manager", "account_detached")]
+    # Linking another account to the record later gives it nothing.
+    if detach == "delete":
+        newcomer = User(email="new@test.com", callsign="KC1NEW", is_active=True)
+        db.add(newcomer)
+        await db.flush()
+        await db.refresh(member)
+        member.user_id = newcomer.id
+        await db.commit()
+        access = await A.load_team_access(db, team, newcomer)
+        assert not access.is_roster_staff

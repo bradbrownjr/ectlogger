@@ -49,7 +49,7 @@ export const MEMBER_FIELD_GROUPS = {
   unit_number: 'identity',
   appointments: 'identity',
   stage: 'roster',
-  historical_disposition: 'roster',
+  historical_disposition: 'restricted',
   historical_on: 'roster',
   joined_on: 'roster',
   stage_changed_at: 'roster',
@@ -116,9 +116,14 @@ export function memberLabel(labels: Readonly<Record<string, string>>, value: str
 
 export const CHANGE_FIELD_LABELS = { stage: 'Stage', title: 'Title', unit_number: 'Unit number' };
 
+// Shows every value approving the request writes (backend teams/members.py::change_proposal):
+// a historical stage also carries its disposition and date.
 export function proposedChangeLabel({ field, proposed }: TeamChangeResponse): string {
-  const value = proposed && typeof proposed === 'object' && field in proposed
-    ? (proposed as Record<string, unknown>)[field] : proposed;
+  const values = proposed && typeof proposed === 'object' ? proposed as Record<string, unknown> : null;
+  const value = values && field in values ? values[field] : proposed;
+  if (field === 'stage' && value === 'historical' && values?.historical_disposition && values?.historical_on) {
+    return `${memberLabel(STAGE_LABELS, value)} (${memberLabel(DISPOSITION_LABELS, String(values.historical_disposition))}, ${String(values.historical_on)})`;
+  }
   if (field === 'stage' && typeof value === 'string') return memberLabel(STAGE_LABELS, value);
   if (field === 'unit_number' && value === null) return 'Issue next';
   return typeof value === 'string' || typeof value === 'number' ? String(value) : 'Unknown';
