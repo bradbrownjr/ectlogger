@@ -91,13 +91,14 @@ async def lifespan(_app: FastAPI):
 
 
 # Uvicorn includes the request path in both access and ASGI trace records.
-# Calendar links are bearer credentials even on failed or rate-limited fetches.
-def _omit_calendar_link(record: logging.LogRecord) -> bool:
-    return "/api/calendar-feed/" not in record.getMessage()
+# Calendar links and roster invite tokens are credentials, even on failed requests.
+def _omit_bearer_link(record: logging.LogRecord) -> bool:
+    message = record.getMessage()
+    return "/api/calendar-feed/" not in message and "/api/teams/invites/" not in message
 
 
 for _logger_name in ("uvicorn.access", "uvicorn.asgi"):
-    logging.getLogger(_logger_name).addFilter(_omit_calendar_link)
+    logging.getLogger(_logger_name).addFilter(_omit_bearer_link)
 
 # Disable redirect_slashes to prevent 307 redirects that break HTTPS behind reverse proxy
 app = FastAPI(title=settings.app_name, version="1.0.0", redirect_slashes=False, lifespan=lifespan)

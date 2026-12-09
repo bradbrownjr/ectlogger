@@ -2415,6 +2415,9 @@ class TeamMemberInvite(Base):
     used_at = Column(UTCDateTime, nullable=True)
     used_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     revoked_at = Column(UTCDateTime, nullable=True)
+    claim_status = Column(String(20), nullable=True)
+    claim_decided_at = Column(UTCDateTime, nullable=True)
+    claim_decided_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
 class TeamHistory(Base):

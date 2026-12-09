@@ -7,10 +7,10 @@ from sqlalchemy import select
 from app import schemas as S
 from app.audit import record_event
 from app.email.team_applications import send_application_notice
-from app.models import TeamApplication, TeamGrant, TeamMemberProfile, TeamMembership, User
+from app.models import TeamApplication, TeamMemberProfile, TeamMembership, User
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
-from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.administrators import administrator_addresses
 from app.teams.history import record_team_history
 from app.teams.members import now
 
@@ -69,19 +69,9 @@ def _applicant_label(user, application):
 
 
 async def _notify_administrators(db, team, application, applicant):
-    administrators = (await db.execute(
-        select(User, TeamMemberProfile).distinct().join(TeamMembership, TeamMembership.user_id == User.id)
-        .join(TeamGrant, TeamGrant.membership_id == TeamMembership.id)
-        .outerjoin(TeamMemberProfile, TeamMemberProfile.membership_id == TeamMembership.id)
-        .where(TeamMembership.team_id == team.id, TeamMembership.stage.in_(TEAMMATE_STAGES),
-               TeamGrant.kind == GRANT_TEAM_ADMIN, TeamGrant.unit_id.is_(None),
-               TeamGrant.revoked_at.is_(None), User.is_active.is_(True))
-    )).all()
-    for admin, profile in administrators:
-        address = profile.email if profile and profile.email_mode == "own" else admin.email
-        if address:
-            await send_application_notice(address, team, "submitted", applicant=_applicant_label(applicant, application),
-                                          unsubscribe_token=admin.unsubscribe_token)
+    async for address, unsubscribe_token in administrator_addresses(db, team.id):
+        await send_application_notice(address, team, "submitted", applicant=_applicant_label(applicant, application),
+                                      unsubscribe_token=unsubscribe_token)
 
 
 async def _own(db, team_id, user, *, write=False):

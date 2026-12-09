@@ -19,6 +19,8 @@ FIELD_GROUPS = {
     "background_check": A.BACKGROUND, "background_check_on": A.BACKGROUND,
     "staff_note": A.RESTRICTED,
 }
+# Invite metadata is response-only. The shared profile editor has no invite field.
+RESPONSE_FIELD_GROUPS = {**FIELD_GROUPS, "invite": A.INVITE}
 APPOINTMENT_FIELDS = {
     "id": A.IDENTITY, "title": A.IDENTITY, "unit_id": A.IDENTITY,
     "appointed_by": A.IDENTITY, "starts_on": A.IDENTITY, "ends_on": A.IDENTITY,

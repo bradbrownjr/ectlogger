@@ -4586,7 +4586,28 @@ class TeamMemberActions(BaseModel):
     confirm: bool
 
 
+class TeamMemberInviteInput(BaseModel):
+    email: EmailStr | None = Field(None, max_length=255)
+
+
+class TeamMemberInviteSummary(BaseModel):
+    id: int
+    email: str
+    sent_at: datetime
+    expires_at: datetime
+    status: Literal["open", "expired", "used", "revoked", "held", "declined"]
+
+
+class TeamMemberInviteLookup(BaseModel):
+    team_id: int
+    team_name: str
+    status: str
+    expires_at: datetime
+    email_matches: bool | None = None
+
+
 class TeamMemberResponse(BaseModel):
+    invite: TeamMemberInviteSummary | None = None
     id: int
     actions: TeamMemberActions
     # Whether the record is linked to an account: name and callsign then come

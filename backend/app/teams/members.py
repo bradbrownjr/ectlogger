@@ -7,14 +7,15 @@ from sqlalchemy import func, or_, select, update
 
 from app.audit import record_event
 from app.models import (
-    TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberProfile, TeamMembership,
+    TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite, TeamMemberProfile, TeamMembership,
     TeamUnitAssignment, TeamUnitNumber, User,
 )
 from app.teams import access as A
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
-from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, FIELD_GROUPS
+from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, RESPONSE_FIELD_GROUPS
 from app.teams.history import record_team_history
+from app.teams.invites import invite_summary
 from app.teams.people import display_callsign, display_name
 from app.teams.policy import settings_dict
 from app.teams.units import get_team_unit
@@ -89,7 +90,13 @@ async def member_response(db, membership, user, profile, target, access, *, deta
             for assignment in assignments
         ],
     }
-    for field in FIELD_GROUPS:
+    if A.INVITE in groups:
+        latest = await db.scalar(select(TeamMemberInvite).where(
+            TeamMemberInvite.membership_id == membership.id,
+        ).order_by(TeamMemberInvite.sent_at.desc(), TeamMemberInvite.id.desc()).limit(1))
+        if latest is not None:
+            values["invite"] = invite_summary(latest)
+    for field in RESPONSE_FIELD_GROUPS:
         if field in values:
             continue
         if hasattr(membership, field):
@@ -102,7 +109,7 @@ async def member_response(db, membership, user, profile, target, access, *, deta
             values["email"] = user.email if user else None
     result = {"id": membership.id, "has_account": membership.user_id is not None}
     for field, value in values.items():
-        if FIELD_GROUPS[field] in groups and (detail or field not in {"appointments", "profile_version"}):
+        if RESPONSE_FIELD_GROUPS[field] in groups and (detail or field not in {"appointments", "profile_version"}):
             result[field] = value
     result["actions"] = {
         "manage": A.may_manage_member(access, target),
@@ -111,7 +118,7 @@ async def member_response(db, membership, user, profile, target, access, *, deta
     }
     if detail:
         result["write_groups"] = sorted(A.member_write_groups(access, target))
-        if profile is not None and FIELD_GROUPS["profile_version"] in groups:
+        if profile is not None and RESPONSE_FIELD_GROUPS["profile_version"] in groups:
             result["profile_version"] = profile.version
         if A.may_see_change_request(access, target):
             requests = (await db.scalars(select(TeamChangeRequest).where(

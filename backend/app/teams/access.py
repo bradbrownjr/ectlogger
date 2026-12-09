@@ -149,6 +149,37 @@ def may_create_member_record(a: TeamAccess) -> bool:
     return a.is_roster_staff and not a.archived
 
 
+def invite_email_matches(invite, account_addresses) -> bool:
+    """Account ownership of the invited address is the only direct proof for this record (5.3)."""
+    return invite.email in account_addresses
+
+
+def record_link_problem(member) -> str | None:
+    """Only an unlinked, current roster record can be invited or claimed (5.3)."""
+    if member.user_id is not None:
+        return "This record is already linked to an account."
+    if member.stage == "historical":
+        return "This record is historical."
+    return None
+
+
+def claim_refusal(team, member, existing_membership_id) -> str | None:
+    """A record claim cannot merge memberships or reactivate an archived team (5.3)."""
+    problem = record_link_problem(member)
+    if problem:
+        return problem
+    if existing_membership_id is not None:
+        return "Your account is already on this team's roster. Ask a team lead to combine the two records."
+    if team.archived_at is not None:
+        return "This team is archived."
+    return None
+
+
+def may_review_claims(a: TeamAccess) -> bool:
+    """A claim already has a record, so a manager can review it within their unit scope (5.3, 8)."""
+    return a.is_roster_staff and not a.archived
+
+
 def may_see_history(a: TeamAccess) -> bool:
     return a.is_team_admin or a.is_support_admin
 
@@ -225,7 +256,10 @@ SKILLS = "skills"            # skills, other memberships
 BACKGROUND = "background"    # background check (information only)
 RESTRICTED = "restricted"    # staff note, historical disposition
 
-ALL_GROUPS = frozenset({IDENTITY, ROSTER, CONTACT, ADDRESS, SHARING, SKILLS, BACKGROUND, RESTRICTED})
+INVITE = "invite"            # invite address and status, scoped roster staff only (8)
+
+RECORD_GROUPS = frozenset({IDENTITY, ROSTER, CONTACT, ADDRESS, SHARING, SKILLS, BACKGROUND, RESTRICTED})
+ALL_GROUPS = RECORD_GROUPS | {INVITE}
 SELF_GROUPS = frozenset({IDENTITY, ROSTER, CONTACT, ADDRESS, SHARING, SKILLS, BACKGROUND})
 
 # What a member may change on their own record at once (decision 4).
@@ -278,8 +312,10 @@ def member_read_groups(
     """
     if as_section_share:
         return _section_groups(t, section_share or {}) if may_see_section_share(a) else frozenset()
-    if a.is_support_admin or (a.is_roster_staff and (a.is_team_admin or a.roster_whole_team or _in_scope(a, t))):
+    if a.is_roster_staff and _in_scope(a, t):
         return ALL_GROUPS
+    if a.is_support_admin:
+        return RECORD_GROUPS
     if a.is_roster_staff:
         # Roster staff find every record, even where their grant cannot edit it.
         groups = {IDENTITY, ROSTER}
@@ -320,7 +356,7 @@ def member_write_groups(a: TeamAccess, t: MemberTarget) -> FrozenSet[str]:
     to a reviewed field (stage, title, unit number) is a change request,
     not a write (may_request_change)."""
     if may_manage_member(a, t):
-        return ALL_GROUPS | SELF_EDITABLE
+        return RECORD_GROUPS | SELF_EDITABLE
     if is_self(a, t) and not a.archived:
         return SELF_EDITABLE
     return frozenset()

@@ -144,10 +144,10 @@ def test_section_leader_reads_only_the_share():
     assert A.member_write_groups(a, target()) == frozenset()
 
 
-def test_support_admin_reads_everything_and_changes_nothing():
+def test_support_admin_reads_record_fields_and_changes_nothing():
     a = acc(user_id=1, is_support_admin=True)
     assert A.may_see_members_view(a) and A.may_see_full_roster(a) and A.may_see_history(a)
-    assert A.member_read_groups(a, target()) == A.ALL_GROUPS
+    assert A.member_read_groups(a, target()) == A.RECORD_GROUPS
     for rule in (A.may_edit_team, A.may_change_settings, A.may_manage_units, A.may_manage_grants,
                  A.may_review_applications, A.may_create_member_record, A.may_link_section, A.may_export_roster):
         assert not rule(a), rule.__name__

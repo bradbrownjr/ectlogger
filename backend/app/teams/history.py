@@ -6,13 +6,13 @@ from app.audit import user_label
 from app.models import TeamHistory
 
 
-def record_team_history(db, team_id, action, actor, membership=None, details=None):
+def record_team_history(db, team_id, action, actor, membership=None, details=None, *, include_actor_email=True):
     db.add(TeamHistory(
         team_id=team_id,
         membership_id=membership.id if membership is not None else None,
         action=action,
         actor_user_id=actor.id if actor is not None else None,
-        actor_label=user_label(actor),
+        actor_label=user_label(actor) if include_actor_email else getattr(actor, "callsign", None),
         details=json.dumps(details, default=str) if details is not None else None,
         created_at=datetime.now(timezone.utc),
     ))

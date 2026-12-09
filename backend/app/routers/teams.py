@@ -4,8 +4,10 @@ from fastapi import APIRouter
 from app.routers.teams_core import router as teams_core_router
 from app.routers.teams_members import router as teams_members_router
 from app.routers.teams_applications import router as teams_applications_router
+from app.routers.teams_claims import router as teams_claims_router
 
 router = APIRouter(tags=["teams"])
+router.include_router(teams_claims_router, prefix="/teams")
 router.include_router(teams_core_router, prefix="/teams")
 router.include_router(teams_members_router, prefix="/teams")
 router.include_router(teams_applications_router, prefix="/teams")

@@ -49,6 +49,7 @@ from app.models import (
     NCSRotationMember,
     NCSScheduleOverride,
     TeamInvite,
+    TeamMemberInvite,
     TemplateStaff,
     User,
 )
@@ -329,28 +330,28 @@ async def check_invite_budget(db: AsyncSession, inviter: User, email: str) -> No
     """Refuse an invite past INVITES_PER_DAY for this inviter, or past
     INVITES_PER_ADDRESS_PER_DAY to this address from anyone, in 24 hours, so
     the invite form can't be used to send mail at volume or to keep mailing
-    one person. Every send is a TeamInvite row, so a re-send counts too."""
+    one person. Count schedule and roster sends, including re-sends."""
     from datetime import timedelta
-    from sqlalchemy import func
+    from sqlalchemy import union_all
     from app.utils import normalize_email
 
     since = datetime.now(timezone.utc) - timedelta(days=1)
-    sent = (await db.execute(
-        select(func.count(TeamInvite.id)).where(TeamInvite.invited_by_id == inviter.id, TeamInvite.sent_at >= since)
-    )).scalar_one()
+    sends = union_all(
+        select(TeamInvite.invited_by_id.label("inviter_id"), TeamInvite.email).where(TeamInvite.sent_at >= since),
+        select(TeamMemberInvite.sent_by_id, TeamMemberInvite.email).where(TeamMemberInvite.sent_at >= since),
+    ).subquery()
+    count = select(func.count()).select_from(sends)
+    sent = await db.scalar(count.where(sends.c.inviter_id == inviter.id))
     if sent >= INVITES_PER_DAY:
         raise HTTPException(status_code=429, detail="You've sent a lot of invites today. Try again tomorrow.")
     # One mailbox however it's spelled: name+anything@ delivers to name@.
     local, _, domain = normalize_email(email).partition("@")
     local = local.split("+", 1)[0]
     escaped = local.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    to_address = (await db.execute(
-        select(func.count(TeamInvite.id)).where(
-            or_(TeamInvite.email == f"{local}@{domain}",
-                TeamInvite.email.like(f"{escaped}+%@{domain}", escape="\\")),
-            TeamInvite.sent_at >= since,
-        )
-    )).scalar_one()
+    to_address = await db.scalar(count.where(or_(
+        sends.c.email == f"{local}@{domain}",
+        sends.c.email.like(f"{escaped}+%@{domain}", escape="\\"),
+    )))
     if to_address >= INVITES_PER_ADDRESS_PER_DAY:
         raise HTTPException(status_code=429, detail="That address has had several invites today. Try again tomorrow.")
 

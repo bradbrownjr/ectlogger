@@ -19,6 +19,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.teams.history import record_team_history
+from app.teams.invites import decide_claim
 
 
 async def _keep_identity(db: AsyncSession, membership, user) -> None:
@@ -44,10 +45,22 @@ async def _keep_identity(db: AsyncSession, membership, user) -> None:
 
 async def unlink_deleted_account(db: AsyncSession, user, actor=None) -> None:
     """Before an account is deleted: unlink its memberships (kept as records
-    with no account) and its applications."""
-    from app.models import TeamApplication, TeamMembership
+    with no account) and its applications, and close its held roster claims."""
+    from app.models import TeamApplication, TeamMemberInvite, TeamMembership, User
+    # A concurrent claim must finish before we find the records to unlink or decline.
+    await db.scalar(select(User.id).where(User.id == user.id).with_for_update())
+    held = await db.execute(select(TeamMemberInvite, TeamMembership)
+                            .join(TeamMembership, TeamMembership.id == TeamMemberInvite.membership_id)
+                            .where(TeamMemberInvite.used_by_id == user.id, TeamMemberInvite.claim_status == "held")
+                            .with_for_update())
+    for invite, member in held:
+        decide_claim(db, member, invite, "declined", actor)
+    # SQLite also needs the SET NULL explicitly, or a reused id inherits attribution.
+    for column in (TeamMemberInvite.used_by_id, TeamMemberInvite.sent_by_id, TeamMemberInvite.claim_decided_by_id):
+        await db.execute(update(TeamMemberInvite).where(column == user.id).values({column: None}))
+
     for membership in (await db.execute(
-        select(TeamMembership).where(TeamMembership.user_id == user.id)
+        select(TeamMembership).where(TeamMembership.user_id == user.id).with_for_update()
     )).scalars().all():
         await _keep_identity(db, membership, user)
         membership.user_id = None
