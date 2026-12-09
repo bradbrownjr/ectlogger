@@ -109,7 +109,8 @@ def _team_user_columns():
     does), so a team table added later is covered with no change here."""
     from app.database import Base
     for table in Base.metadata.sorted_tables:
-        if table.name != "teams" and not table.name.startswith("team_"):
+        # library_references is the site-wide shared library, kept by Teams.
+        if table.name not in ("teams", "library_references") and not table.name.startswith("team_"):
             continue
         for column in table.columns:
             if column.nullable and any(fk.column.table.name == "users" for fk in column.foreign_keys):
