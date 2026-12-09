@@ -78,7 +78,7 @@ export default function HistoryTab({ teamId }: { teamId: number }) {
             <TableCell sx={{ whiteSpace: 'nowrap' }}>{when(entry)}</TableCell>
             <TableCell sx={{ whiteSpace: 'nowrap' }}>{who(entry)}</TableCell>
             <TableCell sx={{ overflowWrap: 'anywhere' }}>{describeTeamHistory(entry)}</TableCell>
-            <TableCell sx={{ overflowWrap: 'anywhere' }}><MemberCell teamId={teamId} member={entry.member} /></TableCell>
+            <TableCell sx={{ overflowWrap: 'anywhere', minWidth: 180 }}><MemberCell teamId={teamId} member={entry.member} /></TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </TableContainer>
