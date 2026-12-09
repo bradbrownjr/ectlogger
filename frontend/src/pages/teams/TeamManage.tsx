@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Alert, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
 import TeamTabs from '../../components/teams/TeamTabs';
+import HistoryTab from '../../components/teams/manage/HistoryTab';
 import PermissionsTab from '../../components/teams/manage/PermissionsTab';
 import SectionTab from '../../components/teams/manage/SectionTab';
 import SettingsTab from '../../components/teams/manage/SettingsTab';
@@ -83,6 +84,8 @@ function ManagementPage({ teamId }: { teamId: number }) {
       {tabId === 'permissions' && <PermissionsTab teamId={teamId} refreshTeam={refreshTeam} />}
       {team.actions.change_settings && (tabId === 'settings' || visited.includes('settings')) &&
         <div hidden={tabId !== 'settings'}><SettingsTab teamId={teamId} /></div>}
+      {/* The team's own record of changes; the API sends it only to administrators and support. */}
+      {tabId === 'history' && team.actions.see_history && <HistoryTab teamId={teamId} />}
       {/* Keep a new team-side request visible when moving between management tabs. */}
       {team.kind === 'team' && team.actions.link_section && (tabId === 'section' || visited.includes('section')) &&
         <div hidden={tabId !== 'section'}><SectionTab team={team} refreshTeam={refreshTeam} /></div>}

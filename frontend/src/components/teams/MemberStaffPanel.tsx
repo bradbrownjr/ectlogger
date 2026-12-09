@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Box, Button, Checkbox, Divider, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamDisposition, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamStage, type TeamUnitResponse } from '../../services/api';
 import {
-  DISPOSITION_LABELS, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
+  DISPOSITION_LABELS, hasContactDetails, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
 } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
 import TeamError from './TeamError';
@@ -14,7 +14,8 @@ type Dialog =
   | { kind: 'endTitle'; item: AppointmentRecord }
   | { kind: 'unit' }
   | { kind: 'number' }
-  | { kind: 'removeUnit'; id: number; name: string };
+  | { kind: 'removeUnit'; id: number; name: string }
+  | { kind: 'clearContact' };
 
 // Runs one staff call. The dialog or button that started it shows the busy state and the error.
 type Submit = (call: () => Promise<unknown>, fallback: string) => Promise<boolean>;
@@ -179,6 +180,18 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
       </Stack>
       <Divider />
 
+      {/* ========== FORMER MEMBER'S CONTACT DETAILS ========== */}
+      {/* Shows for a saved historical record that still holds any contact detail. The team's
+          retention setting does the same thing on its own schedule. */}
+      {member.stage === 'historical' && hasContactDetails(member) && <>
+        <Stack spacing={1}>
+          {heading('Contact details')}
+          <Box><Button variant="outlined" color="error" disabled={busy} sx={{ minHeight: 44 }}
+            onClick={() => open({ kind: 'clearContact' })}>Remove contact details</Button></Box>
+        </Stack>
+        <Divider />
+      </>}
+
       {/* ========== UNIT NUMBER ========== */}
       <Stack spacing={1}>
         {heading('Unit number')}
@@ -251,6 +264,10 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
     {dialog?.kind === 'endTitle' && <EndTitleDialog item={dialog.item} {...dialogProps} />}
     {dialog?.kind === 'unit' && <UnitDialog units={addable} {...dialogProps} />}
     {dialog?.kind === 'number' && <NumberDialog {...dialogProps} />}
+    {dialog?.kind === 'clearContact' && <MemberDialog title="Remove contact details?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
+      onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, { version }), 'Could not remove the contact details.')}>
+      <Typography>This clears {member.name ?? 'this member'}&apos;s email, phone numbers and address from the team&apos;s record. Their name, callsign, dates and history stay.</Typography>
+    </MemberDialog>}
     {dialog?.kind === 'removeUnit' && <MemberDialog title="Remove from unit?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
       onSubmit={() => submit(() => teamApi.removeAssignment(teamId, member.id, dialog.id, { version }), 'Could not remove the unit.')}>
       <Typography>Remove this member from {dialog.name}?</Typography>

@@ -124,7 +124,7 @@ async def test_tm03_primary_claim_preserves_record_number_stage_and_history(clie
     assert [r.id for r in rows[:len(original)]] == original
     assert [r.action for r in rows] == ["membership.created", "membership.unit_number_changed",
                                         "invite.sent", "membership.claimed"]
-    assert json.loads(rows[-2].details) == {"invite_id": invite["id"], "email": other.email}
+    assert json.loads(rows[-2].details) == {"invite_id": invite["id"]}
     assert json.loads(rows[-1].details) == {"invite_id": invite["id"], "how": "invite", "record_callsign": None,
                                             "account_callsign": other.callsign}
 

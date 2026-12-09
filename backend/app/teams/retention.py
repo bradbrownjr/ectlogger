@@ -1,0 +1,220 @@
+"""Retention (TEAM-MANAGEMENT-NOTES.md section 8): removes only what a team's own
+settings name, once a day, and clears a former member's contact details on
+request.
+
+What each rule covers, and nothing else:
+- retention.closed_application_days: declined and withdrawn applications.
+  Approved ones stay, as the record of how someone joined; pending ones are
+  still open.
+- retention.draft_application_days: applications still in draft.
+- retention.former_contact_days: the contact details of a record in stage
+  "historical". Name, callsigns, stage, dates, unit number, appointments,
+  unit assignments and the team history stay.
+
+A current member's record, the team history, and anything outside Teams are
+never touched. A removed value is never written to the history.
+"""
+import asyncio
+import json
+from datetime import date, datetime, timedelta, timezone
+from typing import Dict, Optional
+
+from sqlalchemy import delete, func, select
+
+from app.models import (
+    Team, TeamApplication, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamPolicySetting,
+)
+from app.teams.history import record_team_history
+from app.teams.invites import record_invite_history
+from app.teams.policy import REGISTER, RETENTION_KEYS
+
+# Who the history names for a change nobody made by hand.
+RETENTION_ACTOR = "ECTLogger"
+
+# The profile columns that hold a former member's contact details. Cleared to
+# null; the member's sharing choices are not contact details and stay.
+CONTACT_COLUMNS = ("email", "phone_cell", "phone_home", "ok_to_text", "ok_to_call", "address", "town", "county")
+
+
+def has_contact_details(membership, profile) -> bool:
+    """True while the team still holds, or shows, any contact detail for the
+    record. A linked record in account mode shows the account's address, so
+    it counts until clearing sets it to "own"."""
+    if profile is None:
+        return False
+    if profile.email_mode == "account" and membership.user_id is not None:
+        return True
+    return any(getattr(profile, column) not in (None, "") for column in CONTACT_COLUMNS)
+
+
+async def clear_contact_details(db, membership, profile, actor, *, how: str) -> bool:
+    """Clear a former member's contact details and revoke their open invites.
+    Adds the history rows to the caller's transaction and returns False, with
+    no change and no history, when nothing is left to clear (so a cleared
+    record is not cleared twice). The caller checks the record is historical
+    and who may do it. `actor` is None for the retention job."""
+    if not has_contact_details(membership, profile):
+        return False
+    now = datetime.now(timezone.utc)
+    for column in CONTACT_COLUMNS:
+        setattr(profile, column, None)
+    # A linked record in account mode follows the account's address; own mode
+    # with no address holds nothing.
+    profile.email_mode = "own"
+    profile.version += 1
+    profile.updated_at, profile.updated_by_id = now, actor.id if actor is not None else None
+    label = None if actor is not None else RETENTION_ACTOR
+    # An invite to an address the team no longer holds should not stay usable.
+    open_invites = await db.scalars(select(TeamMemberInvite).where(
+        TeamMemberInvite.membership_id == membership.id, TeamMemberInvite.used_at.is_(None),
+        TeamMemberInvite.revoked_at.is_(None), TeamMemberInvite.expires_at > now,
+    ))
+    for invite in open_invites:
+        invite.revoked_at = now
+        record_invite_history(db, membership, invite, "invite.revoked", actor, actor_label=label,
+                              reason="contact_cleared")
+    # Every invite to this record kept the address it was sent to; blank it too,
+    # or clearing the profile would leave the address on the invite rows.
+    for invite in await db.scalars(select(TeamMemberInvite).where(TeamMemberInvite.membership_id == membership.id)):
+        invite.email = ""
+    record_team_history(db, membership.team_id, "member.contact_cleared", actor, membership, {"how": how},
+                        actor_label=label)
+    return True
+
+
+def _days(value) -> Optional[int]:
+    """A setting's number of days, or None for keep. Anything that is not a
+    positive whole number counts as keep, so a bad stored value deletes nothing."""
+    return value if type(value) is int and value > 0 else None
+
+
+def _former_since(membership) -> Optional[date]:
+    """When the record became historical: its historical date, else the day
+    its stage last changed. None when neither is known; nothing is guessed."""
+    if membership.historical_on is not None:
+        return membership.historical_on
+    if membership.stage_changed_at is not None:
+        return membership.stage_changed_at.astimezone(timezone.utc).date()
+    return None
+
+
+async def _team_settings(db) -> Dict[int, Dict[str, object]]:
+    """{team_id: {retention key: days or None}}. A key with no row reads as
+    its register default, the same as policy.settings_dict."""
+    found: Dict[int, Dict[str, object]] = {}
+    rows = await db.execute(select(TeamPolicySetting.team_id, TeamPolicySetting.key, TeamPolicySetting.value)
+                            .where(TeamPolicySetting.key.in_(RETENTION_KEYS)))
+    for team_id, key, value in rows:
+        found.setdefault(team_id, {})[key] = json.loads(value)
+    return found
+
+
+async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: datetime) -> Dict[str, int]:
+    def days(key):
+        return _days(settings[key] if key in settings else REGISTER[key].default)
+
+    counts = {"applications_deleted": 0, "drafts_deleted": 0, "contacts_cleared": 0}
+
+    closed = days("retention.closed_application_days")
+    if closed is not None:
+        # Declined: when it was decided. Withdrawn: when it was withdrawn, which
+        # is its last update (a withdrawal sets no decision time).
+        when = func.coalesce(TeamApplication.decided_at, TeamApplication.updated_at, TeamApplication.created_at)
+        result = await db.execute(delete(TeamApplication).where(
+            TeamApplication.team_id == team_id, TeamApplication.status.in_(("declined", "withdrawn")),
+            when < now - timedelta(days=closed)))
+        counts["applications_deleted"] = result.rowcount or 0
+
+    drafts = days("retention.draft_application_days")
+    if drafts is not None:
+        when = func.coalesce(TeamApplication.updated_at, TeamApplication.created_at)
+        result = await db.execute(delete(TeamApplication).where(
+            TeamApplication.team_id == team_id, TeamApplication.status == "draft",
+            when < now - timedelta(days=drafts)))
+        counts["drafts_deleted"] = result.rowcount or 0
+
+    former = days("retention.former_contact_days")
+    cleared = []
+    if former is not None:
+        today = now.astimezone(timezone.utc).date()
+        rows = await db.execute(
+            select(TeamMembership, TeamMemberProfile)
+            .join(TeamMemberProfile, TeamMemberProfile.membership_id == TeamMembership.id)
+            .where(TeamMembership.team_id == team_id, TeamMembership.stage == "historical"))
+        for membership, profile in rows.all():
+            since = _former_since(membership)
+            if since is None or (today - since).days < former:
+                continue
+            if await clear_contact_details(db, membership, profile, None, how="retention"):
+                cleared.append(membership)
+        counts["contacts_cleared"] = len(cleared)
+
+    if any(counts.values()):
+        record_team_history(db, team_id, "retention.applied", None, None, dict(counts), actor_label=RETENTION_ACTOR)
+    return counts
+
+
+async def apply_retention(db, now: Optional[datetime] = None) -> Dict[int, Dict[str, int]]:
+    """Apply every team's retention settings as of `now` and commit.
+    Returns {team_id: counts} for each team where anything was removed.
+    Archived teams are included: archiving is not a reason to keep personal
+    details. One team failing is logged and rolled back without stopping the
+    others."""
+    from app.logger import logger
+
+    now = now or datetime.now(timezone.utc)
+    settings = await _team_settings(db)
+    team_ids = (await db.scalars(select(Team.id).order_by(Team.id))).all()
+    result: Dict[int, Dict[str, int]] = {}
+    for team_id in team_ids:
+        try:
+            counts = await _apply_to_team(db, team_id, settings.get(team_id, {}), now)
+            await db.commit()
+        except Exception as exc:
+            await db.rollback()
+            logger.error("TEAMS", f"Retention failed for team {team_id}: {exc}")
+            continue
+        if any(counts.values()):
+            result[team_id] = counts
+    return result
+
+
+class TeamRetentionService:
+    """Once a day in the web service: apply_retention. Same shape as
+    app.audit.AuditPruneService."""
+
+    INTERVAL_SECONDS = 24 * 3600
+
+    def __init__(self):
+        self._task = None
+
+    async def start(self):
+        if self._task is None:
+            self._task = asyncio.create_task(self._run_loop())
+
+    async def stop(self):
+        if self._task:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+            self._task = None
+
+    async def _run_loop(self):
+        from app.database import AsyncSessionLocal
+        from app.logger import logger
+
+        await asyncio.sleep(120)
+        while True:
+            try:
+                async with AsyncSessionLocal() as db:
+                    result = await apply_retention(db)
+                if result:
+                    logger.info("TEAMS", f"Retention applied to {len(result)} team(s)")
+            except Exception as exc:
+                logger.error("TEAMS", f"Team retention failed: {exc}")
+            await asyncio.sleep(self.INTERVAL_SECONDS)
+
+
+team_retention_service = TeamRetentionService()

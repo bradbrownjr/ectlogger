@@ -14,6 +14,7 @@ from app.teams.members import (
     add_appointment, assign_number, bump_membership, change_stage, check_version, load_member,
     member_response, now, request_response, require_member_rule,
 )
+from app.teams.retention import clear_contact_details
 from app.teams.units import get_team_unit
 
 router = APIRouter()
@@ -311,6 +312,25 @@ async def update_staff_note(team_id: int, membership_id: int, data: S.TeamNoteUp
     record_team_history(db, team_id, "membership.staff_note_updated", user, member, {"fields": ["staff_note"]})
     await db.commit()
     return {"version": member.version}
+
+
+@router.post("/{team_id}/members/{membership_id}/clear-contact", response_model=S.TeamMemberResponse,
+             response_model_exclude_unset=True)
+async def clear_contact(team_id: int, membership_id: int, data: S.TeamVersion, db: Db, user: Viewer):
+    """Remove a former member's email, phone numbers and address from the team's
+    record, as the daily retention rule does. Name, callsign, dates, units and
+    history stay. Nothing to clear is not an error and writes no history."""
+    team, access, member, account, profile, target = await _member(db, team_id, membership_id, user, write=True)
+    require_member_rule(access, target, A.may_manage_member)
+    if member.stage != "historical":
+        raise HTTPException(400, "Only a former member's contact details can be removed.")
+    check_version(member, data.version)
+    if await clear_contact_details(db, member, profile, user, how="staff"):
+        bump_membership(member, user)
+    await db.flush()
+    result = await member_response(db, member, account, profile, target, access, detail=True)
+    await db.commit()
+    return result
 
 
 # ========== CHANGE REQUESTS ==========

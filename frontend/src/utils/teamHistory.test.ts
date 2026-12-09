@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { describeTeamHistory, TEAM_HISTORY_LABELS } from './teamHistory';
+
+const entry = (action: string, details: unknown = null) => ({ action, details });
+
+describe('describeTeamHistory', () => {
+  it('uses the label alone when the details add nothing', () => {
+    expect(describeTeamHistory(entry('invite.sent', { invite_id: 4, email: 'pat@example.test' }))).toBe('Sent an invite');
+    expect(describeTeamHistory(entry('team.created'))).toBe('Started the team');
+  });
+
+  it('falls back to the raw key for an action it has no sentence for', () => {
+    expect(describeTeamHistory(entry('membership.invented', { a: 1 }))).toBe('membership.invented');
+  });
+
+  it('names an export by kind and row count', () => {
+    expect(describeTeamHistory(entry('roster.exported', { kind: 'staff', rows: 12, fields: ['name'] })))
+      .toBe('Exported the roster: full roster, 12 rows');
+    expect(describeTeamHistory(entry('roster.exported', { kind: 'directory', rows: 1 })))
+      .toBe('Exported the roster: directory, 1 row');
+    expect(describeTeamHistory(entry('roster.exported', {}))).toBe('Exported the roster');
+  });
+
+  it('names the fields a change touched, never their values', () => {
+    expect(describeTeamHistory(entry('membership.profile_updated', { fields: ['phone_cell', 'address'] })))
+      .toBe("Changed a member's details: phone cell, address");
+    expect(describeTeamHistory(entry('membership.updated', { fields: ['stage'] })))
+      .toBe("Changed a member's stage or dates: stage");
+    expect(describeTeamHistory(entry('team.setting_changed', { changes: { 'retention.former_contact_days': [730, 200] } })))
+      .toBe('Changed a setting: retention former contact days');
+    expect(describeTeamHistory(entry('team.updated', { changes: { name: ['Old', 'New'] } })))
+      .toBe('Changed the team details: name');
+    expect(describeTeamHistory(entry('membership.staff_note_updated', { fields: ['staff_note'] })))
+      .toBe('Changed a staff note');
+  });
+
+  it('adds the grant kind, the decision and the requested field', () => {
+    expect(describeTeamHistory(entry('team.grant_given', { kind: 'roster_manager', unit_id: null })))
+      .toBe('Gave a permission: roster manager');
+    expect(describeTeamHistory(entry('team.grant_revoked', { kind: 'team_admin' }))).toBe('Took back a permission: team administrator');
+    expect(describeTeamHistory(entry('invite.claim_decided', { decision: 'declined' }))).toBe('Decided an account link: declined');
+    expect(describeTeamHistory(entry('membership.change_decided', { status: 'approved' }))).toBe('Decided a change request: approved');
+    expect(describeTeamHistory(entry('membership.change_requested', { field: 'unit_number' }))).toBe('Asked for a change: unit number');
+    expect(describeTeamHistory(entry('membership.claimed', { how: 'reviewed' }))).toBe('Linked an account after review');
+    expect(describeTeamHistory(entry('membership.claimed', { how: 'invite' }))).toBe('Linked an account by invite');
+  });
+
+  it('says how contact details were removed', () => {
+    expect(describeTeamHistory(entry('member.contact_cleared', { how: 'retention' })))
+      .toBe("Removed a former member's contact details: retention settings");
+    expect(describeTeamHistory(entry('member.contact_cleared', { how: 'staff' })))
+      .toBe("Removed a former member's contact details: by staff");
+  });
+
+  it('reports only what a retention run removed', () => {
+    expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 2, drafts_deleted: 1, contacts_cleared: 3 })))
+      .toBe('Removed records under the retention settings: 2 closed applications deleted, 1 draft deleted, contact details removed for 3 former members');
+    expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 0, drafts_deleted: 0, contacts_cleared: 1 })))
+      .toBe('Removed records under the retention settings: contact details removed for 1 former member');
+  });
+
+  it('tolerates details of the wrong shape', () => {
+    expect(describeTeamHistory(entry('roster.exported', 'text'))).toBe('Exported the roster');
+    expect(describeTeamHistory(entry('membership.updated', { fields: 'stage' }))).toBe("Changed a member's stage or dates");
+    expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 'many' }))).toBe('Removed records under the retention settings');
+  });
+});
+
+describe('TEAM_HISTORY_LABELS', () => {
+  it('has one plain sentence per action, with no em dashes or trailing stops', () => {
+    for (const [action, label] of Object.entries(TEAM_HISTORY_LABELS)) {
+      expect(action).toMatch(/^[a-z_]+\.[a-z_]+$/);
+      expect(label).not.toMatch(/[—–]|\.$/);
+    }
+  });
+});

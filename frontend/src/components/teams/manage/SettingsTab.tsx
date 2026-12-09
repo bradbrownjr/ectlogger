@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Box, CircularProgress, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Alert, Box, Checkbox, CircularProgress, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamSettingResponse } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { settingsForTab } from '../../../utils/teams';
+import { RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, settingsForTab } from '../../../utils/teams';
 import TeamError from '../TeamError';
 import { ManagementFeedback, ManagementFooter } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
@@ -48,6 +48,8 @@ function numericSetting(setting: TeamSettingResponse) {
 }
 
 function settingValue(setting: TeamSettingResponse, input: unknown) {
+  // Retention is days or null (keep). An emptied field is not "keep": it stays a number the API refuses.
+  if (setting.key.startsWith('retention.')) return input === null ? null : Number(input);
   if (numericSetting(setting)) return input == null || input === '' ? null : Number(input);
   if (Array.isArray(input)) {
     const names = input.map((name: string) => name.trim());
@@ -97,6 +99,35 @@ function SettingField({ setting, input, busy, onChange }: {
     onChange={(event) => onChange(event.target.value)} />;
 }
 
+// ========== KEEPING RECORDS ==========
+// Each retention setting is a number of days with a Keep box, which saves null. Turning Keep off
+// starts from the last saved number, or the default when the setting was on keep.
+function RetentionField({ setting, input, busy, onChange }: {
+  setting: TeamSettingResponse;
+  input: unknown;
+  busy: boolean;
+  onChange: (value: unknown) => void;
+}) {
+  const readOnly = !setting.may_change;
+  const keep = input === null;
+  const caption = defaultText(setting, settingValue(setting, input));
+  const labelId = `retention-${setting.key}`;
+  return <Stack spacing={0.5}>
+    <Typography id={labelId}>{setting.label}</Typography>
+    <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} alignItems="flex-start">
+      <TextField label="Days" type="number" value={keep ? '' : String(input ?? '')} disabled={busy || keep}
+        required={!keep && !readOnly} InputProps={{ readOnly }} InputLabelProps={{ shrink: true }}
+        inputProps={{ min: RETENTION_DAYS_MIN, max: RETENTION_DAYS_MAX, step: 1, 'aria-labelledby': labelId }}
+        helperText={keep ? undefined : `${RETENTION_DAYS_MIN} to ${RETENTION_DAYS_MAX}`} sx={{ width: 160 }}
+        onChange={(event) => onChange(event.target.value)} />
+      <FormControlLabel label="Keep" sx={{ minHeight: 44, mr: 0 }}
+        control={<Checkbox checked={keep} disabled={busy || readOnly}
+          onChange={(_, next) => onChange(next ? null : (setting.value ?? setting.default))} />} />
+    </Stack>
+    {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
+  </Stack>;
+}
+
 // ========== POLICY REGISTER ==========
 export default function SettingsTab({ teamId }: { teamId: number }) {
   const { data, error: loadError, reload } = useManagementData(teamId, loadSettings, 'Could not load settings.');
@@ -108,11 +139,12 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
   if (!data) return <ManagementFeedback error={loadError} label="Loading settings" />;
 
   const settings = settingsForTab(data, 'settings').map((setting) => saved[setting.key] ?? setting);
+  const retention = retentionSettings(data).map((setting) => saved[setting.key] ?? setting);
   const hasDraft = (key: string) => Object.prototype.hasOwnProperty.call(drafts, key);
   const inputFor = (setting: TeamSettingResponse) => hasDraft(setting.key) ? drafts[setting.key] : setting.value;
   // Fetch the other person's values and drop the unsaved ones, which were made against old values.
   const reloadSettings = () => { setSaved({}); setDrafts({}); setErrors({}); setSuccess(false); clearError(); reload(); };
-  const changes = settings.flatMap((setting) => {
+  const changes = [...settings, ...retention].flatMap((setting) => {
     if (!hasDraft(setting.key) || !setting.may_change) return [];
     const value = settingValue(setting, inputFor(setting));
     return JSON.stringify(value) === JSON.stringify(setting.value) ? [] : [{ key: setting.key, value, version: setting.version }];
@@ -154,6 +186,16 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
         {/* The API may reject one setting while accepting the others. */}
         {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
       </Stack>)}
+      {/* ========== KEEPING RECORDS (retention) ========== */}
+      {retention.length > 0 && <Stack component="fieldset" spacing={2} sx={{ m: 0, p: 0, border: 0, minInlineSize: 0 }}>
+        <Typography component="legend" variant="h6" sx={{ p: 0, mb: 1 }}>Keeping records</Typography>
+        {retention.map((setting) => <Stack key={setting.key} spacing={1}>
+          <RetentionField setting={setting} input={inputFor(setting)} busy={Boolean(busy)}
+            onChange={(value) => { setDrafts((current) => ({ ...current, [setting.key]: value })); setSuccess(false); }} />
+          {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
+        </Stack>)}
+        <Typography variant="body2" color="text.secondary">Applies once a day. Team history is always kept.</Typography>
+      </Stack>}
     </Stack>
     <ManagementFooter dirty={changes.length > 0} busy={Boolean(busy)}
       onDiscard={() => { setDrafts({}); setErrors({}); setSuccess(false); }} />

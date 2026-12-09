@@ -42,6 +42,16 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Background check required"),
     PolicyEntry("needs_attention_days", 30, GRANT_TEAM_ADMIN, "5.1",
                 "Days ahead that count as due soon"),
+    # Retention (8): a whole number of days, or null to keep. Applied once a day
+    # by app/teams/retention.py; the team's history is never pruned. A team made
+    # before these keys reads their defaults (settings_dict) until one is saved,
+    # so they have no revision.
+    PolicyEntry("retention.closed_application_days", 365, GRANT_TEAM_ADMIN, "8",
+                "Delete declined and withdrawn applications after this many days"),
+    PolicyEntry("retention.draft_application_days", 90, GRANT_TEAM_ADMIN, "8",
+                "Delete unsent application drafts after this many days"),
+    PolicyEntry("retention.former_contact_days", 730, GRANT_TEAM_ADMIN, "8",
+                "Remove a former member's contact details after this many days"),
     # What linked section leadership may read (5.22). Contact details of
     # members are never in the share; each member's own consent is.
     PolicyEntry("section_share.monthly_report", True, GRANT_TEAM_ADMIN, "5.22", "Share the monthly report"),
@@ -52,6 +62,12 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("section_share.deputy_named", True, GRANT_TEAM_ADMIN, "5.22", "Share whether a deputy is named"),
     PolicyEntry("section_share.capabilities", True, GRANT_TEAM_ADMIN, "5.22", "Share capability counts"),
 )}
+
+
+# Settings whose value is a number of days or null (keep). The settings endpoint
+# accepts null for these and checks the range below.
+RETENTION_KEYS = tuple(k for k in REGISTER if k.startswith("retention."))
+RETENTION_DAYS_MIN, RETENTION_DAYS_MAX = 30, 3650
 
 
 def seed_policy_settings(team_id: int) -> list:

@@ -27,10 +27,11 @@ def invite_summary(invite):
                 status=invite_status(invite))
 
 
-def record_invite_history(db, member, invite, action, actor, **details):
-    """Keep contact data out of claim history, even when the actor has no callsign (8)."""
+def record_invite_history(db, member, invite, action, actor, *, actor_label=None, **details):
+    """Keep contact data out of claim history, even when the actor has no callsign (8).
+    actor_label names a change made by the retention job, which has no actor."""
     record_team_history(db, member.team_id, action, actor, member, {"invite_id": invite.id, **details},
-                        include_actor_email=False)
+                        include_actor_email=False, actor_label=actor_label)
 
 
 def decide_claim(db, member, invite, decision, actor):

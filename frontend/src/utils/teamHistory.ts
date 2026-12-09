@@ -1,0 +1,141 @@
+import type { TeamHistoryEntry } from '../services/api';
+
+// ========== TEAM HISTORY WORDING ==========
+// One plain sentence for every action the backend writes to the team history.
+// backend/tests/test_team_history_labels.py fails when an action has no entry
+// here, and when an entry names an action nothing writes. A key not found here
+// shows as the raw key, which tells the reader something is missing rather than
+// hiding the row.
+export const TEAM_HISTORY_LABELS: Record<string, string> = {
+  'application.approved': 'Approved an application',
+  'application.created': 'Started an application',
+  'application.declined': 'Declined an application',
+  'application.submitted': 'Sent an application',
+  'application.updated': 'Edited an application draft',
+  'application.withdrawn': 'Withdrew an application',
+  'invite.claim_decided': 'Decided an account link',
+  'invite.claim_held': 'Held an account link for review',
+  'invite.claim_refused': 'Refused an account link',
+  'invite.revoked': 'Cancelled an invite',
+  'invite.sent': 'Sent an invite',
+  'member.contact_cleared': "Removed a former member's contact details",
+  'member.self_exported': 'Downloaded their own record',
+  'membership.account_deleted': "Unlinked a member's deleted account",
+  'membership.appointment_created': 'Added a title',
+  'membership.appointment_ended': 'Ended a title',
+  'membership.change_decided': 'Decided a change request',
+  'membership.change_requested': 'Asked for a change',
+  'membership.change_withdrawn': 'Withdrew a change request',
+  'membership.claimed': 'Linked an account by invite',
+  'membership.confirmed': 'Confirmed a record is still correct',
+  'membership.created': 'Added a roster record',
+  'membership.profile_updated': "Changed a member's details",
+  'membership.staff_note_updated': 'Changed a staff note',
+  'membership.unit_assigned': 'Added a member to a unit',
+  'membership.unit_number_changed': 'Issued a unit number',
+  'membership.unit_number_cleared': 'Cleared a unit number',
+  'membership.unit_primary_changed': "Changed a member's primary unit",
+  'membership.unit_removed': 'Removed a member from a unit',
+  'membership.unlinked_by_merge': 'Unlinked an account merged into another',
+  'membership.updated': "Changed a member's stage or dates",
+  'retention.applied': 'Removed records under the retention settings',
+  'roster.exported': 'Exported the roster',
+  'team.archived': 'Archived the team',
+  'team.created': 'Started the team',
+  'team.grant_given': 'Gave a permission',
+  'team.grant_revoked': 'Took back a permission',
+  'team.restored': 'Restored the team',
+  'team.section_linked': 'Linked the team to a section',
+  'team.section_unlinked': 'Ended a section link',
+  'team.setting_changed': 'Changed a setting',
+  'team.unit_archived': 'Archived a unit',
+  'team.unit_created': 'Added a unit',
+  'team.unit_updated': 'Changed a unit',
+  'team.updated': 'Changed the team details',
+};
+
+const GRANT_KIND_LABELS: Record<string, string> = {
+  team_admin: 'team administrator',
+  roster_manager: 'roster manager',
+};
+
+const EXPORT_KIND_NAMES: Record<string, string> = { directory: 'directory', staff: 'full roster' };
+
+// A stored field or setting name, as words: "phone_cell" becomes "phone cell".
+const words = (name: string) => name.replace(/[._]+/g, ' ');
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function names(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+const count = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : 0;
+
+/**
+ * The sentence for one history row. Adds only what is safe to show: field and
+ * setting names, counts, and fixed choices. It never shows a value that was
+ * changed, and never reads an address, a note or free text out of the details.
+ */
+export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'details'>): string {
+  const base = TEAM_HISTORY_LABELS[entry.action] ?? entry.action;
+  const details = asRecord(entry.details);
+  let extra = '';
+
+  switch (entry.action) {
+    case 'roster.exported': {
+      const kind = typeof details.kind === 'string' ? EXPORT_KIND_NAMES[details.kind] ?? details.kind : '';
+      const rows = typeof details.rows === 'number' ? plural(details.rows, 'row', 'rows') : '';
+      extra = [kind, rows].filter(Boolean).join(', ');
+      break;
+    }
+    case 'membership.updated':
+    case 'membership.profile_updated':
+    case 'membership.staff_note_updated': {
+      // A staff note names its field but is not worth repeating.
+      if (entry.action !== 'membership.staff_note_updated') extra = names(details.fields).map(words).join(', ');
+      break;
+    }
+    case 'team.updated':
+    case 'team.setting_changed':
+    case 'team.unit_updated':
+      extra = Object.keys(asRecord(details.changes)).map(words).join(', ');
+      break;
+    case 'team.grant_given':
+    case 'team.grant_revoked':
+      extra = typeof details.kind === 'string' ? GRANT_KIND_LABELS[details.kind] ?? words(details.kind) : '';
+      break;
+    case 'membership.change_requested':
+    case 'membership.change_withdrawn':
+      extra = typeof details.field === 'string' ? words(details.field) : '';
+      break;
+    case 'membership.change_decided':
+      extra = details.status === 'approved' || details.status === 'declined' ? details.status : '';
+      break;
+    case 'invite.claim_decided':
+      extra = details.decision === 'approved' || details.decision === 'declined' ? details.decision : '';
+      break;
+    case 'membership.claimed':
+      if (details.how === 'reviewed') return 'Linked an account after review';
+      break;
+    case 'member.contact_cleared':
+      extra = details.how === 'retention' ? 'retention settings' : details.how === 'staff' ? 'by staff' : '';
+      break;
+    case 'retention.applied': {
+      const parts = [
+        count(details.applications_deleted) > 0 && `${plural(count(details.applications_deleted), 'closed application', 'closed applications')} deleted`,
+        count(details.drafts_deleted) > 0 && `${plural(count(details.drafts_deleted), 'draft', 'drafts')} deleted`,
+        count(details.contacts_cleared) > 0 && `contact details removed for ${plural(count(details.contacts_cleared), 'former member', 'former members')}`,
+      ].filter(Boolean);
+      extra = parts.join(', ');
+      break;
+    }
+    default:
+      break;
+  }
+  return extra ? `${base}: ${extra}` : base;
+}

@@ -1335,6 +1335,26 @@ export interface TeamRosterResponse {
   manages_whole_team?: boolean | null;
   manageable_unit_ids?: number[] | null;
 }
+// ========== TEAM HISTORY ==========
+export interface TeamHistoryEntry {
+  id: number;
+  created_at: string;
+  action: string;
+  actor_label: string | null;
+  /** The record the change was about; id is null when the record is gone. */
+  member: { id: number | null; name: string | null; callsign: string | null } | null;
+  /** As stored: ids, field names and counts, never contact values. */
+  details: unknown;
+}
+export interface TeamHistoryResponse {
+  entries: TeamHistoryEntry[];
+  next_before_id: number | null;
+}
+export interface TeamHistoryParams {
+  before_id?: number;
+  limit?: number;
+  membership_id?: number;
+}
 export interface TeamApplicationResponse {
   id: number;
   status: string;
@@ -1443,6 +1463,8 @@ export const teamApi = {
   withdrawChange: (id: number, memberId: number, changeId: number) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/withdraw`),
   approveChange: (id: number, memberId: number, changeId: number, data: TeamChangeDecision) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/approve`, data),
   declineChange: (id: number, memberId: number, changeId: number) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/decline`),
+  clearContact: (id: number, memberId: number, data: TeamVersion) => api.post<TeamMemberResponse>(`${memberPath(id, memberId)}/clear-contact`, data),
+  history: (id: number, params?: TeamHistoryParams) => api.get<TeamHistoryResponse>(`${teamPath(id)}/history`, { params }),
   confirmMember: (id: number, memberId: number, version: number) => api.post<TeamConfirmResponse>(`${memberPath(id, memberId)}/confirm`, { version }),
   createApplication: (id: number, data: TeamApplicationInput) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications`, data),
   myApplication: (id: number) => api.get<TeamApplicationResponse>(`${teamPath(id)}/applications/mine`),

@@ -104,6 +104,12 @@ export const DEPLOYMENT_LABELS = {
 
 export const PARTICIPATION_LABELS = { home: 'Home', mobile: 'Mobile', field: 'Field', remote: 'Remote' };
 
+/** True while the record still shows any contact detail (what "Remove contact details" would clear). */
+export function hasContactDetails(member: Pick<TeamMemberResponse, 'email' | 'phone_cell' | 'phone_home' | 'ok_to_text' | 'ok_to_call' | 'address' | 'town' | 'county'>): boolean {
+  const text = [member.email, member.phone_cell, member.phone_home, member.address, member.town, member.county];
+  return text.some((value) => Boolean(value)) || member.ok_to_text != null || member.ok_to_call != null;
+}
+
 export function memberLabel(labels: Readonly<Record<string, string>>, value: string | null | undefined): string {
   return value == null ? 'Unknown' : labels[value] ?? value;
 }
@@ -279,6 +285,7 @@ const MANAGEMENT_TABS = [
   { id: 'units', label: 'Units', actions: ['manage_units'] },
   { id: 'permissions', label: 'Permissions', actions: ['manage_grants'] },
   { id: 'settings', label: 'Settings', actions: ['change_settings'] },
+  { id: 'history', label: 'History', actions: ['see_history'] },
   { id: 'section', label: 'Section', actions: ['link_section', 'answer_section_link'] },
 ] as const;
 
@@ -295,8 +302,19 @@ export function mayManageTeam(actions: Partial<Pick<TeamActions, ManagementActio
 // Settings not shown yet. M2: offer doctrine profiles once choosing one changes something.
 const HIDDEN_SETTINGS = new Set(['doctrine_profile']);
 
+// The three retention settings (days, or null to keep) have their own group on the Settings tab.
+export const RETENTION_PREFIX = 'retention.';
+// Mirrors RETENTION_DAYS_MIN and RETENTION_DAYS_MAX in backend/app/teams/policy.py.
+export const RETENTION_DAYS_MIN = 30;
+export const RETENTION_DAYS_MAX = 3650;
+
 export function settingsForTab<T extends Pick<TeamSettingResponse, 'key'>>(settings: readonly T[], tab: 'settings' | 'section'): T[] {
-  return settings.filter(({ key }) => !HIDDEN_SETTINGS.has(key) && key.startsWith('section_share.') === (tab === 'section'));
+  return settings.filter(({ key }) => !HIDDEN_SETTINGS.has(key) && !key.startsWith(RETENTION_PREFIX)
+    && key.startsWith('section_share.') === (tab === 'section'));
+}
+
+export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(settings: readonly T[]): T[] {
+  return settings.filter(({ key }) => key.startsWith(RETENTION_PREFIX));
 }
 
 export function buildUnitTree(units: readonly TeamUnitResponse[]) {

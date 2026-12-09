@@ -4677,6 +4677,30 @@ class TeamRosterResponse(BaseModel):
     manageable_unit_ids: list[int] | None = None
 
 
+class TeamHistoryMember(BaseModel):
+    # Null when the record no longer exists and only the row's own label remains.
+    id: int | None = None
+    name: str | None = None
+    callsign: str | None = None
+
+
+class TeamHistoryEntry(BaseModel):
+    id: int
+    created_at: datetime
+    action: str
+    actor_label: str | None = None
+    # The record the change was about, from its current name; the row's own
+    # label when the record is gone. Null for a change to the team itself.
+    member: TeamHistoryMember | None = None
+    details: Any = None
+
+
+class TeamHistoryResponse(BaseModel):
+    entries: list[TeamHistoryEntry]
+    # Pass as before_id for the next, older page; null on the last page.
+    next_before_id: int | None = None
+
+
 class TeamApplicationResponse(BaseModel):
     id: int
     status: str

@@ -55,7 +55,8 @@ async def send_invite(team_id: int, membership_id: int, data: S.TeamMemberInvite
                               sent_at=sent, expires_at=sent + timedelta(days=14), sent_by_id=user.id)
     db.add(invite)
     await db.flush()
-    record_invite_history(db, member, invite, "invite.sent", user, email=email)
+    # The address lives on the invite row; history never holds a contact value (8).
+    record_invite_history(db, member, invite, "invite.sent", user)
     await db.commit()
     background_tasks.add_task(send_member_invite, email, team.name, user.name or user.callsign or "A roster manager",
                               token, invite.expires_at)

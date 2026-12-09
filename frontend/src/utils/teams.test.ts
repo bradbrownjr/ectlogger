@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
-  needsMemberRequest, proposedChangeLabel, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
+  applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, hasContactDetails, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
+  needsMemberRequest, proposedChangeLabel, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
 } from './teams';
 import type { TeamAnswerSection, TeamMemberResponse, TeamUnitResponse } from '../services/api';
 
@@ -264,6 +264,28 @@ describe('settingsForTab', () => {
     expect(settingsForTab(settings, 'settings')).toEqual([settings[2]]);
     expect(settingsForTab(settings, 'section')).toEqual([settings[1], settings[3]]);
   });
+
+  it('gives the retention settings their own group, on neither tab', () => {
+    const settings = [
+      { key: 'retention.closed_application_days' },
+      { key: 'unit_level_names' },
+      { key: 'retention.former_contact_days' },
+    ];
+    expect(settingsForTab(settings, 'settings')).toEqual([settings[1]]);
+    expect(settingsForTab(settings, 'section')).toEqual([]);
+    expect(retentionSettings(settings)).toEqual([settings[0], settings[2]]);
+  });
+});
+
+describe('hasContactDetails', () => {
+  it('is true for any contact detail, including an answered OK to text or call', () => {
+    expect(hasContactDetails({})).toBe(false);
+    expect(hasContactDetails({ email: null, phone_cell: '', address: null, ok_to_text: null })).toBe(false);
+    for (const field of ['email', 'phone_cell', 'phone_home', 'address', 'town', 'county'] as const) {
+      expect(hasContactDetails({ [field]: 'x' })).toBe(true);
+    }
+    expect(hasContactDetails({ ok_to_call: false })).toBe(true);
+  });
 });
 
 describe('management tabs and entry point', () => {
@@ -272,6 +294,7 @@ describe('management tabs and entry point', () => {
     ['manage_units', 'units'],
     ['manage_grants', 'permissions'],
     ['change_settings', 'settings'],
+    ['see_history', 'history'],
     ['link_section', 'section'],
     ['answer_section_link', 'section'],
   ] as const)('shows Manage and %s alone in its corresponding tab', (action, tab) => {
@@ -283,14 +306,15 @@ describe('management tabs and entry point', () => {
     expect(managementTabs({
       answer_section_link: true, manage_units: true, edit_team: true,
       change_settings: true, link_section: true, manage_grants: true,
-    }).map(({ id }) => id)).toEqual(['team', 'units', 'permissions', 'settings', 'section']);
+      see_history: true,
+    }).map(({ id }) => id)).toEqual(['team', 'units', 'permissions', 'settings', 'history', 'section']);
   });
 
   it('hides Manage when all management actions are missing or false', () => {
     expect(managementTabs({})).toEqual([]);
     expect(mayManageTeam({
       edit_team: false, manage_units: false, manage_grants: false,
-      change_settings: false, link_section: false, answer_section_link: false,
+      change_settings: false, link_section: false, answer_section_link: false, see_history: false,
     })).toBe(false);
   });
 });
