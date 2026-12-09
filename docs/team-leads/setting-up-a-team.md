@@ -37,7 +37,7 @@ Change the name, description, region, country and programs, then click **Save**.
 Units are optional. A team with one town and a dozen people may never need one. Add them when you want to give a roster manager part of the roster, or to see who belongs where.
 
 1. On **Manage**, open **Units**.
-2. Click **Add unit**, type the **Name**, and choose a **Parent**: **Top level**, or a unit already on the list.
+2. Click **Add unit**, type the **Name**, and choose what it sits **Inside**: **Nothing (top level)**, or a unit already on the list. The text under that box names the level the new unit will be, such as Section.
 3. Click **Save**.
 
 **Edit** renames a unit or moves it, with everything under it, to another parent. **Archive** retires a unit; it moves under **Archived units** at the bottom. A unit that still has members assigned, or open units under it, can't be archived: "Move the assigned members and archive or move the units below this one first."

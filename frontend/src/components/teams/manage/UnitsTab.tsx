@@ -70,7 +70,16 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
     </Box>;
   }
 
+  // The level a unit gets is set by where it sits: top level, or one below its parent. Say so up
+  // front, with this team's own level names, so nobody has to add a unit to find out.
+  const levelName = (level: number) => data.levels[level] ?? `Level ${level + 1}`;
+  const parentLevel = parent === '' ? -1 : (data.units.find((unit) => unit.id === parent)?.level ?? -1);
   return <Stack spacing={2}>
+    <Typography color="text.secondary">
+      Units split the team into smaller groups.{data.levels.length > 0
+        ? ` This team's levels, from the top: ${data.levels.join(', then ')}. A top-level unit is a ${data.levels[0]}; a unit inside it takes the next level. Rename the levels under Settings, "Unit level names".`
+        : ''}
+    </Typography>
     <Box><ManagementButton variant="contained" onClick={() => openEdit()}>Add unit</ManagementButton></Box>
     <ManagementList items={active} label="units" empty="No units." matches={matchUnit} render={unitRow} />
     {/* Archived units stay out of the active tree and start collapsed. */}
@@ -85,9 +94,10 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
       action="Save" busy={Boolean(busy)} disabled={!name.trim()} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
       <TextField label="Name" required autoFocus value={name} inputProps={{ maxLength: 200 }}
         disabled={Boolean(busy)} onChange={(event) => setName(event.target.value)} />
-      <TextField select label="Parent" value={parent || 'top'} disabled={Boolean(busy)}
+      <TextField select label="Inside" value={parent || 'top'} disabled={Boolean(busy)}
+        helperText={`This unit will be a ${levelName(parentLevel + 1)}.`}
         onChange={(event) => setParent(event.target.value === 'top' ? '' : Number(event.target.value))}>
-        <MenuItem value="top">Top level</MenuItem>
+        <MenuItem value="top">Nothing (top level)</MenuItem>
         {active.filter(({ unit }) => !blockedParents.has(unit.id)).map(({ unit, indent }) =>
           <MenuItem key={unit.id} value={unit.id} sx={{ pl: 2 + indent, whiteSpace: 'normal' }}>{unit.name}</MenuItem>)}
       </TextField>
