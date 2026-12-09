@@ -162,7 +162,7 @@ async def test_emailed_link_carries_the_return_path(monkeypatch):
 
     bodies = []
 
-    async def fake_send_email(to_email, subject, html_content):
+    async def fake_send_email(to_email, subject, html_content, **kwargs):
         bodies.append(html_content)
 
     monkeypatch.setattr(email_auth, "send_email", fake_send_email)
