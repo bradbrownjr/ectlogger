@@ -41,7 +41,10 @@ SHARE_REASONS = ("member", "member_request")
 # asset_manager, callout) here, not new tables.
 GRANT_TEAM_ADMIN = "team_admin"
 GRANT_ROSTER_MANAGER = "roster_manager"
-GRANT_KINDS = (GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER)
+# Adds, changes and removes items in the team's library (5.18). Whole team
+# only, and no roster access: access.py never counts it as roster staff.
+GRANT_LIBRARY_EDITOR = "library_editor"
+GRANT_KINDS = (GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER, GRANT_LIBRARY_EDITOR)
 
 # ========== APPLICATIONS (5.7) ==========
 APPLICATION_STATUSES = ("draft", "pending", "approved", "declined", "withdrawn")
@@ -57,3 +60,24 @@ CHANGE_REQUEST_STATUSES = ("pending", "approved", "declined", "withdrawn")
 
 # ========== SECTION LINKS (5.22) ==========
 LINK_STATUSES = ("pending", "active", "ended", "declined")
+
+# ========== LIBRARY (5.18) ==========
+# Shared references: links to outside documents every team can read and pin.
+REFERENCE_CATEGORIES = (
+    "plan_and_doctrine", "task_book", "manual_and_guide", "form", "training", "checklist",
+    "law_and_regulation", "example_from_a_team", "other",
+)
+# Short tags for who a reference applies to. A fixed list so a filter matches.
+REFERENCE_APPLIES_TO = ("ares", "races", "auxcomm", "cert", "skywarn", "ics", "us", "canada", "maine", "new_hampshire")
+REFERENCE_STATUSES = ("current", "superseded", "link_broken")
+
+# A team's own library. The list order of LIBRARY_CATEGORIES is the order the
+# library is shown in.
+LIBRARY_ITEM_KINDS = ("file", "link", "page", "reference")
+LIBRARY_CATEGORIES = (
+    "manual", "procedure", "checklist", "agreement", "form", "training", "site_guide", "reference", "other",
+)
+LIBRARY_ITEM_STATUSES = ("draft", "adopted", "superseded")
+# public: anyone who may see the team's public page; members: teammates;
+# staff: team administrators, roster managers and library editors.
+LIBRARY_VISIBILITIES = ("public", "members", "staff")

@@ -104,6 +104,14 @@ def _admin_mode_open_for_admins(request, monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _team_library_dir(tmp_path, monkeypatch):
+    """Team library uploads go to a temporary folder in every test, never
+    backend/data (app/teams/library.py)."""
+    import app.teams.library as library
+    monkeypatch.setattr(library, "LIBRARY_DIR", tmp_path / "team_library")
+
+
 @pytest_asyncio.fixture()
 async def client(engine):
     """An AsyncClient whose requests hit the real ASGI app with an overridden DB."""

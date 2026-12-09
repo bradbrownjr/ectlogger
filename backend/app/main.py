@@ -8,6 +8,7 @@ from app.config import settings
 from app.database import init_db, AsyncSessionLocal
 from app.routers import auth, users, nets, check_ins, frequencies, templates, chat, ncs_rotation, security, statistics, geocode, contacts, feedback, can_hear, coverage_sites, drill_plans, traffic, feeds, backups, off_net_log, audit, net_blocks, channel_marks, ics214
 from app.routers import settings as app_settings_router
+from app.teams.library_seed import seed_library_references
 from app.routers import schedule_favorites, training, net_logos, closing_email, sign_in_providers, ical_feed, teams, email_blocks
 from app.security import sanitize_html, get_client_ip, limiter
 from app.ncs_reminder_service import ncs_reminder_service
@@ -72,6 +73,13 @@ async def lifespan(_app: FastAPI):
         # cache; this loads it once at boot and routers/settings.py refreshes
         # it whenever an admin saves.
         await _load_gravatar_setting(db)
+        # The shared library references ECTLogger ships. Adds only missing
+        # ones and never changes an existing row (app/teams/library_seed.py).
+        try:
+            await seed_library_references(db)
+        except Exception as exc:  # pragma: no cover - a database not yet upgraded has no table
+            await db.rollback()
+            print(f"Could not add the shared library references: {exc}")
     asyncio.create_task(_ws_heartbeat_loop())
     if _is_primary_process():
         # Only the primary process (port 8001) runs background services to

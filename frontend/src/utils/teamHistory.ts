@@ -20,6 +20,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'invite.claim_refused': 'Refused an account link',
   'invite.revoked': 'Cancelled an invite',
   'invite.sent': 'Sent an invite',
+  'library.file_replaced': 'Replaced a library file',
+  'library.item_added': 'Added a library item',
+  'library.item_changed': 'Changed a library item',
+  'library.item_removed': 'Removed a library item',
   'member.contact_cleared': "Removed a former member's contact details",
   'member.self_exported': 'Downloaded their own record',
   'membership.account_deleted': "Unlinked a member's deleted account",
@@ -59,6 +63,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
 const GRANT_KIND_LABELS: Record<string, string> = {
   team_admin: 'team administrator',
   roster_manager: 'roster manager',
+  library_editor: 'library editor',
 };
 
 const EXPORT_KIND_NAMES: Record<string, string> = { directory: 'directory', staff: 'full roster' };
@@ -73,6 +78,10 @@ const FIELD_LABELS: Record<string, string> = {
   other_memberships: 'other memberships', background_check: 'background check',
   background_check_on: 'background check date', joined_on: 'date joined', historical_on: 'historical date',
   historical_disposition: 'historical disposition', unit_number: 'unit number', staff_note: 'staff note',
+  // Library item fields.
+  owner_membership_id: 'owner', deputy_membership_id: 'deputy', superseded_by_id: 'superseded by',
+  reference_id: 'shared reference', effective_on: 'effective date', review_on: 'review date',
+  sort_order: 'order', body: 'page text', url: 'web address',
 };
 
 // A stored field or setting name, as words: "phone_cell" becomes "cell phone".
@@ -129,6 +138,17 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'team.grant_revoked':
       extra = typeof details.kind === 'string' ? GRANT_KIND_LABELS[details.kind] ?? words(details.kind) : '';
       break;
+    case 'library.item_added':
+    case 'library.item_removed':
+    case 'library.file_replaced':
+      extra = typeof details.title === 'string' ? details.title : '';
+      break;
+    case 'library.item_changed': {
+      const title = typeof details.title === 'string' ? details.title : '';
+      const fields = names(details.fields).map(words).join(', ');
+      extra = [title, fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
     case 'membership.change_requested':
     case 'membership.change_withdrawn':
       extra = typeof details.field === 'string' ? words(details.field) : '';

@@ -4741,6 +4741,261 @@ class TeamApplicationResponse(BaseModel):
     decision_note: str | None = None
     user_id: int | None = None
 
+
+# ========== TEAMS LIBRARY (routers/teams_library.py) ==========
+# Shared references (site-wide links) and each team's own library. Every
+# value here is checked against app/teams/constants.py; who may read or
+# change what is app/teams/access.py.
+
+def _web_address(value: str) -> str:
+    """http or https with a host, nothing else: a javascript:, data: or
+    file: address would run or open something other than a page."""
+    from urllib.parse import urlsplit
+
+    address = value.strip()
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in address):
+        raise ValueError("Enter a web address with no spaces")
+    parts = urlsplit(address)
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        raise ValueError("Enter a web address starting with http:// or https://")
+    return address
+
+
+def _library_text(message: str):
+    def check(value: str) -> str:
+        text = value.strip()
+        if not text:
+            raise ValueError(message)
+        return text
+    return check
+
+
+def _applies_to(values: list[str]) -> list[str]:
+    from app.teams.constants import REFERENCE_APPLIES_TO
+
+    if any(value not in REFERENCE_APPLIES_TO for value in values):
+        raise ValueError("Choose a listed group")
+    return list(dict.fromkeys(values))
+
+
+WebAddress = Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(_web_address)]
+LibraryTitle = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a title"))]
+LibraryOrganization = Annotated[str, Field(min_length=1, max_length=200),
+                                AfterValidator(_library_text("Enter who published it"))]
+LibraryEdition = Annotated[str, Field(max_length=200)]
+LibraryDescription = Annotated[str, Field(max_length=20_000)]
+ReferenceCategory = Literal[
+    "plan_and_doctrine", "task_book", "manual_and_guide", "form", "training", "checklist",
+    "law_and_regulation", "example_from_a_team", "other",
+]
+ReferenceStatus = Literal["current", "superseded", "link_broken"]
+AppliesTo = Annotated[list[str], AfterValidator(_applies_to)]
+LibraryCategory = Literal[
+    "manual", "procedure", "checklist", "agreement", "form", "training", "site_guide", "reference", "other",
+]
+LibraryItemStatus = Literal["draft", "adopted", "superseded"]
+LibraryVisibility = Literal["public", "members", "staff"]
+PageBody = Annotated[str, Field(max_length=100_000)]
+
+
+def _no_nulls(model, fields):
+    """A PATCH may leave a required field out, but may not clear it."""
+    for name in fields:
+        if name in model.model_fields_set and getattr(model, name) is None:
+            raise ValueError(f"{name.replace('_', ' ').capitalize()} cannot be empty")
+    return model
+
+
+class LibraryReferenceCreate(BaseModel):
+    title: LibraryTitle
+    organization: LibraryOrganization
+    url: WebAddress
+    category: ReferenceCategory
+    edition: LibraryEdition | None = None
+    published_on: date | None = None
+    last_reviewed_on: date | None = None
+    applies_to: AppliesTo = Field(default_factory=list)
+    description: LibraryDescription | None = None
+    status: ReferenceStatus = "current"
+    superseded_by_id: int | None = None
+
+
+class LibraryReferenceUpdate(TeamVersion):
+    """Send only the fields to change."""
+    title: LibraryTitle | None = None
+    organization: LibraryOrganization | None = None
+    url: WebAddress | None = None
+    category: ReferenceCategory | None = None
+    edition: LibraryEdition | None = None
+    published_on: date | None = None
+    last_reviewed_on: date | None = None
+    applies_to: AppliesTo | None = None
+    description: LibraryDescription | None = None
+    status: ReferenceStatus | None = None
+    superseded_by_id: int | None = None
+
+    @model_validator(mode="after")
+    def required_stay_set(self):
+        return _no_nulls(self, ("title", "organization", "url", "category", "applies_to", "status"))
+
+
+class LibraryReferenceResponse(BaseModel):
+    id: int
+    title: str
+    organization: str
+    url: str
+    category: str
+    edition: str | None = None
+    published_on: date | None = None
+    last_reviewed_on: date | None = None
+    applies_to: list[str]
+    description: str | None = None
+    status: str
+    superseded_by_id: int | None = None
+    # True once a site admin retired it; only a team that pinned it earlier still shows it.
+    retired: bool = False
+    updated_at: datetime | None = None
+    version: int
+
+
+class TeamLibraryItemFields(BaseModel):
+    """What every kind of team library item has."""
+    title: LibraryTitle
+    category: LibraryCategory
+    description: LibraryDescription | None = None
+    edition: LibraryEdition | None = None
+    effective_on: date | None = None
+    review_on: date | None = None
+    owner_membership_id: int | None = None
+    deputy_membership_id: int | None = None
+    status: LibraryItemStatus = "draft"
+    superseded_by_id: int | None = None
+    visibility: LibraryVisibility = "members"
+    sort_order: int = Field(0, ge=0, le=100_000, strict=True)
+
+
+class TeamLibraryItemCreate(TeamLibraryItemFields):
+    """A link, page or pinned reference. A file item is uploaded with
+    POST /teams/{team_id}/library/files instead."""
+    kind: Literal["link", "page", "reference"]
+    url: WebAddress | None = None
+    body: PageBody | None = None
+    reference_id: int | None = None
+
+    @model_validator(mode="after")
+    def fits_kind(self):
+        needs = {"link": "url", "page": "body", "reference": "reference_id"}[self.kind]
+        if getattr(self, needs) is None:
+            raise ValueError({"url": "Enter the web address", "body": "Enter the page text",
+                              "reference_id": "Choose a shared reference"}[needs])
+        for other in ("url", "body", "reference_id"):
+            if other != needs and getattr(self, other) is not None:
+                raise ValueError(f"A {self.kind} item has no {other.replace('_id', '').replace('_', ' ')}")
+        return self
+
+
+class TeamLibraryFileItemCreate(TeamLibraryItemFields):
+    """The `data` field of the upload form, as JSON."""
+
+
+class TeamLibraryItemUpdate(TeamVersion):
+    """Send only the fields to change. url belongs to a link, body to a
+    page, reference_id to a pinned reference; the kind never changes."""
+    title: LibraryTitle | None = None
+    category: LibraryCategory | None = None
+    description: LibraryDescription | None = None
+    url: WebAddress | None = None
+    body: PageBody | None = None
+    reference_id: int | None = None
+    edition: LibraryEdition | None = None
+    effective_on: date | None = None
+    review_on: date | None = None
+    owner_membership_id: int | None = None
+    deputy_membership_id: int | None = None
+    status: LibraryItemStatus | None = None
+    superseded_by_id: int | None = None
+    visibility: LibraryVisibility | None = None
+    sort_order: int | None = Field(None, ge=0, le=100_000, strict=True)
+
+    @model_validator(mode="after")
+    def required_stay_set(self):
+        return _no_nulls(self, ("title", "category", "url", "body", "reference_id", "status", "visibility",
+                                "sort_order"))
+
+
+class TeamLibraryPerson(BaseModel):
+    membership_id: int
+    name: str | None = None
+    callsign: str | None = None
+
+
+class TeamLibraryFileSummary(BaseModel):
+    """A file's name, type and size. Never its stored name."""
+    id: int
+    file_name: str
+    content_type: str
+    size: int
+    uploaded_at: datetime
+    is_current: bool
+
+
+class TeamLibraryItemActions(BaseModel):
+    edit: bool
+    delete: bool
+    replace_file: bool
+    see_history: bool
+
+
+class TeamLibraryItemResponse(BaseModel):
+    id: int
+    kind: str
+    title: str
+    category: str
+    description: str | None = None
+    url: str | None = None
+    # The pinned shared reference, for a reference item.
+    reference: LibraryReferenceResponse | None = None
+    edition: str | None = None
+    effective_on: date | None = None
+    review_on: date | None = None
+    # Owner and deputy are sent only to viewers who may see the team's directory.
+    owner: TeamLibraryPerson | None = None
+    deputy: TeamLibraryPerson | None = None
+    status: str
+    superseded_by_id: int | None = None
+    visibility: str
+    sort_order: int
+    # The current file, for a file item.
+    file: TeamLibraryFileSummary | None = None
+    created_at: datetime
+    updated_at: datetime | None = None
+    version: int
+    actions: TeamLibraryItemActions
+
+
+class TeamLibraryList(BaseModel):
+    items: list[TeamLibraryItemResponse]
+    may_edit: bool
+
+
+class TeamLibraryPageVersionSummary(BaseModel):
+    id: int
+    saved_at: datetime
+    saved_by: str | None = None
+    is_current: bool
+
+
+class TeamLibraryItemDetail(TeamLibraryItemResponse):
+    body: str | None = None
+    # History, sent only to those who may edit the library: every saved page
+    # body (without the text) and every file ever uploaded, newest first.
+    page_versions: list[TeamLibraryPageVersionSummary] | None = None
+    files: list[TeamLibraryFileSummary] | None = None
+
+
+class TeamLibraryPageVersionResponse(TeamLibraryPageVersionSummary):
+    body: str
+
 # ========== EMAIL BLOCKS (app/email/blocks.py) ==========
 
 class EmailBlockAccount(BaseModel):

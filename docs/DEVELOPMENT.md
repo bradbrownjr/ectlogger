@@ -862,6 +862,16 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 
 `Net.team_id` and `NetTemplate.team_id` count an activity toward a team. The activity editor can clear the link. Setting or moving it also requires `teams/access.py::may_link_activity` on the destination, a team administrator grant on an unarchived team. The same rule allows unlinking from the team page. Explicit decisions go in team history. Both scheduled creation paths inherit the link through `build_net_from_template` without a history row. A clone keeps the team only if its creator may link it. Net permissions, schedule staff and the NCS rotation are independent of the link.
 
+## Teams library
+
+Two libraries (revision `0005`, `routers/teams_library.py`). `library_references` holds shared references: links to public documents outside ECTLogger, never copies. Anyone reads them, signed out included. Only a site admin in admin mode (`access.may_manage_library_references`) adds, changes or retires one, and each is logged (`library.reference_added`, `library.reference_changed` with field names, `library.reference_retired`). Retiring hides a row and never deletes it. `team_library_items` is a team's own library: `file`, `link`, `page` (Markdown, every saved body in `team_library_page_versions`) and `reference` (a shared reference pinned once per team, with the team's note). A replaced file keeps its `team_library_files` row with `is_current` false.
+
+Who reads an item is `access.may_read_library_item`: `public` follows the team's public page, `members` is teammates and staff (and a support admin, logged), `staff` is team administrators, roster managers and library editors, and a draft only those who pass `may_edit_library` (team administrator or the whole-team `library_editor` grant; never support access, never an archived team). `library_editor` gives no roster access. Owner and deputy names go only to viewers who may see the directory.
+
+Uploads are stored at `DATA_DIR/team_library/<team_id>/<random>.<ext>`, which backups copy with the rest of `DATA_DIR`. Nothing serves that folder: the bytes leave only through `GET /teams/{team_id}/library/{item_id}/files/{file_id}`, after `may_read_library_file` (the current file for readers, earlier files for editors), as an attachment with the stored type, `nosniff` and `no-store`. `app/teams/library.py` takes the type from an extension allow-list and checks the first bytes match it (PDF, PNG and JPEG signatures; OOXML and OpenDocument package contents; no NUL and no leading HTML, SVG or XML markup in text files); the browser's type is ignored. A file is written to a temporary name and renamed only after its row commits; a deleted item's files are unlinked only after the delete commits.
+
+`app/teams/library_seed.py` adds the shared references ECTLogger ships, at startup. It inserts a `seed_key` that is not in the table and never updates an existing row, so an admin's edit stands and a retired row stays retired. Editions and dates come from the concept documents' source lists; a value they do not state is null. Tests: `backend/tests/test_teams_library.py`, and the library cases in `test_teams_gate.py`.
+
 ## Participants-only nets and blocking a station
 
 `Net.participants_only` (and `NetTemplate.participants_only`, copied by
