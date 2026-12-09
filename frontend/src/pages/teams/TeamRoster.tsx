@@ -18,7 +18,7 @@ import {
   teamApi, type TeamActions, type TeamChangeResponse, type TeamDetail, type TeamHeldClaim, type TeamMemberResponse, type TeamUnitResponse,
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { matchesRosterSearch, matchesRosterView, ROSTER_VIEWS, type RosterView } from '../../utils/teams';
+import { matchesRosterSearch, matchesRosterView, ROSTER_VIEWS, teamViewKey, type RosterView } from '../../utils/teams';
 
 // ========== ROSTER TABS ==========
 function rosterTabs(actions: TeamActions) {
@@ -29,7 +29,15 @@ function rosterTabs(actions: TeamActions) {
 }
 
 // ========== TEAM ROSTER ==========
+// Remounted (key) for each team, account and admin mode, so a roster loaded for one viewer is never
+// shown to the next, even for a moment.
 export default function TeamRoster() {
+  const { teamId } = useParams();
+  const { user, adminModeOpen } = useAuth();
+  return <TeamRosterPage key={teamViewKey({ teamId, userId: user?.id, adminMode: adminModeOpen })} />;
+}
+
+function TeamRosterPage() {
   const { teamId } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -93,6 +101,9 @@ export default function TeamRoster() {
         if (unitList.status === 'rejected') setUnitError('Could not load the team’s units.');
       } catch (err) {
         if (!active) return;
+        // A refused or failed reload shows no earlier copy of the roster: drop everything loaded for it.
+        setTeam(null); setMembers(null); setActions(null); setRequests([]); setUnits([]);
+        setWholeTeam(true); setManageableUnitIds([]);
         setClaims(undefined);
         // A 404 covers a hidden team and a roster the viewer may not read.
         if (axios.isAxiosError(err) && err.response?.status === 404) setUnavailable(true);

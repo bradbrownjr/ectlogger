@@ -115,6 +115,16 @@ export function memberLabel(labels: Readonly<Record<string, string>>, value: str
   return value == null ? 'Unknown' : labels[value] ?? value;
 }
 
+// ========== WHO A TEAM PAGE WAS LOADED FOR ==========
+/** The key a team page remounts on. Its loaded record, roster, drafts and staff editors belong to one
+ * team, one record, one signed-in account and one admin mode; when any of them changes, the page
+ * starts empty instead of showing what the previous viewer could see. */
+export function teamViewKey({ teamId, memberId, userId, adminMode }: {
+  teamId?: string; memberId?: string; userId?: number | null; adminMode: boolean;
+}): string {
+  return [teamId ?? '', memberId ?? '', userId ?? 'signed-out', adminMode ? 'admin' : 'member'].join(':');
+}
+
 export const CHANGE_FIELD_LABELS = { stage: 'Stage', title: 'Title', unit_number: 'Unit number' };
 
 // Shows every value approving the request writes (backend teams/members.py::change_proposal):

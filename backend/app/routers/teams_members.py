@@ -12,6 +12,7 @@ from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams.history import record_team_history
 from app.teams.members import (
     add_appointment, assign_number, bump_membership, change_proposal, change_stage, check_version, load_member,
+    load_roster, load_team_targets,
     member_response, now, request_response, require_member_rule,
 )
 from app.teams.retention import clear_contact_details
@@ -36,17 +37,7 @@ async def _managed(db, team_id, membership_id, user, version):
 
 async def roster_rows(db, team, access):
     """Read and sort the visible member responses for the roster and its exports."""
-    ids = (await db.scalars(select(TeamMembership.id).where(TeamMembership.team_id == team.id))).all()
-    records = []
-    for member_id in ids:
-        try:
-            member, account, profile, target = await load_member(db, team.id, member_id, access)
-        except HTTPException as exc:
-            if exc.status_code == 404:
-                continue
-            raise
-        record = await member_response(db, member, account, profile, target, access)
-        records.append((record, target))
+    records = await load_roster(db, team.id, access)
     def sort_key(row):
         record, _ = row
         if record.get("last_name") or record.get("first_name"):
@@ -379,8 +370,11 @@ async def list_changes(team_id: int, db: Db, user: Viewer):
     ).where(TeamMembership.team_id == team.id, TeamChangeRequest.status == "pending"))).all()
     result = []
     visible_targets = []
+    records = await load_team_targets(db, team.id) if changes else {}
     for change in changes:
-        _, _, _, target = await load_member(db, team.id, change.membership_id, access)
+        target = records[change.membership_id][3]
+        if not A.member_read_groups(access, target):
+            raise HTTPException(404, "Member not found.")  # as load_member would; roster staff see every record
         if A.may_see_change_request(access, target):
             result.append(request_response(change))
             visible_targets.append(target)

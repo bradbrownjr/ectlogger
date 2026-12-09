@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, hasContactDetails, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
-  needsMemberRequest, proposedChangeLabel, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
+  needsMemberRequest, proposedChangeLabel, teamViewKey, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
 } from './teams';
 import type { TeamAnswerSection, TeamMemberResponse, TeamUnitResponse } from '../services/api';
 
@@ -333,5 +333,17 @@ describe('management tabs and entry point', () => {
       edit_team: false, manage_units: false, manage_grants: false,
       change_settings: false, link_section: false, answer_section_link: false, see_history: false,
     })).toBe(false);
+  });
+});
+
+describe('teamViewKey', () => {
+  it('changes with the team, the record, the account and admin mode', () => {
+    const base = { teamId: '3', memberId: '7', userId: 5, adminMode: false };
+    const key = teamViewKey(base);
+    expect(teamViewKey({ ...base })).toBe(key);
+    for (const change of [{ teamId: '4' }, { memberId: '8' }, { userId: 6 }, { userId: null }, { adminMode: true }]) {
+      expect(teamViewKey({ ...base, ...change })).not.toBe(key);
+    }
+    expect(teamViewKey({ teamId: '3', userId: 5, adminMode: false })).not.toBe(key);
   });
 });

@@ -15,7 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamMemberResponse, type TeamProfileUpdate, type TeamUnitResponse } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import {
-  canEditMemberField, memberError, needsMemberRequest, sameFieldValue, type ProfileKey,
+  canEditMemberField, memberError, needsMemberRequest, sameFieldValue, teamViewKey, type ProfileKey,
 } from '../../utils/teams';
 
 // An account supplies these; only a record with no account holds its own copy.
@@ -50,7 +50,15 @@ function ConfirmRecord({ teamId, member, onChanged }: { teamId: number; member: 
 }
 
 // ========== MEMBER PROFILE ==========
+// Remounted (key) for each team, record, account and admin mode, so a record, a half-typed draft or
+// a staff editor never carries over to another person's record or another viewer.
 export default function MemberProfile() {
+  const { teamId, memberId } = useParams();
+  const { user, adminModeOpen } = useAuth();
+  return <MemberProfilePage key={teamViewKey({ teamId, memberId, userId: user?.id, adminMode: adminModeOpen })} />;
+}
+
+function MemberProfilePage() {
   const { teamId, memberId } = useParams();
   const [params, setParams] = useSearchParams();
   const { isAuthenticated, adminModeOpen } = useAuth();
@@ -93,6 +101,9 @@ export default function MemberProfile() {
       }
     }).catch((err) => {
       if (!active) return;
+      // A failed reload shows no earlier copy of the record: a write may have taken this viewer's
+      // access away. Drop the record, any unsaved draft and the staff panel's units with it.
+      setMember(null); setDraft({}); setAsked(false); setUnits([]); setOwnMembershipId(null);
       // A 404 covers a missing record and one this viewer may not read.
       if (axios.isAxiosError(err) && err.response?.status === 404) setUnavailable(true);
       else setError(getErrorMessage(err, 'Could not load the member.'));

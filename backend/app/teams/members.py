@@ -30,6 +30,22 @@ def check_version(record, version):
         raise HTTPException(409, "Someone else changed this. Reload to see their change.")
 
 
+def _is_current(row, today) -> bool:
+    """A unit assignment or appointment in effect today."""
+    return (row.starts_on is None or row.starts_on <= today) and (row.ends_on is None or row.ends_on >= today)
+
+
+def member_target(membership, profile, assignments, today):
+    """The MemberTarget the access rules judge: stage, the units the record
+    is in today, and the member's sharing choices."""
+    return A.MemberTarget(
+        membership_id=membership.id, stage=membership.stage,
+        unit_ids=frozenset(a.unit_id for a in assignments if _is_current(a, today)),
+        share_with_team=bool(profile and profile.share_with_team),
+        share_with_section=bool(profile and profile.share_with_section),
+    )
+
+
 async def load_member(db, team_id, membership_id, access):
     row = (await db.execute(
         select(TeamMembership, User, TeamMemberProfile)
@@ -46,12 +62,7 @@ async def load_member(db, team_id, membership_id, access):
         or_(TeamUnitAssignment.starts_on.is_(None), TeamUnitAssignment.starts_on <= today),
         or_(TeamUnitAssignment.ends_on.is_(None), TeamUnitAssignment.ends_on >= today),
     ))).all()
-    target = A.MemberTarget(
-        membership_id=membership.id, stage=membership.stage,
-        unit_ids=frozenset(a.unit_id for a in assignments),
-        share_with_team=bool(profile and profile.share_with_team),
-        share_with_section=bool(profile and profile.share_with_section),
-    )
+    target = member_target(membership, profile, assignments, today)
     if not A.member_read_groups(access, target):
         raise HTTPException(404, "Member not found.")
     return membership, user, profile, target
@@ -62,18 +73,13 @@ def require_member_rule(access, target, rule):
         raise HTTPException(403, "You do not have permission for this member action.")
 
 
-async def member_response(db, membership, user, profile, target, access, *, detail=False):
+def _record_values(membership, user, profile, target, access, appointments, assignments, latest_invite, *,
+                   detail, today):
+    """One record as this viewer may see it, from rows already loaded:
+    appointments and unit assignments in id order, and the latest invite.
+    Shared by member_response (one record) and load_roster (a team's)."""
     groups = A.member_read_groups(access, target)
-    today = now().date()
-    appointments = (await db.scalars(select(TeamAppointment).where(
-        TeamAppointment.membership_id == membership.id,
-    ).order_by(TeamAppointment.id))).all()
-    assignments = (await db.scalars(select(TeamUnitAssignment).where(
-        TeamUnitAssignment.membership_id == membership.id,
-    ).order_by(TeamUnitAssignment.id))).all()
-    current_titles = [a.title for a in appointments
-                      if (a.starts_on is None or a.starts_on <= today)
-                      and (a.ends_on is None or a.ends_on >= today)]
+    current_titles = [a.title for a in appointments if _is_current(a, today)]
     values = {
         "name": display_name(membership, user, profile),
         "first_name": profile.first_name if membership.user_id is None and profile else None,
@@ -90,12 +96,8 @@ async def member_response(db, membership, user, profile, target, access, *, deta
             for assignment in assignments
         ],
     }
-    if A.INVITE in groups:
-        latest = await db.scalar(select(TeamMemberInvite).where(
-            TeamMemberInvite.membership_id == membership.id,
-        ).order_by(TeamMemberInvite.sent_at.desc(), TeamMemberInvite.id.desc()).limit(1))
-        if latest is not None:
-            values["invite"] = invite_summary(latest)
+    if A.INVITE in groups and latest_invite is not None:
+        values["invite"] = invite_summary(latest_invite)
     for field in RESPONSE_FIELD_GROUPS:
         if field in values:
             continue
@@ -116,6 +118,24 @@ async def member_response(db, membership, user, profile, target, access, *, deta
         "request_change": A.may_request_change(access, target),
         "confirm": A.may_confirm_record(access, target),
     }
+    return result
+
+
+async def member_response(db, membership, user, profile, target, access, *, detail=False):
+    groups = A.member_read_groups(access, target)
+    appointments = (await db.scalars(select(TeamAppointment).where(
+        TeamAppointment.membership_id == membership.id,
+    ).order_by(TeamAppointment.id))).all()
+    assignments = (await db.scalars(select(TeamUnitAssignment).where(
+        TeamUnitAssignment.membership_id == membership.id,
+    ).order_by(TeamUnitAssignment.id))).all()
+    latest = None
+    if A.INVITE in groups:
+        latest = await db.scalar(select(TeamMemberInvite).where(
+            TeamMemberInvite.membership_id == membership.id,
+        ).order_by(TeamMemberInvite.sent_at.desc(), TeamMemberInvite.id.desc()).limit(1))
+    result = _record_values(membership, user, profile, target, access, appointments, assignments, latest,
+                            detail=detail, today=now().date())
     if detail:
         result["write_groups"] = sorted(A.member_write_groups(access, target))
         if profile is not None and RESPONSE_FIELD_GROUPS["profile_version"] in groups:
@@ -126,6 +146,52 @@ async def member_response(db, membership, user, profile, target, access, *, deta
             ).order_by(TeamChangeRequest.id))).all()
             result["change_requests"] = [request_response(r) for r in requests]
     return result
+
+
+async def load_team_targets(db, team_id):
+    """Every record on the team with what the access rules and the roster
+    need, in a fixed number of queries whatever the team's size (finding 20):
+    {membership id: (membership, user, profile, target, appointments,
+    assignments, latest invite)}, in membership id order. Nothing here
+    decides access; callers apply member_read_groups to each target."""
+    today = now().date()
+    rows = (await db.execute(
+        select(TeamMembership, User, TeamMemberProfile)
+        .outerjoin(User, User.id == TeamMembership.user_id)
+        .outerjoin(TeamMemberProfile, TeamMemberProfile.membership_id == TeamMembership.id)
+        .where(TeamMembership.team_id == team_id)
+        .order_by(TeamMembership.id)
+    )).all()
+    on_team = select(TeamMembership.id).where(TeamMembership.team_id == team_id)
+    by_member = {}
+    for model, store in ((TeamAppointment, "appointments"), (TeamUnitAssignment, "assignments")):
+        for row in (await db.scalars(select(model).where(model.membership_id.in_(on_team)).order_by(model.id))).all():
+            by_member.setdefault((store, row.membership_id), []).append(row)
+    latest = {}
+    for invite in (await db.scalars(select(TeamMemberInvite).where(TeamMemberInvite.membership_id.in_(on_team))
+                                    .order_by(TeamMemberInvite.sent_at.desc(), TeamMemberInvite.id.desc()))).all():
+        latest.setdefault(invite.membership_id, invite)
+    found = {}
+    for membership, user, profile in rows:
+        assignments = by_member.get(("assignments", membership.id), [])
+        found[membership.id] = (membership, user, profile, member_target(membership, profile, assignments, today),
+                                by_member.get(("appointments", membership.id), []), assignments,
+                                latest.get(membership.id))
+    return found
+
+
+async def load_roster(db, team_id, access):
+    """[(record, target)] for every record this viewer may see, built as
+    member_response builds one (detail=False), from load_team_targets."""
+    today = now().date()
+    records = []
+    for membership, user, profile, target, appointments, assignments, invite in (
+            await load_team_targets(db, team_id)).values():
+        if not A.member_read_groups(access, target):
+            continue
+        records.append((_record_values(membership, user, profile, target, access, appointments, assignments,
+                                       invite, detail=False, today=today), target))
+    return records
 
 
 def request_response(request):
