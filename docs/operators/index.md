@@ -4,7 +4,7 @@ summary: Taking part in a net. Checking in, keeping your status honest, and gett
 kind: Explanation
 audience: Operators who check into nets
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-09
 review_by: 2027-09-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/
@@ -50,6 +50,10 @@ The app is not the net. It is a log of the net, and a second channel for the peo
 
 **[On a phone in the field](/docs/operators/in-the-field/)** — What is different on a small screen, what to set up before you leave the house, and what still works when the signal is bad.
 
+**[Joining a team](/docs/operators/joining-a-team/)** — Finding a team that takes applications, filling in the application, saving a draft or withdrawing it, and what happens after you send it.
+
+**[Your team record](/docs/operators/your-team-record/)** — What a team keeps about you once you are on its roster, what you change yourself and what waits for review, who sees your contact details, and downloading a copy.
+
 ## Not here
 
-Running a net is the [net control](/docs/net-control/) path. Owning a net or a weekly schedule is [net managers](/docs/net-managers/). Neither is something you need to read to take part.
+Running a net is the [net control](/docs/net-control/) path. Owning a net or a weekly schedule is [net managers](/docs/net-managers/). Keeping a team's roster is [team leads](/docs/team-leads/). None of them is something you need to read to take part.

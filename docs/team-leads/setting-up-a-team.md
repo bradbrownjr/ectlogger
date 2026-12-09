@@ -1,0 +1,105 @@
+---
+title: Setting up a team
+summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the two permissions, the settings, and linking to a section team.
+kind: How-to
+audience: Team administrators
+owner: KC1JMH
+revised: 2026-12-09
+review_by: 2027-12-09
+applies_to: ECTLogger, hosted and self-hosted
+permalink: /docs/team-leads/setting-up-a-team/
+---
+
+# Setting up a team
+
+Anyone signed in can start a team. Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager or a member has no **Manage** button.
+
+## Start a team
+
+1. Click **Teams** in the top bar, then the **+** button at the bottom right (**Start a team**).
+2. Type the **Team name**. It is the only required box.
+3. Choose the **Kind**. **Team** is the usual choice. A **Section team** is a team that county or district teams report to. You can't change the kind later.
+4. Fill in **Country** (a two-letter code, such as US), **Region**, **Programs** and **Description** if you want to. Programs take any number of ARES, RACES, CERT, SKYWARN, CANWARN, ACS, AUXCOMM, MARS, SHARES, Club and Other.
+5. Click **Save**.
+
+The team opens with you on its roster as an active member and a team administrator. It is hidden: nobody else can find it until you list it.
+
+## Details, listing and archiving
+
+Open the team, click **Manage**, and stay on the **Team** tab.
+
+Change the name, description, region, country and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
+
+**Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units and permissions, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. **Restore** on the same tab brings the team back.
+
+## Units and their levels
+
+Units are optional. A team with one town and a dozen people may never need one. Add them when you want to give a roster manager part of the roster, or to see who belongs where.
+
+1. On **Manage**, open **Units**.
+2. Click **Add unit**, type the **Name**, and choose a **Parent**: **Top level**, or a unit already on the list.
+3. Click **Save**.
+
+**Edit** renames a unit or moves it, with everything under it, to another parent. **Archive** retires a unit; it moves under **Archived units** at the bottom. A unit that still has members assigned, or open units under it, can't be archived: "Move the assigned members and archive or move the units below this one first."
+
+Each unit shows the name of its level under its own name. The team names the levels in **Settings**, under **Unit level names**. A new team has three, called Section, District or county, and Local group. Rename them to fit, such as County, Town and Net. Leave the last boxes empty to use fewer levels. Units can go no deeper than the levels you name, and a change that would strand an open unit below the last level is refused: "Move or archive the units at those levels first."
+
+Putting a person in a unit is done on their record. See [The roster](/docs/team-leads/the-roster/#put-a-record-in-a-unit).
+
+## Give out permissions
+
+1. On **Manage**, open **Permissions**.
+2. Click **Add**.
+3. Choose the **Member**. The list holds trainees, active members and reserves who have an account. A record with no account, or a person who is still Interested, can't hold a permission.
+4. Choose the **Permission**: **Team administrator** or **Roster manager**.
+5. For a roster manager, choose the **Unit**. **Whole team** covers every record. A unit covers the records in that unit, and **Include the units under it** extends that to the units below it.
+6. Click **Add**.
+
+A team administrator always covers the whole team. A roster manager over units can add a record only into a unit they cover, can't review applications, and sees records outside their units only in part. The full list of what each permission allows is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+
+Each row shows who gave the permission and when. **Remove** takes it back. Two limits protect the team:
+
+- A team always keeps at least one administrator. Removing the last one, or moving the last one to Historical, Interested or External, is refused with "A team needs at least one administrator."
+- A permission only counts while its holder is a trainee, active member or reserve. Move someone to Historical and their permissions stop working. They are still on the list and come back if the person returns to a teammate stage.
+
+## Settings
+
+Open **Settings** on the **Manage** page, change what you need, and click **Save**. A box shows "Default:" under it when you have changed it from the default.
+
+<div class="table-scroll" markdown="1">
+
+| Setting | Default | What it does |
+|---|---|---|
+| Unit level names | Section, District or county, Local group | Names the levels units sit at. Up to three. Level 1 is required. |
+| Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
+| First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
+| Delete declined and withdrawn applications after this many days | 365 | See [Keeping records](/docs/team-leads/keeping-records/). |
+| Delete unsent application drafts after this many days | 90 | See [Keeping records](/docs/team-leads/keeping-records/). |
+| Remove a former member's contact details after this many days | 730 | See [Keeping records](/docs/team-leads/keeping-records/). |
+
+</div>
+
+Three more settings are on the page, and nothing reads them yet, so changing them has no effect: **Name for the unit number** (default "EMA unit"), **Background check required** (off) and **Days ahead that count as due soon** (30).
+
+## Link to a section team
+
+A county team can report to a section team. Linking is what lets the section's leaders see the leadership and member list you choose to share. It is a request the section accepts.
+
+1. On **Manage**, open **Section**.
+2. Click **Request a link**, choose the **Section**, and click **Request**. The list holds listed section teams, and any section team you belong to.
+3. Wait for the section's administrators to accept. Until then the tab says "Waiting for the section to accept". **Withdraw request** cancels it.
+
+A team has one pending or active link at a time, and a section team can't link to another section. **End link** removes it, and the section's leaders no longer see anything.
+
+Under **What the section sees**, each switch saves as soon as you click it:
+
+- **Share leadership and their contact details** shows the section the people who hold a current title, such as EC or AEC. A person's email and phone numbers appear only if that person turned on **Share my contact details with the section** on their own record.
+- **Share the member list (names, callsigns, titles)** shows every teammate, with the same rule for contact details.
+
+Both are on by default. Only teammates are ever shared; Interested, Historical and External records are not. The tab shows a **Preview** of what the section sees. Five more switches sit below these (the monthly report, section net participation, meeting attendance, whether a deputy is named, and capability counts). They are on by default, and none shares anything yet.
+
+On the section team's side, a section team's administrators open **Manage**, then **Section**. **Requests** lists the teams waiting, each with **Accept** and **Decline**. **Linked teams** lists the active links, each with **End link**. The section's own page shows its linked teams under **Teams**.
+
+## Next
+
+[The roster](/docs/team-leads/the-roster/) covers the people on the list. [Applications](/docs/team-leads/applications/) covers how new people ask to join.

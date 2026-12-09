@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-09
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -12,7 +12,7 @@ permalink: /docs/reference/roles-and-permissions/
 
 # Roles and permissions
 
-ECTLogger has roles at three different levels: a global account role, a per-net role that lasts only for one net, and a set of schedule-level tiers that only exist for nets created from a recurring schedule. Most confusion about "why can't this person do that" comes from mixing up which of the three levels applies to a given action.
+ECTLogger has roles at three different levels: a global account role, a per-net role that lasts only for one net, and a set of schedule-level tiers that only exist for nets created from a recurring schedule. Most confusion about "why can't this person do that" comes from mixing up which of the three levels applies to a given action. Teams, which keep rosters, have a separate set of roles of their own, covered under [Teams](#teams) below. None of the three levels above gives access to a team, and a team's roles give nothing on a net.
 
 **One rule covers most of the grid at the bottom**: a net's manager and any global admin can do everything on this page related to that net. On a net from a schedule, the schedule's manager counts as that net's manager too, even when someone on the staff created that one net by hand with **Create Net** and so owns it. There are two exceptions, both footnoted there: a net's manager who is not on the schedule's staff cannot self-grant NCS by checking in the way they can Logger (see footnote 2), and an admin cannot self-grant on a schedule they are not staff on, since that path draws on the schedule's own staff and rotation. Everything else on this page is about who *else*, besides the manager and an admin, can do a given thing.
 
@@ -82,6 +82,73 @@ An eligible operator does not need anyone to hand them a role. Checking themselv
 This does not apply to a check-in someone else enters for you (only a self-check-in can grant a role), and a check-in is Standard unless NCS or Logger is chosen, so checking in normally never makes you NCS.
 
 This does **not** depend on whether the net already has an active NCS. Several eligible staff can each claim NCS for their own desk in a large exercise.
+
+## Teams
+
+A team's roster has its own roles. They are held on one team at a time and don't touch the three levels above. A global Admin has no access to a team by role; in [admin mode](/docs/admins/teams-support/) an admin gets a read-only view.
+
+**Stages**
+
+A person's stage on a team decides whether they count as a **teammate**.
+
+<div class="table-scroll" markdown="1">
+
+| Stage | Teammate | What it grants |
+|---|---|---|
+| Interested | No | Nothing. A permission held while Interested is suspended |
+| Trainee | Yes | The team's page for members, and the directory while the team allows it. A permission held counts |
+| Active | Yes | The same as Trainee |
+| Reserve | Yes | The same as Trainee |
+| Historical | No | Nothing. A permission held is suspended |
+| External | No | Nothing. The person may still apply to the team |
+
+</div>
+
+**Permissions**
+
+<div class="table-scroll" markdown="1">
+
+| Permission | What it covers |
+|---|---|
+| Team administrator | The whole team: its details, units, settings, permissions, section link, history, applications and every record. A team always keeps at least one |
+| Roster manager, whole team | Every record, and applications. Not the team's details, settings, units, permissions or history |
+| Roster manager, units | The records in the units the permission names, and the units under them if **Include the units under it** was ticked. The whole list is visible, but a record outside those units shows only its basics. Can't review applications |
+
+</div>
+
+A title such as EC or AEC grants nothing. Only a permission does.
+
+**Who may do what**
+
+<div class="table-scroll" markdown="1">
+
+| Action | Who |
+|---|---|
+| See a listed team's page and member count | Anyone, signed in or not |
+| See a hidden or archived team's page | Teammates, team administrators and roster managers, leaders of a linked section team, and admins in admin mode |
+| Apply | Anyone signed in, to a listed team that isn't archived, who has no record on it. An External record may apply |
+| See the directory | Roster managers and team administrators; teammates, while **Members see the team directory** is on; admins in admin mode |
+| See the full roster | Team administrators and roster managers; admins in admin mode |
+| Add a record | Team administrators and roster managers. A manager over units must put it in one of theirs |
+| Change a record, issue a unit number, add a title or unit, invite, or confirm it | The permission holder whose scope covers the record |
+| Change or confirm your own record | The member. Name and callsign come from the account |
+| Ask to change your stage, title or unit number | The member, unless Historical |
+| Approve or decline those requests | The permission holder whose scope covers the record |
+| Review account links | The permission holder whose scope covers the record |
+| Review applications | Team administrators and roster managers over the whole team |
+| Change team details, list or archive, restore | Team administrators |
+| Change settings, units and permissions | Team administrators, while the team isn't archived |
+| Read the team's history | Team administrators; admins in admin mode |
+| Download the Directory | Anyone who may see it, except an admin in admin mode |
+| Download the Full roster | Team administrators and roster managers, limited to their scope |
+| Download my record | The member, on their own record |
+| Ask a section team for a link, or end one | Team administrators of a team that isn't a section team |
+| Accept, decline or end a link | Team administrators of the section team |
+| Preview what a section sees | Team administrators and the section's leaders; admins in admin mode |
+
+</div>
+
+While a team is archived, nobody can change its roster, settings, units or permissions, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
 
 ## The grid
 

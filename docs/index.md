@@ -1,10 +1,10 @@
 ---
 title: Documentation
-summary: Four paths through ECTLogger, ordered the way most people grow into them, plus three short tutorials for a first time out.
+summary: Five paths through ECTLogger, ordered the way most people grow into them, plus three short tutorials for a first time out.
 kind: Explanation
 audience: Everyone
 owner: KC1JMH
-revised: 2026-09-18
+revised: 2026-12-09
 review_by: 2027-09-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/
@@ -43,7 +43,7 @@ Each of these takes a few minutes and ends with something real on the screen.
   </a>
 </div>
 
-## The four paths
+## The five paths
 
 <div class="card-grid">
   <a class="path-card" href="/docs/operators/">
@@ -61,14 +61,19 @@ Each of these takes a few minutes and ends with something real on the screen.
     <span class="card-title">Net managers</span>
     <span class="card-body">You own a net or a schedule. Creating nets, recurrence, net staff and the rotation, scripts and announcements, lobby and auto-close, reports and exports.</span>
   </a>
-  <a class="path-card" href="/docs/admins/">
+  <a class="path-card" href="/docs/team-leads/">
     <span class="card-eyebrow">Path 4</span>
+    <span class="card-title">Team leads</span>
+    <span class="card-body">You keep a team's roster. Starting a team, units and permissions, adding people, reviewing applications, linking accounts, exports, and how long details are kept.</span>
+  </a>
+  <a class="path-card" href="/docs/admins/">
+    <span class="card-eyebrow">Path 5</span>
     <span class="card-title">Administrators</span>
     <span class="card-body">You hold the Admin role on an instance. Users and roles, custom check-in fields, shared frequencies, branding, the maintenance banner, and security.</span>
   </a>
 </div>
 
-The order is deliberate. It is the order people move through: you take part in somebody else's net before you run one, you run one before you own the schedule, and owning a schedule is not the same job as administering the instance it runs on.
+The order is deliberate. It is the order people move through: you take part in somebody else's net before you run one, and you run one before you own the schedule. Keeping a team's roster is a job of its own, and administering the instance is another.
 
 Nothing stops you jumping straight to the path you need. The paths do not build on each other, and each page names what it assumes.
 
@@ -78,7 +83,7 @@ Nothing stops you jumping straight to the path you need. The paths do not build 
   <a class="path-card" href="/docs/self-hosting/">
     <span class="card-eyebrow">Server operators</span>
     <span class="card-title">Self-hosting</span>
-    <span class="card-body">Running your own instance: installation, deployment behind a reverse proxy, email, logging, and hardening. A different job from the admin panel, so it is a separate track rather than a fifth path.</span>
+    <span class="card-body">Running your own instance: installation, deployment behind a reverse proxy, email, logging, and hardening. A different job from the admin panel, so it is a separate track rather than a sixth path.</span>
   </a>
   <a class="path-card" href="/docs/reference/">
     <span class="card-eyebrow">Reference</span>

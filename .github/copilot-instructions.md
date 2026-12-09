@@ -211,6 +211,7 @@ replaced by it; do not recreate a single all-audiences guide.
 | Operators | `docs/operators/` | Anyone checking into a net |
 | Net control | `docs/net-control/` | NCS, Logger, and Relay while a net is running |
 | Net managers | `docs/net-managers/` | Whoever owns a net or a recurring schedule |
+| Team leads | `docs/team-leads/` | Whoever runs a team's roster: its administrators and roster managers |
 | Administrators | `docs/admins/` | The admin panel and the instance's own settings |
 | Reference | `docs/reference/` | Lookup tables: statuses, permissions, fields, syntax, emails |
 | About | `docs/about/` | What it is, known issues, how to get help |

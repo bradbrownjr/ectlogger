@@ -27,6 +27,7 @@ The top-level directories, each addressed to one person doing one job:
 | `docs/operators/` | Anyone checking into a net | "How do I take part?" |
 | `docs/net-control/` | NCS, Logger, Relay, during a net | "How do I run this?" |
 | `docs/net-managers/` | Whoever owns a net or a schedule | "How do I set this up?" |
+| `docs/team-leads/` | Whoever runs a team: its administrators and roster managers | "How do I keep the roster?" |
 | `docs/admins/` | The admin panel and instance settings | "How do I run the instance?" |
 | `docs/reference/` | Anyone, mid-task | "What exactly are the values?" |
 | `docs/about/` | Anyone deciding or stuck | "What is this, and who do I ask?" |

@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-08
+revised: 2026-12-09
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -36,6 +36,24 @@ Only sign-in links, address confirmations, and a test you request are sent to a 
 | Check this sign-up | Someone signs up with a callsign on your team without signing in at an address you invited, so nothing is handed over until you link them. Sent once per person and schedule. | The schedule's manager | Sent regardless of your email preferences, as above |
 
 </div>
+
+## Teams
+
+These come from a team's roster, not from a net or a schedule, and they are not the same as the schedule emails named "Team invitation" and "Check this sign-up" above. None of them is affected by the **Enable email notifications** switch, because each one answers something a person did on a team.
+
+<div class="table-scroll" markdown="1">
+
+| Email | Trigger | Recipients | To stop it |
+|---|---|---|---|
+| New application for *team* | Someone sends an application. A saved draft sends nothing. The email names the applicant and links to the applications list | Each of the team's administrators: the address they set for the team, or their sign-in address | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
+| Your application to *team* was approved | A team lead approves your application. It names your next step and links to the team page | The sign-in address of the person who applied | Nothing to turn off |
+| Your application to *team* | A team lead declines your application. It says the team did not approve it and gives no reason. It links to the team page only when the team is listed | The sign-in address of the person who applied | Nothing to turn off |
+| Link your account to *team* | A team lead invites a roster record to link an account. The link works once and expires after 14 days | The address the lead typed, which need not be one you sign in with | Ignore it, and the link expires. A lead can cancel it sooner. One person can send 25 a day, and one mailbox gets 3 a day |
+| Account link to review on *team* | Someone used an invite but signed in with a different address from the one it went to, so a lead has to decide | Each of the team's administrators | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
+
+</div>
+
+See [Applications](/docs/team-leads/applications/) and [Invites and account links](/docs/team-leads/invites-and-account-links/) for what each one leads to.
 
 ## Net lifecycle
 

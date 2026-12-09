@@ -4,7 +4,7 @@ summary: The complete lists. Nothing here explains anything; it is for looking s
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-09
 review_by: 2027-09-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/
@@ -20,7 +20,7 @@ If you want to know *why* something works the way it does, the path pages explai
 
 **[Station statuses](/docs/reference/station-statuses/)** — All nine, what each one means on the air, what it looks like on the list, and what it does to the map and the report.
 
-**[Roles and permissions](/docs/reference/roles-and-permissions/)** — The global roles, the per-net roles, and a grid of who can do what. This is the page to check before assuming somebody cannot do something.
+**[Roles and permissions](/docs/reference/roles-and-permissions/)** — The global roles, the per-net roles, the roles on a team, and a grid of who can do what. This is the page to check before assuming somebody cannot do something.
 
 **[Check-in fields](/docs/reference/check-in-fields/)** — Every field on a check-in, whether it is required, what it accepts, and which ones a net can turn on or off.
 

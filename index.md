@@ -108,7 +108,7 @@ The interface is the same either way, but it does not pretend a phone and an EOC
 
 ## Find your way in
 
-Four paths, in the order most people grow into them. Each one opens with a page saying who it is for and what you will be able to do at the end.
+Five paths, in the order most people grow into them. Each one opens with a page saying who it is for and what you will be able to do at the end.
 
 <div class="card-grid">
   <a class="path-card" href="/docs/operators/">
@@ -126,8 +126,13 @@ Four paths, in the order most people grow into them. Each one opens with a page 
     <span class="card-title">Net managers</span>
     <span class="card-body">You own a net or a weekly schedule. Recurrence, staffing, the Net Control rotation, scripts, reports, and exports.</span>
   </a>
-  <a class="path-card" href="/docs/admins/">
+  <a class="path-card" href="/docs/team-leads/">
     <span class="card-eyebrow">Path 4</span>
+    <span class="card-title">Team leads</span>
+    <span class="card-body">You keep a team's roster. Units and permissions, adding people, applications, account links, and exports.</span>
+  </a>
+  <a class="path-card" href="/docs/admins/">
+    <span class="card-eyebrow">Path 5</span>
     <span class="card-title">Administrators</span>
     <span class="card-body">You run an instance. Users and roles, custom check-in fields, branding, the maintenance banner, and security settings.</span>
   </a>

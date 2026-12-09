@@ -1,0 +1,95 @@
+---
+title: Your team record
+summary: Opening your record on a team, what you can change yourself, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, and downloading a copy.
+kind: How-to
+audience: Operators who are on a team's roster
+owner: KC1JMH
+revised: 2026-12-09
+review_by: 2027-12-09
+applies_to: ECTLogger, hosted and self-hosted
+permalink: /docs/operators/your-team-record/
+---
+
+# Your team record
+
+When you're on a team's roster, the team holds a record about you: your name and callsign, how to reach you, where you take part, and where you stand with the team. It is separate from your account and your [profile](/docs/operators/account-and-profile/). Your profile belongs to you across ECTLogger, and the team's record is what this one team keeps. This page is about the record.
+
+## Open your record
+
+1. Click **Teams** in the top bar and open the team under **Your teams**.
+2. Click **Roster**, and click your own name in the list.
+
+That is the only way in, and it depends on the team: **Roster** shows only to trainees, active members and reserves, and only while the team lets members see its directory. If you're Interested, a former member, an External guest, or on a team that keeps its directory to its leads, the app has no link to your record, so ask a team lead if you need something changed.
+
+Your record has three tabs: **About**, **Contact and sharing** and **Participation**. **Save changes** at the bottom saves whatever you changed on any of them, and **Discard** drops it. A team that is archived can't be edited by anyone, you included.
+
+## What you change yourself
+
+These take effect as soon as you save:
+
+- **Contact and sharing:** the email the team uses (see below), **Cell phone**, **Home phone**, **Okay to text**, **Okay to call**, your **Street address**, **Town** and **County**, and your two sharing choices.
+- **About:** **Other teams** (other groups you belong to) and **Background skills**.
+- **Participation:** **Deployment willingness** (Willing, Unable, Not willing, Conditional or Unknown) and how you take part: Home, Mobile, Field or Remote.
+
+Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. **Background check done** is something a team lead records. It is shown to you, and the page says "For information only."
+
+## What waits for review
+
+Three things on your record are the team's to decide: your **stage** (such as Trainee or Active), a **title** (such as EC or AEC), and your **unit number**. You can ask for any of them under **Changes for review** on the **About** tab.
+
+1. Click **Request a stage change**, **Request a title** or **Request a unit number**.
+2. Pick the **New stage**, type the **Title**, or type the **Unit number**. For a unit number, leave the box empty to ask for the next number the team has to give. Add a **Note for staff** if you want to explain.
+3. Click **Send request**.
+
+You can ask for any stage but Historical and External. Those are for a team lead to set.
+
+The request shows on your record as "Waiting for review: Stage to Active", with your note. A team lead approves it, and the change is made, or declines it, and the request disappears. You aren't sent a message either way, so check back on your record. **Withdraw** takes a waiting request back, and a new request for the same thing replaces the old one. If a lead moves you to Historical, your waiting requests are withdrawn.
+
+A title doesn't give you any permission on the team. The team gives those separately.
+
+**Confirm record**, under **Record** on the **About** tab, tells the team your details are still right. It updates **Last confirmed**. Do it when you've checked the page, such as after a call from the coordinator.
+
+## Who sees your contact details
+
+By default, other teammates see only your name, callsign, titles and unit number. Your email, phone numbers and the okay-to-text and okay-to-call choices stay private. Two switches under **Sharing**, both off until you turn them on, change that:
+
+- **Share my contact details with the team** shows them to the team's other trainees, active members and reserves, on the Roster page and in the directory download.
+- **Share my contact details with the section** shows them to the leaders of a section team your team reports to. Leaders get your name, callsign and titles anyway, if your team chose to share them. See [Setting up a team](/docs/team-leads/setting-up-a-team/#link-to-a-section-team).
+
+Neither switch affects the team's own leads. Its administrators, and roster managers over your part of the team, see your whole record whatever you share, and they alone can read the staff note on it. Nobody outside the team sees your record. A lead who changes a sharing choice for you has to confirm that you asked, and the record says so.
+
+A team lead may also open your record while helping you. A site administrator can read it in admin mode only, and each of those reads goes in the site's activity log; see [Supporting a team in admin mode](/docs/admins/teams-support/).
+
+If you turned on [public mode](/docs/operators/account-and-profile/#public-mode), your email, phone numbers and address show as grey bars on your record, as they do elsewhere.
+
+## Your team email
+
+Under **Email for the team** on the **Contact and sharing** tab, pick one:
+
+- **Use my sign-in address**: the team uses your account's address and follows it if you change it. If you [add a backup address](/docs/operators/signing-in/#add-a-backup-email), the team still uses your main one.
+- **Use another address**: type it under **Other address**. It is the address the team lists for you. Your account's address is untouched.
+
+Messages from ECTLogger itself, such as the notice that your application was approved, still go to your account's address.
+
+## Link your account from an invite
+
+A team lead can keep a record for you before you have an account, or before you've connected the two. When they invite you, you get an email, "Link your account to *team name*", with a **Link my account** button. The link works once and expires after 14 days.
+
+1. Click **Link my account** in the email. Sign in if the page asks you to.
+2. Click **Link my account** on the page that opens.
+
+If you signed in with the address the invite went to, or any address on your account, your account links to the record at once: "Your account is linked to *team name*." The record keeps its history, and its name and callsign now come from your account. You see **Go to the team**.
+
+If you signed in with another address, the page says "You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first." You can click **Link my account** to ask, or **Sign in with another account**. If you ask, you see "Your account link is waiting for review." until a team lead decides. Nothing links before that. The link in the email is used up, so if the lead declines, they send a new invite.
+
+Opening the email's link changes nothing until you click. Nobody can link themselves to a record by typing a callsign or a name. If you didn't expect the email, ignore it.
+
+## Download my record
+
+**Download my record** is on your own record, under your name. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
+
+Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
+
+## Next
+
+[Joining a team](/docs/operators/joining-a-team/) covers applying. If you keep a team's roster, start at [Team leads](/docs/team-leads/).

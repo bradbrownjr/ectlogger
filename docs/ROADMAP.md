@@ -57,6 +57,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 ### Team Management Module
 
 **✨ Teams — ARES/SKYWARN team roster, readiness, equipment custody, callouts, and ARRL Form 2 support** *(KC1JMH)*
+**Docs:** team-leads (new path), operators (joining a team, your team record), admins (support access in admin mode), reference (team stages and permissions, glossary, emails).
 
 Full spec and design notes, in four interlinked documents. The hub is the entry point; section numbers are global across all four:
 
@@ -1140,7 +1141,7 @@ Items carrying a **Model:** line but no **Think:** line predate this convention;
 
 #### Documentation coverage for sub-agents
 
-Every item that changes user-facing behavior carries a **Docs:** line naming which of the help site's audience paths (see [DOC-STYLE.md](https://github.com/bradbrownjr/ectlogger/blob/main/docs/DOC-STYLE.md)) the work has to land in: **operators**, **net-control**, **net-managers**, **admins**, **self-hosting**, **reference**, or **none**.
+Every item that changes user-facing behavior carries a **Docs:** line naming which of the help site's audience paths (see [DOC-STYLE.md](https://github.com/bradbrownjr/ectlogger/blob/main/docs/DOC-STYLE.md)) the work has to land in: **operators**, **net-control**, **net-managers**, **team-leads**, **admins**, **self-hosting**, **reference**, or **none**.
 
 The line is not a reminder to write documentation afterward. It is part of the item's scope, the same as its migrations and its tests, and an item is not done until those pages exist. A feature that reaches production undocumented is a feature most of its audience will never find, which is how a net manager ends up asking for something that shipped four months ago.
 

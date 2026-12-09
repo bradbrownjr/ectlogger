@@ -1,0 +1,135 @@
+---
+title: The roster
+summary: Adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
+kind: How-to
+audience: Team administrators and roster managers
+owner: KC1JMH
+revised: 2026-12-09
+review_by: 2027-12-09
+applies_to: ECTLogger, hosted and self-hosted
+permalink: /docs/team-leads/the-roster/
+---
+
+# The roster
+
+Open **Teams** in the top bar, open the team, and click **Roster**. As a team administrator or roster manager you see every record on it, with a search box, a row of saved views, and the staff columns: stage and participation, deployment, and when each record was last confirmed. A **+** button (**Add member**) at the bottom right adds a record. The icon beside the page title exports the roster (see [Exports and history](/docs/team-leads/exports-and-history/)).
+
+**Search name or callsign** narrows the list as you type. The saved views under it are chips, each with a count. Clicking one filters the list, and the line under the chips says what it holds:
+
+<div class="table-scroll" markdown="1">
+
+| View | What it holds |
+|---|---|
+| All | All roster records |
+| Deployable | Active and willing to deploy |
+| Unable to deploy | Active and unable to deploy |
+| Reserve | Reserve members |
+| Home-based | Active or reserve members supporting from home or remotely |
+| Trainees | Trainees |
+| Interested | Interested, not yet in training |
+| Historical | Historical records |
+| Unclassified | Conditional or unknown deployment, former members left out |
+
+</div>
+
+A person can be in more than one view, so the counts don't add up to the total. Deployment and where someone takes part are things the member sets on their own record, or a lead sets when helping them.
+
+A roster manager over units sees the whole list too. Only the records in their units open in full, and they can change only those.
+
+## Add a record for someone without an account
+
+Use this for a volunteer who has not signed in to ECTLogger, or for someone you are keeping on the team's list for the record. Their details stay yours to keep up until they link an account.
+
+1. On **Roster**, click **Add member**.
+2. Type a **First name** or a **Last name**. One of the two is required.
+3. Fill in **Callsign**, **Email**, **Cell phone** and **Home phone** if you have them.
+4. Choose the **Stage**. New records start at **Interested**. **Historical** also asks for a **Historical disposition** and a **Historical date**.
+5. Under **Units**, choose the units the person belongs to. A whole-team lead can leave this empty. A roster manager over units must choose at least one, and the list offers only their own.
+6. Click **Add member**. The new record opens.
+
+An email address on a record with no account is only a place to reach the person. It does not let them sign in. To give them access to their own record, [invite them to link an account](/docs/team-leads/invites-and-account-links/).
+
+A record can't be deleted from the app. When someone leaves, move it to **Historical**, and see [Keeping records](/docs/team-leads/keeping-records/) for what happens to their details.
+
+## Stages
+
+A person's stage is on their record and in the **Stage and participation** column. Change it on the record's **About** tab, in the **Staff** panel, under **Membership**: pick the **Stage**, set **Joined** if you know the date, and click **Save membership**.
+
+<div class="table-scroll" markdown="1">
+
+| Stage | What it means | What it grants |
+|---|---|---|
+| Interested | Interested in joining, not yet in training | Nothing. Not a teammate, and any permission held is suspended |
+| Trainee | In training | A teammate: sees the team's page and directory, and permissions count |
+| Active | A working member | The same as Trainee |
+| Reserve | A reserve member | The same as Trainee |
+| Historical | A former member | Nothing. Needs a **Historical disposition** (**Left**, **Transferred**, **Silent key** or **Other**) and a **Historical date**. Their contact details are removed on the schedule in [Keeping records](/docs/team-leads/keeping-records/) |
+| External | Someone who took part but isn't a member, such as a guest at a meeting | Nothing. The team isn't listed under **Your teams** for them, and they can still apply |
+
+</div>
+
+Moving someone to Historical withdraws any change they had waiting for review.
+
+## Put a record in a unit
+
+On the record's **About** tab, in the **Staff** panel, under **Units**:
+
+1. Click **Add to a unit**, choose the **Unit**, and tick **Primary unit** if it is their main one.
+2. Click **Add to unit**.
+
+A person can be in several units and has one primary. **Make primary** moves the mark, and **Remove** takes them out of a unit. A roster manager over units can add or remove only units they cover. A record in no unit can be changed only by a whole-team lead.
+
+## Titles
+
+A title records an appointment, such as EC or AEC. It grants no permission. Give the person a permission on [Setting up a team](/docs/team-leads/setting-up-a-team/#give-out-permissions) if the job needs one.
+
+1. In the **Staff** panel, under **Titles**, click **Add title**.
+2. Type the **Title** (up to 60 characters). Choose a **Unit**, or leave **Whole team**. **Appointed by** and **Start date** are optional.
+3. Click **Add title**.
+
+**End title** asks for an **End date**. An ended title moves under **Past titles** and stays on the record. Titles are never deleted.
+
+## Unit numbers
+
+Some agencies give each volunteer a number. The **Unit number** section of the **Staff** panel has three buttons:
+
+- **Issue next** gives the person one more than the highest number the team has ever issued. The first one comes from **First unit number to issue** in Settings.
+- **Enter a number** sets a number of your choosing.
+- **Clear** takes the number off the record.
+
+The team keeps a ledger of every number it has issued, and a number is never issued twice. Entering one that was used before is refused: "Unit 14 was issued before and is not reused." Clearing a number keeps it in the ledger.
+
+## Staff note
+
+The **Staff note** on a record is for the people who keep the roster. The box says "Only team staff can read this." The person it is about, teammates and section leaders never see it, and it is not in an export. It is not cleared when a former member's contact details are removed.
+
+## Change a member's details for them
+
+The **Contact and sharing** and **Participation** tabs hold what a member keeps up themselves, and you can change it for them when they ask. Click **Save changes** at the bottom.
+
+- **Name, callsign and GMRS callsign** can be typed only on a record with no account. On a record with an account they come from the person's own account.
+- **Sharing** choices, **Share the member’s contact details with the team** and **Share the member’s contact details with the section**, are the member's to make. To change one for them, tick **The member asked for this change** first. The record then says "Last changed" with the date, "at the member’s request".
+- **Background check done** and its date are for information only.
+
+## Confirm a record
+
+**Confirm record**, in the **Record** section on the **About** tab, notes that someone checked the record's details and they are still right. It shows **Last confirmed**. The member can click it on their own record, and a lead can click it for them. Think of it as the record's "still correct" check.
+
+## Review a change a member asks for
+
+A member changes most of their own record at once: contact details, address, **Background skills**, **Other teams**, **Deployment willingness**, how they take part, and the two sharing choices. Three things wait for you: their **stage**, a **title** and their **unit number**.
+
+When a member asks, a panel appears at the top of the **Roster** tab: **1 change waiting**, or **3 changes waiting**. Each line gives the member, the field and the value they want, such as "Stage: Active", and any note they wrote.
+
+- **Approve** makes the change, the same as if you had made it on the record. A title is added with no unit or dates, which you can fill in on the record. A unit number with nothing typed means **Issue next**.
+- **Decline** asks you to confirm, and says "They will have to ask again." Declining sends the member no message.
+
+A roster manager over units sees and decides only the requests for records in their units. A member can have one request waiting for each field; a new one replaces the old one.
+
+## When someone else changed the same record
+
+Records, units, settings and applications each remember the state you opened them in. If you save after another lead has saved first, the app refuses yours with "Someone else changed this. Reload to see their change." and a **Reload** button. Your unsent edits stay on the screen until you click it. **Reload** fetches the other change and drops your unsaved edits, so copy anything you want to keep before you click it, then make your change again.
+
+## Next
+
+[Applications](/docs/team-leads/applications/) covers people who ask to join. [Invites and account links](/docs/team-leads/invites-and-account-links/) covers giving a record an account.

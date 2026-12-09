@@ -48,6 +48,10 @@
       url: /docs/operators/your-statistics/
     - title: On a phone in the field
       url: /docs/operators/in-the-field/
+    - title: Joining a team
+      url: /docs/operators/joining-a-team/
+    - title: Your team record
+      url: /docs/operators/your-team-record/
 
 - title: Net control
   url: /docs/net-control/
@@ -117,9 +121,27 @@
     - title: Schedule statistics and leaderboards
       url: /docs/net-managers/schedule-statistics/
 
+- title: Team leads
+  url: /docs/team-leads/
+  eyebrow: Path 4
+  summary: Keeping a team's roster. Units and permissions, records, applications, account links, exports, and how long details are kept.
+  items:
+    - title: Setting up a team
+      url: /docs/team-leads/setting-up-a-team/
+    - title: The roster
+      url: /docs/team-leads/the-roster/
+    - title: Applications
+      url: /docs/team-leads/applications/
+    - title: Invites and account links
+      url: /docs/team-leads/invites-and-account-links/
+    - title: Exports and history
+      url: /docs/team-leads/exports-and-history/
+    - title: Keeping records
+      url: /docs/team-leads/keeping-records/
+
 - title: Administrators
   url: /docs/admins/
-  eyebrow: Path 4
+  eyebrow: Path 5
   summary: The admin panel of a running instance. Who gets in, what the forms ask for, and what the whole site looks like.
   items:
     - title: Users and roles
@@ -148,6 +170,8 @@
       url: /docs/admins/activity-log/
     - title: Training sessions
       url: /docs/admins/training-sessions/
+    - title: Supporting a team in admin mode
+      url: /docs/admins/teams-support/
 
 - title: Self-hosting
   url: /docs/self-hosting/

@@ -1,0 +1,66 @@
+---
+title: Team leads
+summary: Keeping a team's roster. Records, stages, units, who may do what, applications, account links, exports, and how long details are kept.
+kind: Explanation
+audience: Team administrators and roster managers
+owner: KC1JMH
+revised: 2026-12-09
+review_by: 2027-12-09
+applies_to: ECTLogger, hosted and self-hosted
+permalink: /docs/team-leads/
+---
+
+# Team leads
+
+This path is for whoever keeps a team's roster: the emergency coordinator, the assistant coordinators, and anyone they have given part of the job to. It covers **Teams** in the top bar. It does not cover running a net, which is [net control](/docs/net-control/), or owning a net or a schedule, which is [net managers](/docs/net-managers/).
+
+A word about "team". On this path a team is a group of people on a roster, such as an ARES, RACES, CERT or SKYWARN team. It is separate from the staff and rotation on a schedule, which other pages sometimes call the schedule's team. A person can be on both, and neither list changes the other.
+
+## What a team is made of
+
+**A team** is a roster with a name, a description, a region and the programs it serves. It belongs to one of two kinds, chosen when you start it: a **team**, or a **section team**, which is a team that county or district teams report to.
+
+**A record** is one person on the roster. A record can have an account, or not. A volunteer who has never signed in to ECTLogger still has a record, and you keep it for them. When they sign up, an invite links their account to the record they already have, so their history and stage carry over. See [Invites and account links](/docs/team-leads/invites-and-account-links/).
+
+**A stage** says where a person is with the team: Interested, Trainee, Active, Reserve, Historical, or External. Trainee, Active and Reserve make someone a teammate. The other three grant nothing, and any permission a person holds is suspended while they are in one. The table is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+
+**A unit** is a group inside the team, such as a town or a district. Units sit in a tree, up to three levels deep, and the team names the levels. A record can be in several units, with one marked primary.
+
+**A grant** is a permission a team administrator gives to a teammate who has an account. There are two:
+
+- **Team administrator** — manages the team: its details, units, settings, permissions, section link and history, and the whole roster.
+- **Roster manager** — keeps records. Over the whole team, or over one or more units. A roster manager has no **Manage** page.
+
+A title such as EC or AEC is a note on a record and grants nothing. Give the permission to the person as well as the title.
+
+## Who sees what
+
+**The public page.** A team that is **listed** shows its name, description, region and programs to anyone, signed in or not, and it appears on the Teams page with its member count. A team that is **hidden**, which is how every new team starts, is invisible to everyone but its teammates and the section leaders it is linked to. Anyone else who opens its address is told "Team unavailable".
+
+**The roster is never public.** Nobody outside the team sees a person on it. A teammate sees the team's directory (names, callsigns, titles and unit numbers) unless the team turns that off, and sees someone's email address and phone numbers only if that person chose to share them with the team. Everything else about a person stays with the people who keep the roster.
+
+**Roster staff.** A team administrator or a roster manager over the whole team sees every record in full. A roster manager over units sees the whole list, so they can find people, but only the basics for people outside their units: name, callsign, titles, unit number, stage, deployment and units. They open, change and export in full only the records in their own units.
+
+**Section leaders.** The administrators and whole-team roster managers of a section team a team is linked to see what the team chooses to share and what each person agrees to share with the section. They never see the team's records.
+
+**An administrator of the site.** In admin mode, a site administrator has read-only access to any team, and every read goes in the site's activity log. They can't change anything or download an export. See [Supporting a team in admin mode](/docs/admins/teams-support/).
+
+Two things hold for everyone, leads included. A staff note is never shown to the person it is about, to teammates or to a section. The History tab says which fields changed and never shows what they were changed to, so contact details are never in it.
+
+## The pages
+
+**[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the two permissions, the settings, and linking to a section team.
+
+**[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
+
+**[Applications](/docs/team-leads/applications/)** — Reading an application, approving it with a stage and a next step, or declining it.
+
+**[Invites and account links](/docs/team-leads/invites-and-account-links/)** — Inviting a record to link an account, what happens when the person signs in with another address, and what never links a record by itself.
+
+**[Exports and history](/docs/team-leads/exports-and-history/)** — The Directory and Full roster downloads, what they leave out, and the History tab.
+
+**[Keeping records](/docs/team-leads/keeping-records/)** — Former members, how long applications and contact details are kept, and removing a former member's contact details now.
+
+## Not here
+
+What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). Anything about the tag board, training records, equipment or callouts is not built yet, and nothing here covers it.

@@ -4,7 +4,7 @@ summary: Words this site uses in a particular way, including a few that mean som
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-09
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/glossary/
@@ -95,6 +95,9 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 **Relay**
 : Both a per-net role (a station that checks in others NCS can't hear directly) and a station status (reporting yourself as relaying); see [Station statuses](/docs/reference/station-statuses/) for how the two interact.
 
+**Roster manager**
+: A permission on a [team](#team): keeps the records of its roster, over the whole team or over chosen units. It is separate from a title, and from a schedule's staff. See [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+
 **Rotation**
 : The ordered list of operators a schedule cycles NCS duty through automatically, week to week.
 
@@ -104,8 +107,23 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 **Schedule**
 : A recurring template that a net can be created from. The rotation, staff list, default settings, and recurrence rule all live on the schedule, not on any one net it produces.
 
+**Section team**
+: A team that county or district teams report to. A team asks a section team for a link, and once the section accepts, the section's leaders see the leadership and member list the team chooses to share. It is chosen when a team is started and can't be changed. See [Setting up a team](/docs/team-leads/setting-up-a-team/#link-to-a-section-team).
+
 **Site**
 : A place a net's stations deploy to, such as a shelter, an EOC or an aid station, set up by the net's manager. Net control picks one in the check-in form's Site box (along with Home, Field Deployed, and Traveling), and checking a station in at a different one checks it out of the first. See [Sites](/docs/net-managers/sites/) and [Stations at sites](/docs/net-control/stations-at-sites/).
 
+**Stage**
+: Where a person stands with a team: Interested, Trainee, Active, Reserve, Historical or External. Trainee, Active and Reserve make someone a teammate. The others grant nothing. See [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+
+**Team**
+: A roster of people, such as an ARES, RACES, CERT or SKYWARN team, kept under **Teams** in the top bar. A team isn't a schedule's staff or its NCS rotation, which belong to a [schedule](#schedule), and a person can be on both. See [Team leads](/docs/team-leads/).
+
+**Team administrator**
+: A permission on a [team](#team) that manages the whole team: its details, units, settings, permissions, section link, history, applications and every record. A team always keeps at least one.
+
 **Traffic**
 : Formal message handling (Radiograms, ICS-213s, and RRI strips) logged, relayed, and tracked through delivery on a net that has the traffic feature turned on. See [Emails we send](/docs/reference/emails/) for the reminder emails that come with it.
+
+**Unit**
+: A group inside a team, such as a district or a town, kept in a tree up to three levels deep. A record can be in several units, with one marked primary. A roster manager can be limited to some units. Not the same as a *unit number*, which is an agency's number for a volunteer and is never issued twice. See [Setting up a team](/docs/team-leads/setting-up-a-team/#units-and-their-levels).
