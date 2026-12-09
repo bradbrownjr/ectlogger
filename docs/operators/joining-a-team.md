@@ -67,7 +67,7 @@ The page heading says **Waiting for review**. Each team administrator gets an em
 When someone decides, you get an email at your account's address, and the page shows the result:
 
 - **Approved.** "Your application was approved." The page and the email give your next step, such as attending a team meeting, a call with the coordinator, an orientation session, meeting your mentor, training, checking in to an introductory net, or something the reviewer wrote for you. You now have a record on the team's roster, at the stage the reviewer chose. See [Your team record](/docs/operators/your-team-record/). Your email and cell phone answers, **OK to text** and **OK to call**, willingness to deploy and the places you take part are copied onto it. Your training and equipment answers are not.
-- **Declined.** "Your application was declined." The email says the team did not approve it, and gives no reason. The page has no button for a new one, so ask the team's coordinator if you want to try again.
+- **Declined.** "Your application was declined." The email says the team did not approve it, and gives no reason. The page offers **Start a new application** while the team still takes applications.
 
 The emails go to your account's address, and they don't depend on your notification settings. If they don't arrive, see [If our email to you is blocked](/docs/operators/account-and-profile/#if-our-email-to-you-is-blocked).
 

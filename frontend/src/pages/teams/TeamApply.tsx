@@ -226,11 +226,11 @@ function ApplicationPage({ teamId, user }: { teamId: number; user: { email: stri
             {nextStep && <Typography>Your next step is {nextStep}.</Typography>}
             {application?.next_step === 'other' && application.next_step_note && <Typography sx={{ overflowWrap: 'anywhere' }}>Your next step: {application.next_step_note}</Typography>}
           </>}
+          {/* After a decline or a withdrawal the person may apply again while the team takes applications. */}
           {status === 'declined' && <Typography>Your application was declined.</Typography>}
-          {status === 'withdrawn' && !unavailable && <>
-            <Typography>You withdrew your application.</Typography>
-            <Box><Button variant="contained" onClick={restart} sx={touchTarget}>Start a new application</Button></Box>
-          </>}
+          {status === 'withdrawn' && !unavailable && <Typography>You withdrew your application.</Typography>}
+          {(status === 'declined' || status === 'withdrawn') && mayApply &&
+            <Box><Button variant="contained" onClick={restart} sx={touchTarget}>Start a new application</Button></Box>}
           {/* Only a draft or a new application may be edited. */}
           {mayApply && (!status || draft) && <>
             {/* Introduce the team on the first step. */}

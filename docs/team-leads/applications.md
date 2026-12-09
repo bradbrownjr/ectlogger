@@ -57,7 +57,7 @@ An account can't be approved twice. If it already has a record on the team, the 
 2. Add a **Staff note (optional)** if you want one. It stays with staff, and the applicant never sees it.
 3. Click **Decline and notify**.
 
-The applicant gets "Your application to *team*" saying "*team* did not approve your application." It links to the team page when the team is listed. It gives no reason.
+The applicant gets "Your application to *team*" saying "*team* did not approve your application." It links to the team page when the team is listed. It gives no reason. The applicant may apply again while the team is listed, and a new application emails the team's administrators like the first.
 
 ## If another lead got there first
 

@@ -79,6 +79,11 @@ async def test_altered_application_ids_and_decline_note(client, db, owner, other
     assert declined.status_code == 200
     mine = await call(client, "GET", f"/{team.id}/applications/mine", other)
     assert mine.json()["status"] == "declined" and "decision_note" not in mine.json()
+    # A declined applicant may apply again; the new application is the one they see.
+    again = await call(client, "POST", f"/{team.id}/applications", other, {"answers": answers()})
+    assert again.status_code == 201
+    mine = await call(client, "GET", f"/{team.id}/applications/mine", other)
+    assert mine.json()["id"] == again.json()["id"] and mine.json()["status"] == "draft"
 
 
 async def test_application_link_requires_unlinked_same_team_record(client, db, owner, other):
