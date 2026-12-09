@@ -476,7 +476,7 @@ async def test_deleting_an_account_clears_every_team_reference_before_its_id_is_
 
     # No team column still names the deleted id.
     for table in Base.metadata.sorted_tables:
-        if table.name != "teams" and not table.name.startswith("team_"):
+        if table.name not in ("teams", "library_references") and not table.name.startswith("team_"):
             continue
         for column in table.columns:
             if any(fk.column.table.name == "users" for fk in column.foreign_keys):

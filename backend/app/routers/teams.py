@@ -8,9 +8,12 @@ from app.routers.teams_applications import router as teams_applications_router
 from app.routers.teams_claims import router as teams_claims_router
 from app.routers.teams_history import router as teams_history_router
 from app.routers.teams_imports import router as teams_imports_router
+from app.routers.teams_library import router as teams_library_router
 
 router = APIRouter(tags=["teams"])
 router.include_router(teams_claims_router, prefix="/teams")
+# Before teams_core, so /teams/library/references is never read as a team id.
+router.include_router(teams_library_router, prefix="/teams")
 router.include_router(teams_core_router, prefix="/teams")
 router.include_router(teams_members_router, prefix="/teams")
 router.include_router(teams_export_router, prefix="/teams")

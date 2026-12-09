@@ -413,14 +413,16 @@ async def _remove_created(db, team, batch, row, actor) -> bool:
     if (membership.user_id is not None or membership.version != row.target_version
             or profile is None or profile.version != row.target_profile_version):
         return False
-    # Anything else that would be deleted with the record (found from the
-    # foreign keys, so a table added later is covered): its presence means
-    # the record was used, so it stays. Applications are SET NULL but still
-    # mean someone acted on the record.
+    # Anything else that points at the record (found from the foreign keys,
+    # so a table added later is covered) means the record was used, so it
+    # stays: an invite, grant, application, a library item it owns... Only
+    # the record's own rows, the history, this import's rows and the unit
+    # number ledger may point at it.
     from app.services.net_purge import references_to
-    own = {"team_member_profiles", "team_appointments", "team_unit_assignments"}
+    own = {"team_member_profiles", "team_appointments", "team_unit_assignments",
+           "team_history", "team_import_rows", "team_unit_numbers"}
     for ref in references_to("team_memberships", False):
-        if ref.table.name in own or (ref.set_null and ref.table.name != "team_applications"):
+        if ref.table.name in own:
             continue
         if await db.scalar(select(ref.column).where(ref.column == membership.id).limit(1)) is not None:
             return False

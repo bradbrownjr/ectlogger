@@ -2542,6 +2542,121 @@ class TeamExternalKey(Base):
     record_id = Column(Integer, nullable=False, index=True)
     batch_id = Column(Integer, ForeignKey("team_import_batches.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(UTCDateTime, nullable=False)
+# =============================================================================
+# LIBRARY (TEAM-ACTIVATION-CALLOUTS.md 5.18; Brad, 2026-12-09)
+# =============================================================================
+# Two libraries. Shared references are links to outside documents, readable
+# by everyone and changed only by a site admin in admin mode. A team library
+# holds the team's own files, links, pages, and the shared references it pins.
+# Who may read or change an item is decided in app/teams/access.py.
+
+
+class LibraryReference(Base):
+    """A public document outside ECTLogger (a plan, task book, form, law),
+    linked and never copied. Fields the source does not state stay null:
+    edition and published_on are never guessed.
+
+    seed_key marks a row app/teams/library_seed.py added. The seed inserts a
+    missing key and never updates an existing row, so an admin's edit wins
+    and a retired row (retired_at) is never added back.
+    """
+    __tablename__ = "library_references"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    organization = Column(String(200), nullable=False)  # issuer or author, as the source names it
+    url = Column(String(2000), nullable=False)  # http or https only
+    category = Column(String(30), nullable=False)  # constants.REFERENCE_CATEGORIES
+    edition = Column(String(200), nullable=True)  # as written: "v3.0, July 2024"
+    published_on = Column(Date, nullable=True)
+    last_reviewed_on = Column(Date, nullable=True)
+    applies_to = Column(Text, nullable=False, default="[]")  # JSON list of constants.REFERENCE_APPLIES_TO
+    description = Column(Text, nullable=True)  # plain text
+    status = Column(String(20), nullable=False, default="current")  # constants.REFERENCE_STATUSES
+    superseded_by_id = Column(Integer, ForeignKey("library_references.id", ondelete="SET NULL"), nullable=True)
+    seed_key = Column(String(64), nullable=True, unique=True)
+    retired_at = Column(UTCDateTime, nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamLibraryItem(Base):
+    """One item in a team's library (5.18).
+
+    kind "file": the current TeamLibraryFile row holds the upload. "link":
+    url. "page": body, Markdown, with every saved body in
+    team_library_page_versions. "reference": a shared reference pinned into
+    this team's view; description is the team's own note about it. A team
+    pins a reference at most once.
+
+    visibility decides who reads it (constants.LIBRARY_VISIBILITIES); a draft
+    is read only by those who may edit the library. owner, deputy and
+    superseded_by must belong to the same team, checked in
+    app/teams/library.py, since SQLite enforces no foreign key here.
+    """
+    __tablename__ = "team_library_items"
+    __table_args__ = (UniqueConstraint("team_id", "reference_id", name="uq_team_library_reference"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(10), nullable=False)  # constants.LIBRARY_ITEM_KINDS
+    title = Column(String(200), nullable=False)
+    category = Column(String(20), nullable=False)  # constants.LIBRARY_CATEGORIES
+    description = Column(Text, nullable=True)
+    url = Column(String(2000), nullable=True)  # link kind, http or https only
+    body = Column(Text, nullable=True)  # page kind, Markdown
+    reference_id = Column(Integer, ForeignKey("library_references.id", ondelete="SET NULL"), nullable=True, index=True)
+    edition = Column(String(200), nullable=True)
+    effective_on = Column(Date, nullable=True)
+    review_on = Column(Date, nullable=True)
+    owner_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    deputy_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String(20), nullable=False, default="draft")  # constants.LIBRARY_ITEM_STATUSES
+    superseded_by_id = Column(Integer, ForeignKey("team_library_items.id", ondelete="SET NULL"), nullable=True)
+    visibility = Column(String(10), nullable=False, default="members")  # constants.LIBRARY_VISIBILITIES
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamLibraryFile(Base):
+    """An uploaded file of a library item. Replacing the file adds a row and
+    sets is_current false on the old one, which is the item's file history.
+
+    The bytes are at DATA_DIR/team_library/<team_id>/<stored_name>, a random
+    name, never served as a static file: only the download route, after the
+    item's read rule, sends them (app/teams/library.py).
+    """
+    __tablename__ = "team_library_files"
+
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, ForeignKey("team_library_items.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_name = Column(String(255), nullable=False)  # as uploaded, for the download
+    stored_name = Column(String(64), nullable=False, unique=True)
+    content_type = Column(String(100), nullable=False)  # from the extension allow-list, never the browser's
+    size = Column(Integer, nullable=False)
+    sha256 = Column(String(64), nullable=False)
+    uploaded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    uploaded_at = Column(UTCDateTime, nullable=False)
+    is_current = Column(Boolean, nullable=False, default=True)
+
+
+class TeamLibraryPageVersion(Base):
+    """Every saved body of a page item, newest last: a row is added when the
+    page is created and each time its body changes."""
+    __tablename__ = "team_library_page_versions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, ForeignKey("team_library_items.id", ondelete="CASCADE"), nullable=False, index=True)
+    body = Column(Text, nullable=False)
+    saved_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    saved_at = Column(UTCDateTime, nullable=False)
 
 
 class EmailBlock(Base):

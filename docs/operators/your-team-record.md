@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -83,6 +83,19 @@ If you signed in with the address the invite went to, or any address on your acc
 If you signed in with another address, the page says "You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first." You can click **Link my account** to ask, or **Sign in with another account**. If you ask, you see "Your account link is waiting for review." until a team lead decides. Nothing links before that. The link in the email is used up, so if the lead declines, they send a new invite.
 
 Opening the email's link changes nothing until you click. Nobody can link themselves to a record by typing a callsign or a name. If you didn't expect the email, ignore it.
+
+## Find your team's library
+
+A team keeps its documents in a library: plans, procedures, checklists, forms and links. It is not part of your record, and you don't need to be on the roster to read the public items.
+
+1. Click **Teams** in the top bar and open the team.
+2. In the **Library** section, click **Open library**.
+
+**Our materials** are the team's own documents, under a heading for each kind. Click a title to download a file, open a link in a new tab, or read a page. A page has a **Download PDF** button. A **Review due** tag means the team meant to check the document again by a date that has passed. A tag such as "Replaced by" names the newer one.
+
+**Shared references** are public documents from other organizations, such as ARRL's ARES Plan. A team pins the ones it uses and adds a note, shown as "Our note". The ones your team pinned come first under **Pinned for this team**, and **All shared references** lists everything, with a search box. The same list is on its own page: click **Library** at the top of the **Teams** page.
+
+What you see depends on who you are. Each item is for **Public** (anyone who can see the team's page), **Members** (trainees, active members and reserves) or **Staff** (the team's leads). If you aren't on the team, you see only the public items. Drafts are seen only by the people who keep the library. Whether a document is meant for you is the team's choice, so ask a team lead if one you expect isn't there. Only team administrators and library editors can add or change anything. See [The team library](/docs/team-leads/library/).
 
 ## Download my record
 

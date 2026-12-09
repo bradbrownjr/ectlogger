@@ -13,6 +13,8 @@ const permissionGroups = [
     description: 'Team administrators manage the team, its roster, settings, units, permissions and section links.' },
   { kind: 'roster_manager', title: 'Roster managers', label: 'Roster manager',
     description: 'Roster managers can see the full roster and update records within the area they manage.' },
+  { kind: 'library_editor', title: 'Library editors', label: 'Library editor',
+    description: "Library editors add, change and remove items in the team's library. They get no roster access." },
 ] as const;
 
 type GrantKind = typeof permissionGroups[number]['kind'];

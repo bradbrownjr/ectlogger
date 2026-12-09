@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
+import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import TeamNets from '../../components/teams/TeamNets';
@@ -102,6 +103,15 @@ export default function TeamHome() {
       {/* Section share and section links appear only for eligible viewers. */}
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
+      {/* ========== LIBRARY ========== */}
+      {/* A section, not a tab: this page has none. What the viewer may read is the server's call, on the library page. */}
+      <Paper component="section" aria-labelledby="team-library" sx={panelPadding}>
+        <Typography id="team-library" variant="h6" component="h2" sx={{ mb: 1 }}>Library</Typography>
+        <Typography color="text.secondary" sx={{ mb: 1.5 }}>Manuals, procedures and checklists for this team, and the shared references it uses.</Typography>
+        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+          <Button component={RouterLink} to={`/teams/${team.id}/library`} variant="outlined" startIcon={<LibraryBooksIcon />} sx={{ minHeight: 44 }}>Open library</Button>
+        </Stack>
+      </Paper>
       <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
     </>}
   </Stack></Container>;

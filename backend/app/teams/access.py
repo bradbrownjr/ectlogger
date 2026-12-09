@@ -25,6 +25,9 @@ What a person can be on a team (TEAM-MANAGEMENT-NOTES.md 5.2, 5.22, 7, 8):
 - a site administrator in admin mode: read-only support access, every read
   logged in the site activity log (decision 2, 2026-12-08). Admin mode never
   grants a write on a team.
+- a library editor (grant library_editor, whole team): changes the team's
+  library (5.18) and reads its staff and draft items. It confers nothing
+  else: a library editor is not roster staff.
 """
 from dataclasses import dataclass, replace
 from typing import Dict, FrozenSet, Iterable, Optional, Set
@@ -33,7 +36,7 @@ from sqlalchemy import and_, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.permissions import is_admin
-from app.teams.constants import GRANT_ROSTER_MANAGER, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.constants import GRANT_LIBRARY_EDITOR, GRANT_ROSTER_MANAGER, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 
 
 @dataclass(frozen=True)
@@ -55,6 +58,8 @@ class TeamAccess:
     is_section_leader: bool = False
     is_support_admin: bool = False
     roster_visible_to_members: bool = True
+    # Whole-team library_editor grant. Deliberately not part of is_roster_staff.
+    is_library_editor: bool = False
 
     @property
     def is_teammate(self) -> bool:
@@ -255,6 +260,88 @@ def team_actions(a: TeamAccess, existing_stage: Optional[str]) -> Dict[str, bool
         "see_section_share": may_see_section_share(a),
         "apply": may_apply(a, existing_stage),
     }
+
+
+# =============================================================================
+# LIBRARY (TEAM-ACTIVATION-CALLOUTS.md 5.18)
+# =============================================================================
+# An item is read only by the audience its visibility names, and a file's
+# bytes only by someone who may read its item. Shared references are public
+# documents: anyone reads them, and only a site admin in admin mode changes them.
+
+def may_manage_library_references(user) -> bool:
+    """Add, change or retire a shared reference: a site admin in admin mode."""
+    return user is not None and is_admin(user)
+
+
+def may_edit_library(a: TeamAccess) -> bool:
+    """Add, change, replace the file of, or remove a team library item. A
+    team administrator or library editor on a team that is not archived.
+    Support access never edits; grants count only at teammate stages."""
+    return (a.is_team_admin or a.is_library_editor) and not a.archived
+
+
+def _library_staff(a: TeamAccess) -> bool:
+    return a.is_team_admin or a.is_roster_staff or a.is_library_editor
+
+
+def may_read_library_item(a: TeamAccess, item) -> bool:
+    """public: whoever may see the team's public page. members: teammates
+    and staff. staff: team administrators, roster managers and library
+    editors. A draft: team administrators and library editors. A support admin
+    reads like a teammate (members and public items, never drafts or staff
+    items); the router logs that read."""
+    if item.status == "draft":
+        # Editors, and still the team's administrators and library editors
+        # once it is archived: archiving makes the library read-only, it does
+        # not hide the team's own drafts from them.
+        return a.is_team_admin or a.is_library_editor
+    if item.visibility == "public":
+        return may_see_public_page(a)
+    if item.visibility == "members":
+        return a.is_teammate or _library_staff(a) or a.is_support_admin
+    if item.visibility == "staff":
+        return _library_staff(a)
+    return False  # an unknown visibility reads as hidden
+
+
+def may_read_library_file(a: TeamAccess, item, file) -> bool:
+    """The current file: anyone who may read the item. A replaced file (the
+    file history): only those who may edit the library."""
+    if not may_read_library_item(a, item):
+        return False
+    return file.is_current or may_edit_library(a)
+
+
+def may_see_library_history(a: TeamAccess) -> bool:
+    """Earlier page bodies and replaced files."""
+    return may_edit_library(a)
+
+
+def may_see_library_people(a: TeamAccess) -> bool:
+    """An item's owner and deputy name team members, so they are shown only
+    to someone who may see the team's directory: a public item never
+    discloses who is on the roster."""
+    return may_see_directory(a)
+
+
+def library_item_actions(a: TeamAccess, item) -> Dict[str, bool]:
+    """The buttons for one item, from the same rules the endpoints use."""
+    edit = may_edit_library(a)
+    return {
+        "edit": edit,
+        "delete": edit,
+        "replace_file": edit and item.kind == "file",
+        "see_history": may_see_library_history(a) and item.kind in ("file", "page"),
+    }
+
+
+def note_library_support_read(db: AsyncSession, a: TeamAccess, user, team, items, what: str) -> bool:
+    """Log a support admin's read when any item read was readable only
+    through admin mode (a members item on a team they are not on)."""
+    items = list(items)
+    return note_support_read(db, a, user, team, what,
+                             rule=lambda x: all(may_read_library_item(x, item) for item in items))
 
 
 # =============================================================================
@@ -527,7 +614,7 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
             select(TeamMembership).where(TeamMembership.team_id == team.id, TeamMembership.user_id == user.id)
         )).scalar_one_or_none()
 
-    is_team_admin = roster_whole = False
+    is_team_admin = roster_whole = is_library_editor = False
     roster_units: FrozenSet[int] = frozenset()
     if membership is not None and membership.stage in TEAMMATE_STAGES:
         grants = (await db.execute(
@@ -537,6 +624,8 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
         for g in grants:
             if g.kind == GRANT_TEAM_ADMIN and g.unit_id is None:
                 is_team_admin = True
+            elif g.kind == GRANT_LIBRARY_EDITOR and g.unit_id is None:
+                is_library_editor = True
             elif g.kind == GRANT_ROSTER_MANAGER:
                 if g.unit_id is None:
                     roster_whole = True
@@ -557,6 +646,7 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
         roster_units=roster_units,
         is_section_leader=await _section_leader_of(db, team.id, user.id),
         is_support_admin=support,
+        is_library_editor=is_library_editor,
         **base,
     )
 

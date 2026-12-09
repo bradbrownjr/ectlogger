@@ -35,10 +35,11 @@ from sqlalchemy import delete, func, select
 from app.database import Base
 from app.main import app
 from app.models import (
-    Net, NetRole, Team, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
+    LibraryReference, Net, NetRole, Team, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment,
     TemplateStaff, User, UserRole,
 )
+from app.teams import library as library_files
 from app.teams.service import create_team
 from app.auth import create_access_token
 
@@ -46,7 +47,9 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com")
+SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+           "library-staff-title", "library-staff-body", "library-file-bytes")
+
 
 
 # ========== THE WORLD ==========
@@ -158,6 +161,23 @@ async def build(db) -> World:
                            requested_by_id=w.users["b_admin"].id)
     net = Net(name="County net", owner_id=w.uid["stranger"], team_id=w.B)
     db.add_all([change, draft, pending, link, net])
+    # Library: a shared reference, and two staff-only items on team B.
+    reference = LibraryReference(title="Shared plan", organization="ARRL", url="https://example.com/plan.pdf",
+                                 category="plan_and_doctrine", applies_to="[]", created_at=NOW)
+    page = TeamLibraryItem(team_id=b.id, kind="page", title="library-staff-title page", category="procedure",
+                           body="library-staff-body", status="adopted", visibility="staff", created_at=NOW)
+    file_item = TeamLibraryItem(team_id=b.id, kind="file", title="library-staff-title file", category="manual",
+                                status="adopted", visibility="staff", created_at=NOW)
+    db.add_all([reference, page, file_item])
+    await db.flush()
+    page_version = TeamLibraryPageVersion(item_id=page.id, body="library-staff-body", saved_at=NOW)
+    stored = "0" * 32 + ".txt"
+    path = library_files.file_path(b.id, stored)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"library-file-bytes")
+    stored_file = TeamLibraryFile(item_id=file_item.id, file_name="notes.txt", stored_name=stored,
+                                  content_type="text/plain", size=18, sha256="0" * 64, uploaded_at=NOW, is_current=True)
+    db.add_all([page_version, stored_file])
     await db.commit()
 
     imports = await _imports(db, w)
@@ -170,7 +190,8 @@ async def build(db) -> World:
                  held_rec=held_rec.id, hist_rec=hist_rec.id, member=member.id, unit_mgr=unit_mgr.id,
                  grant=grant_id, appointment=appointment_id, assignment=assignment_id,
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
-                 draft=draft.id, pending=pending.id, link=link.id, **imports)
+                 draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
+                 page_version=page_version.id, file_item=file_item.id, file=stored_file.id, **imports)
     return w
 
 
@@ -213,6 +234,12 @@ async def profile_version(db, membership_id):
 
 # ========== ONE CASE PER ROUTE ==========
 
+@dataclass
+class Multipart:
+    """A form upload instead of a JSON body."""
+    files: dict
+    data: dict
+
 Body = Callable[[object, World], Awaitable[Optional[dict]]]
 
 
@@ -232,6 +259,10 @@ class Case:
 
 def team(w):
     return {"team_id": w.B}
+
+
+def lib(name):
+    return lambda w: {"team_id": w.B, "item_id": w.ids[name]}
 
 
 def rec(name):
@@ -484,7 +515,54 @@ CASES: Dict[tuple, Case] = {
         "b_admin", batch("import_done"), batch_ver("import_done"), whole_team=True),
     ("GET", "/api/teams/{team_id}/imports/{batch_id}/corrections.csv"): Case(
         "b_admin", batch("import_draft"), whole_team=True),
+    # Shared library references: not under a team. Anyone reads them; only a
+    # site admin in admin mode writes, so step 1 (another team's administrator)
+    # is the refusal checked here, and test_teams_library.py covers the rest.
+    ("GET", "/api/teams/library/references"): Case("stranger", lambda w: {}, public=True, staff=False),
+    ("POST", "/api/teams/library/references"): Case(
+        "site_admin", lambda w: {}, const({"title": "New", "organization": "FEMA", "url": "https://example.com",
+                                           "category": "form"}), staff=False),
+    ("PATCH", "/api/teams/library/references/{reference_id}"): Case(
+        "site_admin", lambda w: {"reference_id": w.ids["reference"]}, lambda db, w: _ref_body(db, w, title="Renamed"),
+        staff=False),
+    ("POST", "/api/teams/library/references/{reference_id}/retire"): Case(
+        "site_admin", lambda w: {"reference_id": w.ids["reference"]}, lambda db, w: _ref_body(db, w), staff=False),
+    # Team library
+    ("GET", "/api/teams/{team_id}/library"): Case("stranger", team, public=True),
+    ("GET", "/api/teams/{team_id}/library/{item_id}"): Case("b_admin", lib("page")),
+    ("GET", "/api/teams/{team_id}/library/{item_id}/versions/{version_id}"): Case(
+        "b_admin", lambda w: {**lib("page")(w), "version_id": w.ids["page_version"]}),
+    ("GET", "/api/teams/{team_id}/library/{item_id}/files/{file_id}"): Case(
+        "b_admin", lambda w: {**lib("file_item")(w), "file_id": w.ids["file"]}),
+    ("POST", "/api/teams/{team_id}/library"): Case(
+        "b_admin", team, const({"kind": "link", "title": "Repeater map", "category": "reference",
+                                "url": "https://example.com/map"})),
+    ("POST", "/api/teams/{team_id}/library/files"): Case("b_admin", team, lambda db, w: _const(_upload())),
+    ("PATCH", "/api/teams/{team_id}/library/{item_id}"): Case(
+        "b_admin", lib("page"), lambda db, w: _item_body(db, w, "page", title="Renamed")),
+    ("POST", "/api/teams/{team_id}/library/{item_id}/file"): Case(
+        "b_admin", lib("file_item"), lambda db, w: _replace_body(db, w)),
+    ("DELETE", "/api/teams/{team_id}/library/{item_id}"): Case(
+        "b_admin", lib("page"), lambda db, w: _item_body(db, w, "page")),
 }
+
+
+def _upload():
+    return Multipart(files={"file": ("plan.pdf", b"%PDF-1.4 gate", "application/pdf")},
+                     data={"data": json.dumps({"title": "Plan", "category": "manual", "visibility": "staff"})})
+
+
+async def _replace_body(db, w):
+    v = await version(db, TeamLibraryItem, w.ids["file_item"])
+    return Multipart(files={"file": ("plan.pdf", b"%PDF-1.4 new", "application/pdf")}, data={"version": str(v)})
+
+
+async def _ref_body(db, w, **extra):
+    return {"version": await version(db, LibraryReference, w.ids["reference"]), **extra}
+
+
+async def _item_body(db, w, name, **extra):
+    return {"version": await version(db, TeamLibraryItem, w.ids[name]), **extra}
 
 
 async def _team_patch(db, w):
@@ -520,6 +598,8 @@ async def _call(client, method, url, user_id, body, multipart=False):
     kwargs = {"headers": _headers(user_id)}
     if multipart:
         kwargs.update(body)
+    elif isinstance(body, Multipart):
+        kwargs["files"], kwargs["data"] = body.files, body.data
     elif body is not None:
         kwargs["json"] = body
     return await client.request(method, url, **kwargs)

@@ -2,7 +2,7 @@ import { useId, type FormEvent, type ReactNode } from 'react';
 import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from '@mui/material';
 import TeamError from './TeamError';
 
-export default function MemberDialog({ title, action, color = 'primary', busy, error, disabled, onClose, onSubmit, onReload, children }: {
+export default function MemberDialog({ title, action, color = 'primary', busy, error, disabled, onClose, onSubmit, onReload, maxWidth = 'xs', fullScreen, children }: {
   title: string;
   action: string;
   color?: 'primary' | 'error' | 'warning' | 'success';
@@ -13,6 +13,10 @@ export default function MemberDialog({ title, action, color = 'primary', busy, e
   onSubmit: () => void;
   /** Offered beside the stale-record message: close this dialog and fetch the other person's change. */
   onReload?: () => void;
+  /** Width of the dialog; the library's item forms need more room than the roster's. */
+  maxWidth?: 'xs' | 'sm' | 'md';
+  /** Fill the screen, for a form with a long text box on a phone. */
+  fullScreen?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -21,7 +25,7 @@ export default function MemberDialog({ title, action, color = 'primary', busy, e
     if (!busy && !disabled) onSubmit();
   };
 
-  return <Dialog open fullWidth maxWidth="xs" onClose={busy ? undefined : onClose} aria-labelledby={id}
+  return <Dialog open fullWidth maxWidth={maxWidth} fullScreen={fullScreen} onClose={busy ? undefined : onClose} aria-labelledby={id}
     PaperProps={{ component: 'form', onSubmit: submit }}>
     <DialogTitle id={id}>{title}</DialogTitle>
     <DialogContent>

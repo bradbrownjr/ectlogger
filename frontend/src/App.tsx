@@ -40,6 +40,9 @@ import TeamRoster from './pages/teams/TeamRoster';
 import MemberProfile from './pages/teams/MemberProfile';
 import TeamApply from './pages/teams/TeamApply';
 import TeamInvite from './pages/teams/TeamInvite';
+import LibraryReferences from './pages/teams/LibraryReferences';
+import TeamLibrary from './pages/teams/TeamLibrary';
+import TeamLibraryPage from './pages/teams/TeamLibraryPage';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
 import Traffic from './pages/Traffic';
@@ -317,6 +320,10 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
           <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />
           <Route path="/teams/:teamId/apply" element={<TeamApply />} />
+          {/* Library: the shared references (public), a team's library, and one of its pages. */}
+          <Route path="/teams/library" element={<LibraryReferences />} />
+          <Route path="/teams/:teamId/library" element={<TeamLibrary />} />
+          <Route path="/teams/:teamId/library/:itemId" element={<TeamLibraryPage />} />
           <Route path="/teams/invite/:token" element={<TeamInvite />} />
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/statistics/nets/:netId" element={<NetStatistics />} />

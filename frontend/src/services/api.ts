@@ -1485,3 +1485,164 @@ export const teamApi = {
   approveApplication: (id: number, applicationId: number, data: TeamApplicationApprove) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications/${applicationId}/approve`, data),
   declineApplication: (id: number, applicationId: number, data: TeamApplicationDecline) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications/${applicationId}/decline`, data),
 };
+
+// ========== TEAMS LIBRARY ==========
+// Mirrors backend/app/schemas.py "Library" and routers/teams_library.py. Dates are
+// calendar days ("2026-12-09"); timestamps come from the server in UTC.
+export interface LibraryReference {
+  id: number;
+  title: string;
+  organization: string;
+  url: string;
+  category: string;
+  edition: string | null;
+  published_on: string | null;
+  last_reviewed_on: string | null;
+  applies_to: string[];
+  description: string | null;
+  status: string;
+  superseded_by_id: number | null;
+  /** A site admin retired it; only a team that pinned it earlier still shows it. */
+  retired: boolean;
+  updated_at: string | null;
+  version: number;
+}
+export interface LibraryReferenceInput {
+  title: string;
+  organization: string;
+  url: string;
+  category: string;
+  edition: string | null;
+  published_on: string | null;
+  last_reviewed_on: string | null;
+  applies_to: string[];
+  description: string | null;
+  status: string;
+  superseded_by_id: number | null;
+}
+export type TeamLibraryItemKind = 'file' | 'link' | 'page' | 'reference';
+export type TeamLibraryStatus = 'draft' | 'adopted' | 'superseded';
+export type TeamLibraryVisibility = 'public' | 'members' | 'staff';
+export interface TeamLibraryPerson {
+  membership_id: number;
+  name: string | null;
+  callsign: string | null;
+}
+export interface TeamLibraryFileSummary {
+  id: number;
+  file_name: string;
+  content_type: string;
+  size: number;
+  uploaded_at: string;
+  is_current: boolean;
+  /** Only in an item's file history (editors). */
+  uploaded_by?: string | null;
+}
+export interface TeamLibraryItem extends TeamVersion {
+  id: number;
+  kind: TeamLibraryItemKind;
+  title: string;
+  category: string;
+  description: string | null;
+  url: string | null;
+  /** The pinned shared reference, for a reference item. */
+  reference: LibraryReference | null;
+  edition: string | null;
+  effective_on: string | null;
+  review_on: string | null;
+  /** Sent only to viewers who may see the team's directory. */
+  owner: TeamLibraryPerson | null;
+  deputy: TeamLibraryPerson | null;
+  status: TeamLibraryStatus;
+  superseded_by_id: number | null;
+  visibility: TeamLibraryVisibility;
+  sort_order: number;
+  file: TeamLibraryFileSummary | null;
+  created_at: string;
+  updated_at: string | null;
+  actions: { edit: boolean; delete: boolean; replace_file: boolean; see_history: boolean };
+}
+export interface TeamLibraryList {
+  items: TeamLibraryItem[];
+  may_edit: boolean;
+}
+export interface TeamLibraryPageVersionSummary {
+  id: number;
+  saved_at: string;
+  saved_by: string | null;
+  is_current: boolean;
+}
+export interface TeamLibraryPageVersion extends TeamLibraryPageVersionSummary {
+  body: string;
+}
+export interface TeamLibraryItemDetail extends TeamLibraryItem {
+  body: string | null;
+  /** History, for library editors only, newest first. */
+  page_versions: TeamLibraryPageVersionSummary[] | null;
+  files: TeamLibraryFileSummary[] | null;
+}
+/** What every kind of item has; sent as the upload form's `data` and inside a link, page or pin. */
+export interface TeamLibraryItemFields {
+  title: string;
+  category: string;
+  description: string | null;
+  edition: string | null;
+  effective_on: string | null;
+  review_on: string | null;
+  owner_membership_id: number | null;
+  deputy_membership_id: number | null;
+  status: TeamLibraryStatus;
+  superseded_by_id: number | null;
+  visibility: TeamLibraryVisibility;
+}
+export type TeamLibraryItemCreate = TeamLibraryItemFields & (
+  | { kind: 'link'; url: string }
+  | { kind: 'page'; body: string }
+  | { kind: 'reference'; reference_id: number }
+);
+export type TeamLibraryItemUpdate = Partial<TeamLibraryItemFields> & TeamVersion
+  & { url?: string; body?: string };
+
+// Uploads are multipart. The instance's default JSON content type would turn a form into JSON.
+const multipart = { 'Content-Type': 'multipart/form-data' };
+export const teamLibraryApi = {
+  // ---------- Shared references (public; a site admin in admin mode changes them) ----------
+  references: () => api.get<LibraryReference[]>('/teams/library/references'),
+  addReference: (data: LibraryReferenceInput) => api.post<LibraryReference>('/teams/library/references', data),
+  updateReference: (id: number, data: Partial<LibraryReferenceInput> & TeamVersion) =>
+    api.patch<LibraryReference>(`/teams/library/references/${id}`, data),
+  retireReference: (id: number, version: number) =>
+    api.post<LibraryReference>(`/teams/library/references/${id}/retire`, { version }),
+  // ---------- A team's library ----------
+  list: (teamId: number) => api.get<TeamLibraryList>(`${teamPath(teamId)}/library`),
+  item: (teamId: number, itemId: number) => api.get<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/${itemId}`),
+  pageVersion: (teamId: number, itemId: number, versionId: number) =>
+    api.get<TeamLibraryPageVersion>(`${teamPath(teamId)}/library/${itemId}/versions/${versionId}`),
+  addItem: (teamId: number, data: TeamLibraryItemCreate) =>
+    api.post<TeamLibraryItemDetail>(`${teamPath(teamId)}/library`, data),
+  addFile: (teamId: number, file: File, data: TeamLibraryItemFields, onProgress?: (percent: number) => void) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('data', JSON.stringify(data));
+    return api.post<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/files`, form, {
+      headers: multipart,
+      onUploadProgress: (event) => { if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100)); },
+    });
+  },
+  replaceFile: (teamId: number, itemId: number, file: File, version: number, onProgress?: (percent: number) => void) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('version', String(version));
+    return api.post<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/${itemId}/file`, form, {
+      headers: multipart,
+      onUploadProgress: (event) => { if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100)); },
+    });
+  },
+  updateItem: (teamId: number, itemId: number, data: TeamLibraryItemUpdate) =>
+    api.patch<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/${itemId}`, data),
+  removeItem: (teamId: number, itemId: number, version: number) =>
+    api.delete<void>(`${teamPath(teamId)}/library/${itemId}`, { data: { version } }),
+  /** A file's bytes as a blob: the route needs the sign-in header, so a plain link cannot be used. */
+  downloadFile: (teamId: number, itemId: number, fileId: number) =>
+    api.get<Blob>(`${teamPath(teamId)}/library/${itemId}/files/${fileId}`, { responseType: 'blob' }),
+};
