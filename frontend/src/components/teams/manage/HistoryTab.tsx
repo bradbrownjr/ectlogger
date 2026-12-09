@@ -76,7 +76,7 @@ export default function HistoryTab({ teamId }: { teamId: number }) {
           </TableRow></TableHead>
           <TableBody>{entries.map((entry) => <TableRow key={entry.id} hover>
             <TableCell sx={{ whiteSpace: 'nowrap' }}>{when(entry)}</TableCell>
-            <TableCell sx={{ overflowWrap: 'anywhere' }}>{who(entry)}</TableCell>
+            <TableCell sx={{ whiteSpace: 'nowrap' }}>{who(entry)}</TableCell>
             <TableCell sx={{ overflowWrap: 'anywhere' }}>{describeTeamHistory(entry)}</TableCell>
             <TableCell sx={{ overflowWrap: 'anywhere' }}><MemberCell teamId={teamId} member={entry.member} /></TableCell>
           </TableRow>)}</TableBody>

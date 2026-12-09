@@ -61,8 +61,20 @@ const GRANT_KIND_LABELS: Record<string, string> = {
 
 const EXPORT_KIND_NAMES: Record<string, string> = { directory: 'directory', staff: 'full roster' };
 
-// A stored field or setting name, as words: "phone_cell" becomes "phone cell".
-const words = (name: string) => name.replace(/[._]+/g, ' ');
+// The record's own labels for its fields, so history reads like the form
+// ("Cell phone", not "phone cell"). Same wording as the roster export.
+const FIELD_LABELS: Record<string, string> = {
+  first_name: 'first name', last_name: 'last name', gmrs_callsign: 'GMRS callsign',
+  email: 'email', email_mode: 'email source', phone_cell: 'cell phone', phone_home: 'home phone',
+  ok_to_text: 'okay to text', ok_to_call: 'okay to call', address: 'street address',
+  share_with_team: 'sharing with the team', share_with_section: 'sharing with the section',
+  other_memberships: 'other memberships', background_check: 'background check',
+  background_check_on: 'background check date', joined_on: 'date joined', historical_on: 'historical date',
+  historical_disposition: 'historical disposition', unit_number: 'unit number', staff_note: 'staff note',
+};
+
+// A stored field or setting name, as words: "phone_cell" becomes "cell phone".
+const words = (name: string) => FIELD_LABELS[name] ?? name.replace(/[._]+/g, ' ');
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 

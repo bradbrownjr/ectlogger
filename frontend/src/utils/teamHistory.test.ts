@@ -23,7 +23,7 @@ describe('describeTeamHistory', () => {
 
   it('names the fields a change touched, never their values', () => {
     expect(describeTeamHistory(entry('membership.profile_updated', { fields: ['phone_cell', 'address'] })))
-      .toBe("Changed a member's details: phone cell, address");
+      .toBe("Changed a member's details: cell phone, street address");
     expect(describeTeamHistory(entry('membership.updated', { fields: ['stage'] })))
       .toBe("Changed a member's stage or dates: stage");
     expect(describeTeamHistory(entry('team.setting_changed', { changes: { 'retention.former_contact_days': [730, 200] } })))
