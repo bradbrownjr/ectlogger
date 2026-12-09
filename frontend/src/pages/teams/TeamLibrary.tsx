@@ -22,7 +22,8 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamLibraryApi, type LibraryReference, type TeamDetail, type TeamLibraryItem, type TeamLibraryItemKind, type TeamLibraryList } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { filterReferences, groupByCategory, visibilityLabel } from '../../utils/teamLibrary';
+import { filterReferences, groupByCategory } from '../../utils/teamLibrary';
+import VisibilityChip from '../../components/teams/library/VisibilityChip';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
 
@@ -132,7 +133,7 @@ function LibraryPage({ teamId }: { teamId: number }) {
               note={item.description}
               chips={<>
                 {item.status === 'draft' && <Chip size="small" variant="outlined" label="Draft" />}
-                {item.actions.edit && <Chip size="small" variant="outlined" label={visibilityLabel(item.visibility)} />}
+                {item.actions.edit && <VisibilityChip visibility={item.visibility} />}
               </>}
               actions={(item.actions.edit || item.actions.delete) && <>
                 {item.actions.edit && <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${item.title}`} onClick={() => { removal.clearError(); setDialog({ type: 'edit', item }); }} />}

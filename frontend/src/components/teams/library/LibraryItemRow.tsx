@@ -9,7 +9,8 @@ import LinkIcon from '@mui/icons-material/Link';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import CardActionButton from '../../CardActionButton';
 import type { TeamLibraryItem } from '../../../services/api';
-import { formatFileSize, itemStatusLabel, KIND_LABELS, ownerLine, reviewDue, visibilityLabel, libraryDate } from '../../../utils/teamLibrary';
+import { formatFileSize, itemStatusLabel, KIND_LABELS, ownerLine, reviewDue, libraryDate } from '../../../utils/teamLibrary';
+import VisibilityChip from './VisibilityChip';
 
 // ========== ONE OF A TEAM'S OWN MATERIALS ==========
 // A file, link or page in "Our materials": its kind icon, title (which downloads, opens or reads it),
@@ -73,7 +74,7 @@ export default function LibraryItemRow({ teamId, item, titleOf, busyFileId, onDo
       <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5} alignItems="center">
         {status && <Chip size="small" label={status} color={item.status === 'draft' ? 'default' : 'warning'} variant={item.status === 'draft' ? 'outlined' : 'filled'} />}
         {/* Only people who may change the library are told who else may see an item. */}
-        {item.actions.edit && <Chip size="small" variant="outlined" label={visibilityLabel(item.visibility)} />}
+        {item.actions.edit && <VisibilityChip visibility={item.visibility} />}
         {reviewDue(item.review_on) && <Chip size="small" color="warning" variant="outlined" label="Review due" title={`Review by ${libraryDate(item.review_on)}`} />}
       </Stack>
       {item.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{item.description}</Typography>}
