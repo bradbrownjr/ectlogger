@@ -43,6 +43,30 @@ LABELS = {
     "background_check": "Background check", "background_check_on": "Background check date",
 }
 CONTACT_COLUMNS = {"email", "phone_cell", "phone_home"}
+# A spreadsheet shows the words the roster shows, not stored codes. Same
+# labels as frontend/src/utils/teams.ts (STAGE_LABELS and the rest).
+YES_NO = {True: "Yes", False: "No"}
+VALUE_LABELS = {
+    "stage": {"interested": "Interested", "trainee": "Trainee", "active": "Active", "reserve": "Reserve",
+              "historical": "Historical", "external": "External"},
+    "deployment": {"willing": "Willing", "unable": "Unable", "not_willing": "Not willing",
+                   "conditional": "Conditional", "unknown": "Unknown"},
+    "participation": {"home": "Home", "mobile": "Mobile", "field": "Field", "remote": "Remote"},
+    "background_check": {"yes": "Yes", "no": "No", "unknown": "Unknown"},
+    "email_mode": {"account": "Sign-in address", "own": "Team address"},
+    "share_changed_reason": {"member": "Member", "member_request": "At the member's request"},
+    "ok_to_call": YES_NO, "ok_to_text": YES_NO, "share_with_team": YES_NO, "share_with_section": YES_NO,
+}
+
+
+def _label(key, value):
+    """The roster's word for a stored code; anything else as it is."""
+    labels = VALUE_LABELS.get(key)
+    if labels is None or value is None:
+        return value
+    if isinstance(value, list):
+        return [labels.get(v, v) for v in value]
+    return labels.get(value, value)
 
 
 async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: str | None = None,
@@ -88,6 +112,7 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
                          if a["unit_id"] in target.unit_ids and a["unit_id"] in unit_names]
             if kind == "directory" and key in CONTACT_COLUMNS and A.CONTACT not in directory:
                 value = None
+            value = _label(key, value)
             row.append(", ".join(value) if isinstance(value, list) else value)
         rows.append(row)
     return team, kind, keys, available, rows, stage or [], unit_id or []

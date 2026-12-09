@@ -157,7 +157,7 @@ async def test_a_manager_sees_the_whole_team_and_filters_only_narrow(client, ros
     assert {row[0] for row in rows} >= {"Olive Other", "Sam Shared", "Una Unshared", "Fred Former"}
     _, historical = parse(await call(client, "GET", export_path(
         team, "staff", fields="name,stage", stage="historical"), owner))
-    assert historical == [["Fred Former", "historical"]]
+    assert historical == [["Fred Former", "Historical"]]
     _, south = parse(await call(client, "GET", export_path(
         team, "staff", fields="name,units", unit_id=parts["south"].id), owner))
     assert south == [["Una Unshared", "South"]]
@@ -428,3 +428,11 @@ async def test_stale_application_actions_return_409(client, db, owner, other):
     assert declined.status_code == 200
     again = await call(client, "POST", f"{path}/{app_id}/decline", owner, {"version": version, "note": "no"})
     assert again.status_code == 409 and again.json()["detail"] == STALE
+
+
+async def test_coded_values_export_as_the_roster_words(client, db, roster, owner):
+    team, parts = roster
+    _, rows = parse(await call(client, "GET", export_path(team, "staff", fields="name,stage,deployment"), owner))
+    stages = {row[1] for row in rows}
+    assert stages <= {"Interested", "Trainee", "Active", "Reserve", "Historical", "External"}
+    assert {row[2] for row in rows} <= {"Willing", "Unable", "Not willing", "Conditional", "Unknown", ""}
