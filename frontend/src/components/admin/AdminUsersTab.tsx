@@ -35,6 +35,7 @@ import AdminFilterBar from './AdminFilterBar';
 import UserProfileDialog from '../UserProfileDialog';
 import CallsignClaimsSection from './CallsignClaimsSection';
 import BackupEmailsAdminSection from './BackupEmailsAdminSection';
+import BlockedEmailsAdminSection from './BlockedEmailsAdminSection';
 import MergeAccountDialog from './MergeAccountDialog';
 import CallMergeIcon from '@mui/icons-material/CallMerge';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
@@ -82,6 +83,7 @@ interface AdminUser {
   notify_whats_new: boolean;
   has_password: boolean;
   mfa_enabled: boolean;
+  email_blocked?: boolean;
   gmrs_callsign?: string;
   callsigns?: string[];
   banned_callsign?: string | null;
@@ -780,11 +782,15 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                     )}
                   </TableCell>
                   <TableCell>
-                    <Chip
-                      label={user.is_active ? 'Active' : 'Banned'}
-                      color={user.is_active ? 'success' : 'error'}
-                      size="small"
-                    />
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                      <Chip
+                        label={user.is_active ? 'Active' : 'Banned'}
+                        color={user.is_active ? 'success' : 'error'}
+                        size="small"
+                      />
+                      {/* The admin users list flags blocks on the primary email. */}
+                      {user.email_blocked && <Chip label="Email blocked" color="warning" size="small" />}
+                    </Box>
                   </TableCell>
                   {/* Last Active - show date only, full datetime on hover */}
                   <TableCell>
@@ -937,6 +943,13 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         onRowsPerPageChange={(e) => { setUsersPerPage(parseInt(e.target.value, 10)); setUsersPage(0); }}
         rowsPerPageOptions={[25, 50, { label: 'All', value: -1 }]}
         labelRowsPerPage="Per page:"
+      />
+
+      {/* ========== BLOCKED EMAIL ADDRESSES ========== */}
+      <BlockedEmailsAdminSection
+        preferUtc={currentUser?.prefer_utc ?? false}
+        onOpenProfile={setProfileUserId}
+        onUnblocked={fetchUsers}
       />
 
       {/* FABs */}

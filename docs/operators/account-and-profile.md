@@ -47,6 +47,13 @@ If a field is greyed out with "Locked by an administrator" beneath it, an admin 
 
 **Notifications** tab is the email switchboard: a master switch, then per-event toggles for a subscribed net starting, a subscribed net closing (with the log attached, optionally as an [ICS-309](/docs/reference/emails/) form, even from a net that doesn't use one), a reminder an hour before a scheduled net, reminders about formal traffic you are holding (on by default), and an opt-in daily digest of what's new in ECTLogger.
 
+## If our email to you is blocked
+
+If you see **Email to your address is blocked** in **Profile > Settings**, our mail server refused email to your address. The notice shows the address and the server's reply.
+
+1. Check that the address is correct. If it is, ask your email provider to accept email from ECTLogger.
+2. Click **Send test**. If our mail server accepts the test, ECTLogger lifts the block and resumes sending.
+
 ## Public mode
 
 Turn on **Public mode** before you share your screen, use a projector, or work where others can see it. While it is on, every email address, phone number, street address and IP address on screen is replaced by a grey bar. The value is not on the page behind the bar.

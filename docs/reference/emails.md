@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-08
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -13,6 +13,8 @@ permalink: /docs/reference/emails/
 # Emails we send
 
 Most of these respect two layers of preference: the "Enable email notifications" master switch in Profile settings that silences everything below it, and a per-message toggle for the optional ones. A few are operational and go out regardless of the per-message toggle; each row says which.
+
+Only sign-in links, address confirmations, and a test you request are sent to a blocked address. See [If our email to you is blocked](/docs/operators/account-and-profile/#if-our-email-to-you-is-blocked).
 
 ## Account and access
 
