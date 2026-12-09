@@ -62,6 +62,9 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 **Off-net log**
 : A net's record of what its stations did away from the net, such as a check-in to another net or a Winlink message sent to another county. Each accepted entry is a line on the net's ICS-309. See [Logging off-net activity](/docs/net-control/off-net-log/).
 
+**Library editor**
+: A permission on a [team](#team) that lets someone add, change and remove items in the team's library. It gives no access to the roster. See [The team library](/docs/team-leads/library/).
+
 **Lobby**
 : The staging state a net sits in before it officially starts. Stations can check in while a net is in the lobby, but the net isn't yet ACTIVE. A lobby can be opened by a human or, if the schedule allows it, automatically ahead of the scheduled start time.
 
@@ -109,6 +112,9 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 
 **Section team**
 : A team that county or district teams report to. A team asks a section team for a link, and once the section accepts, the section's leaders see the leadership and member list the team chooses to share. It is chosen when a team is started and can't be changed. See [Setting up a team](/docs/team-leads/setting-up-a-team/#link-to-a-section-team).
+
+**Shared library**
+: A list of public documents from other organizations, each a link, that every team can pin to its own library. Anyone reads it; a site administrator in admin mode keeps it. See [Supporting a team in admin mode](/docs/admins/teams-support/#keeping-the-shared-library).
 
 **Site**
 : A place a net's stations deploy to, such as a shelter, an EOC or an aid station, set up by the net's manager. Net control picks one in the check-in form's Site box (along with Home, Field Deployed, and Traveling), and checking a station in at a different one checks it out of the first. See [Sites](/docs/net-managers/sites/) and [Stations at sites](/docs/net-control/stations-at-sites/).

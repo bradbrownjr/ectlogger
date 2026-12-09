@@ -113,10 +113,11 @@ A person's stage on a team decides whether they count as a **teammate**.
 | Team administrator | The whole team: its details, units, settings, permissions, section link, history, applications and every record. A team always keeps at least one |
 | Roster manager, whole team | Every record, and applications. Not the team's details, settings, units, permissions or history |
 | Roster manager, units | The records in the units the permission names, and the units under them if **Include the units under it** was ticked. The whole list is visible, but a record outside those units shows only its basics. Can't review applications |
+| Library editor | The team's library: adding, changing, replacing the file of and removing items, and reading drafts and **Staff** items. Always the whole team. Gives no access to the roster, applications, settings or history |
 
 </div>
 
-A title such as EC or AEC grants nothing. Only a permission does.
+A title such as EC or AEC grants nothing. Only a permission does. Permissions count only while the person is a trainee, active member or reserve.
 
 **Who may do what**
 
@@ -140,6 +141,12 @@ A title such as EC or AEC grants nothing. Only a permission does.
 | Change settings, units and permissions | Team administrators, while the team isn't archived |
 | Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page |
 | Read the team's history | Team administrators; admins in admin mode |
+| Read the team's library | **Public** items: anyone who can see the team's page. **Members** items: teammates, team administrators, roster managers, library editors, and admins in admin mode. **Staff** items: team administrators, roster managers and library editors. Drafts: team administrators and library editors |
+| Add, change, replace the file of or remove a library item | Team administrators and library editors, while the team isn't archived |
+| See an item's earlier files or earlier page versions | Team administrators and library editors |
+| Download a library page as a PDF | Anyone who can read the page |
+| See the shared library | Anyone, signed in or not |
+| Add, change or retire a shared reference | Site administrators in admin mode |
 | Download the Directory | Anyone who may see it, except an admin in admin mode |
 | Download the Full roster | Team administrators and roster managers, limited to their scope |
 | Download my record | The member, on their own record |
@@ -149,7 +156,7 @@ A title such as EC or AEC grants nothing. Only a permission does.
 
 </div>
 
-While a team is archived, nobody can change its roster, settings, units or permissions, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
+While a team is archived, nobody can change its roster, settings, units, permissions or library, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
 
 ## The grid
 

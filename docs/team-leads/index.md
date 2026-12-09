@@ -1,6 +1,6 @@
 ---
 title: Team leads
-summary: Keeping a team's roster. Records, stages, units, who may do what, applications, account links, exports, and how long details are kept.
+summary: Keeping a team's roster and library. Records, stages, units, who may do what, applications, account links, exports, and how long details are kept.
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -26,10 +26,11 @@ A word about "team". On this path a team is a group of people on a roster, such 
 
 **A unit** is a group inside the team, such as a town or a district. Units sit in a tree, up to three levels deep, and the team names the levels. A record can be in several units, with one marked primary.
 
-**A grant** is a permission a team administrator gives to a teammate who has an account. There are two:
+**A grant** is a permission a team administrator gives to a teammate who has an account. There are three:
 
 - **Team administrator** — manages the team: its details, units, settings, permissions, section link and history, and the whole roster.
 - **Roster manager** — keeps records. Over the whole team, or over one or more units. A roster manager has no **Manage** page.
+- **Library editor** — keeps the team's library of documents. It gives no access to the roster. See [The team library](/docs/team-leads/library/).
 
 A title such as EC or AEC is a note on a record and grants nothing. Give the permission to the person as well as the title.
 
@@ -49,7 +50,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 ## The pages
 
-**[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the two permissions, the settings, and linking to a section team.
+**[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the three permissions, the settings, and linking to a section team.
 
 **[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
 
@@ -59,8 +60,10 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Exports and history](/docs/team-leads/exports-and-history/)** — The Directory and Full roster downloads, what they leave out, and the History tab.
 
+**[The team library](/docs/team-leads/library/)** — Adding files, links, written pages and checklists, pinning shared references, who sees each item, editions and review dates, replacing a file, earlier versions of a page, and the Library editor permission.
+
 **[Keeping records](/docs/team-leads/keeping-records/)** — Former members, how long applications and contact details are kept, and removing a former member's contact details now.
 
 ## Not here
 
-What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). Anything about the tag board, training records, equipment or callouts is not built yet, and nothing here covers it.
+What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). The library's files, links and pages are in [The team library](/docs/team-leads/library/). Anything about the tag board, training records, equipment or callouts is not built yet, and nothing here covers it.

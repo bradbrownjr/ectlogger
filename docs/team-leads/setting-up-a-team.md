@@ -1,6 +1,6 @@
 ---
 title: Setting up a team
-summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the two permissions, the settings, linking to a section team, and choosing which nets count toward the team.
+summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the three permissions, the settings, linking to a section team, and choosing which nets count toward the team.
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
@@ -30,7 +30,7 @@ Open the team, click **Manage**, and stay on the **Team** tab.
 
 Change the name, description, region, country and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
 
-**Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units and permissions, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. **Restore** on the same tab brings the team back.
+**Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. **Restore** on the same tab brings the team back.
 
 ## Units and their levels
 
@@ -51,11 +51,11 @@ Putting a person in a unit is done on their record. See [The roster](/docs/team-
 1. On **Manage**, open **Permissions**.
 2. Click **Add**.
 3. Choose the **Member**. The list holds trainees, active members and reserves who have an account. A record with no account, or a person who is still Interested, can't hold a permission.
-4. Choose the **Permission**: **Team administrator** or **Roster manager**.
+4. Choose the **Permission**: **Team administrator**, **Roster manager** or **Library editor**.
 5. For a roster manager, choose the **Unit**. **Whole team** covers every record. A unit covers the records in that unit, and **Include the units under it** extends that to the units below it.
 6. Click **Add**.
 
-A team administrator always covers the whole team. A roster manager over units can add a record only into a unit they cover, can't review applications, and sees records outside their units only in part. The full list of what each permission allows is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+A team administrator always covers the whole team. A roster manager over units can add a record only into a unit they cover, can't review applications, and sees records outside their units only in part. A library editor covers the whole team and can change only its library: see [The team library](/docs/team-leads/library/#give-someone-the-library-editor-permission). The full list of what each permission allows is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
 
 Each row shows who gave the permission and when. **Remove** takes it back. Two limits protect the team:
 

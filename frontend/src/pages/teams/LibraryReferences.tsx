@@ -115,7 +115,7 @@ export default function LibraryReferences() {
     {dialog && typeof dialog === 'object' && 'retire' in dialog && <MemberDialog title={`Retire ${dialog.retire.title}?`} action="Retire" color="error"
       busy={Boolean(retiring.busy)} error={retiring.error} onClose={() => setDialog(undefined)} onSubmit={() => retire(dialog.retire)}
       onReload={() => { setDialog(undefined); load(); }}>
-      <Typography>It no longer shows in any library.</Typography>
+      <Typography>It leaves the shared library. A team that pinned it still shows it, marked as no longer in the shared library.</Typography>
     </MemberDialog>}
   </Stack></Container>;
 }

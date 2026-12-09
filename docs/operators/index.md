@@ -52,7 +52,7 @@ The app is not the net. It is a log of the net, and a second channel for the peo
 
 **[Joining a team](/docs/operators/joining-a-team/)** — Finding a team that takes applications, filling in the application, saving a draft or withdrawing it, and what happens after you send it.
 
-**[Your team record](/docs/operators/your-team-record/)** — What a team keeps about you once you are on its roster, what you change yourself and what waits for review, who sees your contact details, and downloading a copy.
+**[Your team record](/docs/operators/your-team-record/)** — What a team keeps about you once you are on its roster, what you change yourself and what waits for review, who sees your contact details, where the team's library is, and downloading a copy.
 
 ## Not here
 

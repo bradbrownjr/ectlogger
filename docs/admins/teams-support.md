@@ -1,6 +1,6 @@
 ---
 title: Supporting a team in admin mode
-summary: What an administrator of the site can see of a team's roster in admin mode, what is written to the activity log, and what an administrator can never do to a team.
+summary: What an administrator of the site can see of a team's roster in admin mode, what is written to the activity log, what an administrator can never do to a team, and keeping the shared library of public references.
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
@@ -25,6 +25,8 @@ Open the team from **Teams** in the top bar. The list shows the teams that chose
 - The team's **History** tab, under **Manage**.
 - A member's request for a change to their stage, title or unit number.
 
+- The team's **Library**, limited to **Public** and **Members** items. A draft and a **Staff** item stay hidden from you, as they are from any member.
+
 Applications, settings and permissions have no tab for you. The **Manage** page shows only **History**.
 
 ## What you can never do
@@ -40,6 +42,32 @@ Each time you read a team's records in admin mode, ECTLogger adds a row to the [
 Two reads don't write a row. One is a read you could make without admin mode, such as a team page you're a member of or a listed team's public page. The other is the **Teams** list.
 
 The team's own History tab shows nothing of your reading, and it shows nothing of your writing either, since you can't write.
+
+## Keeping the shared library
+
+The shared library is a list of public documents from other organizations, such as ARRL's ARES Plan or FEMA's ICS review document. Each entry is a link, never a copy. Anyone can read the list, signed out too: it is under **Library** at the top of the **Teams** page. Each team can pin entries to its own [library](/docs/team-leads/library/). Only a site administrator in admin mode changes the list. A regular account, and an admin whose admin mode is off, sees no buttons.
+
+ECTLogger comes with a starting list. At each start it adds any entry it ships that isn't in the table yet, and never changes one that is. An entry you edit stays as you left it, and an entry you retire stays retired.
+
+### Add an entry
+
+1. Switch to admin mode, open **Teams**, and click **Library**.
+2. Click **Add a reference** at the bottom right.
+3. Fill in **Title**, **Published by** and **Web address**, which must start with `http://` or `https://`. Choose the **Category** and any **Applies to** tags (ARES, RACES, AUXCOMM, CERT, SKYWARN, ICS, US, Canada, Maine, New Hampshire).
+4. Add the **Edition**, the **Published** date and a **Description** if the document states them. **Checked** is the day someone last confirmed that the link and the edition are right.
+5. Leave **Status** as **Current**, and click **Save**.
+
+### Change an entry
+
+Click **Edit** on the entry. When a link stops working, set **Status** to **Link not working**. When a newer edition replaces it, add the newer one as its own entry, then edit the old one: set **Status** to **Replaced by a newer one** and choose the newer entry. Each shows a tag with that status, and the replaced one links to the newer document. If someone else saved first, the form tells you and offers **Reload**.
+
+### Retire an entry
+
+Click **Retire** on the entry and confirm. A retired entry leaves the shared list and can't be pinned again. A team that had already pinned it still shows it, tagged "No longer in the shared library". A retired entry can't be edited or brought back from the app, so use **Status** instead when a document is only out of date.
+
+### What is logged
+
+Adding, changing and retiring an entry each write a row to the [activity log](/docs/admins/activity-log/) under **Shared library**. A change names the fields that changed, not their values, since the entries are public. The team's History tab doesn't show them.
 
 ## Other team events in the log
 

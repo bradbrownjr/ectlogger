@@ -124,7 +124,7 @@
 - title: Team leads
   url: /docs/team-leads/
   eyebrow: Path 4
-  summary: Keeping a team's roster. Units and permissions, records, applications, account links, exports, and how long details are kept.
+  summary: Keeping a team's roster and library. Units and permissions, records, applications, account links, exports, and how long details are kept.
   items:
     - title: Setting up a team
       url: /docs/team-leads/setting-up-a-team/
@@ -136,6 +136,8 @@
       url: /docs/team-leads/invites-and-account-links/
     - title: Exports and history
       url: /docs/team-leads/exports-and-history/
+    - title: The team library
+      url: /docs/team-leads/library/
     - title: Keeping records
       url: /docs/team-leads/keeping-records/
 
