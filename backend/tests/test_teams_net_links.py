@@ -215,3 +215,32 @@ async def test_picker_and_linked_activity(client, db, owner, other, admin):
     detail = (await client.get(f"/api/nets/{recent.id}", headers=auth_headers(other))).json()
     assert not detail["actions"]["edit"] and not detail["can_manage"]
     assert not detail["current_user_ncs_eligible"] and not detail["current_user_logger_eligible"]
+
+
+async def test_activity_identities_agree_with_load_team_access(db):
+    """activity_team_identities rebuilds TeamAccess in one query for a page of
+    schedules. It must give the same answers as load_team_access for every kind
+    of viewer, or a hidden team's name leaks (or a link is refused) on list pages."""
+    from app.models import Team, TeamSectionLink, User
+    from app.teams import access as A
+    from tests.test_teams_gate import build
+
+    w = await build(db)
+    link = await db.scalar(select(TeamSectionLink).where(TeamSectionLink.team_id == w.B))
+    link.status = "active"  # the section's administrator now leads team B
+    team_b = await db.get(Team, w.B)
+    team_b.discoverable = False  # hidden: the public page depends on access
+    team_a = await db.get(Team, w.A)
+    team_a.archived_at = NOW  # archived: nobody may link to it
+    await db.commit()
+
+    teams = (await db.scalars(select(Team).order_by(Team.id))).all()
+    users = [None, *(await db.scalars(select(User).order_by(User.id))).all()]
+    for user in users:
+        visible = await A.activity_team_identities(db, user, team_ids={t.id for t in teams})
+        linkable = await A.activity_team_identities(db, user) if user is not None else {}
+        for team in teams:
+            access = await A.load_team_access(db, team, user)
+            who = user.email if user is not None else "signed out"
+            assert (team.id in visible) == A.may_see_public_page(access), (who, team.name)
+            assert (team.id in linkable) == A.may_link_activity(access), (who, team.name)
