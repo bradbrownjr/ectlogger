@@ -1,0 +1,547 @@
+"""M1-G gate: every Teams route, probed directly through the API.
+
+TEAM-MANAGEMENT-NOTES.md section 7 and the Release and Validation Checklist:
+"Test permission boundaries through direct API requests ... include revoked
+grants and altered team/unit identifiers", and "Do not rely on hidden buttons
+or a team ID supplied by the browser as authorization."
+
+For every route under /api/teams (read from the app itself, so a new route
+fails here until it has a case), one test:
+
+1. Another team's administrator, with every id from team B: refused, no
+   private value of team B in the answer, and team B's records unchanged.
+2. The same administrator on their own team's URL with team B's record ids
+   (an altered identifier): refused, team B unchanged.
+3. People a grant or stage must not empower on team B: a revoked roster
+   manager, an administrator grant held at the historical or interested
+   stage (lifecycle suppression), a plain member, a signed-in stranger, a
+   unit manager acting outside their unit, and a site administrator in admin
+   mode (read-only support access). None may write; none but the support
+   administrator reads a private value.
+4. The right person: the same request succeeds. That is what makes 1-3 mean
+   something: they were refused for who sent them, not for a bad request.
+   After it, no account's site role changed and no net permission appeared
+   (M1 exit: "no team action changes unrelated account/net permissions").
+"""
+import hashlib
+import json
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from typing import Awaitable, Callable, Dict, Optional
+
+import pytest
+from sqlalchemy import delete, func, select
+
+from app.database import Base
+from app.main import app
+from app.models import (
+    NetRole, Team, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
+    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment,
+    TemplateStaff, User, UserRole,
+)
+from app.teams.service import create_team
+from app.auth import create_access_token
+
+pytestmark = pytest.mark.asyncio
+NOW = datetime.now(timezone.utc)
+
+# Values only team B's staff (and support access) may ever read.
+SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com")
+
+
+# ========== THE WORLD ==========
+
+@dataclass
+class World:
+    users: Dict[str, User] = field(default_factory=dict)
+    a: Team = None
+    b: Team = None
+    s: Team = None
+    ids: Dict[str, int] = field(default_factory=dict)  # team B's objects by name
+    uid: Dict[str, int] = field(default_factory=dict)  # account ids, safe after expire_all
+    A: int = 0
+    B: int = 0
+    S: int = 0
+    tokens: Dict[str, str] = field(default_factory=dict)
+
+
+async def _user(db, key, role=UserRole.USER, **extra):
+    user = User(email=f"{key}@example.com", callsign=f"N1{key[:3].upper()}{len(key)}", name=key.replace("_", " ").title(),
+                role=role, is_active=True, **extra)
+    db.add(user)
+    await db.flush()
+    return user
+
+
+async def _membership(db, team, user=None, stage="active", **profile):
+    member = TeamMembership(team_id=team.id, user_id=user.id if user else None, stage=stage,
+                            stage_changed_at=NOW, created_at=NOW)
+    if stage == "historical":
+        member.historical_disposition, member.historical_on = "left", date(2024, 1, 1)
+    db.add(member)
+    await db.flush()
+    db.add(TeamMemberProfile(membership_id=member.id, email_mode="account" if user else "own", **profile))
+    await db.flush()
+    return member
+
+
+def _grant(db, member, kind, unit=None, revoked=False):
+    db.add(TeamGrant(membership_id=member.id, kind=kind, unit_id=unit.id if unit else None, granted_at=NOW,
+                     revoked_at=NOW if revoked else None))
+
+
+def _invite(db, member, email, token, **values):
+    db.add(TeamMemberInvite(membership_id=member.id, email=email, token_hash=hashlib.sha256(token.encode()).hexdigest(),
+                            sent_at=NOW, expires_at=NOW + timedelta(days=14), **values))
+
+
+async def build(db) -> World:
+    w = World()
+    for key in ("a_admin", "b_admin", "s_admin", "b_unit_mgr", "b_member", "b_revoked", "b_hist_admin",
+                "b_interested_admin", "b_applicant", "b_pending", "stranger", "claimant", "b_open_owner"):
+        w.users[key] = await _user(db, key)
+    w.users["site_admin"] = await _user(db, "site_admin", role=UserRole.ADMIN, mfa_enabled=True)
+    # The invited address belongs to this account, so its claim links at once.
+    w.users["b_open_owner"].email = "b-open@example.com"
+
+    w.a = await create_team(db, w.users["a_admin"], name="Team A")
+    w.b = await create_team(db, w.users["b_admin"], name="Team B")
+    w.s = await create_team(db, w.users["s_admin"], name="Section S", kind="section")
+    for team in (w.a, w.b, w.s):
+        team.discoverable = True
+    await db.flush()
+    w.A, w.B, w.S = w.a.id, w.b.id, w.s.id
+    w.uid = {key: user.id for key, user in w.users.items()}
+
+    b = w.b
+    north = TeamUnit(team_id=b.id, name="North", level=1, sort_order=1, created_at=NOW)
+    south = TeamUnit(team_id=b.id, name="South", level=1, sort_order=2, created_at=NOW)
+    spare = TeamUnit(team_id=b.id, name="Spare", level=1, sort_order=3, created_at=NOW)
+    db.add_all([north, south, spare])
+    await db.flush()
+
+    # A record outside the unit manager's unit, holding every private value.
+    south_rec = await _membership(db, b, first_name="Sue", last_name="South", callsign="N1SUE",
+                                  email="b-secret@example.com", phone_cell="207-555-0199",
+                                  staff_note="staff-note-b-secret", share_with_team=False)
+    db.add(TeamUnitAssignment(membership_id=south_rec.id, unit_id=south.id, is_primary=True, created_at=NOW))
+    db.add(TeamAppointment(membership_id=south_rec.id, title="Secretary", created_at=NOW))
+    open_rec = await _membership(db, b, first_name="Olive", last_name="Open", email="b-open@example.com")
+    held_rec = await _membership(db, b, first_name="Hal", last_name="Held", email="b-held@example.com")
+    hist_rec = await _membership(db, b, stage="historical", first_name="Hank", last_name="Former",
+                                 email="b-secret@example.com", phone_cell="207-555-0199")
+    member = await _membership(db, b, w.users["b_member"])
+    db.add(TeamUnitAssignment(membership_id=member.id, unit_id=north.id, is_primary=True, created_at=NOW))
+    unit_mgr = await _membership(db, b, w.users["b_unit_mgr"])
+    db.add(TeamUnitAssignment(membership_id=unit_mgr.id, unit_id=north.id, is_primary=True, created_at=NOW))
+    _grant(db, unit_mgr, "roster_manager", north)
+    revoked = await _membership(db, b, w.users["b_revoked"])
+    _grant(db, revoked, "roster_manager", revoked=True)
+    hist_admin = await _membership(db, b, w.users["b_hist_admin"], stage="historical")
+    _grant(db, hist_admin, "team_admin")
+    interested_admin = await _membership(db, b, w.users["b_interested_admin"], stage="interested")
+    _grant(db, interested_admin, "team_admin")
+    await db.flush()
+
+    w.tokens = {"open": "gate-open-token-0000000000000000", "held": "gate-held-token-0000000000000000"}
+    _invite(db, open_rec, "b-open@example.com", w.tokens["open"])
+    _invite(db, held_rec, "b-held@example.com", w.tokens["held"], used_at=NOW,
+            used_by_id=w.users["claimant"].id, claim_status="held")
+    change = TeamChangeRequest(membership_id=member.id, field="stage", proposed=json.dumps("reserve"),
+                               status="pending", requested_at=NOW, requested_by_id=w.users["b_member"].id)
+    answers = json.dumps({"about": {"state": "answered", "values": {"first_name": "Abe", "interests": "Nets"}}})
+    draft = TeamApplication(team_id=b.id, user_id=w.users["b_applicant"].id, status="draft", answers=answers,
+                            created_at=NOW, updated_at=NOW)
+    pending = TeamApplication(team_id=b.id, user_id=w.users["b_pending"].id, status="pending", answers="{}",
+                              data_use_accepted_at=NOW, submitted_at=NOW, created_at=NOW, updated_at=NOW)
+    link = TeamSectionLink(team_id=b.id, section_team_id=w.s.id, status="pending", requested_at=NOW,
+                           requested_by_id=w.users["b_admin"].id)
+    db.add_all([change, draft, pending, link])
+    await db.commit()
+
+    grant_id = await db.scalar(select(TeamGrant.id).where(TeamGrant.membership_id == unit_mgr.id))
+    appointment_id = await db.scalar(select(TeamAppointment.id).where(TeamAppointment.membership_id == south_rec.id))
+    assignment_id = await db.scalar(select(TeamUnitAssignment.id).where(TeamUnitAssignment.membership_id == south_rec.id))
+    invites = dict((await db.execute(select(TeamMemberInvite.membership_id, TeamMemberInvite.id))).all())
+    w.ids = dict(north=north.id, south=south.id, spare=spare.id, south_rec=south_rec.id, open_rec=open_rec.id,
+                 held_rec=held_rec.id, hist_rec=hist_rec.id, member=member.id, unit_mgr=unit_mgr.id,
+                 grant=grant_id, appointment=appointment_id, assignment=assignment_id,
+                 open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
+                 draft=draft.id, pending=pending.id, link=link.id)
+    return w
+
+
+async def version(db, model, id_):
+    db.expire_all()
+    return (await db.get(model, id_)).version
+
+
+async def profile_version(db, membership_id):
+    db.expire_all()
+    return await db.scalar(select(TeamMemberProfile.version).where(TeamMemberProfile.membership_id == membership_id))
+
+
+# ========== ONE CASE PER ROUTE ==========
+
+Body = Callable[[object, World], Awaitable[Optional[dict]]]
+
+
+@dataclass
+class Case:
+    actor: str                      # who may do it
+    params: Callable[[World], dict]  # team B's ids for the path
+    body: Optional[Body] = None
+    query: str = ""
+    public: bool = False            # anyone may call it; check only for leaks
+    token: bool = False             # authorized by the token alone (covered in test_teams_claims_api.py)
+    prepare: Optional[Callable] = None
+    staff: bool = True              # step 3 applies: a staff route nobody else may write
+
+
+def team(w):
+    return {"team_id": w.B}
+
+
+def rec(name):
+    return lambda w: {"team_id": w.B, "membership_id": w.ids[name]}
+
+
+def ver(model, name=None, team_version=False):
+    async def body(db, w):
+        id_ = w.B if team_version else w.ids[name]
+        return {"version": await version(db, model, id_)}
+    return body
+
+
+def member_ver(name, **extra):
+    async def body(db, w):
+        return {"version": await version(db, TeamMembership, w.ids[name]), **extra}
+    return body
+
+
+async def _const(value):
+    return value
+
+
+def const(value):
+    return lambda db, w: _const(value)
+
+
+async def _activate_link(client, db, w):
+    link = await db.get(TeamSectionLink, w.ids["link"])
+    link.status, link.accepted_at = "active", NOW
+    link.version += 1
+    await db.commit()
+
+
+async def _drop_link(client, db, w):
+    await db.execute(delete(TeamSectionLink).where(TeamSectionLink.id == w.ids["link"]))
+    await db.commit()
+
+
+async def _archive_b(client, db, w):
+    db.expire_all()
+    team_b = await db.get(Team, w.B)
+    team_b.archived_at = NOW
+    team_b.version += 1
+    await db.commit()
+
+
+async def _issue_number(client, db, w):
+    v = await version(db, TeamMembership, w.ids["south_rec"])
+    r = await client.post(f"/api/teams/{w.B}/members/{w.ids['south_rec']}/unit-number",
+                          headers=_headers(w.uid["b_admin"]), json={"version": v, "number": 7})
+    assert r.status_code == 200, r.text
+
+
+async def _link_body(db, w):
+    return {"version": await version(db, TeamSectionLink, w.ids["link"])}
+
+
+async def _team_end_body(db, w):
+    return {"version": await version(db, TeamSectionLink, w.ids["link"]), "link_id": w.ids["link"]}
+
+
+async def _setting_body(db, w):
+    db.expire_all()
+    v = await db.scalar(select(TeamPolicySetting.version).where(
+        TeamPolicySetting.team_id == w.B, TeamPolicySetting.key == "needs_attention_days"))
+    return {"version": v, "value": 45}
+
+
+async def _profile_body(db, w):
+    return {"version": await profile_version(db, w.ids["south_rec"]), "town": "Gorham"}
+
+
+async def _approve_change_body(db, w):
+    return {"version": await version(db, TeamMembership, w.ids["member"])}
+
+
+async def _grant_body(db, w):
+    return {"membership_id": w.ids["member"], "kind": "roster_manager"}
+
+
+async def _unit_patch_body(db, w):
+    return {"version": await version(db, TeamUnit, w.ids["north"]), "name": "North Shore"}
+
+
+async def _assign_body(db, w):
+    return {"version": await version(db, TeamMembership, w.ids["south_rec"]), "unit_id": w.ids["north"]}
+
+
+async def _draft_body(db, w, **extra):
+    return {"version": await version(db, TeamApplication, w.ids["draft"]), **extra}
+
+
+async def _pending_body(db, w, **extra):
+    return {"version": await version(db, TeamApplication, w.ids["pending"]), **extra}
+
+
+async def _held_body(db, w):
+    return {"version": await version(db, TeamMembership, w.ids["held_rec"])}
+
+
+CASES: Dict[tuple, Case] = {
+    # Teams
+    ("GET", "/api/teams"): Case("stranger", lambda w: {}, public=True, staff=False),
+    ("POST", "/api/teams"): Case("stranger", lambda w: {}, const({"name": "Another team"}), public=True, staff=False),
+    ("GET", "/api/teams/{team_id}"): Case("stranger", team, public=True, staff=False),
+    ("PATCH", "/api/teams/{team_id}"): Case("b_admin", team, lambda db, w: _team_patch(db, w)),
+    ("POST", "/api/teams/{team_id}/archive"): Case("b_admin", team, ver(Team, team_version=True)),
+    ("POST", "/api/teams/{team_id}/restore"): Case("b_admin", team, ver(Team, team_version=True), prepare=_archive_b),
+    ("GET", "/api/teams/{team_id}/settings"): Case("b_admin", team),
+    ("PUT", "/api/teams/{team_id}/settings/{key}"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "key": "needs_attention_days"}, _setting_body),
+    ("GET", "/api/teams/{team_id}/units"): Case("b_admin", team),
+    ("POST", "/api/teams/{team_id}/units"): Case("b_admin", team, const({"name": "East"})),
+    ("PATCH", "/api/teams/{team_id}/units/{unit_id}"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "unit_id": w.ids["north"]}, _unit_patch_body),
+    ("POST", "/api/teams/{team_id}/units/{unit_id}/archive"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "unit_id": w.ids["spare"]},
+        lambda db, w: _version_body(db, TeamUnit, w.ids["spare"])),
+    ("GET", "/api/teams/{team_id}/grants"): Case("b_admin", team),
+    ("POST", "/api/teams/{team_id}/grants"): Case("b_admin", team, _grant_body),
+    ("DELETE", "/api/teams/{team_id}/grants/{grant_id}"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "grant_id": w.ids["grant"]},
+        lambda db, w: _version_body(db, TeamGrant, w.ids["grant"])),
+    # Section links
+    ("POST", "/api/teams/{team_id}/section-link"): Case(
+        "b_admin", team, lambda db, w: _const({"section_team_id": w.S}), prepare=_drop_link),
+    ("POST", "/api/teams/{section_id}/section-links/{link_id}/accept"): Case(
+        "s_admin", lambda w: {"section_id": w.S, "link_id": w.ids["link"]}, _link_body),
+    ("POST", "/api/teams/{section_id}/section-links/{link_id}/decline"): Case(
+        "s_admin", lambda w: {"section_id": w.S, "link_id": w.ids["link"]}, _link_body),
+    ("POST", "/api/teams/{section_id}/section-links/{link_id}/end"): Case(
+        "s_admin", lambda w: {"section_id": w.S, "link_id": w.ids["link"]}, _link_body, prepare=_activate_link),
+    ("POST", "/api/teams/{team_id}/section-link/end"): Case("b_admin", team, _team_end_body, prepare=_activate_link),
+    ("GET", "/api/teams/{section_id}/section-links"): Case("s_admin", lambda w: {"section_id": w.S}),
+    ("GET", "/api/teams/{team_id}/section-share"): Case("b_admin", team),
+    # Roster and records
+    ("GET", "/api/teams/{team_id}/roster"): Case("b_admin", team),
+    # The caller's own standing on the team; for anyone else it says only "not a member".
+    ("GET", "/api/teams/{team_id}/me"): Case("b_member", team, public=True, staff=False),
+    ("GET", "/api/teams/{team_id}/members/{membership_id}"): Case("b_admin", rec("south_rec")),
+    ("POST", "/api/teams/{team_id}/members"): Case("b_admin", team, const({"first_name": "Nell", "stage": "active"})),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/profile"): Case("b_admin", rec("south_rec"), _profile_body),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/membership"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", joined_on="2025-01-01")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/unit-number"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", number=8)),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/unit-number"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec"), prepare=_issue_number),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", title="AEC")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments/{appointment_id}/end"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "appointment_id": w.ids["appointment"]},
+        member_ver("south_rec", ends_on=str(date.today()))),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/units"): Case("b_admin", rec("south_rec"), _assign_body),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/units/{assignment_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "assignment_id": w.ids["assignment"]},
+        member_ver("south_rec", is_primary=False)),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/units/{assignment_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "assignment_id": w.ids["assignment"]}, member_ver("south_rec")),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/staff-note"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", staff_note="note")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/clear-contact"): Case(
+        "b_admin", rec("hist_rec"), member_ver("hist_rec")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/confirm"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec")),
+    # Change requests: a member asks about their own record; staff decide.
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests"): Case(
+        "b_member", rec("member"), const({"field": "unit_number", "proposed": None}), staff=False),
+    ("GET", "/api/teams/{team_id}/change-requests"): Case("b_admin", team),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests/{change_id}/withdraw"): Case(
+        "b_member", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}, staff=False),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests/{change_id}/approve"): Case(
+        "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}, _approve_change_body),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests/{change_id}/decline"): Case(
+        "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}),
+    # Exports
+    ("GET", "/api/teams/{team_id}/roster/export/preview"): Case("b_admin", team, query="?kind=staff"),
+    ("GET", "/api/teams/{team_id}/roster/export.csv"): Case("b_admin", team, query="?kind=staff"),
+    ("GET", "/api/teams/{team_id}/me/export.json"): Case("b_member", team, staff=False),
+    # Applications
+    ("POST", "/api/teams/{team_id}/applications"): Case(
+        "stranger", team, const({"answers": {}, "data_use_accepted": True, "submit": False}), public=True, staff=False),
+    ("GET", "/api/teams/{team_id}/applications"): Case("b_admin", team),
+    ("GET", "/api/teams/{team_id}/applications/mine"): Case("b_applicant", team, staff=False),
+    ("PATCH", "/api/teams/{team_id}/applications/mine"): Case(
+        "b_applicant", team, lambda db, w: _draft_body(db, w, answers={}), staff=False),
+    ("POST", "/api/teams/{team_id}/applications/mine/submit"): Case(
+        "b_applicant", team, lambda db, w: _draft_body(db, w, data_use_accepted=True), staff=False),
+    ("POST", "/api/teams/{team_id}/applications/mine/withdraw"): Case(
+        "b_applicant", team, lambda db, w: _draft_body(db, w), staff=False),
+    ("GET", "/api/teams/{team_id}/applications/{application_id}"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "application_id": w.ids["pending"]}),
+    ("POST", "/api/teams/{team_id}/applications/{application_id}/approve"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "application_id": w.ids["pending"]},
+        lambda db, w: _pending_body(db, w, next_step="meeting", stage="interested")),
+    ("POST", "/api/teams/{team_id}/applications/{application_id}/decline"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "application_id": w.ids["pending"]}, lambda db, w: _pending_body(db, w)),
+    # Invites and claims
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/invite"): Case("b_admin", rec("open_rec"), const({})),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/invite/{invite_id}/revoke"): Case(
+        "b_admin", lambda w: {**rec("open_rec")(w), "invite_id": w.ids["open_invite"]}),
+    ("GET", "/api/teams/invites/{token}"): Case(
+        "stranger", lambda w: {"token": w.tokens["open"]}, token=True, staff=False),
+    ("POST", "/api/teams/invites/{token}/claim"): Case(
+        "b_open_owner", lambda w: {"token": w.tokens["open"]}, token=True, staff=False),
+    ("GET", "/api/teams/{team_id}/claims"): Case("b_admin", team),
+    ("POST", "/api/teams/{team_id}/claims/{invite_id}/approve"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "invite_id": w.ids["held_invite"]}, _held_body),
+    ("POST", "/api/teams/{team_id}/claims/{invite_id}/decline"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "invite_id": w.ids["held_invite"]}, _held_body),
+    # History
+    ("GET", "/api/teams/{team_id}/history"): Case("b_admin", team),
+}
+
+
+async def _team_patch(db, w):
+    return {"version": await version(db, Team, w.B), "description": "Changed"}
+
+
+async def _version_body(db, model, id_):
+    return {"version": await version(db, model, id_)}
+
+
+def teams_routes():
+    spec = app.openapi()
+    return sorted((method.upper(), path) for path, ops in spec["paths"].items()
+                  if path.startswith("/api/teams") for method in ops)
+
+
+def test_every_teams_route_has_a_gate_case():
+    """A new route fails here until it is probed below."""
+    assert set(teams_routes()) == set(CASES)
+
+
+# ========== PROBES ==========
+
+def _url(path, params, query=""):
+    return path.format(**params) + query
+
+
+def _headers(user_id):
+    return {"Authorization": f"Bearer {create_access_token(data={'sub': str(user_id)})}"}
+
+
+async def _call(client, method, url, user_id, body):
+    kwargs = {"headers": _headers(user_id)}
+    if body is not None:
+        kwargs["json"] = body
+    return await client.request(method, url, **kwargs)
+
+
+async def fingerprint(db):
+    """Every Teams row except the history (a refusal may be logged there)."""
+    db.expire_all()
+    rows = {}
+    for table in Base.metadata.sorted_tables:
+        if (table.name == "teams" or table.name.startswith("team_")) and table.name not in ("team_history", "team_invites"):
+            rows[table.name] = [tuple(r) for r in (await db.execute(select(table).order_by(*table.primary_key.columns))).all()]
+    return rows
+
+
+def _leaks(response):
+    text = response.text
+    return [s for s in SECRETS if s in text]
+
+
+def _ok(response):
+    return 200 <= response.status_code < 300
+
+
+async def _sub_ids_from_b(w, params):
+    """The altered identifier: team A's id in the path, every other id team B's."""
+    altered = dict(params)
+    if "team_id" in altered:
+        altered["team_id"] = w.A
+    if "section_id" in altered:
+        altered["section_id"] = w.A
+    return altered
+
+
+SUPPRESSED = ("b_revoked", "b_hist_admin", "b_interested_admin", "b_member", "stranger", "site_admin", "a_admin")
+
+
+@pytest.mark.parametrize("route", sorted(CASES), ids=lambda r: f"{r[0]} {r[1]}")
+async def test_gate(client, db, route):
+    method, path = route
+    case = CASES[route]
+    w = await build(db)
+    params = case.params(w)
+
+    async def body():
+        return await case.body(db, w) if case.body else None
+
+    roles_before = dict((await db.execute(select(User.id, User.role))).all())
+
+    if not case.token:
+        # 1. Another team's administrator, team B's ids.
+        before = await fingerprint(db)
+        response = await _call(client, method, _url(path, params, case.query), w.uid["a_admin"], await body())
+        assert not _leaks(response), (response.status_code, _leaks(response))
+        if not case.public:
+            assert not _ok(response), f"team A's administrator reached team B: {response.status_code} {response.text[:200]}"
+            assert await fingerprint(db) == before, "a refused request changed team records"
+
+        # 2. Altered identifier: team A's URL, team B's record ids.
+        # Only ids are team B's; a setting key names the same setting on every team.
+        if set(params) - {"team_id", "section_id", "key"}:
+            altered = await _sub_ids_from_b(w, params)
+            before = await fingerprint(db)
+            response = await _call(client, method, _url(path, altered, case.query), w.uid["a_admin"], await body())
+            assert not _ok(response), f"altered id reached team B: {response.status_code} {response.text[:200]}"
+            assert not _leaks(response)
+            assert await fingerprint(db) == before
+
+    # 3. People a grant or stage must not empower.
+    if case.staff:
+        actors = list(SUPPRESSED)
+        # The unit manager covers North only. Every record probed is outside it
+        # except b_member's, which they may manage.
+        if ("membership_id" in params or "invite_id" in params) and params.get("membership_id") != w.ids["member"]:
+            actors.append("b_unit_mgr")
+        for actor in actors:
+            before = await fingerprint(db)
+            response = await _call(client, method, _url(path, params, case.query), w.uid[actor], await body())
+            if actor == "site_admin" and method == "GET":
+                continue  # read-only support access; its logging is tested in test_team_access.py
+            if method == "GET":
+                assert not (_ok(response) and _leaks(response)), f"{actor} read a private value"
+            else:
+                assert not _ok(response), f"{actor} wrote: {response.status_code} {response.text[:200]}"
+                assert await fingerprint(db) == before, f"{actor}'s refused request changed team records"
+
+    # 4. The right person succeeds with the same request.
+    if case.prepare:
+        await case.prepare(client, db, w)
+    response = await _call(client, method, _url(path, params, case.query), w.uid[case.actor], await body())
+    assert _ok(response), f"control failed for {case.actor}: {response.status_code} {response.text[:300]}"
+
+    # No team action changes a site role or grants a net permission.
+    db.expire_all()
+    assert dict((await db.execute(select(User.id, User.role))).all()) == {
+        **roles_before, **{uid: UserRole.USER for uid in set(dict((await db.execute(select(User.id, User.role))).all())) - set(roles_before)}}
+    assert await db.scalar(select(func.count()).select_from(NetRole)) == 0
+    assert await db.scalar(select(func.count()).select_from(TemplateStaff)) == 0
