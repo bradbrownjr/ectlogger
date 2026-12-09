@@ -6,7 +6,7 @@ export default function MemberDialog({ title, action, color = 'primary', busy, e
   action: string;
   color?: 'primary' | 'error' | 'warning' | 'success';
   busy: boolean;
-  error?: string;
+  error?: ReactNode;
   disabled?: boolean;
   onClose: () => void;
   onSubmit: () => void;

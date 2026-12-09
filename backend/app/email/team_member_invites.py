@@ -24,7 +24,7 @@ async def send_held_notice(address, team, callsign, invite_email, unsubscribe_to
     <p>{{ account }} used the invite sent to {{ email }}, but signed in with a different address. Review it before the account is linked.</p>
     <p><a href="{{ url }}">Review account link</a></p>
     """, autoescape=True).render(account=callsign or "An account without a callsign", email=invite_email,
-                                url=f"{settings.frontend_url.rstrip('/')}/teams/{team.id}/manage")
+                                url=f"{settings.frontend_url.rstrip('/')}/teams/{team.id}/roster")
     try:
         await send_email(to_email=address, subject=f"Account link to review on {team.name}",
                          html_content=html, unsubscribe_token=unsubscribe_token)

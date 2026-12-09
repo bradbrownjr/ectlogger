@@ -181,7 +181,10 @@ export default function MemberProfile() {
         {/* ========== ABOUT ========== */}
         {tabId === 'about' && <AboutTab form={form}>
           {/* Staff panel: shown when the API says the viewer manages this record. */}
-          {member.actions.manage && <MemberStaffPanel key={member.version} teamId={tid} member={member} units={units} onChanged={reload} />}
+          {member.actions.manage && <MemberStaffPanel key={member.version} teamId={tid} member={member} units={units} onChanged={(invite) => {
+            if (invite) setMember((current) => current?.id === mid ? { ...current, invite } : current);
+            reload();
+          }} />}
           <MemberRequests teamId={tid} member={member} onChanged={reload} />
           {member.actions.confirm && <ConfirmRecord teamId={tid} member={member} onChanged={reload} />}
         </AboutTab>}

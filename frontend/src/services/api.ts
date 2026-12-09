@@ -1214,9 +1214,38 @@ export interface TeamMemberActions {
   request_change: boolean;
   confirm: boolean;
 }
+export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
+export interface TeamMemberInviteSummary {
+  id: number;
+  email: string;
+  sent_at: string;
+  expires_at: string;
+  status: TeamMemberInviteStatus;
+}
+export interface TeamMemberInviteLookup {
+  team_id: number;
+  team_name: string;
+  status: TeamMemberInviteStatus;
+  expires_at: string;
+  email_matches?: boolean | null;
+}
+export type TeamMemberInviteClaim = { status: 'linked' } | { status: 'held'; message: string };
+export interface TeamHeldClaim {
+  invite_id: number;
+  membership_id: number;
+  version: number;
+  record_name: string | null;
+  record_callsign: string | null;
+  invite_email: string;
+  claimant_callsign: string | null;
+  claimant_name: string | null;
+  claimant_email: string;
+  held_at: string;
+}
 export interface TeamMemberResponse {
   id: number;
   actions: TeamMemberActions;
+  invite?: TeamMemberInviteSummary | null;
   // True when the record is linked to an account: name and callsign then come from the account.
   has_account?: boolean | null;
   name?: string | null;
@@ -1309,6 +1338,7 @@ export interface TeamConfirmResponse extends TeamVersion {
 
 const teamPath = (id: number) => `/teams/${id}`;
 const memberPath = (teamId: number, memberId: number) => `${teamPath(teamId)}/members/${memberId}`;
+const invitePath = (token: string) => `/teams/invites/${encodeURIComponent(token)}`;
 export const teamApi = {
   list: () => api.get<TeamList>('/teams'),
   create: (data: TeamCreate) => api.post<TeamDetail>('/teams', data),
@@ -1335,6 +1365,19 @@ export const teamApi = {
   roster: (id: number) => api.get<TeamRosterResponse>(`${teamPath(id)}/roster`),
   me: (id: number) => api.get<TeamMembershipIdentity>(`${teamPath(id)}/me`),
   member: (id: number, memberId: number) => api.get<TeamMemberResponse>(memberPath(id, memberId)),
+  // ========== RECORD INVITES AND CLAIMS ==========
+  sendInvite: (teamId: number, membershipId: number, email?: string) =>
+    api.post<TeamMemberInviteSummary>(`${memberPath(teamId, membershipId)}/invite`, { email }),
+  revokeInvite: (teamId: number, membershipId: number, inviteId: number) =>
+    api.post<TeamMemberInviteSummary>(`${memberPath(teamId, membershipId)}/invite/${inviteId}/revoke`),
+  lookupInvite: (token: string) => api.get<TeamMemberInviteLookup>(invitePath(token)),
+  claimInvite: (token: string) => api.post<TeamMemberInviteClaim>(`${invitePath(token)}/claim`),
+  heldClaims: (teamId: number) => api.get<TeamHeldClaim[]>(`${teamPath(teamId)}/claims`),
+  approveClaim: (teamId: number, inviteId: number, version: number) =>
+    api.post<TeamMemberInviteSummary>(`${teamPath(teamId)}/claims/${inviteId}/approve`, { version }),
+  declineClaim: (teamId: number, inviteId: number, version: number) =>
+    api.post<TeamMemberInviteSummary>(`${teamPath(teamId)}/claims/${inviteId}/decline`, { version }),
+
   createMember: (id: number, data: TeamMemberCreate) => api.post<TeamMemberResponse>(`${teamPath(id)}/members`, data),
   updateProfile: (id: number, memberId: number, data: TeamProfileUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/profile`, data),
   updateMembership: (id: number, memberId: number, data: TeamMembershipUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/membership`, data),

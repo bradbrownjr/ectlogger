@@ -8,11 +8,12 @@ import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import AddMemberDialog from '../../components/teams/AddMemberDialog';
 import ApplicationsPanel from '../../components/teams/ApplicationsPanel';
 import ChangeRequestsPanel from '../../components/teams/ChangeRequestsPanel';
+import ClaimsPanel from '../../components/teams/ClaimsPanel';
 import RosterList from '../../components/teams/RosterList';
 import TeamTabs from '../../components/teams/TeamTabs';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  teamApi, type TeamActions, type TeamChangeResponse, type TeamDetail, type TeamMemberResponse, type TeamUnitResponse,
+  teamApi, type TeamActions, type TeamChangeResponse, type TeamDetail, type TeamHeldClaim, type TeamMemberResponse, type TeamUnitResponse,
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { matchesRosterSearch, matchesRosterView, ROSTER_VIEWS, type RosterView } from '../../utils/teams';
@@ -41,6 +42,8 @@ export default function TeamRoster() {
   const [wholeTeam, setWholeTeam] = useState(true);
   const [manageableUnitIds, setManageableUnitIds] = useState<number[]>([]);
   const [requests, setRequests] = useState<TeamChangeResponse[]>([]);
+  const [claims, setClaims] = useState<{ teamId: number; userId?: number; rows: TeamHeldClaim[] }>();
+  const [claimsError, setClaimsError] = useState('');
   const [units, setUnits] = useState<TeamUnitResponse[]>([]);
   const [unitError, setUnitError] = useState('');
   const [error, setError] = useState('');
@@ -55,7 +58,7 @@ export default function TeamRoster() {
   useEffect(() => {
     if (!validId) return undefined;
     let active = true;
-    setError(''); setExtraError(''); setUnitError(''); setUnavailable(false);
+    setError(''); setExtraError(''); setUnitError(''); setClaimsError(''); setUnavailable(false);
     (async () => {
       try {
         const [teamResponse, rosterResponse] = await Promise.all([teamApi.get(id), teamApi.roster(id)]);
@@ -63,6 +66,18 @@ export default function TeamRoster() {
         const { members: list, actions: rosterActions, manages_whole_team: whole, manageable_unit_ids: unitIds } = rosterResponse.data;
         setTeam(teamResponse.data); setMembers(list); setActions(rosterActions);
         setWholeTeam(whole !== false); setManageableUnitIds(unitIds ?? []);
+        // The API sends roster scope only to roster staff. Claim review also requires an active team.
+        if (isAuthenticated && typeof whole === 'boolean' && !teamResponse.data.archived) {
+          void teamApi.heldClaims(id).then(({ data }) => {
+            if (active) setClaims({ teamId: id, userId: user?.id, rows: data });
+          }).catch(() => {
+            if (!active) return;
+            setClaims({ teamId: id, userId: user?.id, rows: [] });
+            setClaimsError('Could not load the account links to review.');
+          });
+        } else {
+          setClaims(undefined);
+        }
         // Staff also read the waiting change requests, and anyone who may add a record needs the units.
         const [changes, unitList] = await Promise.allSettled([
           rosterActions.see_full_roster ? teamApi.changeRequests(id) : Promise.resolve(null),
@@ -75,13 +90,14 @@ export default function TeamRoster() {
         if (unitList.status === 'rejected') setUnitError('Could not load the team’s units.');
       } catch (err) {
         if (!active) return;
+        setClaims(undefined);
         // A 404 covers a hidden team and a roster the viewer may not read.
         if (axios.isAxiosError(err) && err.response?.status === 404) setUnavailable(true);
         else setError(getErrorMessage(err, 'Could not load the roster.'));
       }
     })();
     return () => { active = false; };
-  }, [id, validId, isAuthenticated, adminModeOpen, refresh]);
+  }, [id, validId, isAuthenticated, adminModeOpen, refresh, user?.id]);
 
   const staff = Boolean(actions?.see_full_roster);
   const tabs = actions ? rosterTabs(actions) : [];
@@ -109,6 +125,10 @@ export default function TeamRoster() {
   const nameFor = (membershipId: number) => members?.find((member) => member.id === membershipId)?.name || 'A member';
   const versionFor = (membershipId: number) => members?.find((member) => member.id === membershipId)?.version;
   const reload = () => setRefresh((value) => value + 1);
+  const reloadClaims = (inviteId: number) => {
+    setClaims((current) => current && { ...current, rows: current.rows.filter((claim) => claim.invite_id !== inviteId) });
+    reload();
+  };
   const loading = !members && !error && !unavailable;
 
   return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
@@ -129,6 +149,11 @@ export default function TeamRoster() {
         {tabId === 'roster' && <Stack spacing={2}>
           {/* ========== WAITING CHANGE REQUESTS (staff) ========== */}
           {staff && requests.length > 0 && <ChangeRequestsPanel teamId={id} requests={requests} nameFor={nameFor} versionFor={versionFor} onChanged={reload} />}
+          {/* ========== ACCOUNT LINKS TO REVIEW (roster staff) ========== */}
+          {claims?.teamId === id && claims.userId === user?.id && <>
+            {claimsError && <Alert severity="error">{claimsError}</Alert>}
+            <ClaimsPanel key={`${id}:${user?.id}`} teamId={id} claims={claims.rows} preferUtc={user?.prefer_utc} onChanged={reloadClaims} />
+          </>}
           {/* ========== SEARCH AND SAVED VIEWS ========== */}
           <Box>
             <AdminFilterBar value={query} onChange={setQuery} placeholder="Search name or callsign" />

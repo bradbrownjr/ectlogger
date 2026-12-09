@@ -182,7 +182,7 @@ async def test_held_review_and_audit(client, db, team, owner, other, mail, decis
     assert len(mail) == 2 and mail[-1]["to_email"] == owner.email
     assert mail[-1]["subject"] == f"Account link to review on {team.name}"
     assert f"{other.callsign} used the invite sent to family@test.com, but signed in with a different address." in mail[-1]["html_content"]
-    assert f'/teams/{team.id}/manage"' in mail[-1]["html_content"]
+    assert f'/teams/{team.id}/roster"' in mail[-1]["html_content"]
     claims = f"{ROOT}/{team.id}/claims"
     [held] = (await client.get(claims, headers=auth_headers(owner))).json()
     assert held == dict(invite_id=invite["id"], membership_id=int(path.rsplit("/", 1)[1]), record_name="Dana",

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { Alert, Box, Button, Checkbox, Divider, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
-import { teamApi, type TeamDisposition, type TeamMemberResponse, type TeamStage, type TeamUnitResponse } from '../../services/api';
+import { teamApi, type TeamDisposition, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamStage, type TeamUnitResponse } from '../../services/api';
 import {
   DISPOSITION_LABELS, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
 } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
 import { MemberDateField, MemberSelect, recordDate } from './MemberFields';
+import MemberInvites from './MemberInvites';
 
 type Dialog =
   | { kind: 'title' }
@@ -93,7 +94,7 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
   member: TeamMemberResponse;
   units: TeamUnitResponse[];
   /** Reload the record after a change, or after the API says it changed under us. */
-  onChanged: () => void;
+  onChanged: (invite?: TeamMemberInviteSummary) => void;
 }) {
   const version = member.version;
   const today = localDate();
@@ -148,6 +149,13 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
       <Typography variant="h6" component="h2">Staff</Typography>
       {/* An error from a button outside a dialog shows here; a dialog shows its own. */}
       {error && !dialog && <Alert severity="error">{error}</Alert>}
+
+      {/* ========== ACCOUNT LINK INVITE ========== */}
+      {/* Staff may invite only a current record without an account. */}
+      {member.has_account === false && member.stage !== 'historical' && <>
+        <MemberInvites key={`${teamId}:${member.id}`} teamId={teamId} member={member} onChanged={onChanged} />
+        <Divider />
+      </>}
 
       {/* ========== STAGE AND DATES ========== */}
       <Stack spacing={2}>
