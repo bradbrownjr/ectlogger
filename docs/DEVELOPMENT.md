@@ -891,7 +891,14 @@ support access reads the list of imports and nothing else.
   also use, and values are checked with the hand edit's own schemas
   (`TeamProfileUpdate`, `TeamMembershipUpdate`, `TeamMemberCreate`). Each
   accepted row runs in a savepoint, so a refusal part way leaves nothing.
-  A blank cell is unknown and changes nothing; an import never
+  A blank cell is unknown and changes nothing, and so is a choice cell that
+  reads as "unknown" (deployment, background check). Every cell is read
+  through `rows.py::source_cell`, which drops the ' that
+  `utils_csv.spreadsheet_cell` puts before a formula-like value, so a
+  corrections file, roster export or key download imports back as the values
+  it held. Without a key column, a row is offered the records with the same
+  callsign, email or whole name (one name too), never created silently
+  beside them. An import never
   invites, emails, links an account, grants, or changes a sharing choice.
 - **Reversal** undoes only what is untouched. A created record is removed
   when its versions are still the ones commit left and it has no account,
@@ -899,7 +906,10 @@ support access reads the list of imports and nothing else.
   (`services/net_purge.py::_delete_rows`), its unit number stays retired in
   the ledger, and its keys are deleted. On an updated record each field whose
   value is still the imported one is restored; a field changed since stays
-  and the row is `kept`. Once retention has purged the batch's cells
+  and the row is `kept`. A key the import gave an existing record (an
+  accepted match) is taken back when the row is fully reversed or changed
+  nothing, so a wrong match is not repeated by the next import with no
+  review; a `kept` record keeps it. Once retention has purged the batch's cells
   (`retention.import_source_days`, counted from commit; drafts go after 14
   days), it can no longer be reversed.
 

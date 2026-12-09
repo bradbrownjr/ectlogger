@@ -50,6 +50,7 @@ from app.teams.fields import may_write_field
 from app.teams.imports.targets import ACCOUNT_FIELDS, TARGETS, Mapping, choice_label, normalize, value_key
 from app.teams.members import _is_current, load_team_targets, now
 from app.teams.people import display_callsign, display_name
+from app.utils_csv import unprotect_cell
 
 KEY_KIND = "member"
 MAX_KEY = 200
@@ -263,11 +264,21 @@ def _problem(name, err):
     return "This value cannot be used here."
 
 
+def source_cell(cell: str) -> str:
+    """A cell as the import reads it. Every CSV this app writes (a roster
+    export, an import's corrections file, reference keys) protects a cell
+    that starts like a formula with a leading ' (utils_csv.spreadsheet_cell);
+    undo exactly that, so such a file imports back as the values it held
+    rather than with a ' on a phone number like +1 207 555 0101."""
+    return unprotect_cell(cell).strip()
+
+
 def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
     read = ReadRow()
     maps = {target: {value_key(k): v for k, v in m.items()} for target, m in mapping.value_maps.items()}
     stage_extra = {}
     for header, cell in zip(headers, cells):
+        cell = source_cell(cell)
         key = mapping.columns.get(header)
         if key is None or key == "ignore":
             if cell:
@@ -278,11 +289,6 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
         target = TARGETS[key]
         read.columns[key] = header
         if target.kind == "key":
-            # Our own key download (reference-keys.csv) protects a key that
-            # starts like a formula with a leading ' (utils_csv.spreadsheet_cell);
-            # undo exactly that, so the file can be imported back.
-            if cell.startswith("'") and cell[1:2] in ("=", "+", "-", "@"):
-                cell = cell[1:]
             if len(cell) > MAX_KEY:
                 _error(read, header, f"Enter a key of up to {MAX_KEY} characters.")
             else:
@@ -331,6 +337,11 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
                 _error(read, header, "Choose what this value means.")
                 continue
             value = mapped
+        if target.kind == "choice" and value in BLANK_VALUES:
+            # "Unknown" (deployment, background check) is what a record holds
+            # when nothing is known: like a blank cell, it sets and clears
+            # nothing, so it never replaces a known answer.
+            continue
         if value is not None:
             read.values[key] = value
 
@@ -411,13 +422,17 @@ def _same(field_name, current, new):
 
 def _suggestions(read: ReadRow, state: TeamState) -> List[dict]:
     """Existing records that may be this row's person: same primary
-    callsign, same email (team email or sign-in address), or same first and
-    last name. Suggestions only; nothing is matched automatically."""
-    first, last = read.values.get("first_name"), read.values.get("last_name")
+    callsign, same email (team email or sign-in address), or the same whole
+    name. Suggestions only; nothing is matched automatically."""
+    # The whole name as display_name builds it, so a record known by one name
+    # only ("Dee") is found by a row with that one name, and a re-import
+    # without keys never makes it again silently. A one-name row is never
+    # matched to a two-name record: "Ada" is not "Ada Doe".
+    name = " ".join(part for part in (read.values.get("first_name"), read.values.get("last_name")) if part)
     probes = (
         ("callsign", state.by_callsign, (read.values.get("callsign") or "").strip().casefold()),
         ("email", state.by_email, (read.values.get("email") or "").strip().casefold()),
-        ("name", state.by_name, " ".join(f"{first} {last}".split()).casefold() if first and last else ""),
+        ("name", state.by_name, " ".join(name.split()).casefold()),
     )
     found = {}
     for by, index, value in probes:

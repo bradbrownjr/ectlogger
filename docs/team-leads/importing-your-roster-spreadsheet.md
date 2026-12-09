@@ -54,7 +54,7 @@ Some columns need you to say what their values mean: a status, a yes or no, a ch
 - A **unit** value is matched to one of the team's units by name.
 - A yes or no, a choice or participation value is listed only when ECTLogger doesn't already understand it.
 
-A blank cell is unknown and changes nothing on a record, so blank is never one of the choices. A value you leave on **Not chosen** doesn't block anything, but each row that has it becomes an error and is not imported. The page shows how many rows that is.
+A blank cell is unknown and changes nothing on a record, so blank is never one of the choices. A deployment or background check cell that says "Unknown" is read the same way: it never replaces an answer the record already holds. A value you leave on **Not chosen** doesn't block anything, but each row that has it becomes an error and is not imported. The page shows how many rows that is.
 
 ## Step 3: Review
 
@@ -89,7 +89,7 @@ If two rows in the file name the same key, the same record or the same new unit 
 
 ### Rows with problems
 
-**Download rows with problems** saves a CSV of the rows that are errors or that couldn't be imported, with the same columns as your file and a first column, **Problem**, saying what to fix. Fix them and import that file as a new import with the same source name.
+**Download rows with problems** saves a CSV of the rows that are errors or that couldn't be imported, with the same columns as your file and a first column, **Problem**, saying what to fix. Fix them and import that file as a new import with the same source name. A cell that starts with =, +, - or @ is saved with a ' in front, so a spreadsheet program shows it as text instead of running it; the import reads it back without the '.
 
 ### Import
 
@@ -102,7 +102,7 @@ Each row is checked once more as it is applied. A row whose record changed after
 - It never invites anyone, sends an email, links an account, or gives a permission.
 - It never changes a person's sharing choices.
 - It never deletes a record. A person missing from the file is left as they are.
-- It never overwrites a value with a blank cell.
+- It never overwrites a value with a blank cell, or with one that says "Unknown".
 - It never reuses a unit number the team has issued before.
 
 A new record starts at the stage you chose for its status, or at **Interested** with no status column. People you add by import stay yours to keep up until they link an account. See [Invites and account links](/docs/team-leads/invites-and-account-links/). The team's History tab shows each import and each record it changed, by field name and never by value. See [Exports and history](/docs/team-leads/exports-and-history/).
@@ -119,7 +119,7 @@ Without a key, a second import offers the people it added the first time as matc
 
 **Reverse import** is on an import that has been run. The confirmation reads "Reverse this import?" It says that records the import added, which nobody has changed since, are removed, and that values it changed are put back unless someone changed them since. Those stay and are listed.
 
-The result reads, for example, "Reversed 40, kept 2", and the rows that were kept show as **Kept** with the fields that changed. A record is kept if it has an account, an invite, a permission, a change request or an application, or if anyone has edited it since. A unit number the import issued stays retired.
+The result reads, for example, "Reversed 40, kept 2", and the rows that were kept show as **Kept** with the fields that changed. A record is kept if it has an account, an invite, a permission, a change request or an application, or if anyone has edited it since. A unit number the import issued stays retired. When the import matched a row to someone already on the roster and gave them the row's key, reversing takes the key back unless the person is kept, so the next import asks you about that match again.
 
 An import can be reversed once. It can't be reversed after its original cells are removed.
 

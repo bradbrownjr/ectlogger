@@ -537,11 +537,26 @@ async def _restore_updated(db, team, batch, row, state, actor):
     return restored, conflicts
 
 
+async def _take_back_key(db, team, batch, row) -> bool:
+    """Delete the key this import gave an existing record (a row matched by
+    an accepted suggestion). An import is often reversed because a match was
+    wrong; a key left behind would send the next import's row to that record
+    with no review. Returns whether there was one."""
+    if row.membership_id is None:
+        return False
+    found = await db.execute(delete(TeamExternalKey).where(
+        TeamExternalKey.team_id == team.id, TeamExternalKey.batch_id == batch.id,
+        TeamExternalKey.record_id == row.membership_id))
+    return found.rowcount > 0
+
+
 async def reverse_batch(db, team, batch, version, state, actor) -> dict:
     """Undo a committed import where nothing has happened since (5.11:
     "reversal of untouched imported changes"). A field or record changed
     after the import is left as it is and listed. Its keys go with each
-    removed record."""
+    removed record, and with each existing record it fully restored or left
+    unchanged; a kept record keeps its key, since the import's values on it
+    still came from that row."""
     if batch.version != version:
         raise HTTPException(409, "Someone else changed this import. Reload to see their change.")
     if batch.status == "draft":
@@ -569,8 +584,13 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
                                            for name in conflicts])
                 kept += 1
             else:
+                await _take_back_key(db, team, batch, row)
                 row.outcome = "reversed"
                 reversed_rows += 1
+        elif row.outcome == "unchanged" and await _take_back_key(db, team, batch, row):
+            # The row changed nothing but gave the record its key: that is undone.
+            row.outcome = "reversed"
+            reversed_rows += 1
     counts = {**_loads(batch.counts, {}), "reversal": {"reversed": reversed_rows, "kept": kept}}
     batch.counts = json.dumps(counts)
     batch.status = "reversed"
@@ -600,9 +620,11 @@ def value_needs(batch, rows, state) -> List[dict]:
         seen: Dict[str, dict] = {}
         for row in rows:
             raw = _raw(row)
-            if raw is None or index >= len(raw["cells"]) or not raw["cells"][index]:
+            if raw is None or index >= len(raw["cells"]):
                 continue
-            cell = raw["cells"][index]
+            cell = R.source_cell(raw["cells"][index])  # as read_row reads it, so a value map keys the same text
+            if not cell:
+                continue
             if target.kind == "unit":
                 recognized = R.resolve_unit(state, cell)[0] is not None
             elif target.kind == "stage":
