@@ -13,6 +13,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'application.declined': 'Declined an application',
   'application.submitted': 'Sent an application',
   'application.withdrawn': 'Withdrew an application',
+  'asset.added': 'Added an equipment item',
+  'asset.changed': 'Changed an equipment item',
+  'asset.holder_changed': 'Recorded who holds an equipment item',
+  'asset.restored': 'Restored an equipment item',
+  'asset.retired': 'Retired an equipment item',
   'import.committed': 'Imported a roster file',
   'import.keys_exported': 'Downloaded the record keys for an import',
   'import.reversed': 'Reversed a roster import',
@@ -70,6 +75,7 @@ const GRANT_KIND_LABELS: Record<string, string> = {
   team_admin: 'team administrator',
   roster_manager: 'roster manager',
   library_editor: 'library editor',
+  equipment_manager: 'equipment manager',
 };
 
 const EXPORT_KIND_NAMES: Record<string, string> = { directory: 'directory', staff: 'full roster' };
@@ -88,6 +94,9 @@ const FIELD_LABELS: Record<string, string> = {
   owner_membership_id: 'owner', deputy_membership_id: 'deputy', superseded_by_id: 'superseded by',
   reference_id: 'shared reference', effective_on: 'effective date', review_on: 'review date',
   sort_order: 'order', body: 'page text', url: 'web address',
+  // Equipment fields.
+  serial_number: 'serial number', asset_tag: 'asset tag', legal_owner: 'owner', parent_id: 'kit',
+  held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at',
 };
 
 // A stored field or setting name, as words: "phone_cell" becomes "cell phone".
@@ -148,10 +157,15 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'library.item_added':
     case 'library.item_removed':
     case 'library.file_replaced':
-      extra = typeof details.title === 'string' ? details.title : '';
+    case 'asset.added':
+    case 'asset.holder_changed':
+    case 'asset.retired':
+    case 'asset.restored':
+      extra = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       break;
-    case 'library.item_changed': {
-      const title = typeof details.title === 'string' ? details.title : '';
+    case 'library.item_changed':
+    case 'asset.changed': {
+      const title = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       const fields = names(details.fields).map(words).join(', ');
       extra = [title, fields && `(${fields})`].filter(Boolean).join(' ');
       break;

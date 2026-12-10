@@ -28,6 +28,9 @@ What a person can be on a team (TEAM-MANAGEMENT-NOTES.md 5.2, 5.22, 7, 8):
 - a library editor (grant library_editor, whole team): changes the team's
   library (5.18) and reads its staff and draft items. It confers nothing
   else: a library editor is not roster staff.
+- an equipment manager (grant equipment_manager, whole team): adds and
+  changes the team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13) and
+  reads it in full. It confers nothing else: no roster access.
 """
 from dataclasses import dataclass, replace
 from typing import Dict, FrozenSet, Iterable, Optional, Set
@@ -36,7 +39,9 @@ from sqlalchemy import and_, false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.permissions import is_admin
-from app.teams.constants import GRANT_LIBRARY_EDITOR, GRANT_ROSTER_MANAGER, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.constants import (
+    GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_ROSTER_MANAGER, GRANT_TEAM_ADMIN, TEAMMATE_STAGES,
+)
 
 
 @dataclass(frozen=True)
@@ -60,6 +65,8 @@ class TeamAccess:
     roster_visible_to_members: bool = True
     # Whole-team library_editor grant. Deliberately not part of is_roster_staff.
     is_library_editor: bool = False
+    # Whole-team equipment_manager grant. Also not part of is_roster_staff.
+    is_equipment_manager: bool = False
 
     @property
     def is_teammate(self) -> bool:
@@ -354,6 +361,49 @@ def note_library_support_read(db: AsyncSession, a: TeamAccess, user, team, items
 
 
 # =============================================================================
+# EQUIPMENT (TEAM-ASSETS-CUSTODY.md 5.13, M3A-2)
+# =============================================================================
+# The register is for the team, never the public: a stranger, an applicant,
+# an interested or historical member, and a signed-out visitor see nothing.
+#
+# Two levels of reading (decided 2026-12-10 for M3A-2):
+# - full: team administrators, roster staff (whole team or units) and
+#   equipment managers. Everything, including serial numbers, notes and the
+#   holder note.
+# - the register: every teammate (trainee, active, reserve), and a site
+#   admin in admin mode (logged). What each item is, its owner, kit contents,
+#   condition, status and where it is usually kept, so anyone on the team can
+#   find the go-kit. Not serial numbers (hub section 8 classes them high
+#   sensitivity), notes or the holder note (they can say where a member
+#   lives or what is wrong with a site).
+# The last known holder's name is sent only to someone who may see the
+# team's directory, or who may edit the register (they choose the holder).
+
+def may_see_equipment(a: TeamAccess) -> bool:
+    """The register. Equal to the members' view: an equipment manager is
+    always a teammate, since grants count only at teammate stages."""
+    return may_see_members_view(a)
+
+
+def may_see_equipment_details(a: TeamAccess) -> bool:
+    """Serial numbers, notes and the holder note."""
+    return a.is_team_admin or a.is_roster_staff or a.is_equipment_manager
+
+
+def may_edit_equipment(a: TeamAccess) -> bool:
+    """Add, change, retire and restore items. Team administrators and
+    equipment managers on a team that is not archived. Roster staff read
+    the register in full but do not change it; support access never writes."""
+    return (a.is_team_admin or a.is_equipment_manager) and not a.archived
+
+
+def may_see_equipment_holder(a: TeamAccess) -> bool:
+    """The last known holder names a member, so only for someone who may see
+    the directory or who records holders."""
+    return may_see_directory(a) or may_edit_equipment(a)
+
+
+# =============================================================================
 # MEMBER RECORDS
 # =============================================================================
 # Field groups. A response includes a group only when member_read_groups
@@ -630,7 +680,7 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
             select(TeamMembership).where(TeamMembership.team_id == team.id, TeamMembership.user_id == user.id)
         )).scalar_one_or_none()
 
-    is_team_admin = roster_whole = is_library_editor = False
+    is_team_admin = roster_whole = is_library_editor = is_equipment_manager = False
     roster_units: FrozenSet[int] = frozenset()
     if membership is not None and membership.stage in TEAMMATE_STAGES:
         grants = (await db.execute(
@@ -642,6 +692,8 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
                 is_team_admin = True
             elif g.kind == GRANT_LIBRARY_EDITOR and g.unit_id is None:
                 is_library_editor = True
+            elif g.kind == GRANT_EQUIPMENT_MANAGER and g.unit_id is None:
+                is_equipment_manager = True
             elif g.kind == GRANT_ROSTER_MANAGER:
                 if g.unit_id is None:
                     roster_whole = True
@@ -663,6 +715,7 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
         is_section_leader=await _section_leader_of(db, team.id, user.id),
         is_support_admin=support,
         is_library_editor=is_library_editor,
+        is_equipment_manager=is_equipment_manager,
         **base,
     )
 

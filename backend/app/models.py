@@ -2666,6 +2666,51 @@ class TeamLibraryPageVersion(Base):
     saved_at = Column(UTCDateTime, nullable=False)
 
 
+class TeamAsset(Base):
+    """One item in a team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13,
+    M3A-2: registration, ownership, containment, condition).
+
+    team_id is the managing team. legal_owner is who owns it, as typed
+    ("County EMA", "the team", a member's name), never inferred; null means
+    not recorded. parent_id puts the item inside a kit of the same team
+    (category "kit"); a kit's contents are its children. No cycles, no
+    cross-team parent, and an item inside a kit has no holder of its own: it
+    is held with the kit. All checked in app/teams/assets.py, since SQLite
+    enforces no foreign key here.
+
+    held_by_membership_id, held_since and held_note are an observed snapshot
+    ("last known holder"), not a checkout record; the checkout and transfer
+    transaction is M3A-1. condition starts "unknown". archived_at is retired:
+    hidden from the main list, kept with its history.
+    """
+    __tablename__ = "team_assets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    category = Column(String(20), nullable=False)  # constants.ASSET_CATEGORIES
+    make = Column(String(100), nullable=True)
+    model = Column(String(100), nullable=True)
+    serial_number = Column(String(100), nullable=True)
+    asset_tag = Column(String(100), nullable=True)
+    legal_owner = Column(String(200), nullable=True)
+    parent_id = Column(Integer, ForeignKey("team_assets.id", ondelete="SET NULL"), nullable=True, index=True)
+    condition = Column(String(20), nullable=False, default="unknown")  # constants.ASSET_CONDITIONS
+    status = Column(String(20), nullable=False, default="in_service")  # constants.ASSET_STATUSES
+    held_by_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    held_since = Column(Date, nullable=True)
+    held_note = Column(String(500), nullable=True)
+    usual_location = Column(String(200), nullable=True)
+    notes = Column(Text, nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+    archived_at = Column(UTCDateTime, nullable=True)
+    archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
 class EmailBlock(Base):
     """An address our mail server refused outright, so nothing more is sent
     to it (app/email/blocks.py). Recorded only for a permanent (5xx) refusal

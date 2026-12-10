@@ -20,7 +20,7 @@ from app.models import (
 from app.teams import access as A
 from app.teams.activity import change_activity_team
 from app.teams.administrators import require_administrator
-from app.teams.constants import GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.constants import GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
@@ -464,6 +464,8 @@ async def give_grant(team_id: int, data: S.TeamGrantCreate, db: Db, user: Viewer
             raise HTTPException(400, "A team administrator's grant must cover the whole team.")
         if data.kind == GRANT_LIBRARY_EDITOR:
             raise HTTPException(400, "A library editor's grant must cover the whole team.")
+        if data.kind == GRANT_EQUIPMENT_MANAGER:
+            raise HTTPException(400, "An equipment manager's grant must cover the whole team.")
 
     grant = TeamGrant(**data.model_dump(), granted_at=datetime.now(timezone.utc), granted_by_id=user.id)
     db.add(grant)

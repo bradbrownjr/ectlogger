@@ -5021,6 +5021,139 @@ class TeamLibraryItemDetail(TeamLibraryItemResponse):
 class TeamLibraryPageVersionResponse(TeamLibraryPageVersionSummary):
     body: str
 
+# ========== TEAMS EQUIPMENT (routers/teams_assets.py) ==========
+# The team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13, M3A-2). Values
+# match app/teams/constants.py; who reads which field is app/teams/access.py.
+
+AssetName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a name"))]
+AssetCategory = Literal["radio", "antenna", "power", "kit", "computer", "cable", "other"]
+AssetCondition = Literal["good", "fair", "needs_repair", "out_of_service", "unknown"]
+AssetStatus = Literal["in_service", "out_for_repair", "missing"]
+AssetShortText = Annotated[str, Field(max_length=100)]
+AssetText = Annotated[str, Field(max_length=200)]
+AssetHeldNote = Annotated[str, Field(max_length=500)]
+AssetNotes = Annotated[str, Field(max_length=20_000)]
+
+
+def _blank_to_none(model, fields):
+    """An empty optional text field is stored as not recorded."""
+    for name in fields:
+        value = getattr(model, name, None)
+        if isinstance(value, str) and not value.strip():
+            setattr(model, name, None)
+        elif isinstance(value, str):
+            setattr(model, name, value.strip())
+    return model
+
+
+ASSET_OPTIONAL_TEXT = ("make", "model", "serial_number", "asset_tag", "legal_owner", "held_note",
+                       "usual_location", "notes")
+
+
+class TeamAssetCreate(BaseModel):
+    name: AssetName
+    category: AssetCategory
+    make: AssetShortText | None = None
+    model: AssetShortText | None = None
+    serial_number: AssetShortText | None = None
+    asset_tag: AssetShortText | None = None
+    legal_owner: AssetText | None = None
+    parent_id: int | None = None
+    # Unknown until someone records it: never assumed good.
+    condition: AssetCondition = "unknown"
+    status: AssetStatus = "in_service"
+    held_by_membership_id: int | None = None
+    held_since: date | None = None
+    held_note: AssetHeldNote | None = None
+    usual_location: AssetText | None = None
+    notes: AssetNotes | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ASSET_OPTIONAL_TEXT)
+
+
+class TeamAssetUpdate(TeamVersion):
+    """Send only the fields to change. Clearing the holder also clears
+    held_since and held_note."""
+    name: AssetName | None = None
+    category: AssetCategory | None = None
+    make: AssetShortText | None = None
+    model: AssetShortText | None = None
+    serial_number: AssetShortText | None = None
+    asset_tag: AssetShortText | None = None
+    legal_owner: AssetText | None = None
+    parent_id: int | None = None
+    condition: AssetCondition | None = None
+    status: AssetStatus | None = None
+    held_by_membership_id: int | None = None
+    held_since: date | None = None
+    held_note: AssetHeldNote | None = None
+    usual_location: AssetText | None = None
+    notes: AssetNotes | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("name", "category", "condition", "status"))
+        return _blank_to_none(self, ASSET_OPTIONAL_TEXT)
+
+
+class TeamAssetRef(BaseModel):
+    id: int
+    name: str
+
+
+class TeamAssetActions(BaseModel):
+    edit: bool
+    retire: bool
+    restore: bool
+
+
+class TeamAssetResponse(BaseModel):
+    id: int
+    name: str
+    category: str
+    make: str | None = None
+    model: str | None = None
+    asset_tag: str | None = None
+    legal_owner: str | None = None
+    parent: TeamAssetRef | None = None
+    # Items directly inside this one that are not retired.
+    content_count: int = 0
+    condition: str
+    status: str
+    retired: bool
+    # Last known holder (an observed snapshot, not a checkout). For an item
+    # inside a kit, the holder of the outermost kit, named in held_with.
+    holder: TeamLibraryPerson | None = None
+    held_with: TeamAssetRef | None = None
+    held_by_membership_id: int | None = None
+    held_since: date | None = None
+    usual_location: str | None = None
+    # Only for viewers who may see the details (access.may_see_equipment_details).
+    serial_number: str | None = None
+    held_note: str | None = None
+    notes: str | None = None
+    created_at: datetime
+    updated_at: datetime | None = None
+    version: int
+    actions: TeamAssetActions
+
+
+class TeamAssetDetail(TeamAssetResponse):
+    contents: list[TeamAssetResponse] = Field(default_factory=list)
+
+
+class TeamAssetList(BaseModel):
+    items: list[TeamAssetResponse]
+    may_edit: bool
+    may_see_details: bool
+    # People an editor may record as holder: teammates, names only.
+    holder_choices: list[TeamLibraryPerson] | None = None
+    # Kits an item may be put in (not retired). Editors only.
+    kits: list[TeamAssetRef] | None = None
+
+
 # ========== EMAIL BLOCKS (app/email/blocks.py) ==========
 
 class EmailBlockAccount(BaseModel):

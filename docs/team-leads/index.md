@@ -26,11 +26,12 @@ A word about "team". On this path a team is a group of people on a roster, such 
 
 **A unit** is a group inside the team, such as a town or a district. Units sit in a tree, up to three levels deep, and the team names the levels. A record can be in several units, with one marked primary.
 
-**A grant** is a permission a team administrator gives to a teammate who has an account. There are three:
+**A grant** is a permission a team administrator gives to a teammate who has an account. There are four:
 
 - **Team administrator** — manages the team: its details, units, settings, permissions, section link and history, and the whole roster.
 - **Roster manager** — keeps records. Over the whole team, or over one or more units. A roster manager has no **Manage** page.
 - **Library editor** — keeps the team's library of documents. It gives no access to the roster. See [The team library](/docs/team-leads/library/).
+- **Equipment manager** — keeps the team's equipment list. It gives no access to the roster. See [Team equipment](/docs/team-leads/equipment/).
 
 A title such as EC or AEC is a note on a record and grants nothing. Give the permission to the person as well as the title.
 
@@ -50,7 +51,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 ## The pages
 
-**[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the three permissions, the settings, and linking to a section team.
+**[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the permissions, the settings, and linking to a section team.
 
 **[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
 
@@ -63,6 +64,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[Exports and history](/docs/team-leads/exports-and-history/)** — The Directory and Full roster downloads, what they leave out, and the History tab.
 
 **[The team library](/docs/team-leads/library/)** — Adding files, links, written pages and checklists, pinning shared references, who sees each item, editions and review dates, replacing a file, earlier versions of a page, and the Library editor permission.
+
+**[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
 **[Keeping records](/docs/team-leads/keeping-records/)** — Former members, how long applications and contact details are kept, and removing a former member's contact details now.
 

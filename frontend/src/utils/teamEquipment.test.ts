@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assetDraftFrom, assetFields, assetPatch, buildEquipmentTree, conditionColor, emptyAssetDraft, filterEquipment, makeModelLine,
+} from './teamEquipment';
+import type { TeamAsset } from '../services/api';
+
+const asset = (extra: Partial<TeamAsset> = {}): TeamAsset => ({
+  id: 1, name: 'Go-kit 2', category: 'kit', make: null, model: null, asset_tag: null, legal_owner: null, parent: null,
+  content_count: 0, condition: 'unknown', status: 'in_service', retired: false, holder: null, held_with: null,
+  held_by_membership_id: null, held_since: null, usual_location: null, serial_number: null, held_note: null, notes: null,
+  created_at: '2026-12-10T00:00:00+00:00', updated_at: null, version: 1,
+  actions: { edit: true, retire: true, restore: false }, ...extra,
+});
+
+describe('buildEquipmentTree', () => {
+  it('nests an item under its kit when both are listed', () => {
+    const kit = asset({ id: 1 });
+    const radio = asset({ id: 2, name: 'FT-891 #1', category: 'radio', parent: { id: 1, name: 'Go-kit 2' } });
+    const tree = buildEquipmentTree([kit, radio]);
+    expect(tree.map((r) => r.asset.id)).toEqual([1]);
+    expect(tree[0].children.map((r) => r.asset.id)).toEqual([2]);
+  });
+
+  it('keeps an item whose kit is filtered out at the top level', () => {
+    const radio = asset({ id: 2, category: 'radio', parent: { id: 1, name: 'Go-kit 2' } });
+    expect(buildEquipmentTree([radio]).map((r) => r.asset.id)).toEqual([2]);
+  });
+
+  it('nests kits inside kits', () => {
+    const trailer = asset({ id: 1, name: 'Trailer' });
+    const pack = asset({ id: 2, name: 'Backpack', parent: { id: 1, name: 'Trailer' } });
+    const radio = asset({ id: 3, category: 'radio', parent: { id: 2, name: 'Backpack' } });
+    const tree = buildEquipmentTree([radio, pack, trailer]);
+    expect(tree.map((r) => r.asset.id)).toEqual([1]);
+    expect(tree[0].children[0].children[0].asset.id).toBe(3);
+  });
+
+  it('never hides items caught in a parent loop', () => {
+    const a = asset({ id: 1, parent: { id: 2, name: 'b' } });
+    const b = asset({ id: 2, parent: { id: 1, name: 'a' } });
+    const ids = buildEquipmentTree([a, b]).map((r) => r.asset.id).sort();
+    expect(ids).toEqual([1, 2]);
+  });
+});
+
+describe('the item form', () => {
+  it('starts with condition unknown, never good', () => {
+    expect(emptyAssetDraft().condition).toBe('unknown');
+    expect(conditionColor('unknown')).toBe('default');
+  });
+
+  it('sends no holder for an item inside a kit', () => {
+    const draft = { ...emptyAssetDraft(5), name: 'Radio', held_by_membership_id: 9, held_since: '2026-12-01', held_note: 'x' };
+    const fields = assetFields(draft);
+    expect(fields.parent_id).toBe(5);
+    expect(fields.held_by_membership_id).toBeNull();
+    expect(fields.held_since).toBeNull();
+    expect(fields.held_note).toBeNull();
+  });
+
+  it('stores blank text as not recorded', () => {
+    const fields = assetFields({ ...emptyAssetDraft(), name: '  Radio ', legal_owner: '   ' });
+    expect(fields.name).toBe('Radio');
+    expect(fields.legal_owner).toBeNull();
+  });
+
+  it('leaves out fields the viewer was not shown', () => {
+    const fields = assetFields({ ...emptyAssetDraft(), name: 'Radio' }, false);
+    expect('serial_number' in fields).toBe(false);
+    expect('notes' in fields).toBe(false);
+    expect('held_note' in fields).toBe(false);
+  });
+
+  it('patches only what changed', () => {
+    const saved = asset({ category: 'radio', make: 'Yaesu', condition: 'good' });
+    const draft = { ...assetDraftFrom(saved), condition: 'needs_repair' as const };
+    expect(assetPatch(saved, draft)).toEqual({ condition: 'needs_repair' });
+  });
+});
+
+describe('filterEquipment', () => {
+  const items = [
+    asset({ id: 1, name: 'FT-891 #1', category: 'radio', make: 'Yaesu', condition: 'out_of_service' }),
+    asset({ id: 2, name: 'Power supply', category: 'power', status: 'missing' }),
+    asset({ id: 3, name: 'Go-kit 2', category: 'kit', holder: { membership_id: 4, name: 'Pat Doe', callsign: 'W1AW' } }),
+  ];
+  const ids = (query = '', category = '', chip: Parameters<typeof filterEquipment>[1]['chip'] = 'all') =>
+    filterEquipment(items, { query, category, chip }).map((a) => a.id);
+
+  it('counts out of service as needing repair', () => expect(ids('', '', 'needs_repair')).toEqual([1]));
+  it('filters by status chip and category', () => {
+    expect(ids('', '', 'missing')).toEqual([2]);
+    expect(ids('', 'kit')).toEqual([3]);
+  });
+  it('searches make, name and holder', () => {
+    expect(ids('yaesu')).toEqual([1]);
+    expect(ids('w1aw')).toEqual([3]);
+  });
+});
+
+describe('makeModelLine', () => {
+  it('joins make, model and tag', () => {
+    expect(makeModelLine({ make: 'Yaesu', model: 'FT-891', asset_tag: 'ECT-07' })).toBe('Yaesu FT-891 · Tag ECT-07');
+    expect(makeModelLine({ make: null, model: null, asset_tag: null })).toBe('');
+  });
+});
