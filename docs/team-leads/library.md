@@ -4,7 +4,7 @@ summary: Adding files, links, written pages, checklists and pinned shared refere
 kind: How-to
 audience: Team administrators and library editors
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/library/
@@ -29,7 +29,9 @@ An item is one of four kinds.
 
 </div>
 
-Open the library from the team's page: the **Library** section has an **Open library** button. The page shows **Our materials**, grouped under a heading for each category, and **Shared references**. A person who may change the library also sees an **Add to the library** button at the bottom right.
+Open the library from the team's page: the **Library** section has an **Open library** button. The page shows **Our materials**, grouped under a heading for each category that has an item, and **Shared references**, which holds only what the team has pinned. A line at the bottom, **More in the shared library**, opens the full shared list. A person who may change the library also sees an **Add to the library** button at the bottom right.
+
+Each item is two lines: its title with its tags at the end (Draft, who can see it, Review due), and below it the edition or file name. Click the row, or the arrow at its end, to open it up: the description, the owner and deputy, and for a pin the team's note and the date the reference was last checked. The buttons for a person who may change the library (**Edit**, **Replace file**, **Remove**) are in the opened row. On a computer they also appear when you point at a row or tab to it.
 
 ## Add an item
 
@@ -59,7 +61,7 @@ A page can be up to 100,000 characters.
 
 ### Pin a shared reference
 
-Choose the **Shared reference** from the list. A team pins each reference once, and a reference that is already pinned is not in the list. The **Title** fills in from the reference, and you can change it. The **Note for this team** is shown with the pin: use it to say how your team uses the document, such as which chapter applies.
+Choose the **Shared reference** from the list. You can also pin from the shared library itself: **More in the shared library** (shown to a person who may change the library) opens it for this team, with a **Pin** button on each entry, and entries already pinned say so. A team pins each reference once, and a reference that is already pinned is not in the list. The **Title** fills in from the reference, and you can change it. The **Note for this team** is shown with the pin: use it to say how your team uses the document, such as which chapter applies.
 
 A pin is only a pointer. Removing it takes the reference off your team's list and leaves it in the shared library.
 

@@ -3,7 +3,7 @@ import {
   emptyItemDraft, emptyReferenceDraft, fileProblem, FILE_EMPTY, FILE_TOO_LARGE, FILE_TYPE_REFUSED, filterReferences, formatFileSize,
   groupByCategory, itemDraftFrom, itemDraftProblem, itemFields, itemPatch, itemStatusLabel, libraryDate, libraryDownloadName,
   LIBRARY_CATEGORIES, MAX_FILE_BYTES, ownerLine, pageAddress, pinnedCategory, printedDetails, referenceDraftFrom, referenceInput,
-  referenceStatusChip, reviewDue, visibilityLabel, VISIBILITY_CHOICES,
+  referenceStatusChip, pageCountFor, pageOf, pinnedReferenceIds, programCounts, referenceFacts, reviewDue, visibilityLabel, VISIBILITY_CHOICES,
 } from './teamLibrary';
 import type { LibraryReference, TeamLibraryItemDetail } from '../services/api';
 
@@ -299,5 +299,43 @@ describe('page print details', () => {
   it('writes the page address without the scheme', () => {
     expect(pageAddress('https://app.ectlogger.us', 4, 12)).toBe('app.ectlogger.us/teams/4/library/12');
     expect(pageAddress('http://localhost:3000', 4, 12)).toBe('localhost:3000/teams/4/library/12');
+  });
+});
+
+describe('shared library list helpers', () => {
+  const refs = [
+    reference({ id: 1, applies_to: ['ares', 'us'], organization: 'ARRL', edition: 'v3.0' }),
+    reference({ id: 2, applies_to: ['cert'], organization: 'FEMA', edition: null }),
+    reference({ id: 3, applies_to: ['ares', 'ics'], title: 'Net guide', organization: '', edition: '2' }),
+  ];
+  const none = { query: '', category: '', tag: '' };
+  it('lists only programs that appear, in the list order, with counts', () => {
+    expect(programCounts(refs, none)).toEqual([
+      { id: 'ares', label: 'ARES', count: 2 }, { id: 'cert', label: 'CERT', count: 1 }, { id: 'ics', label: 'ICS', count: 1 }, { id: 'us', label: 'US', count: 1 },
+    ]);
+  });
+  it('counts under the search but ignores the chosen program, and keeps the chosen chip', () => {
+    expect(programCounts(refs, { query: 'net guide', category: '', tag: 'cert' })).toEqual([
+      { id: 'ares', label: 'ARES', count: 1 }, { id: 'cert', label: 'CERT', count: 0 }, { id: 'ics', label: 'ICS', count: 1 },
+    ]);
+  });
+  it('filters by program', () => {
+    expect(filterReferences(refs, { ...none, tag: 'ares' }).map((ref) => ref.id)).toEqual([1, 3]);
+  });
+  it('builds line 2 from publisher and edition, skipping blanks', () => {
+    expect(referenceFacts(refs[0])).toBe('ARRL · v3.0');
+    expect(referenceFacts(refs[1])).toBe('FEMA');
+    expect(referenceFacts(refs[2])).toBe('2');
+  });
+  it('pages a list, never fewer than one page', () => {
+    const list = Array.from({ length: 60 }, (_, i) => i);
+    expect(pageCountFor(60, 25)).toBe(3);
+    expect(pageCountFor(0, 25)).toBe(1);
+    expect(pageOf(list, 3, 25)).toHaveLength(10);
+    expect(pageOf(list, 1, 25)[0]).toBe(0);
+  });
+  it('collects pinned reference ids', () => {
+    const items = [{ reference: { id: 4 } }, { reference: null }, { reference: { id: 9 } }] as never;
+    expect([...pinnedReferenceIds(items)]).toEqual([4, 9]);
   });
 });

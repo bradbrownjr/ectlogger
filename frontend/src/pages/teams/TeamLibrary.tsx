@@ -9,20 +9,19 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import LinkIcon from '@mui/icons-material/Link';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
-import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import CardActionButton from '../../components/CardActionButton';
 import BackArrow from '../../components/teams/BackArrow';
 import LibraryItemDialog from '../../components/teams/library/LibraryItemDialog';
 import LibraryItemRow from '../../components/teams/library/LibraryItemRow';
 import ReplaceFileDialog from '../../components/teams/library/ReplaceFileDialog';
-import { ReferenceEntry, ReferenceList } from '../../components/teams/library/ReferenceList';
+import { ReferenceEntry } from '../../components/teams/library/ReferenceList';
 import useLibraryDownload from '../../components/teams/library/useLibraryDownload';
 import MemberDialog from '../../components/teams/MemberDialog';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamLibraryApi, type LibraryReference, type TeamDetail, type TeamLibraryItem, type TeamLibraryItemKind, type TeamLibraryList } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { filterReferences, groupByCategory } from '../../utils/teamLibrary';
+import { groupByCategory } from '../../utils/teamLibrary';
 import VisibilityChip from '../../components/teams/library/VisibilityChip';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
@@ -34,8 +33,8 @@ type Dialog =
   | { type: 'remove'; item: TeamLibraryItem };
 
 // ========== TEAM LIBRARY ==========
-// A team's own materials, grouped by category, and the shared references with the ones the team has
-// pinned first. What a viewer sees is the server's call: each item comes back only when the viewer may
+// A team's own materials, grouped by category, and the shared references the team pinned. The whole
+// shared catalogue lives on /teams/library. What a viewer sees is the server's call: each item comes back only when the viewer may
 // read it, and its `actions` say which buttons to draw. Editors (`may_edit`) also get the Add button.
 function LibraryPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
@@ -43,7 +42,6 @@ function LibraryPage({ teamId }: { teamId: number }) {
   const [references, setReferences] = useState<LibraryReference[]>();
   const [error, setError] = useState('');
   const [referenceError, setReferenceError] = useState('');
-  const [query, setQuery] = useState('');
   const [dialog, setDialog] = useState<Dialog>();
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const removal = useManagementMutation();
@@ -72,7 +70,6 @@ function LibraryPage({ teamId }: { teamId: number }) {
   const referencesById = useMemo(() => new Map((references ?? []).map((ref) => [ref.id, ref])), [references]);
   const materials = items.filter((item) => item.kind !== 'reference');
   const pinned = items.filter((item) => item.kind === 'reference' && item.reference);
-  const shared = filterReferences(references ?? [], { query, category: '', tag: '' });
   const mayEdit = Boolean(library?.may_edit);
 
   const remove = (item: TeamLibraryItem) => void removal.run('remove', 'Could not remove the item.', async () => {
@@ -118,38 +115,28 @@ function LibraryPage({ teamId }: { teamId: number }) {
         </Stack>
       </Paper>
 
-      {/* ========== SHARED REFERENCES ========== */}
-      <Paper component="section" aria-labelledby="shared-references" sx={panelPadding}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1, mb: 1 }}>
-          <Typography id="shared-references" variant="h6" component="h2">Shared references</Typography>
-          <Link component={RouterLink} to="/teams/library">Open the shared library</Link>
+      {/* ========== PINNED SHARED REFERENCES ========== */}
+      {/* Only what this team pinned; the whole catalogue is on its own page. Hidden when nothing is pinned. */}
+      {pinned.length > 0 && <Paper component="section" aria-labelledby="shared-references" sx={panelPadding}>
+        <Typography id="shared-references" variant="h6" component="h2" sx={{ mb: 1 }}>Shared references</Typography>
+        <Box component="ul" aria-label="Pinned for this team" sx={{ p: 0, m: 0 }}>
+          {pinned.map((item) => item.reference && <ReferenceEntry key={item.id} reference={item.reference} byId={(id) => referencesById.get(id)}
+            note={item.description}
+            chips={<>
+              {item.status === 'draft' && <Chip size="small" variant="outlined" label="Draft" />}
+              {item.actions.edit && <VisibilityChip visibility={item.visibility} />}
+            </>}
+            actions={(item.actions.edit || item.actions.delete) && <>
+              {item.actions.edit && <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${item.title}`} onClick={() => { removal.clearError(); setDialog({ type: 'edit', item }); }} />}
+              {item.actions.delete && <CardActionButton icon={<DeleteOutlineIcon />} label="Remove" color="error" tooltip={`Remove ${item.title}`} onClick={() => { removal.clearError(); setDialog({ type: 'remove', item }); }} />}
+            </>} />)}
         </Box>
-        {referenceError && <Alert severity="error" sx={{ mb: 1 }}>{referenceError}</Alert>}
-        {/* ---------- The team's pins come first, with the team's own note ---------- */}
-        {pinned.length > 0 && <Box component="section" aria-label="Pinned for this team" sx={{ mb: 2 }}>
-          <Typography variant="subtitle1" component="h3" color="text.secondary">Pinned for this team</Typography>
-          <Box component="ul" sx={{ p: 0, m: 0 }}>
-            {pinned.map((item) => item.reference && <ReferenceEntry key={item.id} reference={item.reference} byId={(id) => referencesById.get(id)} compact
-              note={item.description}
-              chips={<>
-                {item.status === 'draft' && <Chip size="small" variant="outlined" label="Draft" />}
-                {item.actions.edit && <VisibilityChip visibility={item.visibility} />}
-              </>}
-              actions={(item.actions.edit || item.actions.delete) && <>
-                {item.actions.edit && <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${item.title}`} onClick={() => { removal.clearError(); setDialog({ type: 'edit', item }); }} />}
-                {item.actions.delete && <CardActionButton icon={<DeleteOutlineIcon />} label="Remove" color="error" tooltip={`Remove ${item.title}`} onClick={() => { removal.clearError(); setDialog({ type: 'remove', item }); }} />}
-              </>} />)}
-          </Box>
-        </Box>}
-        {/* ---------- Everything in the shared library ---------- */}
-        {references && <>
-          <Typography variant="subtitle1" component="h3" color="text.secondary" sx={{ mb: 1 }}>All shared references</Typography>
-          <AdminFilterBar value={query} onChange={setQuery} placeholder="Search shared references…" />
-          <ReferenceList references={shared} label="Shared references" empty={references.length ? 'No references match.' : 'The shared library has no references yet.'}
-            entry={(ref) => <ReferenceEntry key={ref.id} reference={ref} byId={(id) => referencesById.get(id)} compact />} />
-        </>}
-        {!references && !referenceError && <CircularProgress size={24} aria-label="Loading the shared references" />}
-      </Paper>
+      </Paper>}
+      {referenceError && <Alert severity="error">{referenceError}</Alert>}
+      {/* ---------- One line to the rest; an editor pins from there ---------- */}
+      <Typography>
+        <Link component={RouterLink} to={mayEdit ? `/teams/library?team=${teamId}` : '/teams/library'}>More in the shared library</Link>
+      </Typography>
 
       {/* ========== FLOATING ACTION BUTTON: editors add something ========== */}
       {mayEdit && <>

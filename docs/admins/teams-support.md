@@ -4,7 +4,7 @@ summary: What an administrator of the site can see of a team's roster in admin m
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/teams-support/
@@ -45,7 +45,7 @@ The team's own History tab shows nothing of your reading, and it shows nothing o
 
 ## Keeping the shared library
 
-The shared library is a list of public documents from other organizations, such as ARRL's ARES Plan or FEMA's ICS review document. Each entry is a link, never a copy. Anyone can read the list, signed out too: it is under **Library** at the top of the **Teams** page. Each team can pin entries to its own [library](/docs/team-leads/library/). Only a site administrator in admin mode changes the list. A regular account, and an admin whose admin mode is off, sees no buttons.
+The shared library is a list of public documents from other organizations, such as ARRL's ARES Plan or FEMA's ICS review document. Each entry is a link, never a copy. Anyone can read the list, signed out too: it is under **Library** at the top of the **Teams** page, where it can be searched, narrowed by program (ARES, CERT, ICS and so on) and read 25 entries to a page. Each team can pin entries to its own [library](/docs/team-leads/library/). Only a site administrator in admin mode changes the list. A regular account, and an admin whose admin mode is off, sees no buttons.
 
 ECTLogger comes with a starting list. At each start it adds any entry it ships that isn't in the table yet, and never changes one that is. An entry you edit stays as you left it, and an entry you retire stays retired.
 
