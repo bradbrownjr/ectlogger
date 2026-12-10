@@ -20,7 +20,7 @@ Open them from the team's page: **Manage**, then the **Team fields** tab.
 
 1. Click **Add field**.
 2. Enter a **Label**, such as "Shirt size". Add **Help text** if members need a hint; it shows under the field on the record.
-3. Choose the **Kind**:
+3. Choose the **Answer type**:
    - **Text**: up to 500 characters.
    - **Choice from a list**: add each choice under **Choices**.
    - **Yes or no**: saved as Yes, No or Unknown.
@@ -69,7 +69,7 @@ The fields show on a record in the order of the list. Use the up and down arrows
 
 ## Edit, archive or remove a field
 
-**Edit** changes any setting. Once a record holds a value for the field, its **Kind** can't change, and a choice that a record uses can't be taken out of the list. Rename the choice instead.
+**Edit** changes any setting. Once a record holds a value for the field, its **Answer type** can't change, and a choice that a record uses can't be taken out of the list. Rename the choice instead.
 
 **Archive** takes the field off records, forms and imports. Staff still see its saved values on each record, marked "(archived)", and in the Full roster export. Archived fields are listed under **Archived fields**; **Restore** puts one back at the end of the list.
 

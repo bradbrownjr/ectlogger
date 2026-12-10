@@ -4454,9 +4454,9 @@ class TeamMemberCreate(BaseModel):
         if not ((self.first_name or "").strip() or (self.last_name or "").strip()):
             raise ValueError("Enter a first or last name")
         if self.stage == "historical" and (self.historical_disposition is None or self.historical_on is None):
-            raise ValueError("Enter a historical disposition and date")
+            raise ValueError("Enter why they left and the date they left")
         if self.stage != "historical" and (self.historical_disposition is not None or self.historical_on is not None):
-            raise ValueError("Historical details require a historical stage")
+            raise ValueError("Why they left and the date left apply only to a Former record")
         return self
 
 

@@ -57,9 +57,9 @@ export default function ClaimsPanel({ teamId, claims, preferUtc, onChanged }: {
   // Keep a stale-decision message visible even when the refreshed queue is empty.
   if (!hasClaims) return error ? <Alert severity="error"><SensitiveText text={error} /></Alert> : null;
 
-  return <Paper ref={section} id={CLAIMS_SECTION_ID} variant="outlined" component="section" aria-label="Account links to review"
+  return <Paper ref={section} id={CLAIMS_SECTION_ID} variant="outlined" component="section" aria-label="Accounts to confirm"
     sx={{ p: { xs: 2, sm: 3 } }}>
-    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Account links to review</Typography>
+    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Accounts to confirm</Typography>
     {error && !declining && <Alert severity="error" sx={{ mb: 1 }}><SensitiveText text={error} /></Alert>}
     {/* ========== HELD CLAIM ROWS ==========
         Narrow screens give each claim its own card with the actions below the details. */}
@@ -78,7 +78,7 @@ export default function ClaimsPanel({ teamId, claims, preferUtc, onChanged }: {
             <Typography variant="body2" color="text.secondary">
               Signed in as {claimant && `${claimant}, `}<Sensitive kind="email" value={claim.claimant_email} />
             </Typography>
-            <Typography variant="body2" color="text.secondary">Held on {formatDateTime(claim.held_at, preferUtc)}</Typography>
+            <Typography variant="body2" color="text.secondary">Waiting since {formatDateTime(claim.held_at, preferUtc)}</Typography>
           </Box>
           <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" flexShrink={0}>
             <Button variant="outlined" color="inherit" disabled={busyId !== undefined} sx={touchTarget}

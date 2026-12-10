@@ -22,7 +22,7 @@ A word about "team". On this path a team is a group of people on a roster, such 
 
 **A record** is one person on the roster. A record can have an account, or not. A volunteer who has never signed in to ECTLogger still has a record, and you keep it for them. When they sign up, an invite links their account to the record they already have, so their history and stage carry over. See [Invites and account links](/docs/team-leads/invites-and-account-links/).
 
-**A stage** says where a person is with the team: Interested, Trainee, Active, Reserve, Historical, or External. Trainee, Active and Reserve make someone a teammate. The other three grant nothing, and any permission a person holds is suspended while they are in one. The table is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+**A stage** says where a person is with the team: Interested, Trainee, Active, Reserve, Former, or External. Trainee, Active and Reserve make someone a teammate. The other three grant nothing, and any permission a person holds is suspended while they are in one. The table is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
 
 **A unit** is a group inside the team, such as a town or a district. Units sit in a tree, up to three levels deep, and the team names the levels. A record can be in several units, with one marked primary.
 

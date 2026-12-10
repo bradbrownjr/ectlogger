@@ -187,11 +187,11 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
       <Stack spacing={2}>
         {heading('Membership')}
         <MemberSelect label="Stage" choices={STAGE_LABELS} value={stage} disabled={busy} onChange={(event) => setStage(event.target.value as TeamStage)} />
-        {/* Historical records need both a disposition and a date. */}
+        {/* Former records need both a disposition and a date. */}
         {historical && <>
-          <MemberSelect label="Historical disposition" choices={DISPOSITION_LABELS} value={disposition} required disabled={busy}
+          <MemberSelect label="Why they left" choices={DISPOSITION_LABELS} value={disposition} required disabled={busy}
             onChange={(event) => setDisposition(event.target.value as TeamDisposition)} />
-          <MemberDateField label="Historical date" required value={historicalOn} disabled={busy} onChange={(event) => setHistoricalOn(event.target.value)} />
+          <MemberDateField label="Date left" required value={historicalOn} disabled={busy} onChange={(event) => setHistoricalOn(event.target.value)} />
         </>}
         <MemberDateField label="Joined" value={joinedOn} disabled={busy} onChange={(event) => setJoinedOn(event.target.value)} />
         <Box><Button variant="contained" disabled={busy || !membershipChanged || (historical && (!disposition || !historicalOn))} sx={{ minHeight: 44 }}
@@ -204,7 +204,7 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
       <Divider />
 
       {/* ========== FORMER MEMBER'S CONTACT DETAILS ========== */}
-      {/* Shows for a saved historical record that still holds any contact detail. The team's
+      {/* Shows for a saved former record that still holds any contact detail. The team's
           retention setting does the same thing on its own schedule. */}
       {member.stage === 'historical' && hasContactDetails(member) && <>
         <Stack spacing={1}>

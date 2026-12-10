@@ -105,7 +105,7 @@ function TeamRosterPage() {
           }).catch(() => {
             if (!active) return;
             setClaims({ teamId: id, userId: user?.id, rows: [] });
-            setClaimsError('Could not load the account links to review.');
+            setClaimsError('Could not load the accounts to confirm.');
           });
         } else {
           setClaims(undefined);

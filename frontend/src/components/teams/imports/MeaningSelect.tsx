@@ -22,7 +22,7 @@ export default function MeaningSelect({ target, value, units, label, disabled, o
   const none = <MenuItem value={NONE}>Not chosen</MenuItem>;
   const common = { size: 'small', fullWidth: true, select: true, disabled } as const;
 
-  // ---------- Stage, with a disposition for Historical and participation for the others ----------
+  // ---------- Stage, with a disposition for Former and participation for the others ----------
   if (target.kind === 'stage') {
     const parts = stageParts(value);
     const change = (next: Partial<typeof parts>) => {

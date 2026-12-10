@@ -28,7 +28,7 @@ async def send_held_notice(address, team, callsign, invite_email, unsubscribe_to
                                 url=f"{settings.frontend_url.rstrip('/')}/teams/{team.id}/roster",
                                 footer=Markup(team_email_footer(unsubscribe_token)))
     try:
-        await send_email(to_email=address, subject=f"Account link to review on {team.name}",
+        await send_email(to_email=address, subject=f"Account to confirm on {team.name}",
                          html_content=html, unsubscribe_token=unsubscribe_token)
     except Exception as exc:
         logger.error("EMAIL", f"Account link review notice for team {team.id} failed ({type(exc).__name__})")

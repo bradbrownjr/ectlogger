@@ -4,7 +4,7 @@ summary: Finding and reading an application, approving it with a stage and a nex
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/applications/
@@ -19,7 +19,7 @@ Team administrators and roster managers over the whole team can review applicati
 ## Find the applications
 
 - **The email.** Each team administrator gets "New application for *team*", with a **Review applications** link. Roster managers aren't emailed, so a roster manager has to look. The email is sent when the application is submitted, not when a draft is saved.
-- **The Teams page.** A team card shows **Review** when you may review its applications. It opens the applications list.
+- **The Teams page.** A team card shows **Applications** when you may review its applications. It opens the applications list.
 - **The Roster page.** Open the team, click **Roster**, then the **Applications** tab, which appears only for people who may review.
 
 The list holds applications waiting for a decision, oldest first. Each row shows the date it was sent, the applicant's name, what they wrote under interests, and a chip for each of the five sections: **About you**, **Contact**, **Participation**, **Training** and **Stations and equipment**. Each chip ends with the section's state, such as **Contact: Answered** or **Training: Prefer not to say**, which shows what an applicant held back. The other states are **Skipped** and **Unanswered**. **Search applications** narrows the list. Decided applications aren't listed here.

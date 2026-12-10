@@ -27,8 +27,8 @@ Open **Teams** in the top bar, open the team, and click **Roster**. As a team ad
 | Home-based | Active or reserve members supporting from home or remotely |
 | Trainees | Trainees |
 | Interested | Interested, not yet in training |
-| Historical | Historical records |
-| Unclassified | Conditional or unknown deployment, former members left out |
+| Former | Former members |
+| Deployment unclear | Deployment is conditional or not known, former members left out |
 | Review overdue | Records past their review date. Only once the team has a review period |
 | Review due soon | Records whose review date is coming up. Only once the team has a review period |
 
@@ -42,7 +42,7 @@ A roster manager over units sees the whole list too. Only the records in their u
 
 The row under the saved views searches members' stations, the ones they list on the **Stations** tab of their record.
 
-1. Pick one or more **Bands** and **Modes**. **Station kind** narrows it to Home, Vehicle, Portable or Deployable stations.
+1. Pick one or more **Bands** and **Modes**. **Station type** narrows it to Home, Vehicle, Portable or Deployable stations.
 2. Choose how they must match:
    - **In one station** - a single station has every band and mode you picked. Use this when one setup has to do the job, such as portable 2m FM.
    - **Across stations** - the member's stations between them have everything you picked, such as 40m at home and 2m in the truck.
@@ -61,13 +61,13 @@ Use this for a volunteer who has not signed in to ECTLogger, or for someone you 
 1. On **Roster**, click **Add member**.
 2. Type a **First name** or a **Last name**. One of the two is required.
 3. Fill in **Callsign**, **Email**, **Cell phone** and **Home phone** if you have them.
-4. Choose the **Stage**. New records start at **Interested**. **Historical** also asks for a **Historical disposition** and a **Historical date**.
+4. Choose the **Stage**. New records start at **Interested**. **Former** also asks for **Why they left** and **Date left**.
 5. Under **Units**, choose the units the person belongs to. A whole-team lead can leave this empty. A roster manager over units must choose at least one, and the list offers only their own.
 6. Click **Add member**. The new record opens.
 
 An email address on a record with no account is only a place to reach the person. It does not let them sign in. To give them access to their own record, [invite them to link an account](/docs/team-leads/invites-and-account-links/).
 
-A record can't be deleted from the app. When someone leaves, move it to **Historical**, and see [Keeping records](/docs/team-leads/keeping-records/) for what happens to their details.
+A record can't be deleted from the app. When someone leaves, move it to **Former**, and see [Keeping records](/docs/team-leads/keeping-records/) for what happens to their details.
 
 ## Stages
 
@@ -81,12 +81,12 @@ A person's stage is on their record and in the **Stage and participation** colum
 | Trainee | In training | A teammate: sees the team's page and directory, and permissions count |
 | Active | A working member | The same as Trainee |
 | Reserve | A reserve member | The same as Trainee |
-| Historical | A former member | Nothing. Needs a **Historical disposition** (**Left**, **Transferred**, **Silent key** or **Other**) and a **Historical date**. Their contact details are removed on the schedule in [Keeping records](/docs/team-leads/keeping-records/) |
+| Former | A former member | Nothing. Needs **Why they left** (**Left**, **Transferred**, **Silent key** or **Other**) and **Date left**. Their contact details are removed on the schedule in [Keeping records](/docs/team-leads/keeping-records/) |
 | External | Someone who took part but isn't a member, such as a guest at a meeting | Nothing. The team isn't listed under **Your teams** for them, and they can still apply |
 
 </div>
 
-Moving someone to Historical withdraws any change they had waiting for review.
+Moving someone to Former withdraws any change they had waiting for review.
 
 ## Put a record in a unit
 

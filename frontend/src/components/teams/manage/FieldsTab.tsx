@@ -40,7 +40,7 @@ function FieldForm({ draft, setDraft, field, busy }: {
       onChange={(event) => set('label', event.target.value)} />
     <TextField label="Help text" value={draft.help} disabled={busy} multiline minRows={2} inputProps={{ maxLength: 300 }}
       helperText="Shown under the field on a member's record." onChange={(event) => set('help', event.target.value)} />
-    <TextField select label="Kind" value={draft.kind} disabled={busy || kindLocked}
+    <TextField select label="Answer type" value={draft.kind} disabled={busy || kindLocked}
       helperText={kindLocked ? 'Records hold values for this field, so its kind cannot change.' : undefined}
       onChange={(event) => {
         const kind = event.target.value as TeamCustomFieldKind;

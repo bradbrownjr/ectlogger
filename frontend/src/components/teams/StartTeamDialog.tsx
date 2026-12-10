@@ -38,7 +38,7 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
           <Stack spacing={2} sx={{ pt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
             <TextField label="Team name" required value={name} onChange={(event) => setName(event.target.value)} inputProps={{ maxLength: 200 }} autoFocus />
-            <TextField select label="Kind" value={kind} onChange={(event) => setKind(event.target.value as 'team' | 'section')} helperText="A section team is a team that county or district teams report to.">
+            <TextField select label="Type" value={kind} onChange={(event) => setKind(event.target.value as 'team' | 'section')} helperText="A section team is a team that county or district teams report to.">
               <MenuItem value="team">Team</MenuItem><MenuItem value="section">Section team</MenuItem>
             </TextField>
             <TextField label="Country" value={country} onChange={(event) => setCountry(event.target.value.toUpperCase())} inputProps={{ maxLength: 2, pattern: '[A-Za-z]{2}' }} helperText="Two-letter country code" />

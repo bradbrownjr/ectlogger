@@ -550,7 +550,7 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
         current = getattr(membership, name)
         action, applied = compare(name, current, values[name])
         if not historical:
-            item(name, current, values[name], action, False, "Applies only to a historical record.")
+            item(name, current, values[name], action, False, "Applies only to a former record.")
             continue
         item(name, current, values[name], action, applied)
         if applied:
@@ -559,7 +559,7 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
         disposition = apply["membership"].get("historical_disposition", membership.historical_disposition)
         on = apply["membership"].get("historical_on", membership.historical_on)
         if stage_applied and (disposition is None or on is None):
-            _error(read, read.columns.get("stage", ""), "Enter a historical disposition and date.")
+            _error(read, read.columns.get("stage", ""), "Enter why they left and the date they left.")
     if "joined_on" in values:
         action, applied = compare("joined_on", membership.joined_on, values["joined_on"])
         item("joined_on", membership.joined_on, values["joined_on"], action, applied)

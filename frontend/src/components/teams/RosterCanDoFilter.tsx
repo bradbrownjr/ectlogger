@@ -32,7 +32,7 @@ export default function RosterCanDoFilter({ query, onChange }: { query: TeamCanD
   return <Box role="group" aria-label="Can do" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', mt: 1 }}>
     <MultiSelect label="Bands" options={asOptions(STATION_BANDS)} value={query.bands} onChange={(bands) => onChange({ ...query, bands })} />
     <MultiSelect label="Modes" options={asOptions(STATION_MODES)} value={query.modes} onChange={(modes) => onChange({ ...query, modes })} />
-    <MultiSelect label="Station kind" options={STATION_KINDS} value={query.kinds}
+    <MultiSelect label="Station type" options={STATION_KINDS} value={query.kinds}
       onChange={(kinds) => onChange({ ...query, kinds: kinds as TeamCanDoQuery['kinds'] })} />
     <ToggleButtonGroup size="small" exclusive value={query.together} aria-label="Match in"
       onChange={(_, together) => { if (together) onChange({ ...query, together }); }}>

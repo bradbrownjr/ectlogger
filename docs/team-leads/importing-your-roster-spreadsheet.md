@@ -4,7 +4,7 @@ summary: Bringing a roster kept in a spreadsheet into a team, mapping its column
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/importing-your-roster-spreadsheet/
@@ -50,7 +50,7 @@ Click **Next** to save. If you come back later and change the columns or values,
 
 Some columns need you to say what their values mean: a status, a yes or no, a choice such as deployment, or a unit. This step lists the different values in each of those columns, how many rows hold each, and a choice of what each means.
 
-- A **status** value means a stage: **Interested**, **Trainee**, **Active**, **Reserve**, **Historical** or **External**. Historical also takes a disposition, and the other stages can take **Participation**. A value that names a stage already, like "Reserve", is filled in for you. So are "Silent key" and "SK" (Historical, Silent key) and "ISS" (Active, Home). Anything else, such as "Inactive", is yours to decide, because it could be Reserve or Historical.
+- A **status** value means a stage: **Interested**, **Trainee**, **Active**, **Reserve**, **Former** or **External**. Former also takes a disposition, and the other stages can take **Participation**. A value that names a stage already, like "Reserve", is filled in for you. So are "Silent key" and "SK" (Former, Silent key) and "ISS" (Active, Home). Anything else, such as "Inactive", is yours to decide, because it could be Reserve or Former.
 - A **unit** value is matched to one of the team's units by name.
 - A yes or no, a choice or participation value is listed only when ECTLogger doesn't already understand it.
 
@@ -130,7 +130,7 @@ If a newer import changed any of the same people, reversing the older one is ref
 
 A value put back can be one that a later import's file also holds, when that import found it already on the record and so changed nothing. Import that file again to set it.
 
-If the import moved someone to **Historical**, any changes they had asked for were withdrawn at that moment. Reversing puts their stage back but not those requests; they can ask again.
+If the import moved someone to **Former**, any changes they had asked for were withdrawn at that moment. Reversing puts their stage back but not those requests; they can ask again.
 
 A title the import added that a team administrator has approved, declined or ended since stays as it is. One still waiting for review is removed.
 

@@ -634,11 +634,11 @@
    "status": 200
   },
   "staff_all_columns": {
-   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Historical date,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\n,KC1OWN,,,,owner@test.com,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nBlair,KB1BLRX,,South,,,,,Blair,,,Reserve,2020-01-01,2025-03-01 12:00:00+00:00,,,,Conditional,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nCasey,,,,,,,,Casey,,,Interested,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nPerson 1,KC1S1,,,,user1@example.test,207-555-0101,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nPerson 3,KC1S3,,South,,user3@example.test,207-555-0103,,,,WRAB123,Trainee,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,\"HF, packet\",,Unknown,\r\nDrew Agency,,,,,,,,Drew,Agency,,External,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Historical,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
+   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Date left,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\n,KC1OWN,,,,owner@test.com,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nBlair,KB1BLRX,,South,,,,,Blair,,,Reserve,2020-01-01,2025-03-01 12:00:00+00:00,,,,Conditional,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nCasey,,,,,,,,Casey,,,Interested,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nPerson 1,KC1S1,,,,user1@example.test,207-555-0101,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nPerson 3,KC1S3,,South,,user3@example.test,207-555-0103,,,,WRAB123,Trainee,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,\"HF, packet\",,Unknown,\r\nDrew Agency,,,,,,,,Drew,Agency,,External,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Former,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
    "status": 200
   },
   "staff_default": {
-   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\n,KC1OWN,Active,,,owner@test.com,,Unknown\r\nBlair,KB1BLRX,Reserve,South,,,,Conditional\r\nCasey,,Interested,,,,,Unknown\r\nPerson 1,KC1S1,Active,,,user1@example.test,207-555-0101,Unknown\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nPerson 3,KC1S3,Trainee,South,,user3@example.test,207-555-0103,Unknown\r\nDrew Agency,,External,,,,,Unknown\r\nErin Former,W1ERNA,Historical,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
+   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\n,KC1OWN,Active,,,owner@test.com,,Unknown\r\nBlair,KB1BLRX,Reserve,South,,,,Conditional\r\nCasey,,Interested,,,,,Unknown\r\nPerson 1,KC1S1,Active,,,user1@example.test,207-555-0101,Unknown\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nPerson 3,KC1S3,Trainee,South,,user3@example.test,207-555-0103,Unknown\r\nDrew Agency,,External,,,,,Unknown\r\nErin Former,W1ERNA,Former,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
    "status": 200
   },
   "staff_preview": {
@@ -717,7 +717,7 @@
      {
       "group": "roster",
       "key": "historical_on",
-      "label": "Historical date"
+      "label": "Date left"
      },
      {
       "group": "roster",
@@ -2008,11 +2008,11 @@
    "status": 200
   },
   "staff_all_columns": {
-   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Historical date,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\n,KC1OWN,,,,owner@test.com,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nBlair,KB1BLRX,,South,,,,,Blair,,,Reserve,2020-01-01,2025-03-01 12:00:00+00:00,,,,Conditional,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nCasey,,,,,,,,Casey,,,Interested,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nPerson 1,KC1S1,,,,user1@example.test,207-555-0101,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nPerson 3,KC1S3,,South,,user3@example.test,207-555-0103,,,,WRAB123,Trainee,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,\"HF, packet\",,Unknown,\r\nDrew Agency,,,,,,,,Drew,Agency,,External,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Historical,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
+   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Date left,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\n,KC1OWN,,,,owner@test.com,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nBlair,KB1BLRX,,South,,,,,Blair,,,Reserve,2020-01-01,2025-03-01 12:00:00+00:00,,,,Conditional,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nCasey,,,,,,,,Casey,,,Interested,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nPerson 1,KC1S1,,,,user1@example.test,207-555-0101,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nPerson 3,KC1S3,,South,,user3@example.test,207-555-0103,,,,WRAB123,Trainee,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,\"HF, packet\",,Unknown,\r\nDrew Agency,,,,,,,,Drew,Agency,,External,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Sign-in address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Former,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
    "status": 200
   },
   "staff_default": {
-   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\n,KC1OWN,Active,,,owner@test.com,,Unknown\r\nBlair,KB1BLRX,Reserve,South,,,,Conditional\r\nCasey,,Interested,,,,,Unknown\r\nPerson 1,KC1S1,Active,,,user1@example.test,207-555-0101,Unknown\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nPerson 3,KC1S3,Trainee,South,,user3@example.test,207-555-0103,Unknown\r\nDrew Agency,,External,,,,,Unknown\r\nErin Former,W1ERNA,Historical,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
+   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\n,KC1OWN,Active,,,owner@test.com,,Unknown\r\nBlair,KB1BLRX,Reserve,South,,,,Conditional\r\nCasey,,Interested,,,,,Unknown\r\nPerson 1,KC1S1,Active,,,user1@example.test,207-555-0101,Unknown\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nPerson 3,KC1S3,Trainee,South,,user3@example.test,207-555-0103,Unknown\r\nDrew Agency,,External,,,,,Unknown\r\nErin Former,W1ERNA,Former,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
    "status": 200
   },
   "staff_preview": {
@@ -2091,7 +2091,7 @@
      {
       "group": "roster",
       "key": "historical_on",
-      "label": "Historical date"
+      "label": "Date left"
      },
      {
       "group": "roster",
@@ -3009,11 +3009,11 @@
    "status": 200
   },
   "staff_all_columns": {
-   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Historical date,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Historical,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
+   "body": "\ufeffName,Callsign,Titles,Units,Unit number,Email,Cell phone,Home phone,First name,Last name,GMRS callsign,Stage,Date joined,Stage changed,Date left,Last confirmed,Confirmed by (account ID),Deployment,Participation,Email source,OK to call,OK to text,Street address,Town,County,Share with team,Share with section,Sharing changed,Sharing changed by (account ID),Reason for sharing change,Skills,Other memberships,Background check,Background check date\r\nPerson 2,KC1S2,AEC,North,,um-team@example.test,,,,,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Unknown,,Team address,,,,,,No,No,,,,,,Unknown,\r\nErin Former,W1ERNA,,North,,,,,Erin,Former,,Former,2020-01-01,2025-03-01 12:00:00+00:00,2021-06-30,,,Unknown,,Sign-in address,,,,,,Yes,No,,,,,,Unknown,\r\nAlex Rivera,N1ALXA,EC,North Town,,,207-555-0110,207-555-0111,Alex,Rivera,,Active,2020-01-01,2025-03-01 12:00:00+00:00,,,,Willing,\"Home, Field\",Sign-in address,No,Yes,1 Elm Street,Alfred,York,Yes,Yes,,,,,,Yes,2020-01-01\r\n",
    "status": 200
   },
   "staff_default": {
-   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nErin Former,W1ERNA,Historical,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
+   "body": "\ufeffName,Callsign,Stage,Units,Unit number,Email,Cell phone,Deployment\r\nPerson 2,KC1S2,Active,North,,um-team@example.test,,Unknown\r\nErin Former,W1ERNA,Former,North,,,,Unknown\r\nAlex Rivera,N1ALXA,Active,North Town,,,207-555-0110,Willing\r\n",
    "status": 200
   },
   "staff_preview": {
@@ -3092,7 +3092,7 @@
      {
       "group": "roster",
       "key": "historical_on",
-      "label": "Historical date"
+      "label": "Date left"
      },
      {
       "group": "roster",

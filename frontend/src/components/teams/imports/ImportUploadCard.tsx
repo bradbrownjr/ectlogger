@@ -95,7 +95,7 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
       <Box>
         <Button variant="text" disabled={keysBusy || busy} onClick={() => void downloadKeys()} sx={{ minHeight: 44, textTransform: 'none', ml: -1 }}
           startIcon={keysBusy ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon />}>Download keys for this source</Button>
-        <Typography variant="body2" color="text.secondary">A spreadsheet of each record's key, so you can add a Key column to your file.</Typography>
+        <Typography variant="body2" color="text.secondary">A spreadsheet of each record's key. Add its Key column to your file to match rows to records.</Typography>
         {keysError && <Alert severity="error" sx={{ mt: 1 }}>{keysError}</Alert>}
       </Box>
     </Stack>

@@ -24,7 +24,7 @@ Every record shows when it was last confirmed and by whom: "Confirmed Dec 9, 202
 
 On **Manage**, open **Settings** and fill in **Days between record reviews**, from 30 to 1095. It is blank on a new team, and while it is blank no record is ever called due or overdue, nothing is listed under **Needs attention**, and no reminder goes out. Records still show when they were last confirmed.
 
-With a period set, a Trainee, Active or Reserve record is reviewed that many days after it was last confirmed. A record that was never confirmed counts from its **Joined** date, or from the day it was added when it has none. Interested, External and Historical records are never reviewed.
+With a period set, a Trainee, Active or Reserve record is reviewed that many days after it was last confirmed. A record that was never confirmed counts from its **Joined** date, or from the day it was added when it has none. Interested, External and Former records are never reviewed.
 
 - **Due soon**: from **Days ahead that count as due soon** (30 unless you change it) before the review date, through the review date itself.
 - **Overdue**: from the day after the review date.
@@ -43,7 +43,7 @@ The team's home page has a **Needs attention** list for whoever has something to
 |---|---|
 | Applications waiting for a decision | Team administrators and roster managers over the whole team |
 | Change requests waiting for review | Roster staff over the record |
-| Account links to review | Roster staff over the record |
+| Accounts to confirm | Roster staff over the record |
 | Records overdue for review or due soon | Roster staff, counting the records in their units. It opens the roster filtered to them |
 | Your team record is due (or overdue) for review | The member, on their own record |
 | A library item past or near its review date | Team administrators, library editors, and the item's owner and deputy. A replaced item is left out |
@@ -79,7 +79,7 @@ Roster staff over the record can record a follow-up. A site administrator in adm
 
 ## Former members
 
-When someone leaves, move their record to **Historical** and give it a **Historical disposition** (**Left**, **Transferred**, **Silent key** or **Other**) and a **Historical date**. See [Stages](/docs/team-leads/the-roster/#stages). Their record stays on the roster as a Historical row, with their name, callsign, dates, unit number, titles, units and place in the history. A person who is Historical is not a teammate: they no longer see the team's directory, any permission they held stops working, and any change they had waiting for review is withdrawn.
+When someone leaves, move their record to **Former** and give it **Why they left** (**Left**, **Transferred**, **Silent key** or **Other**) and **Date left**. See [Stages](/docs/team-leads/the-roster/#stages). Their record stays on the roster as a Former row, with their name, callsign, dates, unit number, titles, units and place in the history. A person who is Former is not a teammate: they no longer see the team's directory, any permission they held stops working, and any change they had waiting for review is withdrawn.
 
 Their contact details are the part with a time limit. They include any [team field](/docs/team-leads/team-fields/#contact-detail-fields) marked as a contact detail.
 
@@ -93,7 +93,7 @@ On **Manage**, open **Settings**, and look under **Keeping records**. Each setti
 |---|---|---|
 | Delete declined and withdrawn applications after this many days | 365 | An application that was declined, or that the applicant withdrew. Counted from the day it was declined or withdrawn. An approved application and one still waiting for review are never deleted |
 | Delete unsent application drafts after this many days | 90 | An application a person started and never sent. Counted from its last change |
-| Remove a former member's contact details after this many days | 730 | The contact details on a Historical record. Counted from its **Historical date**, or from the day its stage changed when no date was given |
+| Remove a former member's contact details after this many days | 730 | The contact details on a Former record. Counted from its **Date left**, or from the day its stage changed when no date was given |
 | Delete imported files' original rows after this many days | 90 | What an imported roster file said, row by row, and what the import changed. Counted from the day it was imported. The import's totals and each row's outcome stay, and the people it added stay on the roster. Once this is gone the import can't be reversed. An import that was never finished is deleted after 14 days whatever this says. See [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/) |
 
 </div>
@@ -104,16 +104,16 @@ The page says "Applies once a day. Team history is always kept." The check runs 
 
 It removes the record's **email**, **cell phone**, **home phone**, whether it is **okay to text** or **okay to call**, and its **street address**, **town** and **county**. The record's email then reads as a team address with nothing in it, even if it used to follow the person's sign-in address. An invite that was still open is cancelled, and every invite to that record has its email address blanked, so an old link can't be used and the address isn't left on the team's books. This also applies to a record whose only address is the one an invite was sent to.
 
-It keeps the name, callsigns, stage, joined and historical dates, unit number, titles, units, the staff note, skills and other memberships, and the person's own sharing choices. It never touches a record that isn't Historical, and a record that is already cleared isn't cleared twice. If the person still has an account, nothing happens to the account. Only what the team holds is cleared.
+It keeps the name, callsigns, stage, joined and left dates, unit number, titles, units, the staff note, skills and other memberships, and the person's own sharing choices. It never touches a record that isn't Former, and a record that is already cleared isn't cleared twice. If the person still has an account, nothing happens to the account. Only what the team holds is cleared.
 
 Each time, the team history gets a row: "Removed a former member's contact details: retention settings" (or "by staff"). Once a day that anything was deleted, one more row says "Removed records under the retention settings", such as "2 closed applications deleted, contact details removed for 1 former member". The rows name the numbers and never what was removed.
 
 ## Remove contact details now
 
-Use this when a person asks you to, or when you don't want to wait for the setting. It is for a Historical record.
+Use this when a person asks you to, or when you don't want to wait for the setting. It is for a Former record.
 
 1. Open the record from the **Roster** and stay on **About**.
-2. In the **Staff** panel, under **Contact details**, click **Remove contact details**. The button appears only on a Historical record that still holds a contact detail or an invite's address.
+2. In the **Staff** panel, under **Contact details**, click **Remove contact details**. The button appears only on a Former record that still holds a contact detail or an invite's address.
 3. Read the question. It says it clears the person's email, phone numbers and address from the team's record, and that their name, callsign, dates and history stay. Click **Remove**.
 
 Team administrators and roster managers who may change that record can do this. It can't be undone. Add the details again by hand if you were wrong, once the person gives them to you again.
@@ -126,4 +126,4 @@ A person who wants everything the team holds about them gets it with **Download 
 
 ## Next
 
-[The roster](/docs/team-leads/the-roster/) covers moving a record to Historical. [Roles and permissions](/docs/reference/roles-and-permissions/#teams) says who may do what.
+[The roster](/docs/team-leads/the-roster/) covers moving a record to Former. [Roles and permissions](/docs/reference/roles-and-permissions/#teams) says who may do what.

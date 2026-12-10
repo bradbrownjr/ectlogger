@@ -135,7 +135,7 @@ describe('proposedChangeLabel', () => {
   });
   it('shows the disposition and date a historical stage request would write', () => {
     expect(proposedChangeLabel(change('stage', { stage: 'historical', historical_disposition: 'transferred', historical_on: '2026-11-30' })))
-      .toBe('Historical (Transferred, 2026-11-30)');
+      .toBe('Former (Transferred, 2026-11-30)');
   });
 });
 
@@ -430,7 +430,7 @@ describe('record review helpers', () => {
       ['2 records overdue for review, 1 record due soon', '/teams/7/roster?view=review_overdue', true],
       ['1 application waiting for a decision', '/teams/7/roster?tab=applications', false],
       ['2 change requests waiting for review', '/teams/7/roster', false],
-      ['1 account link to review', '/teams/7/roster', false],
+      ['1 account to confirm', '/teams/7/roster', false],
       ['4 records due soon', '/teams/7/roster?view=review_due', false],
       ['Shelter plan: review due Mar 4, 2026', '/teams/7/library/9', false],
       ['MOU: review overdue since Jan 4, 2026', '/teams/7/library', true],

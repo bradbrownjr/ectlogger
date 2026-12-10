@@ -34,7 +34,7 @@ LABELS = {
     "unit_number": "Unit number", "email": "Email", "phone_cell": "Cell phone", "phone_home": "Home phone",
     "first_name": "First name", "last_name": "Last name", "gmrs_callsign": "GMRS callsign",
     "stage": "Stage", "joined_on": "Date joined", "stage_changed_at": "Stage changed",
-    "historical_on": "Historical date", "last_confirmed_at": "Last confirmed",
+    "historical_on": "Date left", "last_confirmed_at": "Last confirmed",
     "last_confirmed_by_id": "Confirmed by (account ID)", "deployment": "Deployment", "participation": "Participation",
     "email_mode": "Email source", "ok_to_call": "OK to call", "ok_to_text": "OK to text",
     "address": "Street address", "town": "Town", "county": "County",
@@ -51,7 +51,7 @@ CUSTOM_GROUP = "team_fields"
 YES_NO = {True: "Yes", False: "No"}
 VALUE_LABELS = {
     "stage": {"interested": "Interested", "trainee": "Trainee", "active": "Active", "reserve": "Reserve",
-              "historical": "Historical", "external": "External"},
+              "historical": "Former", "external": "External"},
     "deployment": {"willing": "Willing", "unable": "Unable", "not_willing": "Not willing",
                    "conditional": "Conditional", "unknown": "Unknown"},
     "participation": {"home": "Home", "mobile": "Mobile", "field": "Field", "remote": "Remote"},

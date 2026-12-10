@@ -124,7 +124,7 @@ def _check_value(target, value, state):
         if stage not in STAGES:
             raise HTTPException(422, "Choose a listed stage.")
         if disposition is not None and (stage != "historical" or disposition not in DISPOSITIONS):
-            raise HTTPException(422, "A disposition goes with the historical stage only.")
+            raise HTTPException(422, "Why they left goes with the Former stage only.")
         if participation is not None and (not isinstance(participation, list)
                                           or any(p not in PARTICIPATION for p in participation)):
             raise HTTPException(422, "Choose listed participation settings.")

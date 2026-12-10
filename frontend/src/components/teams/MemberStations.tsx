@@ -86,7 +86,7 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
       <Stack spacing={2} sx={{ pt: 1 }}>
         {error && <TeamError message={error} onReload={onSaved} />}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField select label="Kind" value={draft.kind} disabled={busy} sx={{ minWidth: 160 }}
+          <TextField select label="Type" value={draft.kind} disabled={busy} sx={{ minWidth: 160 }}
             onChange={(event) => set('kind', event.target.value as Draft['kind'])}>
             {STATION_KINDS.map((kind) => <MenuItem key={kind.id} value={kind.id}>{kind.label}</MenuItem>)}
           </TextField>

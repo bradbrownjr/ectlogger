@@ -176,7 +176,7 @@ def record_link_problem(member) -> str | None:
     if member.user_id is not None:
         return "This record is already linked to an account."
     if member.stage == "historical":
-        return "This record is historical."
+        return "This record is for a former member."
     return None
 
 

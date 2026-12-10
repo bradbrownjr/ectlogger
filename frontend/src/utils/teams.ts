@@ -91,7 +91,7 @@ export function canEditMemberField(member: TeamMemberResponse, field: MemberFiel
 
 export const STAGE_LABELS = {
   interested: 'Interested', trainee: 'Trainee', active: 'Active', reserve: 'Reserve',
-  historical: 'Historical', external: 'External',
+  historical: 'Former', external: 'External',
 };
 
 export const DISPOSITION_LABELS = {
@@ -153,8 +153,8 @@ export const ROSTER_VIEWS = [
   { id: 'home', label: 'Home-based', caption: 'Active or reserve members supporting from home or remotely' },
   { id: 'trainee', label: 'Trainees', caption: 'Trainees' },
   { id: 'interested', label: 'Interested', caption: 'Interested, not yet in training' },
-  { id: 'historical', label: 'Historical', caption: 'Historical records' },
-  { id: 'unclassified', label: 'Unclassified', caption: 'Conditional or unknown deployment' },
+  { id: 'historical', label: 'Former', caption: 'Former members' },
+  { id: 'unclassified', label: 'Deployment unclear', caption: 'Deployment is conditional or not known' },
   // Offered only once the team has a review period (rosterViews below).
   { id: 'review_overdue', label: 'Review overdue', caption: 'Records past their review date' },
   { id: 'review_due', label: 'Review due soon', caption: 'Records whose review date is coming up' },
@@ -244,7 +244,7 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
           text: `${counted(count, 'change request', 'change requests')} waiting for review` };
       case 'claims':
         return { key, overdue: false, to: `/teams/${teamId}/roster`,
-          text: `${counted(count, 'account link', 'account links')} to review` };
+          text: `${counted(count, 'account', 'accounts')} to confirm` };
       case 'reviews': {
         const overdue = item.overdue ?? 0;
         const soon = item.due_soon ?? 0;

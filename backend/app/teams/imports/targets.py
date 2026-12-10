@@ -71,9 +71,10 @@ TARGETS: Dict[str, Target] = {t.key: t for t in (
     _t("town", "Town", "text", "profile", ("Town", "City")),
     _t("county", "County", "text", "profile", ("COUNTY",)),
     _t("stage", "Stage", "stage", "membership", ("STATUS", "Membership status")),
-    _t("historical_disposition", "Historical disposition", "choice", "membership", ("Disposition", "Reason left"),
+    _t("historical_disposition", "Why they left", "choice", "membership",
+       ("Disposition", "Reason left", "Historical disposition"),
        DISPOSITIONS),
-    _t("historical_on", "Historical date", "date", "membership", ("Date left",)),
+    _t("historical_on", "Date left", "date", "membership", ("Historical date",)),
     _t("joined_on", "Date joined", "date", "membership", ("Joined", "Join date")),
     _t("deployment", "Deployment", "choice", "profile", ("Deployment",), DEPLOYMENT),
     _t("participation", "Participation", "participation", "profile", ("Participation",), PARTICIPATION),
@@ -166,6 +167,7 @@ def choice_label(code: str) -> str:
 _STAGE_SUGGESTIONS = {
     "silentkey": {"stage": "historical", "historical_disposition": "silent_key"},
     "sk": {"stage": "historical", "historical_disposition": "silent_key"},
+    "former": {"stage": "historical"},
     "iss": {"stage": "active", "participation": ["home"]},
     "independentsupportstation": {"stage": "active", "participation": ["home"]},
 }

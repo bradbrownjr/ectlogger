@@ -157,7 +157,7 @@ async def test_a_manager_sees_the_whole_team_and_filters_only_narrow(client, ros
     assert {row[0] for row in rows} >= {"Olive Other", "Sam Shared", "Una Unshared", "Fred Former"}
     _, historical = parse(await call(client, "GET", export_path(
         team, "staff", fields="name,stage", stage="historical"), owner))
-    assert historical == [["Fred Former", "Historical"]]
+    assert historical == [["Fred Former", "Former"]]
     _, south = parse(await call(client, "GET", export_path(
         team, "staff", fields="name,units", unit_id=parts["south"].id), owner))
     assert south == [["Una Unshared", "South"]]
@@ -434,5 +434,5 @@ async def test_coded_values_export_as_the_roster_words(client, db, roster, owner
     team, parts = roster
     _, rows = parse(await call(client, "GET", export_path(team, "staff", fields="name,stage,deployment"), owner))
     stages = {row[1] for row in rows}
-    assert stages <= {"Interested", "Trainee", "Active", "Reserve", "Historical", "External"}
+    assert stages <= {"Interested", "Trainee", "Active", "Reserve", "Former", "External"}
     assert {row[2] for row in rows} <= {"Willing", "Unable", "Not willing", "Conditional", "Unknown", ""}

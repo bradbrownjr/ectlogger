@@ -40,7 +40,7 @@ Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, 
 The **Stations** tab lists the ways you can operate, grouped as **Home**, **Vehicle**, **Portable** and **Deployable**. Your team's leads use it to find who can work a band and mode when they need someone.
 
 1. Click **Add station**.
-2. Pick the **Kind** and type a **Name**, such as "Home station" or "Truck".
+2. Pick the **Type** and type a **Name**, such as "Home station" or "Truck".
 3. Click each band and mode this station can use. Click a chip again to take it off.
 4. Fill in what you know of the rest: **Most power (watts)**, **Hours on backup power**, **Power sources**, **Antenna** and **Notes**.
 5. Click **Save**.
@@ -57,9 +57,9 @@ Three things on your record are the team's to decide: your **stage** (such as Tr
 2. Pick the **New stage**, type the **Title**, or type the **Unit number**. For a unit number, leave the box empty to ask for the next number the team has to give. Add a **Note for staff** if you want to explain.
 3. Click **Send request**.
 
-You can ask for any stage but Historical and External. Those are for a team lead to set.
+You can ask for any stage but Former and External. Those are for a team lead to set.
 
-The request shows on your record as "Waiting for review: Stage to Active", with your note. A team lead approves it, and the change is made, or declines it, and the request disappears. You aren't sent a message either way, so check back on your record. **Withdraw** takes a waiting request back, and a new request for the same thing replaces the old one. If a lead moves you to Historical, your waiting requests are withdrawn.
+The request shows on your record as "Waiting for review: Stage to Active", with your note. A team lead approves it, and the change is made, or declines it, and the request disappears. You aren't sent a message either way, so check back on your record. **Withdraw** takes a waiting request back, and a new request for the same thing replaces the old one. If a lead moves you to Former, your waiting requests are withdrawn.
 
 A title doesn't give you any permission on the team. The team gives those separately.
 

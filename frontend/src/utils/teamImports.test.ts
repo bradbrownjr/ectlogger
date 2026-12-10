@@ -288,7 +288,7 @@ describe('values step', () => {
     expect(meaningValueMaps(after)).toEqual({});
     expect(meaningValueMaps(setMeaning(after, 'stage', 'B', { stage: 'reserve' }))).toEqual({ stage: { B: { stage: 'reserve' } } });
   });
-  it('builds a stage meaning with a disposition only for Historical and participation for the rest', () => {
+  it('builds a stage meaning with a disposition only for Former and participation for the rest', () => {
     expect(stageMeaning('historical', 'left', ['home'])).toEqual({ stage: 'historical', historical_disposition: 'left' });
     expect(stageMeaning('active', 'left', ['home'])).toEqual({ stage: 'active', participation: ['home'] });
     expect(stageMeaning('reserve', '', [])).toEqual({ stage: 'reserve' });

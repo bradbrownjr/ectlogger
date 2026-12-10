@@ -45,8 +45,8 @@ function TeamCard({ team }: { team: TeamListItem & { stage?: string } }) {
       </CardContent>
       {/* ========== STAFF AND STANDARD CARD ACTIONS ========== */}
       <CardActions disableSpacing sx={{ flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 0.5 }}>
-        {/* Review opens the applications tab without changing a record. */}
-        {team.actions.review_applications && <Box sx={actionGroup}><CardActionButton icon={<AssignmentOutlinedIcon />} label="Review" tooltip="Review applications" onClick={() => navigate(`${path}/roster?tab=applications`)} /></Box>}
+        {/* Applications opens the applications tab without changing a record. */}
+        {team.actions.review_applications && <Box sx={actionGroup}><CardActionButton icon={<AssignmentOutlinedIcon />} label="Applications" tooltip="Review applications" onClick={() => navigate(`${path}/roster?tab=applications`)} /></Box>}
         <Box sx={actionGroup}>
           <CardActionButton icon={<ArrowForwardIcon />} label="Open" color={team.actions.apply ? 'inherit' : 'primary'} tooltip={`Open ${team.name}`} onClick={() => navigate(path)} />
           {/* Apply opens a page and does not submit an application. */}

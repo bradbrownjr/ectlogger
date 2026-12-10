@@ -65,7 +65,7 @@ export default function MemberInvites({ teamId, member, onChanged }: {
     </>}
     {invite?.status === 'held' && <Typography>
       Waiting for review.{' '}
-      <Link component={RouterLink} to={`/teams/${teamId}/roster#${CLAIMS_SECTION_ID}`}>Account links to review</Link>
+      <Link component={RouterLink} to={`/teams/${teamId}/roster#${CLAIMS_SECTION_ID}`}>Accounts to confirm</Link>
     </Typography>}
     {invite?.status === 'used' && <Typography>{inviteStatusMessage('used')}</Typography>}
     {(!invite || invite.status === 'expired' || invite.status === 'revoked' || invite.status === 'declined') &&

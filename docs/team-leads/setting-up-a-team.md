@@ -18,7 +18,7 @@ Anyone signed in can start a team. Whoever starts it is its first team administr
 
 1. Click **Teams** in the top bar, then the **+** button at the bottom right (**Start a team**).
 2. Type the **Team name**. It is the only required box.
-3. Choose the **Kind**. **Team** is the usual choice. A **Section team** is a team that county or district teams report to. You can't change the kind later.
+3. Choose the **Type**. **Team** is the usual choice. A **Section team** is a team that county or district teams report to. You can't change the type later.
 4. Fill in **Country** (a two-letter code, such as US), **Region**, **Programs** and **Description** if you want to. Programs take any number of ARES, RACES, CERT, SKYWARN, CANWARN, ACS, AUXCOMM, MARS, SHARES, Club and Other.
 5. Click **Save**.
 
@@ -59,8 +59,8 @@ A team administrator always covers the whole team. A roster manager over units c
 
 Each row shows who gave the permission and when. **Remove** takes it back. Two limits protect the team:
 
-- A team always keeps at least one administrator. Removing the last one, or moving the last one to Historical, Interested or External, is refused with "A team needs at least one administrator." Only an administrator whose account is still active counts.
-- A permission only counts while its holder is a trainee, active member or reserve. Move someone to Historical and their permissions stop working. They are still on the list and come back if the person returns to a teammate stage.
+- A team always keeps at least one administrator. Removing the last one, or moving the last one to Former, Interested or External, is refused with "A team needs at least one administrator." Only an administrator whose account is still active counts.
+- A permission only counts while its holder is a trainee, active member or reserve. Move someone to Former and their permissions stop working. They are still on the list and come back if the person returns to a teammate stage.
 
 ## Settings
 
@@ -97,7 +97,7 @@ Under **What the section sees**, each switch saves as soon as you click it:
 - **Share leadership and their contact details** shows the section the people who hold a current title, such as EC or AEC. A person's email and phone numbers appear only if that person turned on **Share my contact details with the section** on their own record.
 - **Share the member list (names, callsigns, titles)** shows every teammate, with the same rule for contact details.
 
-Both are on by default. Only teammates are ever shared; Interested, Historical and External records are not. The tab shows a **Preview** of what the section sees.
+Both are on by default. Only teammates are ever shared; Interested, Former and External records are not. The tab shows a **Preview** of what the section sees.
 
 On the section team's side, a section team's administrators open **Manage**, then **Section**. **Requests** lists the teams waiting, each with **Accept** and **Decline**. **Linked teams** lists the active links, each with **End link**. The section's own page shows its linked teams under **Teams**.
 

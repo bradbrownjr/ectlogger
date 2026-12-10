@@ -30,7 +30,7 @@ A cell that starts with =, +, - or @ is saved with a quote in front, so a spread
 
 **Directory** — "Names, callsigns, and the contact details members share with the team." It is the same list a teammate sees on the Roster page, so a teammate may download it too while the team has **Members see the team directory** turned on. It holds teammates only (trainees, active members and reserves). An email address or phone number is filled in only for a person who turned on **Share my contact details with the team**; for everyone else the cell is empty. Its default columns are Name, Callsign, Titles, Unit number, Email and Cell phone.
 
-**Full roster** — "Everything you can see on the roster, except staff notes." Team administrators and roster managers get it. It holds every stage, including Interested, Historical and External, and every column in the dialog. A roster manager over units gets only the records in their units. Its default columns are Name, Callsign, Stage, Units, Unit number, Email, Cell phone and Deployment.
+**Full roster** — "Everything you can see on the roster, except staff notes." Team administrators and roster managers get it. It holds every stage, including Interested, Former and External, and every column in the dialog. A roster manager over units gets only the records in their units. Its default columns are Name, Callsign, Stage, Units, Unit number, Email, Cell phone and Deployment.
 
 In the Full roster the dialog groups the other columns under **Identity**, **Membership**, **Contact**, **Address**, **Sharing choices**, **Skills**, **Background check** and **Team fields**. The street address, town and county are never ticked at first. Tick them when you need them. Leads see everyone's contact details in this file, whether or not the person shares them with the team, so keep the file somewhere private.
 
@@ -40,7 +40,7 @@ In the Full roster the dialog groups the other columns under **Identity**, **Mem
 |---|---|---|
 | Identity | Name, First name, Last name, Callsign, GMRS callsign, Titles, Unit number | Yes |
 | Contact | Email, Cell phone, Home phone, Email source, OK to text, OK to call | Email, Cell phone and Home phone only, and only where the member shares |
-| Membership | Stage, Units, Date joined, Stage changed, Historical date, Last confirmed, Confirmed by (account ID), Deployment, Participation | No |
+| Membership | Stage, Units, Date joined, Stage changed, Date left, Last confirmed, Confirmed by (account ID), Deployment, Participation | No |
 | Address | Street address, Town, County | No |
 | Sharing choices | Share with team, Share with section, Sharing changed, Sharing changed by (account ID), Reason for sharing change | No |
 | Skills | Skills, Other memberships | No |
@@ -54,7 +54,7 @@ The file shows the words the app shows, such as Trainee or Willing, and not inte
 ## What no export includes
 
 - A **staff note**.
-- A former member's **historical disposition** (Left, Transferred, Silent key or Other).
+- A former member's reason for leaving (Left, Transferred, Silent key or Other).
 - Invites, account links, applications and change requests.
 - Past titles, and who appointed anyone or when. The **Titles** column lists current titles by name only, and leaves out a title an import added that is still waiting for review.
 

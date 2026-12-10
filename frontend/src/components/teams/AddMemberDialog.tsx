@@ -61,11 +61,11 @@ export default function AddMemberDialog({ teamId, units, requireUnit, unitError,
     {field('phone_home', 'Home phone', 40, 'tel')}
     <MemberSelect label="Stage" choices={STAGE_LABELS} value={draft.stage} disabled={busy}
       onChange={(event) => setDraft({ ...draft, stage: event.target.value as TeamStage })} />
-    {/* Historical records require both details at creation. */}
+    {/* Former records require both details at creation. */}
     {historical && <>
-      <MemberSelect label="Historical disposition" choices={DISPOSITION_LABELS} value={draft.historical_disposition ?? ''}
+      <MemberSelect label="Why they left" choices={DISPOSITION_LABELS} value={draft.historical_disposition ?? ''}
         disabled={busy} required onChange={(event) => setDraft({ ...draft, historical_disposition: event.target.value as TeamDisposition })} />
-      <MemberDateField label="Historical date" value={draft.historical_on ?? ''} disabled={busy} required
+      <MemberDateField label="Date left" value={draft.historical_on ?? ''} disabled={busy} required
         onChange={(event) => setDraft({ ...draft, historical_on: event.target.value })} />
     </>}
     {unitError && <Alert severity="error">{unitError}</Alert>}

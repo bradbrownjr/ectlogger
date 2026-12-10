@@ -4,7 +4,7 @@ summary: Inviting a record to link an account, what happens when the person sign
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/invites-and-account-links/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/invites-and-account-links/
 
 A record with no account is yours to keep up. When the person signs up, an invite links their account to the record they already have, so their stage, units, titles and history carry over instead of starting again. Once linked, they can open their own record and keep up their own details; see [Your team record](/docs/operators/your-team-record/).
 
-You can invite a record you may change, as long as it has no account and isn't Historical.
+You can invite a record you may change, as long as it has no account and isn't Former.
 
 ## Send an invite
 
@@ -32,7 +32,7 @@ Under **Account**, the record then shows where the invite stands:
 | You see | What it means | What you can do |
 |---|---|---|
 | Invite sent to *address* on *date*. Expires *date*. | The link is out and unused | **Revoke** stops the link working. **Send again** sends a new link, and the old one stops working |
-| Waiting for review. | The person used the link with another address | Decide it under **Account links to review** |
+| Waiting for review. | The person used the link with another address | Decide it under **Accounts to confirm** |
 | **Invite** | No invite, or the last one expired, was revoked or was declined | Send a new one |
 
 </div>
@@ -47,13 +47,13 @@ Opening the link changes nothing. It shows the team's name and asks the person t
 
 **They sign in with another address.** The page says "You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first." They can click **Link my account** to ask, or **Sign in with another account**. If they ask, the invite is used up, the record stays unlinked, and they see "Your account link is waiting for review." Nothing links until you decide.
 
-The link is refused, with its reason, when the record is already linked or has become Historical, when the account already has its own record on the team ("Your account is already on this team's roster. Ask a team lead to combine the two records."), and when the team is archived. The app has no button to combine two records. If that happens, move the record without an account to Historical and keep the one the person uses.
+The link is refused, with its reason, when the record is already linked or has become Former, when the account already has its own record on the team ("Your account is already on this team's roster. Ask a team lead to combine the two records."), and when the team is archived. The app has no button to combine two records. If that happens, move the record without an account to Former and keep the one the person uses.
 
 ## Review a held link
 
-When someone uses an invite with another address, each team administrator gets an email, "Account link to review on *team*", and the **Roster** tab shows **Account links to review** above the list. A roster manager over units sees the links for records in their units.
+When someone uses an invite with another address, each team administrator gets an email, "Account to confirm on *team*", and the **Roster** tab shows **Accounts to confirm** above the list. A roster manager over units sees the links for records in their units.
 
-Each row gives the record, the address the invite went to, the callsign, name and address the person signed in as, and when it was held.
+Each row gives the record, the address the invite went to, the callsign, name and address the person signed in as, and how long it has been waiting.
 
 - **Approve** links the account to the record.
 - **Decline** asks you to confirm and says "The record stays without an account, and you can send a new invite." If the person opens the old link, they see "A team lead didn't approve this link. Ask them about it."

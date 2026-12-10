@@ -377,7 +377,7 @@ async def change_stage(db, membership, values, actor):
         disposition = values.get("historical_disposition", membership.historical_disposition)
         on = values.get("historical_on", membership.historical_on)
         if disposition is None or on is None:
-            raise HTTPException(422, "Enter a historical disposition and date.")
+            raise HTTPException(422, "Enter why they left and the date they left.")
     if membership.stage in TEAMMATE_STAGES and stage not in TEAMMATE_STAGES:
         has_admin = await db.scalar(select(TeamGrant.id).where(
             TeamGrant.membership_id == membership.id, TeamGrant.kind == GRANT_TEAM_ADMIN,
@@ -428,11 +428,11 @@ def change_proposal(field, proposed):
             raise ValueError("A stage request can change only the stage.")
         if stage == "historical":
             if values.get("historical_disposition") not in DISPOSITIONS or values.get("historical_on") is None:
-                raise ValueError("Enter a historical disposition and date.")
+                raise ValueError("Enter why they left and the date they left.")
             on = values["historical_on"]
             if not isinstance(on, date):
                 if not isinstance(on, str):
-                    raise ValueError("Enter a historical disposition and date.")
+                    raise ValueError("Enter why they left and the date they left.")
                 on = date.fromisoformat(on)  # ValueError on a bad date
             values["historical_on"] = on
         return values

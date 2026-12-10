@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -99,7 +99,7 @@ A person's stage on a team decides whether they count as a **teammate**.
 | Trainee | Yes | The team's page for members, and the directory while the team allows it. A permission held counts |
 | Active | Yes | The same as Trainee |
 | Reserve | Yes | The same as Trainee |
-| Historical | No | Nothing. A permission held is suspended |
+| Former | No | Nothing. A permission held is suspended |
 | External | No | Nothing. The person may still apply to the team |
 
 </div>
@@ -134,7 +134,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Add a record | Team administrators and roster managers. A manager over units must put it in their units, and in no other |
 | Change a record, issue a unit number, add a title or unit, invite, or confirm it | The permission holder whose scope covers the record |
 | Change or confirm your own record | The member. Name and callsign come from the account |
-| Ask to change your stage, title or unit number | The member, unless Historical |
+| Ask to change your stage, title or unit number | The member, unless Former |
 | Approve or decline those requests | The permission holder whose scope covers the record |
 | Review account links | The permission holder whose scope covers the record |
 | Review applications | Team administrators and roster managers over the whole team |
