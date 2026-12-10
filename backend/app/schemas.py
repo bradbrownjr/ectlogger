@@ -8,6 +8,10 @@ from app.utils import normalize_email, normalize_spotter_number, looks_like_emai
 from app.logo_accent import logo_accent_colors
 from app.services.report_sections import parse_sections, validate_section_keys
 from app.services.skip_dates import LABEL_MAX_LENGTH, normalized_fields, validate_rule
+from app.teams.stations import (
+    BANDS as STATION_BANDS, MODES as STATION_MODES, POWER_SOURCES as STATION_POWER_SOURCES,
+    ordered as ordered_station_values,
+)
 from app.services.channel_plan import (
     ICS_FUNCTIONS, PLAN_ROLES, channel_plan_response, check_unique_frequencies, clean_text,
     normalize_bandwidth, normalize_offset, normalize_tone,
@@ -4484,6 +4488,87 @@ class TeamProfileUpdate(BaseModel):
     staff_note: str | None = None
 
 
+# ========== MEMBER STATIONS (teams/stations.py) ==========
+def _station_list(allowed):
+    def check(values):
+        return ordered_station_values(values, allowed)
+    return check
+
+
+StationBands = Annotated[list[str], AfterValidator(_station_list(STATION_BANDS))]
+StationModes = Annotated[list[str], AfterValidator(_station_list(STATION_MODES))]
+StationPowerSources = Annotated[list[str], AfterValidator(_station_list(STATION_POWER_SOURCES))]
+StationKind = Literal["home", "vehicle", "portable", "deployable"]
+
+
+class TeamStationFields(BaseModel):
+    """What a member or staff may set on a station. An empty list means
+    "not stated", never "none"."""
+    model_config = {"extra": "forbid"}
+    kind: StationKind | None = None
+    name: str | None = Field(None, min_length=1, max_length=60)
+    bands: StationBands | None = Field(None, max_length=40)
+    modes: StationModes | None = Field(None, max_length=40)
+    max_power_watts: float | None = Field(None, gt=0, le=1500)
+    power_sources: StationPowerSources | None = Field(None, max_length=10)
+    backup_hours: float | None = Field(None, ge=0, le=1000)
+    antenna: str | None = Field(None, max_length=1000)
+    notes: str | None = Field(None, max_length=2000)
+
+    @field_validator("name", "antenna", "notes")
+    @classmethod
+    def _strip(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class TeamStationCreate(TeamStationFields):
+    kind: StationKind
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("name")
+    @classmethod
+    def _named(cls, value):
+        if not value:
+            raise ValueError("Enter a name for the station.")
+        return value
+
+
+class TeamStationUpdate(TeamStationFields):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamStationResponse(BaseModel):
+    id: int
+    kind: str
+    name: str
+    bands: list[str]
+    modes: list[str]
+    max_power_watts: float | None = None
+    power_sources: list[str]
+    backup_hours: float | None = None
+    antenna: str | None = None
+    notes: str | None = None
+    status: str
+    updated_at: datetime | None = None
+    version: int
+
+
+class TeamCanDoMatch(BaseModel):
+    membership_id: int
+    stations: list[dict[str, Any]]  # {id, name, kind} of each station that matched
+
+
+class TeamCanDoResponse(BaseModel):
+    matches: list[TeamCanDoMatch]
+    not_stated: list[int]
+    # Records on the roster whose stations this viewer may not read (a unit
+    # manager's records outside their units): counted, never searched.
+    not_searched: int
+
+
 class TeamMembershipUpdate(TeamVersion):
     stage: Literal["interested", "trainee", "active", "reserve", "historical", "external"] | None = None
     historical_disposition: Literal["left", "transferred", "silent_key", "other"] | None = None
@@ -4709,6 +4794,7 @@ class TeamMemberResponse(BaseModel):
     background_check: str | None = None
     background_check_on: date | None = None
     staff_note: str | None = None
+    stations: list[TeamStationResponse] | None = None
     write_groups: list[str] | None = None
     version: int | None = None
     profile_version: int | None = None

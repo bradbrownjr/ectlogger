@@ -8,6 +8,7 @@ import DownloadMyRecord from '../../components/teams/DownloadMyRecord';
 import { MemberBadges, recordDate } from '../../components/teams/MemberFields';
 import MemberRequests from '../../components/teams/MemberRequests';
 import MemberStaffPanel from '../../components/teams/MemberStaffPanel';
+import MemberStations from '../../components/teams/MemberStations';
 import { AboutTab, ContactTab, memberTabs, ParticipationTab, type ProfileForm } from '../../components/teams/MemberTabs';
 import TeamError from '../../components/teams/TeamError';
 import TeamTabs from '../../components/teams/TeamTabs';
@@ -214,6 +215,9 @@ function MemberProfilePage() {
         {tabId === 'contact' && <ContactTab form={form} />}
         {/* ========== PARTICIPATION ========== */}
         {tabId === 'participation' && <ParticipationTab form={form} />}
+        {/* ========== STATIONS ========== */}
+        {/* Saves each station on its own; the footer's Save covers the other tabs. */}
+        {tabId === 'stations' && <MemberStations teamId={tid} member={member} onChanged={reload} />}
         {/* ========== TABBED FORM FOOTER ========== */}
         {/* Only people who may change something here get a Save button. */}
         {editable && <FormWizardFooter cancelLabel="Discard" onCancel={discard}

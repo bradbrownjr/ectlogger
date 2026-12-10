@@ -1,6 +1,6 @@
 ---
 title: The roster
-summary: Adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
+summary: Finding who can work a band and mode, adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -35,6 +35,22 @@ Open **Teams** in the top bar, open the team, and click **Roster**. As a team ad
 A person can be in more than one view, so the counts don't add up to the total. Deployment and where someone takes part are things the member sets on their own record, or a lead sets when helping them.
 
 A roster manager over units sees the whole list too. Only the records in their units open in full, and they can change only those.
+
+## Find who can work a band and mode
+
+The row under the saved views searches members' stations, the ones they list on the **Stations** tab of their record.
+
+1. Pick one or more **Bands** and **Modes**. **Station kind** narrows it to Home, Vehicle, Portable or Deployable stations.
+2. Choose how they must match:
+   - **In one station** - a single station has every band and mode you picked. Use this when one setup has to do the job, such as portable 2m FM.
+   - **Across stations** - the member's stations between them have everything you picked, such as 40m at home and 2m in the truck.
+3. The list shows only the members who match, with a **Can do** column naming the station that matched.
+
+Members whose stations say nothing about what you asked are under **Not stated**, folded below the list. Click it to open it. They haven't said either way, so ask them rather than ruling them out. A member who lists a station without those bands or modes isn't shown.
+
+The search works with the search box and saved views: it looks only at the records they leave in the list. **Clear** turns it off. A roster manager over units searches only the records in their units; the line under the list says how many were left out.
+
+Everything a member lists is what they reported, not tested. You can add or change a member's stations for them on their record's **Stations** tab.
 
 ## Add a record for someone without an account
 

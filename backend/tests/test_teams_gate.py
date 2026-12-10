@@ -36,7 +36,7 @@ from app.database import Base
 from app.main import app
 from app.models import (
     LibraryReference, Net, NetRole, Team, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
-    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment,
+    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment,
     TemplateStaff, User, UserRole,
 )
 from app.teams import library as library_files
@@ -48,7 +48,7 @@ NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
 SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
-           "library-staff-title", "library-staff-body", "library-file-bytes")
+           "library-staff-title", "library-staff-body", "library-file-bytes", "station-note-b-secret")
 
 
 
@@ -131,6 +131,9 @@ async def build(db) -> World:
     db.add(TeamAppointment(membership_id=south_rec.id, title="Secretary", created_at=NOW))
     # A title an import added, waiting for a team administrator's review.
     db.add(TeamAppointment(membership_id=south_rec.id, title="Imported EC", pending_since=NOW, created_at=NOW))
+    station = TeamStationConfig(membership_id=south_rec.id, kind="home", name="Home station", bands='["2m"]',
+                                modes='["FM voice"]', power_sources="[]", notes="station-note-b-secret", created_at=NOW)
+    db.add(station)
     open_rec = await _membership(db, b, first_name="Olive", last_name="Open", email="b-open@example.com")
     held_rec = await _membership(db, b, first_name="Hal", last_name="Held", email="b-held@example.com")
     hist_rec = await _membership(db, b, stage="historical", first_name="Hank", last_name="Former",
@@ -196,7 +199,8 @@ async def build(db) -> World:
                  grant=grant_id, appointment=appointment_id, pending_title=pending_title_id, assignment=assignment_id,
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
-                 page_version=page_version.id, file_item=file_item.id, file=stored_file.id, **imports)
+                 page_version=page_version.id, file_item=file_item.id, file=stored_file.id, station=station.id,
+                 **imports)
     return w
 
 
@@ -464,6 +468,15 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}, _approve_change_body),
     ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests/{change_id}/decline"): Case(
         "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}),
+    # Member stations: the member and roster staff in scope, like skills.
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/stations"): Case(
+        "b_admin", rec("south_rec"), const({"kind": "vehicle", "name": "Truck", "bands": ["2m"]})),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "station_id": w.ids["station"]},
+        lambda db, w: _station_body(db, w, name="Shack")),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "station_id": w.ids["station"]}, lambda db, w: _station_body(db, w)),
+    ("GET", "/api/teams/{team_id}/roster/can-do"): Case("b_admin", team, query="?bands=2m&together=one"),
     # Exports
     ("GET", "/api/teams/{team_id}/roster/export/preview"): Case("b_admin", team, query="?kind=staff"),
     ("GET", "/api/teams/{team_id}/roster/export.csv"): Case("b_admin", team, query="?kind=staff"),
@@ -573,6 +586,10 @@ async def _ref_body(db, w, **extra):
 
 async def _item_body(db, w, name, **extra):
     return {"version": await version(db, TeamLibraryItem, w.ids[name]), **extra}
+
+
+async def _station_body(db, w, **extra):
+    return {"version": await version(db, TeamStationConfig, w.ids["station"]), **extra}
 
 
 async def _team_patch(db, w):

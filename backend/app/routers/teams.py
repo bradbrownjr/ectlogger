@@ -9,6 +9,7 @@ from app.routers.teams_claims import router as teams_claims_router
 from app.routers.teams_history import router as teams_history_router
 from app.routers.teams_imports import router as teams_imports_router
 from app.routers.teams_library import router as teams_library_router
+from app.routers.teams_stations import router as teams_stations_router
 
 router = APIRouter(tags=["teams"])
 router.include_router(teams_claims_router, prefix="/teams")
@@ -16,6 +17,7 @@ router.include_router(teams_claims_router, prefix="/teams")
 router.include_router(teams_library_router, prefix="/teams")
 router.include_router(teams_core_router, prefix="/teams")
 router.include_router(teams_members_router, prefix="/teams")
+router.include_router(teams_stations_router, prefix="/teams")
 router.include_router(teams_export_router, prefix="/teams")
 router.include_router(teams_applications_router, prefix="/teams")
 router.include_router(teams_history_router, prefix="/teams")
