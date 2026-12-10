@@ -42,7 +42,9 @@ export default function AssetRow({ row, depth = 0, showDetails, ...handlers }: A
 
   return <Box component="li" sx={{ listStyle: 'none', minWidth: 0, overflowWrap: 'anywhere' }}>
     <Box sx={{
-      border: { xs: depth ? 0 : 1, md: 0 }, borderBottom: { xs: depth ? 0 : 1, md: depth ? 0 : 1 }, borderColor: 'divider',
+      border: { xs: depth ? 0 : 1, md: 0 }, borderBottom: { xs: depth ? 0 : 1, md: depth ? 0 : 1 },
+      // Responsive like the borders above, or the md border shorthand resets the colour to the text colour.
+      borderColor: { xs: 'divider', md: 'divider' },
       borderRadius: { xs: depth ? 0 : 1, md: 0 }, mb: { xs: depth ? 0 : 1, md: 0 }, px: { xs: depth ? 0 : 1.5, md: 0 }, py: 1.5,
     }}>
       <Stack spacing={0.75}>
