@@ -1,0 +1,199 @@
+import type {
+  TeamAsset, TeamAssetCategory, TeamAssetCondition, TeamAssetFields, TeamAssetStatus, TeamLibraryPerson,
+} from '../services/api';
+
+// ========== TEAM EQUIPMENT: LABELS, NESTING, AND THE ITEM FORM ==========
+// Pure helpers for pages/teams/TeamEquipment.tsx. The values match
+// backend/app/teams/constants.py; what a viewer may read is the server's call.
+
+export const CATEGORY_LABELS: Record<TeamAssetCategory, string> = {
+  radio: 'Radio',
+  antenna: 'Antenna',
+  power: 'Power',
+  kit: 'Kit or case',
+  computer: 'Computer',
+  cable: 'Cable or accessory',
+  other: 'Other',
+};
+export const CATEGORIES = Object.keys(CATEGORY_LABELS) as TeamAssetCategory[];
+
+export const CONDITION_LABELS: Record<TeamAssetCondition, string> = {
+  good: 'Good',
+  fair: 'Fair',
+  needs_repair: 'Needs repair',
+  out_of_service: 'Out of service',
+  unknown: 'Condition unknown',
+};
+export const CONDITIONS = Object.keys(CONDITION_LABELS) as TeamAssetCondition[];
+
+export const STATUS_LABELS: Record<TeamAssetStatus, string> = {
+  in_service: 'In service',
+  out_for_repair: 'Out for repair',
+  missing: 'Missing',
+};
+export const STATUSES = Object.keys(STATUS_LABELS) as TeamAssetStatus[];
+
+/** Theme palette name for a condition chip. Good is the only green; unknown is never shown as good. */
+export function conditionColor(condition: TeamAssetCondition): 'success' | 'warning' | 'error' | 'default' {
+  if (condition === 'good') return 'success';
+  if (condition === 'needs_repair') return 'warning';
+  if (condition === 'out_of_service') return 'error';
+  return 'default';
+}
+
+export function statusColor(status: TeamAssetStatus): 'warning' | 'error' | 'default' {
+  if (status === 'missing') return 'error';
+  if (status === 'out_for_repair') return 'warning';
+  return 'default';
+}
+
+export function personLabel(person: Pick<TeamLibraryPerson, 'name' | 'callsign'>): string {
+  return [person.name, person.callsign].filter(Boolean).join(' · ') || 'Unnamed member';
+}
+
+/** One line about the item's own identity: make, model and the team's tag. */
+export function makeModelLine(asset: Pick<TeamAsset, 'make' | 'model' | 'asset_tag'>): string {
+  const makeModel = [asset.make, asset.model].filter(Boolean).join(' ');
+  return [makeModel, asset.asset_tag && `Tag ${asset.asset_tag}`].filter(Boolean).join(' · ');
+}
+
+export interface EquipmentRow {
+  asset: TeamAsset;
+  /** The items inside it that are in this list. */
+  children: EquipmentRow[];
+}
+
+/**
+ * Nest the list: an item goes under its kit when the kit is in the list too,
+ * and stands on its own otherwise (a filter can match a radio but not its kit).
+ * Keeps the order the server sent. A parent loop, which the server refuses,
+ * still cannot hide an item: anything not reached from a top-level row is
+ * added as one.
+ */
+export function buildEquipmentTree(items: TeamAsset[]): EquipmentRow[] {
+  const rows = new Map(items.map((asset) => [asset.id, { asset, children: [] as EquipmentRow[] }]));
+  const tops: EquipmentRow[] = [];
+  for (const row of rows.values()) {
+    const parent = row.asset.parent ? rows.get(row.asset.parent.id) : undefined;
+    if (parent && parent !== row) parent.children.push(row);
+    else tops.push(row);
+  }
+  const reached = new Set<number>();
+  const walk = (row: EquipmentRow) => {
+    if (reached.has(row.asset.id)) return;
+    reached.add(row.asset.id);
+    row.children.forEach(walk);
+  };
+  tops.forEach(walk);
+  for (const row of rows.values()) {
+    if (!reached.has(row.asset.id)) { row.children = []; tops.push(row); reached.add(row.asset.id); }
+  }
+  return tops;
+}
+
+// ---------- The item form ----------
+export interface AssetDraft {
+  name: string;
+  category: TeamAssetCategory;
+  make: string;
+  model: string;
+  serial_number: string;
+  asset_tag: string;
+  legal_owner: string;
+  parent_id: number | null;
+  condition: TeamAssetCondition;
+  status: TeamAssetStatus;
+  held_by_membership_id: number | null;
+  held_since: string;
+  held_note: string;
+  usual_location: string;
+  notes: string;
+}
+
+export function emptyAssetDraft(parentId: number | null = null): AssetDraft {
+  return {
+    name: '', category: 'radio', make: '', model: '', serial_number: '', asset_tag: '', legal_owner: '',
+    parent_id: parentId, condition: 'unknown', status: 'in_service', held_by_membership_id: null, held_since: '',
+    held_note: '', usual_location: '', notes: '',
+  };
+}
+
+export function assetDraftFrom(asset: TeamAsset): AssetDraft {
+  return {
+    name: asset.name, category: asset.category, make: asset.make ?? '', model: asset.model ?? '',
+    serial_number: asset.serial_number ?? '', asset_tag: asset.asset_tag ?? '', legal_owner: asset.legal_owner ?? '',
+    parent_id: asset.parent?.id ?? null, condition: asset.condition, status: asset.status,
+    held_by_membership_id: asset.held_by_membership_id, held_since: asset.parent ? '' : asset.held_since ?? '',
+    held_note: asset.held_note ?? '', usual_location: asset.usual_location ?? '', notes: asset.notes ?? '',
+  };
+}
+
+const text = (value: string) => value.trim() || null;
+
+/**
+ * What the form sends. An item inside a kit is held with the kit, so its own
+ * holder fields go out empty; no holder means no holder date or note either.
+ * withDetails false leaves out the fields this viewer cannot read, so saving
+ * never clears a serial number or note they were not shown.
+ */
+export function assetFields(draft: AssetDraft, withDetails = true): TeamAssetFields {
+  const holder = draft.parent_id == null ? draft.held_by_membership_id : null;
+  const fields: TeamAssetFields = {
+    name: draft.name.trim(), category: draft.category, make: text(draft.make), model: text(draft.model),
+    serial_number: text(draft.serial_number), asset_tag: text(draft.asset_tag), legal_owner: text(draft.legal_owner),
+    parent_id: draft.parent_id, condition: draft.condition, status: draft.status, held_by_membership_id: holder,
+    held_since: holder == null ? null : draft.held_since || null, held_note: holder == null ? null : text(draft.held_note),
+    usual_location: text(draft.usual_location), notes: text(draft.notes),
+  };
+  if (!withDetails) {
+    const { serial_number: _s, notes: _n, held_note: _h, ...rest } = fields;
+    return rest as TeamAssetFields;
+  }
+  return fields;
+}
+
+/** Only the fields that differ from the saved item, so two editors changing different fields don't undo each other. */
+export function assetPatch(asset: TeamAsset, draft: AssetDraft, withDetails = true): Partial<TeamAssetFields> {
+  const before = assetFields(assetDraftFrom(asset), withDetails);
+  const after = assetFields(draft, withDetails);
+  const patch: Partial<TeamAssetFields> = {};
+  for (const key of Object.keys(after) as (keyof TeamAssetFields)[]) {
+    if (before[key] !== after[key]) (patch as Record<string, unknown>)[key] = after[key];
+  }
+  return patch;
+}
+
+export function assetDraftProblem(draft: AssetDraft): string {
+  return draft.name.trim() ? '' : 'Enter a name.';
+}
+
+// ---------- Filtering the register ----------
+/** The quick filter chips. Retired asks the server for the retired items instead. */
+export type EquipmentChip = 'all' | 'needs_repair' | 'out_for_repair' | 'missing' | 'retired';
+export const CHIP_LABELS: Record<EquipmentChip, string> = {
+  all: 'All',
+  needs_repair: 'Needs repair',
+  out_for_repair: 'Out for repair',
+  missing: 'Missing',
+  retired: 'Retired',
+};
+
+/** Needs repair covers both conditions that say something is wrong with it. */
+export function matchesChip(asset: TeamAsset, chip: EquipmentChip): boolean {
+  if (chip === 'needs_repair') return asset.condition === 'needs_repair' || asset.condition === 'out_of_service';
+  if (chip === 'out_for_repair' || chip === 'missing') return asset.status === chip;
+  return true;
+}
+
+/** Search words all appear in the name, make, model, tag, owner, place, holder or (if sent) serial number. */
+export function matchesSearch(asset: TeamAsset, query: string): boolean {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const haystack = [asset.name, asset.make, asset.model, asset.asset_tag, asset.legal_owner, asset.usual_location,
+    asset.serial_number, asset.holder?.name, asset.holder?.callsign].filter(Boolean).join(' ').toLocaleLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
+
+export function filterEquipment(items: TeamAsset[], { query, category, chip }: { query: string; category: string; chip: EquipmentChip }): TeamAsset[] {
+  return items.filter((asset) => (!category || asset.category === category) && matchesChip(asset, chip) && matchesSearch(asset, query));
+}

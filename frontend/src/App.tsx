@@ -45,6 +45,7 @@ import TeamInvite from './pages/teams/TeamInvite';
 import LibraryReferences from './pages/teams/LibraryReferences';
 import TeamLibrary from './pages/teams/TeamLibrary';
 import TeamLibraryPage from './pages/teams/TeamLibraryPage';
+import TeamEquipment from './pages/teams/TeamEquipment';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
 import Traffic from './pages/Traffic';
@@ -328,6 +329,8 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/library" element={<LibraryReferences />} />
           <Route path="/teams/:teamId/library" element={<TeamLibrary />} />
           <Route path="/teams/:teamId/library/:itemId" element={<TeamLibraryPage />} />
+          {/* A team's equipment register: teammates read it, editors change it. */}
+          <Route path="/teams/:teamId/equipment" element={<TeamEquipment />} />
           <Route path="/teams/invite/:token" element={<TeamInvite />} />
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/statistics/nets/:netId" element={<NetStatistics />} />

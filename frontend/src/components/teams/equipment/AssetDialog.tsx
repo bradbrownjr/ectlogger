@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { MenuItem, Stack, TextField, Typography } from '@mui/material';
+import MemberDialog from '../MemberDialog';
+import { useManagementMutation } from '../manage/managementRequests';
+import { teamAssetApi, type TeamAsset, type TeamAssetList } from '../../../services/api';
+import {
+  assetDraftFrom, assetDraftProblem, assetFields, assetPatch, CATEGORIES, CATEGORY_LABELS, CONDITIONS, CONDITION_LABELS,
+  emptyAssetDraft, personLabel, STATUSES, STATUS_LABELS, type AssetDraft,
+} from '../../../utils/teamEquipment';
+
+// ========== ADD OR EDIT AN EQUIPMENT ITEM ==========
+// One form for both. The holder is a "last known holder" snapshot the editor records, not a checkout.
+// An item inside a kit is held with the kit, so choosing a kit hides the holder fields and sends them empty.
+// A 409 (someone saved first) shows the stale message with Reload, as other Teams forms do.
+export default function AssetDialog({ teamId, asset, parentId, register, onClose, onSaved }: {
+  teamId: number;
+  /** The item to edit; absent to add one. */
+  asset?: TeamAsset;
+  /** Add the new item inside this kit. */
+  parentId?: number | null;
+  register: TeamAssetList;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [draft, setDraft] = useState<AssetDraft>(() => asset ? assetDraftFrom(asset) : emptyAssetDraft(parentId ?? null));
+  const [touched, setTouched] = useState(false);
+  const { busy, error, run } = useManagementMutation();
+  const details = register.may_see_details;
+  const set = <K extends keyof AssetDraft>(key: K, value: AssetDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const problem = assetDraftProblem(draft);
+  const inKit = draft.parent_id != null;
+
+  // A kit can't go inside itself; the server also refuses deeper loops.
+  const kits = (register.kits ?? []).filter((kit) => kit.id !== asset?.id);
+  // The current holder stays choosable even if they are no longer a teammate.
+  const choices = [...(register.holder_choices ?? [])];
+  if (asset?.holder && asset.held_by_membership_id != null && !choices.some((p) => p.membership_id === asset.held_by_membership_id)) {
+    choices.push(asset.holder);
+  }
+
+  const submit = () => {
+    setTouched(true);
+    if (problem) return;
+    void run('save', 'Could not save the item.', async () => {
+      if (asset) {
+        await teamAssetApi.update(teamId, asset.id, { version: asset.version, ...assetPatch(asset, draft, details) });
+      } else {
+        await teamAssetApi.add(teamId, assetFields(draft, details));
+      }
+      onSaved();
+      onClose();
+    });
+  };
+
+  const field = (key: 'name' | 'make' | 'model' | 'serial_number' | 'asset_tag' | 'legal_owner' | 'usual_location' | 'held_note' | 'notes',
+    label: string, extra: Record<string, unknown> = {}) =>
+    <TextField label={label} value={draft[key]} onChange={(e) => set(key, e.target.value)} fullWidth {...extra} />;
+
+  return <MemberDialog title={asset ? `Edit ${asset.name}` : 'Add equipment'} action={asset ? 'Save' : 'Add'} busy={Boolean(busy)}
+    error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
+    {/* ---------- What it is ---------- */}
+    {field('name', 'Name', { required: true, autoFocus: !asset, error: touched && Boolean(problem), helperText: touched && problem ? problem : 'For example Go-kit 2 or FT-891 #1', inputProps: { maxLength: 200 } })}
+    <TextField select label="Category" value={draft.category} onChange={(e) => set('category', e.target.value as AssetDraft['category'])} fullWidth>
+      {CATEGORIES.map((c) => <MenuItem key={c} value={c}>{CATEGORY_LABELS[c]}</MenuItem>)}
+    </TextField>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      {field('make', 'Make', { inputProps: { maxLength: 100 } })}
+      {field('model', 'Model', { inputProps: { maxLength: 100 } })}
+    </Stack>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      {details && field('serial_number', 'Serial number', { inputProps: { maxLength: 100 } })}
+      {field('asset_tag', 'Asset tag', { helperText: "The team's own label on it", inputProps: { maxLength: 100 } })}
+    </Stack>
+    {field('legal_owner', 'Owner', { helperText: 'Who owns it, for example County EMA, the team, or a member. Leave blank if not known.', inputProps: { maxLength: 200 } })}
+
+    {/* ---------- Its state ---------- */}
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <TextField select label="Condition" value={draft.condition} onChange={(e) => set('condition', e.target.value as AssetDraft['condition'])} fullWidth>
+        {CONDITIONS.map((c) => <MenuItem key={c} value={c}>{c === 'unknown' ? 'Unknown' : CONDITION_LABELS[c]}</MenuItem>)}
+      </TextField>
+      <TextField select label="Status" value={draft.status} onChange={(e) => set('status', e.target.value as AssetDraft['status'])} fullWidth>
+        {STATUSES.map((s) => <MenuItem key={s} value={s}>{STATUS_LABELS[s]}</MenuItem>)}
+      </TextField>
+    </Stack>
+
+    {/* ---------- Where it is ---------- */}
+    <TextField select label="Inside a kit" value={draft.parent_id ?? ''} fullWidth
+      onChange={(e) => set('parent_id', e.target.value === '' ? null : Number(e.target.value))}>
+      <MenuItem value="">Not in a kit</MenuItem>
+      {kits.map((kit) => <MenuItem key={kit.id} value={kit.id}>{kit.name}</MenuItem>)}
+    </TextField>
+    {field('usual_location', 'Usually kept at', { inputProps: { maxLength: 200 } })}
+    {/* Shows when the item is loose: an item in a kit is held with the kit. */}
+    {inKit ? <Typography variant="body2" color="text.secondary">An item inside a kit is held with the kit.</Typography> : <>
+      <TextField select label="Last known holder" value={draft.held_by_membership_id ?? ''} fullWidth
+        onChange={(e) => set('held_by_membership_id', e.target.value === '' ? null : Number(e.target.value))}>
+        <MenuItem value="">No one recorded</MenuItem>
+        {choices.map((p) => <MenuItem key={p.membership_id} value={p.membership_id}>{personLabel(p)}</MenuItem>)}
+      </TextField>
+      {draft.held_by_membership_id != null && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <TextField label="Seen with them on" type="date" value={draft.held_since} onChange={(e) => set('held_since', e.target.value)}
+          InputLabelProps={{ shrink: true }} fullWidth />
+        {details && field('held_note', 'Holder note', { inputProps: { maxLength: 500 } })}
+      </Stack>}
+    </>}
+    {details && field('notes', 'Notes', { multiline: true, minRows: 2, inputProps: { maxLength: 20000 } })}
+  </MemberDialog>;
+}

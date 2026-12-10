@@ -38,13 +38,16 @@ SHARE_REASONS = ("member", "member_request")
 
 # ========== GRANTS (7; M0 exit for M1) ==========
 # M1 ships these two. Later phases add kinds (training_reviewer, planner,
-# asset_manager, callout) here, not new tables.
+# callout) here, not new tables.
 GRANT_TEAM_ADMIN = "team_admin"
 GRANT_ROSTER_MANAGER = "roster_manager"
 # Adds, changes and removes items in the team's library (5.18). Whole team
 # only, and no roster access: access.py never counts it as roster staff.
 GRANT_LIBRARY_EDITOR = "library_editor"
-GRANT_KINDS = (GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER, GRANT_LIBRARY_EDITOR)
+# Adds and changes the team's equipment register (TEAM-ASSETS-CUSTODY.md
+# 5.13, M3A). Whole team only, and no roster access, like library_editor.
+GRANT_EQUIPMENT_MANAGER = "equipment_manager"
+GRANT_KINDS = (GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_EQUIPMENT_MANAGER)
 
 # ========== APPLICATIONS (5.7) ==========
 APPLICATION_STATUSES = ("draft", "pending", "approved", "declined", "withdrawn")
@@ -81,3 +84,15 @@ LIBRARY_ITEM_STATUSES = ("draft", "adopted", "superseded")
 # public: anyone who may see the team's public page; members: teammates;
 # staff: team administrators, roster managers and library editors.
 LIBRARY_VISIBILITIES = ("public", "members", "staff")
+
+# ========== EQUIPMENT (TEAM-ASSETS-CUSTODY.md 5.13, M3A-2) ==========
+# The list order is the order categories are shown in. "kit" (kit or case)
+# is the only category that can hold other items.
+ASSET_CATEGORIES = ("radio", "antenna", "power", "kit", "computer", "cable", "other")
+ASSET_KIT_CATEGORY = "kit"
+# Condition is what state the item is in; "unknown" until someone records it,
+# never assumed good.
+ASSET_CONDITIONS = ("good", "fair", "needs_repair", "out_of_service", "unknown")
+# Status is where it stands in use. Retired is not a status: it is
+# TeamAsset.archived_at, set and cleared only by the retire and restore routes.
+ASSET_STATUSES = ("in_service", "out_for_repair", "missing")

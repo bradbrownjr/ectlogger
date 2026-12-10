@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import axios from 'axios';
+import { Alert, Box, Chip, CircularProgress, Container, Fab, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import AdminFilterBar from '../../components/admin/AdminFilterBar';
+import BackArrow from '../../components/teams/BackArrow';
+import AssetDialog from '../../components/teams/equipment/AssetDialog';
+import AssetRow from '../../components/teams/equipment/AssetRow';
+import MemberDialog from '../../components/teams/MemberDialog';
+import { useManagementMutation } from '../../components/teams/manage/managementRequests';
+import { useAuth } from '../../contexts/AuthContext';
+import { teamApi, teamAssetApi, type TeamAsset, type TeamAssetList, type TeamDetail } from '../../services/api';
+import { getErrorMessage } from '../../utils/apiErrors';
+import {
+  buildEquipmentTree, CATEGORIES, CATEGORY_LABELS, CHIP_LABELS, filterEquipment, matchesChip, type EquipmentChip,
+} from '../../utils/teamEquipment';
+
+const panelPadding = { p: { xs: 2, sm: 3 } };
+const CHIPS: EquipmentChip[] = ['all', 'needs_repair', 'out_for_repair', 'missing', 'retired'];
+
+type Dialog =
+  | { type: 'add'; parentId: number | null }
+  | { type: 'edit'; asset: TeamAsset }
+  | { type: 'retire'; asset: TeamAsset };
+
+// ========== TEAM EQUIPMENT ==========
+// The team's equipment register: kits with what is inside them, and loose items. Teammates read it;
+// team administrators and equipment managers (`may_edit`) add and change it. Serial numbers and notes
+// come from the server only for staff and equipment managers. The list is fetched whole and filtered
+// here, so each chip can show its count; Retired fetches the retired items instead.
+function EquipmentPage({ teamId }: { teamId: number }) {
+  const [team, setTeam] = useState<TeamDetail>();
+  const [register, setRegister] = useState<TeamAssetList>();
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const [chip, setChip] = useState<EquipmentChip>('all');
+  const [dialog, setDialog] = useState<Dialog>();
+  const action = useManagementMutation();
+  const retiredView = chip === 'retired';
+
+  // ---------- Reading the register again after a change ----------
+  const load = useCallback(() => {
+    teamAssetApi.list(teamId, retiredView ? { status: 'retired' } : {})
+      .then(({ data }) => { setRegister(data); setError(''); })
+      .catch((err) => setError(axios.isAxiosError(err) && err.response?.status === 403
+        ? "Only this team's members can see its equipment."
+        : getErrorMessage(err, 'Could not load the equipment.')));
+  }, [teamId, retiredView]);
+
+  useEffect(() => {
+    let active = true;
+    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
+      if (active) setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
+    });
+    return () => { active = false; };
+  }, [teamId]);
+  useEffect(() => { load(); }, [load]);
+
+  const items = useMemo(() => register?.items ?? [], [register]);
+  const shown = useMemo(() => filterEquipment(items, { query, category, chip }), [items, query, category, chip]);
+  const tree = useMemo(() => buildEquipmentTree(shown), [shown]);
+  const mayEdit = Boolean(register?.may_edit);
+  const count = (c: EquipmentChip) => c === 'retired' || c === 'all'
+    ? (c === chip ? items.length : undefined)
+    : items.filter((a) => matchesChip(a, c)).length;
+
+  const retire = (asset: TeamAsset) => void action.run('retire', 'Could not retire the item.', async () => {
+    await teamAssetApi.retire(teamId, asset.id, asset.version);
+    setDialog(undefined);
+    load();
+  });
+  const restore = (asset: TeamAsset) => void action.run('restore', 'Could not restore the item.', async () => {
+    await teamAssetApi.restore(teamId, asset.id, asset.version);
+    load();
+  });
+  const closeDialog = () => { setDialog(undefined); action.clearError(); };
+
+  return <Stack spacing={2}>
+    {/* ========== TITLE ROW: back to the team ========== */}
+    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      Equipment
+      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+    </Typography>
+    {error && <Alert severity="error">{error}</Alert>}
+    {/* Restore errors show here; retire errors stay in their dialog. */}
+    {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
+    {!register && !error && <CircularProgress aria-label="Loading the equipment" />}
+    {team?.archived && <Alert severity="info">This team is archived. Its equipment can be read but not changed.</Alert>}
+
+    {register && <Paper component="section" aria-label="Equipment" sx={panelPadding}>
+      {/* ========== SEARCH AND FILTERS ========== */}
+      <AdminFilterBar value={query} onChange={setQuery} placeholder="Search equipment…">
+        <TextField select size="small" label="Category" value={category} onChange={(e) => setCategory(e.target.value)} sx={{ minWidth: 160 }}>
+          <MenuItem value="">All categories</MenuItem>
+          {CATEGORIES.map((c) => <MenuItem key={c} value={c}>{CATEGORY_LABELS[c]}</MenuItem>)}
+        </TextField>
+      </AdminFilterBar>
+      <Stack direction="row" spacing={1} role="group" aria-label="Filter the equipment" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, mb: 1.5, scrollbarWidth: 'thin' }}>
+        {CHIPS.map((c) => {
+          const n = count(c);
+          return <Chip key={c} size="small" clickable sx={{ flexShrink: 0 }} color={chip === c ? 'primary' : 'default'} variant={chip === c ? 'filled' : 'outlined'}
+            label={n === undefined ? CHIP_LABELS[c] : `${CHIP_LABELS[c]} (${n})`} onClick={() => setChip(c)} aria-pressed={chip === c} />;
+        })}
+      </Stack>
+
+      {/* ========== THE REGISTER: kits with their contents nested, then loose items ========== */}
+      {tree.length === 0 && <Typography color="text.secondary">
+        {items.length ? 'Nothing matches.' : retiredView ? 'No retired equipment.'
+          : mayEdit ? 'No equipment yet. Use the Add button to register the first item.' : 'No equipment yet.'}
+      </Typography>}
+      <Box component="ul" sx={{ p: 0, m: 0 }}>
+        {tree.map((row) => <AssetRow key={row.asset.id} row={row} showDetails={register.may_see_details}
+          onEdit={(asset) => { action.clearError(); setDialog({ type: 'edit', asset }); }}
+          onAddInside={(asset) => { action.clearError(); setDialog({ type: 'add', parentId: asset.id }); }}
+          onRetire={(asset) => { action.clearError(); setDialog({ type: 'retire', asset }); }}
+          onRestore={restore} />)}
+      </Box>
+    </Paper>}
+
+    {/* ========== FLOATING ACTION BUTTON: editors register an item ========== */}
+    {mayEdit && <Tooltip title="Add equipment"><Fab color="primary" aria-label="Add equipment" sx={{ position: 'fixed', bottom: 16, right: 16 }}
+      onClick={() => { action.clearError(); setDialog({ type: 'add', parentId: null }); }}><AddIcon /></Fab></Tooltip>}
+
+    {/* ========== DIALOGS ========== */}
+    {register && dialog?.type === 'add' && <AssetDialog teamId={teamId} parentId={dialog.parentId} register={register} onClose={closeDialog} onSaved={load} />}
+    {register && dialog?.type === 'edit' && <AssetDialog teamId={teamId} asset={dialog.asset} register={register} onClose={closeDialog} onSaved={load} />}
+    {dialog?.type === 'retire' && <MemberDialog title={`Retire ${dialog.asset.name}?`} action="Retire" color="error" busy={Boolean(action.busy)} error={action.error}
+      onClose={closeDialog} onSubmit={() => retire(dialog.asset)} onReload={() => { closeDialog(); load(); }}>
+      <Typography>It leaves the equipment list and is kept with its history. You can restore it from Retired.</Typography>
+    </MemberDialog>}
+  </Stack>;
+}
+
+export default function TeamEquipment() {
+  const { teamId } = useParams();
+  const { user, adminModeOpen } = useAuth();
+  const id = Number(teamId);
+  if (!Number.isSafeInteger(id) || id < 1) return <Container maxWidth="md" sx={{ mt: 4 }}><Alert severity="info">Team unavailable.</Alert></Container>;
+  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    {/* Sign-in and admin mode change what the server sends, so the page starts over when either does. */}
+    <EquipmentPage key={`${id}-${user?.id}-${adminModeOpen}`} teamId={id} />
+  </Container>;
+}

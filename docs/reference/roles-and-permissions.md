@@ -114,6 +114,7 @@ A person's stage on a team decides whether they count as a **teammate**.
 | Roster manager, whole team | Every record, and applications. Not the team's details, settings, units, permissions or history |
 | Roster manager, units | The records in the units the permission names, and the units under them if **Include the units under it** was ticked. The whole list is visible, but a record outside those units shows only its basics. Can't review applications |
 | Library editor | The team's library: adding, changing, replacing the file of and removing items, and reading drafts and **Staff** items. Always the whole team. Gives no access to the roster, applications, settings or history |
+| Equipment manager | The team's equipment list: adding, changing, retiring and restoring items, and reading serial numbers and notes. Always the whole team. Gives no access to the roster, applications, settings or history |
 
 </div>
 
@@ -146,6 +147,9 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | See an item's earlier files or earlier page versions | Team administrators and library editors |
 | Download a library page as a PDF | Anyone who can read the page |
 | See the shared library | Anyone, signed in or not |
+| Read the team's equipment list | Teammates, team administrators, roster managers, equipment managers, and admins in admin mode. Nobody outside the team |
+| See equipment serial numbers and notes | Team administrators, roster managers and equipment managers |
+| Add, change, retire or restore equipment | Team administrators and equipment managers, while the team isn't archived |
 | Add, change or retire a shared reference | Site administrators in admin mode |
 | Download the Directory | Anyone who may see it, except an admin in admin mode |
 | Download the Full roster | Team administrators and roster managers, limited to their scope |

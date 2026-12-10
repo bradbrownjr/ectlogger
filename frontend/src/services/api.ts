@@ -1607,6 +1607,82 @@ export type TeamLibraryItemCreate = TeamLibraryItemFields & (
 export type TeamLibraryItemUpdate = Partial<TeamLibraryItemFields> & TeamVersion
   & { url?: string; body?: string };
 
+// ========== TEAM EQUIPMENT (backend routers/teams_assets.py) ==========
+export type TeamAssetCategory = 'radio' | 'antenna' | 'power' | 'kit' | 'computer' | 'cable' | 'other';
+export type TeamAssetCondition = 'good' | 'fair' | 'needs_repair' | 'out_of_service' | 'unknown';
+export type TeamAssetStatus = 'in_service' | 'out_for_repair' | 'missing';
+export interface TeamAssetRef { id: number; name: string }
+export interface TeamAsset extends TeamVersion {
+  id: number;
+  name: string;
+  category: TeamAssetCategory;
+  make: string | null;
+  model: string | null;
+  asset_tag: string | null;
+  legal_owner: string | null;
+  parent: TeamAssetRef | null;
+  content_count: number;
+  condition: TeamAssetCondition;
+  status: TeamAssetStatus;
+  retired: boolean;
+  /** Last known holder; for an item in a kit, the outermost kit's holder (named in held_with). */
+  holder: TeamLibraryPerson | null;
+  held_with: TeamAssetRef | null;
+  held_by_membership_id: number | null;
+  held_since: string | null;
+  usual_location: string | null;
+  /** Only for staff and equipment managers. */
+  serial_number: string | null;
+  held_note: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string | null;
+  actions: { edit: boolean; retire: boolean; restore: boolean };
+}
+export interface TeamAssetDetail extends TeamAsset { contents: TeamAsset[] }
+export interface TeamAssetList {
+  items: TeamAsset[];
+  may_edit: boolean;
+  may_see_details: boolean;
+  holder_choices: TeamLibraryPerson[] | null;
+  kits: TeamAssetRef[] | null;
+}
+export interface TeamAssetFields {
+  name: string;
+  category: TeamAssetCategory;
+  make: string | null;
+  model: string | null;
+  serial_number: string | null;
+  asset_tag: string | null;
+  legal_owner: string | null;
+  parent_id: number | null;
+  condition: TeamAssetCondition;
+  status: TeamAssetStatus;
+  held_by_membership_id: number | null;
+  held_since: string | null;
+  held_note: string | null;
+  usual_location: string | null;
+  notes: string | null;
+}
+export interface TeamAssetFilters {
+  category?: string;
+  status?: string;
+  needs_repair?: boolean;
+  q?: string;
+}
+export const teamAssetApi = {
+  list: (teamId: number, filters: TeamAssetFilters = {}) =>
+    api.get<TeamAssetList>(`${teamPath(teamId)}/assets`, { params: filters }),
+  get: (teamId: number, assetId: number) => api.get<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}`),
+  add: (teamId: number, data: TeamAssetFields) => api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets`, data),
+  update: (teamId: number, assetId: number, data: Partial<TeamAssetFields> & TeamVersion) =>
+    api.patch<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}`, data),
+  retire: (teamId: number, assetId: number, version: number) =>
+    api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/retire`, { version }),
+  restore: (teamId: number, assetId: number, version: number) =>
+    api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/restore`, { version }),
+};
+
 // Uploads are multipart. The instance's default JSON content type would turn a form into JSON.
 const multipart = { 'Content-Type': 'multipart/form-data' };
 export const teamLibraryApi = {

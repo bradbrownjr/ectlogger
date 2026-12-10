@@ -1,6 +1,6 @@
 ---
 title: Setting up a team
-summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the three permissions, the settings, linking to a section team, and choosing which nets count toward the team.
+summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the permissions, the settings, linking to a section team, and choosing which nets count toward the team.
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
@@ -51,7 +51,7 @@ Putting a person in a unit is done on their record. See [The roster](/docs/team-
 1. On **Manage**, open **Permissions**.
 2. Click **Add**.
 3. Choose the **Member**. The list holds trainees, active members and reserves who have an account. A record with no account, or a person who is still Interested, can't hold a permission.
-4. Choose the **Permission**: **Team administrator**, **Roster manager** or **Library editor**.
+4. Choose the **Permission**: **Team administrator**, **Roster manager**, **Library editor** or **Equipment manager**.
 5. For a roster manager, choose the **Unit**. **Whole team** covers every record. A unit covers the records in that unit, and **Include the units under it** extends that to the units below it.
 6. Click **Add**.
 
