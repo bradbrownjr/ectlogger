@@ -193,6 +193,30 @@ export function filterReferences(
   });
 }
 
+/** The programs (ARES, CERT, ICS ...) that at least one reference carries, in the list's order, each
+ *  with the count choosing it would give under the other filters. A chip for the chosen program stays
+ *  even at zero so it can be switched off. */
+export function programCounts(
+  references: readonly LibraryReference[], filter: ReferenceFilter,
+): { id: string; label: string; count: number }[] {
+  const pool = filterReferences(references, filter, 'tag');
+  return REFERENCE_APPLIES_TO
+    .map(({ id, label }) => ({ id, label, count: pool.filter((ref) => ref.applies_to.includes(id)).length }))
+    .filter((program) => program.count > 0 || program.id === filter.tag);
+}
+
+/** Line 2 of a shared reference's row: who published it and which edition. */
+export const referenceFacts = (ref: Pick<LibraryReference, 'organization' | 'edition'>): string =>
+  [ref.organization, ref.edition].filter(Boolean).join(' \u00b7 ');
+
+/** One page of a list (1-based), and how many pages the list has (never fewer than one). */
+export const pageCountFor = (total: number, size: number): number => Math.max(1, Math.ceil(total / size));
+export const pageOf = <T,>(list: readonly T[], page: number, size: number): T[] => list.slice((page - 1) * size, page * size);
+
+/** The shared references a team has pinned, by id. */
+export const pinnedReferenceIds = (items: readonly Pick<TeamLibraryItem, 'reference'>[]): Set<number> =>
+  new Set(items.flatMap((item) => (item.reference ? [item.reference.id] : [])));
+
 /** What a shared reference's status chip says, or null for a current one. */
 export function referenceStatusChip(
   ref: Pick<LibraryReference, 'status' | 'superseded_by_id' | 'retired'>,
