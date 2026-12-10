@@ -2308,6 +2308,42 @@ class TeamAppointment(Base):
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
+class TeamStationConfig(Base):
+    """One way a member can operate: a home station, a vehicle install, a
+    portable or deployable setup (TEAM-MANAGEMENT-NOTES.md 5.9 "Personal
+    Equipment and Operating Configurations"). Read and edited like skills
+    (access.SKILLS): the member and roster staff in scope.
+
+    kind, bands, modes, power_sources: fixed lists in app/teams/stations.py,
+    the last three stored as JSON lists. An empty list means "not stated",
+    never "none": a search treats it as unknown (5.10).
+
+    status: only "reported" today (entered by the member or staff). A later
+    phase adds tested and verified states from dated station tests.
+
+    Equipment items (one FT-991A used by two configurations) are a later
+    phase; until then antenna and notes carry that in words."""
+    __tablename__ = "team_station_configs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    name = Column(String(60), nullable=False)
+    bands = Column(Text, nullable=False, default="[]")
+    modes = Column(Text, nullable=False, default="[]")
+    max_power_watts = Column(Float, nullable=True)  # None = not stated
+    power_sources = Column(Text, nullable=False, default="[]")
+    backup_hours = Column(Float, nullable=True)  # hours on backup power; None = not stated
+    antenna = Column(Text, nullable=True)
+    notes = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="reported")
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamGrant(Base):
     """What a member may do on the team, and where (5.2, 7).
 

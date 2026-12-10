@@ -1287,6 +1287,48 @@ export interface TeamHeldClaim {
   claimant_email: string;
   held_at: string;
 }
+// ========== MEMBER STATIONS (backend app/teams/stations.py) ==========
+export type TeamStationKind = 'home' | 'vehicle' | 'portable' | 'deployable';
+/** Station fields. An empty list means "not stated", never "none". */
+export interface TeamStationFields {
+  kind?: TeamStationKind;
+  name?: string;
+  bands?: string[];
+  modes?: string[];
+  max_power_watts?: number | null;
+  power_sources?: string[];
+  backup_hours?: number | null;
+  antenna?: string | null;
+  notes?: string | null;
+}
+export interface TeamStationResponse {
+  id: number;
+  kind: TeamStationKind;
+  name: string;
+  bands: string[];
+  modes: string[];
+  max_power_watts: number | null;
+  power_sources: string[];
+  backup_hours: number | null;
+  antenna: string | null;
+  notes: string | null;
+  /** Only "reported" today; tested and verified arrive with station tests. */
+  status: string;
+  updated_at: string | null;
+  version: number;
+}
+export interface TeamCanDoQuery {
+  bands: string[];
+  modes: string[];
+  kinds: TeamStationKind[];
+  together: 'one' | 'across';
+}
+export interface TeamCanDoResponse {
+  matches: { membership_id: number; stations: { id: number; name: string; kind: TeamStationKind }[] }[];
+  not_stated: number[];
+  /** Records on the roster whose stations this viewer may not read (outside a unit manager's units). */
+  not_searched: number;
+}
 export interface TeamMemberResponse {
   id: number;
   actions: TeamMemberActions;
@@ -1325,6 +1367,8 @@ export interface TeamMemberResponse {
   share_changed_at?: string | null;
   share_changed_by_id?: number | null;
   share_changed_reason?: string | null;
+  /** Member page only, for viewers who read skills. */
+  stations?: TeamStationResponse[];
   skills?: string | null;
   other_memberships?: string | null;
   background_check?: string | null;
@@ -1460,6 +1504,17 @@ export const teamApi = {
 
   createMember: (id: number, data: TeamMemberCreate) => api.post<TeamMemberResponse>(`${teamPath(id)}/members`, data),
   updateProfile: (id: number, memberId: number, data: TeamProfileUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/profile`, data),
+  addStation: (id: number, memberId: number, data: TeamStationFields) =>
+    api.post<TeamStationResponse>(`${memberPath(id, memberId)}/stations`, data),
+  updateStation: (id: number, memberId: number, stationId: number, data: TeamStationFields & TeamVersion) =>
+    api.patch<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}`, data),
+  removeStation: (id: number, memberId: number, stationId: number, version: number) =>
+    api.delete(`${memberPath(id, memberId)}/stations/${stationId}`, { data: { version } }),
+  canDo: (id: number, query: TeamCanDoQuery) => api.get<TeamCanDoResponse>(`${teamPath(id)}/roster/can-do`, {
+    params: query,
+    // Repeat a key per value (bands=2m&bands=40m), as FastAPI reads a list.
+    paramsSerializer: { indexes: null },
+  }),
   updateMembership: (id: number, memberId: number, data: TeamMembershipUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/membership`, data),
   issueNumber: (id: number, memberId: number, data: TeamNumberUpdate) => api.post<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, data),
   clearNumber: (id: number, memberId: number, data: TeamVersion) => api.delete<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, { data }),

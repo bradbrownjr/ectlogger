@@ -28,7 +28,7 @@ export interface ProfileForm {
 const present = (member: TeamMemberResponse, keys: (keyof TeamMemberResponse)[]) => keys.some((key) => member[key] !== undefined);
 
 export function memberTabs(member: TeamMemberResponse) {
-  const tabs: { id: 'about' | 'contact' | 'participation'; label: string }[] = [];
+  const tabs: { id: 'about' | 'contact' | 'participation' | 'stations'; label: string }[] = [];
   if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships'])) {
     tabs.push({ id: 'about', label: 'About' });
   }
@@ -36,8 +36,10 @@ export function memberTabs(member: TeamMemberResponse) {
     'share_with_team', 'share_with_section', 'background_check', 'background_check_on'])) {
     tabs.push({ id: 'contact', label: 'Contact and sharing' });
   }
-  // M3: Training and Stations and equipment tabs arrive with their records.
+  // M3: a Training tab arrives with its records.
   if (present(member, ['deployment', 'participation'])) tabs.push({ id: 'participation', label: 'Participation' });
+  // The API sends stations to the member and roster staff over the record (read like skills).
+  if (member.stations !== undefined) tabs.push({ id: 'stations', label: 'Stations' });
   return tabs;
 }
 

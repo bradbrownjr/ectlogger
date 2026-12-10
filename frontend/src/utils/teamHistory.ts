@@ -48,6 +48,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.created': 'Added a roster record',
   'membership.profile_updated': "Changed a member's details",
   'membership.staff_note_updated': 'Changed a staff note',
+  'membership.station_added': 'Added a station',
+  'membership.station_removed': 'Removed a station',
+  'membership.station_updated': 'Changed a station',
   'membership.unit_assigned': 'Added a member to a unit',
   'membership.unit_number_changed': 'Issued a unit number',
   'membership.unit_number_cleared': 'Cleared a unit number',
@@ -97,6 +100,8 @@ const FIELD_LABELS: Record<string, string> = {
   // Equipment fields.
   serial_number: 'serial number', asset_tag: 'asset tag', legal_owner: 'owner', parent_id: 'kit',
   held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at',
+  // Station fields.
+  max_power_watts: 'power', power_sources: 'power sources', backup_hours: 'hours on backup power',
 };
 
 // A stored field or setting name, as words: "phone_cell" becomes "cell phone".
@@ -140,6 +145,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'membership.updated':
     case 'member.updated':
     case 'membership.profile_updated':
+    case 'membership.station_updated':
     case 'membership.staff_note_updated': {
       // A staff note names its field but is not worth repeating.
       if (entry.action !== 'membership.staff_note_updated') extra = names(details.fields).map(words).join(', ');

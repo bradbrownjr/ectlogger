@@ -2,7 +2,10 @@ import BackArrow from '../../components/teams/BackArrow';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Chip, CircularProgress, Container, Fab, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import {
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Chip, CircularProgress, Container, Fab, IconButton, Paper, Stack, Tooltip, Typography,
+} from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
@@ -11,14 +14,16 @@ import AddMemberDialog from '../../components/teams/AddMemberDialog';
 import ApplicationsPanel from '../../components/teams/ApplicationsPanel';
 import ChangeRequestsPanel from '../../components/teams/ChangeRequestsPanel';
 import ClaimsPanel from '../../components/teams/ClaimsPanel';
+import RosterCanDoFilter from '../../components/teams/RosterCanDoFilter';
 import RosterExportDialog from '../../components/teams/RosterExportDialog';
 import RosterList from '../../components/teams/RosterList';
 import TeamTabs from '../../components/teams/TeamTabs';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  teamApi, type TeamActions, type TeamChangeResponse, type TeamDetail, type TeamHeldClaim, type TeamMemberResponse, type TeamUnitResponse,
+  teamApi, type TeamActions, type TeamCanDoQuery, type TeamCanDoResponse, type TeamChangeResponse, type TeamDetail, type TeamHeldClaim, type TeamMemberResponse, type TeamUnitResponse,
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { canDoActive, splitByCanDo } from '../../utils/teamStations';
 import { matchesRosterSearch, matchesRosterView, mayImportRoster, ROSTER_VIEWS, teamViewKey, type RosterView } from '../../utils/teams';
 
 // ========== ROSTER TABS ==========
@@ -67,6 +72,10 @@ function TeamRosterPage() {
   const [view, setView] = useState<RosterView>('all');
   const [showAdd, setShowAdd] = useState(false);
   const [showExport, setShowExport] = useState(false);
+  // Can do filter (roster staff): the question asked, and the server's answer for it.
+  const [canDo, setCanDo] = useState<TeamCanDoQuery>({ bands: [], modes: [], kinds: [], together: 'one' });
+  const [canDoResult, setCanDoResult] = useState<{ query: TeamCanDoQuery; data: TeamCanDoResponse } | null>(null);
+  const [canDoError, setCanDoError] = useState('');
 
   // ---------- Load the team, its roster, and what staff need besides ----------
   useEffect(() => {
@@ -117,6 +126,19 @@ function TeamRosterPage() {
   }, [id, validId, isAuthenticated, adminModeOpen, refresh, user?.id]);
 
   const staff = Boolean(actions?.see_full_roster);
+
+  // ---------- Ask the server who can do what the Can do filter names ----------
+  const canDoOn = staff && canDoActive(canDo);
+  useEffect(() => {
+    if (!canDoOn) { setCanDoResult(null); setCanDoError(''); return undefined; }
+    let active = true;
+    setCanDoError('');
+    teamApi.canDo(id, canDo).then(({ data }) => { if (active) setCanDoResult({ query: canDo, data }); })
+      .catch((err) => { if (active) { setCanDoResult(null); setCanDoError(getErrorMessage(err, 'Could not search the stations.')); } });
+    return () => { active = false; };
+  }, [id, canDo, canDoOn, refresh]);
+  // Only an answer to the question now on screen is used.
+  const canDoData = canDoOn && canDoResult?.query === canDo ? canDoResult.data : null;
   const tabs = actions ? rosterTabs(actions) : [];
   const tabId = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? tabs[0]?.id ?? 'roster';
   const setTab = (next: string) => {
@@ -128,6 +150,14 @@ function TeamRosterPage() {
   const filtered = useMemo(
     () => (members ?? []).filter((member) => matchesRosterSearch(member, query) && (!staff || matchesRosterView(member, view))),
     [members, query, view, staff],
+  );
+  // With the Can do filter on: the matching rows with the station that matched, and the rows
+  // with nothing stated, kept in their own group rather than shown as not matching.
+  const canDoSplit = useMemo(() => (canDoData ? splitByCanDo(filtered, canDoData) : null), [filtered, canDoData]);
+  const shown = canDoSplit ? canDoSplit.matches.map((match) => match.row) : filtered;
+  const canDoNotes = useMemo(
+    () => (canDoSplit ? new Map(canDoSplit.matches.map((match) => [match.row.id, match.explanation])) : undefined),
+    [canDoSplit],
   );
 
   // ---------- Which units the Add member dialog may offer ----------
@@ -184,7 +214,7 @@ function TeamRosterPage() {
           {/* ========== SEARCH AND SAVED VIEWS ========== */}
           <Box>
             <AdminFilterBar value={query} onChange={setQuery} placeholder="Search name or callsign" />
-            {/* M3: a Training select and a Capability select join the search row for staff. */}
+            {/* M3: a Training select joins the search row for staff. */}
             {staff && <>
               {/* Saved views: one row of small chips, scrolling sideways on a narrow screen. */}
               <Stack direction="row" spacing={1} aria-label="Saved views" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
@@ -195,12 +225,33 @@ function TeamRosterPage() {
                 ))}
               </Stack>
               <Typography variant="caption" color="text.secondary">{ROSTER_VIEWS.find((item) => item.id === view)?.caption}</Typography>
+              {/* ========== CAN DO FILTER (staff) ========== */}
+              <RosterCanDoFilter query={canDo} onChange={setCanDo} />
             </>}
           </Box>
+          {canDoError && <Alert severity="error">{canDoError}</Alert>}
+          {canDoOn && !canDoData && !canDoError && <CircularProgress size={24} aria-label="Searching stations" />}
           {/* ========== ROSTER ========== */}
-          <RosterList members={filtered} staff={staff} profilePath={(member) => `/teams/${id}/members/${member.id}`} />
-          {!filtered.length && <Typography color="text.secondary">No matching members.</Typography>}
-          <Typography variant="body2" color="text.secondary">{filtered.length} {filtered.length === 1 ? 'person' : 'people'}</Typography>
+          {/* With the Can do filter on, only members whose stations match; otherwise every row the other filters keep. */}
+          {(!canDoOn || canDoData) && <>
+            <RosterList members={shown} staff={staff} canDoNotes={canDoNotes} profilePath={(member) => `/teams/${id}/members/${member.id}`} />
+            {!shown.length && <Typography color="text.secondary">No matching members.</Typography>}
+            <Typography variant="body2" color="text.secondary">{shown.length} {shown.length === 1 ? 'person' : 'people'}</Typography>
+          </>}
+          {/* ========== NOT STATED (Can do filter on) ========== */}
+          {/* Members whose stations say nothing about what was asked: unknown, not "cannot". */}
+          {canDoSplit && canDoSplit.notStated.length > 0 && <Accordion disableGutters variant="outlined">
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Typography>Not stated ({canDoSplit.notStated.length})</Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>No station on these records says whether they can. Ask them, or add their stations.</Typography>
+              <RosterList members={canDoSplit.notStated} staff={staff} profilePath={(member) => `/teams/${id}/members/${member.id}`} />
+            </AccordionDetails>
+          </Accordion>}
+          {canDoData && canDoData.not_searched > 0 && <Typography variant="body2" color="text.secondary">
+            {canDoData.not_searched} {canDoData.not_searched === 1 ? 'record is' : 'records are'} outside your units and {canDoData.not_searched === 1 ? 'was' : 'were'} not searched.
+          </Typography>}
         </Stack>}
         {/* Reviewers open the application queue from its tab or a Teams card. */}
         {tabId === 'applications' && actions.review_applications &&

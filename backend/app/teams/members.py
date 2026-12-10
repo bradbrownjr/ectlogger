@@ -8,7 +8,7 @@ from sqlalchemy import func, or_, select, update
 from app.audit import record_event
 from app.models import (
     TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite, TeamMemberProfile, TeamMembership,
-    TeamUnitAssignment, TeamUnitNumber, User,
+    TeamStationConfig, TeamUnitAssignment, TeamUnitNumber, User,
 )
 from app.teams import access as A
 from app.teams.administrators import require_administrator
@@ -18,6 +18,7 @@ from app.teams.history import record_team_history
 from app.teams.invites import invite_summary
 from app.teams.people import display_callsign, display_name
 from app.teams.policy import settings_dict
+from app.teams.stations import station_response
 from app.teams.units import get_team_unit
 
 
@@ -77,7 +78,7 @@ def require_member_rule(access, target, rule):
 
 
 def _record_values(membership, user, profile, target, access, appointments, assignments, latest_invite, *,
-                   detail, today):
+                   detail, today, stations=None):
     """One record as this viewer may see it, from rows already loaded:
     appointments and unit assignments in id order, and the latest invite.
     Shared by member_response (one record) and load_roster (a team's)."""
@@ -103,6 +104,8 @@ def _record_values(membership, user, profile, target, access, appointments, assi
     }
     if A.INVITE in groups and latest_invite is not None:
         values["invite"] = invite_summary(latest_invite)
+    if stations is not None:
+        values["stations"] = [station_response(s) for s in stations]
     for field in RESPONSE_FIELD_GROUPS:
         if field in values:
             continue
@@ -134,13 +137,18 @@ async def member_response(db, membership, user, profile, target, access, *, deta
     assignments = (await db.scalars(select(TeamUnitAssignment).where(
         TeamUnitAssignment.membership_id == membership.id,
     ).order_by(TeamUnitAssignment.id))).all()
+    # The member page lists the record's stations; the roster never carries them.
+    stations = None
+    if detail and A.SKILLS in groups:
+        stations = (await db.scalars(select(TeamStationConfig).where(
+            TeamStationConfig.membership_id == membership.id).order_by(TeamStationConfig.id))).all()
     latest = None
     if A.INVITE in groups:
         latest = await db.scalar(select(TeamMemberInvite).where(
             TeamMemberInvite.membership_id == membership.id,
         ).order_by(TeamMemberInvite.sent_at.desc(), TeamMemberInvite.id.desc()).limit(1))
     result = _record_values(membership, user, profile, target, access, appointments, assignments, latest,
-                            detail=detail, today=now().date())
+                            detail=detail, today=now().date(), stations=stations)
     if detail:
         result["write_groups"] = sorted(A.member_write_groups(access, target))
         result["actions"]["review_titles"] = A.may_review_appointment(access)
