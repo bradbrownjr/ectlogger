@@ -69,9 +69,17 @@ An email address on a record with no account is only a place to reach the person
 
 A record can't be deleted from the app. When someone leaves, move it to **Former**, and see [Keeping records](/docs/team-leads/keeping-records/) for what happens to their details.
 
+## Open a record
+
+Click a name on the roster. The line under the name shows the callsign, stage, joined date, unit number, current titles, and when the record was last confirmed, with **Confirm record** at the end.
+
+The tabs are **About**, **Contact and sharing**, **Participation** and **Stations**, the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, stage and dates, unit number, titles, units, follow-ups and the staff note.
+
+**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next** or **Add title**, act at once, as do the stations on **Stations**.
+
 ## Stages
 
-A person's stage is on their record and in the **Stage and participation** column. Change it on the record's **About** tab, in the **Staff** panel, under **Membership**: pick the **Stage**, set **Joined** if you know the date, and click **Save membership**.
+A person's stage is on their record and in the **Stage and participation** column. Change it on the record's **Staff** tab, under **Membership**: pick the **Stage**, set **Joined** if you know the date, and click **Save changes**.
 
 <div class="table-scroll" markdown="1">
 
@@ -81,7 +89,7 @@ A person's stage is on their record and in the **Stage and participation** colum
 | Trainee | In training | A teammate: sees the team's page and directory, and permissions count |
 | Active | A working member | The same as Trainee |
 | Reserve | A reserve member | The same as Trainee |
-| Former | A former member | Nothing. Needs **Why they left** (**Left**, **Transferred**, **Silent key** or **Other**) and **Date left**. Their contact details are removed on the schedule in [Keeping records](/docs/team-leads/keeping-records/) |
+| Former | A former member | Nothing. On the record it needs **Why they left** (**Left**, **Transferred**, **Silent key** or **Other**) and **Date left**. Their contact details are removed on the schedule in [Keeping records](/docs/team-leads/keeping-records/) |
 | External | Someone who took part but isn't a member, such as a guest at a meeting | Nothing. The team isn't listed under **Your teams** for them, and they can still apply |
 
 </div>
@@ -90,7 +98,7 @@ Moving someone to Former withdraws any change they had waiting for review.
 
 ## Put a record in a unit
 
-On the record's **About** tab, in the **Staff** panel, under **Units**:
+On the record's **Staff** tab, under **Units**:
 
 1. Click **Add to a unit**, choose the **Unit**, and tick **Primary unit** if it is their main one.
 2. Click **Add to unit**.
@@ -101,7 +109,7 @@ A person can be in several units and has one primary. **Make primary** moves the
 
 A title records an appointment, such as EC or AEC. It grants no permission. Give the person a permission on [Setting up a team](/docs/team-leads/setting-up-a-team/#give-out-permissions) if the job needs one.
 
-1. In the **Staff** panel, under **Titles**, click **Add title**.
+1. On the **Staff** tab, under **Titles**, click **Add title**.
 2. Type the **Title** (up to 60 characters). Choose a **Unit**, or leave **Whole team**. **Appointed by** and **Start date** are optional.
 3. Click **Add title**.
 
@@ -120,7 +128,7 @@ A roster manager sees the title waiting but can't approve or decline it. A title
 
 ## Unit numbers
 
-Some agencies give each volunteer a number. The **Unit number** section of the **Staff** panel has three buttons:
+Some agencies give each volunteer a number. The **Unit number** section of the **Staff** tab has three buttons:
 
 - **Issue next** gives the person one more than the highest number the team has ever issued. The first one comes from **First unit number to issue** in Settings.
 - **Enter a number** sets a number of your choosing.
@@ -130,7 +138,7 @@ The team keeps a ledger of every number it has issued, and a number is never iss
 
 ## Staff note
 
-The **Staff note** on a record is for the people who keep the roster. The box says "Only team staff can read this." The person it is about, teammates and section leaders never see it, and it is not in an export. It is not cleared when a former member's contact details are removed.
+The **Staff note**, at the bottom of the **Staff** tab, is for the people who keep the roster. Type it and click **Save changes**. The box says "Only team staff can read this." The person it is about, teammates and section leaders never see it, and it is not in an export. It is not cleared when a former member's contact details are removed.
 
 ## Change a member's details for them
 
@@ -142,7 +150,7 @@ The **Contact and sharing** and **Participation** tabs hold what a member keeps 
 
 ## Confirm a record
 
-**Confirm record**, in the **Record** section on the **About** tab, notes that someone checked the record's details and they are still right. The section says when it was last confirmed and by whom. On their own record the member sees the same button as **Still correct**, and a lead can click **Confirm record** for them. To note a phone call or a paper form, record a follow-up instead. See [Keep records current](/docs/team-leads/keeping-records/#keep-records-current), which also covers the review period and reminders.
+**Confirm record**, at the end of the line under the person's name, notes that someone checked the record's details and they are still right. The same line says when it was last confirmed and by whom. On their own record the member sees the same button as **Still correct**, and a lead can click **Confirm record** for them. To note a phone call or a paper form, record a follow-up instead. See [Keep records current](/docs/team-leads/keeping-records/#keep-records-current), which also covers the review period and reminders.
 
 ## Review a change a member asks for
 

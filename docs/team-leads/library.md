@@ -145,7 +145,7 @@ A team administrator gives it. It is the same step as for the other permissions.
 2. Choose the **Member**. They must be a trainee, active member or reserve with an account.
 3. Choose **Library editor** as the **Permission**, and click **Add**.
 
-A library editor can add, change, replace the file of and remove items, and sees drafts and **Staff** items. It covers the whole team, and it gives nothing else: no access to the roster, to applications or to the team's settings. Owner and deputy names appear to a library editor only if they can see the team's directory. **Remove** on the permission takes it back, and the permission stops working while the person is Historical, Interested or External. A team doesn't need one. A team administrator can do everything a library editor can.
+A library editor can add, change, replace the file of and remove items, and sees drafts and **Staff** items. It covers the whole team, and it gives nothing else: no access to the roster, to applications or to the team's settings. Owner and deputy names appear to a library editor only if they can see the team's directory. **Remove** on the permission takes it back, and the permission stops working while the person is Former, Interested or External. A team doesn't need one. A team administrator can do everything a library editor can.
 
 ## An archived team
 

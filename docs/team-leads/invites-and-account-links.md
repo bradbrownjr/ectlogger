@@ -18,8 +18,8 @@ You can invite a record you may change, as long as it has no account and isn't F
 
 ## Send an invite
 
-1. Open the record from the **Roster**, and stay on the **About** tab.
-2. In the **Staff** panel, find **Account** and click **Invite**.
+1. Open the record from the **Roster**, and click the **Staff** tab.
+2. Under **Account**, click **Invite**.
 3. Check the **Email**. It starts with the address on the record, if there is one. Type the address the person will sign in with.
 4. Click **Send invite**.
 

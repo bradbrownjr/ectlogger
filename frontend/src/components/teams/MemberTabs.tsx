@@ -9,7 +9,7 @@ import {
 } from '../../utils/teams';
 import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import type { SensitiveKind } from '../../utils/sensitiveFields';
-import { MemberBadges, MemberDateField, MemberFieldValue, MemberSelect, recordDate } from './MemberFields';
+import { FieldGrid, Full, MemberDateField, MemberFieldValue, MemberSelect, recordDate } from './MemberFields';
 
 // ========== THE PROFILE FORM ==========
 // The page owns the unsaved changes. value() reads a field with its unsaved change applied,
@@ -30,11 +30,13 @@ export interface ProfileForm {
 }
 
 // ========== TABS THE VIEWER SEES ==========
-// A tab appears only when the API sent at least one field for it (or, for About, staff tools).
+// A tab appears only when the API sent at least one field for it. Staff tools have their own tab.
 const present = (member: TeamMemberResponse, keys: (keyof TeamMemberResponse)[]) => keys.some((key) => member[key] !== undefined);
 
+export type MemberTabId = 'about' | 'contact' | 'participation' | 'stations' | 'staff';
+
 export function memberTabs(member: TeamMemberResponse) {
-  const tabs: { id: 'about' | 'contact' | 'participation' | 'stations'; label: string }[] = [];
+  const tabs: { id: MemberTabId; label: string }[] = [];
   if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships'])
     || Boolean(member.custom_fields?.length)) {
     tabs.push({ id: 'about', label: 'About' });
@@ -47,25 +49,32 @@ export function memberTabs(member: TeamMemberResponse) {
   if (present(member, ['deployment', 'participation'])) tabs.push({ id: 'participation', label: 'Participation' });
   // The API sends stations to the member and roster staff over the record (read like skills).
   if (member.stations !== undefined) tabs.push({ id: 'stations', label: 'Stations' });
+  // Staff over the record (actions.manage); a member never sees this tab on their own record.
+  if (member.actions.manage) tabs.push({ id: 'staff', label: 'Staff' });
   return tabs;
 }
 
 // ========== FIELD BUILDING BLOCKS ==========
-function TextValue({ form, field, label, multiline, maxLength, type, sensitive }: {
+function TextValue({ form, field, label, multiline, maxLength, type, sensitive, editOnly }: {
   form: ProfileForm; field: ProfileKey; label: string; multiline?: boolean; maxLength?: number; type?: string; sensitive?: SensitiveKind;
+  /** Shown only as a field to edit: the header already shows its value. */
+  editOnly?: boolean;
 }) {
   if (form.member[field] === undefined) return null;
   const text = (form.value(field) as string | null | undefined) ?? '';
   // Email, phone and street address go through Sensitive, which hides them in Public mode.
   if (!form.canEdit(field)) {
-    return <MemberFieldValue label={label}>{sensitive && text ? <Sensitive kind={sensitive} value={text} /> : (text || 'None')}</MemberFieldValue>;
+    if (editOnly) return null;
+    const shown = <MemberFieldValue label={label}>{sensitive && text ? <Sensitive kind={sensitive} value={text} /> : (text || 'None')}</MemberFieldValue>;
+    return multiline ? <Full>{shown}</Full> : shown;
   }
   const props = {
-    fullWidth: true, label, type, value: text, multiline, minRows: multiline ? 3 : undefined,
+    fullWidth: true, label, type, value: text, multiline, minRows: multiline ? 2 : undefined,
     disabled: form.busy, inputProps: { maxLength },
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => form.set(field, event.target.value),
   };
-  return sensitive ? <SensitiveTextField kind={sensitive} {...props} /> : <TextField {...props} />;
+  const input = sensitive ? <SensitiveTextField kind={sensitive} {...props} /> : <TextField {...props} />;
+  return multiline ? <Full>{input}</Full> : input;
 }
 
 function SwitchField({ form, field, label, sharing }: { form: ProfileForm; field: ProfileKey; label: string; sharing?: boolean }) {
@@ -95,25 +104,23 @@ function ChoiceField({ form, field, label, choices }: {
 }
 
 // ========== ABOUT ==========
-// Children render below the fields: the staff panel, change requests and the confirm button.
+// Name, callsigns, other teams, skills and the team's own fields. Stage, joined date, unit number
+// and titles are in the page header, not repeated here. Children render below: change requests.
 export function AboutTab({ form, children }: { form: ProfileForm; children?: ReactNode }) {
   const { member } = form;
   const account = Boolean(member.has_account);
-  return <Stack spacing={2}>
-    {/* A record with an account takes its name and callsigns from the account. */}
-    {member.name !== undefined && account && <MemberFieldValue label="Name">{member.name || 'None'}</MemberFieldValue>}
-    {!account && <>
-      <TextValue form={form} field="first_name" label="First name" maxLength={100} />
-      <TextValue form={form} field="last_name" label="Last name" maxLength={100} />
-    </>}
-    <TextValue form={form} field="callsign" label="Callsign" maxLength={50} />
-    <TextValue form={form} field="gmrs_callsign" label="GMRS callsign" maxLength={50} />
-    {member.stage !== undefined && <MemberFieldValue label="Stage"><MemberBadges member={member} /></MemberFieldValue>}
-    {member.joined_on !== undefined && <MemberFieldValue label="Joined">{member.joined_on ? recordDate(member.joined_on) : 'Unknown'}</MemberFieldValue>}
-    {member.unit_number !== undefined && <MemberFieldValue label="Unit number">{member.unit_number ?? 'None'}</MemberFieldValue>}
-    {member.titles !== undefined && <MemberFieldValue label="Current titles">{member.titles?.length ? member.titles.join(', ') : 'None'}</MemberFieldValue>}
-    <TextValue form={form} field="other_memberships" label="Other teams" multiline maxLength={2000} />
-    <TextValue form={form} field="skills" label="Background skills" multiline maxLength={2000} />
+  return <Stack spacing={3}>
+    <FieldGrid>
+      {/* A record with an account takes its name and callsigns from the account; the header shows them. */}
+      {!account && <>
+        <TextValue form={form} field="first_name" label="First name" maxLength={100} />
+        <TextValue form={form} field="last_name" label="Last name" maxLength={100} />
+      </>}
+      <TextValue form={form} field="callsign" label="Callsign" maxLength={50} editOnly />
+      <TextValue form={form} field="gmrs_callsign" label="GMRS callsign" maxLength={50} />
+      <TextValue form={form} field="other_memberships" label="Other teams" multiline maxLength={2000} />
+      <TextValue form={form} field="skills" label="Background skills" multiline maxLength={2000} />
+    </FieldGrid>
     <TeamFieldsSection form={form} />
     {children}
   </Stack>;
@@ -128,13 +135,14 @@ function TeamFieldInput({ form, field }: { form: ProfileForm; field: TeamMemberC
   const set = (next: string | null) => form.setCustom(field, next);
   switch (field.kind) {
     case 'yes_no':
+      // A compact Yes / No / Unknown row, one grid cell.
       return <FormControl disabled={form.busy}>
-        <FormLabel id={`team-field-${field.key}`}>{field.label}</FormLabel>
+        <FormLabel id={`team-field-${field.key}`} sx={{ typography: 'body2' }}>{field.label}</FormLabel>
         <RadioGroup row aria-labelledby={`team-field-${field.key}`} value={value ?? 'unknown'}
           onChange={(event) => set(event.target.value === 'unknown' ? null : event.target.value)}>
-          <FormControlLabel value="yes" control={<Radio />} label="Yes" />
-          <FormControlLabel value="no" control={<Radio />} label="No" />
-          <FormControlLabel value="unknown" control={<Radio />} label="Unknown" />
+          <FormControlLabel value="yes" control={<Radio size="small" />} label="Yes" />
+          <FormControlLabel value="no" control={<Radio size="small" />} label="No" />
+          <FormControlLabel value="unknown" control={<Radio size="small" />} label="Unknown" />
         </RadioGroup>
         {help && <FormHelperText>{help}</FormHelperText>}
       </FormControl>;
@@ -152,22 +160,25 @@ function TeamFieldInput({ form, field }: { form: ProfileForm; field: TeamMemberC
       return <TextField fullWidth label={field.label} helperText={help ?? 'A number, like 12 or 3.5.'} value={value ?? ''} disabled={form.busy}
         inputProps={{ inputMode: 'decimal', maxLength: 40 }} onChange={(event) => set(event.target.value)} />;
     default:
-      return <TextField fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
-        multiline inputProps={{ maxLength: 500 }} onChange={(event) => set(event.target.value)} />;
+      // Free text may run to several lines, so it spans the row.
+      return <Full><TextField fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
+        multiline inputProps={{ maxLength: 500 }} onChange={(event) => set(event.target.value)} /></Full>;
   }
 }
 
 export function TeamFieldsSection({ form }: { form: ProfileForm }) {
   const fields = form.member.custom_fields ?? [];
   if (!fields.length) return null;
-  return <Stack spacing={2} component="section" aria-label="Team fields">
-    <Typography variant="h6" component="h2">Team fields</Typography>
-    {fields.map((field) => (field.editable
-      ? <TeamFieldInput key={field.field_id} form={form} field={field} />
-      // A read-only value shows what the server sent; an archived field says so to staff.
-      : <MemberFieldValue key={field.field_id} label={field.archived ? `${field.label} (archived)` : field.label}>
-        {(field.kind === 'date' && field.value ? recordDate(field.value) : field.display) ?? 'Unknown'}
-      </MemberFieldValue>))}
+  return <Stack spacing={1.5} component="section" aria-label="Team fields">
+    <Typography variant="subtitle1" component="h2">Team fields</Typography>
+    <FieldGrid>
+      {fields.map((field) => (field.editable
+        ? <TeamFieldInput key={field.field_id} form={form} field={field} />
+        // A read-only value shows what the server sent; an archived field says so to staff.
+        : <MemberFieldValue key={field.field_id} label={field.archived ? `${field.label} (archived)` : field.label}>
+          {(field.kind === 'date' && field.value ? recordDate(field.value) : field.display) ?? 'Unknown'}
+        </MemberFieldValue>))}
+    </FieldGrid>
   </Stack>;
 }
 
@@ -183,7 +194,7 @@ function EmailField({ form }: { form: ProfileForm }) {
   if (!member.has_account) return <TextValue form={form} field="email" label="Email" type="email" maxLength={255} sensitive="email" />;
   const mode = (form.value('email_mode') as string | null | undefined) ?? 'own';
   const mine = member.actions.request_change;
-  return <Stack spacing={2}>
+  return <>
     <TextField select fullWidth label="Email for the team" value={mode} disabled={form.busy} onChange={(event) => form.set('email_mode', event.target.value)}>
       <MenuItem value="account">{mine ? 'Use my sign-in address' : 'Use the member\u2019s sign-in address'}</MenuItem>
       <MenuItem value="own">Use another address</MenuItem>
@@ -191,7 +202,7 @@ function EmailField({ form }: { form: ProfileForm }) {
     {mode === 'account'
       ? <MemberFieldValue label="Sign-in address">{member.email ? <Sensitive kind="email" value={member.email} /> : 'None'}</MemberFieldValue>
       : <TextValue form={form} field="email" label="Other address" type="email" maxLength={255} sensitive="email" />}
-  </Stack>;
+  </>;
 }
 
 export function ContactTab({ form }: { form: ProfileForm }) {
@@ -199,7 +210,7 @@ export function ContactTab({ form }: { form: ProfileForm }) {
   const sharingShown = member.share_with_team !== undefined || member.share_with_section !== undefined;
   const sharingEditable = form.canEdit('share_with_team') || form.canEdit('share_with_section');
   const mine = member.actions.request_change;
-  return <Stack spacing={2}>
+  return <FieldGrid>
     <EmailField form={form} />
     <TextValue form={form} field="phone_cell" label="Cell phone" type="tel" maxLength={40} sensitive="phone" />
     <TextValue form={form} field="phone_home" label="Home phone" type="tel" maxLength={40} sensitive="phone" />
@@ -209,8 +220,8 @@ export function ContactTab({ form }: { form: ProfileForm }) {
     <TextValue form={form} field="town" label="Town" maxLength={100} />
     <TextValue form={form} field="county" label="County" maxLength={100} />
     {/* ========== SHARING ========== */}
-    {sharingShown && <Stack spacing={1}>
-      <Typography variant="h6" component="h2">Sharing</Typography>
+    {sharingShown && <Full><Stack spacing={1}>
+      <Typography variant="subtitle1" component="h2">Sharing</Typography>
       {sharingEditable && form.requestNeeded && <>
         <FormControlLabel label="The member asked for this change"
           control={<Checkbox checked={form.asked} disabled={form.busy} onChange={(event) => form.setAsked(event.target.checked)} />} />
@@ -221,12 +232,12 @@ export function ContactTab({ form }: { form: ProfileForm }) {
       {member.share_changed_at && <Typography variant="body2" color="text.secondary">
         Last changed {recordDate(member.share_changed_at)}{member.share_changed_reason === 'member_request' ? ', at the member\u2019s request' : ''}.
       </Typography>}
-    </Stack>}
+    </Stack></Full>}
     {/* ========== BACKGROUND CHECK ========== */}
     <ChoiceField form={form} field="background_check" label="Background check done" choices={{ yes: 'Yes', no: 'No', unknown: 'Unknown' }} />
     <DateValue form={form} field="background_check_on" label="Background check date" />
-    {member.background_check !== undefined && <Typography variant="body2" color="text.secondary">For information only.</Typography>}
-  </Stack>;
+    {member.background_check !== undefined && <Full><Typography variant="body2" color="text.secondary">Background check: for information only.</Typography></Full>}
+  </FieldGrid>;
 }
 
 // ========== PARTICIPATION ==========
@@ -234,15 +245,15 @@ export function ParticipationTab({ form }: { form: ProfileForm }) {
   const { member } = form;
   const places = (form.value('participation') as string[] | null | undefined) ?? [];
   const toggle = (place: string, on: boolean) => form.set('participation', Object.keys(PARTICIPATION_LABELS).filter((key) => (key === place ? on : places.includes(key))));
-  return <Stack spacing={2}>
+  return <FieldGrid>
     <ChoiceField form={form} field="deployment" label="Deployment willingness" choices={DEPLOYMENT_LABELS} />
     {member.participation !== undefined && (form.canEdit('participation')
-      ? <FormGroup aria-label="Where you take part">
-        <Typography variant="body2" color="text.secondary">How the member takes part</Typography>
+      ? <FormGroup row aria-label="Where you take part">
+        <Typography variant="body2" color="text.secondary" sx={{ width: '100%' }}>How the member takes part</Typography>
         {Object.entries(PARTICIPATION_LABELS).map(([place, label]) => <FormControlLabel key={place} label={label}
           control={<Checkbox checked={places.includes(place)} disabled={form.busy} onChange={(event) => toggle(place, event.target.checked)} />} />)}
       </FormGroup>
       : <MemberFieldValue label="How the member takes part">{places.length ? places.map((place) => memberLabel(PARTICIPATION_LABELS, place)).join(', ') : 'None'}</MemberFieldValue>)}
     {/* M3: hours this month and this year, and attendance, arrive with net and meeting records. */}
-  </Stack>;
+  </FieldGrid>;
 }

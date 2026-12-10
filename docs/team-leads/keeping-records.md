@@ -68,12 +68,12 @@ Each reminder adds a row to the team's History, "Emailed a review reminder", wit
 
 When you reach someone by phone, on paper or in person, record it so the next lead knows.
 
-1. Open the record from the **Roster** and stay on **About**.
-2. In the **Staff** panel, under **Follow-ups**, click **Record a follow-up**.
+1. Open the record from the **Roster** and click the **Staff** tab.
+2. Under **Follow-ups**, click **Record a follow-up**.
 3. Pick **How** (Phone, Paper, In person or Other), the **Date** (today unless you change it), and the **Outcome**: Confirmed, Updated, No answer, Wrong number or Left message. Add a **Note** if it helps. Only team staff can read it.
 4. Click **Record**.
 
-An outcome of **Confirmed** or **Updated** also confirms the record, as you. Make the changes themselves on the record's tabs as usual. Follow-ups are listed in the **Staff** panel, newest first, with who recorded each one and when the member was last emailed a reminder. The member never sees them. The History tab shows "Recorded a follow-up: phone, no answer" without the note.
+An outcome of **Confirmed** or **Updated** also confirms the record, as you. Make the changes themselves on the record's tabs as usual. Follow-ups are listed on the **Staff** tab, newest first, with who recorded each one and when the member was last emailed a reminder. The member never sees them. The History tab shows "Recorded a follow-up: phone, no answer" without the note.
 
 Roster staff over the record can record a follow-up. A site administrator in admin mode can read them and can't add one.
 
@@ -112,8 +112,8 @@ Each time, the team history gets a row: "Removed a former member's contact detai
 
 Use this when a person asks you to, or when you don't want to wait for the setting. It is for a Former record.
 
-1. Open the record from the **Roster** and stay on **About**.
-2. In the **Staff** panel, under **Contact details**, click **Remove contact details**. The button appears only on a Former record that still holds a contact detail or an invite's address.
+1. Open the record from the **Roster** and click the **Staff** tab.
+2. Under **Contact details**, click **Remove contact details**. The button appears only on a Former record that still holds a contact detail or an invite's address.
 3. Read the question. It says it clears the person's email, phone numbers and address from the team's record, and that their name, callsign, dates and history stay. Click **Remove**.
 
 Team administrators and roster managers who may change that record can do this. It can't be undone. Add the details again by hand if you were wrong, once the person gives them to you again.

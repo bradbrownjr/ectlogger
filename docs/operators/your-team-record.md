@@ -21,7 +21,9 @@ When you're on a team's roster, the team holds a record about you: your name and
 
 That is the only way in, and it depends on the team: **Roster** shows only to trainees, active members and reserves, and only while the team lets members see its directory. If you're Interested, a former member, an External guest, or on a team that keeps its directory to its leads, the app has no link to your record, so ask a team lead if you need something changed.
 
-Your record has four tabs: **About**, **Contact and sharing**, **Participation** and **Stations**. On the first three, **Save changes** at the bottom saves whatever you changed, and **Discard** drops it. The **Stations** tab saves each station on its own. A team that is archived can't be edited by anyone, you included.
+Your name is at the top, with a download button beside it (see [Download my record](#download-my-record)). The line under it shows your callsign, your stage, when you joined, your unit number, your titles, and when the record was last confirmed, with **Still correct** at the end.
+
+Below that are four tabs: **About**, **Contact and sharing**, **Participation** and **Stations**. **Save changes** at the bottom saves whatever you changed on any of the first three, and **Discard** drops it. The **Stations** tab saves each station on its own. A team that is archived can't be edited by anyone, you included.
 
 ## What you change yourself
 
@@ -33,7 +35,7 @@ These take effect as soon as you save:
 
 Your team may add fields of its own, such as a shirt size. They are under **Team fields** on the **About** tab, and you can change the ones the team lets you change. Unknown means no value. Other teammates see a team field only if the team made it visible to everyone on the team; one that holds a way to reach you shows to them only while you share your contact details with the team.
 
-Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. **Background check done** is something a team lead records. It is shown to you, and the page says "For information only."
+Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. **Background check done** is something a team lead records. It is shown to you, and the page says "Background check: for information only."
 
 ## Add your stations
 
@@ -63,9 +65,9 @@ The request shows on your record as "Waiting for review: Stage to Active", with 
 
 A title doesn't give you any permission on the team. The team gives those separately.
 
-**Still correct**, under **Record** on the **About** tab, tells the team your details are still right. Check your record first, then click it. Changing a field doesn't count as checking, so click it after you save, too. The section says when the record was last confirmed and whether it was you or a team lead.
+**Still correct**, at the end of the line under your name, tells the team your details are still right. Check your record first, then click it. Changing a field doesn't count as checking, so click it after you save, too. The same line says when the record was last confirmed and whether it was you or a team lead.
 
-If your team set a review period, the section also says when your record is due for review, and the team's home page lists "Your team record is due for review" under **Needs attention** until you click **Still correct**. If the team turned on reminders, you get an email, "Your *team* record is due for review", once the review date has passed, and again at most every 30 days until you check it. Turning off email in your [profile settings](/docs/operators/account-and-profile/) stops these too. A team lead may phone you instead. Not answering never changes your place on the team.
+If your team set a review period, the line also says when your record is due for review, and the team's home page lists "Your team record is due for review" under **Needs attention** until you click **Still correct**. If the team turned on reminders, you get an email, "Your *team* record is due for review", once the review date has passed, and again at most every 30 days until you check it. Turning off email in your [profile settings](/docs/operators/account-and-profile/) stops these too. A team lead may phone you instead. Not answering never changes your place on the team.
 
 ## Who sees your contact details
 
@@ -117,7 +119,7 @@ What you see depends on who you are. Each item is for **Public** (anyone who can
 
 ## Download my record
 
-**Download my record** is on your own record, under your name. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

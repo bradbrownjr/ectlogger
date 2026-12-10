@@ -1,31 +1,34 @@
 import { useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
+import { CircularProgress, IconButton, Tooltip } from '@mui/material';
+import DownloadIcon from '@mui/icons-material/Download';
 import { teamApi } from '../../services/api';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../utils/teamExport';
 
 // ========== DOWNLOAD MY RECORD ==========
 // A member's own copy of what this team holds about them, as a JSON file. Shown only on the
-// member's own record, and available to former members too.
-export default function DownloadMyRecord({ teamId }: { teamId: number }) {
+// member's own record, and available to former members too. An icon button in the page's title
+// row (DESIGN.md "Toolbar Icon Buttons"); the page shows any error.
+export default function DownloadMyRecord({ teamId, onError }: { teamId: number; onError: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
 
   const download = async () => {
     if (busy) return;
-    setBusy(true); setError('');
+    setBusy(true); onError('');
     try {
       const response = await teamApi.exportMyRecord(teamId);
       saveBlob(response.data, filenameFromDisposition(response.headers['content-disposition'], 'my-record.json'));
     } catch (err) {
-      setError(await blobErrorMessage(err, 'Could not download your record.'));
+      onError(await blobErrorMessage(err, 'Could not download your record.'));
     } finally {
       setBusy(false);
     }
   };
 
-  return <Stack spacing={1}>
-    {error && <Alert severity="error">{error}</Alert>}
-    <Box><Button color="inherit" disabled={busy} onClick={() => void download()} sx={{ minHeight: 44 }}
-      startIcon={busy ? <CircularProgress size={20} /> : undefined}>Download my record</Button></Box>
-  </Stack>;
+  return <Tooltip title="Download my record">
+    <span>
+      <IconButton aria-label="Download my record" disabled={busy} onClick={() => void download()} sx={{ width: 44, height: 44 }}>
+        {busy ? <CircularProgress size={20} /> : <DownloadIcon />}
+      </IconButton>
+    </span>
+  </Tooltip>;
 }
