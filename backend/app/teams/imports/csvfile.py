@@ -94,6 +94,8 @@ def parse_csv(data: bytes, kind: str = TEMPLATE_KIND) -> ParsedFile:
                         continue
                 if len(cells) > MAX_COLUMNS:
                     raise HTTPException(422, f"The file has more than {MAX_COLUMNS} columns.")
+                if any(len(c.strip()) > MAX_CELL for c in cells):
+                    raise HTTPException(422, f"A heading is longer than {MAX_CELL:,} characters.")
                 headers = unique_headers(cells)
                 continue
             number += 1

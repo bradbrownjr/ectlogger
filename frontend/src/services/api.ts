@@ -1261,6 +1261,8 @@ export interface TeamMemberActions {
   manage: boolean;
   request_change: boolean;
   confirm: boolean;
+  /** Member page only: approve or decline a title an import added (team administrators). */
+  review_titles?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -1289,6 +1291,48 @@ export interface TeamHeldClaim {
   claimant_name: string | null;
   claimant_email: string;
   held_at: string;
+}
+// ========== MEMBER STATIONS (backend app/teams/stations.py) ==========
+export type TeamStationKind = 'home' | 'vehicle' | 'portable' | 'deployable';
+/** Station fields. An empty list means "not stated", never "none". */
+export interface TeamStationFields {
+  kind?: TeamStationKind;
+  name?: string;
+  bands?: string[];
+  modes?: string[];
+  max_power_watts?: number | null;
+  power_sources?: string[];
+  backup_hours?: number | null;
+  antenna?: string | null;
+  notes?: string | null;
+}
+export interface TeamStationResponse {
+  id: number;
+  kind: TeamStationKind;
+  name: string;
+  bands: string[];
+  modes: string[];
+  max_power_watts: number | null;
+  power_sources: string[];
+  backup_hours: number | null;
+  antenna: string | null;
+  notes: string | null;
+  /** Only "reported" today; tested and verified arrive with station tests. */
+  status: string;
+  updated_at: string | null;
+  version: number;
+}
+export interface TeamCanDoQuery {
+  bands: string[];
+  modes: string[];
+  kinds: TeamStationKind[];
+  together: 'one' | 'across';
+}
+export interface TeamCanDoResponse {
+  matches: { membership_id: number; stations: { id: number; name: string; kind: TeamStationKind }[] }[];
+  not_stated: number[];
+  /** Records on the roster whose stations this viewer may not read (outside a unit manager's units). */
+  not_searched: number;
 }
 export interface TeamMemberResponse {
   id: number;
@@ -1328,6 +1372,8 @@ export interface TeamMemberResponse {
   share_changed_at?: string | null;
   share_changed_by_id?: number | null;
   share_changed_reason?: string | null;
+  /** Member page only, for viewers who read skills. */
+  stations?: TeamStationResponse[];
   skills?: string | null;
   other_memberships?: string | null;
   background_check?: string | null;
@@ -1525,11 +1571,24 @@ export const teamApi = {
 
   createMember: (id: number, data: TeamMemberCreate) => api.post<TeamMemberResponse>(`${teamPath(id)}/members`, data),
   updateProfile: (id: number, memberId: number, data: TeamProfileUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/profile`, data),
+  addStation: (id: number, memberId: number, data: TeamStationFields) =>
+    api.post<TeamStationResponse>(`${memberPath(id, memberId)}/stations`, data),
+  updateStation: (id: number, memberId: number, stationId: number, data: TeamStationFields & TeamVersion) =>
+    api.patch<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}`, data),
+  removeStation: (id: number, memberId: number, stationId: number, version: number) =>
+    api.delete(`${memberPath(id, memberId)}/stations/${stationId}`, { data: { version } }),
+  canDo: (id: number, query: TeamCanDoQuery) => api.get<TeamCanDoResponse>(`${teamPath(id)}/roster/can-do`, {
+    params: query,
+    // Repeat a key per value (bands=2m&bands=40m), as FastAPI reads a list.
+    paramsSerializer: { indexes: null },
+  }),
   updateMembership: (id: number, memberId: number, data: TeamMembershipUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/membership`, data),
   issueNumber: (id: number, memberId: number, data: TeamNumberUpdate) => api.post<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, data),
   clearNumber: (id: number, memberId: number, data: TeamVersion) => api.delete<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, { data }),
   createAppointment: (id: number, memberId: number, data: TeamAppointmentCreate) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments`, data),
   endAppointment: (id: number, memberId: number, appointmentId: number, data: TeamAppointmentEnd) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments/${appointmentId}/end`, data),
+  approveAppointment: (id: number, memberId: number, appointmentId: number, data: TeamVersion) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments/${appointmentId}/approve`, data),
+  declineAppointment: (id: number, memberId: number, appointmentId: number, data: TeamVersion) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/appointments/${appointmentId}/decline`, data),
   addAssignment: (id: number, memberId: number, data: TeamAssignmentCreate) => api.post<TeamRecordVersion>(`${memberPath(id, memberId)}/units`, data),
   updateAssignment: (id: number, memberId: number, assignmentId: number, data: TeamAssignmentUpdate) => api.patch<TeamRecordVersion>(`${memberPath(id, memberId)}/units/${assignmentId}`, data),
   removeAssignment: (id: number, memberId: number, assignmentId: number, data: TeamVersion) => api.delete<TeamRecordVersion>(`${memberPath(id, memberId)}/units/${assignmentId}`, { data }),
@@ -1669,6 +1728,82 @@ export type TeamLibraryItemCreate = TeamLibraryItemFields & (
 );
 export type TeamLibraryItemUpdate = Partial<TeamLibraryItemFields> & TeamVersion
   & { url?: string; body?: string };
+
+// ========== TEAM EQUIPMENT (backend routers/teams_assets.py) ==========
+export type TeamAssetCategory = 'radio' | 'antenna' | 'power' | 'kit' | 'computer' | 'cable' | 'other';
+export type TeamAssetCondition = 'good' | 'fair' | 'needs_repair' | 'out_of_service' | 'unknown';
+export type TeamAssetStatus = 'in_service' | 'out_for_repair' | 'missing';
+export interface TeamAssetRef { id: number; name: string }
+export interface TeamAsset extends TeamVersion {
+  id: number;
+  name: string;
+  category: TeamAssetCategory;
+  make: string | null;
+  model: string | null;
+  asset_tag: string | null;
+  legal_owner: string | null;
+  parent: TeamAssetRef | null;
+  content_count: number;
+  condition: TeamAssetCondition;
+  status: TeamAssetStatus;
+  retired: boolean;
+  /** Last known holder; for an item in a kit, the outermost kit's holder (named in held_with). */
+  holder: TeamLibraryPerson | null;
+  held_with: TeamAssetRef | null;
+  held_by_membership_id: number | null;
+  held_since: string | null;
+  usual_location: string | null;
+  /** Only for staff and equipment managers. */
+  serial_number: string | null;
+  held_note: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string | null;
+  actions: { edit: boolean; retire: boolean; restore: boolean };
+}
+export interface TeamAssetDetail extends TeamAsset { contents: TeamAsset[] }
+export interface TeamAssetList {
+  items: TeamAsset[];
+  may_edit: boolean;
+  may_see_details: boolean;
+  holder_choices: TeamLibraryPerson[] | null;
+  kits: TeamAssetRef[] | null;
+}
+export interface TeamAssetFields {
+  name: string;
+  category: TeamAssetCategory;
+  make: string | null;
+  model: string | null;
+  serial_number: string | null;
+  asset_tag: string | null;
+  legal_owner: string | null;
+  parent_id: number | null;
+  condition: TeamAssetCondition;
+  status: TeamAssetStatus;
+  held_by_membership_id: number | null;
+  held_since: string | null;
+  held_note: string | null;
+  usual_location: string | null;
+  notes: string | null;
+}
+export interface TeamAssetFilters {
+  category?: string;
+  status?: string;
+  needs_repair?: boolean;
+  q?: string;
+}
+export const teamAssetApi = {
+  list: (teamId: number, filters: TeamAssetFilters = {}) =>
+    api.get<TeamAssetList>(`${teamPath(teamId)}/assets`, { params: filters }),
+  get: (teamId: number, assetId: number) => api.get<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}`),
+  add: (teamId: number, data: TeamAssetFields) => api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets`, data),
+  update: (teamId: number, assetId: number, data: Partial<TeamAssetFields> & TeamVersion) =>
+    api.patch<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}`, data),
+  retire: (teamId: number, assetId: number, version: number) =>
+    api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/retire`, { version }),
+  restore: (teamId: number, assetId: number, version: number) =>
+    api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/restore`, { version }),
+};
 
 // Uploads are multipart. The instance's default JSON content type would turn a form into JSON.
 const multipart = { 'Content-Type': 'multipart/form-data' };
@@ -1824,6 +1959,8 @@ export interface TeamImportRow {
   not_imported?: string[];
   /** Once committed: {field: [old, new]} */
   applied?: Record<string, [unknown, unknown]>;
+  /** Once committed: fields recorded waiting for review (an imported title). */
+  pending_review?: string[];
 }
 export interface TeamImportRows {
   total: number;

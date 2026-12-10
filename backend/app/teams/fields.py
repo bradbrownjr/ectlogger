@@ -23,10 +23,13 @@ FIELD_GROUPS = {
     "staff_note": A.RESTRICTED,
 }
 # Invite metadata is response-only. The shared profile editor has no invite field.
-RESPONSE_FIELD_GROUPS = {**FIELD_GROUPS, "invite": A.INVITE}
+# Stations are read like skills and changed through their own routes
+# (routers/teams_stations.py), never the profile edit.
+RESPONSE_FIELD_GROUPS = {**FIELD_GROUPS, "invite": A.INVITE, "stations": A.SKILLS}
 APPOINTMENT_FIELDS = {
     "id": A.IDENTITY, "title": A.IDENTITY, "unit_id": A.IDENTITY,
     "appointed_by": A.IDENTITY, "starts_on": A.IDENTITY, "ends_on": A.IDENTITY,
+    "pending_since": A.IDENTITY,  # only staff are sent a pending title (members.py::_record_values)
 }
 ASSIGNMENT_FIELDS = {
     "id": A.ROSTER, "unit_id": A.ROSTER, "is_primary": A.ROSTER,

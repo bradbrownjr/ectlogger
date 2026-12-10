@@ -7,9 +7,9 @@ Design: docs/concepts/TEAM-MANAGEMENT-NOTES.md 5.11 (last paragraph).
 
 Downgrade is not supported: restore the backup taken before the upgrade.
 
-Revision ID: 0007
-Revises: 0006
-Create Date: 2026-12-09
+Revision ID: 0010
+Revises: 0009
+Create Date: 2026-12-10
 """
 from typing import Sequence, Union
 
@@ -19,8 +19,8 @@ import app.types  # noqa: F401  (autogenerate writes app.types.UTCDateTime())
 
 
 # revision identifiers, used by Alembic.
-revision: str = '0007'
-down_revision: Union[str, Sequence[str], None] = '0006'
+revision: str = '0010'
+down_revision: Union[str, Sequence[str], None] = '0009'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

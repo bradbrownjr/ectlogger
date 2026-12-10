@@ -52,6 +52,14 @@ describe('describeTeamHistory', () => {
     expect(describeTeamHistory(entry('membership.claimed', { how: 'invite' }))).toBe('Linked an account by invite');
   });
 
+  it('says when an imported title waits for review, and when it is approved or declined', () => {
+    expect(describeTeamHistory(entry('membership.appointment_created', { appointment_id: 1, title: 'EC', pending: true })))
+      .toBe('Added a title by import, pending review');
+    expect(describeTeamHistory(entry('membership.appointment_created', { appointment_id: 1, title: 'EC' }))).toBe('Added a title');
+    expect(describeTeamHistory(entry('membership.appointment_approved', { appointment_id: 1 }))).toBe('Approved an imported title');
+    expect(describeTeamHistory(entry('membership.appointment_declined', { appointment_id: 1 }))).toBe('Declined an imported title');
+  });
+
   it('says how contact details were removed', () => {
     expect(describeTeamHistory(entry('member.contact_cleared', { how: 'retention' })))
       .toBe("Removed a former member's contact details: retention settings");

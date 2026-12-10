@@ -8,6 +8,10 @@ from app.utils import normalize_email, normalize_spotter_number, looks_like_emai
 from app.logo_accent import logo_accent_colors
 from app.services.report_sections import parse_sections, validate_section_keys
 from app.services.skip_dates import LABEL_MAX_LENGTH, normalized_fields, validate_rule
+from app.teams.stations import (
+    BANDS as STATION_BANDS, MODES as STATION_MODES, POWER_SOURCES as STATION_POWER_SOURCES,
+    ordered as ordered_station_values,
+)
 from app.services.channel_plan import (
     ICS_FUNCTIONS, PLAN_ROLES, channel_plan_response, check_unique_frequencies, clean_text,
     normalize_bandwidth, normalize_offset, normalize_tone,
@@ -4488,6 +4492,87 @@ class TeamProfileUpdate(BaseModel):
     custom_fields: dict[str, Any] | None = None
 
 
+# ========== MEMBER STATIONS (teams/stations.py) ==========
+def _station_list(allowed):
+    def check(values):
+        return ordered_station_values(values, allowed)
+    return check
+
+
+StationBands = Annotated[list[str], AfterValidator(_station_list(STATION_BANDS))]
+StationModes = Annotated[list[str], AfterValidator(_station_list(STATION_MODES))]
+StationPowerSources = Annotated[list[str], AfterValidator(_station_list(STATION_POWER_SOURCES))]
+StationKind = Literal["home", "vehicle", "portable", "deployable"]
+
+
+class TeamStationFields(BaseModel):
+    """What a member or staff may set on a station. An empty list means
+    "not stated", never "none"."""
+    model_config = {"extra": "forbid"}
+    kind: StationKind | None = None
+    name: str | None = Field(None, min_length=1, max_length=60)
+    bands: StationBands | None = Field(None, max_length=40)
+    modes: StationModes | None = Field(None, max_length=40)
+    max_power_watts: float | None = Field(None, gt=0, le=1500)
+    power_sources: StationPowerSources | None = Field(None, max_length=10)
+    backup_hours: float | None = Field(None, ge=0, le=1000)
+    antenna: str | None = Field(None, max_length=1000)
+    notes: str | None = Field(None, max_length=2000)
+
+    @field_validator("name", "antenna", "notes")
+    @classmethod
+    def _strip(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class TeamStationCreate(TeamStationFields):
+    kind: StationKind
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("name")
+    @classmethod
+    def _named(cls, value):
+        if not value:
+            raise ValueError("Enter a name for the station.")
+        return value
+
+
+class TeamStationUpdate(TeamStationFields):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamStationResponse(BaseModel):
+    id: int
+    kind: str
+    name: str
+    bands: list[str]
+    modes: list[str]
+    max_power_watts: float | None = None
+    power_sources: list[str]
+    backup_hours: float | None = None
+    antenna: str | None = None
+    notes: str | None = None
+    status: str
+    updated_at: datetime | None = None
+    version: int
+
+
+class TeamCanDoMatch(BaseModel):
+    membership_id: int
+    stations: list[dict[str, Any]]  # {id, name, kind} of each station that matched
+
+
+class TeamCanDoResponse(BaseModel):
+    matches: list[TeamCanDoMatch]
+    not_stated: list[int]
+    # Records on the roster whose stations this viewer may not read (a unit
+    # manager's records outside their units): counted, never searched.
+    not_searched: int
+
+
 class TeamMembershipUpdate(TeamVersion):
     stage: Literal["interested", "trainee", "active", "reserve", "historical", "external"] | None = None
     historical_disposition: Literal["left", "transferred", "silent_key", "other"] | None = None
@@ -4688,6 +4773,9 @@ class TeamMemberActions(BaseModel):
     manage: bool
     request_change: bool
     confirm: bool
+    # Member page only (left out of the roster): approve or decline a title
+    # an import added (access.may_review_appointment).
+    review_titles: bool | None = None
 
 
 class TeamMemberInviteInput(BaseModel):
@@ -4754,6 +4842,7 @@ class TeamMemberResponse(BaseModel):
     background_check: str | None = None
     background_check_on: date | None = None
     staff_note: str | None = None
+    stations: list[TeamStationResponse] | None = None
     write_groups: list[str] | None = None
     version: int | None = None
     profile_version: int | None = None
@@ -5069,6 +5158,139 @@ class TeamLibraryItemDetail(TeamLibraryItemResponse):
 
 class TeamLibraryPageVersionResponse(TeamLibraryPageVersionSummary):
     body: str
+
+# ========== TEAMS EQUIPMENT (routers/teams_assets.py) ==========
+# The team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13, M3A-2). Values
+# match app/teams/constants.py; who reads which field is app/teams/access.py.
+
+AssetName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a name"))]
+AssetCategory = Literal["radio", "antenna", "power", "kit", "computer", "cable", "other"]
+AssetCondition = Literal["good", "fair", "needs_repair", "out_of_service", "unknown"]
+AssetStatus = Literal["in_service", "out_for_repair", "missing"]
+AssetShortText = Annotated[str, Field(max_length=100)]
+AssetText = Annotated[str, Field(max_length=200)]
+AssetHeldNote = Annotated[str, Field(max_length=500)]
+AssetNotes = Annotated[str, Field(max_length=20_000)]
+
+
+def _blank_to_none(model, fields):
+    """An empty optional text field is stored as not recorded."""
+    for name in fields:
+        value = getattr(model, name, None)
+        if isinstance(value, str) and not value.strip():
+            setattr(model, name, None)
+        elif isinstance(value, str):
+            setattr(model, name, value.strip())
+    return model
+
+
+ASSET_OPTIONAL_TEXT = ("make", "model", "serial_number", "asset_tag", "legal_owner", "held_note",
+                       "usual_location", "notes")
+
+
+class TeamAssetCreate(BaseModel):
+    name: AssetName
+    category: AssetCategory
+    make: AssetShortText | None = None
+    model: AssetShortText | None = None
+    serial_number: AssetShortText | None = None
+    asset_tag: AssetShortText | None = None
+    legal_owner: AssetText | None = None
+    parent_id: int | None = None
+    # Unknown until someone records it: never assumed good.
+    condition: AssetCondition = "unknown"
+    status: AssetStatus = "in_service"
+    held_by_membership_id: int | None = None
+    held_since: date | None = None
+    held_note: AssetHeldNote | None = None
+    usual_location: AssetText | None = None
+    notes: AssetNotes | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ASSET_OPTIONAL_TEXT)
+
+
+class TeamAssetUpdate(TeamVersion):
+    """Send only the fields to change. Clearing the holder also clears
+    held_since and held_note."""
+    name: AssetName | None = None
+    category: AssetCategory | None = None
+    make: AssetShortText | None = None
+    model: AssetShortText | None = None
+    serial_number: AssetShortText | None = None
+    asset_tag: AssetShortText | None = None
+    legal_owner: AssetText | None = None
+    parent_id: int | None = None
+    condition: AssetCondition | None = None
+    status: AssetStatus | None = None
+    held_by_membership_id: int | None = None
+    held_since: date | None = None
+    held_note: AssetHeldNote | None = None
+    usual_location: AssetText | None = None
+    notes: AssetNotes | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("name", "category", "condition", "status"))
+        return _blank_to_none(self, ASSET_OPTIONAL_TEXT)
+
+
+class TeamAssetRef(BaseModel):
+    id: int
+    name: str
+
+
+class TeamAssetActions(BaseModel):
+    edit: bool
+    retire: bool
+    restore: bool
+
+
+class TeamAssetResponse(BaseModel):
+    id: int
+    name: str
+    category: str
+    make: str | None = None
+    model: str | None = None
+    asset_tag: str | None = None
+    legal_owner: str | None = None
+    parent: TeamAssetRef | None = None
+    # Items directly inside this one that are not retired.
+    content_count: int = 0
+    condition: str
+    status: str
+    retired: bool
+    # Last known holder (an observed snapshot, not a checkout). For an item
+    # inside a kit, the holder of the outermost kit, named in held_with.
+    holder: TeamLibraryPerson | None = None
+    held_with: TeamAssetRef | None = None
+    held_by_membership_id: int | None = None
+    held_since: date | None = None
+    usual_location: str | None = None
+    # Only for viewers who may see the details (access.may_see_equipment_details).
+    serial_number: str | None = None
+    held_note: str | None = None
+    notes: str | None = None
+    created_at: datetime
+    updated_at: datetime | None = None
+    version: int
+    actions: TeamAssetActions
+
+
+class TeamAssetDetail(TeamAssetResponse):
+    contents: list[TeamAssetResponse] = Field(default_factory=list)
+
+
+class TeamAssetList(BaseModel):
+    items: list[TeamAssetResponse]
+    may_edit: bool
+    may_see_details: bool
+    # People an editor may record as holder: teammates, names only.
+    holder_choices: list[TeamLibraryPerson] | None = None
+    # Kits an item may be put in (not retired). Editors only.
+    kits: list[TeamAssetRef] | None = None
+
 
 # ========== EMAIL BLOCKS (app/email/blocks.py) ==========
 

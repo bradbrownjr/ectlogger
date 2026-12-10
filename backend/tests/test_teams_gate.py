@@ -35,8 +35,8 @@ from sqlalchemy import delete, func, select
 from app.database import Base
 from app.main import app
 from app.models import (
-    LibraryReference, Net, NetRole, Team, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
-    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment,
+    LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
+    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment,
     TemplateStaff, User, UserRole,
 )
 from app.teams import library as library_files
@@ -48,7 +48,8 @@ NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
 SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
-           "library-staff-title", "library-staff-body", "library-file-bytes", "custom-staff-secret")
+           "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
+           "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret")
 
 
 
@@ -129,6 +130,11 @@ async def build(db) -> World:
                                   staff_note="staff-note-b-secret", share_with_team=False)
     db.add(TeamUnitAssignment(membership_id=south_rec.id, unit_id=south.id, is_primary=True, created_at=NOW))
     db.add(TeamAppointment(membership_id=south_rec.id, title="Secretary", created_at=NOW))
+    # A title an import added, waiting for a team administrator's review.
+    db.add(TeamAppointment(membership_id=south_rec.id, title="Imported EC", pending_since=NOW, created_at=NOW))
+    station = TeamStationConfig(membership_id=south_rec.id, kind="home", name="Home station", bands='["2m"]',
+                                modes='["FM voice"]', power_sources="[]", notes="station-note-b-secret", created_at=NOW)
+    db.add(station)
     open_rec = await _membership(db, b, first_name="Olive", last_name="Open", email="b-open@example.com")
     held_rec = await _membership(db, b, first_name="Hal", last_name="Held", email="b-held@example.com")
     hist_rec = await _membership(db, b, stage="historical", first_name="Hank", last_name="Former",
@@ -178,6 +184,16 @@ async def build(db) -> World:
     stored_file = TeamLibraryFile(item_id=file_item.id, file_name="notes.txt", stored_name=stored,
                                   content_type="text/plain", size=18, sha256="0" * 64, uploaded_at=NOW, is_current=True)
     db.add_all([page_version, stored_file])
+    # Equipment: a kit holding a radio, a loose item, and a retired one. The
+    # serial number and notes are for full readers only (teammates never).
+    kit = TeamAsset(team_id=b.id, name="Go-kit 2", category="kit", serial_number="asset-serial-b-secret",
+                    notes="asset-note-b-secret", held_by_membership_id=member.id, created_at=NOW)
+    loose = TeamAsset(team_id=b.id, name="Spare battery", category="power", notes="asset-note-b-secret", created_at=NOW)
+    retired_asset = TeamAsset(team_id=b.id, name="Old radio", category="radio", archived_at=NOW, created_at=NOW)
+    db.add_all([kit, loose, retired_asset])
+    await db.flush()
+    db.add(TeamAsset(team_id=b.id, name="FT-891 #1", category="radio", parent_id=kit.id,
+                     serial_number="asset-serial-b-secret", created_at=NOW))
     # Team fields: a staff-only field with a value on south_rec, an unused one
     # to change, archive and remove, and an archived one to restore.
     staff_field = TeamCustomField(team_id=b.id, key="door_access", label="Door access", kind="text",
@@ -195,15 +211,19 @@ async def build(db) -> World:
     imports = await _imports(db, w)
 
     grant_id = await db.scalar(select(TeamGrant.id).where(TeamGrant.membership_id == unit_mgr.id))
-    appointment_id = await db.scalar(select(TeamAppointment.id).where(TeamAppointment.membership_id == south_rec.id))
+    appointment_id = await db.scalar(select(TeamAppointment.id).where(
+        TeamAppointment.membership_id == south_rec.id, TeamAppointment.pending_since.is_(None)))
+    pending_title_id = await db.scalar(select(TeamAppointment.id).where(
+        TeamAppointment.membership_id == south_rec.id, TeamAppointment.pending_since.is_not(None)))
     assignment_id = await db.scalar(select(TeamUnitAssignment.id).where(TeamUnitAssignment.membership_id == south_rec.id))
     invites = dict((await db.execute(select(TeamMemberInvite.membership_id, TeamMemberInvite.id))).all())
     w.ids = dict(net=net.id, north=north.id, south=south.id, spare=spare.id, south_rec=south_rec.id, open_rec=open_rec.id,
                  held_rec=held_rec.id, hist_rec=hist_rec.id, member=member.id, unit_mgr=unit_mgr.id,
-                 grant=grant_id, appointment=appointment_id, assignment=assignment_id,
+                 grant=grant_id, appointment=appointment_id, pending_title=pending_title_id, assignment=assignment_id,
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
-                 page_version=page_version.id, file_item=file_item.id, file=stored_file.id,
+                 page_version=page_version.id, file_item=file_item.id, file=stored_file.id, kit=kit.id,
+                 loose=loose.id, retired_asset=retired_asset.id, station=station.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id, **imports)
     return w
 
@@ -276,6 +296,16 @@ def team(w):
 
 def lib(name):
     return lambda w: {"team_id": w.B, "item_id": w.ids[name]}
+
+
+def asset(name):
+    return lambda w: {"team_id": w.B, "asset_id": w.ids[name]}
+
+
+def asset_ver(key, **extra):
+    async def body(db, w):
+        return {"version": await version(db, TeamAsset, w.ids[key]), **extra}
+    return body
 
 
 def rec(name):
@@ -453,6 +483,11 @@ CASES: Dict[tuple, Case] = {
     ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments/{appointment_id}/end"): Case(
         "b_admin", lambda w: {**rec("south_rec")(w), "appointment_id": w.ids["appointment"]},
         member_ver("south_rec", ends_on=str(date.today()))),
+    # Reviewing an imported title: team administrators only (access.may_review_appointment).
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments/{appointment_id}/approve"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "appointment_id": w.ids["pending_title"]}, member_ver("south_rec")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/appointments/{appointment_id}/decline"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "appointment_id": w.ids["pending_title"]}, member_ver("south_rec")),
     ("POST", "/api/teams/{team_id}/members/{membership_id}/units"): Case("b_admin", rec("south_rec"), _assign_body),
     ("PATCH", "/api/teams/{team_id}/members/{membership_id}/units/{assignment_id}"): Case(
         "b_admin", lambda w: {**rec("south_rec")(w), "assignment_id": w.ids["assignment"]},
@@ -475,6 +510,15 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}, _approve_change_body),
     ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests/{change_id}/decline"): Case(
         "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}),
+    # Member stations: the member and roster staff in scope, like skills.
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/stations"): Case(
+        "b_admin", rec("south_rec"), const({"kind": "vehicle", "name": "Truck", "bands": ["2m"]})),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "station_id": w.ids["station"]},
+        lambda db, w: _station_body(db, w, name="Shack")),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "station_id": w.ids["station"]}, lambda db, w: _station_body(db, w)),
+    ("GET", "/api/teams/{team_id}/roster/can-do"): Case("b_admin", team, query="?bands=2m&together=one"),
     # Team fields: administrators define them; values travel on the member routes.
     ("GET", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team),
     ("POST", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team, const({"label": "Apparel size", "kind": "text"})),
@@ -578,6 +622,15 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lib("file_item"), lambda db, w: _replace_body(db, w)),
     ("DELETE", "/api/teams/{team_id}/library/{item_id}"): Case(
         "b_admin", lib("page"), lambda db, w: _item_body(db, w, "page")),
+    # Equipment: teammates read the register (never serial numbers or notes);
+    # team administrators and equipment managers write.
+    ("GET", "/api/teams/{team_id}/assets"): Case("b_admin", team),
+    ("GET", "/api/teams/{team_id}/assets/{asset_id}"): Case("b_admin", asset("kit")),
+    ("POST", "/api/teams/{team_id}/assets"): Case("b_admin", team, const({"name": "Radio", "category": "radio"})),
+    ("PATCH", "/api/teams/{team_id}/assets/{asset_id}"): Case("b_admin", asset("kit"), asset_ver("kit", name="Go-kit 3")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/retire"): Case("b_admin", asset("loose"), asset_ver("loose")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/restore"): Case(
+        "b_admin", asset("retired_asset"), asset_ver("retired_asset")),
 }
 
 
@@ -597,6 +650,10 @@ async def _ref_body(db, w, **extra):
 
 async def _item_body(db, w, name, **extra):
     return {"version": await version(db, TeamLibraryItem, w.ids[name]), **extra}
+
+
+async def _station_body(db, w, **extra):
+    return {"version": await version(db, TeamStationConfig, w.ids["station"]), **extra}
 
 
 async def _team_patch(db, w):

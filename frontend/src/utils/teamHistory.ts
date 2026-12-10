@@ -13,6 +13,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'application.declined': 'Declined an application',
   'application.submitted': 'Sent an application',
   'application.withdrawn': 'Withdrew an application',
+  'asset.added': 'Added an equipment item',
+  'asset.changed': 'Changed an equipment item',
+  'asset.holder_changed': 'Recorded who holds an equipment item',
+  'asset.restored': 'Restored an equipment item',
+  'asset.retired': 'Retired an equipment item',
   'custom_field.added': 'Added a team field',
   'custom_field.archived': 'Archived a team field',
   'custom_field.changed': 'Changed a team field',
@@ -37,7 +42,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'member.self_exported': 'Downloaded their own record',
   'member.updated': "Changed a member's details by import",
   'membership.account_deleted': "Unlinked a member's deleted account",
+  'membership.appointment_approved': 'Approved an imported title',
   'membership.appointment_created': 'Added a title',
+  'membership.appointment_declined': 'Declined an imported title',
   'membership.appointment_ended': 'Ended a title',
   'membership.change_decided': 'Decided a change request',
   'membership.change_requested': 'Asked for a change',
@@ -47,6 +54,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.created': 'Added a roster record',
   'membership.profile_updated': "Changed a member's details",
   'membership.staff_note_updated': 'Changed a staff note',
+  'membership.station_added': 'Added a station',
+  'membership.station_removed': 'Removed a station',
+  'membership.station_updated': 'Changed a station',
   'membership.unit_assigned': 'Added a member to a unit',
   'membership.unit_number_changed': 'Issued a unit number',
   'membership.unit_number_cleared': 'Cleared a unit number',
@@ -74,6 +84,7 @@ const GRANT_KIND_LABELS: Record<string, string> = {
   team_admin: 'team administrator',
   roster_manager: 'roster manager',
   library_editor: 'library editor',
+  equipment_manager: 'equipment manager',
 };
 
 const EXPORT_KIND_NAMES: Record<string, string> = { directory: 'directory', staff: 'full roster' };
@@ -92,6 +103,11 @@ const FIELD_LABELS: Record<string, string> = {
   owner_membership_id: 'owner', deputy_membership_id: 'deputy', superseded_by_id: 'superseded by',
   reference_id: 'shared reference', effective_on: 'effective date', review_on: 'review date',
   sort_order: 'order', body: 'page text', url: 'web address',
+  // Equipment fields.
+  serial_number: 'serial number', asset_tag: 'asset tag', legal_owner: 'owner', parent_id: 'kit',
+  held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at',
+  // Station fields.
+  max_power_watts: 'power', power_sources: 'power sources', backup_hours: 'hours on backup power',
   // Team field settings.
   help: 'help text', exportable: 'export', contact_detail: 'contact detail',
 };
@@ -137,6 +153,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'membership.updated':
     case 'member.updated':
     case 'membership.profile_updated':
+    case 'membership.station_updated':
     case 'membership.staff_note_updated': {
       // A staff note names its field but is not worth repeating. Team fields
       // are named by their labels, which the history keeps (never a value).
@@ -169,10 +186,15 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'library.item_added':
     case 'library.item_removed':
     case 'library.file_replaced':
-      extra = typeof details.title === 'string' ? details.title : '';
+    case 'asset.added':
+    case 'asset.holder_changed':
+    case 'asset.retired':
+    case 'asset.restored':
+      extra = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       break;
-    case 'library.item_changed': {
-      const title = typeof details.title === 'string' ? details.title : '';
+    case 'library.item_changed':
+    case 'asset.changed': {
+      const title = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       const fields = names(details.fields).map(words).join(', ');
       extra = [title, fields && `(${fields})`].filter(Boolean).join(' ');
       break;
@@ -189,6 +211,10 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     case 'membership.claimed':
       if (details.how === 'reviewed') return 'Linked an account after review';
+      break;
+    case 'membership.appointment_created':
+      // An imported title waits for a team administrator's review.
+      if (details.pending === true) return 'Added a title by import, pending review';
       break;
     case 'member.contact_cleared':
       extra = details.how === 'retention' ? 'retention settings' : details.how === 'staff' ? 'by staff' : '';

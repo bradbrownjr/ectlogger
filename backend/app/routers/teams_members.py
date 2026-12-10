@@ -15,7 +15,7 @@ from app.teams.members import (
     add_appointment, assign_number, assign_unit, bump_membership, change_proposal, change_stage,
     check_new_record_units, check_version, clear_unit_number, load_member, load_roster, load_team_targets,
     member_response, new_member_record, now, profile_changes, remove_unit_assignment, request_response,
-    require_member_rule, write_profile_fields,
+    require_member_rule, review_appointment, write_profile_fields,
 )
 from app.teams.retention import clear_contact_details
 from app.teams.units import get_team_unit
@@ -238,6 +238,8 @@ async def end_appointment(team_id: int, membership_id: int, appointment_id: int,
         TeamAppointment.id == appointment_id, TeamAppointment.membership_id == member.id))
     if appointment is None:
         raise HTTPException(404, "Appointment not found.")
+    if appointment.pending_since is not None:
+        raise HTTPException(409, "Approve or decline this title first.")
     if appointment.starts_on and data.ends_on < appointment.starts_on:
         raise HTTPException(422, "End date must be on or after the start date.")
     appointment.ends_on = data.ends_on
@@ -245,6 +247,37 @@ async def end_appointment(team_id: int, membership_id: int, appointment_id: int,
     record_team_history(db, team_id, "membership.appointment_ended", user, member, {"appointment_id": appointment.id})
     await db.commit()
     return {"id": appointment.id, "version": member.version}
+
+
+async def _review_title(team_id, membership_id, appointment_id, data, db, user, approve):
+    """Approve or decline a title waiting for review (an imported one). Team
+    administrators only (access.may_review_appointment), at the record's
+    version. Returns {id, version}."""
+    _, access, member, _, _, _ = await _member(db, team_id, membership_id, user, write=True)
+    if not A.may_review_appointment(access):
+        raise HTTPException(403, "Only a team administrator can review a title.")
+    check_version(member, data.version)
+    appointment = await db.scalar(select(TeamAppointment).where(
+        TeamAppointment.id == appointment_id, TeamAppointment.membership_id == member.id))
+    if appointment is None:
+        raise HTTPException(404, "Appointment not found.")
+    await review_appointment(db, member, appointment, approve, user)
+    await db.commit()
+    return {"id": appointment_id, "version": member.version}
+
+
+@router.post("/{team_id}/members/{membership_id}/appointments/{appointment_id}/approve")
+async def approve_appointment(team_id: int, membership_id: int, appointment_id: int, data: S.TeamVersion,
+                              db: Db, user: Viewer):
+    """Approve a title an import added: it is current from today."""
+    return await _review_title(team_id, membership_id, appointment_id, data, db, user, True)
+
+
+@router.post("/{team_id}/members/{membership_id}/appointments/{appointment_id}/decline")
+async def decline_appointment(team_id: int, membership_id: int, appointment_id: int, data: S.TeamVersion,
+                              db: Db, user: Viewer):
+    """Decline a title an import added: it is deleted, never having been held."""
+    return await _review_title(team_id, membership_id, appointment_id, data, db, user, False)
 
 
 @router.post("/{team_id}/members/{membership_id}/units", status_code=201)

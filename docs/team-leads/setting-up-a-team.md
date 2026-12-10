@@ -1,6 +1,6 @@
 ---
 title: Setting up a team
-summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the three permissions, the settings, linking to a section team, and choosing which nets count toward the team.
+summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the permissions, the settings, linking to a section team, and choosing which nets count toward the team.
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
@@ -37,7 +37,7 @@ Change the name, description, region, country and programs, then click **Save**.
 Units are optional. A team with one town and a dozen people may never need one. Add them when you want to give a roster manager part of the roster, or to see who belongs where.
 
 1. On **Manage**, open **Units**.
-2. Click **Add unit**, type the **Name**, and choose a **Parent**: **Top level**, or a unit already on the list.
+2. Click **Add unit**, type the **Name**, and choose what it sits **Inside**: **Nothing (top level)**, or a unit already on the list. The text under that box names the level the new unit will be, such as Section.
 3. Click **Save**.
 
 **Edit** renames a unit or moves it, with everything under it, to another parent. **Archive** retires a unit; it moves under **Archived units** at the bottom. A unit that still has members assigned, or open units under it, can't be archived: "Move the assigned members and archive or move the units below this one first."
@@ -51,7 +51,7 @@ Putting a person in a unit is done on their record. See [The roster](/docs/team-
 1. On **Manage**, open **Permissions**.
 2. Click **Add**.
 3. Choose the **Member**. The list holds trainees, active members and reserves who have an account. A record with no account, or a person who is still Interested, can't hold a permission.
-4. Choose the **Permission**: **Team administrator**, **Roster manager** or **Library editor**.
+4. Choose the **Permission**: **Team administrator**, **Roster manager**, **Library editor** or **Equipment manager**.
 5. For a roster manager, choose the **Unit**. **Whole team** covers every record. A unit covers the records in that unit, and **Include the units under it** extends that to the units below it.
 6. Click **Add**.
 

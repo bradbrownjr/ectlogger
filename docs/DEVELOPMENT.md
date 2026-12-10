@@ -891,7 +891,14 @@ support access reads the list of imports and nothing else.
   also use, and values are checked with the hand edit's own schemas
   (`TeamProfileUpdate`, `TeamMembershipUpdate`, `TeamMemberCreate`). Each
   accepted row runs in a savepoint, so a refusal part way leaves nothing.
-  A blank cell is unknown and changes nothing; an import never
+  A blank cell is unknown and changes nothing, and so is a choice cell that
+  reads as "unknown" (deployment, background check). Every cell is read
+  through `rows.py::source_cell`, which drops the ' that
+  `utils_csv.spreadsheet_cell` puts before a formula-like value, so a
+  corrections file, roster export or key download imports back as the values
+  it held. Without a key column, a row is offered the records with the same
+  callsign, email or whole name (one name too), never created silently
+  beside them. An import never
   invites, emails, links an account, grants, or changes a sharing choice.
 - **Reversal** undoes only what is untouched. A created record is removed
   when its versions are still the ones commit left and it has no account,
@@ -899,9 +906,30 @@ support access reads the list of imports and nothing else.
   (`services/net_purge.py::_delete_rows`), its unit number stays retired in
   the ledger, and its keys are deleted. On an updated record each field whose
   value is still the imported one is restored; a field changed since stays
-  and the row is `kept`. Once retention has purged the batch's cells
+  and the row is `kept`. A key the import gave an existing record (an
+  accepted match) is taken back when the row is fully reversed or changed
+  nothing, so a wrong match is not repeated by the next import with no
+  review; a `kept` record keeps it. Once retention has purged the batch's cells
   (`retention.import_source_days`, counted from commit; drafts go after 14
-  days), it can no longer be reversed.
+  days), it can no longer be reversed. An import is not reversed while a
+  newer committed import changed any of the same records
+  (`service.py::_refuse_if_newer_import`, 409 naming the newer one by file
+  name and day): reversing the older first would leave its values behind
+  once the newer one puts back what it found.
+- **Imported titles wait for review** (revision `0007`,
+  `TeamAppointment.pending_since`). An import adds a title with
+  `add_appointment(pending=True)`; a pending title is not current for
+  anything (`members.py::_is_current`, the section share query in
+  `teams_core.py`), only roster staff over the record are sent it
+  (`access.may_see_pending_titles`), and a team administrator approves it
+  (current from that day) or declines it (deleted) at
+  `POST .../appointments/{id}/approve|decline`
+  (`access.may_review_appointment`, `members.py::review_appointment`). A
+  title added by hand or by an approved change request is current at once.
+  A re-import counts a waiting title as the same title; reversal removes a
+  title still waiting and keeps one reviewed or ended since.
+- Dates and unit numbers take ASCII digits only (`[0-9]`, not `\d`, which
+  also matches other scripts' digits).
 
 Tests: `backend/tests/test_teams_import.py`, and the import routes in
 `test_teams_gate.py`.
@@ -918,7 +946,7 @@ Uploads are stored at `DATA_DIR/team_library/<team_id>/<random>.<ext>`, which ba
 
 ## Teams: custom fields
 
-A team's own typed fields for local facts the shared record has no column for (door access, an IaR account, shirt issued, apparel size): revision `0007`, `app/teams/custom_fields.py` (kinds, value checks, loading and writing), `routers/teams_custom_fields.py` (definitions), with values on the existing member, export and import routes. `team_custom_fields` holds each definition: a `key` (a slug, unique per team, never changed and never reused, even after removal, which `custom_fields.key_was_used` checks against the `custom_field.removed` history rows), `label`, `help`, `kind` (`text`, `choice`, `yes_no`, `date`, `number`), `choices` (JSON `{code, label}`), `audience`, `editors`, `exportable`, `contact_detail`, `sort_order`, `archived_at` and a version. At most 30 active fields per team. `team_custom_values` holds one canonical string per record and field (choice code, `yes`/`no`, ISO date, plain decimal, or trimmed text up to 500 characters); **no row means unknown**, so a yes/no field is three-state and nothing defaults to no.
+A team's own typed fields for local facts the shared record has no column for (door access, an IaR account, shirt issued, apparel size): revision `0010`, `app/teams/custom_fields.py` (kinds, value checks, loading and writing), `routers/teams_custom_fields.py` (definitions), with values on the existing member, export and import routes. `team_custom_fields` holds each definition: a `key` (a slug, unique per team, never changed and never reused, even after removal, which `custom_fields.key_was_used` checks against the `custom_field.removed` history rows), `label`, `help`, `kind` (`text`, `choice`, `yes_no`, `date`, `number`), `choices` (JSON `{code, label}`), `audience`, `editors`, `exportable`, `contact_detail`, `sort_order`, `archived_at` and a version. At most 30 active fields per team. `team_custom_values` holds one canonical string per record and field (choice code, `yes`/`no`, ISO date, plain decimal, or trimmed text up to 500 characters); **no row means unknown**, so a yes/no field is three-state and nothing defaults to no.
 
 Access goes through the record's own field groups, in `access.py` only: `custom_field_read` (audience `staff` reads like `RESTRICTED`, `member` like `SKILLS`, `team` also reaches teammates who see the directory, never section leadership or a section share), `custom_field_write` (editors `staff`: roster staff in scope; editors `member`: also the member on their own record, as a direct edit like the other `SELF_EDITABLE` fields, since change requests cover only stage, title and unit number), `custom_field_export` / `custom_field_export_cell` (directory export: team-audience fields; full roster export: every exportable field, archived included) and `custom_field_in_own_download` (the member's JSON download: member and team audiences, archived included). Definitions are managed by `may_manage_custom_fields` (a team administrator, team not archived) and listed by `may_list_custom_fields`. An archived field is hidden from forms and imports; staff still read and export its values and nobody writes them. A field is removed only while no value exists, its kind changes only then, and a choice code a value uses cannot be removed.
 

@@ -54,7 +54,7 @@ Some columns need you to say what their values mean: a status, a yes or no, a ch
 - A **unit** value is matched to one of the team's units by name.
 - A yes or no, a choice or participation value is listed only when ECTLogger doesn't already understand it.
 
-A blank cell is unknown and changes nothing on a record, so blank is never one of the choices. A value you leave on **Not chosen** doesn't block anything, but each row that has it becomes an error and is not imported. The page shows how many rows that is.
+A blank cell is unknown and changes nothing on a record, so blank is never one of the choices. A deployment or background check cell that says "Unknown" is read the same way: it never replaces an answer the record already holds. A value you leave on **Not chosen** doesn't block anything, but each row that has it becomes an error and is not imported. The page shows how many rows that is.
 
 ## Step 3: Review
 
@@ -89,20 +89,25 @@ If two rows in the file name the same key, the same record or the same new unit 
 
 ### Rows with problems
 
-**Download rows with problems** saves a CSV of the rows that are errors or that couldn't be imported, with the same columns as your file and a first column, **Problem**, saying what to fix. Fix them and import that file as a new import with the same source name.
+**Download rows with problems** saves a CSV of the rows that are errors or that couldn't be imported, with the same columns as your file and a first column, **Problem**, saying what to fix. Fix them and import that file as a new import with the same source name. A cell that starts with =, +, - or @ is saved with a ' in front, so a spreadsheet program shows it as text instead of running it; the import reads it back without the '.
 
 ### Import
 
 When the counts are right, click **Import**. The confirmation says what will be applied, for example "Add 12 people, update 30. 3 rows will not be imported." It also states that an import never invites anyone, sends email, links accounts or gives permissions. Click **Import** again and wait on the page: a file with 2,000 rows can take several seconds.
 
-Each row is checked once more as it is applied. A row whose record changed after you reviewed it, or that the roster's own rules refuse, is not imported. The result lists it as "Changed by someone since you reviewed it; not imported", with the reason, and it is in the problems file. The rest of the import still goes through. After an import, opening a row shows each field it changed, with the old and the new value.
+Each row is checked once more as it is applied. A row whose record changed after you reviewed it, or that the roster's own rules refuse, is not imported. The result lists it as "Changed by someone since you reviewed it; not imported", with the reason, and it is in the problems file. The rest of the import still goes through. After an import, opening a row shows each field it changed, with the old and the new value. A title shows "(pending review)".
+
+### Titles wait for review
+
+A title from your file, such as EC or AEC, is added to the record as **Pending review**. Until a team administrator approves it on the person's record, it isn't a title anywhere: not on the roster, the directory, exports or what the team shares with its section. See [Titles added by an import](/docs/team-leads/the-roster/#titles-added-by-an-import). Importing the same file again doesn't add it twice.
 
 ## What an import never does
 
 - It never invites anyone, sends an email, links an account, or gives a permission.
+- It never makes a title count until a team administrator approves it.
 - It never changes a person's sharing choices.
 - It never deletes a record. A person missing from the file is left as they are.
-- It never overwrites a value with a blank cell.
+- It never overwrites a value with a blank cell, or with one that says "Unknown".
 - It never reuses a unit number the team has issued before.
 
 A new record starts at the stage you chose for its status, or at **Interested** with no status column. People you add by import stay yours to keep up until they link an account. See [Invites and account links](/docs/team-leads/invites-and-account-links/). The team's History tab shows each import and each record it changed, by field name and never by value. See [Exports and history](/docs/team-leads/exports-and-history/).
@@ -119,7 +124,15 @@ Without a key, a second import offers the people it added the first time as matc
 
 **Reverse import** is on an import that has been run. The confirmation reads "Reverse this import?" It says that records the import added, which nobody has changed since, are removed, and that values it changed are put back unless someone changed them since. Those stay and are listed.
 
-The result reads, for example, "Reversed 40, kept 2", and the rows that were kept show as **Kept** with the fields that changed. A record is kept if it has an account, an invite, a permission, a change request or an application, or if anyone has edited it since. A unit number the import issued stays retired.
+The result reads, for example, "Reversed 40, kept 2", and the rows that were kept show as **Kept** with the fields that changed. A record is kept if it has an account, an invite, a permission, a change request or an application, or if anyone has edited it since. A unit number the import issued stays retired. When the import matched a row to someone already on the roster and gave them the row's key, reversing takes the key back unless the person is kept, so the next import asks you about that match again.
+
+If a newer import changed any of the same people, reversing the older one is refused with "A newer import changed some of these records. Reverse it first", followed by the newer import's file name and date. Reverse the newer import, then the older one.
+
+A value put back can be one that a later import's file also holds, when that import found it already on the record and so changed nothing. Import that file again to set it.
+
+If the import moved someone to **Historical**, any changes they had asked for were withdrawn at that moment. Reversing puts their stage back but not those requests; they can ask again.
+
+A title the import added that a team administrator has approved, declined or ended since stays as it is. One still waiting for review is removed.
 
 An import can be reversed once. It can't be reversed after its original cells are removed.
 

@@ -743,10 +743,10 @@ async def test_a_row_that_fails_part_way_leaves_nothing(client, db, monkeypatch)
     await db.commit()
     real = service.add_appointment
 
-    async def refuse_for_ada(db_, membership, values, actor):
+    async def refuse_for_ada(db_, membership, values, actor, **kwargs):
         if membership.id == first_id:
             raise HTTPException(409, "Refused for this test.")
-        return await real(db_, membership, values, actor)
+        return await real(db_, membership, values, actor, **kwargs)
 
     monkeypatch.setattr(service, "add_appointment", refuse_for_ada)
     batch = await mapped(client, team, owner, csv_bytes("Key,STATUS,EMA #,Title,Town", "a,Active,501,AEC,Gorham",

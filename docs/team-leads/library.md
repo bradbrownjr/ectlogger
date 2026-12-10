@@ -137,7 +137,7 @@ Removing an item deletes its uploaded files, including the earlier ones, and eve
 
 ## Give someone the Library editor permission
 
-A team administrator gives it. It is the same step as for the other two permissions.
+A team administrator gives it. It is the same step as for the other permissions.
 
 1. On **Manage**, open **Permissions**, and click **Add**.
 2. Choose the **Member**. They must be a trainee, active member or reserve with an account.

@@ -2287,7 +2287,13 @@ class TeamAppointment(Base):
     """A title someone holds (EC, AEC, DEC...), who made the appointment, and
     when (6.1). ARRL field appointments are made by the Section Manager, not
     in this app: a row records an appointment and confers nothing. Access
-    comes only from TeamGrant."""
+    comes only from TeamGrant.
+
+    pending_since: set on a title a roster import added (5.11: "pending
+    authorized review"). A pending title is not current for any purpose
+    (members.py::_is_current) and only staff see it, until a team
+    administrator approves it (it becomes current from that day) or declines
+    it (the row is deleted). Null means current, as every hand-added title is."""
     __tablename__ = "team_appointments"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -2297,8 +2303,45 @@ class TeamAppointment(Base):
     appointed_by = Column(String(200), nullable=True)  # as written: "Section Manager", a name
     starts_on = Column(Date, nullable=True)
     ends_on = Column(Date, nullable=True)
+    pending_since = Column(UTCDateTime, nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamStationConfig(Base):
+    """One way a member can operate: a home station, a vehicle install, a
+    portable or deployable setup (TEAM-MANAGEMENT-NOTES.md 5.9 "Personal
+    Equipment and Operating Configurations"). Read and edited like skills
+    (access.SKILLS): the member and roster staff in scope.
+
+    kind, bands, modes, power_sources: fixed lists in app/teams/stations.py,
+    the last three stored as JSON lists. An empty list means "not stated",
+    never "none": a search treats it as unknown (5.10).
+
+    status: only "reported" today (entered by the member or staff). A later
+    phase adds tested and verified states from dated station tests.
+
+    Equipment items (one FT-991A used by two configurations) are a later
+    phase; until then antenna and notes carry that in words."""
+    __tablename__ = "team_station_configs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    name = Column(String(60), nullable=False)
+    bands = Column(Text, nullable=False, default="[]")
+    modes = Column(Text, nullable=False, default="[]")
+    max_power_watts = Column(Float, nullable=True)  # None = not stated
+    power_sources = Column(Text, nullable=False, default="[]")
+    backup_hours = Column(Float, nullable=True)  # hours on backup power; None = not stated
+    antenna = Column(Text, nullable=True)
+    notes = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="reported")
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
 
 
 class TeamGrant(Base):
@@ -2657,6 +2700,51 @@ class TeamLibraryPageVersion(Base):
     body = Column(Text, nullable=False)
     saved_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     saved_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamAsset(Base):
+    """One item in a team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13,
+    M3A-2: registration, ownership, containment, condition).
+
+    team_id is the managing team. legal_owner is who owns it, as typed
+    ("County EMA", "the team", a member's name), never inferred; null means
+    not recorded. parent_id puts the item inside a kit of the same team
+    (category "kit"); a kit's contents are its children. No cycles, no
+    cross-team parent, and an item inside a kit has no holder of its own: it
+    is held with the kit. All checked in app/teams/assets.py, since SQLite
+    enforces no foreign key here.
+
+    held_by_membership_id, held_since and held_note are an observed snapshot
+    ("last known holder"), not a checkout record; the checkout and transfer
+    transaction is M3A-1. condition starts "unknown". archived_at is retired:
+    hidden from the main list, kept with its history.
+    """
+    __tablename__ = "team_assets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    category = Column(String(20), nullable=False)  # constants.ASSET_CATEGORIES
+    make = Column(String(100), nullable=True)
+    model = Column(String(100), nullable=True)
+    serial_number = Column(String(100), nullable=True)
+    asset_tag = Column(String(100), nullable=True)
+    legal_owner = Column(String(200), nullable=True)
+    parent_id = Column(Integer, ForeignKey("team_assets.id", ondelete="SET NULL"), nullable=True, index=True)
+    condition = Column(String(20), nullable=False, default="unknown")  # constants.ASSET_CONDITIONS
+    status = Column(String(20), nullable=False, default="in_service")  # constants.ASSET_STATUSES
+    held_by_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    held_since = Column(Date, nullable=True)
+    held_note = Column(String(500), nullable=True)
+    usual_location = Column(String(200), nullable=True)
+    notes = Column(Text, nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+    archived_at = Column(UTCDateTime, nullable=True)
+    archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
 # =============================================================================

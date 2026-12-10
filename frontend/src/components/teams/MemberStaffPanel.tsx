@@ -139,7 +139,8 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
   const close = () => { if (!busy) { setError(''); setDialog(null); } };
 
   const unitName = (unitId: number | null | undefined) => units.find((unit) => unit.id === unitId)?.name ?? 'Unit';
-  const { current, past } = splitAppointments(member.appointments, today);
+  const { current, past, pending } = splitAppointments(member.appointments, today);
+  const mayReview = member.actions.review_titles === true;
   const assignments = (member.unit_assignments ?? []).filter((item) => isCurrentUnit(item, today));
   const assigned = new Set(assignments.map((item) => Number(item.unit_id)));
   const addable = units.filter((unit) => !unit.archived_at && !assigned.has(unit.id));
@@ -219,6 +220,20 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
           </Box>
           <Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44, flexShrink: 0 }} onClick={() => open({ kind: 'endTitle', item })}>End title</Button>
         </Stack>) : <Typography color="text.secondary">No current titles.</Typography>}
+        {/* Titles an import added wait here until a team administrator approves or declines them.
+            Until then they are not titles anywhere else: not on the roster, the section share or exports. */}
+        {pending.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1} useFlexGap flexWrap="wrap">
+          <Box sx={{ overflowWrap: 'anywhere' }}>
+            <Typography>{item.title}{item.unit_id != null ? `, ${unitName(item.unit_id)}` : ''}</Typography>
+            <Typography variant="body2" color="text.secondary">Pending review · added by import</Typography>
+          </Box>
+          {mayReview && <Stack direction="row" spacing={1} flexShrink={0}>
+            <Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }}
+              onClick={() => submit(() => teamApi.declineAppointment(teamId, member.id, item.id, { version }), 'Could not decline the title.')}>Decline</Button>
+            <Button variant="contained" disabled={busy} sx={{ minHeight: 44 }}
+              onClick={() => submit(() => teamApi.approveAppointment(teamId, member.id, item.id, { version }), 'Could not approve the title.')}>Approve</Button>
+          </Stack>}
+        </Stack>)}
         {/* Past titles stay on the record; nothing deletes them. */}
         {past.length > 0 && <Box>
           <Typography variant="body2" color="text.secondary">Past titles</Typography>

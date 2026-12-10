@@ -5,6 +5,7 @@ import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, L
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import TeamNets from '../../components/teams/TeamNets';
@@ -112,6 +113,15 @@ export default function TeamHome() {
           <Button component={RouterLink} to={`/teams/${team.id}/library`} variant="outlined" startIcon={<LibraryBooksIcon />} sx={{ minHeight: 44 }}>Open library</Button>
         </Stack>
       </Paper>
+      {/* ========== EQUIPMENT ========== */}
+      {/* Shows for teammates and staff only: the register is never public. */}
+      {team.actions.see_members_view && <Paper component="section" aria-labelledby="team-equipment" sx={panelPadding}>
+        <Typography id="team-equipment" variant="h6" component="h2" sx={{ mb: 1 }}>Equipment</Typography>
+        <Typography color="text.secondary" sx={{ mb: 1.5 }}>The team's radios, kits and other gear: what is in each kit, its condition, and who last had it.</Typography>
+        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+          <Button component={RouterLink} to={`/teams/${team.id}/equipment`} variant="outlined" startIcon={<Inventory2OutlinedIcon />} sx={{ minHeight: 44 }}>Open equipment</Button>
+        </Stack>
+      </Paper>}
       <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
     </>}
   </Stack></Container>;

@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, adding your stations, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -21,7 +21,7 @@ When you're on a team's roster, the team holds a record about you: your name and
 
 That is the only way in, and it depends on the team: **Roster** shows only to trainees, active members and reserves, and only while the team lets members see its directory. If you're Interested, a former member, an External guest, or on a team that keeps its directory to its leads, the app has no link to your record, so ask a team lead if you need something changed.
 
-Your record has three tabs: **About**, **Contact and sharing** and **Participation**. **Save changes** at the bottom saves whatever you changed on any of them, and **Discard** drops it. A team that is archived can't be edited by anyone, you included.
+Your record has four tabs: **About**, **Contact and sharing**, **Participation** and **Stations**. On the first three, **Save changes** at the bottom saves whatever you changed, and **Discard** drops it. The **Stations** tab saves each station on its own. A team that is archived can't be edited by anyone, you included.
 
 ## What you change yourself
 
@@ -32,6 +32,20 @@ These take effect as soon as you save:
 - **Participation:** **Deployment willingness** (Willing, Unable, Not willing, Conditional or Unknown) and how you take part: Home, Mobile, Field or Remote.
 
 Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. **Background check done** is something a team lead records. It is shown to you, and the page says "For information only."
+
+## Add your stations
+
+The **Stations** tab lists the ways you can operate, grouped as **Home**, **Vehicle**, **Portable** and **Deployable**. Your team's leads use it to find who can work a band and mode when they need someone.
+
+1. Click **Add station**.
+2. Pick the **Kind** and type a **Name**, such as "Home station" or "Truck".
+3. Click each band and mode this station can use. Click a chip again to take it off.
+4. Fill in what you know of the rest: **Most power (watts)**, **Hours on backup power**, **Power sources**, **Antenna** and **Notes**.
+5. Click **Save**.
+
+Leave a list empty if you aren't sure. An empty list shows as "Not stated", and the team reads it as not known, not as "can't". A radio you use in two stations, such as one you take from home to a field site, goes in each station's **Notes** for now.
+
+**Edit** and **Remove** are under each station. Each station is marked "Reported, not tested": it's what you told the team. Your stations are shown to you and the team's leads, not to other teammates.
 
 ## What waits for review
 
@@ -99,7 +113,7 @@ What you see depends on who you are. Each item is for **Public** (anyone who can
 
 ## Download my record
 
-**Download my record** is on your own record, under your name. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
+**Download my record** is on your own record, under your name. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

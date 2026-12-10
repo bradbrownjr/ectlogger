@@ -203,6 +203,9 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
             {"key": f.key, "label": f.label, "kind": f.kind, "archived": f.archived_at is not None,
              "value": held[f.id].value if f.id in held else None,
              "display": display(f, held[f.id].value) if f.id in held else None} for f in own]
+    # The member's own stations, when they have any (an empty list adds nothing).
+    if record.get("stations"):
+        result["stations"] = record["stations"]
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))
