@@ -228,6 +228,12 @@ async def test_settings_show_saved_defaults_and_validate_json_types(client, db, 
 async def test_units_validate_scope_depth_cycles_and_assignments(client, db, teams, owner):
     county, section = teams
     path = f"/{county.id}/units"
+    # This test walks three levels; a new team of kind "team" starts with one (test_team_defaults.py).
+    for team_id in (county.id, section.id):
+        row = await db.scalar(select(TeamPolicySetting).where(
+            TeamPolicySetting.team_id == team_id, TeamPolicySetting.key == "unit_level_names"))
+        row.value = json.dumps(["Section", "District or county", "Local group"])
+    await db.commit()
 
     async def new_unit(name, parent_id=None, team_path=path):
         response = await _request(client, "POST", team_path, owner, {"name": name, "parent_id": parent_id})

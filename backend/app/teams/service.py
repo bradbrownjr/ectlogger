@@ -41,7 +41,7 @@ async def create_team(
                 programs=json.dumps(programs), discoverable=False, created_by_id=creator.id, created_at=now)
     db.add(team)
     await db.flush()
-    db.add_all(seed_policy_settings(team.id))
+    db.add_all(seed_policy_settings(team.id, kind))
 
     membership = TeamMembership(team_id=team.id, user_id=creator.id, stage="active", stage_changed_at=now,
                                 joined_on=now.date(), created_by_id=creator.id, created_at=now)

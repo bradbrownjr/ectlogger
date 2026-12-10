@@ -1,6 +1,6 @@
 ---
 title: Setting up a team
-summary: Starting a team, listing it so people can apply, adding units and naming their levels, giving out the permissions, the settings, linking to a section team, and choosing which nets count toward the team.
+summary: Starting a team, the Getting started list, listing it so people can apply, adding units and naming their levels, giving out the permissions, the settings, linking to a section team, and choosing which nets count toward the team.
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
@@ -19,16 +19,28 @@ Anyone signed in can start a team. Whoever starts it is its first team administr
 1. Click **Teams** in the top bar, then the **+** button at the bottom right (**Start a team**).
 2. Type the **Team name**. It is the only required box.
 3. Choose the **Type**. **Team** is the usual choice. A **Section team** is a team that county or district teams report to. You can't change the type later.
-4. Fill in **Country** (a two-letter code, such as US), **Region**, **Programs** and **Description** if you want to. Programs take any number of ARES, RACES, CERT, SKYWARN, CANWARN, ACS, AUXCOMM, MARS, SHARES, Club and Other.
+4. Choose the **Country** from the list (it starts on United States) and the **Region**. For the United States and Canada the Region is a list of states or provinces; for any other country, type it. Add **Programs** and a **Description** if you want to. Programs take any number of ARES, RACES, CERT, SKYWARN, CANWARN, ACS, AUXCOMM, MARS, SHARES, Club and Other.
 5. Click **Save**.
 
 The team opens with you on its roster as an active member and a team administrator. It is hidden: nobody else can find it until you list it.
+
+## Getting started
+
+Until you finish the first steps, the team's home page shows a **Getting started** list, only to team administrators. Each step ticks itself when the work is done, and each links to the place where you do it:
+
+- **Add your members**: the roster has a member besides you. Import a roster file, or add people one at a time.
+- **Invite members to sign in**: an invite has been sent, or a member's record is linked to an account.
+- **Name a roster manager or second administrator**: someone besides the person who started the team holds a permission.
+- **Link your section**: you have asked a section team to accept yours, or it has. Section teams don't have this step.
+- **Add your team's manuals and checklists**: the library has an item.
+
+Click **Hide** to put the list away. That is remembered in this browser, for you and this team only. The list goes away by itself once every step is done, and an archived team doesn't show it.
 
 ## Details, listing and archiving
 
 Open the team, click **Manage**, and stay on the **Team** tab.
 
-Change the name, description, region, country and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
+Change the name, description, country, region and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
 
 **Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. **Restore** on the same tab brings the team back.
 
@@ -42,7 +54,7 @@ Units are optional. A team with one town and a dozen people may never need one. 
 
 **Edit** renames a unit or moves it, with everything under it, to another parent. **Archive** retires a unit; it moves under **Archived units** at the bottom. A unit that still has members assigned, or open units under it, can't be archived: "Move the assigned members and archive or move the units below this one first."
 
-Each unit shows the name of its level under its own name. The team names the levels in **Settings**, under **Unit level names**. A new team has three, called Section, District or county, and Local group. Rename them to fit, such as County, Town and Net. Leave the last boxes empty to use fewer levels. Units can go no deeper than the levels you name, and a change that would strand an open unit below the last level is refused: "Move or archive the units at those levels first."
+Each unit shows the name of its level under its own name. The team names the levels in **Settings**, under **Unit level names**. A new team starts with names that fit its kind, taken from the ARRL's ARES field organization. A section team starts with District and County. A team starts with one level, Town, since a team usually covers one county or local area. Rename them to fit, such as Shelter or Net, and fill the other boxes to add levels, up to three. Leave the last boxes empty to use fewer. Teams made before this keep the levels they had. Units can go no deeper than the levels you name, and a change that would strand an open unit below the last level is refused: "Move or archive the units at those levels first."
 
 Putting a person in a unit is done on their record. See [The roster](/docs/team-leads/the-roster/#put-a-record-in-a-unit).
 
@@ -64,13 +76,13 @@ Each row shows who gave the permission and when. **Remove** takes it back. Two l
 
 ## Settings
 
-Open **Settings** on the **Manage** page, change what you need, and click **Save**. A box shows "Default:" under it when you have changed it from the default.
+Open **Settings** on the **Manage** page, change what you need, and click **Save**. A box shows "Default:" under it when you have changed it from the team's own default.
 
 <div class="table-scroll" markdown="1">
 
 | Setting | Default | What it does |
 |---|---|---|
-| Unit level names | Section, District or county, Local group | Names the levels units sit at. Up to three. Level 1 is required. |
+| Unit level names | Section team: District, County. Team: Town | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
 | First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
 | Delete declined and withdrawn applications after this many days | 365 | See [Keeping records](/docs/team-leads/keeping-records/). |

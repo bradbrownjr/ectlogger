@@ -1576,7 +1576,13 @@ export interface TeamConfirmResponse extends TeamVersion {
 const teamPath = (id: number) => `/teams/${id}`;
 const memberPath = (teamId: number, memberId: number) => `${teamPath(teamId)}/members/${memberId}`;
 const invitePath = (token: string) => `/teams/invites/${encodeURIComponent(token)}`;
+export interface TeamGettingStartedStep {
+  key: 'add_members' | 'invite_members' | 'name_manager' | 'link_section' | 'add_library';
+  done: boolean;
+}
+
 export const teamApi = {
+  gettingStarted: (id: number) => api.get<{ steps: TeamGettingStartedStep[] }>(`${teamPath(id)}/getting-started`),
   linkable: () => api.get<TeamIdentity[]>('/teams/linkable'),
   linked: (id: number) => api.get<TeamLinkedActivity>(`${teamPath(id)}/linked`),
   unlink: (teamId: number, kind: 'net' | 'schedule', id: number) =>
