@@ -1,6 +1,6 @@
 ---
 title: Team fields
-summary: Adding the team's own fields to member records, choosing who sees and changes each one, contact-detail fields, exports and imports, reordering, archiving and removing a field.
+summary: The More fields tab. Adding the team's own fields to member records, choosing who sees and changes each one, contact-detail fields, exports and imports, reordering, archiving and removing a field.
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
@@ -12,14 +12,16 @@ permalink: /docs/team-leads/team-fields/
 
 # Team fields
 
-Team fields are details your team keeps on each member's record beyond the standard ones, such as a shirt size, a building access card number, or whether someone has an account on another system. A team administrator sets them up. A team can have up to 30 fields in use.
+Built in already: contact details, stations, issued items. Add a field here only for something they don't cover, such as whether someone has an account on another system. A team administrator sets them up. A team can have up to 30 fields in use.
 
-Open them from the team's page: **Manage**, then the **Team fields** tab.
+Open them from the team's page: **Manage**, then the **More fields** tab.
+
+A badge, uniform shirt, vest, helmet, door key or access card, or team kit is an [issued item](/docs/team-leads/issued-items/), recorded on the member's **Staff** tab. It needs no field.
 
 ## Add a field
 
 1. Click **Add field**.
-2. Enter a **Label**, such as "Shirt size". Add **Help text** if members need a hint; it shows under the field on the record.
+2. Enter a **Label**, such as "Other system account". Add **Help text** if members need a hint; it shows under the field on the record.
 3. Choose the **Answer type**:
    - **Text**: up to 500 characters.
    - **Choice from a list**: add each choice under **Choices**.

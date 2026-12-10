@@ -4590,6 +4590,65 @@ class TeamCanDoResponse(BaseModel):
     not_searched: int
 
 
+# ========== ISSUED ITEMS (teams/issued_items.py) ==========
+IssuedKind = Literal["id_badge", "uniform_shirt", "vest", "helmet", "door_access", "kit", "other"]
+
+
+class TeamIssuedItemFields(BaseModel):
+    """What staff may set on an issued item. Every field is optional; a
+    blank text is None. Which fields go with which kind is checked against
+    the item as a whole (issued_items.item_problem), since an edit sends
+    only what changed. issued_on is never filled in when left out."""
+    model_config = {"extra": "forbid"}
+    name: str | None = Field(None, max_length=60)
+    size: str | None = Field(None, max_length=20)
+    number: str | None = Field(None, max_length=40)
+    issued_on: date | None = None
+    returned_on: date | None = None
+    note: str | None = Field(None, max_length=500)
+
+    @field_validator("name", "size", "number", "note")
+    @classmethod
+    def _strip(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class TeamIssuedItemCreate(TeamIssuedItemFields):
+    """version: the record's version, as every Staff tab action sends."""
+    version: int = Field(ge=1, strict=True)
+    kind: IssuedKind
+
+
+class TeamIssuedItemUpdate(TeamIssuedItemFields):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamIssuedItemReturn(TeamVersion):
+    returned_on: date
+
+
+class TeamIssuedItemResponse(BaseModel):
+    id: int
+    kind: str
+    name: str | None = None
+    size: str | None = None
+    number: str | None = None
+    issued_on: date | None = None
+    returned_on: date | None = None
+    # Restricted: only to staff over the record (access.may_see_issued_item_notes).
+    note: str | None = None
+    version: int
+
+
+class TeamIssuedItemResult(BaseModel):
+    item: TeamIssuedItemResponse | None = None
+    # The record's new version.
+    version: int
+
+
 class TeamMembershipUpdate(TeamVersion):
     stage: Literal["interested", "trainee", "active", "reserve", "historical", "external"] | None = None
     historical_disposition: Literal["left", "transferred", "silent_key", "other"] | None = None
@@ -4796,6 +4855,9 @@ class TeamMemberActions(BaseModel):
     # Member page only: record a phone, paper or in-person follow-up
     # (access.may_record_follow_up).
     follow_up: bool | None = None
+    # Member page only: add, change, return and remove issued items
+    # (access.may_manage_issued_items).
+    issued_items: bool | None = None
 
 
 class TeamFollowUpCreate(TeamVersion):
@@ -4914,6 +4976,9 @@ class TeamMemberResponse(BaseModel):
     background_check_on: date | None = None
     staff_note: str | None = None
     stations: list[TeamStationResponse] | None = None
+    # Member page only: staff over the record and the member on their own
+    # record (access.may_see_issued_items), oldest first.
+    issued_items: list[TeamIssuedItemResponse] | None = None
     write_groups: list[str] | None = None
     version: int | None = None
     profile_version: int | None = None

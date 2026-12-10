@@ -67,7 +67,9 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
-**[Team fields](/docs/team-leads/team-fields/)** — Adding your team's own fields to member records, who sees and changes each one, contact-detail fields, exports, imports, and archiving a field.
+**[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.
+
+**[Team fields](/docs/team-leads/team-fields/)** — The **More fields** tab: adding your team's own fields to member records for anything the built-in details don't cover, who sees and changes each one, contact-detail fields, exports, imports, and archiving a field.
 
 **[Keeping records](/docs/team-leads/keeping-records/)** — Keeping records current (review period, the **Needs attention** list on the team's home page, reminder emails and follow-ups), former members, how long applications and contact details are kept, and removing a former member's contact details now.
 

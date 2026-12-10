@@ -173,8 +173,8 @@ export default function FieldsTab({ teamId }: { teamId: number }) {
 
   return <Stack spacing={2}>
     <Typography color="text.secondary">
-      Team fields are details this team keeps on each member&apos;s record beyond the standard ones, such as a shirt
-      size or a building access card. A team can have up to {MAX_FIELDS} fields in use.
+      Built in already: contact details, stations, issued items. Add a field here only for something they
+      don&apos;t cover. A team can have up to {MAX_FIELDS} fields in use.
     </Typography>
     {/* A failed reorder has no dialog to show its message in. */}
     {!dialog && error && <Typography color="error" role="alert">{error}</Typography>}

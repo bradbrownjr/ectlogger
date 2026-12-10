@@ -73,9 +73,9 @@ A record can't be deleted from the app. When someone leaves, move it to **Former
 
 Click a name on the roster. The line under the name shows the callsign, stage, joined date, unit number, current titles, and when the record was last confirmed, with **Confirm record** at the end.
 
-The tabs are **About**, **Contact and sharing**, **Participation** and **Stations**, the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, stage and dates, unit number, titles, units, follow-ups and the staff note.
+The tabs are **About**, **Contact and sharing**, **Participation** and **Stations**, the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, stage and dates, unit number, titles, units, [issued items](/docs/team-leads/issued-items/), follow-ups and the staff note.
 
-**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next** or **Add title**, act at once, as do the stations on **Stations**.
+**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next**, **Add title** or **Add an item**, act at once, as do the stations on **Stations**.
 
 ## Stages
 

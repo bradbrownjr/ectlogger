@@ -614,6 +614,36 @@ def attention_library_review(a: TeamAccess, item) -> bool:
         return True
     named = a.membership_id is not None and a.membership_id in (item.owner_membership_id, item.deputy_membership_id)
     return named and a.is_teammate and may_read_library_item(a, item)
+
+
+# =============================================================================
+# ISSUED ITEMS (TEAM-ROSTER-DATA-POINTS.md sections 2 to 4)
+# =============================================================================
+# What the team issued to a member (ID badge, uniform shirt, vest, helmet,
+# door access, team kit). Mapped onto the record's own groups, so no new
+# access path opens:
+#
+#   the items    roster staff over the record and a support admin (who read
+#                RESTRICTED; the member page logs a support read), and the
+#                member on their own record. Never teammates, staff outside
+#                the record's units, section leadership or a section share.
+#   the note     whoever reads RESTRICTED: never the member.
+#   changes      roster staff over the record (may_manage_member). The
+#                member does not record their own issue.
+
+def may_see_issued_items(a: TeamAccess, t: MemberTarget) -> bool:
+    return RESTRICTED in member_read_groups(a, t) or is_self(a, t)
+
+
+def may_see_issued_item_notes(a: TeamAccess, t: MemberTarget) -> bool:
+    return RESTRICTED in member_read_groups(a, t)
+
+
+def may_manage_issued_items(a: TeamAccess, t: MemberTarget) -> bool:
+    return may_manage_member(a, t)
+
+
+# =============================================================================
 # TEAM FIELDS (team custom fields, TEAM-MANAGEMENT-NOTES.md 5.11)
 # =============================================================================
 # A team field's value is read and written through the record's own field

@@ -10,7 +10,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.models import TeamApplication, TeamChangeRequest, TeamUnit
+from app.models import TeamApplication, TeamChangeRequest, TeamIssuedItem, TeamMembership, TeamUnit
 from app.routers.teams_applications import _response as application_response
 from app.routers.teams_core import Db, SignedIn, Viewer, _load_team, _team_for
 from app.routers.teams_members import roster_rows
@@ -19,6 +19,7 @@ from app.teams.constants import STAGES
 from app.teams.custom_fields import column_key, display, load_fields, load_team_values, load_values
 from app.teams.fields import FIELD_GROUPS
 from app.teams.history import record_team_history
+from app.teams.issued_items import ISSUED_KINDS, KIND_LABELS as ISSUED_LABELS, export_text, is_current
 from app.teams.members import load_member, member_response, now, request_response
 from app.utils_csv import spreadsheet_cell
 
@@ -46,6 +47,12 @@ LABELS = {
 CONTACT_COLUMNS = {"email", "phone_cell", "phone_home"}
 # The column chooser's group for the team's own fields.
 CUSTOM_GROUP = "team_fields"
+# Issued items: one "issued:<kind>" column per kind the team has recorded,
+# Full roster only, off by default (TEAM-ROSTER-DATA-POINTS.md section 2:
+# they stay out of general roster exports). A team that records none is
+# offered none, so its export is as it was.
+ISSUED_GROUP = "issued_items"
+ISSUED_PREFIX = "issued:"
 # A spreadsheet shows the words the roster shows, not stored codes. Same
 # labels as frontend/src/utils/teams.ts (STAGE_LABELS and the rest).
 YES_NO = {True: "Yes", False: "No"}
@@ -94,6 +101,18 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
     custom = {column_key(f): f for f in await load_fields(db, team.id) if A.custom_field_export(access, kind, f)}
     for key, field in custom.items():
         available.append({"key": key, "label": field.label, "group": CUSTOM_GROUP})
+    issued = {}
+    if kind == "staff" and A.may_export_staff_roster(access):
+        items = (await db.scalars(select(TeamIssuedItem).join(
+            TeamMembership, TeamMembership.id == TeamIssuedItem.membership_id).where(
+            TeamMembership.team_id == team.id).order_by(TeamIssuedItem.id))).all()
+        for item in items:
+            issued.setdefault(item.membership_id, []).append(item)
+        recorded = {item.kind for item in items}
+        for item_kind in ISSUED_KINDS:
+            if item_kind in recorded:
+                available.append({"key": ISSUED_PREFIX + item_kind, "label": ISSUED_LABELS[item_kind],
+                                  "group": ISSUED_GROUP})
     keys = list(dict.fromkeys(k.strip() for k in fields.split(","))) if fields is not None else list(DEFAULTS[kind])
     if set(keys) - {col["key"] for col in available}:
         raise HTTPException(422, "Choose columns available for this export.")
@@ -116,6 +135,13 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
             continue
         row = []
         for key in keys:
+            if key.startswith(ISSUED_PREFIX):
+                # Items still out, each as "L, issued 2026-03-04"; never the note.
+                out = [export_text(i) for i in issued.get(target.membership_id, [])
+                       if i.kind == key[len(ISSUED_PREFIX):] and is_current(i)]
+                show = out and A.may_see_issued_items(access, target)
+                row.append("; ".join(out) if show else None)
+                continue
             if key in custom:
                 field = custom[key]
                 held = values.get(target.membership_id, {}).get(field.id)
@@ -131,7 +157,8 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
             value = _label(key, value)
             row.append(", ".join(value) if isinstance(value, list) else value)
         rows.append(row)
-    labels = {**LABELS, **{key: field.label for key, field in custom.items()}}
+    labels = {**LABELS, **{key: field.label for key, field in custom.items()},
+              **{col["key"]: col["label"] for col in available if col["group"] == ISSUED_GROUP}}
     return team, kind, keys, available, rows, stage or [], unit_id or [], labels
 
 
@@ -206,6 +233,9 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     # The member's own stations, when they have any (an empty list adds nothing).
     if record.get("stations"):
         result["stations"] = record["stations"]
+    # What the team issued them, without staff notes, when there is any.
+    if record.get("issued_items"):
+        result["issued_items"] = [{k: v for k, v in i.items() if k != "note"} for i in record["issued_items"]]
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

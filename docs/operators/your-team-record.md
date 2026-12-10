@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, adding your stations, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, adding your stations, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -34,6 +34,8 @@ These take effect as soon as you save:
 - **Participation:** **Deployment willingness** (Willing, Unable, Not willing, Conditional or Unknown) and how you take part: Home, Mobile, Field or Remote.
 
 Your team may add fields of its own, such as a shirt size. They are under **Team fields** on the **About** tab, and you can change the ones the team lets you change. Unknown means no value. Other teammates see a team field only if the team made it visible to everyone on the team; one that holds a way to reach you shows to them only while you share your contact details with the team.
+
+What the team issued you, such as an ID badge, a uniform shirt or door access, is listed under **Issued items** on the **About** tab, with the dates issued and returned. Team leads record these; ask one if something is wrong. Other teammates don't see them.
 
 Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. **Background check done** is something a team lead records. It is shown to you, and the page says "Background check: for information only."
 
@@ -119,7 +121,7 @@ What you see depends on who you are. Each item is for **Public** (anyone who can
 
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

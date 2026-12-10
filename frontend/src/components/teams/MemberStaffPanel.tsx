@@ -8,6 +8,7 @@ import MemberDialog from './MemberDialog';
 import TeamError from './TeamError';
 import { FieldGrid, Full, MemberDateField, MemberSelect, recordDate } from './MemberFields';
 import MemberInvites from './MemberInvites';
+import MemberIssuedItems from './MemberIssuedItems';
 import type { StaffKey } from '../../utils/memberPage';
 
 type Dialog =
@@ -126,7 +127,7 @@ function FollowUpDialog({ version, teamId, memberId, busy, error, submit, onClos
 
 // ========== STAFF TAB ==========
 // What staff hold on a record: account invite, stage and dates, unit number, titles, units,
-// follow-ups and the staff note. Shown as its own tab when the API says actions.manage.
+// issued items, follow-ups and the staff note. Shown as its own tab when the API says actions.manage.
 // Stage, dates and the note are fields saved by the page's one Save (fields). The rest are
 // discrete actions: each is its own request at the record's version and reloads the record.
 export default function MemberStaffPanel({ teamId, member, units, fields, onChanged }: {
@@ -273,6 +274,13 @@ export default function MemberStaffPanel({ teamId, member, units, fields, onChan
         </Box>}
         <Box><Button {...action} onClick={() => open({ kind: 'title' })}>Add title</Button></Box>
       </Section>
+
+      {/* ========== ISSUED ITEMS ========== */}
+      {/* Badge, shirt, vest, helmet, door access, kit: staff over the record add and change them.
+          The member sees the same list, without notes, on their own About tab. */}
+      {member.actions.issued_items && member.issued_items !== undefined && <Section title="Issued items">
+        <MemberIssuedItems teamId={teamId} member={member} onChanged={() => onChanged()} />
+      </Section>}
 
       {/* ========== FOLLOW-UPS (5.11) ========== */}
       {/* Phone, paper and in-person checks of the record, newest first. Sent only to staff over it. */}

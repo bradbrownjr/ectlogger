@@ -2367,6 +2367,38 @@ class TeamStationConfig(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamIssuedItem(Base):
+    """Something the team issued to a member: an ID badge, a uniform shirt,
+    a vest, a helmet, door access, a team kit (TEAM-ROSTER-DATA-POINTS.md
+    sections 2 to 4). A custody record, read and changed through
+    access.may_see_issued_items / may_manage_issued_items: roster staff over
+    the record, and the member on their own record (without the note).
+
+    kind: teams/issued_items.py ISSUED_KINDS. name: required only for
+    "other". size: shirt, vest and helmet only. number: a badge or card
+    number for ID badge and door access only, never a door code. issued_on:
+    None is unknown and is never filled in for anyone. returned_on set means
+    the item came back; the row stays.
+
+    number and note are encrypted at rest, like the staff note."""
+    __tablename__ = "team_issued_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    name = Column(String(60), nullable=True)
+    size = Column(String(20), nullable=True)
+    number = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    issued_on = Column(Date, nullable=True)
+    returned_on = Column(Date, nullable=True)
+    note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamGrant(Base):
     """What a member may do on the team, and where (5.2, 7).
 

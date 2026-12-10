@@ -32,7 +32,7 @@ A cell that starts with =, +, - or @ is saved with a quote in front, so a spread
 
 **Full roster** — "Everything you can see on the roster, except staff notes." Team administrators and roster managers get it. It holds every stage, including Interested, Former and External, and every column in the dialog. A roster manager over units gets only the records in their units. Its default columns are Name, Callsign, Stage, Units, Unit number, Email, Cell phone and Deployment.
 
-In the Full roster the dialog groups the other columns under **Identity**, **Membership**, **Contact**, **Address**, **Sharing choices**, **Skills**, **Background check** and **Team fields**. The street address, town and county are never ticked at first. Tick them when you need them. Leads see everyone's contact details in this file, whether or not the person shares them with the team, so keep the file somewhere private.
+In the Full roster the dialog groups the other columns under **Identity**, **Membership**, **Contact**, **Address**, **Sharing choices**, **Skills**, **Background check**, **Team fields** and **Issued items**. The street address, town and county, and the issued items, are never ticked at first. Tick them when you need them. Leads see everyone's contact details in this file, whether or not the person shares them with the team, so keep the file somewhere private.
 
 <div class="table-scroll" markdown="1">
 
@@ -46,6 +46,7 @@ In the Full roster the dialog groups the other columns under **Identity**, **Mem
 | Skills | Skills, Other memberships | No |
 | Background check | Background check, Background check date | No |
 | Team fields | Each of the team's own fields with **Include in exports** ticked. See [Team fields](/docs/team-leads/team-fields/#exports-and-imports) | Only fields everyone on the team can see |
+| Issued items | One column for each kind of item the team has recorded, such as ID badge or Uniform shirt, listing the items still out, like "L, issued 2026-03-04". Never the note. See [Issued items](/docs/team-leads/issued-items/#exports-and-imports) | No |
 
 </div>
 

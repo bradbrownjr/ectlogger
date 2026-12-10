@@ -411,9 +411,10 @@ const MANAGEMENT_TABS = [
   { id: 'units', label: 'Units', actions: ['manage_units'] },
   { id: 'permissions', label: 'Permissions', actions: ['manage_grants'] },
   { id: 'settings', label: 'Settings', actions: ['change_settings'] },
-  // Team fields follow the same rule as settings: a team administrator, while the team is open.
-  { id: 'fields', label: 'Team fields', actions: ['change_settings'] },
   { id: 'history', label: 'History', actions: ['see_history'] },
+  // Team fields, the advanced option after the built-in details (contact, stations, issued items).
+  // Same rule as settings: a team administrator, while the team is open.
+  { id: 'fields', label: 'More fields', actions: ['change_settings'] },
   { id: 'section', label: 'Section', actions: ['link_section', 'answer_section_link'] },
 ] as const;
 
