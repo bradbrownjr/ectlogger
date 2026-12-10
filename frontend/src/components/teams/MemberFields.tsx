@@ -30,11 +30,14 @@ export function MemberDateField(props: TextFieldProps) {
 }
 
 // Date-only API fields should keep their calendar day in every time zone.
+// "Mar 4, 2026", as the record's header writes dates. A bare date is a calendar
+// date, so it is read in UTC and never shifts a day.
+const RECORD_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' };
 export function recordDate(value?: string | null) {
   if (!value) return 'Unknown';
   return value.length === 10
-    ? new Date(value + 'T00:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC' })
-    : new Date(value).toLocaleDateString();
+    ? new Date(value + 'T00:00:00Z').toLocaleDateString(undefined, { ...RECORD_DATE, timeZone: 'UTC' })
+    : new Date(value).toLocaleDateString(undefined, RECORD_DATE);
 }
 
 // ========== FIELD GRID ==========

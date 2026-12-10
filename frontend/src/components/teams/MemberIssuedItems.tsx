@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react';
-import { Autocomplete, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import AssignmentReturnOutlinedIcon from '@mui/icons-material/AssignmentReturnOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { teamApi, type TeamIssuedItem, type TeamIssuedItemKind, type TeamMemberResponse } from '../../services/api';
 import {
   emptyIssuedItemDraft, ISSUED_KIND_LABELS, issuedItemBody, issuedItemDraft, issuedItemLine, issuedItemProblem, NUMBERED_KINDS,
@@ -128,14 +131,17 @@ export default function MemberIssuedItems({ teamId, member, onChanged }: {
   const dialogProps = { busy, error, onClose: close, onReload: reload };
   const action = { variant: 'outlined' as const, disabled: busy, sx: { minHeight: 44 } };
 
+  // One line per item, its actions as icon buttons at the end of the line (as on the equipment list).
+  const iconAction = (item: TeamIssuedItem, label: string, icon: JSX.Element, onClick: () => void, color?: 'error') =>
+    <Tooltip title={label}><span><IconButton aria-label={`${label}: ${line(item)}`} color={color} disabled={busy} onClick={onClick}>{icon}</IconButton></span></Tooltip>;
   return <Stack spacing={1}>
-    {items.length ? items.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1} useFlexGap flexWrap="wrap">
+    {items.length ? items.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
       <ItemText item={item} />
-      <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" flexShrink={0}>
-        <Button {...action} onClick={() => open({ kind: 'edit', item })}>Edit</Button>
+      <Stack direction="row" flexShrink={0}>
+        {iconAction(item, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', item }))}
         {/* Only an item still out can be marked returned. */}
-        {!item.returned_on && <Button {...action} onClick={() => open({ kind: 'return', item })}>Mark returned</Button>}
-        <Button {...action} color="error" onClick={() => open({ kind: 'remove', item })}>Remove</Button>
+        {!item.returned_on && iconAction(item, 'Mark returned', <AssignmentReturnOutlinedIcon />, () => open({ kind: 'return', item }))}
+        {iconAction(item, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', item }), 'error')}
       </Stack>
     </Stack>) : <Typography color="text.secondary">No items recorded.</Typography>}
     <Box><Button {...action} onClick={() => open({ kind: 'add' })}>Add an item</Button></Box>

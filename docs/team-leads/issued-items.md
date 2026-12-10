@@ -30,9 +30,9 @@ Each item is one line, such as "Uniform shirt · L · issued Mar 4, 2026".
 
 ## When an item comes back
 
-Click **Mark returned** beside the item, check the **Date returned**, and click **Mark returned**. The item stays on the record as returned, for example "Door access · EOC side door · returned Jun 1, 2026".
+Click the **Mark returned** icon at the end of the item's line, check the **Date returned**, and click **Mark returned**. The item stays on the record as returned, for example "Door access · EOC side door · returned Jun 1, 2026".
 
-**Edit** changes any detail, including the return date. **Remove** deletes an item recorded by mistake. Use **Mark returned** for one that came back, so the record keeps it.
+The **Edit** icon changes any detail, including the return date. The **Remove** icon deletes an item recorded by mistake. Use **Mark returned** for one that came back, so the record keeps it.
 
 ## Who sees issued items
 
