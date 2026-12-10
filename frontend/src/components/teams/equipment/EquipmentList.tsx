@@ -122,8 +122,10 @@ export default function EquipmentList({ rows, showDetails, onToggleKit, ...handl
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{holderText(asset)}</TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{asset.usual_location}</TableCell>
               <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                <Buttons asset={asset} {...handlers} />
-                <DetailsToggle open={open} name={asset.name} onClick={() => toggleDetails(asset.id)} />
+                <Box sx={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <Buttons asset={asset} {...handlers} />
+                  <DetailsToggle open={open} name={asset.name} onClick={() => toggleDetails(asset.id)} />
+                </Box>
               </TableCell>
             </TableRow>,
             open && <TableRow key={`${asset.id}-details`}><TableCell colSpan={6} sx={{ pl: 2 + row.depth * 3, pt: 0 }}><Details asset={asset} showDetails={showDetails} /></TableCell></TableRow>,

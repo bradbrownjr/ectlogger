@@ -74,7 +74,7 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("background_check_required", False, GRANT_TEAM_ADMIN, "TEAM-ROSTER-DATA-POINTS 4",
                 "Background check required"),
     PolicyEntry("needs_attention_days", 30, GRANT_TEAM_ADMIN, "5.1",
-                "Days ahead that count as due soon"),
+                "Due soon (days ahead)"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
     # marks a record stale: Unset; staleness shown but unjudged"). Null: no
     # record is ever called due or overdue, and no reminder is sent

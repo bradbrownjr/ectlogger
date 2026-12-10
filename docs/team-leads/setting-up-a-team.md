@@ -89,7 +89,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 | Delete unsent application drafts after this many days | 90 | See [Keeping records](/docs/team-leads/keeping-records/). |
 | Remove a former member's contact details after this many days | 730 | See [Keeping records](/docs/team-leads/keeping-records/). |
 | Days between record reviews | Not set | How long a record stays current after it was last confirmed, 30 to 1095 days. Blank: no record is ever due. See [Keep records current](/docs/team-leads/keeping-records/#set-a-review-period). |
-| Days ahead that count as due soon | 30 | How early a record review or a library item's review date shows under **Needs attention**, 1 to 365 days. |
+| Due soon (days ahead) | 30 | How early a record review or a library item's review date shows under **Needs attention**, 1 to 365 days. |
 | Email members whose record review is overdue | Off | Sends the reminder email. Needs a review period. See [Reminder emails](/docs/team-leads/keeping-records/#reminder-emails). |
 
 </div>

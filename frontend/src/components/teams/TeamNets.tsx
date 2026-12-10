@@ -8,7 +8,7 @@ import { formatDateTime } from '../../utils/dateUtils';
 
 type Activity = TeamIdentity & { kind: 'net' | 'schedule' };
 
-export default function TeamNets({ team, preferUtc, onLoaded }: { team: TeamIdentity; preferUtc?: boolean; onLoaded?: (linked: TeamLinkedActivity) => void }) {
+export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; preferUtc?: boolean }) {
   const [linked, setLinked] = useState<TeamLinkedActivity | null>(null);
   const [selected, setSelected] = useState<Activity | null>(null);
   const [saving, setSaving] = useState(false);
@@ -17,10 +17,9 @@ export default function TeamNets({ team, preferUtc, onLoaded }: { team: TeamIden
 
   useEffect(() => {
     let active = true;
-    teamApi.linked(team.id).then(({ data }) => { if (active) { setLinked(data); onLoaded?.(data); } })
+    teamApi.linked(team.id).then(({ data }) => { if (active) setLinked(data); })
       .catch((err) => { if (active) setError(getErrorMessage(err, 'Could not load nets and schedules.')); });
     return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onLoaded only reports; a new function must not refetch
   }, [team.id, reload]);
 
   const unlink = async () => {
@@ -58,7 +57,7 @@ export default function TeamNets({ team, preferUtc, onLoaded }: { team: TeamIden
     </ListItem>
   );
 
-  return <Paper component="section" id="team-nets" sx={{ p: { xs: 2, sm: 3 } }}>
+  return <Paper component="section" sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack spacing={1}>
       <Typography variant="h6" component="h2">Nets</Typography>
       {error && !selected && <Alert severity="error">{error}</Alert>}

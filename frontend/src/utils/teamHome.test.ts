@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equipmentTileText, libraryTileText, membersTileText, netsTileText } from './teamHome';
+import { equipmentTileText, libraryTileText, membersTileText } from './teamHome';
 
 const asset = (status: string, condition = 'good', retired = false) => ({ status, condition, retired }) as never;
 
@@ -24,11 +24,5 @@ describe('team home tiles', () => {
     expect(equipmentTileText(items)).toBe('4 items, 1 missing, 2 need repair');
     expect(equipmentTileText([asset('in_service')])).toBe('1 item');
     expect(equipmentTileText([asset('in_service', 'good', true)])).toBe('No equipment yet');
-  });
-
-  it('words the linked nets', () => {
-    expect(netsTileText({ nets: [], schedules: [] })).toBe('No nets yet');
-    expect(netsTileText({ nets: [{}, {}] as never, schedules: [{}] as never })).toBe('1 schedule, 2 recent nets');
-    expect(netsTileText({ nets: [{}] as never, schedules: [] })).toBe('1 recent net');
   });
 });

@@ -26,7 +26,7 @@ On **Manage**, open **Settings** and fill in **Days between record reviews**, fr
 
 With a period set, a Trainee, Active or Reserve record is reviewed that many days after it was last confirmed. A record that was never confirmed counts from its **Joined** date, or from the day it was added when it has none. Interested, External and Former records are never reviewed.
 
-- **Due soon**: from **Days ahead that count as due soon** (30 unless you change it) before the review date, through the review date itself.
+- **Due soon**: from **Due soon (days ahead)** (30 unless you change it) before the review date, through the review date itself.
 - **Overdue**: from the day after the review date.
 
 The days are counted in UTC, the same for everyone whatever their time zone, so a record turns overdue at 7 PM Eastern (8 PM in summer) on its review date.

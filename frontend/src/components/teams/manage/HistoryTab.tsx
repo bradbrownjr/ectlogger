@@ -33,7 +33,8 @@ function HistoryRow({ teamId, group, when }: { teamId: number; group: HistoryGro
   const first = group.entries[0];
   const many = group.entries.length > 1;
   // One member for the whole group is named on its row; several are counted.
-  const ids = new Set(group.entries.map((e) => e.member?.id ?? `${e.member?.name}${e.member?.callsign}`));
+  // Entries about no member (equipment, library, settings) aren't counted.
+  const ids = new Set(group.entries.filter((e) => e.member).map((e) => e.member?.id ?? `${e.member?.name}${e.member?.callsign}`));
   const sharedMember = !many || (ids.size === 1 && first.member) ? first.member : null;
   return <Box component="li" sx={{ listStyle: 'none', py: 0.75, overflowWrap: 'anywhere' }}>
     <Box sx={rowGrid}>
@@ -43,7 +44,7 @@ function HistoryRow({ teamId, group, when }: { teamId: number; group: HistoryGro
         <Typography component="span" sx={{ minWidth: 0 }}>
           {describeHistoryGroup(group)}
           {sharedMember && <> · <MemberLink teamId={teamId} member={sharedMember} /></>}
-          {many && !sharedMember && <Typography component="span" color="text.secondary"> · {ids.size} members</Typography>}
+          {many && !sharedMember && ids.size > 1 && <Typography component="span" color="text.secondary"> · {ids.size} members</Typography>}
         </Typography>
         {/* Shows when several entries were folded into this row. */}
         {many && <Tooltip title={open ? 'Hide the entries' : 'Show the entries'}>

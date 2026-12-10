@@ -62,7 +62,7 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
           {title}
         </Typography>
         <Typography variant="body2" component="span" color="text.secondary">
-          {optionCount} options
+          {optionCount} {optionCount === 1 ? 'option' : 'options'}
         </Typography>
         <Typography
           variant="body2"
