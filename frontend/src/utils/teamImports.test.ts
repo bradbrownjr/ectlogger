@@ -195,13 +195,14 @@ const target = (key: string, kind: string, group: string | null, choices: TeamIm
   ({ key, label: key, kind, group, choices });
 const targets = [
   target('first_name', 'text', 'identity'), target('email', 'email', 'contact'), target('stage', 'stage', 'roster'),
-  target('staff_note', 'text', 'restricted'), target('key', 'key', null), target('ignore', 'ignore', null),
+  target('staff_note', 'text', 'restricted'), target('custom:shirt_size', 'choice', 'team_fields'),
+  target('key', 'key', null), target('ignore', 'ignore', null),
 ];
 
 describe('columns step', () => {
   it('groups targets by field group, key last, and leaves out "do not import"', () => {
     const groups = groupTargets(targets);
-    expect(groups.map((group) => group.label)).toEqual(['Identity', 'Membership', 'Contact', 'Staff only', 'Matching']);
+    expect(groups.map((group) => group.label)).toEqual(['Identity', 'Membership', 'Contact', 'Staff only', 'Team fields', 'Matching']);
     expect(groups.flatMap((group) => group.targets.map((item) => item.key))).not.toContain('ignore');
   });
   it('lets a target be held by one column', () => {

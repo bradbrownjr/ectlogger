@@ -4,7 +4,7 @@ summary: What happens to a former member's details, how long applications and dr
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/keeping-records/
@@ -18,7 +18,7 @@ A team holds personal details about people who may never come back: their phone 
 
 When someone leaves, move their record to **Historical** and give it a **Historical disposition** (**Left**, **Transferred**, **Silent key** or **Other**) and a **Historical date**. See [Stages](/docs/team-leads/the-roster/#stages). Their record stays on the roster as a Historical row, with their name, callsign, dates, unit number, titles, units and place in the history. A person who is Historical is not a teammate: they no longer see the team's directory, any permission they held stops working, and any change they had waiting for review is withdrawn.
 
-Their contact details are the part with a time limit.
+Their contact details are the part with a time limit. They include any [team field](/docs/team-leads/team-fields/#contact-detail-fields) marked as a contact detail.
 
 ## The four retention settings
 

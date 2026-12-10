@@ -197,18 +197,24 @@ async def key_was_used(db, team_id, key) -> bool:
 # ========== THE RECORD'S VALUES ==========
 
 def record_values(access, target, fields, values: Dict[int, TeamCustomValue]) -> List[dict]:
-    """[{field_id, key, label, kind, value, display, archived, editable}] for
-    the fields this viewer reads on record t (access.custom_field_read), in
-    display order. Unknown is value null."""
+    """[{field_id, key, label, help, kind, value, display, archived,
+    contact_detail, editable, choices?}] for the fields this viewer reads on record t
+    (access.custom_field_read), in display order. Unknown is value null. An
+    editable choice field carries its choices, for the form."""
     result = []
     for field in fields:
         if not A.custom_field_read(access, target, field):
             continue
         row = values.get(field.id)
         value = row.value if row is not None else None
-        result.append({"field_id": field.id, "key": field.key, "label": field.label, "kind": field.kind,
-                       "value": value, "display": display(field, value), "archived": field.archived_at is not None,
-                       "editable": A.custom_field_write(access, target, field)})
+        editable = A.custom_field_write(access, target, field)
+        item = {"field_id": field.id, "key": field.key, "label": field.label, "help": field.help,
+                "kind": field.kind, "value": value, "display": display(field, value),
+                "archived": field.archived_at is not None, "contact_detail": bool(field.contact_detail),
+                "editable": editable}
+        if editable and field.kind == "choice":
+            item["choices"] = choices_of(field)
+        result.append(item)
     return result
 
 

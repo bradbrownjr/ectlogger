@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, stages, units, who may do
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -66,6 +66,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[The team library](/docs/team-leads/library/)** — Adding files, links, written pages and checklists, pinning shared references, who sees each item, editions and review dates, replacing a file, earlier versions of a page, and the Library editor permission.
 
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
+
+**[Team fields](/docs/team-leads/team-fields/)** — Adding your team's own fields to member records, who sees and changes each one, contact-detail fields, exports, imports, and archiving a field.
 
 **[Keeping records](/docs/team-leads/keeping-records/)** — Former members, how long applications and contact details are kept, and removing a former member's contact details now.
 

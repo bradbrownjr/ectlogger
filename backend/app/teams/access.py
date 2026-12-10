@@ -555,7 +555,9 @@ def may_confirm_record(a: TeamAccess, t: MemberTarget) -> bool:
 #   audience member  reads like SKILLS (also the member, who has SKILLS in
 #                    SELF_GROUPS).
 #   audience team    also teammates who may see the directory, as IDENTITY
-#                    reaches them through directory_groups. Never section
+#                    reaches them through directory_groups (a field marked
+#                    contact_detail as CONTACT does: only with the member's
+#                    consent to share with the team). Never section
 #                    leadership or a section share, whatever its settings.
 #   editors staff    roster staff in scope who may write that audience's group.
 #   editors member   also the member on their own record, as a SELF_EDITABLE
@@ -608,8 +610,20 @@ def custom_field_read(a: TeamAccess, t: MemberTarget, field) -> bool:
     if field.audience == "member":
         return SKILLS in groups
     if field.audience == "team":
-        return SKILLS in groups or (IDENTITY in groups and a.is_teammate and bool(directory_groups(t)))
+        if SKILLS in groups:
+            return True
+        # A teammate (or staff outside the record's units) reads it as the
+        # directory shows the record: a contact-detail field only with the
+        # member's consent to share contact details with the team (CONTACT).
+        needed = _team_directory_group(field)
+        return needed in groups and a.is_teammate and needed in directory_groups(t)
     return False  # an unknown audience reads as hidden
+
+
+def _team_directory_group(field) -> str:
+    """The directory group a team-audience field follows: CONTACT for a
+    field marked as a contact detail, IDENTITY otherwise."""
+    return CONTACT if field.contact_detail else IDENTITY
 
 
 def custom_field_write(a: TeamAccess, t: MemberTarget, field) -> bool:
@@ -638,8 +652,9 @@ def custom_field_export(a: TeamAccess, kind: str, field) -> bool:
 
 def custom_field_export_cell(a: TeamAccess, t: MemberTarget, kind: str, field) -> bool:
     """Whether one record's cell for `field` holds its value in an export of
-    `kind`. A directory row shows only what a teammate reads there."""
-    if kind == "directory" and not directory_groups(t):
+    `kind`. A directory row shows only what a teammate reads there, whoever
+    exports it: a contact-detail field only with the member's consent."""
+    if kind == "directory" and _team_directory_group(field) not in directory_groups(t):
         return False
     return custom_field_read(a, t, field)
 

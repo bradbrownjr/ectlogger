@@ -178,6 +178,49 @@ async def test_teammate_without_directory_and_section_share_read_nothing(client,
     assert not A.custom_field_read(access, t, field)
 
 
+async def test_record_value_carries_choices_only_for_an_editor(client, db, owner):
+    """The member page sends a choice field's choices with an editable value,
+    so the form needs no second request; a read-only one gets none."""
+    team, target, users, ids = await build(db, owner)
+    page = f"/{team.id}/members/{target.id}"
+    staff = shown(await call(client, "GET", page, users["team_admin"]))["shirt_size"]
+    assert staff["editable"] is True
+    assert [c["code"] for c in staff["choices"]] == ["m", "l"]
+    teammate = shown(await call(client, "GET", page, users["teammate"]))["shirt_size"]
+    assert teammate["editable"] is False and "choices" not in teammate
+
+
+@pytest.mark.parametrize("consent", [True, False])
+async def test_team_contact_detail_field_follows_sharing_consent(client, db, owner, consent):
+    """A team-audience field marked as a contact detail reaches a teammate
+    only when the member shares contact details with the team (the CONTACT
+    group of the directory); staff read it either way. A team field without
+    the mark is unaffected."""
+    team, target, users, ids = await build(db, owner)
+    radio = _field(team, "home_radio", "Home radio phone", "text", "team", contact_detail=True, order=5)
+    db.add(radio)
+    await db.flush()
+    db.add(TeamCustomValue(membership_id=target.id, field_id=radio.id, value="207-555-0144", updated_at=NOW))
+    profile = await db.scalar(select(TeamMemberProfile).where(TeamMemberProfile.membership_id == target.id))
+    profile.share_with_team = consent
+    await db.commit()
+    page = f"/{team.id}/members/{target.id}"
+    for viewer in ("teammate", "unit_out"):
+        got = shown(await call(client, "GET", page, users[viewer]))
+        assert ("home_radio" in got) is consent, viewer
+        assert "shirt_size" in got  # no contact mark: as before
+    for viewer in ("team_admin", "unit_in", "member", "support"):
+        assert "home_radio" in shown(await call(client, "GET", page, users[viewer])), viewer
+    # The directory export follows the same rule, whoever exports it.
+    for viewer in ("teammate", "team_admin"):
+        rows = _csv_rows(await call(client, "GET", f"/{team.id}/roster/export.csv?kind=directory&fields=name,custom:home_radio",
+                                    users[viewer]))
+        row = next(r for r in rows if r["Name"] == "Member")
+        assert row["Home radio phone"] == ("207-555-0144" if consent else ""), viewer
+    staff_rows = _csv_rows(await call(client, "GET", f"/{team.id}/roster/export.csv?kind=staff&fields=name,custom:home_radio", owner))
+    assert next(r for r in staff_rows if r["Name"] == "Member")["Home radio phone"] == "207-555-0144"
+
+
 # Export columns: (directory columns, staff columns) offered, None when the
 # export is refused.
 EXPORT_COLUMNS = {

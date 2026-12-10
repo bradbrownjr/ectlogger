@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, adding you
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -30,6 +30,8 @@ These take effect as soon as you save:
 - **Contact and sharing:** the email the team uses (see below), **Cell phone**, **Home phone**, **Okay to text**, **Okay to call**, your **Street address**, **Town** and **County**, and your two sharing choices.
 - **About:** **Other teams** (other groups you belong to) and **Background skills**.
 - **Participation:** **Deployment willingness** (Willing, Unable, Not willing, Conditional or Unknown) and how you take part: Home, Mobile, Field or Remote.
+
+Your team may add fields of its own, such as a shirt size. They are under **Team fields** on the **About** tab, and you can change the ones the team lets you change. Unknown means no value. Other teammates see a team field only if the team made it visible to everyone on the team; one that holds a way to reach you shows to them only while you share your contact details with the team.
 
 Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. **Background check done** is something a team lead records. It is shown to you, and the page says "For information only."
 

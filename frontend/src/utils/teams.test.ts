@@ -314,6 +314,16 @@ describe('hasContactDetails', () => {
     expect(hasContactDetails({ invite })).toBe(true);
     expect(hasContactDetails({ invite: { ...invite, email: '', status: 'revoked' as const } })).toBe(false);
   });
+
+  it('counts a team field marked as a contact detail only while it holds a value', () => {
+    const value = {
+      field_id: 1, key: 'pager', label: 'Pager', kind: 'text' as const, value: '207-555-0102', display: '207-555-0102',
+      archived: false, contact_detail: true, editable: true,
+    };
+    expect(hasContactDetails({ custom_fields: [value] })).toBe(true);
+    expect(hasContactDetails({ custom_fields: [{ ...value, value: null, display: null }] })).toBe(false);
+    expect(hasContactDetails({ custom_fields: [{ ...value, contact_detail: false }] })).toBe(false);
+  });
 });
 
 describe('management tabs and entry point', () => {
@@ -321,7 +331,6 @@ describe('management tabs and entry point', () => {
     ['edit_team', 'team'],
     ['manage_units', 'units'],
     ['manage_grants', 'permissions'],
-    ['change_settings', 'settings'],
     ['see_history', 'history'],
     ['link_section', 'section'],
     ['answer_section_link', 'section'],
@@ -335,7 +344,11 @@ describe('management tabs and entry point', () => {
       answer_section_link: true, manage_units: true, edit_team: true,
       change_settings: true, link_section: true, manage_grants: true,
       see_history: true,
-    }).map(({ id }) => id)).toEqual(['team', 'units', 'permissions', 'settings', 'history', 'section']);
+    }).map(({ id }) => id)).toEqual(['team', 'units', 'permissions', 'settings', 'fields', 'history', 'section']);
+  });
+
+  it('gives a team administrator Settings and Team fields together', () => {
+    expect(managementTabs({ change_settings: true }).map(({ id }) => id)).toEqual(['settings', 'fields']);
   });
 
   it('hides Manage when all management actions are missing or false', () => {

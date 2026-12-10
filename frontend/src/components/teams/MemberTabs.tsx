@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
-import { Alert, Checkbox, FormControlLabel, FormGroup, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
-import type { TeamMemberResponse } from '../../services/api';
+import {
+  Alert, Checkbox, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, MenuItem, Radio, RadioGroup, Stack, Switch,
+  TextField, Typography,
+} from '@mui/material';
+import type { TeamMemberCustomValue, TeamMemberResponse } from '../../services/api';
 import {
   DEPLOYMENT_LABELS, memberLabel, PARTICIPATION_LABELS, type ProfileKey,
 } from '../../utils/teams';
@@ -21,6 +24,9 @@ export interface ProfileForm {
   requestNeeded: boolean;
   asked: boolean;
   setAsked: (asked: boolean) => void;
+  /** A team field's value with its unsaved change applied (null is unknown), and the setter. */
+  customValue: (field: TeamMemberCustomValue) => string | null;
+  setCustom: (field: TeamMemberCustomValue, value: string | null) => void;
 }
 
 // ========== TABS THE VIEWER SEES ==========
@@ -29,7 +35,8 @@ const present = (member: TeamMemberResponse, keys: (keyof TeamMemberResponse)[])
 
 export function memberTabs(member: TeamMemberResponse) {
   const tabs: { id: 'about' | 'contact' | 'participation' | 'stations'; label: string }[] = [];
-  if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships'])) {
+  if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships'])
+    || Boolean(member.custom_fields?.length)) {
     tabs.push({ id: 'about', label: 'About' });
   }
   if (present(member, ['email', 'phone_cell', 'phone_home', 'ok_to_text', 'ok_to_call', 'address', 'town', 'county',
@@ -107,7 +114,60 @@ export function AboutTab({ form, children }: { form: ProfileForm; children?: Rea
     {member.titles !== undefined && <MemberFieldValue label="Current titles">{member.titles?.length ? member.titles.join(', ') : 'None'}</MemberFieldValue>}
     <TextValue form={form} field="other_memberships" label="Other teams" multiline maxLength={2000} />
     <TextValue form={form} field="skills" label="Background skills" multiline maxLength={2000} />
+    <TeamFieldsSection form={form} />
     {children}
+  </Stack>;
+}
+
+// ========== TEAM FIELDS ==========
+// The team's own fields the API sent for this viewer, in the team's order. Editable ones save
+// with the rest of the form (same version, same Save). Unknown is no value.
+function TeamFieldInput({ form, field }: { form: ProfileForm; field: TeamMemberCustomValue }) {
+  const value = form.customValue(field);
+  const help = field.help ?? undefined;
+  const set = (next: string | null) => form.setCustom(field, next);
+  switch (field.kind) {
+    case 'yes_no':
+      return <FormControl disabled={form.busy}>
+        <FormLabel id={`team-field-${field.key}`}>{field.label}</FormLabel>
+        <RadioGroup row aria-labelledby={`team-field-${field.key}`} value={value ?? 'unknown'}
+          onChange={(event) => set(event.target.value === 'unknown' ? null : event.target.value)}>
+          <FormControlLabel value="yes" control={<Radio />} label="Yes" />
+          <FormControlLabel value="no" control={<Radio />} label="No" />
+          <FormControlLabel value="unknown" control={<Radio />} label="Unknown" />
+        </RadioGroup>
+        {help && <FormHelperText>{help}</FormHelperText>}
+      </FormControl>;
+    case 'choice':
+      return <TextField select fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
+        SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
+        onChange={(event) => set(event.target.value || null)}>
+        <MenuItem value="">Unknown</MenuItem>
+        {(field.choices ?? []).map((choice) => <MenuItem key={choice.code} value={choice.code}>{choice.label}</MenuItem>)}
+      </TextField>;
+    case 'date':
+      return <MemberDateField label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
+        onChange={(event) => set(event.target.value || null)} />;
+    case 'number':
+      return <TextField fullWidth label={field.label} helperText={help ?? 'A number, like 12 or 3.5.'} value={value ?? ''} disabled={form.busy}
+        inputProps={{ inputMode: 'decimal', maxLength: 40 }} onChange={(event) => set(event.target.value)} />;
+    default:
+      return <TextField fullWidth label={field.label} helperText={help} value={value ?? ''} disabled={form.busy}
+        multiline inputProps={{ maxLength: 500 }} onChange={(event) => set(event.target.value)} />;
+  }
+}
+
+export function TeamFieldsSection({ form }: { form: ProfileForm }) {
+  const fields = form.member.custom_fields ?? [];
+  if (!fields.length) return null;
+  return <Stack spacing={2} component="section" aria-label="Team fields">
+    <Typography variant="h6" component="h2">Team fields</Typography>
+    {fields.map((field) => (field.editable
+      ? <TeamFieldInput key={field.field_id} form={form} field={field} />
+      // A read-only value shows what the server sent; an archived field says so to staff.
+      : <MemberFieldValue key={field.field_id} label={field.archived ? `${field.label} (archived)` : field.label}>
+        {(field.kind === 'date' && field.value ? recordDate(field.value) : field.display) ?? 'Unknown'}
+      </MemberFieldValue>))}
   </Stack>;
 }
 

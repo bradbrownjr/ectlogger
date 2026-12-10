@@ -1440,11 +1440,16 @@ export interface TeamMemberCustomValue {
   field_id: number;
   key: string;
   label: string;
+  help?: string | null;
   kind: TeamCustomFieldKind;
   value: string | null;
   display: string | null;
   archived: boolean;
+  /** Removed with a former member's contact details. */
+  contact_detail: boolean;
   editable: boolean;
+  /** Sent with an editable choice field, for the form. */
+  choices?: TeamCustomChoice[];
 }
 export interface TeamRosterResponse {
   members: TeamMemberResponse[];
@@ -1570,7 +1575,20 @@ export const teamApi = {
     api.post<TeamMemberInviteSummary>(`${teamPath(teamId)}/claims/${inviteId}/decline`, { version }),
 
   createMember: (id: number, data: TeamMemberCreate) => api.post<TeamMemberResponse>(`${teamPath(id)}/members`, data),
-  updateProfile: (id: number, memberId: number, data: TeamProfileUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/profile`, data),
+  updateProfile: (id: number, memberId: number, data: TeamProfileUpdateWithCustom) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/profile`, data),
+  // ========== TEAM FIELDS ==========
+  customFields: (id: number) => api.get<TeamCustomField[]>(`${teamPath(id)}/custom-fields`),
+  createCustomField: (id: number, data: TeamCustomFieldCreate) => api.post<TeamCustomField>(`${teamPath(id)}/custom-fields`, data),
+  updateCustomField: (id: number, fieldId: number, data: TeamCustomFieldUpdate) =>
+    api.patch<TeamCustomField>(`${teamPath(id)}/custom-fields/${fieldId}`, data),
+  archiveCustomField: (id: number, fieldId: number, version: number) =>
+    api.post<TeamCustomField>(`${teamPath(id)}/custom-fields/${fieldId}/archive`, { version }),
+  restoreCustomField: (id: number, fieldId: number, version: number) =>
+    api.post<TeamCustomField>(`${teamPath(id)}/custom-fields/${fieldId}/restore`, { version }),
+  removeCustomField: (id: number, fieldId: number, version: number) =>
+    api.delete(`${teamPath(id)}/custom-fields/${fieldId}`, { data: { version } }),
+  orderCustomFields: (id: number, data: TeamCustomFieldOrder) =>
+    api.put<TeamCustomField[]>(`${teamPath(id)}/custom-fields/order`, data),
   addStation: (id: number, memberId: number, data: TeamStationFields) =>
     api.post<TeamStationResponse>(`${memberPath(id, memberId)}/stations`, data),
   updateStation: (id: number, memberId: number, stationId: number, data: TeamStationFields & TeamVersion) =>
