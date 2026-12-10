@@ -345,10 +345,10 @@ describe('management tabs and entry point', () => {
       answer_section_link: true, manage_units: true, edit_team: true,
       change_settings: true, link_section: true, manage_grants: true,
       see_history: true,
-    }).map(({ id }) => id)).toEqual(['team', 'units', 'permissions', 'settings', 'fields', 'history', 'section']);
+    }).map(({ id }) => id)).toEqual(['team', 'units', 'permissions', 'settings', 'history', 'fields', 'section']);
   });
 
-  it('gives a team administrator Settings and Team fields together', () => {
+  it('gives a team administrator Settings and More fields together', () => {
     expect(managementTabs({ change_settings: true }).map(({ id }) => id)).toEqual(['settings', 'fields']);
   });
 

@@ -134,6 +134,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Add a record | Team administrators and roster managers. A manager over units must put it in their units, and in no other |
 | Change a record, issue a unit number, add a title or unit, invite, or confirm it | The permission holder whose scope covers the record |
 | Change or confirm your own record | The member. Name and callsign come from the account |
+| See and change a record's issued items | The permission holder whose scope covers the record. The member sees their own, without notes, and can't change them |
 | Ask to change your stage, title or unit number | The member, unless Former |
 | Approve or decline those requests | The permission holder whose scope covers the record |
 | Review account links | The permission holder whose scope covers the record |

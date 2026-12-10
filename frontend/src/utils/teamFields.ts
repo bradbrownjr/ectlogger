@@ -4,7 +4,7 @@ import type {
 } from '../services/api';
 
 // ========== TEAM FIELD HELPERS ==========
-// Pure helpers for Manage > Team fields and the Team fields section of a member's record.
+// Pure helpers for Manage > More fields and the Team fields section of a member's record.
 // The server holds the rules (TEAM fields in backend/app/teams/access.py); these only shape the form.
 
 export const FIELD_KIND_LABELS: Record<TeamCustomFieldKind, string> = {

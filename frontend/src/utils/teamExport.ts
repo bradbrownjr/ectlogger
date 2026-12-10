@@ -25,6 +25,7 @@ const GROUP_LABELS: Record<string, string> = {
   skills: 'Skills',
   background: 'Background check',
   team_fields: 'Team fields',
+  issued_items: 'Issued items',
 };
 const GROUP_ORDER = Object.keys(GROUP_LABELS);
 

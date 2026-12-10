@@ -36,7 +36,7 @@ from app.database import Base
 from app.main import app
 from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
-    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment,
+    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
     TemplateStaff, User, UserRole,
 )
 from app.teams import library as library_files
@@ -49,7 +49,8 @@ NOW = datetime.now(timezone.utc)
 # Values only team B's staff (and support access) may ever read.
 SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
-           "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret")
+           "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
+           "ISSUED-NUMBER-B-SECRET")
 
 
 
@@ -135,6 +136,9 @@ async def build(db) -> World:
     station = TeamStationConfig(membership_id=south_rec.id, kind="home", name="Home station", bands='["2m"]',
                                 modes='["FM voice"]', power_sources="[]", notes="station-note-b-secret", created_at=NOW)
     db.add(station)
+    issued = TeamIssuedItem(membership_id=south_rec.id, kind="id_badge", number="ISSUED-NUMBER-B-SECRET",
+                            note="issued-note-b-secret", created_at=NOW, version=1)
+    db.add(issued)
     open_rec = await _membership(db, b, first_name="Olive", last_name="Open", email="b-open@example.com")
     held_rec = await _membership(db, b, first_name="Hal", last_name="Held", email="b-held@example.com")
     hist_rec = await _membership(db, b, stage="historical", first_name="Hank", last_name="Former",
@@ -223,7 +227,7 @@ async def build(db) -> World:
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
                  page_version=page_version.id, file_item=file_item.id, file=stored_file.id, kit=kit.id,
-                 loose=loose.id, retired_asset=retired_asset.id, station=station.id,
+                 loose=loose.id, retired_asset=retired_asset.id, station=station.id, issued=issued.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id, **imports)
     return w
 
@@ -525,6 +529,16 @@ CASES: Dict[tuple, Case] = {
         lambda db, w: _station_body(db, w, name="Shack")),
     ("DELETE", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}"): Case(
         "b_admin", lambda w: {**rec("south_rec")(w), "station_id": w.ids["station"]}, lambda db, w: _station_body(db, w)),
+    # Issued items: roster staff over the record only; the member reads their own on the member page.
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/issued-items"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", kind="vest", size="L")),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/issued-items/{item_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "item_id": w.ids["issued"]}, member_ver("south_rec", number="X1")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/issued-items/{item_id}/return"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "item_id": w.ids["issued"]},
+        member_ver("south_rec", returned_on=NOW.date().isoformat())),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/issued-items/{item_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "item_id": w.ids["issued"]}, member_ver("south_rec")),
     ("GET", "/api/teams/{team_id}/roster/can-do"): Case("b_admin", team, query="?bands=2m&together=one"),
     # Team fields: administrators define them; values travel on the member routes.
     ("GET", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team),

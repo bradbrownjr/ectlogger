@@ -44,13 +44,14 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from app import schemas as S
-from app.models import TeamExternalKey, TeamUnit, TeamUnitNumber
+from app.models import TeamExternalKey, TeamIssuedItem, TeamMembership, TeamUnit, TeamUnitNumber
 from app.teams import access as A
 from app.teams.fields import may_write_field
 from app.teams import custom_fields as C
 from app.teams.imports.targets import (
-    ACCOUNT_FIELDS, TARGETS, Mapping, Target, custom_target, label_for, normalize, value_key,
+    ACCOUNT_FIELDS, ISSUED_TARGETS, TARGETS, Mapping, Target, custom_target, label_for, normalize, value_key,
 )
+from app.teams.issued_items import MAX_NUMBER, MAX_SIZE, current_of_kind, item_problem, item_values
 from app.teams.members import _is_current, load_team_targets, now
 from app.teams.people import display_callsign, display_name
 from app.utils_csv import unprotect_cell
@@ -94,6 +95,8 @@ class TeamState:
     targets: Dict[str, Target] = field(default_factory=lambda: dict(TARGETS))
     custom_fields: Dict[int, object] = field(default_factory=dict)
     custom_values: Dict[int, dict] = field(default_factory=dict)
+    # Each record's issued items, oldest first {record id: [TeamIssuedItem]}.
+    issued: Dict[int, list] = field(default_factory=dict)
 
     def index(self):
         for record_id, (membership, user, profile, *_rest) in self.records.items():
@@ -128,7 +131,12 @@ async def load_state(db, team_id, namespace, access) -> TeamState:
         if team_field.archived_at is None:
             target = custom_target(team_field)
             targets[target.key] = target
-    return TeamState(access=access, records=await load_team_targets(db, team_id), keys=keys,
+    issued = {}
+    for item in (await db.scalars(select(TeamIssuedItem).join(
+            TeamMembership, TeamMembership.id == TeamIssuedItem.membership_id).where(
+            TeamMembership.team_id == team_id).order_by(TeamIssuedItem.id))).all():
+        issued.setdefault(item.membership_id, []).append(item)
+    return TeamState(access=access, records=await load_team_targets(db, team_id), keys=keys, issued=issued,
                      record_keys=record_keys, units=units, ledger=ledger, today=now().date(), targets=targets,
                      custom_fields={f.id: f for f in fields},
                      custom_values=await C.load_team_values(db, team_id) if fields else {}).index()
@@ -330,6 +338,19 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
             else:
                 read.values[key] = value
             continue
+        if target.kind == "issued_date":
+            # A date, or yes (issued, date unknown) or no (sets nothing).
+            answer = cell.casefold()
+            if answer in YES:
+                read.values[key] = True
+            elif answer not in NO:
+                value, problem = parse_date(cell, mapping.date_format)
+                if problem:
+                    _error(read, header, problem if problem != "Enter a date like 2026-12-08." else
+                           "Enter a date like 2026-12-08, or yes.")
+                else:
+                    read.values[key] = value
+            continue
         if target.kind == "unit_number":
             if not re.fullmatch(r"[0-9]{1,9}", cell):  # ASCII digits only, as in parse_date
                 _error(read, header, "Enter a whole number from 1.")
@@ -393,8 +414,16 @@ def validate(read: ReadRow, state: TeamState):
     (custom_fields.parse_value) and becomes its canonical text."""
     groups = {"profile": {}, "membership": {}}
     custom = {}
+    issued = {}
     for key, value in read.values.items():
         target = state.targets[key]
+        if target.where == "issued":
+            limit = {"number": MAX_NUMBER, "size": MAX_SIZE}.get(ISSUED_TARGETS[key][1])
+            if limit and len(value) > limit:
+                _error(read, read.columns.get(key, ""), f"Enter up to {limit} characters.")
+            else:
+                issued[key] = value
+            continue
         if target.where == "custom":
             try:
                 custom[key] = C.parse_value(state.custom_fields[target.field_id], value)
@@ -418,6 +447,7 @@ def validate(read: ReadRow, state: TeamState):
     if "unit" in read.values:
         values["unit"] = read.values["unit"]
     values.update(custom)
+    values.update(issued)
     read.values = values
 
 
@@ -485,6 +515,83 @@ def _versions(result, record):
     membership, _user, profile = record[0], record[1], record[2]
     result.target_version = membership.version
     result.target_profile_version = profile.version if profile is not None else None
+
+
+# ========== ISSUED ITEMS ==========
+# A row creates or updates the member's current item of each kind its
+# columns name (issued_items.current_of_kind: the first one still out; a
+# second one added by hand is left alone). A blank cell sets nothing, as
+# everywhere; "no" never marks an item returned or removes it.
+NEVER_RETURNS = "An import never marks an item returned. Mark it returned on the member's record."
+RETURNED_ALREADY = "Already recorded, and marked returned."
+
+
+def _issued(read: ReadRow, state: TeamState, membership_id, result: RowResult, update: bool) -> dict:
+    """The preview lines for the row's issued-item columns, and the plan
+    commit applies: {kind: {"item_id": id or None (a new item), "values":
+    {field: value}, "names": {target: value}}}."""
+    by_kind = {}
+    for name, value in read.values.items():
+        if state.targets[name].where == "issued":
+            by_kind.setdefault(ISSUED_TARGETS[name][0], {})[name] = value
+    items = state.issued.get(membership_id, []) if membership_id is not None else []
+    plan = {}
+
+    def line(name, current, new, action, applied, note=None):
+        entry = {"field": name, "label": state.targets[name].label, "current": plain(current), "new": plain(new),
+                 "action": action, "applied": applied}
+        if note:
+            entry["note"] = note
+        result.items.append(entry)
+
+    for kind, given in by_kind.items():
+        held = {name: value for name, value in given.items()
+                if ISSUED_TARGETS[name][1] is None or value is True}  # yes, or no for door access
+        values = {ISSUED_TARGETS[name][1]: value for name, value in given.items() if name not in held}
+        current = current_of_kind(items, kind)
+        if any(value is False for value in held.values()):
+            name = next(n for n, v in held.items() if v is False)
+            if len(given) > 1:
+                _error(read, read.columns.get(name, ""), "This column says no, but the row gives the item's details.")
+                continue
+            if current is None:
+                line(name, None, False, "same", False)
+            else:
+                line(name, True, False, "change", False, NEVER_RETURNS)
+            continue
+        if current is None:
+            issued_on = values.get("issued_on")
+            if issued_on and any(i.kind == kind and i.returned_on and i.issued_on == issued_on for i in items):
+                for name, value in given.items():
+                    line(name, None, value, "same", False, RETURNED_ALREADY)
+                continue
+            problem = item_problem(kind, values)
+            if problem:
+                _error(read, read.columns.get(next(iter(given)), ""), problem)
+                continue
+            for name, value in given.items():
+                line(name, None, value, "set", True)
+            plan[kind] = {"item_id": None, "values": values, "names": dict(given)}
+            continue
+        changed, names = {}, {}
+        for name, value in given.items():
+            item_field = ISSUED_TARGETS[name][1]
+            if name in held:
+                line(name, True, value, "same", False)  # the member already holds one
+                continue
+            now_value = getattr(current, item_field)
+            action = "same" if _same(name, now_value, value) else "set" if now_value in BLANK_VALUES else "change"
+            applied = action == "set" or (action == "change" and update)
+            line(name, now_value, value, action, applied)
+            if applied:
+                changed[item_field], names[name] = value, value
+        if changed:
+            problem = item_problem(kind, {**item_values(current), **changed})
+            if problem:
+                _error(read, read.columns.get(next(iter(names)), ""), problem)
+                continue
+            plan[kind] = {"item_id": current.id, "values": changed, "names": names}
+    return plan
 
 
 def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: RowResult):
@@ -622,7 +729,11 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
         if applied:
             apply.setdefault("custom", {})[name] = new
 
-    if not manage and (apply["membership"] or "unit_number" in apply or "unit" in apply or "title" in apply):
+    issued = _issued(read, state, membership.id, result, update)
+    if issued:
+        apply["issued"] = issued
+    if not manage and (apply["membership"] or "unit_number" in apply or "unit" in apply or "title" in apply
+                       or issued):
         _error(read, "", "You cannot change this record.")
     result.apply = apply
     return any(entry["applied"] for entry in result.items)
@@ -645,6 +756,8 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
         if name not in values:
             continue
         where = state.targets[name].where
+        if where == "issued":
+            continue  # _issued below
         if where == "profile":
             apply["profile"][name] = values[name]
         elif where == "membership" and name != "stage":
@@ -669,6 +782,9 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
         if name == "title":
             entry["note"] = PENDING_NOTE
         result.items.append(entry)
+    issued = _issued(read, state, None, result, True)
+    if issued:
+        apply["issued"] = issued
     if "stage" not in values:
         result.items.append({"field": "stage", "label": TARGETS["stage"].label, "current": None,
                              "new": stage, "action": "set", "applied": True, "note": "The stage a new record starts at."})

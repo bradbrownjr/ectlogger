@@ -101,6 +101,17 @@ Each row is checked once more as it is applied. A row whose record changed after
 
 A title from your file, such as EC or AEC, is added to the record as **Pending review**. Until a team administrator approves it on the person's record, it isn't a title anywhere: not on the roster, the directory, exports or what the team shares with its section. See [Titles added by an import](/docs/team-leads/the-roster/#titles-added-by-an-import). Importing the same file again doesn't add it twice.
 
+### Issued items
+
+Columns about what the team issued go under **Issued items**: **Badge issued**, **Badge number**, **Uniform shirt issued**, **Shirt size**, **Vest issued**, **Door access** and **Door access issued**. Headings such as "Badge (received when?)", "Uniform Shirt (received and when?)", "Shirt size" and "Door access (Key holder?)" are recognized. If your team already made its own field with one of these names, the column goes to that field instead; change the choice to use the built-in one.
+
+- A date column takes a date, or yes for an item issued on a date you don't know. No sets nothing.
+- **Door access** takes yes or no. Yes with no date records door access with the date unknown.
+- A row fills in the person's current item of that kind, or adds one when they have none. A second item of the same kind added by hand is left alone.
+- No never marks an item returned or removes it. Do that on the person's record.
+
+Reversing an import removes the items it added and puts back what it changed, unless someone changed the item since. See [Issued items](/docs/team-leads/issued-items/).
+
 ## What an import never does
 
 - It never invites anyone, sends an email, links an account, or gives a permission.

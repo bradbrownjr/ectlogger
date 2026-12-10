@@ -32,8 +32,8 @@ TEMPLATE_MARKER = "# ectlogger-teams-template"
 class Target:
     key: str
     label: str
-    kind: str  # text, email, yesno, date, choice, participation, stage, unit, title, unit_number, key, ignore
-    where: Optional[str]  # profile, membership, number, unit, title, or None
+    kind: str  # text, email, yesno, date, issued_date, choice, participation, stage, unit, title, unit_number, key, ignore
+    where: Optional[str]  # profile, membership, number, unit, title, custom, issued, or None
     aliases: Tuple[str, ...] = ()
     choices: Tuple[str, ...] = ()
     # A team field (where "custom"): its id, and its choices' own labels
@@ -45,6 +45,8 @@ class Target:
     def group(self) -> Optional[str]:
         if self.where == "custom":
             return CUSTOM_GROUP
+        if self.where == "issued":
+            return ISSUED_GROUP
         if self.where == "unit":
             return A.ROSTER
         if self.where == "title":
@@ -85,9 +87,34 @@ TARGETS: Dict[str, Target] = {t.key: t for t in (
     _t("unit", "Unit", "unit", "unit", ("Unit", "Group")),
     _t("title", "Title", "title", "title", ("Title", "Position", "Appointment")),
     _t("staff_note", "Staff note", "text", "profile", ("Staff note",)),
+    # Issued items (ISSUED_TARGETS below). A date column also takes yes or no:
+    # "Badge (received when?)" is often answered "Yes" with no date.
+    _t("badge_issued", "Badge issued", "issued_date", "issued", ("Badge (received when?)", "Badge received")),
+    _t("badge_number", "Badge number", "text", "issued", ("Badge no", "ID card number")),
+    _t("shirt_issued", "Uniform shirt issued", "issued_date", "issued",
+       ("Uniform Shirt (received and when?)", "Shirt issued", "Shirt received")),
+    _t("shirt_size", "Shirt size", "text", "issued", ("Shirt size",)),
+    _t("vest_issued", "Vest issued", "issued_date", "issued", ("Vest received",)),
+    _t("door_access", "Door access", "yesno", "issued", ("Door access (Key holder?)", "Key holder")),
+    _t("door_access_issued", "Door access issued", "issued_date", "issued", ("Door access date", "Key issued")),
     _t("key", "Source key", "key", None, ("Key", "Member ID", "Record key")),
     _t("ignore", "Do not import", "ignore", None),
 )}
+
+# ========== ISSUED ITEMS ==========
+# Each issued-item target fills one field of the member's current item of a
+# kind (app/teams/issued_items.py): {target: (kind, field)}. field None is
+# the yes/no that the item is held at all. rows.py::_issued reads them.
+ISSUED_GROUP = "issued_items"
+ISSUED_TARGETS = {
+    "badge_issued": ("id_badge", "issued_on"),
+    "badge_number": ("id_badge", "number"),
+    "shirt_issued": ("uniform_shirt", "issued_on"),
+    "shirt_size": ("uniform_shirt", "size"),
+    "vest_issued": ("vest", "issued_on"),
+    "door_access": ("door_access", None),
+    "door_access_issued": ("door_access", "issued_on"),
+}
 
 # ========== TEAM FIELDS ==========
 # A team's own fields (app/teams/custom_fields.py) are targets too, one per
@@ -138,9 +165,11 @@ def suggest_columns(headers, targets=None) -> Dict[str, str]:
     """{header: target} for headings that name a target, each target at most
     once (the first heading that names it). targets: the team's own (TARGETS
     plus its team fields, rows.py::TeamState.targets); TARGETS if left out.
-    A built-in target's name wins over a team field with the same name."""
+    A built-in target's name wins over a team field with the same name,
+    except an issued item's: a team that made its own "Shirt size" or "Door
+    access" field before issued items were built in keeps getting it."""
     lookup = {}
-    for target in (targets or TARGETS).values():
+    for target in sorted((targets or TARGETS).values(), key=lambda t: t.where == "issued"):
         if target.kind == "ignore":
             continue
         for name in (target.label, target.key, *target.aliases):

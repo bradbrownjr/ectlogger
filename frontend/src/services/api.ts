@@ -1265,6 +1265,8 @@ export interface TeamMemberActions {
   review_titles?: boolean;
   /** Member page only: record a phone, paper or in-person follow-up (roster staff over the record). */
   follow_up?: boolean;
+  /** Member page only: add, change, return and remove issued items (roster staff over the record). */
+  issued_items?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -1294,6 +1296,35 @@ export interface TeamHeldClaim {
   claimant_email: string;
   held_at: string;
 }
+// ========== ISSUED ITEMS (backend app/teams/issued_items.py) ==========
+export type TeamIssuedItemKind = 'id_badge' | 'uniform_shirt' | 'vest' | 'helmet' | 'door_access' | 'kit' | 'other';
+export interface TeamIssuedItem {
+  id: number;
+  kind: TeamIssuedItemKind;
+  name: string | null;
+  size: string | null;
+  number: string | null;
+  /** Null is unknown. */
+  issued_on: string | null;
+  returned_on: string | null;
+  /** Sent only to staff over the record. */
+  note?: string | null;
+  version: number;
+}
+export interface TeamIssuedItemFields {
+  name: string | null;
+  size: string | null;
+  number: string | null;
+  issued_on: string | null;
+  returned_on: string | null;
+  note: string | null;
+}
+export interface TeamIssuedItemResult {
+  item?: TeamIssuedItem | null;
+  /** The record's new version. */
+  version: number;
+}
+
 // ========== MEMBER STATIONS (backend app/teams/stations.py) ==========
 export type TeamStationKind = 'home' | 'vehicle' | 'portable' | 'deployable';
 /** Station fields. An empty list means "not stated", never "none". */
@@ -1376,6 +1407,8 @@ export interface TeamMemberResponse {
   share_changed_reason?: string | null;
   /** Member page only, for viewers who read skills. */
   stations?: TeamStationResponse[];
+  /** Staff over the record, and the member on their own record (without notes). */
+  issued_items?: TeamIssuedItem[];
   skills?: string | null;
   other_memberships?: string | null;
   background_check?: string | null;
@@ -1645,6 +1678,15 @@ export const teamApi = {
     api.patch<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}`, data),
   removeStation: (id: number, memberId: number, stationId: number, version: number) =>
     api.delete(`${memberPath(id, memberId)}/stations/${stationId}`, { data: { version } }),
+  // Issued items: each call takes the record's version, as every Staff tab action does.
+  addIssuedItem: (id: number, memberId: number, data: TeamIssuedItemFields & TeamVersion & { kind: TeamIssuedItemKind }) =>
+    api.post<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items`, data),
+  updateIssuedItem: (id: number, memberId: number, itemId: number, data: TeamIssuedItemFields & TeamVersion) =>
+    api.patch<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items/${itemId}`, data),
+  returnIssuedItem: (id: number, memberId: number, itemId: number, data: TeamVersion & { returned_on: string }) =>
+    api.post<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items/${itemId}/return`, data),
+  removeIssuedItem: (id: number, memberId: number, itemId: number, version: number) =>
+    api.delete<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items/${itemId}`, { data: { version } }),
   canDo: (id: number, query: TeamCanDoQuery) => api.get<TeamCanDoResponse>(`${teamPath(id)}/roster/can-do`, {
     params: query,
     // Repeat a key per value (bands=2m&bands=40m), as FastAPI reads a list.

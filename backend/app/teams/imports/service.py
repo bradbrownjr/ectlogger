@@ -6,7 +6,8 @@ inside that lock and adds to the caller's transaction.
 Commit and reverse write records only through the hand edit's own
 functions (app/teams/members.py): new_member_record, write_profile_fields,
 change_stage, assign_number, assign_unit, add_appointment,
-remove_unit_assignment, clear_unit_number. Each accepted row runs in its
+remove_unit_assignment, clear_unit_number; and app/teams/issued_items.py's
+add_item and change_item. Each accepted row runs in its
 own savepoint, so a row that fails part way leaves nothing behind.
 """
 import csv
@@ -19,7 +20,8 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, select, update
 
 from app.models import (
-    TeamAppointment, TeamExternalKey, TeamImportBatch, TeamImportRow, TeamMembership, TeamUnitAssignment,
+    TeamAppointment, TeamExternalKey, TeamImportBatch, TeamImportRow, TeamIssuedItem, TeamMembership,
+    TeamUnitAssignment,
 )
 from app.teams import access as A
 from app.teams.constants import DISPOSITIONS, PARTICIPATION, STAGES
@@ -28,8 +30,9 @@ from app.teams.custom_fields import apply_values
 from app.teams.history import record_team_history
 from app.teams.imports import rows as R
 from app.teams.imports.csvfile import parse_csv
+from app.teams.issued_items import ITEM_FIELDS, add_item, change_item, history_details
 from app.teams.imports.targets import (
-    MAPPED_KINDS, TARGETS, TEMPLATE_KIND, Mapping, label_for, suggest_columns, suggest_stage, value_key,
+    ISSUED_TARGETS, MAPPED_KINDS, TARGETS, TEMPLATE_KIND, Mapping, label_for, suggest_columns, suggest_stage, value_key,
 )
 from app.teams.members import (
     add_appointment, assign_number, assign_unit, bump_membership, change_stage, check_new_record_units,
@@ -295,6 +298,8 @@ async def _create_record(db, team, batch, result, state, actor):
         # A new record: its first values take no extra profile version.
         await apply_values(db, member.id, {}, _custom_writes(state, apply["custom"]), actor)
         applied.update({name: [None, value] for name, value in apply["custom"].items()})
+    if apply.get("issued"):
+        refs["issued"] = await _apply_issued(db, team, member, apply["issued"], state, actor, applied)
     await db.flush()
     if unit_ids:
         refs["assignment_id"] = await db.scalar(select(TeamUnitAssignment.id).where(
@@ -344,6 +349,8 @@ async def _update_record(db, team, batch, result, state, actor):
                for name, fid in ((n, state.targets[n].field_id) for n in custom)}
         await apply_values(db, membership.id, existing, _custom_writes(state, custom), actor)
         applied.update({name: [old[name], value] for name, value in custom.items()})
+    if apply.get("issued"):
+        refs["issued"] = await _apply_issued(db, team, membership, apply["issued"], state, actor, applied)
     if applied:
         details = {"fields": _builtin(applied), "how": "import", "batch_id": batch.id}
         if _custom_labels(state, applied):
@@ -352,6 +359,67 @@ async def _update_record(db, team, batch, result, state, actor):
     _key_row(db, batch, result, membership.id)
     await db.flush()
     return membership, profile, {"applied": applied, **refs}
+
+
+async def _apply_issued(db, team, membership, plan, state, actor, applied) -> dict:
+    """Write a row's issued items (rows.py::_issued) and add each target it
+    filled to `applied` as [old, new]. Returns, per kind, what reversal
+    needs: the item, whether this import made it, and the fields' old and
+    new values."""
+    refs = {}
+    current = {item.id: item for item in state.issued.get(membership.id, [])}
+    for kind, step in plan.items():
+        if step["item_id"] is None:
+            item = add_item(db, membership, kind, step["values"], actor, now())
+            await db.flush()
+            record_team_history(db, team.id, "membership.item_issued", actor, membership,
+                                history_details(item, "import"))
+            old = {}
+        else:
+            item = current[step["item_id"]]
+            old = {name: R.plain(getattr(item, name)) for name in step["values"]}
+            change_item(db, membership, item, step["values"], actor, now())
+            record_team_history(db, team.id, "membership.item_changed", actor, membership,
+                                history_details(item, "import"))
+        for name, value in step["names"].items():
+            item_field = ISSUED_TARGETS[name][1]
+            applied[name] = [old.get(item_field) if item_field else None, R.plain(value)]
+        refs[kind] = {"item_id": item.id, "created": step["item_id"] is None, "old": old,
+                      "new": {name: R.plain(value) for name, value in step["values"].items()}}
+    return refs
+
+
+async def _restore_issued(db, membership, changes, applied, actor):
+    """Undo a row's issued items, as profile fields are undone: a field still
+    holding the imported value goes back to what it was, and an item the
+    import made is removed while every field is still as the import set it.
+    Anything changed since stays. Returns (restored target names, conflict
+    target names)."""
+    def typed(name, value):
+        return date.fromisoformat(value) if name in ("issued_on", "returned_on") and value else value
+
+    restored, conflicts = [], []
+    for kind, ref in changes.get("issued", {}).items():
+        names = [n for n in applied if n in ISSUED_TARGETS and ISSUED_TARGETS[n][0] == kind]
+        item = await db.get(TeamIssuedItem, ref["item_id"])
+        if item is None or item.membership_id != membership.id:
+            conflicts += names
+            continue
+        if ref["created"]:
+            if all(R.plain(getattr(item, name)) == ref["new"].get(name) for name in ITEM_FIELDS):
+                await db.delete(item)
+                bump_membership(membership, actor)
+                restored += names
+            else:
+                conflicts += names
+            continue
+        back = {name: typed(name, ref["old"][name]) for name in ref["new"]
+                if R.plain(getattr(item, name)) == ref["new"][name]}
+        change_item(db, membership, item, back, actor, now())
+        for name in names:
+            item_field = ISSUED_TARGETS[name][1]
+            (restored if item_field in back else conflicts).append(name)
+    return restored, conflicts
 
 
 def _custom_writes(state, values) -> dict:
@@ -465,7 +533,7 @@ async def _remove_created(db, team, batch, row, actor) -> bool:
     # number ledger may point at it.
     from app.services.net_purge import references_to
     own = {"team_member_profiles", "team_appointments", "team_unit_assignments",
-           "team_history", "team_import_rows", "team_unit_numbers", "team_custom_values"}
+           "team_history", "team_import_rows", "team_unit_numbers", "team_custom_values", "team_issued_items"}
     for ref in references_to("team_memberships", False):
         if ref.table.name in own:
             continue
@@ -586,6 +654,9 @@ async def _restore_updated(db, team, batch, row, state, actor):
             restored.append(name)
         else:
             conflicts.append(name)
+    issued_restored, issued_conflicts = await _restore_issued(db, membership, changes, applied, actor)
+    restored += issued_restored
+    conflicts += issued_conflicts
     fields = profile_changes(profile, values)
     if fields or custom:
         write_profile_fields(profile, values, fields, actor)

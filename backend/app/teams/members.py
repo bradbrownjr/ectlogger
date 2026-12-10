@@ -7,8 +7,8 @@ from sqlalchemy import func, or_, select, update
 
 from app.audit import record_event
 from app.models import (
-    TeamAppointment, TeamChangeRequest, TeamFollowUp, TeamGrant, TeamMemberInvite, TeamMemberProfile, TeamMembership,
-    TeamStationConfig, TeamUnitAssignment, TeamUnitNumber, User,
+    TeamAppointment, TeamChangeRequest, TeamFollowUp, TeamGrant, TeamIssuedItem, TeamMemberInvite, TeamMemberProfile,
+    TeamMembership, TeamStationConfig, TeamUnitAssignment, TeamUnitNumber, User,
 )
 from app.teams import access as A
 from app.teams.administrators import require_administrator
@@ -17,6 +17,7 @@ from app.teams.custom_fields import load_fields, load_values, record_values
 from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, RESPONSE_FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.invites import invite_summary
+from app.teams.issued_items import item_response
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import settings_dict
 from app.teams.review import period_days, review_settings, review_status, soon_days, today_utc
@@ -192,6 +193,13 @@ async def member_response(db, membership, user, profile, target, access, *, deta
             )).all()
             result["follow_ups"] = [follow_up_response(f, recorder) for f, recorder in rows]
         result["actions"]["follow_up"] = A.may_record_follow_up(access, target)
+        # ---------- Issued items: staff over the record, and the member (no notes) ----------
+        if A.may_see_issued_items(access, target):
+            notes = A.may_see_issued_item_notes(access, target)
+            items = (await db.scalars(select(TeamIssuedItem).where(
+                TeamIssuedItem.membership_id == membership.id).order_by(TeamIssuedItem.id))).all()
+            result["issued_items"] = [item_response(item, notes=notes) for item in items]
+        result["actions"]["issued_items"] = A.may_manage_issued_items(access, target)
         result["write_groups"] = sorted(A.member_write_groups(access, target))
         result["actions"]["review_titles"] = A.may_review_appointment(access)
         # The team's own fields this viewer reads here. Left out entirely when

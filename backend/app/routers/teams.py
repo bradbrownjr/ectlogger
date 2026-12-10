@@ -13,6 +13,7 @@ from app.routers.teams_library import router as teams_library_router
 from app.routers.teams_attention import router as teams_attention_router
 from app.routers.teams_assets import router as teams_assets_router
 from app.routers.teams_stations import router as teams_stations_router
+from app.routers.teams_issued_items import router as teams_issued_items_router
 
 router = APIRouter(tags=["teams"])
 router.include_router(teams_claims_router, prefix="/teams")
@@ -22,6 +23,7 @@ router.include_router(teams_core_router, prefix="/teams")
 router.include_router(teams_members_router, prefix="/teams")
 router.include_router(teams_custom_fields_router, prefix="/teams")
 router.include_router(teams_stations_router, prefix="/teams")
+router.include_router(teams_issued_items_router, prefix="/teams")
 router.include_router(teams_export_router, prefix="/teams")
 router.include_router(teams_applications_router, prefix="/teams")
 router.include_router(teams_history_router, prefix="/teams")

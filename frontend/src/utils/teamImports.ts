@@ -255,9 +255,10 @@ export const KEY_TARGET = 'key';
 
 const GROUP_LABELS: Record<string, string> = {
   identity: 'Identity', roster: 'Membership', contact: 'Contact', address: 'Address', skills: 'Skills',
-  background: 'Background check', restricted: 'Staff only', team_fields: 'Team fields', key: 'Matching',
+  background: 'Background check', restricted: 'Staff only', issued_items: 'Issued items', team_fields: 'Team fields',
+  key: 'Matching',
 };
-const GROUP_ORDER = ['identity', 'roster', 'contact', 'address', 'skills', 'background', 'restricted', 'team_fields', 'key'];
+const GROUP_ORDER = ['identity', 'roster', 'contact', 'address', 'skills', 'background', 'restricted', 'issued_items', 'team_fields', 'key'];
 
 export interface TargetGroup { group: string; label: string; targets: TeamImportTarget[] }
 

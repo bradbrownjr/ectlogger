@@ -1,4 +1,5 @@
 import type { TeamHistoryEntry } from '../services/api';
+import { issuedKindLabel } from './issuedItems';
 import { FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, memberLabel } from './teams';
 
 // ========== TEAM HISTORY WORDING ==========
@@ -53,6 +54,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.claimed': 'Linked an account by invite',
   'membership.confirmed': 'Confirmed a record is still correct',
   'membership.follow_up_recorded': 'Recorded a follow-up',
+  'membership.item_changed': 'Changed an issued item',
+  'membership.item_issued': 'Recorded an issued item',
+  'membership.item_removed': 'Removed an issued item',
+  'membership.item_returned': 'Marked an issued item returned',
   'membership.created': 'Added a roster record',
   'membership.profile_updated': "Changed a member's details",
   'membership.review_reminded': 'Emailed a review reminder',
@@ -226,6 +231,14 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [how, result].filter(Boolean).join(', ');
       break;
     }
+    case 'membership.item_issued':
+    case 'membership.item_changed':
+    case 'membership.item_returned':
+    case 'membership.item_removed':
+      // The kind only: the size, number and note are never in the history.
+      extra = typeof details.kind === 'string' ? issuedKindLabel(details.kind) : '';
+      if (details.how === 'import') extra = [extra, 'by import'].filter(Boolean).join(', ');
+      break;
     case 'membership.confirmed':
       if (details.via === 'follow_up') return 'Confirmed a record after a follow-up';
       break;
