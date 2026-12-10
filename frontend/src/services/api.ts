@@ -1180,6 +1180,11 @@ export interface TeamProfileUpdate {
   share_with_section?: boolean | null;
   staff_note?: string | null;
 }
+/** A profile update that also sets team fields. Kept apart from TeamProfileUpdate, whose keys are the
+ * record's own fields (utils/teams.ts::ProfileKey). custom_fields: by key, the value to set, or null to clear. */
+export interface TeamProfileUpdateWithCustom extends TeamProfileUpdate {
+  custom_fields?: Record<string, string | boolean | number | null>;
+}
 export interface TeamVersion {
   version: number;
 }
@@ -1391,6 +1396,8 @@ export interface TeamMemberResponse {
   last_review_reminder_at?: string | null;
   /** Restricted: roster staff over the record. Newest first. */
   follow_ups?: TeamFollowUp[] | null;
+  /** Member page only, and only when the viewer reads at least one team field here. */
+  custom_fields?: TeamMemberCustomValue[] | null;
 }
 export type TeamFollowUpMethod = 'phone' | 'paper' | 'in_person' | 'other';
 export type TeamFollowUpOutcome = 'confirmed' | 'updated' | 'no_answer' | 'wrong_number' | 'left_message';
@@ -1426,6 +1433,71 @@ export interface TeamAttentionItem {
   item_id?: number;
   item_kind?: string;
   title?: string;
+}
+// ========== TEAM FIELDS ==========
+export type TeamCustomFieldKind = 'text' | 'choice' | 'yes_no' | 'date' | 'number';
+export type TeamCustomFieldAudience = 'staff' | 'member' | 'team';
+export type TeamCustomFieldEditors = 'staff' | 'member';
+export interface TeamCustomChoice {
+  code: string;
+  label: string;
+}
+/** A field definition from GET /teams/{id}/custom-fields. The settings after sort_order come to staff only. */
+export interface TeamCustomField {
+  id: number;
+  key: string;
+  label: string;
+  help: string | null;
+  kind: TeamCustomFieldKind;
+  choices: TeamCustomChoice[];
+  audience: TeamCustomFieldAudience;
+  editors: TeamCustomFieldEditors;
+  sort_order: number;
+  exportable?: boolean;
+  contact_detail?: boolean;
+  archived?: boolean;
+  archived_at?: string | null;
+  created_at?: string;
+  updated_at?: string | null;
+  version?: number;
+  /** A record holds a value: the field can't be removed or change kind. */
+  in_use?: boolean;
+}
+export interface TeamCustomFieldSettings {
+  label?: string;
+  help?: string | null;
+  kind?: TeamCustomFieldKind;
+  choices?: TeamCustomChoice[];
+  audience?: TeamCustomFieldAudience;
+  editors?: TeamCustomFieldEditors;
+  exportable?: boolean;
+  contact_detail?: boolean;
+}
+export interface TeamCustomFieldCreate extends TeamCustomFieldSettings {
+  /** Made from the label when left out; never changes and is never reused. */
+  key?: string | null;
+  label: string;
+  kind: TeamCustomFieldKind;
+}
+export interface TeamCustomFieldUpdate extends TeamCustomFieldSettings, TeamVersion {}
+export interface TeamCustomFieldOrder {
+  ids: number[];
+}
+/** One team field's value on a record. value null is unknown; display is the choice label or Yes/No. */
+export interface TeamMemberCustomValue {
+  field_id: number;
+  key: string;
+  label: string;
+  help?: string | null;
+  kind: TeamCustomFieldKind;
+  value: string | null;
+  display: string | null;
+  archived: boolean;
+  /** Removed with a former member's contact details. */
+  contact_detail: boolean;
+  editable: boolean;
+  /** Sent with an editable choice field, for the form. */
+  choices?: TeamCustomChoice[];
 }
 export interface TeamRosterResponse {
   members: TeamMemberResponse[];
@@ -1553,7 +1625,20 @@ export const teamApi = {
     api.post<TeamMemberInviteSummary>(`${teamPath(teamId)}/claims/${inviteId}/decline`, { version }),
 
   createMember: (id: number, data: TeamMemberCreate) => api.post<TeamMemberResponse>(`${teamPath(id)}/members`, data),
-  updateProfile: (id: number, memberId: number, data: TeamProfileUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/profile`, data),
+  updateProfile: (id: number, memberId: number, data: TeamProfileUpdateWithCustom) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/profile`, data),
+  // ========== TEAM FIELDS ==========
+  customFields: (id: number) => api.get<TeamCustomField[]>(`${teamPath(id)}/custom-fields`),
+  createCustomField: (id: number, data: TeamCustomFieldCreate) => api.post<TeamCustomField>(`${teamPath(id)}/custom-fields`, data),
+  updateCustomField: (id: number, fieldId: number, data: TeamCustomFieldUpdate) =>
+    api.patch<TeamCustomField>(`${teamPath(id)}/custom-fields/${fieldId}`, data),
+  archiveCustomField: (id: number, fieldId: number, version: number) =>
+    api.post<TeamCustomField>(`${teamPath(id)}/custom-fields/${fieldId}/archive`, { version }),
+  restoreCustomField: (id: number, fieldId: number, version: number) =>
+    api.post<TeamCustomField>(`${teamPath(id)}/custom-fields/${fieldId}/restore`, { version }),
+  removeCustomField: (id: number, fieldId: number, version: number) =>
+    api.delete(`${teamPath(id)}/custom-fields/${fieldId}`, { data: { version } }),
+  orderCustomFields: (id: number, data: TeamCustomFieldOrder) =>
+    api.put<TeamCustomField[]>(`${teamPath(id)}/custom-fields/order`, data),
   addStation: (id: number, memberId: number, data: TeamStationFields) =>
     api.post<TeamStationResponse>(`${memberPath(id, memberId)}/stations`, data),
   updateStation: (id: number, memberId: number, stationId: number, data: TeamStationFields & TeamVersion) =>

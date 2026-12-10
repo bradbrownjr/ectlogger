@@ -9,6 +9,7 @@ from app import schemas as S
 from app.models import TeamAppointment, TeamChangeRequest, TeamFollowUp, TeamMembership, TeamUnitAssignment
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
+from app.teams.custom_fields import PREFIX, apply_values, load_fields, load_values, parse_value
 from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams.history import record_team_history
 from app.teams.constants import CONFIRMING_OUTCOMES
@@ -130,7 +131,7 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
     if not allowed:
         raise HTTPException(403, "You do not have permission for this member action.")
     check_version(profile, data.version)
-    values = data.model_dump(exclude_unset=True, exclude={"version", "at_member_request"})
+    values = data.model_dump(exclude_unset=True, exclude={"version", "at_member_request", "custom_fields"})
     denied = [field for field in values if field not in S.TeamProfileUpdate.model_fields
               or not may_write_field(field, allowed)]
     if member.user_id is not None:
@@ -142,8 +143,9 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
             raise HTTPException(422, f"{field} cannot be null.")
     if values.get("email_mode") == "account" and member.user_id is None:
         raise HTTPException(400, "This member has no account.")
+    custom = await _custom_changes(db, team, member, access, target, data.custom_fields or {})
     changed = profile_changes(profile, values)
-    if not changed:
+    if not changed and not custom:
         # Nothing to change: no new version, no history row, the record as it is.
         return await member_response(db, member, account, profile, target, access, detail=True)
     changed_sharing = [key for key in ("share_with_team", "share_with_section")
@@ -155,11 +157,47 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
         profile.share_changed_by_id = user.id
         profile.share_changed_reason = "member" if A.is_self(access, target) else "member_request"
     write_profile_fields(profile, values, changed, user)
-    record_team_history(db, team.id, "membership.profile_updated", user, member, {"fields": sorted(changed)})
+    details = {"fields": sorted(changed)}
+    if custom:
+        existing, writes, labels = custom
+        await apply_values(db, member.id, existing, writes, user)
+        # Labels only, never a value (the history is read by administrators).
+        details["custom_fields"] = labels
+    record_team_history(db, team.id, "membership.profile_updated", user, member, details)
     await db.flush()
     result = await member_response(db, member, account, profile, target, access, detail=True)
     await db.commit()
     return result
+
+
+async def _custom_changes(db, team, member, access, target, sent):
+    """The team-field part of a profile edit: ({field id: value row},
+    {field id: canonical value or None}, [labels]) for the values that
+    change, or None when none does. Each key must name a field this caller
+    may write on the record (access.custom_field_write; never an archived
+    one), and each value passes its kind's check. Null clears."""
+    if not sent:
+        return None
+    fields = {f.key: f for f in await load_fields(db, team.id)}
+    denied = sorted(PREFIX + key for key in sent
+                    if key not in fields or not A.custom_field_write(access, target, fields[key]))
+    if denied:
+        raise HTTPException(403, "You cannot change these fields: " + ", ".join(denied))
+    existing = (await load_values(db, [member.id])).get(member.id, {})
+    writes, labels = {}, []
+    for key, raw in sent.items():
+        field = fields[key]
+        try:
+            value = None if raw is None else parse_value(field, raw)
+        except ValueError as exc:
+            raise HTTPException(422, f"{field.label}: {exc}") from exc
+        row = existing.get(field.id)
+        if (row.value if row is not None else None) != value:
+            writes[field.id] = value
+            labels.append(field.label)
+    if not writes:
+        return None
+    return existing, writes, sorted(labels)
 
 
 @router.patch("/{team_id}/members/{membership_id}/membership", response_model=S.TeamMemberResponse, response_model_exclude_unset=True)

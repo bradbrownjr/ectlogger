@@ -23,11 +23,13 @@ from app.models import (
 )
 from app.teams import access as A
 from app.teams.constants import DISPOSITIONS, PARTICIPATION, STAGES
+from app.teams import custom_fields as C
+from app.teams.custom_fields import apply_values
 from app.teams.history import record_team_history
 from app.teams.imports import rows as R
 from app.teams.imports.csvfile import parse_csv
 from app.teams.imports.targets import (
-    MAPPED_KINDS, TARGETS, TEMPLATE_KIND, Mapping, choice_label, suggest_columns, suggest_stage, value_key,
+    MAPPED_KINDS, TARGETS, TEMPLATE_KIND, Mapping, label_for, suggest_columns, suggest_stage, value_key,
 )
 from app.teams.members import (
     add_appointment, assign_number, assign_unit, bump_membership, change_stage, check_new_record_units,
@@ -97,8 +99,10 @@ async def create_batch(db, team, actor, *, filename, data, kind, namespace) -> T
     return batch
 
 
-def suggested_mapping(headers) -> dict:
-    columns = suggest_columns(headers)
+def suggested_mapping(headers, targets=None) -> dict:
+    """targets: the team's (TeamState.targets), so a heading naming a team
+    field is suggested too; TARGETS if left out."""
+    columns = suggest_columns(headers, targets)
     key_column = next((h for h, t in columns.items() if t == "key"), None)
     return {"columns": columns, "key_column": key_column, "date_format": "YYYY-MM-DD",
             "update_policy": "fill_blanks", "value_maps": {}}
@@ -151,7 +155,8 @@ def check_mapping(batch, data, state) -> Mapping:
     for header, target in data.columns.items():
         if header not in headers:
             raise HTTPException(422, "Map only the file's own columns.")
-        if target not in TARGETS:
+        if target not in state.targets:
+            # Includes a team field that is archived or removed: never imported into.
             raise HTTPException(422, "Choose a listed field for each column.")
         columns[header] = target
     if data.key_column is not None:
@@ -163,11 +168,11 @@ def check_mapping(batch, data, state) -> Mapping:
     used = {}
     for header, target in columns.items():
         if target != "ignore" and target in used:
-            raise HTTPException(422, f"Map only one column to {TARGETS[target].label}.")
+            raise HTTPException(422, f"Map only one column to {state.targets[target].label}.")
         used[target] = header
     value_maps = {}
     for target_key, values in data.value_maps.items():
-        target = TARGETS.get(target_key)
+        target = state.targets.get(target_key)
         if target is None or target.kind not in MAPPED_KINDS:
             raise HTTPException(422, "Value maps are for status, yes or no, choice and unit columns.")
         value_maps[target_key] = {value_key(source): _check_value(target, value, state)
@@ -286,6 +291,10 @@ async def _create_record(db, team, batch, result, state, actor):
         applied["title"] = [None, appointment.title]
         refs["appointment_id"] = appointment.id
         refs["pending"] = ["title"]
+    if apply.get("custom"):
+        # A new record: its first values take no extra profile version.
+        await apply_values(db, member.id, {}, _custom_writes(state, apply["custom"]), actor)
+        applied.update({name: [None, value] for name, value in apply["custom"].items()})
     await db.flush()
     if unit_ids:
         refs["assignment_id"] = await db.scalar(select(TeamUnitAssignment.id).where(
@@ -322,17 +331,49 @@ async def _update_record(db, team, batch, result, state, actor):
         refs["appointment_id"] = appointment.id
         refs["pending"] = ["title"]
     fields = profile_changes(profile, apply["profile"]) if apply["profile"] else []
-    if fields:
+    custom = apply.get("custom", {})
+    if fields or custom:
         old = {name: getattr(profile, name) for name in fields}
         old["participation"] = json.loads(old["participation"]) if "participation" in old else None
+        # One profile version for the profile fields and team fields together.
         write_profile_fields(profile, apply["profile"], fields, actor)
         applied.update({name: [R.plain(old[name]), R.plain(apply["profile"][name])] for name in fields})
+    if custom:
+        existing = state.custom_values.setdefault(membership.id, {})
+        old = {name: (existing[fid].value if fid in existing else None)
+               for name, fid in ((n, state.targets[n].field_id) for n in custom)}
+        await apply_values(db, membership.id, existing, _custom_writes(state, custom), actor)
+        applied.update({name: [old[name], value] for name, value in custom.items()})
     if applied:
-        record_team_history(db, team.id, "member.updated", actor, membership,
-                            {"fields": sorted(applied), "how": "import", "batch_id": batch.id})
+        details = {"fields": _builtin(applied), "how": "import", "batch_id": batch.id}
+        if _custom_labels(state, applied):
+            details["custom_fields"] = _custom_labels(state, applied)
+        record_team_history(db, team.id, "member.updated", actor, membership, details)
     _key_row(db, batch, result, membership.id)
     await db.flush()
     return membership, profile, {"applied": applied, **refs}
+
+
+def _custom_writes(state, values) -> dict:
+    """{field id: value} from {"custom:<key>": value}."""
+    return {state.targets[name].field_id: value for name, value in values.items()}
+
+
+def _custom_field_for(state, name):
+    """The team field a "custom:<key>" name refers to, archived included, or
+    None once it is removed."""
+    key = name[len(C.PREFIX):]
+    return next((f for f in state.custom_fields.values() if f.key == key), None)
+
+
+def _builtin(names) -> list:
+    return sorted(name for name in names if not name.startswith(C.PREFIX))
+
+
+def _custom_labels(state, names) -> list:
+    """The labels (never the values) of the team fields among `names`, as a
+    hand edit's history row names them; a removed field by its key."""
+    return sorted(_target_label(state, name) for name in names if name.startswith(C.PREFIX))
 
 
 async def commit_batch(db, team, batch, version, state, actor) -> dict:
@@ -424,7 +465,7 @@ async def _remove_created(db, team, batch, row, actor) -> bool:
     # number ledger may point at it.
     from app.services.net_purge import references_to
     own = {"team_member_profiles", "team_appointments", "team_unit_assignments",
-           "team_history", "team_import_rows", "team_unit_numbers"}
+           "team_history", "team_import_rows", "team_unit_numbers", "team_custom_values"}
     for ref in references_to("team_memberships", False):
         if ref.table.name in own:
             continue
@@ -464,7 +505,7 @@ async def _restore_updated(db, team, batch, row, state, actor):
     restored, conflicts = [], []
 
     def typed(name, value):
-        return date.fromisoformat(value) if value and TARGETS[name].kind == "date" else value
+        return date.fromisoformat(value) if value and name in TARGETS and TARGETS[name].kind == "date" else value
 
     # Stage, disposition and date move together, as change_stage applies them.
     stage_fields = [n for n in ("stage", "historical_disposition", "historical_on") if n in applied]
@@ -523,7 +564,7 @@ async def _restore_updated(db, team, batch, row, state, actor):
             bump_membership(membership, actor)
             restored.append("title")
 
-    profile_fields = [n for n in applied if TARGETS[n].where == "profile"]
+    profile_fields = [n for n in applied if n in TARGETS and TARGETS[n].where == "profile"]
     values = {}
     for name in profile_fields:
         current = getattr(profile, name)
@@ -533,13 +574,37 @@ async def _restore_updated(db, team, batch, row, state, actor):
             values[name] = typed(name, applied[name][0])
         else:
             conflicts.append(name)
+    # The team's own fields: each value still the imported one goes back to
+    # what it was (no row when it was unknown). A removed field is a conflict.
+    custom = {}
+    existing = state.custom_values.setdefault(membership.id, {})
+    for name in (n for n in applied if n.startswith(C.PREFIX)):
+        team_field = _custom_field_for(state, name)
+        held = existing.get(team_field.id) if team_field is not None else None
+        if team_field is not None and (held.value if held is not None else None) == applied[name][1]:
+            custom[team_field.id] = applied[name][0]
+            restored.append(name)
+        else:
+            conflicts.append(name)
     fields = profile_changes(profile, values)
-    if fields:
+    if fields or custom:
         write_profile_fields(profile, values, fields, actor)
+    if custom:
+        await apply_values(db, membership.id, existing, custom, actor)
     restored += list(values)
-    record_team_history(db, team.id, "member.import_reversed", actor, membership,
-                        {"batch_id": batch.id, "fields": sorted(restored), "conflicts": sorted(conflicts)})
+    details = {"batch_id": batch.id, "fields": _builtin(restored), "conflicts": _builtin(conflicts)}
+    if _custom_labels(state, restored + conflicts):
+        details["custom_fields"] = _custom_labels(state, restored)
+        details["custom_conflicts"] = _custom_labels(state, conflicts)
+    record_team_history(db, team.id, "member.import_reversed", actor, membership, details)
     return restored, conflicts
+
+
+def _target_label(state, name) -> str:
+    if name in TARGETS:
+        return TARGETS[name].label
+    team_field = _custom_field_for(state, name)
+    return team_field.label if team_field is not None else name
 
 
 async def _take_back_key(db, team, batch, row) -> bool:
@@ -615,7 +680,7 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
             restored, conflicts = await _restore_updated(db, team, batch, row, state, actor)
             if conflicts:
                 row.outcome = "kept"
-                row.messages = json.dumps([{"column": TARGETS[name].label,
+                row.messages = json.dumps([{"column": _target_label(state, name),
                                             "text": "Changed after the import, so it was kept."}
                                            for name in conflicts])
                 kept += 1
@@ -649,8 +714,8 @@ def value_needs(batch, rows, state) -> List[dict]:
     headers = _loads(batch.headers, [])
     needs = []
     for header, key in mapping.columns.items():
-        target = TARGETS[key]
-        if target.kind not in MAPPED_KINDS:
+        target = state.targets.get(key)
+        if target is None or target.kind not in MAPPED_KINDS:
             continue
         index = headers.index(header)
         seen: Dict[str, dict] = {}
@@ -680,9 +745,12 @@ def value_needs(batch, rows, state) -> List[dict]:
     return needs
 
 
-def targets_list() -> List[dict]:
+def targets_list(state=None) -> List[dict]:
+    """What a column can fill: the built-in targets, then the team's active
+    fields ("custom:<key>", group "team_fields") when state is given."""
+    targets = state.targets if state is not None else TARGETS
     return [{"key": t.key, "label": t.label, "kind": t.kind, "group": t.group,
-             "choices": [{"value": c, "label": choice_label(c)} for c in t.choices]} for t in TARGETS.values()]
+             "choices": [{"value": c, "label": label_for(t, c)} for c in t.choices]} for t in targets.values()]
 
 
 def row_response(row) -> dict:

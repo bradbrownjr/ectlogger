@@ -13,8 +13,9 @@ import { AboutTab, ContactTab, memberTabs, ParticipationTab, type ProfileForm } 
 import TeamError from '../../components/teams/TeamError';
 import TeamTabs from '../../components/teams/TeamTabs';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamMemberResponse, type TeamProfileUpdate, type TeamUnitResponse } from '../../services/api';
+import { teamApi, type TeamMemberResponse, type TeamProfileUpdateWithCustom, type TeamUnitResponse } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { customValueToSend, sameCustomValue } from '../../utils/teamFields';
 import {
   canEditMemberField, confirmedText, memberError, needsMemberRequest, reviewText, sameFieldValue, teamViewKey, type ProfileKey,
 } from '../../utils/teams';
@@ -81,6 +82,8 @@ function MemberProfilePage() {
   const [unavailable, setUnavailable] = useState(!validIds);
   const [refresh, setRefresh] = useState(0);
   const [draft, setDraft] = useState<Draft>({});
+  // Unsaved team field values, by field key (null is unknown).
+  const [customDraft, setCustomDraft] = useState<Record<string, string | null>>({});
   const [asked, setAsked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -110,7 +113,7 @@ function MemberProfilePage() {
       if (!active) return;
       // A failed reload shows no earlier copy of the record: a write may have taken this viewer's
       // access away. Drop the record, any unsaved draft and the staff panel's units with it.
-      setMember(null); setDraft({}); setAsked(false); setUnits([]); setOwnMembershipId(null);
+      setMember(null); setDraft({}); setCustomDraft({}); setAsked(false); setUnits([]); setOwnMembershipId(null);
       // A 404 covers a missing record and one this viewer may not read.
       if (axios.isAxiosError(err) && err.response?.status === 404) setUnavailable(true);
       else setError(getErrorMessage(err, 'Could not load the member.'));
@@ -149,16 +152,23 @@ function MemberProfilePage() {
       if (key === 'email_mode' && value === 'account') delete next.email;
       return next;
     }),
+    customValue: (field) => (field.key in customDraft ? customDraft[field.key] : field.value),
+    setCustom: (field, value) => setCustomDraft((current) => {
+      const next = { ...current };
+      if (sameCustomValue(field.value, value)) delete next[field.key]; else next[field.key] = value;
+      return next;
+    }),
   };
   const changed = Object.keys(draft) as ProfileKey[];
   const sharingChanged = changed.some((key) => SHARING_FIELDS.includes(key));
   // A record with no account must keep a first or last name.
   const nameless = member != null && !member.has_account
     && !String(((draft.first_name ?? member.first_name) ?? '')).trim() && !String(((draft.last_name ?? member.last_name) ?? '')).trim();
-  const canSave = changed.length > 0 && !nameless && !(sharingChanged && form?.requestNeeded && !asked);
-  const editable = Boolean(member?.write_groups?.length);
+  const customChanged = Object.keys(customDraft);
+  const canSave = (changed.length > 0 || customChanged.length > 0) && !nameless && !(sharingChanged && form?.requestNeeded && !asked);
+  const editable = Boolean(member?.write_groups?.length) || Boolean(member?.custom_fields?.some((field) => field.editable));
 
-  const discard = () => { setDraft({}); setAsked(false); setSaveError(''); setSaved(false); };
+  const discard = () => { setDraft({}); setCustomDraft({}); setAsked(false); setSaveError(''); setSaved(false); };
 
   const save = async () => {
     if (!member || submitting.current || member.profile_version == null) return;
@@ -172,9 +182,13 @@ function MemberProfilePage() {
       const payload = {
         version: member.profile_version, ...body,
         ...(sharingChanged && form?.requestNeeded ? { at_member_request: true } : {}),
-      } as TeamProfileUpdate;
+        // Team fields save in the same request, under the same version.
+        ...(customChanged.length ? {
+          custom_fields: Object.fromEntries(customChanged.map((key) => [key, customValueToSend(customDraft[key])])),
+        } : {}),
+      } as TeamProfileUpdateWithCustom;
       const { data } = await teamApi.updateProfile(tid, mid, payload);
-      setMember(data); setDraft({}); setAsked(false); setSaved(true);
+      setMember(data); setDraft({}); setCustomDraft({}); setAsked(false); setSaved(true);
     } catch (err) {
       const { message } = memberError(err, 'Could not save the changes.', true);
       setSaveError(message);
@@ -204,7 +218,7 @@ function MemberProfilePage() {
         {ownMembershipId === member.id && <DownloadMyRecord teamId={tid} />}
       </Stack>
       {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
-      {saveError && <TeamError message={saveError} onReload={() => { setDraft({}); setAsked(false); setSaveError(''); reload(); }} />}
+      {saveError && <TeamError message={saveError} onReload={() => { setDraft({}); setCustomDraft({}); setAsked(false); setSaveError(''); reload(); }} />}
       {!tabs.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography color="text.secondary">No details are shared with you.</Typography></Paper>}
       {tabId && <TeamTabs label="Member sections" tabs={tabs} value={tabId} onChange={setTab}>
         {/* ========== ABOUT ========== */}

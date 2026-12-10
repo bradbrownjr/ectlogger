@@ -9,6 +9,7 @@ const available = [
   { key: 'email', label: 'Email', group: 'contact' },
   { key: 'address', label: 'Street address', group: 'address' },
   { key: 'callsign', label: 'Callsign', group: 'identity' },
+  { key: 'custom:shirt_size', label: 'Shirt size', group: 'team_fields' },
 ];
 
 describe('exportKinds', () => {
@@ -22,7 +23,7 @@ describe('exportKinds', () => {
 describe('groupExportColumns', () => {
   it('puts columns under their group heading in a fixed order', () => {
     const groups = groupExportColumns(available.map((column) => ({ ...column })));
-    expect(groups.map((group) => group.label)).toEqual(['Identity', 'Membership', 'Contact', 'Address']);
+    expect(groups.map((group) => group.label)).toEqual(['Identity', 'Membership', 'Contact', 'Address', 'Team fields']);
     expect(groups[0].columns.map((column) => column.key)).toEqual(['name', 'callsign']);
   });
 

@@ -67,8 +67,10 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
+**[Team fields](/docs/team-leads/team-fields/)** — Adding your team's own fields to member records, who sees and changes each one, contact-detail fields, exports, imports, and archiving a field.
+
 **[Keeping records](/docs/team-leads/keeping-records/)** — Keeping records current (review period, the **Needs attention** list on the team's home page, reminder emails and follow-ups), former members, how long applications and contact details are kept, and removing a former member's contact details now.
 
 ## Not here
 
-What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). The library's files, links and pages are in [The team library](/docs/team-leads/library/). Anything about the tag board, training records, equipment or callouts is not built yet, and nothing here covers it.
+What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). The library's files, links and pages are in [The team library](/docs/team-leads/library/). Anything about the tag board, training records, checking equipment out and back in, or callouts is not built yet, and nothing here covers it.

@@ -19,6 +19,12 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'asset.holder_changed': 'Recorded who holds an equipment item',
   'asset.restored': 'Restored an equipment item',
   'asset.retired': 'Retired an equipment item',
+  'custom_field.added': 'Added a team field',
+  'custom_field.archived': 'Archived a team field',
+  'custom_field.changed': 'Changed a team field',
+  'custom_field.removed': 'Removed a team field',
+  'custom_field.reordered': 'Changed the order of the team fields',
+  'custom_field.restored': 'Restored a team field',
   'import.committed': 'Imported a roster file',
   'import.keys_exported': 'Downloaded the record keys for an import',
   'import.reversed': 'Reversed a roster import',
@@ -105,6 +111,8 @@ const FIELD_LABELS: Record<string, string> = {
   held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at',
   // Station fields.
   max_power_watts: 'power', power_sources: 'power sources', backup_hours: 'hours on backup power',
+  // Team field settings.
+  help: 'help text', exportable: 'export', contact_detail: 'contact detail',
 };
 
 // A stored field or setting name, as words: "phone_cell" becomes "cell phone".
@@ -150,8 +158,23 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'membership.profile_updated':
     case 'membership.station_updated':
     case 'membership.staff_note_updated': {
-      // A staff note names its field but is not worth repeating.
-      if (entry.action !== 'membership.staff_note_updated') extra = names(details.fields).map(words).join(', ');
+      // A staff note names its field but is not worth repeating. Team fields
+      // are named by their labels, which the history keeps (never a value).
+      if (entry.action !== 'membership.staff_note_updated') {
+        extra = [...names(details.fields).map(words), ...names(details.custom_fields)].join(', ');
+      }
+      break;
+    }
+    case 'custom_field.added':
+    case 'custom_field.archived':
+    case 'custom_field.restored':
+    case 'custom_field.removed':
+      extra = typeof details.label === 'string' ? details.label : '';
+      break;
+    case 'custom_field.changed': {
+      const label = typeof details.label === 'string' ? details.label : '';
+      const fields = names(details.fields).map(words).join(', ');
+      extra = [label, fields && `(${fields})`].filter(Boolean).join(' ');
       break;
     }
     case 'team.updated':
@@ -231,7 +254,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     case 'member.import_reversed':
       if (details.removed === true) return 'Removed a record an import had added';
-      extra = names(details.fields).map(words).join(', ');
+      extra = [...names(details.fields).map(words), ...names(details.custom_fields)].join(', ');
       break;
     case 'retention.applied': {
       const parts = [

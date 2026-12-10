@@ -4486,6 +4486,10 @@ class TeamProfileUpdate(BaseModel):
     share_with_team: bool | None = None
     share_with_section: bool | None = None
     staff_note: str | None = None
+    # The team's own fields: {key: value, or null to clear}. Checked per
+    # field kind in app/teams/custom_fields.py::parse_value; who may set
+    # each is access.custom_field_write.
+    custom_fields: dict[str, Any] | None = None
 
 
 # ========== MEMBER STATIONS (teams/stations.py) ==========
@@ -4626,6 +4630,50 @@ class TeamImportMapping(TeamVersion):
     date_format: Literal["YYYY-MM-DD", "M/D/YYYY", "D/M/YYYY"] = "YYYY-MM-DD"
     update_policy: Literal["fill_blanks", "update"] = "fill_blanks"
     value_maps: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+# ========== TEAM FIELDS (app/teams/custom_fields.py) ==========
+
+class TeamCustomChoice(BaseModel):
+    """One option of a choice field. The code is what a value stores and
+    stays fixed once a value uses it; the label can change."""
+    code: str = Field(pattern=r"^[a-z0-9_]{1,40}$")
+    label: str = Field(min_length=1, max_length=60)
+
+
+class TeamCustomFieldSettings(BaseModel):
+    model_config = {"extra": "forbid"}
+    label: str | None = Field(None, min_length=1, max_length=60)
+    help: str | None = Field(None, max_length=300)
+    kind: Literal["text", "choice", "yes_no", "date", "number"] | None = None
+    choices: list[TeamCustomChoice] | None = Field(None, max_length=50)
+    audience: Literal["staff", "member", "team"] | None = None
+    editors: Literal["staff", "member"] | None = None
+    exportable: bool | None = None
+    contact_detail: bool | None = None
+
+
+class TeamCustomFieldCreate(TeamCustomFieldSettings):
+    """A new team field. key is made from the label when left out; it can
+    never change and is never reused."""
+    key: str | None = Field(None, pattern=r"^[a-z][a-z0-9_]{0,39}$")
+    label: str = Field(min_length=1, max_length=60)
+    kind: Literal["text", "choice", "yes_no", "date", "number"]
+    choices: list[TeamCustomChoice] = Field(default_factory=list, max_length=50)
+    audience: Literal["staff", "member", "team"] = "staff"
+    editors: Literal["staff", "member"] = "staff"
+    exportable: bool = True
+    contact_detail: bool = False
+
+
+class TeamCustomFieldUpdate(TeamCustomFieldSettings):
+    """Change a field's settings at its version. Only the settings sent change."""
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamCustomFieldOrder(BaseModel):
+    """Every active field's id, in the new order."""
+    ids: list[int]
 
 
 class TeamImportRowDecision(TeamVersion):
@@ -4864,6 +4912,10 @@ class TeamMemberResponse(BaseModel):
     last_review_reminder_at: datetime | None = None
     # Restricted: roster staff over the record, newest first.
     follow_ups: list[TeamFollowUpResponse] | None = None
+    # The team's own fields this viewer reads on this record (member page
+    # only, and only when there is one): [{field_id, key, label, kind,
+    # value, display, archived, editable}]; value null is unknown.
+    custom_fields: list[dict[str, Any]] | None = None
 
 
 class TeamRosterResponse(BaseModel):

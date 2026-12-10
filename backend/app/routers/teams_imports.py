@@ -95,11 +95,11 @@ async def _detail(db, team, batch, access):
         headers=headers,
         key_column=batch.key_column,
         mapping=json.loads(batch.mapping) if batch.mapping else None,
-        suggested_mapping=I.suggested_mapping(headers),
+        suggested_mapping=I.suggested_mapping(headers, state.targets),
         value_needs=I.value_needs(batch, rows, state),
         sample_rows=[{"row_number": r.row_number, "cells": json.loads(r.raw)["cells"]}
                      for r in rows[:I.SAMPLE_ROWS] if r.raw is not None],
-        targets=I.targets_list(),
+        targets=I.targets_list(state),
     )
     return result
 
@@ -157,7 +157,8 @@ async def get_import(team_id: int, batch_id: int, db: Db, user: Viewer):
     update_policy, value_maps}; value_needs [{target, column, values:
     [{value, rows, mapped, maps_to, suggestion}], more}]; sample_rows (the
     first 5, as uploaded; none once purged); targets [{key, label, kind,
-    group, choices}]."""
+    group, choices}], including the team's active fields as "custom:<key>"
+    (group "team_fields")."""
     team, access = await _importer(db, team_id, user)
     return await _detail(db, team, await _batch(db, team, batch_id), access)
 
