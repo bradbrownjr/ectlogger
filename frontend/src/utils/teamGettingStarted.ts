@@ -31,6 +31,14 @@ export function stepsRemaining(steps: TeamGettingStartedStep[]): number {
   return steps.filter((step) => !step.done).length;
 }
 
+/** The steps still to do, and the titles of the finished ones for the "Done:" line. */
+export function splitSteps(steps: TeamGettingStartedStep[], teamId: number) {
+  return {
+    todo: steps.filter((step) => !step.done),
+    doneTitles: steps.filter((step) => step.done).map((step) => stepInfo(step.key, teamId).title),
+  };
+}
+
 /** The panel shows while a step is left and this administrator has not hidden it. */
 export function showGettingStarted(steps: TeamGettingStartedStep[], hidden: boolean): boolean {
   return steps.length > 0 && stepsRemaining(steps) > 0 && !hidden;

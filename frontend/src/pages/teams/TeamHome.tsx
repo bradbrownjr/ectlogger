@@ -6,6 +6,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import CellTowerIcon from '@mui/icons-material/CellTower';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import TeamNets from '../../components/teams/TeamNets';
@@ -14,9 +15,11 @@ import GettingStarted from '../../components/teams/GettingStarted';
 import NeedsAttention from '../../components/teams/NeedsAttention';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
+import { teamApi, teamAssetApi, teamLibraryApi, type TeamAsset, type TeamDetail, type TeamLibraryItem, type TeamLinkedActivity, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { mayManageTeam } from '../../utils/teams';
+import { equipmentTileText, libraryTileText, membersTileText, netsTileText } from '../../utils/teamHome';
+import HomeTile from '../../components/teams/HomeTile';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
 
@@ -45,10 +48,14 @@ export default function TeamHome() {
   const [extraError, setExtraError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
+  // What each tile counts. Undefined until read, or when the viewer may not read it: the tile then shows its plain description.
+  const [libraryItems, setLibraryItems] = useState<TeamLibraryItem[]>();
+  const [assets, setAssets] = useState<TeamAsset[]>();
+  const [linked, setLinked] = useState<TeamLinkedActivity>();
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
+    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setLinked(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
     const id = Number(teamId);
     if (!Number.isSafeInteger(id) || id < 1) { setUnavailable(true); setLoading(false); return () => { active = false; }; }
     teamApi.get(id).then(async (response) => {
@@ -61,6 +68,9 @@ export default function TeamHome() {
       // roster; their preview of the share belongs on the management page.
       if (detail.kind === 'team' && detail.actions.see_section_share && !detail.actions.see_full_roster) requests.push(teamApi.sectionShare(id).then((result) => { if (active) setShare(result.data); }));
       if (detail.kind === 'section' && detail.actions.see_members_view) requests.push(teamApi.sectionLinks(id).then((result) => { if (active) setLinks(result.data); }));
+      // Tile counts are extras: a refused or failed read leaves that tile's plain description.
+      requests.push(teamLibraryApi.list(id).then((result) => { if (active) setLibraryItems(result.data.items); }).catch(() => undefined));
+      if (detail.actions.see_members_view) requests.push(teamAssetApi.list(id).then((result) => { if (active) setAssets(result.data.items); }).catch(() => undefined));
       const results = await Promise.allSettled(requests);
       if (active && results.some((result) => result.status === 'rejected')) setExtraError('Could not load all team information.');
     }).catch((err) => {
@@ -97,9 +107,10 @@ export default function TeamHome() {
           {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
         </Stack></>}
       </Stack></Paper>
-      {/* ========== MEMBER TOTALS ========== */}
-      {team.stats && <Box component="section" aria-label="Team totals" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
-        {[{ label: team.stats.member_count === 1 ? 'Member' : 'Members', value: team.stats.member_count }, { label: 'Hours this month', value: team.stats.hours_this_month }, { label: 'Hours this year', value: team.stats.hours_this_year }].filter((stat) => stat.value != null).map((stat) => <Paper key={stat.label} sx={{ p: { xs: 1, sm: 2 }, textAlign: 'center' }}><Typography variant="h5" component="div">{stat.value}</Typography><Typography variant="body2" color="text.secondary">{stat.label}</Typography></Paper>)}
+      {/* ========== HOURS ========== */}
+      {/* The member count is on the Members tile below. */}
+      {team.stats && [team.stats.hours_this_month, team.stats.hours_this_year].some((hours) => hours != null) && <Box component="section" aria-label="Team hours" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
+        {[{ label: 'Hours this month', value: team.stats.hours_this_month }, { label: 'Hours this year', value: team.stats.hours_this_year }].filter((stat) => stat.value != null).map((stat) => <Paper key={stat.label} sx={{ p: { xs: 1, sm: 2 }, textAlign: 'center' }}><Typography variant="h5" component="div">{stat.value}</Typography><Typography variant="body2" color="text.secondary">{stat.label}</Typography></Paper>)}
       </Box>}
       {/* ========== GETTING STARTED ========== */}
       {/* Team administrators of an open team only (the server applies the same rule: manage_grants). */}
@@ -112,25 +123,17 @@ export default function TeamHome() {
       {/* Section share and section links appear only for eligible viewers. */}
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
-      {/* ========== LIBRARY ========== */}
-      {/* A section, not a tab: this page has none. What the viewer may read is the server's call, on the library page. */}
-      <Paper component="section" aria-labelledby="team-library" sx={panelPadding}>
-        <Typography id="team-library" variant="h6" component="h2" sx={{ mb: 1 }}>Library</Typography>
-        <Typography color="text.secondary" sx={{ mb: 1.5 }}>Manuals, procedures and checklists for this team, and the shared references it uses.</Typography>
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          <Button component={RouterLink} to={`/teams/${team.id}/library`} variant="outlined" startIcon={<LibraryBooksIcon />} sx={{ minHeight: 44 }}>Open library</Button>
-        </Stack>
-      </Paper>
-      {/* ========== EQUIPMENT ========== */}
-      {/* Shows for teammates and staff only: the register is never public. */}
-      {team.actions.see_members_view && <Paper component="section" aria-labelledby="team-equipment" sx={panelPadding}>
-        <Typography id="team-equipment" variant="h6" component="h2" sx={{ mb: 1 }}>Equipment</Typography>
-        <Typography color="text.secondary" sx={{ mb: 1.5 }}>The team's radios, kits and other gear: what is in each kit, its condition, and who last had it.</Typography>
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          <Button component={RouterLink} to={`/teams/${team.id}/equipment`} variant="outlined" startIcon={<Inventory2OutlinedIcon />} sx={{ minHeight: 44 }}>Open equipment</Button>
-        </Stack>
-      </Paper>}
-      <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
+      {/* ========== TILES: Members, Library, Equipment, Nets (DESIGN.md "Card Grids") ========== */}
+      <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(220px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+        {/* Shows for whoever may see the directory; the roster page is its own check. */}
+        {team.actions.see_directory && <HomeTile icon={<GroupsIcon />} title="Members" status={membersTileText(team.stats?.member_count)} to={`/teams/${team.id}/roster`} />}
+        {/* What the viewer may read is the server's call, on the library page. */}
+        <HomeTile icon={<LibraryBooksIcon />} title="Library" status={libraryTileText(libraryItems)} to={`/teams/${team.id}/library`} />
+        {/* Teammates and staff only: the register is never public. */}
+        {team.actions.see_members_view && <HomeTile icon={<Inventory2OutlinedIcon />} title="Equipment" status={equipmentTileText(assets)} to={`/teams/${team.id}/equipment`} />}
+        <HomeTile icon={<CellTowerIcon />} title="Nets" status={netsTileText(linked)} href="#team-nets" />
+      </Box>
+      <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} onLoaded={setLinked} />
     </>}
   </Stack></Container>;
 }

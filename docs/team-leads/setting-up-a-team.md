@@ -34,7 +34,7 @@ Until you finish the first steps, the team's home page shows a **Getting started
 - **Link your section**: you have asked a section team to accept yours, or it has. Section teams don't have this step.
 - **Add your team's manuals and checklists**: the library has an item.
 
-Click **Hide** to put the list away. That is remembered in this browser, for you and this team only. The list goes away by itself once every step is done, and an archived team doesn't show it.
+The list shows only the steps still to do. The finished ones are one line, "Done: ...", under the heading. Click **Hide** to put the list away. That is remembered in this browser, for you and this team only. The list goes away by itself once every step is done, and an archived team doesn't show it.
 
 ## Details, listing and archiving
 
@@ -76,7 +76,7 @@ Each row shows who gave the permission and when. **Remove** takes it back. Two l
 
 ## Settings
 
-Open **Settings** on the **Manage** page, change what you need, and click **Save**. A box shows "Default:" under it when you have changed it from the team's own default.
+Open **Settings** on the **Manage** page, change what you need, and click **Save**. The settings are in four folding sections: **Units**, **Members**, **Record reviews** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
 
 <div class="table-scroll" markdown="1">
 

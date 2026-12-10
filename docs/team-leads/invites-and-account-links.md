@@ -51,7 +51,7 @@ The link is refused, with its reason, when the record is already linked or has b
 
 ## Review a held link
 
-When someone uses an invite with another address, each team administrator gets an email, "Account to confirm on *team*", and the **Roster** tab shows **Accounts to confirm** above the list. A roster manager over units sees the links for records in their units.
+When someone uses an invite with another address, each team administrator gets an email, "Account to confirm on *team*", and the **Roster** tab shows **Accounts to confirm** above the list. With one link waiting, its row is shown; with several, a single line gives the count and **Review** opens them. A roster manager over units sees the links for records in their units.
 
 Each row gives the record, the address the invite went to, the callsign, name and address the person signed in as, and how long it has been waiting.
 

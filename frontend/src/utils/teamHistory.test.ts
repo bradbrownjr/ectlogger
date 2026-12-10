@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { describeTeamHistory, TEAM_HISTORY_LABELS } from './teamHistory';
+import {
+  describeHistoryGroup, describeTeamHistory, formatHistoryWhen, groupHistory, historyCategory, matchesHistoryFilter, TEAM_HISTORY_LABELS,
+} from './teamHistory';
 
 const entry = (action: string, details: unknown = null) => ({ action, details });
 
@@ -97,5 +99,52 @@ describe('record review history', () => {
     expect(describeTeamHistory({ action: 'membership.confirmed', details: { via: 'follow_up' } })).toBe('Confirmed a record after a follow-up');
     expect(describeTeamHistory({ action: 'membership.confirmed', details: null })).toBe('Confirmed a record is still correct');
     expect(describeTeamHistory({ action: 'membership.review_reminded', details: { due_on: '2026-01-01' } })).toBe('Emailed a review reminder');
+  });
+});
+
+describe('history list helpers', () => {
+  const row = (id: number, action: string, at: string, actor = 'W1AW') => ({ id, action, created_at: at, actor_label: actor, member: null, details: null });
+
+  it('maps actions to a filter chip, and leaves an unknown one to All', () => {
+    expect(historyCategory('asset.added')).toBe('equipment');
+    expect(historyCategory('library.item_changed')).toBe('library');
+    expect(historyCategory('team.setting_changed')).toBe('settings');
+    expect(historyCategory('import.committed')).toBe('imports');
+    expect(historyCategory('member.imported')).toBe('imports');
+    expect(historyCategory('membership.created')).toBe('members');
+    expect(historyCategory('application.approved')).toBe('members');
+    expect(historyCategory('something.new')).toBe('other');
+    expect(matchesHistoryFilter('something.new', 'all')).toBe(true);
+    expect(matchesHistoryFilter('something.new', 'members')).toBe(false);
+  });
+
+  it('puts every known action under a chip', () => {
+    const others = Object.keys(TEAM_HISTORY_LABELS).filter((action) => historyCategory(action) === 'other');
+    expect(others).toEqual([]);
+  });
+
+  it('folds neighbours with the same actor, action and minute, and nothing else', () => {
+    const entries = [
+      row(9, 'asset.added', '2026-12-10T05:20:50'), row(8, 'asset.added', '2026-12-10T05:20:10'),
+      row(7, 'asset.added', '2026-12-10T05:19:59'), row(6, 'asset.added', '2026-12-10T05:19:20', 'K1ABC'),
+      row(5, 'library.item_added', '2026-12-10T05:19:10', 'K1ABC'), row(4, 'asset.added', '2026-12-10T05:19:05', 'K1ABC'),
+    ];
+    const groups = groupHistory(entries);
+    expect(groups.map((g) => g.entries.map((e) => e.id))).toEqual([[9, 8], [7], [6], [5], [4]]);
+    expect(groups[0].key).toBe(9);
+  });
+
+  it('words a folded group with a count', () => {
+    const entries = Array.from({ length: 9 }, (_, i) => row(i + 1, 'asset.added', '2026-12-10T05:20:00'));
+    expect(describeHistoryGroup(groupHistory(entries)[0] as never)).toBe('Added 9 equipment items');
+    const two = [row(2, 'team.updated', '2026-12-10T05:20:00'), row(1, 'team.updated', '2026-12-10T05:20:30')];
+    expect(describeHistoryGroup(groupHistory(two)[0] as never)).toBe('Changed the team details (2 times)');
+    expect(describeHistoryGroup(groupHistory([entries[0]])[0] as never)).toBe('Added an equipment item');
+  });
+
+  it('formats the date to the minute, with the year only when it is not this year', () => {
+    const now = new Date('2026-12-10T12:00:00Z');
+    expect(formatHistoryWhen('2026-12-10T05:20:11', true, now)).toBe('Dec 10, 5:20 AM UTC');
+    expect(formatHistoryWhen('2025-03-02T17:05:00+00:00', true, now)).toBe('Mar 2, 2025, 5:05 PM UTC');
   });
 });

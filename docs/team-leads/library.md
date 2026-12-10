@@ -29,7 +29,7 @@ An item is one of four kinds.
 
 </div>
 
-Open the library from the team's page: the **Library** section has an **Open library** button. The page shows **Our materials**, grouped under a heading for each category that has an item, and **Shared references**, which holds only what the team has pinned. A line at the bottom, **More in the shared library**, opens the full shared list. A person who may change the library also sees an **Add to the library** button at the bottom right.
+Open the library from the team's page: the **Library** tile opens it, and says how many items there are and how many are due for review. The page shows **Our materials**, grouped under a heading for each category that has an item, and **Shared references**, which holds only what the team has pinned. A line at the bottom, **More in the shared library**, opens the full shared list. A person who may change the library also sees an **Add to the library** button at the bottom right.
 
 Each item is two lines: its title with its tags at the end (Draft, who can see it, Review due), and below it the edition or file name. Click the row, or the arrow at its end, to open it up: the description, the owner and deputy, and for a pin the team's note and the date the reference was last checked. The buttons for a person who may change the library (**Edit**, **Replace file**, **Remove**) are in the opened row. On a computer they also appear when you point at a row or tab to it.
 

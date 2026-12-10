@@ -66,7 +66,11 @@ An administrator of the site who is in admin mode can read a team's roster but c
 
 **Manage**, then **History**, lists what has been done to the team. Team administrators see it. So does an administrator of the site in admin mode. Roster managers and members don't.
 
-The list is newest first, 50 at a time; **Load more** adds older rows. Each row shows **When**, **Who**, **What** and **Member**, and the member's name opens their record. Before anything has happened it says "Nothing has been recorded yet."
+The list is newest first, 50 at a time; **Load more** adds older rows. Each row is one line: the date and time (to the minute, in your time zone), who did it, and what was done, with the member's name after it as a link to their record. Before anything has happened it says "Nothing has been recorded yet."
+
+When the same person does the same thing several times in one minute, such as adding nine equipment items, the rows fold into one that says "Added 9 equipment items". Click the arrow beside it to see each one.
+
+The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Settings** and **Imports**, narrow it to one kind of change. They act on the rows already loaded, so click **Load more** to look further back.
 
 An export reads as "Exported the roster: full roster, 24 rows" or "directory, 18 rows". It names the kind and how many people were in the file, and never what was in it.
 

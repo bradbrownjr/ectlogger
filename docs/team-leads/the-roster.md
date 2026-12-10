@@ -40,9 +40,9 @@ A roster manager over units sees the whole list too. Only the records in their u
 
 ## Find who can work a band and mode
 
-The row under the saved views searches members' stations, the ones they list on the **Stations** tab of their record.
+The **Can do** row searches members' stations, the ones they list on the **Stations** tab of their record. It is out of the way until you click the filter icon at the top right of the page, which turns blue while the row is open. It opens by itself while a search is on.
 
-1. Pick one or more **Bands** and **Modes**. **Station type** narrows it to Home, Vehicle, Portable or Deployable stations.
+1. Click the filter icon, then pick one or more **Bands** and **Modes**. **Station type** narrows it to Home, Vehicle, Portable or Deployable stations.
 2. Choose how they must match:
    - **In one station** - a single station has every band and mode you picked. Use this when one setup has to do the job, such as portable 2m FM.
    - **Across stations** - the member's stations between them have everything you picked, such as 40m at home and 2m in the truck.

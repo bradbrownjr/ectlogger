@@ -109,7 +109,7 @@ Opening the email's link changes nothing until you click. Nobody can link themse
 A team keeps its documents in a library: plans, procedures, checklists, forms and links. It is not part of your record, and you don't need to be on the roster to read the public items.
 
 1. Click **Teams** in the top bar and open the team.
-2. In the **Library** section, click **Open library**.
+2. Click the **Library** tile.
 
 **Our materials** are the team's own documents, under a heading for each kind that has any. Each is two lines: the title, with any tags at the end, and below it the edition. Click a title to download a file, open a link in a new tab, or read a page. Click the row or its arrow to see the description and who looks after it. A page has a **Download PDF** button. A **Review due** tag means the team meant to check the document again by a date that has passed. A tag such as "Replaced by" names the newer one.
 

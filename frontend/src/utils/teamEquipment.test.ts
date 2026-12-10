@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assetDraftFrom, assetFields, assetPatch, buildEquipmentTree, conditionColor, emptyAssetDraft, filterEquipment, makeModelLine,
+  assetDraftFrom, assetFields, assetPatch, buildEquipmentTree, conditionColor, emptyAssetDraft, filterEquipment, flattenEquipment, makeModelLine,
 } from './teamEquipment';
 import type { TeamAsset } from '../services/api';
 
@@ -102,5 +102,16 @@ describe('makeModelLine', () => {
   it('joins make, model and tag', () => {
     expect(makeModelLine({ make: 'Yaesu', model: 'FT-891', asset_tag: 'ECT-07' })).toBe('Yaesu FT-891 · Tag ECT-07');
     expect(makeModelLine({ make: null, model: null, asset_tag: null })).toBe('');
+  });
+});
+
+describe('flattenEquipment', () => {
+  const item = (id: number, parentId: number | null = null) => ({ id, parent: parentId ? { id: parentId, name: 'kit' } : null }) as never;
+
+  it('keeps a kit folded until opened, then lists its contents right after it, one level in', () => {
+    const tree = buildEquipmentTree([item(1), item(2, 1), item(3, 2), item(4)]);
+    expect(flattenEquipment(tree, () => false).map((r) => [r.asset.id, r.depth, r.inside, r.open])).toEqual([[1, 0, 1, false], [4, 0, 0, false]]);
+    expect(flattenEquipment(tree, (id) => id === 1).map((r) => [r.asset.id, r.depth])).toEqual([[1, 0], [2, 1], [4, 0]]);
+    expect(flattenEquipment(tree, () => true).map((r) => [r.asset.id, r.depth])).toEqual([[1, 0], [2, 1], [3, 2], [4, 0]]);
   });
 });

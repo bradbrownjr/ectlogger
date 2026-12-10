@@ -1,4 +1,5 @@
 import type { TeamHistoryEntry } from '../services/api';
+import { parseUtc } from './dateUtils';
 import { FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, memberLabel } from './teams';
 
 // ========== TEAM HISTORY WORDING ==========
@@ -270,4 +271,116 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
   }
   return extra ? `${base}: ${extra}` : base;
+}
+
+// ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
+// Pure helpers for components/teams/manage/HistoryTab.tsx.
+
+export type HistoryFilter = 'all' | 'members' | 'equipment' | 'library' | 'settings' | 'imports';
+
+export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'members', label: 'Members' },
+  { id: 'equipment', label: 'Equipment' },
+  { id: 'library', label: 'Library' },
+  { id: 'settings', label: 'Settings' },
+  { id: 'imports', label: 'Imports' },
+];
+
+// Import work first: member.imported and friends are records an import touched, not hand edits.
+const IMPORT_ACTIONS = new Set(['member.imported', 'member.import_reversed', 'member.updated']);
+
+/**
+ * The chip an action belongs to, from its prefix. 'other' (an action this list does not know) shows
+ * under All only, so a new action is never hidden from the whole list.
+ */
+export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> | 'other' {
+  if (action.startsWith('import.') || IMPORT_ACTIONS.has(action)) return 'imports';
+  if (action.startsWith('asset.')) return 'equipment';
+  if (action.startsWith('library.')) return 'library';
+  if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
+  if (/^(membership|member|application|invite|roster)\./.test(action)) return 'members';
+  return 'other';
+}
+
+export function matchesHistoryFilter(action: string, filter: HistoryFilter): boolean {
+  return filter === 'all' || historyCategory(action) === filter;
+}
+
+type GroupableEntry = Pick<TeamHistoryEntry, 'id' | 'created_at' | 'action' | 'actor_label'>;
+
+export interface HistoryGroup<T extends GroupableEntry = TeamHistoryEntry> {
+  /** Stable across loading more: the newest entry's id. */
+  key: number;
+  entries: T[];
+}
+
+// The minute an entry was written in, in the server's own clock, so two entries compare the same
+// whatever time zone is shown.
+const minuteOf = (createdAt: string) => createdAt.slice(0, 16);
+
+/**
+ * Collapse neighbours with the same actor, action and minute into one group (a bulk add writes one
+ * entry per item). Only adjacent entries join, so the newest-first order never changes.
+ */
+export function groupHistory<T extends GroupableEntry>(entries: T[]): HistoryGroup<T>[] {
+  const groups: HistoryGroup<T>[] = [];
+  for (const entry of entries) {
+    const last = groups[groups.length - 1];
+    const head = last?.entries[0];
+    if (head && head.action === entry.action && head.actor_label === entry.actor_label
+      && minuteOf(head.created_at) === minuteOf(entry.created_at)) {
+      last.entries.push(entry);
+    } else {
+      groups.push({ key: entry.id, entries: [entry] });
+    }
+  }
+  return groups;
+}
+
+// How a run of the same action reads, where "9 times" would be clumsy.
+const GROUP_SENTENCES: Record<string, (n: number) => string> = {
+  'asset.added': (n) => `Added ${n} equipment items`,
+  'asset.changed': (n) => `Changed ${n} equipment items`,
+  'asset.retired': (n) => `Retired ${n} equipment items`,
+  'asset.restored': (n) => `Restored ${n} equipment items`,
+  'library.item_added': (n) => `Added ${n} library items`,
+  'library.item_changed': (n) => `Changed ${n} library items`,
+  'library.item_removed': (n) => `Removed ${n} library items`,
+  'membership.created': (n) => `Added ${n} roster records`,
+  'member.imported': (n) => `Added ${n} roster records by import`,
+  'member.updated': (n) => `Changed ${n} members' details by import`,
+  'membership.profile_updated': (n) => `Changed ${n} members' details`,
+  'membership.unit_assigned': (n) => `Added ${n} members to units`,
+  'membership.unit_removed': (n) => `Removed ${n} members from units`,
+  'membership.unit_number_changed': (n) => `Issued ${n} unit numbers`,
+  'invite.sent': (n) => `Sent ${n} invites`,
+  'membership.review_reminded': (n) => `Emailed ${n} review reminders`,
+  'membership.confirmed': (n) => `Confirmed ${n} records are still correct`,
+  'membership.station_added': (n) => `Added ${n} stations`,
+};
+
+/** The one sentence for a group of two or more; a group of one reads as its entry does. */
+export function describeHistoryGroup(group: HistoryGroup<TeamHistoryEntry>): string {
+  const n = group.entries.length;
+  if (n === 1) return describeTeamHistory(group.entries[0]);
+  const sentence = GROUP_SENTENCES[group.entries[0].action];
+  if (sentence) return sentence(n);
+  return `${TEAM_HISTORY_LABELS[group.entries[0].action] ?? group.entries[0].action} (${n} times)`;
+}
+
+/**
+ * "Dec 10, 5:20 AM" in the viewer's time zone (UTC when they prefer it), with the year only when it
+ * is not this year's. No seconds: the list is for finding a change, not timing it.
+ */
+export function formatHistoryWhen(iso: string, preferUtc = false, now: Date = new Date()): string {
+  const date = parseUtc(iso);
+  const zone = preferUtc ? 'UTC' : undefined;
+  const year = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: zone });
+  const sameYear = year.format(date) === year.format(now);
+  const text = new Intl.DateTimeFormat('en-US', {
+    month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }),
+    hour: 'numeric', minute: '2-digit', timeZone: zone,
+  }).format(date);
+  return preferUtc ? `${text} UTC` : text;
 }

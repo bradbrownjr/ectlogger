@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
+import FilterListIcon from '@mui/icons-material/FilterList';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
@@ -80,6 +81,8 @@ function TeamRosterPage() {
   const [canDo, setCanDo] = useState<TeamCanDoQuery>({ bands: [], modes: [], kinds: [], together: 'one' });
   const [canDoResult, setCanDoResult] = useState<{ query: TeamCanDoQuery; data: TeamCanDoResponse } | null>(null);
   const [canDoError, setCanDoError] = useState('');
+  // The Can do row stays folded away until the header's filter button opens it (or a Can do filter is active).
+  const [canDoOpen, setCanDoOpen] = useState(false);
 
   // ---------- Load the team, its roster, and what staff need besides ----------
   useEffect(() => {
@@ -138,6 +141,7 @@ function TeamRosterPage() {
 
   // ---------- Ask the server who can do what the Can do filter names ----------
   const canDoOn = staff && canDoActive(canDo);
+  const canDoShown = staff && (canDoOpen || canDoActive(canDo));
   useEffect(() => {
     if (!canDoOn) { setCanDoResult(null); setCanDoError(''); return undefined; }
     let active = true;
@@ -200,6 +204,11 @@ function TeamRosterPage() {
           <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          {/* Roster staff: opens the Can do filter row; primary while it is open. */}
+          {staff && <Tooltip title={canDoShown ? 'Hide the Can do filter' : 'Filter by what stations can do'}>
+            <IconButton size="small" aria-label="Filter by what stations can do" aria-pressed={canDoShown}
+              color={canDoShown ? 'primary' : 'default'} onClick={() => setCanDoOpen((open) => !open)}><FilterListIcon fontSize="small" /></IconButton>
+          </Tooltip>}
           {/* Shows for those who may import (an administrator or whole-team roster manager, team not archived). */}
           {mayImportRoster({ manages_whole_team: managesWholeTeam }, team) && <Tooltip title="Import a roster file">
             <IconButton size="small" aria-label="Import" onClick={() => navigate(`/teams/${id}/roster/import`)}><FileUploadOutlinedIcon fontSize="small" /></IconButton>
@@ -235,7 +244,7 @@ function TeamRosterPage() {
               </Stack>
               <Typography variant="caption" color="text.secondary">{rosterViews(reviewPeriod).find((item) => item.id === view)?.caption}</Typography>
               {/* ========== CAN DO FILTER (staff) ========== */}
-              <RosterCanDoFilter query={canDo} onChange={setCanDo} />
+              {canDoShown && <RosterCanDoFilter query={canDo} onChange={setCanDo} />}
             </>}
           </Box>
           {canDoError && <Alert severity="error">{canDoError}</Alert>}

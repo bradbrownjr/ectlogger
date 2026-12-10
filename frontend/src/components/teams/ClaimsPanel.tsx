@@ -24,7 +24,10 @@ export default function ClaimsPanel({ teamId, claims, preferUtc, onChanged }: {
   const [busyId, setBusyId] = useState<number>();
   const [declining, setDeclining] = useState<TeamHeldClaim>();
   const [error, setError] = useState('');
+  // Several claims fold into one line; the member's own review link opens them.
+  const [expanded, setExpanded] = useState(hash === `#${CLAIMS_SECTION_ID}`);
   const hasClaims = claims.length > 0;
+  const showRows = claims.length === 1 || expanded;
 
   // The member's review link may arrive before the list has loaded.
   useEffect(() => {
@@ -58,12 +61,18 @@ export default function ClaimsPanel({ teamId, claims, preferUtc, onChanged }: {
   if (!hasClaims) return error ? <Alert severity="error"><SensitiveText text={error} /></Alert> : null;
 
   return <Paper ref={section} id={CLAIMS_SECTION_ID} variant="outlined" component="section" aria-label="Accounts to confirm"
-    sx={{ p: { xs: 2, sm: 3 } }}>
-    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Accounts to confirm</Typography>
+    sx={{ p: { xs: 1.5, sm: 2 } }}>
+    {/* One line with the count; shows a toggle when there is more than one claim. */}
+    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', mb: showRows ? 1 : 0 }}>
+      <Typography variant="h6" component="h2" sx={{ typography: 'subtitle1', fontWeight: 'bold' }}>
+        {claims.length === 1 ? '1 account to confirm' : `${claims.length} accounts to confirm`}
+      </Typography>
+      {claims.length > 1 && <Button size="small" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide' : 'Review'}</Button>}
+    </Box>
     {error && !declining && <Alert severity="error" sx={{ mb: 1 }}><SensitiveText text={error} /></Alert>}
     {/* ========== HELD CLAIM ROWS ==========
         Narrow screens give each claim its own card with the actions below the details. */}
-    <Stack spacing={1.5} divider={<Divider sx={{ display: { xs: 'none', sm: 'block' } }} />}>
+    {showRows && <Stack spacing={1.5} divider={<Divider sx={{ display: { xs: 'none', sm: 'block' } }} />}>
       {claims.map((claim) => {
         const record = [claim.record_name, claim.record_callsign].filter(Boolean).join(' · ');
         const claimant = [claim.claimant_callsign, claim.claimant_name].filter(Boolean).join(' ');
@@ -88,7 +97,7 @@ export default function ClaimsPanel({ teamId, claims, preferUtc, onChanged }: {
           </Stack>
         </Stack>;
       })}
-    </Stack>
+    </Stack>}
     {/* ========== DECLINE CONFIRMATION ========== */}
     {declining && <MemberDialog title="Decline this link?" action="Decline" color="error" busy={busyId !== undefined}
       error={error && <SensitiveText text={error} />} onClose={() => { setError(''); setDeclining(undefined); }}

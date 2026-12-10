@@ -456,6 +456,59 @@ export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(se
   return settings.filter(({ key }) => key.startsWith(RETENTION_PREFIX));
 }
 
+// ========== SETTINGS TAB SECTIONS ==========
+// The Settings tab folds its rows into four sections (DESIGN.md "Folding Form Sections"). A key
+// listed nowhere stays outside every section, so a new setting is never hidden.
+export type SettingSectionId = 'units' | 'members' | 'reviews' | 'records';
+
+export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
+  { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
+  { id: 'members', title: 'Members', caption: 'Who sees the directory, and unit numbers.', keys: ['roster_visible_to_members', 'unit_number_start'] },
+  { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
+  { id: 'records', title: 'Keeping records', caption: 'How long old records are kept. Team history is always kept.', keys: [] },
+];
+
+type SettingLike = Pick<TeamSettingResponse, 'key' | 'value' | 'default'>;
+
+export const settingDiffers = (setting: SettingLike) => JSON.stringify(setting.value) !== JSON.stringify(setting.default);
+
+/** The settings that belong in a section; retention keys fill 'records'. */
+export function settingsInSection<T extends Pick<TeamSettingResponse, 'key'>>(id: SettingSectionId, settings: readonly T[]): T[] {
+  const section = SETTING_SECTIONS.find((item) => item.id === id);
+  if (!section) return [];
+  return id === 'records' ? settings.filter(({ key }) => key.startsWith(RETENTION_PREFIX))
+    : section.keys.flatMap((key) => settings.filter((setting) => setting.key === key));
+}
+
+/** Settings shown outside every section. */
+export function ungroupedSettings<T extends Pick<TeamSettingResponse, 'key'>>(settings: readonly T[]): T[] {
+  const grouped = new Set(SETTING_SECTIONS.flatMap((section) => section.keys));
+  return settings.filter(({ key }) => !grouped.has(key) && !key.startsWith(RETENTION_PREFIX));
+}
+
+/** A section starts open when any setting in it differs from its default. */
+export function settingSectionStartsOpen(id: SettingSectionId, settings: readonly SettingLike[]): boolean {
+  return settingsInSection(id, settings).some(settingDiffers);
+}
+
+const CHIP_TEXT: Record<string, (value: unknown) => string> = {
+  unit_level_names: () => 'Custom unit levels',
+  roster_visible_to_members: (v) => (v === false ? 'Directory hidden' : 'Directory shown'),
+  unit_number_start: (v) => `Unit numbers start at ${String(v)}`,
+  needs_attention_days: (v) => `Due soon: ${String(v)} days`,
+  review_period_days: (v) => `Review every ${String(v)} days`,
+  review_reminders: (v) => (v ? 'Reminders on' : 'Reminders off'),
+  'retention.closed_application_days': () => 'Closed applications',
+  'retention.draft_application_days': () => 'Application drafts',
+  'retention.former_contact_days': () => 'Former members',
+  'retention.import_source_days': () => 'Import rows',
+};
+
+/** One short chip per setting in the section that is not at its default, for the folded row. */
+export function settingChips(id: SettingSectionId, settings: readonly SettingLike[]): string[] {
+  return settingsInSection(id, settings).filter(settingDiffers).map((setting) => CHIP_TEXT[setting.key]?.(setting.value) ?? setting.key);
+}
+
 export function buildUnitTree(units: readonly TeamUnitResponse[]) {
   const sortUnits = (a: TeamUnitResponse, b: TeamUnitResponse) =>
     a.sort_order - b.sort_order || a.name.localeCompare(b.name) || a.id - b.id;

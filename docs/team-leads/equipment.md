@@ -4,7 +4,7 @@ summary: Registering a team's radios, kits and other gear, recording who owns ea
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/equipment/
@@ -14,7 +14,9 @@ permalink: /docs/team-leads/equipment/
 
 A team's equipment list records the gear it is responsible for: radios, antennas, power, computers, cables, and the kits and cases they travel in. It answers where the go-kit is, who last had it, what is inside it, and whether it works. Team administrators and equipment managers add and change it. Every teammate can read it.
 
-Open it from the team's page: **Equipment**, then **Open equipment**.
+Open it from the team's page: the **Equipment** tile, which also says how many items there are and how many are missing or need repair.
+
+On a wide screen the list is a table: name, category, condition and status, last known holder, and where it is usually kept. The icons at the right edit, add inside, retire or restore, and the arrow opens the owner, serial number and notes. On a phone each item is a short card with the same icons and arrow.
 
 ## Add an item
 
@@ -30,10 +32,10 @@ Open it from the team's page: **Equipment**, then **Open equipment**.
 
 An item with the category **Kit or case** can hold other items, and a kit can sit inside another kit, such as a backpack inside a trailer.
 
-- On the kit, click **Add** to register a new item inside it.
-- To move an existing item into a kit, click **Edit** on the item and choose the kit under **Inside a kit**. Choose **Not in a kit** to take it out.
+- On the kit, click the **+** icon to register a new item inside it.
+- To move an existing item into a kit, click the pencil icon on the item and choose the kit under **Inside a kit**. Choose **Not in a kit** to take it out.
 
-The list shows each kit with its contents under it, and how many items are inside. An item can be inside one kit at a time, and a kit can't go inside something that is inside it.
+The list shows each kit with an **N inside** button. Click it to open the kit's contents under it; kits start folded. While you search or filter, kits open so a match is never hidden. An item can be inside one kit at a time, and a kit can't go inside something that is inside it.
 
 ## Record who has it
 

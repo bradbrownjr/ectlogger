@@ -1,8 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Box, Checkbox, CircularProgress, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamSettingResponse } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, settingsForTab } from '../../../utils/teams';
+import {
+  RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, SETTING_SECTIONS, settingChips,
+  settingSectionStartsOpen, settingsForTab, settingsInSection, ungroupedSettings, type SettingSectionId,
+} from '../../../utils/teams';
+import FoldingFormSection from '../../forms/FoldingFormSection';
 import TeamError from '../TeamError';
 import { ManagementFeedback, ManagementFooter } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
@@ -84,18 +88,21 @@ function SettingField({ setting, input, busy, onChange }: {
   if (Array.isArray(input)) {
     // New teams have three levels. Keep any extra levels already stored by the API.
     const levelCount = Math.max(3, input.length);
-    return <Stack component="fieldset" spacing={1.5} sx={{ m: 0, p: 0, border: 0, minInlineSize: 0 }}>
+    return <Box component="fieldset" sx={{ m: 0, p: 0, border: 0, minInlineSize: 0 }}>
       <Typography component="legend" sx={{ p: 0, mb: 1 }}>{setting.label}</Typography>
+      {/* Three short names fit one row on a wide screen. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
       {Array.from({ length: levelCount }, (_, index) =>
-        <TextField key={index} label={`Level ${index + 1}`} value={input[index] ?? ''}
+        <TextField key={index} size="small" label={`Level ${index + 1}`} value={input[index] ?? ''}
           required={index === 0 && !readOnly} disabled={busy} InputProps={{ readOnly }} inputProps={{ maxLength: 60 }}
           onChange={(event) => {
             const levels = Array.from({ length: levelCount }, (_, position) => input[position] ?? '');
             levels[index] = event.target.value;
             onChange(levels);
           }} />)}
-      {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
-    </Stack>;
+      </Box>
+      {caption && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{caption}</Typography>}
+    </Box>;
   }
   if (numericSetting(setting)) {
     const range = numberRange(setting.key);
@@ -103,11 +110,16 @@ function SettingField({ setting, input, busy, onChange }: {
     const hint = setting.key === 'review_period_days'
       ? [input == null || input === '' ? 'Blank: records are not reviewed' : `${REVIEW_PERIOD_MIN} to ${REVIEW_PERIOD_MAX}`, caption].filter(Boolean).join('. ')
       : caption;
-    return <TextField label={setting.label} type="number" value={input == null ? '' : String(input)}
-      required={!OPTIONAL_NUMBER_SETTINGS.has(setting.key) && !readOnly} helperText={hint}
-      disabled={busy} InputProps={{ readOnly }} InputLabelProps={{ shrink: true }}
-      inputProps={{ ...range, step: 1 }}
-      onChange={(event) => onChange(event.target.value)} />;
+    const hintId = `setting-hint-${setting.key}`;
+    return <Box>
+      <TextField label={setting.label} type="number" size="small" value={input == null ? '' : String(input)}
+        required={!OPTIONAL_NUMBER_SETTINGS.has(setting.key) && !readOnly}
+        disabled={busy} InputProps={{ readOnly }} InputLabelProps={{ shrink: true }}
+        inputProps={{ ...range, step: 1, 'aria-describedby': hint ? hintId : undefined }}
+        sx={{ width: { xs: '100%', sm: 200 } }}
+        onChange={(event) => onChange(event.target.value)} />
+      {hint && <Typography id={hintId} variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5, mx: 1.75 }}>{hint}</Typography>}
+    </Box>;
   }
   return <TextField label={setting.label} value={input == null ? '' : String(input)} helperText={caption}
     disabled={busy} InputProps={{ readOnly }} inputProps={{ maxLength: setting.key === 'unit_number_label' ? 60 : undefined }}
@@ -127,20 +139,21 @@ function RetentionField({ setting, input, busy, onChange }: {
   const keep = input === null;
   const caption = defaultText(setting, settingValue(setting, input));
   const labelId = `retention-${setting.key}`;
-  return <Stack spacing={0.5}>
-    <Typography id={labelId}>{setting.label}</Typography>
-    <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} alignItems="flex-start">
-      <TextField label="Days" type="number" value={keep ? '' : String(input ?? '')} disabled={busy || keep}
-        required={!keep && !readOnly} InputProps={{ readOnly }} InputLabelProps={{ shrink: true }}
-        inputProps={{ min: RETENTION_DAYS_MIN, max: RETENTION_DAYS_MAX, step: 1, 'aria-labelledby': labelId }}
-        helperText={keep ? undefined : `${RETENTION_DAYS_MIN} to ${RETENTION_DAYS_MAX}`} sx={{ width: 160 }}
-        onChange={(event) => onChange(event.target.value)} />
-      <FormControlLabel label="Keep" sx={{ minHeight: 44, mr: 0 }}
-        control={<Checkbox checked={keep} disabled={busy || readOnly}
-          onChange={(_, next) => onChange(next ? null : (setting.value ?? setting.default))} />} />
-    </Stack>
-    {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
-  </Stack>;
+  // One line: the label, a days box, then Keep. The allowed range is in the group's note.
+  return <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5 }}>
+    <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
+      <Typography id={labelId}>{setting.label}</Typography>
+      {caption && <Typography variant="caption" color="text.secondary">{caption}</Typography>}
+    </Box>
+    <TextField size="small" type="number" hiddenLabel value={keep ? '' : String(input ?? '')} disabled={busy || keep}
+      required={!keep && !readOnly} InputProps={{ readOnly, endAdornment: keep ? undefined : <Typography variant="caption" color="text.secondary">days</Typography> }}
+      inputProps={{ min: RETENTION_DAYS_MIN, max: RETENTION_DAYS_MAX, step: 1, 'aria-labelledby': labelId }}
+      placeholder={keep ? 'Kept' : undefined} sx={{ width: 140 }}
+      onChange={(event) => onChange(event.target.value)} />
+    <FormControlLabel label="Keep" sx={{ minHeight: 44, mr: 0 }}
+      control={<Checkbox checked={keep} disabled={busy || readOnly}
+        onChange={(_, next) => onChange(next ? null : (setting.value ?? setting.default))} />} />
+  </Box>;
 }
 
 // ========== POLICY REGISTER ==========
@@ -151,6 +164,13 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
   const [drafts, setDrafts] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState(false);
+  // Which sections are open: decided once, when the settings first load (never folded again by the code).
+  const [openSections, setOpenSections] = useState<Partial<Record<SettingSectionId, boolean>>>();
+  useEffect(() => {
+    if (!data || openSections) return;
+    const all = [...settingsForTab(data, 'settings'), ...retentionSettings(data)];
+    setOpenSections(Object.fromEntries(SETTING_SECTIONS.map((section) => [section.id, settingSectionStartsOpen(section.id, all)])));
+  }, [data, openSections]);
   if (!data) return <ManagementFeedback error={loadError} label="Loading settings" />;
 
   const settings = settingsForTab(data, 'settings').map((setting) => saved[setting.key] ?? setting);
@@ -191,26 +211,41 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
     });
   }
 
+  const all = [...settings, ...retention];
+  const onChange = (setting: TeamSettingResponse) => (value: unknown) => {
+    setDrafts((current) => ({ ...current, [setting.key]: value })); setSuccess(false);
+  };
+  const fieldRow = (setting: TeamSettingResponse) => <Stack key={setting.key} spacing={1}>
+    <SettingField setting={setting} input={inputFor(setting)} busy={Boolean(busy)} onChange={onChange(setting)} />
+    {/* The API may reject one setting while accepting the others. */}
+    {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
+  </Stack>;
+  const isNumber = (setting: TeamSettingResponse) => typeof inputFor(setting) !== 'boolean' && !Array.isArray(inputFor(setting));
+
   return <Box component="form" onSubmit={save}>
-    <Stack spacing={2.5}>
+    <Stack spacing={0}>
       {saveError && <TeamError message={saveError} onReload={reloadSettings} />}
-      {success && <Alert severity="success" onClose={() => setSuccess(false)}>Changes saved.</Alert>}
-      {settings.map((setting) => <Stack key={setting.key} spacing={1}>
-        <SettingField setting={setting} input={inputFor(setting)} busy={Boolean(busy)}
-          onChange={(value) => { setDrafts((current) => ({ ...current, [setting.key]: value })); setSuccess(false); }} />
-        {/* The API may reject one setting while accepting the others. */}
-        {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
-      </Stack>)}
-      {/* ========== KEEPING RECORDS (retention) ========== */}
-      {retention.length > 0 && <Stack component="fieldset" spacing={2} sx={{ m: 0, p: 0, border: 0, minInlineSize: 0 }}>
-        <Typography component="legend" variant="h6" sx={{ p: 0, mb: 1 }}>Keeping records</Typography>
-        {retention.map((setting) => <Stack key={setting.key} spacing={1}>
-          <RetentionField setting={setting} input={inputFor(setting)} busy={Boolean(busy)}
-            onChange={(value) => { setDrafts((current) => ({ ...current, [setting.key]: value })); setSuccess(false); }} />
-          {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
-        </Stack>)}
-        <Typography variant="body2" color="text.secondary">Applies once a day. Team history is always kept.</Typography>
-      </Stack>}
+      {success && <Alert severity="success" onClose={() => setSuccess(false)} sx={{ mb: 1 }}>Changes saved.</Alert>}
+      {ungroupedSettings(settings).map(fieldRow)}
+      {SETTING_SECTIONS.map((section) => {
+        const members = settingsInSection(section.id, all);
+        if (!members.length) return null;
+        const retentionGroup = section.id === 'records';
+        return <FoldingFormSection key={section.id} id={`team-settings-${section.id}`} title={section.title} caption={section.caption}
+          optionCount={members.length} chips={settingChips(section.id, all)} expanded={Boolean(openSections?.[section.id])}
+          onExpandedChange={(next) => setOpenSections((current) => ({ ...current, [section.id]: next }))}>
+          {/* Numbers sit two to a row on a wide screen; switches and text rows take the full width. */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: retentionGroup ? '1fr' : 'repeat(2, minmax(0, 1fr))' }, columnGap: 3, rowGap: 1.5, alignItems: 'start' }}>
+            {members.map((setting) => retentionGroup ? <Box key={setting.key}>
+              <RetentionField setting={setting} input={inputFor(setting)} busy={Boolean(busy)} onChange={onChange(setting)} />
+              {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
+            </Box> : <Box key={setting.key} sx={{ gridColumn: isNumber(setting) ? undefined : { md: '1 / -1' } }}>{fieldRow(setting)}</Box>)}
+          </Box>
+          {retentionGroup && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            Days: {RETENTION_DAYS_MIN} to {RETENTION_DAYS_MAX}. Applies once a day. Team history is always kept.
+          </Typography>}
+        </FoldingFormSection>;
+      })}
     </Stack>
     <ManagementFooter dirty={changes.length > 0} busy={Boolean(busy)}
       onDiscard={() => { setDrafts({}); setErrors({}); setSuccess(false); }} />

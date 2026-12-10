@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TeamGettingStartedStep } from '../services/api';
-import { hide, hideKey, isHidden, showGettingStarted, stepInfo, stepsRemaining } from './teamGettingStarted';
+import { hide, hideKey, isHidden, showGettingStarted, splitSteps, stepInfo, stepsRemaining } from './teamGettingStarted';
 
 const steps = (...done: boolean[]): TeamGettingStartedStep[] => {
   const keys: TeamGettingStartedStep['key'][] = ['add_members', 'invite_members', 'name_manager', 'add_library'];
@@ -19,6 +19,13 @@ describe('getting started', () => {
     expect(showGettingStarted(steps(true, false), false)).toBe(true);
     expect(showGettingStarted(steps(true, true), false)).toBe(false);
     expect(showGettingStarted([], false)).toBe(false);
+  });
+
+  it('splits the steps into the ones to do and the titles of the finished ones', () => {
+    const { todo, doneTitles } = splitSteps(steps(true, false, true), 5);
+    expect(todo.map((step) => step.key)).toEqual(['invite_members']);
+    expect(doneTitles).toEqual(['Add your members', 'Name a roster manager or second administrator']);
+    expect(splitSteps(steps(false), 5).doneTitles).toEqual([]);
   });
 
   it('stays hidden once an administrator hides it, for that team and account only', () => {

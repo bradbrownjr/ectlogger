@@ -85,7 +85,7 @@ Their contact details are the part with a time limit. They include any [team fie
 
 ## The four retention settings
 
-On **Manage**, open **Settings**, and look under **Keeping records**. Each setting is a number of days, from 30 to 3650, or the **Keep** box ticked, which means never delete.
+On **Manage**, open **Settings**, and open the **Keeping records** section. Each setting is one line: a days box, from 30 to 3650, and a **Keep** box, which means never delete.
 
 <div class="table-scroll" markdown="1">
 

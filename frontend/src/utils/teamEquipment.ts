@@ -91,6 +91,26 @@ export function buildEquipmentTree(items: TeamAsset[]): EquipmentRow[] {
   return tops;
 }
 
+export interface FlatEquipmentRow {
+  asset: TeamAsset;
+  /** 0 for a top-level item, 1 for something inside a kit, and so on. */
+  depth: number;
+  /** How many items sit directly inside it in this list. */
+  inside: number;
+  open: boolean;
+}
+
+/**
+ * The tree as one list of rows, in display order. A kit's contents follow it only while it is open;
+ * a folded kit still reports how many are inside.
+ */
+export function flattenEquipment(tree: EquipmentRow[], isOpen: (assetId: number) => boolean, depth = 0): FlatEquipmentRow[] {
+  return tree.flatMap((row) => {
+    const open = row.children.length > 0 && isOpen(row.asset.id);
+    return [{ asset: row.asset, depth, inside: row.children.length, open }, ...(open ? flattenEquipment(row.children, isOpen, depth + 1) : [])];
+  });
+}
+
 // ---------- The item form ----------
 export interface AssetDraft {
   name: string;

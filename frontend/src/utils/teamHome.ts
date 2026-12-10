@@ -1,0 +1,39 @@
+import type { TeamAsset, TeamLibraryItem, TeamLinkedActivity } from '../services/api';
+import { reviewDue } from './teamLibrary';
+
+// ========== TEAM HOME TILES ==========
+// The one-line status under each tile's title on the team home (pages/teams/TeamHome.tsx).
+// What the viewer may see is the server's call; these only word the counts they were sent.
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export function membersTileText(count: number | null | undefined): string {
+  return count == null ? 'Who is on the team' : plural(count, 'member', 'members');
+}
+
+/** "4 items, 1 review due". Nothing in the library reads as an invitation, not an error. */
+export function libraryTileText(items: readonly Pick<TeamLibraryItem, 'review_on'>[] | undefined, today?: string): string {
+  if (!items) return 'Manuals, procedures and checklists';
+  if (!items.length) return 'No items yet';
+  const due = items.filter((item) => reviewDue(item.review_on, today)).length;
+  return [plural(items.length, 'item', 'items'), due > 0 && `${due} review due`].filter(Boolean).join(', ');
+}
+
+/** "9 items, 1 missing, 2 need repair": current items only, and a flag only when something has one. */
+export function equipmentTileText(items: readonly Pick<TeamAsset, 'status' | 'condition' | 'retired'>[] | undefined): string {
+  if (!items) return 'Radios, kits and other gear';
+  const current = items.filter((item) => !item.retired);
+  if (!current.length) return 'No equipment yet';
+  const missing = current.filter((item) => item.status === 'missing').length;
+  const repair = current.filter((item) => item.status !== 'missing'
+    && (item.status === 'out_for_repair' || item.condition === 'needs_repair' || item.condition === 'out_of_service')).length;
+  return [plural(current.length, 'item', 'items'), missing > 0 && `${missing} missing`, repair > 0 && `${repair} need repair`]
+    .filter(Boolean).join(', ');
+}
+
+export function netsTileText(linked: Pick<TeamLinkedActivity, 'nets' | 'schedules'> | undefined): string {
+  if (!linked) return 'Nets and schedules that count toward the team';
+  if (!linked.nets.length && !linked.schedules.length) return 'No nets yet';
+  return [linked.schedules.length > 0 && plural(linked.schedules.length, 'schedule', 'schedules'),
+    linked.nets.length > 0 && plural(linked.nets.length, 'recent net', 'recent nets')].filter(Boolean).join(', ');
+}

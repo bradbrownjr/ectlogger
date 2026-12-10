@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Chip, CircularProgress, Container, Fab, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Chip, CircularProgress, Container, Fab, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import BackArrow from '../../components/teams/BackArrow';
 import AssetDialog from '../../components/teams/equipment/AssetDialog';
-import AssetRow from '../../components/teams/equipment/AssetRow';
+import EquipmentList from '../../components/teams/equipment/EquipmentList';
 import MemberDialog from '../../components/teams/MemberDialog';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamAssetApi, type TeamAsset, type TeamAssetList, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import {
-  buildEquipmentTree, CATEGORIES, CATEGORY_LABELS, CHIP_LABELS, filterEquipment, matchesChip, type EquipmentChip,
+  buildEquipmentTree, CATEGORIES, CATEGORY_LABELS, CHIP_LABELS, filterEquipment, flattenEquipment, matchesChip, type EquipmentChip,
 } from '../../utils/teamEquipment';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
@@ -61,6 +61,15 @@ function EquipmentPage({ teamId }: { teamId: number }) {
   const items = useMemo(() => register?.items ?? [], [register]);
   const shown = useMemo(() => filterEquipment(items, { query, category, chip }), [items, query, category, chip]);
   const tree = useMemo(() => buildEquipmentTree(shown), [shown]);
+  // Kits start folded. While anything is being searched or filtered they open, so a match is never hidden inside one.
+  const [openKits, setOpenKits] = useState<Set<number>>(new Set());
+  const narrowed = Boolean(query.trim() || category || chip !== 'all');
+  const rows = useMemo(() => flattenEquipment(tree, (id) => narrowed || openKits.has(id)), [tree, narrowed, openKits]);
+  const toggleKit = (id: number) => setOpenKits((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const mayEdit = Boolean(register?.may_edit);
   const count = (c: EquipmentChip) => c === 'retired' || c === 'all'
     ? (c === chip ? items.length : undefined)
@@ -111,13 +120,11 @@ function EquipmentPage({ teamId }: { teamId: number }) {
         {items.length ? 'Nothing matches.' : retiredView ? 'No retired equipment.'
           : mayEdit ? 'No equipment yet. Use the Add button to register the first item.' : 'No equipment yet.'}
       </Typography>}
-      <Box component="ul" sx={{ p: 0, m: 0 }}>
-        {tree.map((row) => <AssetRow key={row.asset.id} row={row} showDetails={register.may_see_details}
-          onEdit={(asset) => { action.clearError(); setDialog({ type: 'edit', asset }); }}
-          onAddInside={(asset) => { action.clearError(); setDialog({ type: 'add', parentId: asset.id }); }}
-          onRetire={(asset) => { action.clearError(); setDialog({ type: 'retire', asset }); }}
-          onRestore={restore} />)}
-      </Box>
+      <EquipmentList rows={rows} showDetails={register.may_see_details} onToggleKit={toggleKit}
+        onEdit={(asset) => { action.clearError(); setDialog({ type: 'edit', asset }); }}
+        onAddInside={(asset) => { action.clearError(); setDialog({ type: 'add', parentId: asset.id }); }}
+        onRetire={(asset) => { action.clearError(); setDialog({ type: 'retire', asset }); }}
+        onRestore={restore} />
     </Paper>}
 
     {/* ========== FLOATING ACTION BUTTON: editors register an item ========== */}
@@ -139,7 +146,7 @@ export default function TeamEquipment() {
   const { user, adminModeOpen } = useAuth();
   const id = Number(teamId);
   if (!Number.isSafeInteger(id) || id < 1) return <Container maxWidth="md" sx={{ mt: 4 }}><Alert severity="info">Team unavailable.</Alert></Container>;
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
     {/* Sign-in and admin mode change what the server sends, so the page starts over when either does. */}
     <EquipmentPage key={`${id}-${user?.id}-${adminModeOpen}`} teamId={id} />
   </Container>;
