@@ -60,7 +60,7 @@ export default function MemberInvites({ teamId, member, onChanged }: {
       </Typography>
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         <Button variant="outlined" color="error" sx={touchTarget} onClick={() => { setError(''); setDialog('revoke'); }}>Revoke</Button>
-        <Button variant="contained" sx={touchTarget} onClick={openSend}>Send again</Button>
+        <Button variant="outlined" sx={touchTarget} onClick={openSend}>Send again</Button>
       </Stack>
     </>}
     {invite?.status === 'held' && <Typography>
@@ -69,7 +69,7 @@ export default function MemberInvites({ teamId, member, onChanged }: {
     </Typography>}
     {invite?.status === 'used' && <Typography>{inviteStatusMessage('used')}</Typography>}
     {(!invite || invite.status === 'expired' || invite.status === 'revoked' || invite.status === 'declined') &&
-      <Box><Button variant="contained" sx={touchTarget} onClick={openSend}>Invite</Button></Box>}
+      <Box><Button variant="outlined" sx={touchTarget} onClick={openSend}>Invite</Button></Box>}
 
     {/* ========== SEND AND REVOKE DIALOGS ========== */}
     {dialog === 'send' && <MemberDialog title="Invite to link an account" action="Send invite" color="success"

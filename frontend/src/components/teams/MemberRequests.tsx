@@ -87,11 +87,11 @@ export default function MemberRequests({ teamId, member, onChanged }: {
         <Typography>Waiting for review: {CHANGE_FIELD_LABELS[request.field as Field] ?? request.field} to {proposedChangeLabel(request)}</Typography>
         {request.note && <Typography variant="body2" color="text.secondary">{request.note}</Typography>}
       </Box>
-      {canRequest && <Button variant="outlined" color="inherit" disabled={busyId !== null} sx={{ minHeight: 44, flexShrink: 0 }} onClick={() => withdraw(request)}>Withdraw</Button>}
+      {canRequest && <Button variant="outlined" disabled={busyId !== null} sx={{ minHeight: 44, flexShrink: 0 }} onClick={() => withdraw(request)}>Withdraw</Button>}
     </Stack>)}
     {error && <Typography color="error" variant="body2">{error}</Typography>}
     {canRequest && <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-      {(Object.keys(BUTTON_LABELS) as Field[]).map((key) => <Button key={key} variant="outlined" color="inherit" sx={{ minHeight: 44 }} onClick={() => setField(key)}>{BUTTON_LABELS[key]}</Button>)}
+      {(Object.keys(BUTTON_LABELS) as Field[]).map((key) => <Button key={key} variant="outlined" sx={{ minHeight: 44 }} onClick={() => setField(key)}>{BUTTON_LABELS[key]}</Button>)}
     </Stack>}
     {field && <RequestDialog field={field} teamId={teamId} memberId={member.id} onClose={() => setField(null)} onDone={() => { setField(null); onChanged(); }} />}
   </Stack>;

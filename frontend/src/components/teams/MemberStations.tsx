@@ -152,7 +152,8 @@ function StationCard({ station, editable, onEdit, onRemove }: {
 
 // ========== STATIONS SECTION ==========
 // Home, vehicle, portable and deployable stations. Read and changed like skills: the member and
-// roster staff over the record. Saves on its own, apart from the profile form's Save button.
+// roster staff over the record. Each station is a discrete change in its own dialog, apart from
+// the page's Save.
 export default function MemberStations({ teamId, member, onChanged }: {
   teamId: number; member: TeamMemberResponse; onChanged: () => void;
 }) {
@@ -187,9 +188,12 @@ export default function MemberStations({ teamId, member, onChanged }: {
       const group = stations.filter((station) => station.kind === kind.id);
       if (!group.length) return null;
       return <Stack key={kind.id} spacing={1}>
-        <Typography variant="h6" component="h2">{kind.label}</Typography>
-        {group.map((station) => <StationCard key={station.id} station={station} editable={editable}
-          onEdit={() => setEditing(station)} onRemove={() => setRemoving(station)} />)}
+        <Typography variant="subtitle1" component="h2">{kind.label}</Typography>
+        {/* Cards sit two to a row from md up. */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
+          {group.map((station) => <StationCard key={station.id} station={station} editable={editable}
+            onEdit={() => setEditing(station)} onRemove={() => setRemoving(station)} />)}
+        </Box>
       </Stack>;
     })}
     {/* Shows for the member and roster staff over the record. */}

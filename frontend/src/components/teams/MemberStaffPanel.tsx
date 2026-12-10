@@ -1,13 +1,14 @@
-import { useRef, useState } from 'react';
-import { Box, Button, Checkbox, Divider, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
-import { teamApi, type TeamDisposition, type TeamFollowUpMethod, type TeamFollowUpOutcome, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamStage, type TeamUnitResponse } from '../../services/api';
+import { useRef, useState, type ReactNode } from 'react';
+import { Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { teamApi, type TeamFollowUpMethod, type TeamFollowUpOutcome, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamUnitResponse } from '../../services/api';
 import {
   DISPOSITION_LABELS, FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, hasContactDetails, memberLabel, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
 } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
 import TeamError from './TeamError';
-import { MemberDateField, MemberSelect, recordDate } from './MemberFields';
+import { FieldGrid, Full, MemberDateField, MemberSelect, recordDate } from './MemberFields';
 import MemberInvites from './MemberInvites';
+import type { StaffKey } from '../../utils/memberPage';
 
 type Dialog =
   | { kind: 'title' }
@@ -21,7 +22,21 @@ type Dialog =
 // Runs one staff call. The dialog or button that started it shows the busy state and the error.
 type Submit = (call: () => Promise<unknown>, fallback: string) => Promise<boolean>;
 
-const heading = (text: string) => <Typography variant="subtitle1" component="h3">{text}</Typography>;
+// One titled block of the Staff tab; blocks sit two to a row from md up.
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <Stack spacing={1} component="section" aria-label={title} sx={{ minWidth: 0 }}>
+    <Typography variant="subtitle1" component="h3">{title}</Typography>
+    {children}
+  </Stack>;
+}
+
+/** The page's unsaved stage, membership dates and staff note, saved by the page's footer Save. */
+export interface StaffFields {
+  value: (key: StaffKey) => string;
+  set: (key: StaffKey, value: string) => void;
+  /** True while the page is saving. */
+  saving: boolean;
+}
 
 // ========== DIALOGS ==========
 function TitleDialog({ units, version, teamId, memberId, busy, error, submit, onClose, onReload }: {
@@ -109,14 +124,16 @@ function FollowUpDialog({ version, teamId, memberId, busy, error, submit, onClos
   </MemberDialog>;
 }
 
-// ========== STAFF PANEL ==========
-// Everything staff change on a record by themselves: stage, unit number, titles, units, and the
-// staff note. Shown on the About tab when the API says actions.manage. Each change is its own
-// request at the record's version, so each saves at once and reloads the record.
-export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
+// ========== STAFF TAB ==========
+// What staff hold on a record: account invite, stage and dates, unit number, titles, units,
+// follow-ups and the staff note. Shown as its own tab when the API says actions.manage.
+// Stage, dates and the note are fields saved by the page's one Save (fields). The rest are
+// discrete actions: each is its own request at the record's version and reloads the record.
+export default function MemberStaffPanel({ teamId, member, units, fields, onChanged }: {
   teamId: number;
   member: TeamMemberResponse;
   units: TeamUnitResponse[];
+  fields: StaffFields;
   /** Reload the record after a change, or after the API says it changed under us. */
   onChanged: (invite?: TeamMemberInviteSummary) => void;
 }) {
@@ -127,17 +144,10 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
   const [error, setError] = useState('');
   const working = useRef(false);
 
-  // Membership fields.
-  const [stage, setStage] = useState<TeamStage>((member.stage as TeamStage) ?? 'interested');
-  const [disposition, setDisposition] = useState<TeamDisposition | ''>((member.historical_disposition as TeamDisposition) ?? '');
-  const [historicalOn, setHistoricalOn] = useState(member.historical_on ?? '');
-  const [joinedOn, setJoinedOn] = useState(member.joined_on ?? '');
-  const [note, setNote] = useState(member.staff_note ?? '');
-
   if (version == null) return null;
+  const stage = fields.value('stage');
   const historical = stage === 'historical';
-  const membershipChanged = stage !== member.stage || joinedOn !== (member.joined_on ?? '')
-    || (historical && (disposition !== (member.historical_disposition ?? '') || historicalOn !== (member.historical_on ?? '')));
+  const fieldBusy = busy || fields.saving;
 
   const submit: Submit = async (call, fallback) => {
     if (working.current) return false;
@@ -166,81 +176,79 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
   const assignments = (member.unit_assignments ?? []).filter((item) => isCurrentUnit(item, today));
   const assigned = new Set(assignments.map((item) => Number(item.unit_id)));
   const addable = units.filter((unit) => !unit.archived_at && !assigned.has(unit.id));
-  // Stale record: fetch the other person's version. The page reloads and drops these unsaved edits.
+  // Stale record: fetch the other person's version.
   const reloadRecord = () => { setError(''); setDialog(null); onChanged(); };
   const dialogProps = { version, teamId, memberId: member.id, busy, error, submit, onClose: close, onReload: reloadRecord };
+  const action = { variant: 'outlined' as const, disabled: busy, sx: { minHeight: 44 } };
 
-  return <Paper variant="outlined" component="section" aria-label="Staff" sx={{ p: { xs: 2, sm: 3 } }}>
-    <Stack spacing={2}>
-      <Typography variant="h6" component="h2">Staff</Typography>
-      {/* An error from a button outside a dialog shows here; a dialog shows its own. */}
-      {error && !dialog && <TeamError message={error} onReload={reloadRecord} />}
+  return <Box>
+    {/* An error from a button outside a dialog shows here; a dialog shows its own. */}
+    {error && !dialog && <Box sx={{ mb: 2 }}><TeamError message={error} onReload={reloadRecord} /></Box>}
+    <FieldGrid>
+      {/* ========== STAGE AND DATES (saved by the page's Save) ========== */}
+      <Full><Section title="Membership">
+        <FieldGrid>
+          <MemberSelect label="Stage" choices={STAGE_LABELS} value={stage} disabled={fieldBusy} onChange={(event) => fields.set('stage', event.target.value)} />
+          <MemberDateField label="Joined" value={fields.value('joined_on')} disabled={fieldBusy} onChange={(event) => fields.set('joined_on', event.target.value)} />
+          {/* A former member needs both a reason and a date. */}
+          {historical && <>
+            <MemberSelect label="Reason" choices={DISPOSITION_LABELS} value={fields.value('historical_disposition')} required disabled={fieldBusy}
+              error={!fields.value('historical_disposition')} onChange={(event) => fields.set('historical_disposition', event.target.value)} />
+            <MemberDateField label="Former since" required value={fields.value('historical_on')} disabled={fieldBusy}
+              error={!fields.value('historical_on')} onChange={(event) => fields.set('historical_on', event.target.value)} />
+          </>}
+        </FieldGrid>
+      </Section></Full>
 
       {/* ========== ACCOUNT LINK INVITE ========== */}
       {/* Staff may invite only a current record without an account. */}
-      {member.has_account === false && member.stage !== 'historical' && <>
-        <MemberInvites key={`${teamId}:${member.id}`} teamId={teamId} member={member} onChanged={onChanged} />
-        <Divider />
-      </>}
-
-      {/* ========== STAGE AND DATES ========== */}
-      <Stack spacing={2}>
-        {heading('Membership')}
-        <MemberSelect label="Stage" choices={STAGE_LABELS} value={stage} disabled={busy} onChange={(event) => setStage(event.target.value as TeamStage)} />
-        {/* Historical records need both a disposition and a date. */}
-        {historical && <>
-          <MemberSelect label="Historical disposition" choices={DISPOSITION_LABELS} value={disposition} required disabled={busy}
-            onChange={(event) => setDisposition(event.target.value as TeamDisposition)} />
-          <MemberDateField label="Historical date" required value={historicalOn} disabled={busy} onChange={(event) => setHistoricalOn(event.target.value)} />
-        </>}
-        <MemberDateField label="Joined" value={joinedOn} disabled={busy} onChange={(event) => setJoinedOn(event.target.value)} />
-        <Box><Button variant="contained" disabled={busy || !membershipChanged || (historical && (!disposition || !historicalOn))} sx={{ minHeight: 44 }}
-          onClick={() => submit(() => teamApi.updateMembership(teamId, member.id, {
-            version, stage,
-            ...(historical ? { historical_disposition: disposition || null, historical_on: historicalOn || null } : {}),
-            joined_on: joinedOn || null,
-          }), 'Could not save the membership.')}>Save membership</Button></Box>
-      </Stack>
-      <Divider />
+      {member.has_account === false && member.stage !== 'historical'
+        && <MemberInvites key={`${teamId}:${member.id}`} teamId={teamId} member={member} onChanged={onChanged} />}
 
       {/* ========== FORMER MEMBER'S CONTACT DETAILS ========== */}
-      {/* Shows for a saved historical record that still holds any contact detail. The team's
+      {/* Shows for a saved former record that still holds any contact detail. The team's
           retention setting does the same thing on its own schedule. */}
-      {member.stage === 'historical' && hasContactDetails(member) && <>
-        <Stack spacing={1}>
-          {heading('Contact details')}
-          <Box><Button variant="outlined" color="error" disabled={busy} sx={{ minHeight: 44 }}
-            onClick={() => open({ kind: 'clearContact' })}>Remove contact details</Button></Box>
-        </Stack>
-        <Divider />
-      </>}
+      {member.stage === 'historical' && hasContactDetails(member) && <Section title="Contact details">
+        <Box><Button {...action} color="error" onClick={() => open({ kind: 'clearContact' })}>Remove contact details</Button></Box>
+      </Section>}
 
       {/* ========== UNIT NUMBER ========== */}
-      <Stack spacing={1}>
-        {heading('Unit number')}
+      <Section title="Unit number">
         <Typography>{member.unit_number ?? 'None'}</Typography>
         <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          <Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }}
-            onClick={() => submit(() => teamApi.issueNumber(teamId, member.id, { version, number: null }), 'Could not issue a number.')}>Issue next</Button>
-          <Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'number' })}>Enter a number</Button>
+          <Button {...action} onClick={() => submit(() => teamApi.issueNumber(teamId, member.id, { version, number: null }), 'Could not issue a number.')}>Issue next</Button>
+          <Button {...action} onClick={() => open({ kind: 'number' })}>Enter a number</Button>
           {/* Clearing keeps the number in the team's ledger; it is not reused. */}
-          <Button variant="outlined" color="inherit" disabled={busy || member.unit_number == null} sx={{ minHeight: 44 }}
+          <Button {...action} disabled={busy || member.unit_number == null}
             onClick={() => submit(() => teamApi.clearNumber(teamId, member.id, { version }), 'Could not clear the number.')}>Clear</Button>
         </Stack>
-      </Stack>
-      <Divider />
+      </Section>
+
+      {/* ========== UNITS ========== */}
+      <Section title="Units">
+        {assignments.length ? assignments.map((item) => <Stack key={Number(item.id)} direction="row" alignItems="center" justifyContent="space-between" spacing={1} useFlexGap flexWrap="wrap">
+          <Typography sx={{ overflowWrap: 'anywhere' }}>{unitName(Number(item.unit_id))}{item.is_primary ? ' (primary)' : ''}</Typography>
+          <Stack direction="row" spacing={1} flexShrink={0}>
+            {/* Setting one primary clears the member's other primary unit. */}
+            {!item.is_primary && <Button {...action}
+              onClick={() => submit(() => teamApi.updateAssignment(teamId, member.id, Number(item.id), { version, is_primary: true }), 'Could not make the unit primary.')}>Make primary</Button>}
+            <Button {...action} color="error"
+              onClick={() => open({ kind: 'removeUnit', id: Number(item.id), name: unitName(Number(item.unit_id)) })}>Remove</Button>
+          </Stack>
+        </Stack>) : <Typography color="text.secondary">Not in a unit.</Typography>}
+        <Box><Button {...action} disabled={busy || !addable.length} onClick={() => open({ kind: 'unit' })}>Add to a unit</Button></Box>
+      </Section>
 
       {/* ========== TITLES ========== */}
-      <Stack spacing={1}>
-        {heading('Titles')}
-        {current.length ? current.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+      <Section title="Titles">
+        {current.length ? current.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1} useFlexGap flexWrap="wrap">
           <Box sx={{ overflowWrap: 'anywhere' }}>
             <Typography>{item.title}{item.unit_id != null ? `, ${unitName(item.unit_id)}` : ''}</Typography>
             <Typography variant="body2" color="text.secondary">
               {[item.appointed_by && `Appointed by ${item.appointed_by}`, item.starts_on && `from ${recordDate(item.starts_on)}`].filter(Boolean).join(' · ') || 'No details'}
             </Typography>
           </Box>
-          <Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44, flexShrink: 0 }} onClick={() => open({ kind: 'endTitle', item })}>End title</Button>
+          <Button {...action} sx={{ minHeight: 44, flexShrink: 0 }} onClick={() => open({ kind: 'endTitle', item })}>End title</Button>
         </Stack>) : <Typography color="text.secondary">No current titles.</Typography>}
         {/* Titles an import added wait here until a team administrator approves or declines them.
             Until then they are not titles anywhere else: not on the roster, the section share or exports. */}
@@ -250,9 +258,9 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
             <Typography variant="body2" color="text.secondary">Pending review · added by import</Typography>
           </Box>
           {mayReview && <Stack direction="row" spacing={1} flexShrink={0}>
-            <Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }}
+            <Button {...action} color="error"
               onClick={() => submit(() => teamApi.declineAppointment(teamId, member.id, item.id, { version }), 'Could not decline the title.')}>Decline</Button>
-            <Button variant="contained" disabled={busy} sx={{ minHeight: 44 }}
+            <Button {...action}
               onClick={() => submit(() => teamApi.approveAppointment(teamId, member.id, item.id, { version }), 'Could not approve the title.')}>Approve</Button>
           </Stack>}
         </Stack>)}
@@ -263,54 +271,27 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
             {item.title}{item.unit_id != null ? `, ${unitName(item.unit_id)}` : ''} · ended {recordDate(item.ends_on)}
           </Typography>)}
         </Box>}
-        <Box><Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'title' })}>Add title</Button></Box>
-      </Stack>
-      <Divider />
-
-      {/* ========== UNITS ========== */}
-      <Stack spacing={1}>
-        {heading('Units')}
-        {assignments.length ? assignments.map((item) => <Stack key={Number(item.id)} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-          <Typography sx={{ overflowWrap: 'anywhere' }}>{unitName(Number(item.unit_id))}{item.is_primary ? ' (primary)' : ''}</Typography>
-          <Stack direction="row" spacing={1} flexShrink={0}>
-            {/* Setting one primary clears the member's other primary unit. */}
-            {!item.is_primary && <Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }}
-              onClick={() => submit(() => teamApi.updateAssignment(teamId, member.id, Number(item.id), { version, is_primary: true }), 'Could not make the unit primary.')}>Make primary</Button>}
-            <Button variant="outlined" color="error" disabled={busy} sx={{ minHeight: 44 }}
-              onClick={() => open({ kind: 'removeUnit', id: Number(item.id), name: unitName(Number(item.unit_id)) })}>Remove</Button>
-          </Stack>
-        </Stack>) : <Typography color="text.secondary">Not in a unit.</Typography>}
-        <Box><Button variant="outlined" color="inherit" disabled={busy || !addable.length} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'unit' })}>Add to a unit</Button></Box>
-      </Stack>
+        <Box><Button {...action} onClick={() => open({ kind: 'title' })}>Add title</Button></Box>
+      </Section>
 
       {/* ========== FOLLOW-UPS (5.11) ========== */}
       {/* Phone, paper and in-person checks of the record, newest first. Sent only to staff over it. */}
-      {member.follow_ups !== undefined && <>
-        <Divider />
-        <Stack spacing={1}>
-          {heading('Follow-ups')}
-          {member.last_review_reminder_at && <Typography variant="body2" color="text.secondary">Review reminder emailed {recordDate(member.last_review_reminder_at)}</Typography>}
-          {member.follow_ups?.length ? member.follow_ups.map((item) => <Box key={item.id} sx={{ overflowWrap: 'anywhere' }}>
-            <Typography>{recordDate(item.contacted_on)} · {memberLabel(FOLLOW_UP_METHOD_LABELS, item.method)} · {memberLabel(FOLLOW_UP_OUTCOME_LABELS, item.outcome)}</Typography>
-            <Typography variant="body2" color="text.secondary">{[item.recorded_by && `Recorded by ${item.recorded_by}`, item.note].filter(Boolean).join(' · ')}</Typography>
-          </Box>) : <Typography color="text.secondary">No follow-ups recorded.</Typography>}
-          {member.actions.follow_up && <Box><Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'followUp' })}>Record a follow-up</Button></Box>}
-        </Stack>
-      </>}
+      {member.follow_ups !== undefined && <Section title="Follow-ups">
+        {member.last_review_reminder_at && <Typography variant="body2" color="text.secondary">Review reminder emailed {recordDate(member.last_review_reminder_at)}</Typography>}
+        {member.follow_ups?.length ? member.follow_ups.map((item) => <Box key={item.id} sx={{ overflowWrap: 'anywhere' }}>
+          <Typography>{recordDate(item.contacted_on)} · {memberLabel(FOLLOW_UP_METHOD_LABELS, item.method)} · {memberLabel(FOLLOW_UP_OUTCOME_LABELS, item.outcome)}</Typography>
+          <Typography variant="body2" color="text.secondary">{[item.recorded_by && `Recorded by ${item.recorded_by}`, item.note].filter(Boolean).join(' · ')}</Typography>
+        </Box>) : <Typography color="text.secondary">No follow-ups recorded.</Typography>}
+        {member.actions.follow_up && <Box><Button {...action} onClick={() => open({ kind: 'followUp' })}>Record a follow-up</Button></Box>}
+      </Section>}
 
-      {/* ========== STAFF NOTE ========== */}
+      {/* ========== STAFF NOTE (saved by the page's Save) ========== */}
       {/* Restricted: the API sends it only to people who may read it. */}
-      {member.staff_note !== undefined && <>
-        <Divider />
-        <Stack spacing={1}>
-          {heading('Staff note')}
-          <TextField multiline minRows={3} fullWidth label="Staff note" value={note} disabled={busy} onChange={(event) => setNote(event.target.value)}
-            helperText="Only team staff can read this." />
-          <Box><Button variant="contained" disabled={busy || note === (member.staff_note ?? '')} sx={{ minHeight: 44 }}
-            onClick={() => submit(() => teamApi.updateStaffNote(teamId, member.id, { version, staff_note: note.trim() ? note : null }), 'Could not save the note.')}>Save note</Button></Box>
-        </Stack>
-      </>}
-    </Stack>
+      {member.staff_note !== undefined && <Full>
+        <TextField multiline minRows={2} fullWidth label="Staff note" value={fields.value('staff_note')} disabled={fieldBusy}
+          onChange={(event) => fields.set('staff_note', event.target.value)} helperText="Only team staff can read this." />
+      </Full>}
+    </FieldGrid>
 
     {dialog?.kind === 'title' && <TitleDialog units={units.filter((unit) => !unit.archived_at)} {...dialogProps} />}
     {dialog?.kind === 'endTitle' && <EndTitleDialog item={dialog.item} {...dialogProps} />}
@@ -325,5 +306,5 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
       onSubmit={() => submit(() => teamApi.removeAssignment(teamId, member.id, dialog.id, { version }), 'Could not remove the unit.')}>
       <Typography>Remove this member from {dialog.name}?</Typography>
     </MemberDialog>}
-  </Paper>;
+  </Box>;
 }
