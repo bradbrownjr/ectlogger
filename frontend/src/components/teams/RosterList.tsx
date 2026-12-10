@@ -7,6 +7,11 @@ import { MemberBadges, recordDate } from './MemberFields';
 
 const titleText = (member: TeamMemberResponse) => member.titles?.join(', ') ?? '';
 
+// Last confirmed, plus the review state once the team has a review period (the API sends review_status
+// only then, so a team with none reads exactly as before).
+const confirmedCell = (member: TeamMemberResponse) => [recordDate(member.last_confirmed_at),
+  member.review_status === 'overdue' ? 'review overdue' : member.review_status === 'due' ? 'review due soon' : ''].filter(Boolean).join(' · ');
+
 // Each value goes through Sensitive, which hides it in Public mode.
 function ContactList({ email, phones, empty }: { email?: string | null; phones: (string | null | undefined)[]; empty?: string }) {
   const parts = [
@@ -70,7 +75,7 @@ export default function RosterList({ members, staff, profilePath, canDoNotes }: 
               {showUnit && <TableCell>{member.unit_number ?? ''}</TableCell>}
               {showBadges && <TableCell><MemberBadges member={member} /></TableCell>}
               {showDeployment && <TableCell>{memberLabel(DEPLOYMENT_LABELS, member.deployment)}</TableCell>}
-              {showConfirmed && <TableCell>{recordDate(member.last_confirmed_at)}</TableCell>}
+              {showConfirmed && <TableCell>{confirmedCell(member)}</TableCell>}
               {showContact && <TableCell sx={{ overflowWrap: 'anywhere' }}><ContactCell member={member} /></TableCell>}
               {canDoNotes && <TableCell>{canDoNotes.get(member.id) ?? ''}</TableCell>}
             </TableRow>
@@ -91,7 +96,7 @@ export default function RosterList({ members, staff, profilePath, canDoNotes }: 
               {showBadges && <Box sx={{ mt: 1 }}><MemberBadges member={member} /></Box>}
               {(showDeployment || showConfirmed) && <Stack spacing={0.25} sx={{ mt: 1 }}>
                 {showDeployment && <Typography variant="body2">Deployment: {memberLabel(DEPLOYMENT_LABELS, member.deployment)}</Typography>}
-                {showConfirmed && <Typography variant="body2">Last confirmed: {recordDate(member.last_confirmed_at)}</Typography>}
+                {showConfirmed && <Typography variant="body2">Last confirmed: {confirmedCell(member)}</Typography>}
               </Stack>}
               {showContact && <Typography variant="body2" sx={{ mt: 1 }}><ContactCell member={member} /></Typography>}
               {/* Shows while the Can do filter is on: which station matched. */}

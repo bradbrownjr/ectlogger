@@ -540,8 +540,73 @@ def may_request_change(a: TeamAccess, t: MemberTarget) -> bool:
 
 
 def may_confirm_record(a: TeamAccess, t: MemberTarget) -> bool:
-    """"Confirm still correct": the member, or staff on the member's behalf."""
+    """"Confirm still correct": the member ("Still correct" on their own
+    record), or staff on the member's behalf. Editing a field is not a
+    confirmation (5.11)."""
     return (is_self(a, t) and not a.archived) or may_manage_member(a, t)
+
+
+# =============================================================================
+# RECORD REVIEW AND NEEDS ATTENTION (5.1, 5.11)
+# =============================================================================
+# The Needs attention panel (routers/teams_attention.py) lists only what the
+# viewer may act on. Each kind of row has its rule here; a support admin may
+# act on nothing (admin mode never grants a write), so sees none.
+
+def may_record_follow_up(a: TeamAccess, t: MemberTarget) -> bool:
+    """Record a phone, paper or in-person follow-up on a record: roster
+    staff over it. An outcome that confirms the record confirms it as them."""
+    return may_manage_member(a, t)
+
+
+def may_see_follow_ups(a: TeamAccess, t: MemberTarget) -> bool:
+    """The follow-ups on a record and their notes are restricted: whoever
+    reads the record's restricted fields (roster staff over it, and a
+    support admin reading as support). Never the member."""
+    return RESTRICTED in member_read_groups(a, t)
+
+
+def may_see_review_reminders(a: TeamAccess, t: MemberTarget) -> bool:
+    """When the record was last reminded: the member and roster staff over it."""
+    return is_self(a, t) or may_manage_member(a, t) or a.is_support_admin
+
+
+def attention_applications(a: TeamAccess) -> bool:
+    """Applications waiting for a decision: whoever may decide them."""
+    return may_review_applications(a)
+
+
+def attention_change_request(a: TeamAccess, t: MemberTarget) -> bool:
+    """A waiting change request: staff who may decide it (routers/teams_members.py::_decide_change)."""
+    return may_manage_member(a, t)
+
+
+def attention_claim(a: TeamAccess, t: MemberTarget) -> bool:
+    """A held account link: staff who may decide it (routers/teams_claims.py::_review)."""
+    return may_review_claims(a) and may_manage_member(a, t)
+
+
+def attention_record_review(a: TeamAccess, t: MemberTarget) -> bool:
+    """A record due or overdue for review, among roster staff's counts:
+    staff over the record, who may follow it up."""
+    return may_record_follow_up(a, t)
+
+
+def attention_own_review(a: TeamAccess, t: MemberTarget) -> bool:
+    """"Your team record is due for review": the member, who may confirm it."""
+    return is_self(a, t) and may_confirm_record(a, t)
+
+
+def attention_library_review(a: TeamAccess, item) -> bool:
+    """A library item past or near its review date: library editors and team
+    administrators, and the item's owner and deputy (by membership) while
+    they are teammates who may read it. A superseded item needs no review."""
+    if a.archived or item.status == "superseded":
+        return False
+    if may_edit_library(a):
+        return True
+    named = a.membership_id is not None and a.membership_id in (item.owner_membership_id, item.deputy_membership_id)
+    return named and a.is_teammate and may_read_library_item(a, item)
 
 
 # =============================================================================

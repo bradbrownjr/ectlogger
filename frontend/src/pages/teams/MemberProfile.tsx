@@ -5,7 +5,7 @@ import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
 import FormWizardFooter from '../../components/forms/FormWizardFooter';
 import DownloadMyRecord from '../../components/teams/DownloadMyRecord';
-import { MemberBadges, recordDate } from '../../components/teams/MemberFields';
+import { MemberBadges } from '../../components/teams/MemberFields';
 import MemberRequests from '../../components/teams/MemberRequests';
 import MemberStaffPanel from '../../components/teams/MemberStaffPanel';
 import MemberStations from '../../components/teams/MemberStations';
@@ -16,7 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamMemberResponse, type TeamProfileUpdate, type TeamUnitResponse } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import {
-  canEditMemberField, memberError, needsMemberRequest, sameFieldValue, teamViewKey, type ProfileKey,
+  canEditMemberField, confirmedText, memberError, needsMemberRequest, reviewText, sameFieldValue, teamViewKey, type ProfileKey,
 } from '../../utils/teams';
 
 // An account supplies these; only a record with no account holds its own copy.
@@ -26,8 +26,10 @@ const SHARING_FIELDS: ProfileKey[] = ['share_with_team', 'share_with_section'];
 type Draft = Partial<Record<ProfileKey, unknown>>;
 
 // ========== CONFIRM RECORD ==========
-// "Still correct": the member, or staff on the member's behalf, records that the details were checked.
-function ConfirmRecord({ teamId, member, onChanged }: { teamId: number; member: TeamMemberResponse; onChanged: () => void }) {
+// Freshness (TEAM-MANAGEMENT-NOTES 5.11): when the record was last confirmed and by whom, its review
+// date once the team set a review period, and the one-click confirm. On their own record the member
+// sees "Still correct"; staff confirm on the member's behalf. Editing a field is not a confirmation.
+function ConfirmRecord({ teamId, member, own, onChanged }: { teamId: number; member: TeamMemberResponse; own: boolean; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const confirm = async () => {
@@ -42,11 +44,15 @@ function ConfirmRecord({ teamId, member, onChanged }: { teamId: number; member: 
       setBusy(false);
     }
   };
+  const review = reviewText(member);
   return <Stack spacing={1} component="section" aria-label="Confirm record">
     <Typography variant="h6" component="h2">Record</Typography>
-    <Typography variant="body2" color="text.secondary">Last confirmed: {recordDate(member.last_confirmed_at)}</Typography>
+    <Typography variant="body2" color="text.secondary">{confirmedText(member)}</Typography>
+    {/* Shows only once the team has a review period; overdue reads in the error colour. */}
+    {review && <Typography variant="body2" color={member.review_status === 'overdue' ? 'error' : 'text.secondary'}>{review}</Typography>}
+    {own && <Typography variant="body2" color="text.secondary">If nothing on your record has changed, choose Still correct.</Typography>}
     {error && <TeamError message={error} onReload={onChanged} />}
-    <Box><Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }} onClick={confirm}>Confirm record</Button></Box>
+    <Box><Button variant={own ? 'contained' : 'outlined'} color={own ? 'primary' : 'inherit'} disabled={busy} sx={{ minHeight: 44 }} onClick={confirm}>{own ? 'Still correct' : 'Confirm record'}</Button></Box>
   </Stack>;
 }
 
@@ -209,7 +215,7 @@ function MemberProfilePage() {
             reload();
           }} />}
           <MemberRequests teamId={tid} member={member} onChanged={reload} />
-          {member.actions.confirm && <ConfirmRecord teamId={tid} member={member} onChanged={reload} />}
+          {member.actions.confirm && <ConfirmRecord teamId={tid} member={member} own={ownMembershipId === member.id} onChanged={reload} />}
         </AboutTab>}
         {/* ========== CONTACT AND SHARING ========== */}
         {tabId === 'contact' && <ContactTab form={form} />}

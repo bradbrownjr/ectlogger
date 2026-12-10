@@ -10,6 +10,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
+import NeedsAttention from '../../components/teams/NeedsAttention';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
@@ -99,6 +100,9 @@ export default function TeamHome() {
       {team.stats && <Box component="section" aria-label="Team totals" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
         {[{ label: team.stats.member_count === 1 ? 'Member' : 'Members', value: team.stats.member_count }, { label: 'Hours this month', value: team.stats.hours_this_month }, { label: 'Hours this year', value: team.stats.hours_this_year }].filter((stat) => stat.value != null).map((stat) => <Paper key={stat.label} sx={{ p: { xs: 1, sm: 2 }, textAlign: 'center' }}><Typography variant="h5" component="div">{stat.value}</Typography><Typography variant="body2" color="text.secondary">{stat.label}</Typography></Paper>)}
       </Box>}
+      {/* ========== NEEDS ATTENTION ========== */}
+      {/* Signed-in viewers only; renders nothing when the viewer has nothing to act on. */}
+      {isAuthenticated && <NeedsAttention key={`${team.id}:${user?.id}:${adminModeOpen}`} teamId={team.id} />}
       {/* M3: Add training and capability attention when those records exist. */}
       {extraError && <Alert severity="error">{extraError}</Alert>}
       {/* Section share and section links appear only for eligible viewers. */}

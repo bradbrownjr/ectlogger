@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select, update
 
 from app.audit import record_event
 from app.models import (
-    TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite, TeamMemberProfile, TeamMembership,
+    TeamAppointment, TeamChangeRequest, TeamFollowUp, TeamGrant, TeamMemberInvite, TeamMemberProfile, TeamMembership,
     TeamStationConfig, TeamUnitAssignment, TeamUnitNumber, User,
 )
 from app.teams import access as A
@@ -16,8 +16,9 @@ from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, RESPONSE_FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.invites import invite_summary
-from app.teams.people import display_callsign, display_name
+from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import settings_dict
+from app.teams.review import period_days, review_settings, review_status, soon_days, today_utc
 from app.teams.stations import station_response
 from app.teams.units import get_team_unit
 
@@ -78,10 +79,15 @@ def require_member_rule(access, target, rule):
 
 
 def _record_values(membership, user, profile, target, access, appointments, assignments, latest_invite, *,
-                   detail, today, stations=None):
+                   detail, today, stations=None, review=None):
     """One record as this viewer may see it, from rows already loaded:
     appointments and unit assignments in id order, and the latest invite.
-    Shared by member_response (one record) and load_roster (a team's)."""
+    Shared by member_response (one record) and load_roster (a team's).
+
+    review: (review period, due-soon days, UTC today) from
+    teams/review.py. With no review period set the record carries no review
+    fields at all, so a team that never set one sees exactly what it did
+    before reviews existed (tests/test_teams_roster_snapshot.py)."""
     groups = A.member_read_groups(access, target)
     current_titles = [a.title for a in appointments if _is_current(a, today)]
     if not A.may_see_pending_titles(access, target):
@@ -121,6 +127,11 @@ def _record_values(membership, user, profile, target, access, appointments, assi
     for field, value in values.items():
         if RESPONSE_FIELD_GROUPS[field] in groups and (detail or field not in {"appointments", "profile_version"}):
             result[field] = value
+    # ---------- Review (5.11): only once the team set a review period ----------
+    if review is not None and review[0] is not None and A.ROSTER in groups:
+        status, due_on = review_status(membership, review[0], review[1], review[2])
+        result["review_status"] = status
+        result["review_due_on"] = due_on
     result["actions"] = {
         "manage": A.may_manage_member(access, target),
         "request_change": A.may_request_change(access, target),
@@ -129,8 +140,20 @@ def _record_values(membership, user, profile, target, access, appointments, assi
     return result
 
 
+def follow_up_response(follow_up, recorder):
+    return {
+        "id": follow_up.id, "method": follow_up.method, "contacted_on": follow_up.contacted_on,
+        "outcome": follow_up.outcome, "note": follow_up.note, "recorded_at": follow_up.recorded_at,
+        "recorded_by": account_label(recorder),
+    }
+
+
 async def member_response(db, membership, user, profile, target, access, *, detail=False):
     groups = A.member_read_groups(access, target)
+    review = None
+    if detail:
+        settings = await review_settings(db, membership.team_id)
+        review = (period_days(settings), soon_days(settings), today_utc())
     appointments = (await db.scalars(select(TeamAppointment).where(
         TeamAppointment.membership_id == membership.id,
     ).order_by(TeamAppointment.id))).all()
@@ -148,8 +171,26 @@ async def member_response(db, membership, user, profile, target, access, *, deta
             TeamMemberInvite.membership_id == membership.id,
         ).order_by(TeamMemberInvite.sent_at.desc(), TeamMemberInvite.id.desc()).limit(1))
     result = _record_values(membership, user, profile, target, access, appointments, assignments, latest,
-                            detail=detail, today=now().date(), stations=stations)
+                            detail=detail, today=now().date(), stations=stations, review=review)
     if detail:
+        # ---------- Freshness (5.11): who confirmed the record ----------
+        # "the member" when the confirming account is the record's own,
+        # otherwise the staff member's label (never an address).
+        if A.ROSTER in groups and membership.last_confirmed_at is not None:
+            by_self = membership.user_id is not None and membership.last_confirmed_by_id == membership.user_id
+            result["last_confirmed_by_self"] = by_self
+            if not by_self and membership.last_confirmed_by_id is not None:
+                result["last_confirmed_by"] = account_label(await db.get(User, membership.last_confirmed_by_id))
+        if A.may_see_review_reminders(access, target):
+            result["last_review_reminder_at"] = membership.last_review_reminder_at
+        if A.may_see_follow_ups(access, target):
+            rows = (await db.execute(
+                select(TeamFollowUp, User).outerjoin(User, User.id == TeamFollowUp.recorded_by_id)
+                .where(TeamFollowUp.membership_id == membership.id)
+                .order_by(TeamFollowUp.recorded_at.desc(), TeamFollowUp.id.desc())
+            )).all()
+            result["follow_ups"] = [follow_up_response(f, recorder) for f, recorder in rows]
+        result["actions"]["follow_up"] = A.may_record_follow_up(access, target)
         result["write_groups"] = sorted(A.member_write_groups(access, target))
         result["actions"]["review_titles"] = A.may_review_appointment(access)
         if profile is not None and RESPONSE_FIELD_GROUPS["profile_version"] in groups:
@@ -194,9 +235,10 @@ async def load_team_targets(db, team_id):
     return found
 
 
-async def load_roster(db, team_id, access):
+async def load_roster(db, team_id, access, review=None):
     """[(record, target)] for every record this viewer may see, built as
-    member_response builds one (detail=False), from load_team_targets."""
+    member_response builds one (detail=False), from load_team_targets.
+    review: as _record_values takes it, or None for no review fields."""
     today = now().date()
     records = []
     for membership, user, profile, target, appointments, assignments, invite in (
@@ -204,7 +246,7 @@ async def load_roster(db, team_id, access):
         if not A.member_read_groups(access, target):
             continue
         records.append((_record_values(membership, user, profile, target, access, appointments, assignments,
-                                       invite, detail=False, today=today), target))
+                                       invite, detail=False, today=today, review=review), target))
     return records
 
 

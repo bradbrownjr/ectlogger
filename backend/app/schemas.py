@@ -4728,6 +4728,60 @@ class TeamMemberActions(BaseModel):
     # Member page only (left out of the roster): approve or decline a title
     # an import added (access.may_review_appointment).
     review_titles: bool | None = None
+    # Member page only: record a phone, paper or in-person follow-up
+    # (access.may_record_follow_up).
+    follow_up: bool | None = None
+
+
+class TeamFollowUpCreate(TeamVersion):
+    """A follow-up staff made to check a record (5.11). contacted_on defaults
+    to today (UTC) when left out."""
+    method: Literal["phone", "paper", "in_person", "other"]
+    contacted_on: date | None = None
+    outcome: Literal["confirmed", "updated", "no_answer", "wrong_number", "left_message"]
+    note: str | None = Field(None, max_length=500)
+
+
+class TeamFollowUpResponse(BaseModel):
+    id: int
+    method: str
+    contacted_on: date
+    outcome: str
+    note: str | None = None
+    recorded_at: datetime
+    # The recorder's account label (callsign or name), never an address.
+    recorded_by: str | None = None
+
+
+class TeamFollowUpResult(BaseModel):
+    follow_up: TeamFollowUpResponse
+    version: int
+    last_confirmed_at: datetime | None = None
+
+
+class TeamAttentionItem(BaseModel):
+    """One row of the Needs attention panel (routers/teams_attention.py).
+    kind names the row; the app words it and builds its link.
+    `on` is the day the row sorts by (soonest first):
+    - applications, change_requests, claims: count waiting, `on` the oldest.
+    - reviews: records in the viewer's scope, overdue and due_soon counts,
+      `on` the earliest review date.
+    - own_review: the viewer's own record, status and its review date.
+    - library_review: one library item, status and its review date."""
+    kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "library_review"]
+    on: date | None = None
+    count: int | None = None
+    overdue: int | None = None
+    due_soon: int | None = None
+    status: Literal["due", "overdue"] | None = None
+    membership_id: int | None = None
+    item_id: int | None = None
+    item_kind: str | None = None
+    title: str | None = None
+
+
+class TeamAttentionResponse(BaseModel):
+    items: list[TeamAttentionItem]
 
 
 class TeamMemberInviteInput(BaseModel):
@@ -4799,6 +4853,17 @@ class TeamMemberResponse(BaseModel):
     version: int | None = None
     profile_version: int | None = None
     change_requests: list[dict[str, Any]] | None = None
+    # Review (5.11). review_status and review_due_on only once the team has a
+    # review period; status is "due", "overdue" or null.
+    review_status: Literal["due", "overdue"] | None = None
+    review_due_on: date | None = None
+    # Member page only: who confirmed it last. by_self: the member's own
+    # account; otherwise last_confirmed_by is the staff member's label.
+    last_confirmed_by_self: bool | None = None
+    last_confirmed_by: str | None = None
+    last_review_reminder_at: datetime | None = None
+    # Restricted: roster staff over the record, newest first.
+    follow_ups: list[TeamFollowUpResponse] | None = None
 
 
 class TeamRosterResponse(BaseModel):
@@ -4808,6 +4873,8 @@ class TeamRosterResponse(BaseModel):
     # the units it covers (with descendants), so the page offers only those.
     manages_whole_team: bool | None = None
     manageable_unit_ids: list[int] | None = None
+    # Sent only when the team has a review period, for the review filters.
+    review_period_days: int | None = None
 
 
 class TeamHistoryMember(BaseModel):

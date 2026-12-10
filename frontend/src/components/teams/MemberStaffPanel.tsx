@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Box, Button, Checkbox, Divider, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
-import { teamApi, type TeamDisposition, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamStage, type TeamUnitResponse } from '../../services/api';
+import { teamApi, type TeamDisposition, type TeamFollowUpMethod, type TeamFollowUpOutcome, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamStage, type TeamUnitResponse } from '../../services/api';
 import {
-  DISPOSITION_LABELS, hasContactDetails, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
+  DISPOSITION_LABELS, FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, hasContactDetails, memberLabel, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
 } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
 import TeamError from './TeamError';
@@ -15,7 +15,8 @@ type Dialog =
   | { kind: 'unit' }
   | { kind: 'number' }
   | { kind: 'removeUnit'; id: number; name: string }
-  | { kind: 'clearContact' };
+  | { kind: 'clearContact' }
+  | { kind: 'followUp' };
 
 // Runs one staff call. The dialog or button that started it shows the busy state and the error.
 type Submit = (call: () => Promise<unknown>, fallback: string) => Promise<boolean>;
@@ -84,6 +85,27 @@ function NumberDialog({ version, teamId, memberId, busy, error, submit, onClose,
     onSubmit={() => submit(() => teamApi.issueNumber(teamId, memberId, { version, number }), 'Could not set the unit number.')}>
     <TextField label="Unit number" required fullWidth type="number" value={value} disabled={busy} inputProps={{ min: 1, step: 1 }}
       onChange={(event) => setValue(event.target.value)} />
+  </MemberDialog>;
+}
+
+function FollowUpDialog({ version, teamId, memberId, busy, error, submit, onClose, onReload }: {
+  version: number; teamId: number; memberId: number; busy: boolean; error: string; submit: Submit; onClose: () => void; onReload: () => void;
+}) {
+  const [method, setMethod] = useState<TeamFollowUpMethod | ''>('');
+  const [outcome, setOutcome] = useState<TeamFollowUpOutcome | ''>('');
+  const [on, setOn] = useState(localDate());
+  const [note, setNote] = useState('');
+  const confirms = outcome === 'confirmed' || outcome === 'updated';
+  return <MemberDialog title="Record a follow-up" action="Record" busy={busy} error={error} onReload={onReload} disabled={!method || !outcome || !on} onClose={onClose}
+    onSubmit={() => submit(() => teamApi.recordFollowUp(teamId, memberId, {
+      version, method: method as TeamFollowUpMethod, outcome: outcome as TeamFollowUpOutcome, contacted_on: on, note: note.trim() || null,
+    }), 'Could not record the follow-up.')}>
+    <MemberSelect label="How" required choices={FOLLOW_UP_METHOD_LABELS} value={method} disabled={busy} onChange={(event) => setMethod(event.target.value as TeamFollowUpMethod)} />
+    <MemberDateField label="Date" required value={on} disabled={busy} onChange={(event) => setOn(event.target.value)} />
+    <MemberSelect label="Outcome" required choices={FOLLOW_UP_OUTCOME_LABELS} value={outcome} disabled={busy} onChange={(event) => setOutcome(event.target.value as TeamFollowUpOutcome)}
+      helperText={confirms ? 'This also confirms the record, as you.' : undefined} />
+    <TextField label="Note" fullWidth multiline minRows={2} value={note} disabled={busy} inputProps={{ maxLength: 500 }}
+      helperText="Only team staff can read this." onChange={(event) => setNote(event.target.value)} />
   </MemberDialog>;
 }
 
@@ -261,6 +283,21 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
         <Box><Button variant="outlined" color="inherit" disabled={busy || !addable.length} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'unit' })}>Add to a unit</Button></Box>
       </Stack>
 
+      {/* ========== FOLLOW-UPS (5.11) ========== */}
+      {/* Phone, paper and in-person checks of the record, newest first. Sent only to staff over it. */}
+      {member.follow_ups !== undefined && <>
+        <Divider />
+        <Stack spacing={1}>
+          {heading('Follow-ups')}
+          {member.last_review_reminder_at && <Typography variant="body2" color="text.secondary">Review reminder emailed {recordDate(member.last_review_reminder_at)}</Typography>}
+          {member.follow_ups?.length ? member.follow_ups.map((item) => <Box key={item.id} sx={{ overflowWrap: 'anywhere' }}>
+            <Typography>{recordDate(item.contacted_on)} · {memberLabel(FOLLOW_UP_METHOD_LABELS, item.method)} · {memberLabel(FOLLOW_UP_OUTCOME_LABELS, item.outcome)}</Typography>
+            <Typography variant="body2" color="text.secondary">{[item.recorded_by && `Recorded by ${item.recorded_by}`, item.note].filter(Boolean).join(' · ')}</Typography>
+          </Box>) : <Typography color="text.secondary">No follow-ups recorded.</Typography>}
+          {member.actions.follow_up && <Box><Button variant="outlined" color="inherit" disabled={busy} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'followUp' })}>Record a follow-up</Button></Box>}
+        </Stack>
+      </>}
+
       {/* ========== STAFF NOTE ========== */}
       {/* Restricted: the API sends it only to people who may read it. */}
       {member.staff_note !== undefined && <>
@@ -279,6 +316,7 @@ export default function MemberStaffPanel({ teamId, member, units, onChanged }: {
     {dialog?.kind === 'endTitle' && <EndTitleDialog item={dialog.item} {...dialogProps} />}
     {dialog?.kind === 'unit' && <UnitDialog units={addable} {...dialogProps} />}
     {dialog?.kind === 'number' && <NumberDialog {...dialogProps} />}
+    {dialog?.kind === 'followUp' && <FollowUpDialog {...dialogProps} />}
     {dialog?.kind === 'clearContact' && <MemberDialog title="Remove contact details?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
       onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, { version }), 'Could not remove the contact details.')}>
       <Typography>This clears {member.name ?? 'this member'}&apos;s email, phone numbers and address from the team&apos;s record. Their name, callsign, dates and history stay.</Typography>

@@ -44,6 +44,16 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Background check required"),
     PolicyEntry("needs_attention_days", 30, GRANT_TEAM_ADMIN, "5.1",
                 "Days ahead that count as due soon"),
+    # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
+    # marks a record stale: Unset; staleness shown but unjudged"). Null: no
+    # record is ever called due or overdue, and no reminder is sent
+    # (app/teams/review.py). Like the retention keys, a team made before these
+    # keys reads their defaults (settings_dict) until one is saved, so their
+    # revision adds no rows.
+    PolicyEntry("review_period_days", None, GRANT_TEAM_ADMIN, "5.11, 5.20",
+                "Days between record reviews"),
+    PolicyEntry("review_reminders", False, GRANT_TEAM_ADMIN, "5.11",
+                "Email members whose record review is overdue"),
     # Retention (8): a whole number of days, or null to keep. Applied once a day
     # by app/teams/retention.py; the team's history is never pruned. A team made
     # before these keys reads their defaults (settings_dict) until one is saved,
@@ -74,6 +84,9 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
 # accepts null for these and checks the range below.
 RETENTION_KEYS = tuple(k for k in REGISTER if k.startswith("retention."))
 RETENTION_DAYS_MIN, RETENTION_DAYS_MAX = 30, 3650
+
+# review_period_days, when set: a month to three years.
+REVIEW_PERIOD_MIN, REVIEW_PERIOD_MAX = 30, 1095
 
 
 def seed_policy_settings(team_id: int) -> list:

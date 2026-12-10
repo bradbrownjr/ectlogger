@@ -164,7 +164,7 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     member, account, profile, target = await load_member(db, team.id, access.membership_id, access)
     record = await member_response(db, member, account, profile, target, access, detail=True)
     membership_fields = {"id", "stage", "unit_number", "joined_on", "stage_changed_at", "historical_on",
-                         "last_confirmed_at", "last_confirmed_by_id"}
+                         "last_confirmed_at", "last_confirmed_by_id", "last_review_reminder_at"}
     applications = await db.scalars(select(TeamApplication).where(
         TeamApplication.team_id == team.id, TeamApplication.user_id == user.id).order_by(TeamApplication.id))
     changes = await db.scalars(select(TeamChangeRequest).where(

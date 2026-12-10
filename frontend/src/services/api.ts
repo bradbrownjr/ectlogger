@@ -1258,6 +1258,8 @@ export interface TeamMemberActions {
   confirm: boolean;
   /** Member page only: approve or decline a title an import added (team administrators). */
   review_titles?: boolean;
+  /** Member page only: record a phone, paper or in-person follow-up (roster staff over the record). */
+  follow_up?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -1378,6 +1380,52 @@ export interface TeamMemberResponse {
   version?: number | null;
   profile_version?: number | null;
   change_requests?: TeamChangeResponse[] | null;
+  // Review (backend/app/teams/review.py). review_status and review_due_on arrive only once the team
+  // has a review period.
+  review_status?: 'due' | 'overdue' | null;
+  review_due_on?: string | null;
+  /** Member page only: true when the member confirmed it themselves. */
+  last_confirmed_by_self?: boolean | null;
+  /** Member page only: the staff member who confirmed it, as a callsign or name. */
+  last_confirmed_by?: string | null;
+  last_review_reminder_at?: string | null;
+  /** Restricted: roster staff over the record. Newest first. */
+  follow_ups?: TeamFollowUp[] | null;
+}
+export type TeamFollowUpMethod = 'phone' | 'paper' | 'in_person' | 'other';
+export type TeamFollowUpOutcome = 'confirmed' | 'updated' | 'no_answer' | 'wrong_number' | 'left_message';
+export interface TeamFollowUp {
+  id: number;
+  method: TeamFollowUpMethod;
+  contacted_on: string;
+  outcome: TeamFollowUpOutcome;
+  note?: string | null;
+  recorded_at: string;
+  recorded_by?: string | null;
+}
+export interface TeamFollowUpCreate extends TeamVersion {
+  method: TeamFollowUpMethod;
+  contacted_on?: string | null;
+  outcome: TeamFollowUpOutcome;
+  note?: string | null;
+}
+export interface TeamFollowUpResult {
+  follow_up: TeamFollowUp;
+  version: number;
+  last_confirmed_at?: string | null;
+}
+// One Needs attention row (backend/app/schemas.py::TeamAttentionItem); the app words it (utils/teams.ts::attentionRows).
+export interface TeamAttentionItem {
+  kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'library_review';
+  on?: string | null;
+  count?: number;
+  overdue?: number;
+  due_soon?: number;
+  status?: 'due' | 'overdue';
+  membership_id?: number;
+  item_id?: number;
+  item_kind?: string;
+  title?: string;
 }
 export interface TeamRosterResponse {
   members: TeamMemberResponse[];
@@ -1385,6 +1433,8 @@ export interface TeamRosterResponse {
   // Roster staff only: the grant covers the whole team, or else these units (descendants included).
   manages_whole_team?: boolean | null;
   manageable_unit_ids?: number[] | null;
+  /** Roster staff only, and only once the team has a review period: offers the review filters. */
+  review_period_days?: number | null;
 }
 // ========== TEAM HISTORY ==========
 export interface TeamHistoryEntry {
@@ -1534,6 +1584,8 @@ export const teamApi = {
   clearContact: (id: number, memberId: number, data: TeamVersion) => api.post<TeamMemberResponse>(`${memberPath(id, memberId)}/clear-contact`, data),
   history: (id: number, params?: TeamHistoryParams) => api.get<TeamHistoryResponse>(`${teamPath(id)}/history`, { params }),
   confirmMember: (id: number, memberId: number, version: number) => api.post<TeamConfirmResponse>(`${memberPath(id, memberId)}/confirm`, { version }),
+  recordFollowUp: (id: number, memberId: number, data: TeamFollowUpCreate) => api.post<TeamFollowUpResult>(`${memberPath(id, memberId)}/follow-ups`, data),
+  attention: (id: number) => api.get<{ items: TeamAttentionItem[] }>(`${teamPath(id)}/attention`),
   createApplication: (id: number, data: TeamApplicationInput) => api.post<TeamApplicationResponse>(`${teamPath(id)}/applications`, data),
   myApplication: (id: number) => api.get<TeamApplicationResponse>(`${teamPath(id)}/applications/mine`),
   updateApplication: (id: number, data: TeamApplicationUpdate) => api.patch<TeamApplicationResponse>(`${teamPath(id)}/applications/mine`, data),

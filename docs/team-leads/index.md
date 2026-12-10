@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, stages, units, who may do
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -67,7 +67,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
-**[Keeping records](/docs/team-leads/keeping-records/)** — Former members, how long applications and contact details are kept, and removing a former member's contact details now.
+**[Keeping records](/docs/team-leads/keeping-records/)** — Keeping records current (review period, the **Needs attention** list on the team's home page, reminder emails and follow-ups), former members, how long applications and contact details are kept, and removing a former member's contact details now.
 
 ## Not here
 

@@ -1,21 +1,24 @@
 """Team roster, member records and reviewed change requests."""
 import json
+from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import select, update
 
 from app import schemas as S
-from app.models import TeamAppointment, TeamChangeRequest, TeamMembership, TeamUnitAssignment
+from app.models import TeamAppointment, TeamChangeRequest, TeamFollowUp, TeamMembership, TeamUnitAssignment
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
 from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams.history import record_team_history
+from app.teams.constants import CONFIRMING_OUTCOMES
 from app.teams.members import (
     add_appointment, assign_number, assign_unit, bump_membership, change_proposal, change_stage,
-    check_new_record_units, check_version, clear_unit_number, load_member, load_roster, load_team_targets,
-    member_response, new_member_record, now, profile_changes, remove_unit_assignment, request_response,
-    require_member_rule, review_appointment, write_profile_fields,
+    check_new_record_units, check_version, clear_unit_number, follow_up_response, load_member, load_roster,
+    load_team_targets, member_response, new_member_record, now, profile_changes, remove_unit_assignment,
+    request_response, require_member_rule, review_appointment, write_profile_fields,
 )
+from app.teams.review import confirm_record, period_days, review_settings, soon_days, today_utc
 from app.teams.retention import clear_contact_details
 from app.teams.units import get_team_unit
 
@@ -36,9 +39,11 @@ async def _managed(db, team_id, membership_id, user, version):
     return result
 
 
-async def roster_rows(db, team, access):
-    """Read and sort the visible member responses for the roster and its exports."""
-    records = await load_roster(db, team.id, access)
+async def roster_rows(db, team, access, review=None):
+    """Read and sort the visible member responses for the roster and its
+    exports. review: as members.py::_record_values takes it; exports pass
+    none, so a file never carries review fields."""
+    records = await load_roster(db, team.id, access, review)
     def sort_key(row):
         record, _ = row
         if record.get("last_name") or record.get("first_name"):
@@ -56,7 +61,9 @@ async def roster(team_id: int, db: Db, user: Viewer):
     team, access = await _team_for(db, team_id, user)
     if not A.may_see_directory(access):
         raise HTTPException(404, "Roster not found.")
-    rows = await roster_rows(db, team, access)
+    settings = await review_settings(db, team.id)
+    period = period_days(settings)
+    rows = await roster_rows(db, team, access, (period, soon_days(settings), today_utc()))
     def same_fields_without_support(other_access):
         return A.may_see_directory(other_access) and all(
             A.member_read_groups(other_access, target) >= A.member_read_groups(access, target) for _, target in rows
@@ -66,6 +73,9 @@ async def roster(team_id: int, db: Db, user: Viewer):
     if access.is_roster_staff:
         response["manages_whole_team"] = access.is_team_admin or access.roster_whole_team
         response["manageable_unit_ids"] = [] if response["manages_whole_team"] else sorted(access.roster_units)
+        # The review filters exist only once the team has a review period.
+        if period is not None:
+            response["review_period_days"] = period
     return response
 
 
@@ -448,12 +458,44 @@ async def decline_change(team_id: int, membership_id: int, change_id: int, db: D
 
 @router.post("/{team_id}/members/{membership_id}/confirm")
 async def confirm_member(team_id: int, membership_id: int, data: S.TeamVersion, db: Db, user: Viewer):
-    """Record that the member's information was confirmed."""
+    """Record that the member's information was confirmed: "Still correct"
+    from the member, or staff on the member's behalf."""
     _, access, member, _, _, target = await _member(db, team_id, membership_id, user, write=True)
     require_member_rule(access, target, A.may_confirm_record)
     check_version(member, data.version)
-    member.last_confirmed_at, member.last_confirmed_by_id = now(), user.id
-    bump_membership(member, user)
-    record_team_history(db, team_id, "membership.confirmed", user, member)
+    confirm_record(db, member, user)
     await db.commit()
     return {"last_confirmed_at": member.last_confirmed_at, "version": member.version}
+
+
+@router.post("/{team_id}/members/{membership_id}/follow-ups", status_code=201, response_model=S.TeamFollowUpResult)
+async def record_follow_up(team_id: int, membership_id: int, data: S.TeamFollowUpCreate, db: Db, user: Viewer):
+    """Record a phone, paper or in-person follow-up on a record (5.11), at the
+    record's version. Request: method, contacted_on (default today, UTC; not
+    after tomorrow, UTC, so a lead ahead of UTC can still enter their own
+    today), outcome, an optional note of up to 500 characters (restricted).
+    An outcome of confirmed or updated also confirms the record, by this staff
+    member, as the confirm route does. Response: the follow-up, the record's
+    new version and its last confirmed time. Never changes the stage."""
+    _, access, member, _, _, target = await _member(db, team_id, membership_id, user, write=True)
+    require_member_rule(access, target, A.may_record_follow_up)
+    check_version(member, data.version)
+    today = today_utc()
+    contacted_on = data.contacted_on or today
+    if contacted_on > today + timedelta(days=1):
+        raise HTTPException(422, "The date can't be in the future.")
+    note = (data.note or "").strip() or None
+    follow_up = TeamFollowUp(membership_id=member.id, method=data.method, contacted_on=contacted_on,
+                             outcome=data.outcome, note=note, recorded_by_id=user.id, recorded_at=now())
+    db.add(follow_up)
+    await db.flush()
+    # Method and outcome only: the note is restricted, and the history is read by every team administrator.
+    record_team_history(db, team_id, "membership.follow_up_recorded", user, member,
+                        {"method": data.method, "outcome": data.outcome})
+    if data.outcome in CONFIRMING_OUTCOMES:
+        confirm_record(db, member, user, via="follow_up")
+    else:
+        bump_membership(member, user)
+    await db.commit()
+    return {"follow_up": follow_up_response(follow_up, user), "version": member.version,
+            "last_confirmed_at": member.last_confirmed_at}

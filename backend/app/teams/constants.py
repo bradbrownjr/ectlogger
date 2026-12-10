@@ -36,6 +36,16 @@ BACKGROUND_CHECK = ("yes", "no", "unknown")
 EMAIL_MODES = ("account", "own")
 SHARE_REASONS = ("member", "member_request")
 
+# ========== RECORD REVIEW (5.11 Freshness) ==========
+# A follow-up staff record by phone, on paper or in person, for a member who
+# hasn't confirmed their record themselves (teams/review.py).
+FOLLOW_UP_METHODS = ("phone", "paper", "in_person", "other")
+FOLLOW_UP_OUTCOMES = ("confirmed", "updated", "no_answer", "wrong_number", "left_message")
+# The outcomes that also confirm the record, as the confirm route does.
+CONFIRMING_OUTCOMES = frozenset({"confirmed", "updated"})
+# A member whose record stays overdue is reminded again at most this often.
+REVIEW_REMINDER_INTERVAL_DAYS = 30
+
 # ========== GRANTS (7; M0 exit for M1) ==========
 # M1 ships these two. Later phases add kinds (training_reviewer, planner,
 # callout) here, not new tables.

@@ -4,7 +4,7 @@ summary: Finding who can work a band and mode, adding a record for someone with 
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/the-roster/
@@ -29,6 +29,8 @@ Open **Teams** in the top bar, open the team, and click **Roster**. As a team ad
 | Interested | Interested, not yet in training |
 | Historical | Historical records |
 | Unclassified | Conditional or unknown deployment, former members left out |
+| Review overdue | Records past their review date. Only once the team has a review period |
+| Review due soon | Records whose review date is coming up. Only once the team has a review period |
 
 </div>
 
@@ -140,7 +142,7 @@ The **Contact and sharing** and **Participation** tabs hold what a member keeps 
 
 ## Confirm a record
 
-**Confirm record**, in the **Record** section on the **About** tab, notes that someone checked the record's details and they are still right. It shows **Last confirmed**. The member can click it on their own record, and a lead can click it for them. Think of it as the record's "still correct" check.
+**Confirm record**, in the **Record** section on the **About** tab, notes that someone checked the record's details and they are still right. The section says when it was last confirmed and by whom. On their own record the member sees the same button as **Still correct**, and a lead can click **Confirm record** for them. To note a phone call or a paper form, record a follow-up instead. See [Keep records current](/docs/team-leads/keeping-records/#keep-records-current), which also covers the review period and reminders.
 
 ## Review a change a member asks for
 

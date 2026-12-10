@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { TeamActions, TeamAnswerSection, TeamApplicationApprove, TeamApplicationSummary, TeamChangeResponse, TeamListItem, TeamMemberResponse, TeamProfileUpdate, TeamSettingResponse, TeamUnitResponse } from '../services/api';
+import type { TeamActions, TeamAttentionItem, TeamAnswerSection, TeamApplicationApprove, TeamApplicationSummary, TeamChangeResponse, TeamListItem, TeamMemberResponse, TeamProfileUpdate, TeamSettingResponse, TeamUnitResponse } from '../services/api';
 import { getErrorMessage } from './apiErrors';
 
 // Keep these codes and labels in sync with backend/app/teams/constants.py.
@@ -141,7 +141,7 @@ export function proposedChangeLabel({ field, proposed }: TeamChangeResponse): st
 }
 
 // ========== SAVED ROSTER VIEWS ==========
-type RosterFields = Pick<TeamMemberResponse, 'stage' | 'deployment' | 'participation'>;
+type RosterFields = Pick<TeamMemberResponse, 'stage' | 'deployment' | 'participation' | 'review_status'>;
 
 export const ROSTER_VIEWS = [
   { id: 'all', label: 'All', caption: 'All roster records' },
@@ -153,9 +153,25 @@ export const ROSTER_VIEWS = [
   { id: 'interested', label: 'Interested', caption: 'Interested, not yet in training' },
   { id: 'historical', label: 'Historical', caption: 'Historical records' },
   { id: 'unclassified', label: 'Unclassified', caption: 'Conditional or unknown deployment' },
+  // Offered only once the team has a review period (rosterViews below).
+  { id: 'review_overdue', label: 'Review overdue', caption: 'Records past their review date' },
+  { id: 'review_due', label: 'Review due soon', caption: 'Records whose review date is coming up' },
 ] as const;
 
 export type RosterView = typeof ROSTER_VIEWS[number]['id'];
+
+const REVIEW_VIEWS: readonly RosterView[] = ['review_overdue', 'review_due'];
+
+/** The saved views this roster offers: the review filters only when the API sent a review period
+ * (TeamRosterResponse.review_period_days, roster staff of a team that set one). */
+export function rosterViews(reviewPeriodDays: number | null | undefined) {
+  return ROSTER_VIEWS.filter((view) => reviewPeriodDays != null || !REVIEW_VIEWS.includes(view.id));
+}
+
+/** A view named in the page address (?view=review_overdue, from Needs attention), if this roster offers it. */
+export function rosterViewFromParam(value: string | null, reviewPeriodDays: number | null | undefined): RosterView {
+  return rosterViews(reviewPeriodDays).find((view) => view.id === value)?.id ?? 'all';
+}
 
 export function matchesRosterView(member: RosterFields, view: RosterView): boolean {
   const { stage, deployment, participation } = member;
@@ -166,8 +182,86 @@ export function matchesRosterView(member: RosterFields, view: RosterView): boole
     case 'home': return (stage === 'active' || stage === 'reserve')
       && Boolean(participation?.some((place) => place === 'home' || place === 'remote'));
     case 'unclassified': return stage !== 'historical' && (deployment === 'unknown' || deployment === 'conditional');
+    case 'review_overdue': return member.review_status === 'overdue';
+    case 'review_due': return member.review_status === 'due';
     default: return stage === view;
   }
+}
+
+// ========== RECORD REVIEW (5.11) ==========
+// Keep in sync with FOLLOW_UP_METHODS and FOLLOW_UP_OUTCOMES in backend/app/teams/constants.py.
+export const FOLLOW_UP_METHOD_LABELS = { phone: 'Phone', paper: 'Paper', in_person: 'In person', other: 'Other' };
+export const FOLLOW_UP_OUTCOME_LABELS = {
+  confirmed: 'Confirmed', updated: 'Updated', no_answer: 'No answer', wrong_number: 'Wrong number', left_message: 'Left message',
+};
+// Mirrors REVIEW_PERIOD_MIN and REVIEW_PERIOD_MAX in backend/app/teams/policy.py.
+export const REVIEW_PERIOD_MIN = 30;
+export const REVIEW_PERIOD_MAX = 1095;
+
+/** A calendar day (YYYY-MM-DD, or the date part of a UTC timestamp) as "Dec 9, 2026", the same in
+ * every time zone: the review rule counts UTC days (backend/app/teams/review.py). */
+export function reviewDate(value: string | null | undefined): string {
+  if (!value) return '';
+  const day = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return value;
+  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** "Confirmed Dec 9, 2026 by the member", "... by KC1ABC", or "Never confirmed". */
+export function confirmedText(member: Pick<TeamMemberResponse, 'last_confirmed_at' | 'last_confirmed_by_self' | 'last_confirmed_by'>): string {
+  if (!member.last_confirmed_at) return 'Never confirmed';
+  const when = `Confirmed ${reviewDate(member.last_confirmed_at)}`;
+  if (member.last_confirmed_by_self) return `${when} by the member`;
+  return member.last_confirmed_by ? `${when} by ${member.last_confirmed_by}` : when;
+}
+
+/** The review line on a record, or '' when the team set no review period (nothing is judged). */
+export function reviewText(member: Pick<TeamMemberResponse, 'review_status' | 'review_due_on'>): string {
+  if (!member.review_due_on) return '';
+  if (member.review_status === 'overdue') return `Review overdue since ${reviewDate(member.review_due_on)}`;
+  if (member.review_status === 'due') return `Review due ${reviewDate(member.review_due_on)}`;
+  return `Next review ${reviewDate(member.review_due_on)}`;
+}
+
+// ========== NEEDS ATTENTION (5.1) ==========
+export interface AttentionRow { key: string; text: string; to: string; overdue: boolean }
+
+const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** Words and a link for each row the API sent, in the API's order (soonest first). */
+export function attentionRows(teamId: number, items: readonly TeamAttentionItem[]): AttentionRow[] {
+  return items.map((item, index) => {
+    const key = `${item.kind}:${item.item_id ?? item.membership_id ?? index}`;
+    const count = item.count ?? 0;
+    switch (item.kind) {
+      case 'applications':
+        return { key, overdue: false, to: `/teams/${teamId}/roster?tab=applications`,
+          text: `${counted(count, 'application', 'applications')} waiting for a decision` };
+      case 'change_requests':
+        return { key, overdue: false, to: `/teams/${teamId}/roster`,
+          text: `${counted(count, 'change request', 'change requests')} waiting for review` };
+      case 'claims':
+        return { key, overdue: false, to: `/teams/${teamId}/roster`,
+          text: `${counted(count, 'account link', 'account links')} to review` };
+      case 'reviews': {
+        const overdue = item.overdue ?? 0;
+        const soon = item.due_soon ?? 0;
+        const parts = [overdue && `${counted(overdue, 'record', 'records')} overdue for review`,
+          soon && `${counted(soon, 'record', 'records')} due soon`].filter(Boolean);
+        return { key, overdue: overdue > 0, to: `/teams/${teamId}/roster?view=${overdue ? 'review_overdue' : 'review_due'}`,
+          text: parts.join(', ') };
+      }
+      case 'own_review':
+        return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/members/${item.membership_id}`,
+          text: item.status === 'overdue' ? 'Your team record is overdue for review' : 'Your team record is due for review' };
+      case 'library_review':
+      default:
+        return { key, overdue: item.status === 'overdue',
+          // Only a page has a page of its own; anything else opens in the library list.
+          to: item.item_kind === 'page' ? `/teams/${teamId}/library/${item.item_id}` : `/teams/${teamId}/library`,
+          text: `${item.title ?? 'A library item'}: review ${item.status === 'overdue' ? 'overdue since' : 'due'} ${reviewDate(item.on)}` };
+    }
+  });
 }
 
 // ========== ROSTER IMPORT ACCESS ==========
@@ -335,7 +429,6 @@ const HIDDEN_SETTINGS = new Set([
   'doctrine_profile', // M2: once choosing a profile changes something.
   'unit_number_label', // Once the roster names the unit number with it.
   'background_check_required', // Once a missing background check holds anything up.
-  'needs_attention_days', // With the Needs attention panel (TEAM-MANAGEMENT-NOTES 5.1).
   // Section shares with no data behind them yet (teams_core.py::get_section_share).
   'section_share.deputy_named', // M1B: guided setup records a deputy.
   'section_share.monthly_report', // M4

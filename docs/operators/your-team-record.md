@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, adding you
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-10
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -61,7 +61,9 @@ The request shows on your record as "Waiting for review: Stage to Active", with 
 
 A title doesn't give you any permission on the team. The team gives those separately.
 
-**Confirm record**, under **Record** on the **About** tab, tells the team your details are still right. It updates **Last confirmed**. Do it when you've checked the page, such as after a call from the coordinator.
+**Still correct**, under **Record** on the **About** tab, tells the team your details are still right. Check your record first, then click it. Changing a field doesn't count as checking, so click it after you save, too. The section says when the record was last confirmed and whether it was you or a team lead.
+
+If your team set a review period, the section also says when your record is due for review, and the team's home page lists "Your team record is due for review" under **Needs attention** until you click **Still correct**. If the team turned on reminders, you get an email, "Your *team* record is due for review", once the review date has passed, and again at most every 30 days until you check it. Turning off email in your [profile settings](/docs/operators/account-and-profile/) stops these too. A team lead may phone you instead. Not answering never changes your place on the team.
 
 ## Who sees your contact details
 

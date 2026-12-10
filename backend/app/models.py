@@ -2196,6 +2196,9 @@ class TeamMembership(Base):
     joined_on = Column(Date, nullable=True)
     last_confirmed_at = Column(UTCDateTime, nullable=True)  # "Confirm still correct"
     last_confirmed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    # When the daily job last emailed this member that their record review is
+    # overdue (app/teams/review.py), so it never sends twice in 30 days.
+    last_review_reminder_at = Column(UTCDateTime, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     updated_at = Column(UTCDateTime, nullable=True)
@@ -2252,6 +2255,26 @@ class TeamMemberProfile(Base):
     updated_at = Column(UTCDateTime, nullable=True)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     version = Column(Integer, nullable=False, default=1)
+
+
+class TeamFollowUp(Base):
+    """A follow-up staff made by phone, on paper, in person or otherwise to
+    check a member's record (5.11: "support recorded phone/paper follow-up").
+    method and outcome: constants.FOLLOW_UP_METHODS / FOLLOW_UP_OUTCOMES.
+    An outcome of "confirmed" or "updated" also confirmed the record at
+    recorded_at (app/teams/review.py::confirm_record). The note is
+    restricted (roster staff over the record) and encrypted at rest, like
+    the staff note."""
+    __tablename__ = "team_follow_ups"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    method = Column(String(20), nullable=False)
+    contacted_on = Column(Date, nullable=False)
+    outcome = Column(String(20), nullable=False)
+    note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)
 
 
 class TeamUnitNumber(Base):

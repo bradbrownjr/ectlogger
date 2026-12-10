@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attentionRows, confirmedText, reviewText, rosterViewFromParam, rosterViews,
   applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, hasContactDetails, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayImportRoster, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
   needsMemberRequest, proposedChangeLabel, teamViewKey, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
 } from './teams';
@@ -281,7 +282,7 @@ describe('settingsForTab', () => {
   });
 
   it('leaves out settings nothing reads yet', () => {
-    const hidden = ['doctrine_profile', 'unit_number_label', 'background_check_required', 'needs_attention_days',
+    const hidden = ['doctrine_profile', 'unit_number_label', 'background_check_required',
       'section_share.deputy_named', 'section_share.monthly_report', 'section_share.net_participation',
       'section_share.meeting_attendance', 'section_share.capabilities'].map((key) => ({ key }));
     const shown = [{ key: 'unit_number_start' }, { key: 'section_share.leadership' }];
@@ -368,5 +369,59 @@ describe('mayImportRoster', () => {
     expect(mayImportRoster({ manages_whole_team: false }, { archived: false })).toBe(false);
     expect(mayImportRoster({ manages_whole_team: null }, { archived: false })).toBe(false);
     expect(mayImportRoster({}, { archived: false })).toBe(false);
+  });
+});
+
+// ========== RECORD REVIEW AND NEEDS ATTENTION ==========
+describe('record review helpers', () => {
+  it('names who confirmed a record, or says it never was', () => {
+    expect(confirmedText({ last_confirmed_at: null })).toBe('Never confirmed');
+    expect(confirmedText({ last_confirmed_at: '2026-03-02T01:00:00Z', last_confirmed_by_self: true })).toBe('Confirmed Mar 2, 2026 by the member');
+    expect(confirmedText({ last_confirmed_at: '2026-03-02T01:00:00Z', last_confirmed_by_self: false, last_confirmed_by: 'KC1ABC' }))
+      .toBe('Confirmed Mar 2, 2026 by KC1ABC');
+    // The confirming account was deleted: the date stays, no name is invented.
+    expect(confirmedText({ last_confirmed_at: '2026-03-02T01:00:00Z', last_confirmed_by_self: false })).toBe('Confirmed Mar 2, 2026');
+  });
+
+  it('says nothing about review when the team set no period', () => {
+    expect(reviewText({})).toBe('');
+    expect(reviewText({ review_status: 'overdue', review_due_on: '2026-01-31' })).toBe('Review overdue since Jan 31, 2026');
+    expect(reviewText({ review_status: 'due', review_due_on: '2026-01-31' })).toBe('Review due Jan 31, 2026');
+    expect(reviewText({ review_status: null, review_due_on: '2026-06-30' })).toBe('Next review Jun 30, 2026');
+  });
+
+  it('offers the review filters only with a review period, and reads them from the address', () => {
+    expect(rosterViews(null).map((v) => v.id)).not.toContain('review_overdue');
+    expect(rosterViews(365).map((v) => v.id)).toEqual(expect.arrayContaining(['review_overdue', 'review_due']));
+    expect(rosterViewFromParam('review_overdue', 365)).toBe('review_overdue');
+    expect(rosterViewFromParam('review_overdue', null)).toBe('all');
+    expect(rosterViewFromParam('nonsense', 365)).toBe('all');
+    expect(matchesRosterView({ stage: 'active', review_status: 'overdue' }, 'review_overdue')).toBe(true);
+    expect(matchesRosterView({ stage: 'active', review_status: 'due' }, 'review_overdue')).toBe(false);
+    expect(matchesRosterView({ stage: 'active', review_status: 'due' }, 'review_due')).toBe(true);
+  });
+
+  it('words each Needs attention row and links it to where it is fixed, keeping the API order', () => {
+    const rows = attentionRows(7, [
+      { kind: 'own_review', status: 'overdue', on: '2026-01-01', membership_id: 3 },
+      { kind: 'reviews', overdue: 2, due_soon: 1, count: 3, on: '2026-01-01' },
+      { kind: 'applications', count: 1, on: '2026-02-01' },
+      { kind: 'change_requests', count: 2 },
+      { kind: 'claims', count: 1 },
+      { kind: 'reviews', overdue: 0, due_soon: 4, count: 4 },
+      { kind: 'library_review', status: 'due', on: '2026-03-04', item_id: 9, item_kind: 'page', title: 'Shelter plan' },
+      { kind: 'library_review', status: 'overdue', on: '2026-01-04', item_id: 10, item_kind: 'file', title: 'MOU' },
+    ]);
+    expect(rows.map((r) => [r.text, r.to, r.overdue])).toEqual([
+      ['Your team record is overdue for review', '/teams/7/members/3', true],
+      ['2 records overdue for review, 1 record due soon', '/teams/7/roster?view=review_overdue', true],
+      ['1 application waiting for a decision', '/teams/7/roster?tab=applications', false],
+      ['2 change requests waiting for review', '/teams/7/roster', false],
+      ['1 account link to review', '/teams/7/roster', false],
+      ['4 records due soon', '/teams/7/roster?view=review_due', false],
+      ['Shelter plan: review due Mar 4, 2026', '/teams/7/library/9', false],
+      ['MOU: review overdue since Jan 4, 2026', '/teams/7/library', true],
+    ]);
+    expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
   });
 });

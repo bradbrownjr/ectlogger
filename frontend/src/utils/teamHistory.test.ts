@@ -89,3 +89,13 @@ describe('TEAM_HISTORY_LABELS', () => {
     }
   });
 });
+
+describe('record review history', () => {
+  it('names a follow-up by its method and outcome, never its note', () => {
+    expect(describeTeamHistory({ action: 'membership.follow_up_recorded', details: { method: 'in_person', outcome: 'no_answer', note: 'secret' } }))
+      .toBe('Recorded a follow-up: in person, no answer');
+    expect(describeTeamHistory({ action: 'membership.confirmed', details: { via: 'follow_up' } })).toBe('Confirmed a record after a follow-up');
+    expect(describeTeamHistory({ action: 'membership.confirmed', details: null })).toBe('Confirmed a record is still correct');
+    expect(describeTeamHistory({ action: 'membership.review_reminded', details: { due_on: '2026-01-01' } })).toBe('Emailed a review reminder');
+  });
+});

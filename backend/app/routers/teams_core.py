@@ -25,7 +25,9 @@ from app.teams.history import record_team_history
 from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
 from app.teams.people import account_label, display_callsign, display_name
-from app.teams.policy import REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, settings_dict
+from app.teams.policy import (
+    REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, settings_dict,
+)
 from app.teams.service import create_team
 from app.teams.units import check_unit_archive, get_team_unit, place_unit
 
@@ -312,8 +314,9 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     default = json.loads(row.default_value)
     value = data.value
     valid = type(value) is type(default)
-    if key == "unit_number_start" or key in RETENTION_KEYS:
-        # null means keep (retention) or not set (unit_number_start). bool is not a number here.
+    if key in ("unit_number_start", "review_period_days") or key in RETENTION_KEYS:
+        # null means keep (retention) or not set (unit_number_start, and
+        # review_period_days: records are not reviewed). bool is not a number here.
         valid = value is None or type(value) is int
     elif isinstance(default, list):
         valid = isinstance(value, list) and all(isinstance(item, str) for item in value)
@@ -322,6 +325,7 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     in_range = (
         (key != "needs_attention_days" or 1 <= value <= 365)
         and (key != "unit_number_start" or value is None or value >= 1)
+        and (key != "review_period_days" or value is None or REVIEW_PERIOD_MIN <= value <= REVIEW_PERIOD_MAX)
         and (key not in RETENTION_KEYS or value is None or RETENTION_DAYS_MIN <= value <= RETENTION_DAYS_MAX)
         and (key != "unit_level_names" or
              (1 <= len(value) <= 6 and all(name.strip() and len(name) <= 60 for name in value)))

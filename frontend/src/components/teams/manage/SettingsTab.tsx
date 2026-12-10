@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Box, Checkbox, CircularProgress, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamSettingResponse } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, settingsForTab } from '../../../utils/teams';
+import { RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, settingsForTab } from '../../../utils/teams';
 import TeamError from '../TeamError';
 import { ManagementFeedback, ManagementFooter } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
@@ -42,9 +42,19 @@ export function SettingSwitch({ setting, checked, disabled, pending, onChange }:
   </Box>;
 }
 
+// Numbers whose default is unset: an empty box saves null (no first unit number; no review period,
+// so no record is ever called due or overdue).
+const OPTIONAL_NUMBER_SETTINGS = new Set(['unit_number_start', 'review_period_days']);
+
 function numericSetting(setting: TeamSettingResponse) {
-  // The unit number sequence is numeric even though its default is unset.
-  return setting.key === 'unit_number_start' || typeof setting.default === 'number';
+  return OPTIONAL_NUMBER_SETTINGS.has(setting.key) || typeof setting.default === 'number';
+}
+
+// The range the API accepts for each numeric setting (backend routers/teams_core.py::set_setting).
+function numberRange(key: string): { min: number; max?: number } {
+  if (key === 'needs_attention_days') return { min: 1, max: 365 };
+  if (key === 'review_period_days') return { min: REVIEW_PERIOD_MIN, max: REVIEW_PERIOD_MAX };
+  return { min: 1 };
 }
 
 function settingValue(setting: TeamSettingResponse, input: unknown) {
@@ -88,10 +98,15 @@ function SettingField({ setting, input, busy, onChange }: {
     </Stack>;
   }
   if (numericSetting(setting)) {
+    const range = numberRange(setting.key);
+    // Blank review period: records are not reviewed. Say so rather than show an empty box.
+    const hint = setting.key === 'review_period_days'
+      ? [input == null || input === '' ? 'Blank: records are not reviewed' : `${REVIEW_PERIOD_MIN} to ${REVIEW_PERIOD_MAX}`, caption].filter(Boolean).join('. ')
+      : caption;
     return <TextField label={setting.label} type="number" value={input == null ? '' : String(input)}
-      required={setting.key !== 'unit_number_start' && !readOnly} helperText={caption}
+      required={!OPTIONAL_NUMBER_SETTINGS.has(setting.key) && !readOnly} helperText={hint}
       disabled={busy} InputProps={{ readOnly }} InputLabelProps={{ shrink: true }}
-      inputProps={{ min: 1, max: setting.key === 'needs_attention_days' ? 365 : undefined, step: 1 }}
+      inputProps={{ ...range, step: 1 }}
       onChange={(event) => onChange(event.target.value)} />;
   }
   return <TextField label={setting.label} value={input == null ? '' : String(input)} helperText={caption}

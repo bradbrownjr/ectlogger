@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Alert, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Paper, Typography } from '@mui/material';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import { teamApi } from '../../services/api';
+import { attentionRows, type AttentionRow } from '../../utils/teams';
+
+// ========== NEEDS ATTENTION (TEAM-MANAGEMENT-NOTES 5.1) ==========
+// What the signed-in viewer may act on, soonest first, each row linking to where it is fixed. The API
+// decides who sees which row (backend routers/teams_attention.py); a viewer with nothing to act on
+// gets no rows, and then this renders nothing at all, not an empty panel.
+export default function NeedsAttention({ teamId }: { teamId: number }) {
+  const [rows, setRows] = useState<AttentionRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setRows(null); setFailed(false);
+    teamApi.attention(teamId)
+      .then(({ data }) => { if (active) setRows(attentionRows(teamId, data.items)); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [teamId]);
+
+  if (failed) return <Alert severity="error">Could not load what needs attention.</Alert>;
+  if (!rows?.length) return null;
+  return <Paper component="section" aria-labelledby="needs-attention" sx={{ p: { xs: 2, sm: 3 } }}>
+    <Typography id="needs-attention" variant="h6" component="h2" sx={{ mb: 1 }}>Needs attention</Typography>
+    <List disablePadding>{rows.map((row, index) => <ListItem key={row.key} disablePadding divider={index < rows.length - 1}>
+      <ListItemButton component={RouterLink} to={row.to} sx={{ minHeight: 48, gap: 1 }}>
+        {/* Overdue rows carry the error colour and icon; due-soon rows a clock. */}
+        <ListItemIcon sx={{ minWidth: 0 }}>{row.overdue ? <ErrorOutlineIcon color="error" fontSize="small" /> : <ScheduleIcon color="action" fontSize="small" />}</ListItemIcon>
+        <ListItemText primary={row.text} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} />
+        <ChevronRightIcon fontSize="small" color="action" />
+      </ListItemButton>
+    </ListItem>)}</List>
+  </Paper>;
+}

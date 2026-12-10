@@ -1,4 +1,5 @@
 import type { TeamHistoryEntry } from '../services/api';
+import { FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, memberLabel } from './teams';
 
 // ========== TEAM HISTORY WORDING ==========
 // One plain sentence for every action the backend writes to the team history.
@@ -45,8 +46,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.change_withdrawn': 'Withdrew a change request',
   'membership.claimed': 'Linked an account by invite',
   'membership.confirmed': 'Confirmed a record is still correct',
+  'membership.follow_up_recorded': 'Recorded a follow-up',
   'membership.created': 'Added a roster record',
   'membership.profile_updated': "Changed a member's details",
+  'membership.review_reminded': 'Emailed a review reminder',
   'membership.staff_note_updated': 'Changed a staff note',
   'membership.station_added': 'Added a station',
   'membership.station_removed': 'Removed a station',
@@ -192,6 +195,16 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'membership.appointment_created':
       // An imported title waits for a team administrator's review.
       if (details.pending === true) return 'Added a title by import, pending review';
+      break;
+    case 'membership.follow_up_recorded': {
+      // Method and outcome are fixed choices; the note is never in the history.
+      const how = typeof details.method === 'string' ? memberLabel(FOLLOW_UP_METHOD_LABELS, details.method).toLowerCase() : '';
+      const result = typeof details.outcome === 'string' ? memberLabel(FOLLOW_UP_OUTCOME_LABELS, details.outcome).toLowerCase() : '';
+      extra = [how, result].filter(Boolean).join(', ');
+      break;
+    }
+    case 'membership.confirmed':
+      if (details.via === 'follow_up') return 'Confirmed a record after a follow-up';
       break;
     case 'member.contact_cleared':
       extra = details.how === 'retention' ? 'retention settings' : details.how === 'staff' ? 'by staff' : '';

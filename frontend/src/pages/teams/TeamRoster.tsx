@@ -1,5 +1,5 @@
 import BackArrow from '../../components/teams/BackArrow';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -24,7 +24,7 @@ import {
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { canDoActive, splitByCanDo } from '../../utils/teamStations';
-import { matchesRosterSearch, matchesRosterView, mayImportRoster, ROSTER_VIEWS, teamViewKey, type RosterView } from '../../utils/teams';
+import { matchesRosterSearch, matchesRosterView, mayImportRoster, rosterViewFromParam, rosterViews, teamViewKey, type RosterView } from '../../utils/teams';
 
 // ========== ROSTER TABS ==========
 function rosterTabs(actions: TeamActions) {
@@ -70,6 +70,10 @@ function TeamRosterPage() {
   const [refresh, setRefresh] = useState(0);
   const [query, setQuery] = useState('');
   const [view, setView] = useState<RosterView>('all');
+  // Sent to roster staff once the team has a review period; it adds the two review filters.
+  const [reviewPeriod, setReviewPeriod] = useState<number | null>(null);
+  // The filter named in the page address, applied once the first load says which filters exist.
+  const namedView = useRef(params.get('view'));
   const [showAdd, setShowAdd] = useState(false);
   const [showExport, setShowExport] = useState(false);
   // Can do filter (roster staff): the question asked, and the server's answer for it.
@@ -86,7 +90,12 @@ function TeamRosterPage() {
       try {
         const [teamResponse, rosterResponse] = await Promise.all([teamApi.get(id), teamApi.roster(id)]);
         if (!active) return;
-        const { members: list, actions: rosterActions, manages_whole_team: whole, manageable_unit_ids: unitIds } = rosterResponse.data;
+        const { members: list, actions: rosterActions, manages_whole_team: whole, manageable_unit_ids: unitIds, review_period_days: period } = rosterResponse.data;
+        setReviewPeriod(period ?? null);
+        // A link from Needs attention names a filter (?view=review_overdue); keep the viewer's own
+        // choice on a later reload.
+        if (namedView.current) setView(rosterViewFromParam(namedView.current, period));
+        namedView.current = null;
         setTeam(teamResponse.data); setMembers(list); setActions(rosterActions);
         setWholeTeam(whole !== false); setManagesWholeTeam(whole); setManageableUnitIds(unitIds ?? []);
         // The API sends roster scope only to roster staff. Claim review also requires an active team.
@@ -218,13 +227,13 @@ function TeamRosterPage() {
             {staff && <>
               {/* Saved views: one row of small chips, scrolling sideways on a narrow screen. */}
               <Stack direction="row" spacing={1} aria-label="Saved views" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
-                {ROSTER_VIEWS.map((item) => (
+                {rosterViews(reviewPeriod).map((item) => (
                   <Chip key={item.id} clickable size="small" color={view === item.id ? 'primary' : 'default'} variant={view === item.id ? 'filled' : 'outlined'}
                     label={`${item.label} (${members.filter((member) => matchesRosterView(member, item.id)).length})`}
                     onClick={() => setView(item.id)} sx={{ flexShrink: 0 }} />
                 ))}
               </Stack>
-              <Typography variant="caption" color="text.secondary">{ROSTER_VIEWS.find((item) => item.id === view)?.caption}</Typography>
+              <Typography variant="caption" color="text.secondary">{rosterViews(reviewPeriod).find((item) => item.id === view)?.caption}</Typography>
               {/* ========== CAN DO FILTER (staff) ========== */}
               <RosterCanDoFilter query={canDo} onChange={setCanDo} />
             </>}

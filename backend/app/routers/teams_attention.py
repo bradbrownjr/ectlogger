@@ -1,0 +1,103 @@
+"""The team home page's Needs attention panel (TEAM-MANAGEMENT-NOTES.md 5.1).
+
+One read, computed from the records themselves each time, never a stored
+list: clearing an item where it is fixed (deciding an application,
+confirming a record, changing a library item's review date) clears it here.
+Each row is shown only to whoever may act on it, decided by the
+attention_* rules in app/teams/access.py. Rows for later phases (equipment,
+training, coverage) are added with those phases.
+"""
+from datetime import timedelta
+
+from fastapi import APIRouter
+from sqlalchemy import func, select
+
+from app import schemas as S
+from app.models import TeamApplication, TeamChangeRequest, TeamLibraryItem, TeamMemberInvite, TeamMembership
+from app.routers.teams_core import Db, SignedIn, _team_for
+from app.teams import access as A
+from app.teams.members import load_team_targets
+from app.teams.review import DUE, OVERDUE, period_days, review_settings, review_status, soon_days, today_utc, utc_day
+
+router = APIRouter()
+
+# Rows on the same day keep this order.
+KIND_ORDER = ("own_review", "reviews", "applications", "change_requests", "claims", "library_review")
+
+
+@router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
+async def attention(team_id: int, db: Db, user: SignedIn):
+    """What the signed-in viewer may act on, soonest first. An empty list
+    means the app shows no panel. A hidden team the viewer can't see is a
+    404, as everywhere else; a support administrator may act on nothing, so
+    gets an empty list and no support read is logged."""
+    team, access = await _team_for(db, team_id, user)
+    settings = await review_settings(db, team.id)
+    period, soon, today = period_days(settings), soon_days(settings), today_utc()
+    items = []
+
+    # ---------- Applications waiting for a decision ----------
+    if A.attention_applications(access):
+        count, oldest = (await db.execute(select(func.count(TeamApplication.id), func.min(TeamApplication.submitted_at))
+                                          .where(TeamApplication.team_id == team.id,
+                                                 TeamApplication.status == "pending"))).one()
+        if count:
+            items.append(S.TeamAttentionItem(kind="applications", count=count, on=utc_day(oldest)))
+
+    # ---------- Records: change requests, held account links, reviews ----------
+    # Only roster staff and members can act on any record, so nobody else
+    # loads the roster.
+    targets = await load_team_targets(db, team.id) if access.is_roster_staff or access.membership_id else {}
+
+    def target(membership_id):
+        found = targets.get(membership_id)
+        return found[3] if found else None
+
+    if access.is_roster_staff:
+        changes = (await db.execute(
+            select(TeamChangeRequest.membership_id, TeamChangeRequest.requested_at)
+            .join(TeamMembership, TeamMembership.id == TeamChangeRequest.membership_id)
+            .where(TeamMembership.team_id == team.id, TeamChangeRequest.status == "pending"))).all()
+        dates = [utc_day(at) for mid, at in changes if target(mid) and A.attention_change_request(access, target(mid))]
+        if dates:
+            items.append(S.TeamAttentionItem(kind="change_requests", count=len(dates), on=min(dates)))
+
+        claims = (await db.execute(
+            select(TeamMemberInvite.membership_id, TeamMemberInvite.used_at)
+            .join(TeamMembership, TeamMembership.id == TeamMemberInvite.membership_id)
+            .where(TeamMembership.team_id == team.id, TeamMemberInvite.claim_status == "held"))).all()
+        dates = [utc_day(at) for mid, at in claims if target(mid) and A.attention_claim(access, target(mid))]
+        if dates:
+            items.append(S.TeamAttentionItem(kind="claims", count=len(dates), on=min(dates)))
+
+    if period is not None:
+        overdue = due_soon = 0
+        earliest = None
+        for membership, _, _, member_target, *_ in targets.values():
+            status, due_on = review_status(membership, period, soon, today)
+            if status is None:
+                continue
+            if A.attention_own_review(access, member_target):
+                items.append(S.TeamAttentionItem(kind="own_review", status=status, on=due_on,
+                                                 membership_id=membership.id))
+            if A.attention_record_review(access, member_target):
+                overdue += status == OVERDUE
+                due_soon += status == DUE
+                earliest = due_on if earliest is None else min(earliest, due_on)
+        if overdue or due_soon:
+            items.append(S.TeamAttentionItem(kind="reviews", overdue=overdue, due_soon=due_soon,
+                                             count=overdue + due_soon, on=earliest))
+
+    # ---------- Library items due for review ----------
+    library = (await db.scalars(select(TeamLibraryItem).where(
+        TeamLibraryItem.team_id == team.id, TeamLibraryItem.review_on.is_not(None),
+        TeamLibraryItem.review_on <= today + timedelta(days=soon)))).all()
+    for item in library:
+        if A.attention_library_review(access, item):
+            items.append(S.TeamAttentionItem(
+                kind="library_review", status=OVERDUE if item.review_on < today else DUE, on=item.review_on,
+                item_id=item.id, item_kind=item.kind, title=item.title))
+
+    # Soonest first; overdue rows are the oldest dates, so they lead and none is dropped.
+    items.sort(key=lambda row: (row.on is None, row.on or today, KIND_ORDER.index(row.kind), row.item_id or 0))
+    return S.TeamAttentionResponse(items=items)

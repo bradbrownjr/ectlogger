@@ -479,6 +479,13 @@ CASES: Dict[tuple, Case] = {
         "b_admin", rec("hist_rec"), member_ver("hist_rec")),
     ("POST", "/api/teams/{team_id}/members/{membership_id}/confirm"): Case(
         "b_admin", rec("south_rec"), member_ver("south_rec")),
+    # Record review (5.11): a follow-up is roster staff's, over the record.
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/follow-ups"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", method="phone", outcome="no_answer")),
+    # Needs attention: anyone who can see a listed team's page gets an answer, empty when they may act
+    # on nothing (team A's administrator included), so it is checked for leaks only. Who sees which row
+    # is tested in test_teams_review.py.
+    ("GET", "/api/teams/{team_id}/attention"): Case("b_admin", team, public=True),
     # Change requests: a member asks about their own record; staff decide.
     ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests"): Case(
         "b_member", rec("member"), const({"field": "unit_number", "proposed": None}), staff=False),
