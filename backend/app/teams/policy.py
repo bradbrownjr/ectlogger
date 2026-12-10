@@ -42,15 +42,15 @@ class PolicyEntry:
 # Section Emergency Coordinator" (https://ema.arrl.org/ares/ares-field-organization-appointments).
 # ARRL does not say that a district is a group of counties, that an EC's area
 # is a county, or that an EC has assistants (no AEC page was found). The
-# defaults below were chosen in the 2026-12-10 Teams review on top of that: Maine, like most
-# sections, appoints an EC per county, so a section's districts hold counties
-# and a county team splits by town. A team renames them in Settings.
+# defaults below come from the 2026-12-10 Teams review: the ARES and CERT teams
+# using ECTLogger each support their county EMA (York and Cumberland County CERT
+# included), so a section's districts hold counties, and a county team divides
+# by assignment (EOC, shelters, hospitals), not by town. ICS calls a geographic
+# area a Division and a functional one a Group
+# (https://emilms.fema.gov/_is0200c/groups/107.html). A team renames them in
+# Settings.
 DEFAULT_UNIT_LEVELS = {
-    # A team is usually one EC's county or local area, split by town; a section
-    # is split into districts, then counties (Maine and most
-    # sections appoint an EC per county; chosen in the 2026-12-10 Teams review). ARRL leaves the areas to the SEC, so
-    # these are starting names a team renames.
-    "team": ["Town"],
+    "team": ["Group"],
     "section": ["District", "County"],
 }
 

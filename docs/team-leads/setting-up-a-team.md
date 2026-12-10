@@ -54,7 +54,7 @@ Units are optional. A team with one town and a dozen people may never need one. 
 
 **Edit** renames a unit or moves it, with everything under it, to another parent. **Archive** retires a unit; it moves under **Archived units** at the bottom. A unit that still has members assigned, or open units under it, can't be archived: "Move the assigned members and archive or move the units below this one first."
 
-Each unit shows the name of its level under its own name. The team names the levels in **Settings**, under **Unit level names**. A new team starts with names that fit its kind, taken from the ARRL's ARES field organization. A section team starts with District and County. A team starts with one level, Town, since a team usually covers one county or local area. Rename them to fit, such as Shelter or Net, and fill the other boxes to add levels, up to three. Leave the last boxes empty to use fewer. Teams made before this keep the levels they had. Units can go no deeper than the levels you name, and a change that would strand an open unit below the last level is refused: "Move or archive the units at those levels first."
+Each unit shows the name of its level under its own name. The team names the levels in **Settings**, under **Unit level names**. A new team starts with names that fit its kind, taken from the ARRL's ARES field organization. A section team starts with District and County. A team starts with one level, Group, since a county team usually divides by assignment, such as the EOC, shelters and hospitals (ICS calls a unit by function a group). Rename them to fit, and fill the other boxes to add levels, up to three. Leave the last boxes empty to use fewer. Teams made before this keep the levels they had. Units can go no deeper than the levels you name, and a change that would strand an open unit below the last level is refused: "Move or archive the units at those levels first."
 
 Putting a person in a unit is done on their record. See [The roster](/docs/team-leads/the-roster/#put-a-record-in-a-unit).
 
@@ -82,7 +82,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 
 | Setting | Default | What it does |
 |---|---|---|
-| Unit level names | Section team: District, County. Team: Town | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
+| Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
 | First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
 | Delete declined and withdrawn applications after this many days | 365 | See [Keeping records](/docs/team-leads/keeping-records/). |

@@ -32,7 +32,7 @@ async def _levels(db, team):
 async def test_new_team_levels_follow_its_kind(db, owner):
     county = await create_team(db, owner, name="County")
     section = await create_team(db, owner, name="Section", kind="section")
-    assert await _levels(db, county) == (["Town"],) * 2
+    assert await _levels(db, county) == (["Group"],) * 2
     assert await _levels(db, section) == (["District", "County"],) * 2
     assert default_unit_levels("unknown") == default_unit_levels("team")
 
