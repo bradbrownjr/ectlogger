@@ -4228,7 +4228,15 @@ def _team_programs(values: list[str]) -> list[str]:
 
 
 TeamName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_team_name)]
-TeamCountry = Annotated[str, Field(pattern=r"^[A-Z]{2}$", min_length=2, max_length=2)]
+def _team_country(value: str) -> str:
+    from app.teams.constants import COUNTRY_CODES
+
+    if value not in COUNTRY_CODES:
+        raise ValueError("Choose a listed country")
+    return value
+
+
+TeamCountry = Annotated[str, Field(pattern=r"^[A-Z]{2}$", min_length=2, max_length=2), AfterValidator(_team_country)]
 TeamRegion = Annotated[str, Field(max_length=100)]
 TeamPrograms = Annotated[list[str], AfterValidator(_team_programs)]
 
@@ -4240,6 +4248,15 @@ class TeamCreate(BaseModel):
     region: TeamRegion | None = None
     country: TeamCountry | None = None
     programs: TeamPrograms = Field(default_factory=list)
+
+
+class TeamGettingStartedStep(BaseModel):
+    key: Literal["add_members", "invite_members", "name_manager", "link_section", "add_library"]
+    done: bool
+
+
+class TeamGettingStarted(BaseModel):
+    steps: list[TeamGettingStartedStep]
 
 
 class TeamVersion(BaseModel):

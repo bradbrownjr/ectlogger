@@ -435,6 +435,7 @@ CASES: Dict[tuple, Case] = {
     ("POST", "/api/teams/{team_id}/archive"): Case("b_admin", team, ver(Team, team_version=True)),
     ("POST", "/api/teams/{team_id}/restore"): Case("b_admin", team, ver(Team, team_version=True), prepare=_archive_b),
     ("GET", "/api/teams/{team_id}/settings"): Case("b_admin", team),
+    ("GET", "/api/teams/{team_id}/getting-started"): Case("b_admin", team),
     ("PUT", "/api/teams/{team_id}/settings/{key}"): Case(
         "b_admin", lambda w: {"team_id": w.B, "key": "needs_attention_days"}, _setting_body),
     ("GET", "/api/teams/{team_id}/units"): Case("b_admin", team),

@@ -4,12 +4,14 @@ import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, 
 import { teamApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import TeamProgramsField from './TeamProgramsField';
+import CountryRegionFields from './CountryRegionFields';
+import { DEFAULT_COUNTRY, countryValue } from '../../utils/teamPlaces';
 
 export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'team' | 'section'>('team');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [region, setRegion] = useState('');
   const [description, setDescription] = useState('');
   const [programs, setPrograms] = useState<string[]>([]);
@@ -22,7 +24,7 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
     setSaving(true);
     setError('');
     try {
-      const response = await teamApi.create({ name: name.trim(), kind, country: country.trim().toUpperCase() || null, region: region.trim() || null, description: description.trim() || null, programs });
+      const response = await teamApi.create({ name: name.trim(), kind, country: countryValue(country), region: region.trim() || null, description: description.trim() || null, programs });
       navigate(`/teams/${response.data.id}`);
     } catch (err) {
       setError(getErrorMessage(err, 'Could not start the team.'));
@@ -41,8 +43,7 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
             <TextField select label="Kind" value={kind} onChange={(event) => setKind(event.target.value as 'team' | 'section')} helperText="A section team is a team that county or district teams report to.">
               <MenuItem value="team">Team</MenuItem><MenuItem value="section">Section team</MenuItem>
             </TextField>
-            <TextField label="Country" value={country} onChange={(event) => setCountry(event.target.value.toUpperCase())} inputProps={{ maxLength: 2, pattern: '[A-Za-z]{2}' }} helperText="Two-letter country code" />
-            <TextField label="Region" value={region} onChange={(event) => setRegion(event.target.value)} inputProps={{ maxLength: 100 }} />
+            <CountryRegionFields country={country} region={region} disabled={saving} onChange={(next) => { setCountry(next.country); setRegion(next.region); }} />
             <TeamProgramsField programs={programs} onChange={setPrograms} />
             <TextField label="Description" multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
             <Typography variant="body2" color="text.secondary">A new team is not listed until its team administrator chooses to list it.</Typography>

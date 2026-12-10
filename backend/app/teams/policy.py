@@ -29,6 +29,37 @@ class PolicyEntry:
     label: str
 
 
+# Unit level names a NEW team starts with, by kind (5.2). The register's own
+# default below is what a team made before this read, so it stays as it was.
+#
+# Sources (read 2026-12-10): ARRL's ARES field organization has three levels.
+# A Section Emergency Coordinator runs ARES "on a sectionwide basis" and
+# supervises District Emergency Coordinators and Emergency Coordinators
+# (https://ema.arrl.org/section-emergency-coordinator); a DEC "supervises the
+# efforts of local Emergency Coordinators in the defined district"
+# (https://ema.arrl.org/district-emergency-coordinator-description); an EC
+# manages ARES for "communities, agencies or functions designated by the
+# Section Emergency Coordinator" (https://ema.arrl.org/ares/ares-field-organization-appointments).
+# ARRL does not say that a district is a group of counties, that an EC's area
+# is a county, or that an EC has assistants (no AEC page was found). The
+# defaults below are Brad's call (2026-12-10) on top of that: Maine, like most
+# sections, appoints an EC per county, so a section's districts hold counties
+# and a county team splits by town. A team renames them in Settings.
+DEFAULT_UNIT_LEVELS = {
+    # A team is usually one EC's county or local area, split by town; a section
+    # is split into districts, then counties (Brad, 2026-12-10: Maine and most
+    # sections appoint an EC per county). ARRL leaves the areas to the SEC, so
+    # these are starting names a team renames.
+    "team": ["Town"],
+    "section": ["District", "County"],
+}
+
+
+def default_unit_levels(kind: str) -> list:
+    """The unit level names a new team of this kind starts with."""
+    return list(DEFAULT_UNIT_LEVELS.get(kind, DEFAULT_UNIT_LEVELS["team"]))
+
+
 REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("doctrine_profile", "none", GRANT_TEAM_ADMIN, "5.20",
                 "Doctrine profile"),
@@ -89,15 +120,18 @@ RETENTION_DAYS_MIN, RETENTION_DAYS_MAX = 30, 3650
 REVIEW_PERIOD_MIN, REVIEW_PERIOD_MAX = 30, 1095
 
 
-def seed_policy_settings(team_id: int) -> list:
+def seed_policy_settings(team_id: int, kind: str = "team") -> list:
     """The rows a new team starts with: one per register key, value equal
-    to its default. The caller adds them in the team's own transaction."""
+    to its default. The caller adds them in the team's own transaction.
+    The unit level names depend on the team's kind (DEFAULT_UNIT_LEVELS); the
+    row records that as the team's own default, which Settings shows."""
     from app.models import TeamPolicySetting
-    return [
-        TeamPolicySetting(team_id=team_id, key=e.key, value=json.dumps(e.default),
-                          default_value=json.dumps(e.default))
-        for e in REGISTER.values()
-    ]
+    rows = []
+    for e in REGISTER.values():
+        default = default_unit_levels(kind) if e.key == "unit_level_names" else e.default
+        rows.append(TeamPolicySetting(team_id=team_id, key=e.key, value=json.dumps(default),
+                                      default_value=json.dumps(default)))
+    return rows
 
 
 def settings_dict(rows) -> Dict[str, Any]:

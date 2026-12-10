@@ -122,6 +122,13 @@ def may_change_settings(a: TeamAccess) -> bool:
     return a.is_team_admin and not a.archived
 
 
+def may_see_getting_started(a: TeamAccess) -> bool:
+    """The Getting started checklist on the team home: the team's
+    administrator, until the team is archived. The same people as
+    may_manage_grants; the frontend gates it on that action."""
+    return a.is_team_admin and not a.archived
+
+
 def may_manage_units(a: TeamAccess) -> bool:
     return a.is_team_admin and not a.archived
 

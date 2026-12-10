@@ -21,6 +21,7 @@ from app.teams import access as A
 from app.teams.activity import change_activity_team
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.getting_started import getting_started_steps
 from app.teams.history import record_team_history
 from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
@@ -349,6 +350,15 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     record_team_history(db, team.id, "team.setting_changed", user, details={"changes": {key: [previous, value]}})
     await db.commit()
     return _setting_response(entry, row, access)
+
+
+# ========== GETTING STARTED ==========
+
+@router.get("/{team_id}/getting-started", response_model=S.TeamGettingStarted)
+async def get_getting_started(team_id: int, db: Db, user: Viewer):
+    """The administrator's setup checklist, computed from the team's records."""
+    team, access = await _team_for(db, team_id, user, A.may_see_getting_started)
+    return S.TeamGettingStarted(steps=await getting_started_steps(db, team, access.membership_id))
 
 
 # ========== UNITS ==========

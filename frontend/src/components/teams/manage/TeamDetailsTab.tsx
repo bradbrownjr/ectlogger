@@ -4,6 +4,8 @@ import { teamApi, type TeamDetail } from '../../../services/api';
 import MemberDialog from '../MemberDialog';
 import TeamError from '../TeamError';
 import TeamProgramsField from '../TeamProgramsField';
+import CountryRegionFields from '../CountryRegionFields';
+import { countryValue } from '../../../utils/teamPlaces';
 import { ManagementButton, ManagementFooter } from './ManagementControls';
 import { useManagementMutation } from './managementRequests';
 
@@ -43,7 +45,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
       const { data } = await teamApi.update(team.id, {
         ...form, version,
         name: form.name.trim(), description: form.description.trim() || null,
-        region: form.region.trim() || null, country: form.country.trim().toUpperCase() || null,
+        region: form.region.trim() || null, country: countryValue(form.country),
       });
       onUpdate(data);
       setDraft(undefined);
@@ -88,12 +90,10 @@ export default function TeamDetailsTab({ team, onUpdate }: {
           disabled={Boolean(busy)} onChange={(event) => change('name', event.target.value)} />
         <TextField label="Description" value={form.description} multiline minRows={3}
           disabled={Boolean(busy)} onChange={(event) => change('description', event.target.value)} />
+        {/* Country and region are lists (states and provinces for the US and Canada). */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField label="Region" value={form.region} fullWidth inputProps={{ maxLength: 100 }}
-            disabled={Boolean(busy)} onChange={(event) => change('region', event.target.value)} />
-          <TextField label="Country" value={form.country} fullWidth inputProps={{ maxLength: 2, pattern: '[A-Za-z]{2}' }}
-            helperText="Two-letter country code" disabled={Boolean(busy)}
-            onChange={(event) => change('country', event.target.value.toUpperCase())} />
+          <CountryRegionFields country={form.country} region={form.region} disabled={Boolean(busy)}
+            onChange={(next) => { change('country', next.country); change('region', next.region); }} />
         </Stack>
         <TeamProgramsField programs={form.programs} onChange={(programs) => change('programs', programs)} disabled={Boolean(busy)} />
         <Box>
