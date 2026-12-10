@@ -16,6 +16,7 @@ from app.routers.teams_core import Db, SignedIn, Viewer, _load_team, _team_for
 from app.routers.teams_members import roster_rows
 from app.teams import access as A
 from app.teams.constants import STAGES
+from app.teams.custom_fields import column_key, display, load_fields, load_team_values, load_values
 from app.teams.fields import FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.members import load_member, member_response, now, request_response
@@ -43,6 +44,8 @@ LABELS = {
     "background_check": "Background check", "background_check_on": "Background check date",
 }
 CONTACT_COLUMNS = {"email", "phone_cell", "phone_home"}
+# The column chooser's group for the team's own fields.
+CUSTOM_GROUP = "team_fields"
 # A spreadsheet shows the words the roster shows, not stored codes. Same
 # labels as frontend/src/utils/teams.ts (STAGE_LABELS and the rest).
 YES_NO = {True: "Yes", False: "No"}
@@ -85,6 +88,12 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
         group = FIELD_GROUPS["unit_assignments" if key == "units" else key]
         if kind == "staff" or group == A.IDENTITY or key in CONTACT_COLUMNS:
             available.append({"key": key, "label": label, "group": group})
+    # The team's own fields, as "custom:<key>" columns, off by default. Only
+    # those this export offers (access.custom_field_export); each cell below
+    # is read through access.custom_field_export_cell.
+    custom = {column_key(f): f for f in await load_fields(db, team.id) if A.custom_field_export(access, kind, f)}
+    for key, field in custom.items():
+        available.append({"key": key, "label": field.label, "group": CUSTOM_GROUP})
     keys = list(dict.fromkeys(k.strip() for k in fields.split(","))) if fields is not None else list(DEFAULTS[kind])
     if set(keys) - {col["key"] for col in available}:
         raise HTTPException(422, "Choose columns available for this export.")
@@ -94,6 +103,7 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
     unit_names = {}
     if "units" in keys:
         unit_names = dict((await db.execute(select(TeamUnit.id, TeamUnit.name).where(TeamUnit.team_id == team.id))).all())
+    values = await load_team_values(db, team.id) if custom.keys() & set(keys) else {}
     rows = []
     for record, target in await roster_rows(db, team, access):
         directory = A.directory_groups(target)
@@ -106,6 +116,12 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
             continue
         row = []
         for key in keys:
+            if key in custom:
+                field = custom[key]
+                held = values.get(target.membership_id, {}).get(field.id)
+                show = held is not None and A.custom_field_export_cell(access, target, kind, field)
+                row.append(display(field, held.value) if show else None)
+                continue
             value = record.get(key)
             if key == "units":
                 value = [unit_names[a["unit_id"]] for a in record.get("unit_assignments", [])
@@ -115,7 +131,8 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
             value = _label(key, value)
             row.append(", ".join(value) if isinstance(value, list) else value)
         rows.append(row)
-    return team, kind, keys, available, rows, stage or [], unit_id or []
+    labels = {**LABELS, **{key: field.label for key, field in custom.items()}}
+    return team, kind, keys, available, rows, stage or [], unit_id or [], labels
 
 
 Export = Annotated[tuple, Depends(export_data)]
@@ -124,8 +141,8 @@ Export = Annotated[tuple, Depends(export_data)]
 @router.get("/{team_id}/roster/export/preview")
 async def preview_roster(export: Export):
     """Describe the authorized export without returning values or recording a download."""
-    _, _, keys, available, rows, _, _ = export
-    return {"columns": [{"key": k, "label": LABELS[k]} for k in keys], "available": available, "rows": len(rows)}
+    _, _, keys, available, rows, _, _, labels = export
+    return {"columns": [{"key": k, "label": labels[k]} for k in keys], "available": available, "rows": len(rows)}
 
 
 def download_headers(team, suffix):
@@ -137,10 +154,10 @@ def download_headers(team, suffix):
 @router.get("/{team_id}/roster/export.csv")
 async def export_roster(export: Export, db: Db, user: Viewer):
     """Download the selected columns and record only the scope and row count."""
-    team, kind, keys, _, rows, stage, unit_id = export
+    team, kind, keys, _, rows, stage, unit_id, labels = export
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer)
-    writer.writerow([LABELS[k] for k in keys])
+    writer.writerow([spreadsheet_cell(labels[k]) for k in keys])
     writer.writerows([spreadsheet_cell(value) for value in row] for row in rows)
     record_team_history(db, team.id, "roster.exported", user, details={
         "kind": kind, "fields": keys, "rows": len(rows), "stage": stage, "unit_id": unit_id,
@@ -177,6 +194,15 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
         "applications": [application_response(a) for a in applications],
         "change_requests": [request_response(c) for c in changes],
     }
+    # Every team field whose audience includes the member, archived ones too
+    # (access.custom_field_in_own_download). Left out when there are none.
+    own = [f for f in await load_fields(db, team.id) if A.custom_field_in_own_download(f)]
+    if own:
+        held = (await load_values(db, [member.id])).get(member.id, {})
+        result["custom_fields"] = [
+            {"key": f.key, "label": f.label, "kind": f.kind, "archived": f.archived_at is not None,
+             "value": held[f.id].value if f.id in held else None,
+             "display": display(f, held[f.id].value) if f.id in held else None} for f in own]
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

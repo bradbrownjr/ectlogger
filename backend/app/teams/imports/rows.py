@@ -47,7 +47,10 @@ from app import schemas as S
 from app.models import TeamExternalKey, TeamUnit, TeamUnitNumber
 from app.teams import access as A
 from app.teams.fields import may_write_field
-from app.teams.imports.targets import ACCOUNT_FIELDS, TARGETS, Mapping, choice_label, normalize, value_key
+from app.teams import custom_fields as C
+from app.teams.imports.targets import (
+    ACCOUNT_FIELDS, TARGETS, Mapping, Target, custom_target, label_for, normalize, value_key,
+)
 from app.teams.members import _is_current, load_team_targets, now
 from app.teams.people import display_callsign, display_name
 
@@ -81,6 +84,12 @@ class TeamState:
     by_email: Dict[str, list] = field(default_factory=dict)
     by_name: Dict[str, list] = field(default_factory=dict)
     labels: Dict[int, tuple] = field(default_factory=dict)
+    # What a column can fill on this team: TARGETS, then one "custom:<key>"
+    # target per active team field. The team's fields by id (archived ones
+    # too, for reversal) and each record's values {record id: {field id: row}}.
+    targets: Dict[str, Target] = field(default_factory=lambda: dict(TARGETS))
+    custom_fields: Dict[int, object] = field(default_factory=dict)
+    custom_values: Dict[int, dict] = field(default_factory=dict)
 
     def index(self):
         for record_id, (membership, user, profile, *_rest) in self.records.items():
@@ -108,8 +117,17 @@ async def load_state(db, team_id, namespace, access) -> TeamState:
         TeamUnit.team_id == team_id, TeamUnit.archived_at.is_(None)))).all()}
     ledger = dict((await db.execute(select(TeamUnitNumber.number, TeamUnitNumber.membership_id).where(
         TeamUnitNumber.team_id == team_id))).all())
+    fields = await C.load_fields(db, team_id)
+    targets = dict(TARGETS)
+    for team_field in fields:
+        # An archived field is never imported into (it is not a target).
+        if team_field.archived_at is None:
+            target = custom_target(team_field)
+            targets[target.key] = target
     return TeamState(access=access, records=await load_team_targets(db, team_id), keys=keys,
-                     record_keys=record_keys, units=units, ledger=ledger, today=now().date()).index()
+                     record_keys=record_keys, units=units, ledger=ledger, today=now().date(), targets=targets,
+                     custom_fields={f.id: f for f in fields},
+                     custom_values=await C.load_team_values(db, team_id) if fields else {}).index()
 
 
 def unit_path(state: TeamState, unit_id: int) -> str:
@@ -177,7 +195,7 @@ def parse_date(text: str, date_format: str):
 def _choice(target, text):
     key = normalize(text)
     for code in target.choices:
-        if key in (normalize(code), normalize(choice_label(code))):
+        if key in (normalize(code), normalize(label_for(target, code))):
             return code
     return None
 
@@ -275,7 +293,11 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
             continue
         if not cell:
             continue  # blank means unknown: it never sets or clears anything
-        target = TARGETS[key]
+        target = state.targets.get(key)
+        if target is None:
+            # A team field archived or removed since the mapping was saved.
+            _error(read, header, "This team field is no longer in use. Choose what this column holds again.")
+            continue
         read.columns[key] = header
         if target.kind == "key":
             # Our own key download (reference-keys.csv) protects a key that
@@ -288,8 +310,8 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
             else:
                 read.key_value = cell
             continue
-        if target.kind in ("text", "email", "title"):
-            read.values[key] = cell
+        if target.kind in ("text", "email", "title", "number"):
+            read.values[key] = cell  # a team field's number is checked in validate
             continue
         if target.kind == "date":
             value, problem = parse_date(cell, mapping.date_format)
@@ -349,12 +371,22 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
     return read
 
 
-def validate(read: ReadRow):
+def validate(read: ReadRow, state: TeamState):
     """Check the read values with the schemas the hand edits use: the
-    profile edit, the membership edit, the unit number and the title."""
+    profile edit, the membership edit, the unit number and the title. A team
+    field's value goes through the profile edit's own check for it
+    (custom_fields.parse_value) and becomes its canonical text."""
     groups = {"profile": {}, "membership": {}}
+    custom = {}
     for key, value in read.values.items():
-        where = TARGETS[key].where
+        target = state.targets[key]
+        if target.where == "custom":
+            try:
+                custom[key] = C.parse_value(state.custom_fields[target.field_id], value)
+            except ValueError as exc:
+                _error(read, read.columns.get(key, ""), str(exc))
+            continue
+        where = target.where
         if where in groups:
             groups[where][key] = value
     profile = _schema_errors(read, S.TeamProfileUpdate, groups["profile"], {"version": 1})
@@ -370,6 +402,7 @@ def validate(read: ReadRow):
             values["title"] = title["title"].strip()
     if "unit" in read.values:
         values["unit"] = read.values["unit"]
+    values.update(custom)
     read.values = values
 
 
@@ -439,6 +472,7 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
     """The field-by-field preview against an existing record, and what
     commit would apply."""
     membership, user, profile, target, appointments, assignments, _invite = record
+    target_record = target
     update = mapping.update_policy == "update"
     write_groups = A.member_write_groups(state.access, target)
     manage = A.may_manage_member(state.access, target)
@@ -446,7 +480,7 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
     apply = {"profile": {}, "membership": {}}
 
     def item(name, current, new, action, applied, note=None):
-        entry = {"field": name, "label": TARGETS[name].label, "current": plain(current), "new": plain(new),
+        entry = {"field": name, "label": state.targets[name].label, "current": plain(current), "new": plain(new),
                  "action": action, "applied": applied}
         if note:
             entry["note"] = note
@@ -547,6 +581,23 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
         if applied:
             apply["title"] = new
 
+    # The team's own fields: a value set where the record has none, changed
+    # under "update", each written only where access.custom_field_write allows.
+    record_values = state.custom_values.get(membership.id, {})
+    for name, new in values.items():
+        target = state.targets[name]
+        if target.where != "custom":
+            continue
+        team_field = state.custom_fields[target.field_id]
+        held = record_values.get(team_field.id)
+        current = held.value if held is not None else None
+        action, applied = compare(name, current, new)
+        if applied and not A.custom_field_write(state.access, target_record, team_field):
+            refuse(name)
+        item(name, current, new, action, applied)
+        if applied:
+            apply.setdefault("custom", {})[name] = new
+
     if not manage and (apply["membership"] or "unit_number" in apply or "unit" in apply or "title" in apply):
         _error(read, "", "You cannot change this record.")
     result.apply = apply
@@ -566,10 +617,10 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
         return
     stage = values.get("stage", "interested")
     apply = {"profile": {}, "membership": {"stage": stage}}
-    for name in TARGETS:
+    for name in state.targets:
         if name not in values:
             continue
-        where = TARGETS[name].where
+        where = state.targets[name].where
         if where == "profile":
             apply["profile"][name] = values[name]
         elif where == "membership" and name != "stage":
@@ -581,8 +632,15 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
             apply["unit_number"] = values[name]
         elif name in ("unit", "title"):
             apply[name] = values[name]
+        elif where == "custom":
+            new_record = A.MemberTarget(membership_id=0, stage=stage,
+                                        unit_ids=frozenset({values["unit"]}) if "unit" in values else frozenset())
+            if not A.custom_field_write(state.access, new_record, state.custom_fields[state.targets[name].field_id]):
+                _error(read, read.columns.get(name, ""), "You cannot change this field.")
+                continue
+            apply.setdefault("custom", {})[name] = values[name]
         new = unit_path(state, values[name]) if name == "unit" else values[name]
-        result.items.append({"field": name, "label": TARGETS[name].label, "current": None, "new": plain(new),
+        result.items.append({"field": name, "label": state.targets[name].label, "current": None, "new": plain(new),
                              "action": "set", "applied": True})
     if "stage" not in values:
         result.items.append({"field": "stage", "label": TARGETS["stage"].label, "current": None,
@@ -595,7 +653,7 @@ def evaluate(row_number, cells, headers, mapping: Mapping, state: TeamState, dec
     read = read_row(cells, headers, mapping, state)
     if problem:
         _error(read, "", problem)
-    validate(read)
+    validate(read, state)
     result = RowResult(outcome="create", key_value=read.key_value, not_imported=read.not_imported)
 
     keyed = state.keys.get(read.key_value) if read.key_value else None

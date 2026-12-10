@@ -1180,6 +1180,11 @@ export interface TeamProfileUpdate {
   share_with_section?: boolean | null;
   staff_note?: string | null;
 }
+/** A profile update that also sets team fields. Kept apart from TeamProfileUpdate, whose keys are the
+ * record's own fields (utils/teams.ts::ProfileKey). custom_fields: by key, the value to set, or null to clear. */
+export interface TeamProfileUpdateWithCustom extends TeamProfileUpdate {
+  custom_fields?: Record<string, string | boolean | number | null>;
+}
 export interface TeamVersion {
   version: number;
 }
@@ -1332,6 +1337,68 @@ export interface TeamMemberResponse {
   version?: number | null;
   profile_version?: number | null;
   change_requests?: TeamChangeResponse[] | null;
+  /** Member page only, and only when the viewer reads at least one team field here. */
+  custom_fields?: TeamMemberCustomValue[] | null;
+}
+// ========== TEAM FIELDS ==========
+export type TeamCustomFieldKind = 'text' | 'choice' | 'yes_no' | 'date' | 'number';
+export type TeamCustomFieldAudience = 'staff' | 'member' | 'team';
+export type TeamCustomFieldEditors = 'staff' | 'member';
+export interface TeamCustomChoice {
+  code: string;
+  label: string;
+}
+/** A field definition from GET /teams/{id}/custom-fields. The settings after sort_order come to staff only. */
+export interface TeamCustomField {
+  id: number;
+  key: string;
+  label: string;
+  help: string | null;
+  kind: TeamCustomFieldKind;
+  choices: TeamCustomChoice[];
+  audience: TeamCustomFieldAudience;
+  editors: TeamCustomFieldEditors;
+  sort_order: number;
+  exportable?: boolean;
+  contact_detail?: boolean;
+  archived?: boolean;
+  archived_at?: string | null;
+  created_at?: string;
+  updated_at?: string | null;
+  version?: number;
+  /** A record holds a value: the field can't be removed or change kind. */
+  in_use?: boolean;
+}
+export interface TeamCustomFieldSettings {
+  label?: string;
+  help?: string | null;
+  kind?: TeamCustomFieldKind;
+  choices?: TeamCustomChoice[];
+  audience?: TeamCustomFieldAudience;
+  editors?: TeamCustomFieldEditors;
+  exportable?: boolean;
+  contact_detail?: boolean;
+}
+export interface TeamCustomFieldCreate extends TeamCustomFieldSettings {
+  /** Made from the label when left out; never changes and is never reused. */
+  key?: string | null;
+  label: string;
+  kind: TeamCustomFieldKind;
+}
+export interface TeamCustomFieldUpdate extends TeamCustomFieldSettings, TeamVersion {}
+export interface TeamCustomFieldOrder {
+  ids: number[];
+}
+/** One team field's value on a record. value null is unknown; display is the choice label or Yes/No. */
+export interface TeamMemberCustomValue {
+  field_id: number;
+  key: string;
+  label: string;
+  kind: TeamCustomFieldKind;
+  value: string | null;
+  display: string | null;
+  archived: boolean;
+  editable: boolean;
 }
 export interface TeamRosterResponse {
   members: TeamMemberResponse[];

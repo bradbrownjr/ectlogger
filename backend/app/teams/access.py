@@ -479,6 +479,113 @@ def may_confirm_record(a: TeamAccess, t: MemberTarget) -> bool:
 
 
 # =============================================================================
+# TEAM FIELDS (team custom fields, TEAM-MANAGEMENT-NOTES.md 5.11)
+# =============================================================================
+# A team field's value is read and written through the record's own field
+# groups, so it never opens an access path the record does not already have:
+#
+#   audience staff   reads like RESTRICTED (roster staff in scope, support
+#                    access); never the member, teammates or the section.
+#   audience member  reads like SKILLS (also the member, who has SKILLS in
+#                    SELF_GROUPS).
+#   audience team    also teammates who may see the directory, as IDENTITY
+#                    reaches them through directory_groups. Never section
+#                    leadership or a section share, whatever its settings.
+#   editors staff    roster staff in scope who may write that audience's group.
+#   editors member   also the member on their own record, as a SELF_EDITABLE
+#                    field (a direct edit, like skills; members ask for
+#                    reviewed changes only for stage, title and unit number).
+#
+# An archived field is hidden from forms: staff still read its values and
+# nobody writes them. Every reader (member page, roster export, the member's
+# own download, import preview) asks these functions.
+
+# The record group a field's audience reads and writes like.
+_AUDIENCE_GROUP = {"staff": RESTRICTED, "member": SKILLS, "team": SKILLS}
+
+
+def may_manage_custom_fields(a: TeamAccess) -> bool:
+    """Add, change, archive, restore, remove and order the team's fields:
+    a team administrator (not a roster manager) on a team not archived."""
+    return a.is_team_admin and not a.archived
+
+
+def may_see_custom_field_settings(a: TeamAccess) -> bool:
+    """Every field with its settings (audience, editors, export, contact,
+    archived): roster staff and support access."""
+    return a.is_roster_staff or a.is_support_admin
+
+
+def may_list_custom_fields(a: TeamAccess) -> bool:
+    """The list of field definitions: staff, or anyone with a record on the
+    team (they need the definitions to show and edit their own record)."""
+    return may_see_custom_field_settings(a) or a.membership_id is not None
+
+
+def custom_field_listed(a: TeamAccess, field) -> bool:
+    """Whether the definitions list shows this field to this viewer. Staff
+    see every field; anyone else only an active field whose audience they
+    are in for their own record (member and team audiences)."""
+    if may_see_custom_field_settings(a):
+        return True
+    return a.membership_id is not None and field.archived_at is None and field.audience in ("member", "team")
+
+
+def custom_field_read(a: TeamAccess, t: MemberTarget, field) -> bool:
+    """Whether this viewer reads `field`'s value on record t. Section
+    leadership's groups are never consulted: member_read_groups is called
+    without a section share, and the team audience needs a teammate."""
+    groups = member_read_groups(a, t)
+    staff_read = RESTRICTED in groups
+    if field.archived_at is not None or field.audience == "staff":
+        return staff_read
+    if field.audience == "member":
+        return SKILLS in groups
+    if field.audience == "team":
+        return SKILLS in groups or (IDENTITY in groups and a.is_teammate and bool(directory_groups(t)))
+    return False  # an unknown audience reads as hidden
+
+
+def custom_field_write(a: TeamAccess, t: MemberTarget, field) -> bool:
+    """Whether this viewer may set or clear `field`'s value on record t.
+    Never an archived field, and never one the viewer cannot read."""
+    if field.archived_at is not None or not custom_field_read(a, t, field):
+        return False
+    groups = member_write_groups(a, t)
+    if may_manage_member(a, t):
+        return _AUDIENCE_GROUP.get(field.audience) in groups
+    return field.editors == "member" and is_self(a, t) and SKILLS in groups
+
+
+def custom_field_export(a: TeamAccess, kind: str, field) -> bool:
+    """Whether a roster export of `kind` offers this field as a column.
+    Only an exportable field. The directory export is a teammate's view: a
+    team-audience field that is not archived. The full roster export is
+    roster staff's (may_export_staff_roster): every field, archived ones
+    included. Each cell is still read through custom_field_read."""
+    if not field.exportable:
+        return False
+    if kind == "directory":
+        return field.audience == "team" and field.archived_at is None
+    return kind == "staff" and may_export_staff_roster(a)
+
+
+def custom_field_export_cell(a: TeamAccess, t: MemberTarget, kind: str, field) -> bool:
+    """Whether one record's cell for `field` holds its value in an export of
+    `kind`. A directory row shows only what a teammate reads there."""
+    if kind == "directory" and not directory_groups(t):
+        return False
+    return custom_field_read(a, t, field)
+
+
+def custom_field_in_own_download(field) -> bool:
+    """The member's own JSON download (routers/teams_export.py): every field
+    whose audience includes the member, archived or not, since it is their
+    own record."""
+    return field.audience in ("member", "team")
+
+
+# =============================================================================
 # LOADING
 # =============================================================================
 

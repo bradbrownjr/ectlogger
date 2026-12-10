@@ -2659,6 +2659,68 @@ class TeamLibraryPageVersion(Base):
     saved_at = Column(UTCDateTime, nullable=False)
 
 
+# =============================================================================
+# TEAM FIELDS (TEAM-MANAGEMENT-NOTES.md 5.11, last paragraph)
+# =============================================================================
+# A team's own typed fields for local facts the shared record has no column
+# for (door access, IaR account, shirt issued, apparel size). Who reads and
+# writes each one is decided in app/teams/access.py (custom_field_read,
+# custom_field_write); the values are checked in app/teams/custom_fields.py.
+
+
+class TeamCustomField(Base):
+    """One field a team defines. key is a stable slug, unique per team and
+    never reused, even after the field is removed (custom_fields.py checks
+    the history). kind: text, choice, yes_no, date, number; never changed
+    once a value exists. choices: JSON list of {code, label} for a choice
+    field; a code a value uses cannot be removed.
+
+    audience: staff (read like the restricted group), member (also the
+    member), team (also teammates who see the directory, never section
+    leadership). editors: staff, or member (also the member on their own
+    record). exportable: offered as a roster export column. contact_detail:
+    cleared with the other contact details (app/teams/retention.py).
+    archived_at: hidden from forms; values kept and readable by staff."""
+    __tablename__ = "team_custom_fields"
+    __table_args__ = (UniqueConstraint("team_id", "key", name="uq_team_custom_field_key"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    key = Column(String(40), nullable=False)
+    label = Column(String(60), nullable=False)
+    help = Column(String(300), nullable=True)
+    kind = Column(String(10), nullable=False)  # custom_fields.KINDS
+    choices = Column(Text, nullable=False, default="[]")
+    audience = Column(String(10), nullable=False, default="staff")  # custom_fields.AUDIENCES
+    editors = Column(String(10), nullable=False, default="staff")  # custom_fields.EDITORS
+    exportable = Column(Boolean, nullable=False, default=True)
+    contact_detail = Column(Boolean, nullable=False, default=False)
+    sort_order = Column(Integer, nullable=False, default=0)
+    archived_at = Column(UTCDateTime, nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamCustomValue(Base):
+    """One record's value for one team field. No row means unknown: a yes/no
+    field with no row is neither yes nor no. value is the canonical text:
+    a choice code, "yes" or "no", an ISO date, a decimal number, or the
+    text. A write takes a new profile version (TeamMemberProfile.version),
+    so it goes through the same stale-edit check as the other profile fields."""
+    __tablename__ = "team_custom_values"
+    __table_args__ = (UniqueConstraint("membership_id", "field_id", name="uq_team_custom_value"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    field_id = Column(Integer, ForeignKey("team_custom_fields.id", ondelete="CASCADE"), nullable=False, index=True)
+    value = Column(Text, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+
+
 class EmailBlock(Base):
     """An address our mail server refused outright, so nothing more is sent
     to it (app/email/blocks.py). Recorded only for a permanent (5xx) refusal

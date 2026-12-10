@@ -13,6 +13,7 @@ from app.models import (
 from app.teams import access as A
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.custom_fields import load_fields, load_values, record_values
 from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, RESPONSE_FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.invites import invite_summary
@@ -138,6 +139,14 @@ async def member_response(db, membership, user, profile, target, access, *, deta
                             detail=detail, today=now().date())
     if detail:
         result["write_groups"] = sorted(A.member_write_groups(access, target))
+        # The team's own fields this viewer reads here. Left out entirely when
+        # there are none, so a team with no fields answers as it always has.
+        fields = await load_fields(db, membership.team_id)
+        if fields:
+            values = (await load_values(db, [membership.id])).get(membership.id, {})
+            custom = record_values(access, target, fields, values)
+            if custom:
+                result["custom_fields"] = custom
         if profile is not None and RESPONSE_FIELD_GROUPS["profile_version"] in groups:
             result["profile_version"] = profile.version
         if A.may_see_change_request(access, target):

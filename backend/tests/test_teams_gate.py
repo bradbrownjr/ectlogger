@@ -35,7 +35,7 @@ from sqlalchemy import delete, func, select
 from app.database import Base
 from app.main import app
 from app.models import (
-    LibraryReference, Net, NetRole, Team, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
+    LibraryReference, Net, NetRole, Team, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment,
     TemplateStaff, User, UserRole,
 )
@@ -48,7 +48,7 @@ NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
 SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
-           "library-staff-title", "library-staff-body", "library-file-bytes")
+           "library-staff-title", "library-staff-body", "library-file-bytes", "custom-staff-secret")
 
 
 
@@ -178,6 +178,18 @@ async def build(db) -> World:
     stored_file = TeamLibraryFile(item_id=file_item.id, file_name="notes.txt", stored_name=stored,
                                   content_type="text/plain", size=18, sha256="0" * 64, uploaded_at=NOW, is_current=True)
     db.add_all([page_version, stored_file])
+    # Team fields: a staff-only field with a value on south_rec, an unused one
+    # to change, archive and remove, and an archived one to restore.
+    staff_field = TeamCustomField(team_id=b.id, key="door_access", label="Door access", kind="text",
+                                  audience="staff", editors="staff", sort_order=0, created_at=NOW)
+    spare_field = TeamCustomField(team_id=b.id, key="shirt_issued", label="Shirt issued", kind="yes_no",
+                                  audience="team", editors="member", sort_order=1, created_at=NOW)
+    old_field = TeamCustomField(team_id=b.id, key="old_badge", label="Old badge", kind="text", sort_order=2,
+                                created_at=NOW, archived_at=NOW)
+    db.add_all([staff_field, spare_field, old_field])
+    await db.flush()
+    db.add(TeamCustomValue(membership_id=south_rec.id, field_id=staff_field.id, value="custom-staff-secret",
+                           updated_at=NOW))
     await db.commit()
 
     imports = await _imports(db, w)
@@ -191,7 +203,8 @@ async def build(db) -> World:
                  grant=grant_id, appointment=appointment_id, assignment=assignment_id,
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
-                 page_version=page_version.id, file_item=file_item.id, file=stored_file.id, **imports)
+                 page_version=page_version.id, file_item=file_item.id, file=stored_file.id,
+                 staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id, **imports)
     return w
 
 
@@ -267,6 +280,14 @@ def lib(name):
 
 def rec(name):
     return lambda w: {"team_id": w.B, "membership_id": w.ids[name]}
+
+
+def field(name):
+    return lambda w: {"team_id": w.B, "field_id": w.ids[name]}
+
+
+async def _field_body(db, w, name, **extra):
+    return {"version": await version(db, TeamCustomField, w.ids[name]), **extra}
 
 
 def batch(name):
@@ -454,6 +475,19 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}, _approve_change_body),
     ("POST", "/api/teams/{team_id}/members/{membership_id}/change-requests/{change_id}/decline"): Case(
         "b_admin", lambda w: {**rec("member")(w), "change_id": w.ids["change"]}),
+    # Team fields: administrators define them; values travel on the member routes.
+    ("GET", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team),
+    ("POST", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team, const({"label": "Apparel size", "kind": "text"})),
+    ("PATCH", "/api/teams/{team_id}/custom-fields/{field_id}"): Case(
+        "b_admin", field("spare_field"), lambda db, w: _field_body(db, w, "spare_field", label="Shirt given")),
+    ("POST", "/api/teams/{team_id}/custom-fields/{field_id}/archive"): Case(
+        "b_admin", field("spare_field"), lambda db, w: _field_body(db, w, "spare_field")),
+    ("POST", "/api/teams/{team_id}/custom-fields/{field_id}/restore"): Case(
+        "b_admin", field("old_field"), lambda db, w: _field_body(db, w, "old_field")),
+    ("DELETE", "/api/teams/{team_id}/custom-fields/{field_id}"): Case(
+        "b_admin", field("spare_field"), lambda db, w: _field_body(db, w, "spare_field")),
+    ("PUT", "/api/teams/{team_id}/custom-fields/order"): Case(
+        "b_admin", team, lambda db, w: _const({"ids": [w.ids["spare_field"], w.ids["staff_field"]]})),
     # Exports
     ("GET", "/api/teams/{team_id}/roster/export/preview"): Case("b_admin", team, query="?kind=staff"),
     ("GET", "/api/teams/{team_id}/roster/export.csv"): Case("b_admin", team, query="?kind=staff"),

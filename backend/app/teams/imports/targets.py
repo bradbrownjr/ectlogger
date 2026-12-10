@@ -36,9 +36,15 @@ class Target:
     where: Optional[str]  # profile, membership, number, unit, title, or None
     aliases: Tuple[str, ...] = ()
     choices: Tuple[str, ...] = ()
+    # A team field (where "custom"): its id, and its choices' own labels
+    # (same order as choices) in place of choice_label.
+    field_id: Optional[int] = None
+    choice_labels: Tuple[str, ...] = ()
 
     @property
     def group(self) -> Optional[str]:
+        if self.where == "custom":
+            return CUSTOM_GROUP
         if self.where == "unit":
             return A.ROSTER
         if self.where == "title":
@@ -82,6 +88,31 @@ TARGETS: Dict[str, Target] = {t.key: t for t in (
     _t("ignore", "Do not import", "ignore", None),
 )}
 
+# ========== TEAM FIELDS ==========
+# A team's own fields (app/teams/custom_fields.py) are targets too, one per
+# active field, keyed "custom:<key>" and offered under "Team fields". They
+# are built per team (rows.py::load_state) and never added to TARGETS.
+CUSTOM_GROUP = "team_fields"
+# A team field's kind, as the import reads a cell of it (rows.py::read_row).
+CUSTOM_KINDS = {"text": "text", "choice": "choice", "yes_no": "yesno", "date": "date", "number": "number"}
+
+
+def custom_target(field) -> Target:
+    """The import target for one team field: its label as an alias, so a
+    column headed with the label is suggested."""
+    from app.teams.custom_fields import choices_of, column_key
+    choices = choices_of(field)
+    return Target(column_key(field), field.label, CUSTOM_KINDS[field.kind], "custom", (field.label, field.key),
+                  tuple(c["code"] for c in choices), field.id, tuple(c["label"] for c in choices))
+
+
+def label_for(target: Target, code: str) -> str:
+    """A choice code in words: a team field's own label, else the code's."""
+    if code in target.choices and target.choice_labels:
+        return target.choice_labels[target.choices.index(code)]
+    return choice_label(code)
+
+
 # Targets whose source values need a value map when they are not recognized
 # (stage: always). rows.py::needs_value_map decides per value.
 MAPPED_KINDS = ("stage", "yesno", "choice", "participation", "unit")
@@ -102,11 +133,13 @@ def value_key(text: str) -> str:
     return " ".join((text or "").split()).casefold()
 
 
-def suggest_columns(headers) -> Dict[str, str]:
+def suggest_columns(headers, targets=None) -> Dict[str, str]:
     """{header: target} for headings that name a target, each target at most
-    once (the first heading that names it)."""
+    once (the first heading that names it). targets: the team's own (TARGETS
+    plus its team fields, rows.py::TeamState.targets); TARGETS if left out.
+    A built-in target's name wins over a team field with the same name."""
     lookup = {}
-    for target in TARGETS.values():
+    for target in (targets or TARGETS).values():
         if target.kind == "ignore":
             continue
         for name in (target.label, target.key, *target.aliases):

@@ -9,7 +9,8 @@ What each rule covers, and nothing else:
 - retention.draft_application_days: applications still in draft.
 - retention.former_contact_days: the contact details of a record in stage
   "historical". Name, callsigns, stage, dates, unit number, appointments,
-  unit assignments and the team history stay.
+  unit assignments and the team history stay. Values of the team's own
+  fields marked contact_detail go with them; other team fields stay.
 - retention.import_source_days: a committed or reversed import's original
   cells and applied changes (imports/service.py::purge_imports). Its counts
   and row outcomes stay. An import left as a draft is deleted after 14 days
@@ -28,6 +29,7 @@ from sqlalchemy import and_, delete, func, or_, select
 from app.models import (
     Team, TeamApplication, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamPolicySetting,
 )
+from app.teams.custom_fields import clear_contact_values, has_contact_values
 from app.teams.history import record_team_history
 from app.teams.invites import record_invite_history
 from app.teams.locks import lock_team
@@ -73,10 +75,12 @@ async def clear_contact_details(db, membership, profile, actor, *, how: str) -> 
     and who may do it. `actor` is None for the retention job."""
     now = datetime.now(timezone.utc)
     if not has_contact_details(membership, profile) and await db.scalar(
-            _invite_holds_address(membership.id, now)) is None:
+            _invite_holds_address(membership.id, now)) is None and not await has_contact_values(db, membership.id):
         return False
     for column in CONTACT_COLUMNS:
         setattr(profile, column, None)
+    # Team fields the team marked as contact details go too; the others stay, like skills.
+    await clear_contact_values(db, membership.id)
     # A linked record in account mode follows the account's address; own mode
     # with no address holds nothing.
     profile.email_mode = "own"
