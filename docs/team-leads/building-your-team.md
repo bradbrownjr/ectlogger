@@ -27,6 +27,8 @@ Sources used:
 - [FEMA, Community Emergency Response Team (CERT) Program Guide, FEMA P-2321, November 2022](https://oregon.gov/oem/Documents/CERT-Program-Guide.pdf) (a state-hosted copy; "CERT Program Guide")
 - [FEMA, Community Emergency Response Team](https://www.fema.gov/cert)
 - [47 CFR 97.407, Radio amateur civil emergency service](https://www.law.cornell.edu/cfr/text/47/97.407)
+- [Maine Emergency Management Agency (MEMA), Community Emergency Response Teams](https://www.maine.gov/mema/maine-prepares/community-preparedness/emergency-response-teams/cert) ("MEMA CERT page")
+- [MEMA, Maine Emergency Management Agency CERT Guidebook, January 2025](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc) (a Word file; "Maine CERT Guidebook")
 
 ## What the ARES sources ask of an emergency coordinator
 
@@ -133,9 +135,30 @@ A program that fails these may be reported to the state CERT coordinator and rem
 - Recruit a team from people who have just finished Basic Training (p. 17).
 - Meet with local emergency managers before a team takes on a mission (p. 18).
 
-**Left to your state and sponsor.** The Guide says sponsors and state coordinators may require credentialing and background checks under state or local law, and that FEMA sets no uniform standard and does not track local credentials or training certificates (p. 18). Ask your state CERT coordinator and sponsor what applies. This page did not confirm Maine's own requirements, which MEMA publishes.
+**Left to your state and sponsor.** The Guide says sponsors and state coordinators may require credentialing and background checks under state or local law, and that FEMA sets no uniform standard and does not track local credentials or training certificates (p. 18). Ask your state CERT coordinator and sponsor what applies.
 
 Page numbers in this section are the Guide's printed pages. For a CERT team the [Training](/docs/team-leads/training/) page offers a CERT starting list.
+
+### In Maine
+
+MEMA's guidebook defines Maine Community Emergency Response Teams broadly: they "may include CERT, ARES, RACES, and CART teams" ([Maine CERT Guidebook, Purpose](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)). If your ARES or RACES team works under a county EMA in Maine, read it and ask your county EMA director whether it applies to your team.
+
+**Required** (the guidebook's word is "shall", "must" or "will"):
+
+- A sponsoring local, county or state government agency, and approval of the program by the State CERT Coordinator ([MEMA CERT page](https://www.maine.gov/mema/maine-prepares/community-preparedness/emergency-response-teams/cert); [Maine CERT Guidebook, Starting a CERT](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)).
+- Registration with FEMA and an annual certification report ([Maine CERT Guidebook, Purpose](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)).
+- An annual report to the State CERT Coordinator by **July 31**. It covers the past 12 months' exercises and deployments, training completed and planned for the next year, and a roster of current members with their certifications, the unit each belongs to (CERT, ARES or CART), and what each person is expected to do. The guidebook's roster list also includes date of birth and address. The local or county EMA director is responsible for it and may work with the team leader ([Maine CERT Guidebook, EMA Director and Team Leader responsibilities](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)).
+- Every member completes CERT Basic Training (20 hours) and any other training the team prescribes ([Maine CERT Guidebook, Volunteer management and training](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc); [MEMA CERT page](https://www.maine.gov/mema/maine-prepares/community-preparedness/emergency-response-teams/cert)).
+- A written SOP with activation protocols and contact information. The EMA director approves each activation; that approval is what brings the team under Title 37-B liability and workers' compensation coverage. The team leader asks the EMA director, who notifies MEMA's duty officer ([Maine CERT Guidebook, Activation, deployment and liability](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)).
+- For a non-emergency event (a parade, a fair, traffic control), notify the EMA director at least one week ahead for approval ([Maine CERT Guidebook, Non-emergency requests](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)).
+
+**What the guidebook asks of the team leader.** The EMA director appoints an alternate team leader. The team leader keeps the roster and sends updates to the director, sets a meeting schedule, sees that minutes and attendance are kept, manages applications and the code of conduct, makes sure each member is trained and equipped, and makes sure each member has photo identification ([Maine CERT Guidebook, EMA Director and Team Leader responsibilities](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)). Membership means attending 75% of scheduled meetings ([Maine CERT Guidebook, Volunteer management and training](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)).
+
+**Suggested.** Meet monthly or every other month with a workshop or class each time; recognize volunteers often; set an exercise schedule with your local and county emergency management ([Maine CERT Guidebook](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc)). The guidebook includes a sample application (with a background check), a code of conduct and the registration form as appendices.
+
+**Training in Maine.** CERT Basic can be taken online through the University of Utah, with Units 3, 4, 6 and 7 then taken in person ([MEMA CERT page](https://www.maine.gov/mema/maine-prepares/community-preparedness/emergency-response-teams/cert)). The guidebook recommends IS-100 and IS-700 before the course's ICS unit, though it does not require them. MEMA's CERT Train-the-Trainer lists IS-100, IS-200 and CERT Basic as prerequisites (current first responders may substitute IS-317), recommends IS-315, and is aimed at members active more than a year ([MEMA Train-the-Trainer flyer, August 2025](https://www.maine.gov/mema/sites/maine.gov.mema/files/2025-02/Aug%202025%20CERT%20Flyer.pdf)).
+
+In ECTLogger, the full roster export ([Exports and history](/docs/team-leads/exports-and-history/)) gives names, addresses, units and titles, and its Training columns give each member's courses ([Training](/docs/team-leads/training/)). ECTLogger does not keep a date of birth. [Served agencies](/docs/team-leads/served-agencies/) holds your sponsor and EMA contacts.
 
 ## If your team is RACES
 
