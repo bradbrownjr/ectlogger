@@ -125,7 +125,7 @@ export default function TeamHome() {
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
       {/* ========== TILES: Members, Library, Equipment, Agencies (DESIGN.md "Card Grids") ========== */}
-      <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(220px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+      <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
         {/* Shows for whoever may see the directory; the roster page is its own check. */}
         {team.actions.see_directory && <HomeTile icon={<GroupsIcon />} title="Members" status={membersTileText(team.stats?.member_count)} to={`/teams/${team.id}/roster`} />}
         {/* What the viewer may read is the server's call, on the library page. */}
