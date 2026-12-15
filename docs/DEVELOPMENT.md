@@ -2631,6 +2631,30 @@ account password.
 | Production | `ectlogger@app.ectlogger.us` | 3.11.2 | Caddy, static build, port 8001 |
 | Beta | `bradb@10.6.26.3` | 3.13 | Backend: uvicorn port 8000, auto-reload. Frontend: `vite preview` (static build) port 3000 — not a dev server, `npm run build` required after frontend changes |
 | Alpha | `bradb@10.6.26.6` | 3.13 | Feature testing before beta; frontend serving mode unverified — check with `ps aux \| grep vite` before assuming HMR |
+| Teams test instance | `ectteams.lynwood.us` (beta's container, `/home/bradb/ectlogger-teams`) | 3.13 | `feature/teams`; backend port 8002, `vite preview` port 3002; serves its own branch's docs at `/docs/` (below) |
+
+### Docs for a test instance
+
+`ectlogger.us` is built by GitHub Pages from `main`, so a feature branch's pages
+aren't there until it merges. A test instance can serve its own branch's site
+beside the app: build the frontend with `VITE_DOCS_ORIGIN` set to the instance's
+address, so Help and every other docs link go there
+(`frontend/src/utils/docsLinks.ts`; links in the code stay written as
+`https://ectlogger.us/docs/...` so `check-docs.py` still checks them), then run
+`scripts/build-branch-docs.sh`, which builds the site with Jekyll into
+`frontend/dist/docs`. Production never sets `VITE_DOCS_ORIGIN`.
+
+```bash
+cd /home/bradb/ectlogger-teams/frontend
+VITE_DOCS_ORIGIN=https://ectteams.lynwood.us npm run build
+../scripts/build-branch-docs.sh
+```
+
+Jekyll is installed per user on beta (`GEM_HOME=~/.local/share/gems`), without
+`em-websocket`: beta has no Ruby headers to compile it, and it is used only by
+`jekyll serve`'s live reload, so a local empty stand-in gem satisfies the
+dependency. Strict YAML on this Jekyll warns about four pages whose `summary`
+holds an unquoted `: ` (GitHub Pages accepts them).
 
 ---
 

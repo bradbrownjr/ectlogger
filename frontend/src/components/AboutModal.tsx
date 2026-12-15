@@ -16,6 +16,7 @@ import AppLogo from './AppLogo';
 import AppWordmark from './AppWordmark';
 import changelogData from '../changelog.json';
 import creditsData from '../credits.json';
+import { docsLink } from '../utils/docsLinks';
 
 interface AboutModalProps {
   open: boolean;
@@ -59,7 +60,7 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
               <OpenInNewIcon sx={{ fontSize: 14 }} />
             </Link>
             <Link
-              href="https://ectlogger.us/docs/PRIVACY/"
+              href={docsLink('https://ectlogger.us/docs/PRIVACY/')}
               target="_blank"
               rel="noopener noreferrer"
               sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}

@@ -46,8 +46,9 @@ import {
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { providerIcon } from '../SignInProviderButtons';
+import { docsLink } from '../../utils/docsLinks';
 
-const DOCS_URL = 'https://ectlogger.us/docs/admins/sign-in-providers/';
+const DOCS_URL = docsLink('https://ectlogger.us/docs/admins/sign-in-providers/');
 type Kind = SignInProviderPublic['kind'];
 const KIND_NAMES: Record<Kind, string> = { google: 'Google', microsoft: 'Microsoft', oidc: 'Other (OpenID Connect)' };
 // The section of the admin page covering each provider's setup. The anchors

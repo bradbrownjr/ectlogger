@@ -35,6 +35,7 @@ import {
   toLocalInput,
 } from '../utils/trainingSessions';
 import MarkdownRender from './shared/MarkdownRender';
+import { docsLink } from '../utils/docsLinks';
 
 // ========== TRAINING DIALOG ==========
 // Help > Training. Lists the training sessions an admin has posted that are
@@ -48,7 +49,7 @@ interface TrainingDialogProps {
   onClose: () => void;
 }
 
-const MATERIALS_URL = 'https://ectlogger.us/docs/training/';
+const MATERIALS_URL = docsLink('https://ectlogger.us/docs/training/');
 const YOUTUBE_URL = 'https://www.youtube.com/@ectlogger';
 
 // The add / edit form. Times are datetime-local values on the viewer's clock.

@@ -69,6 +69,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { docsLink } from '../utils/docsLinks';
 
 interface NavbarClockProps {
   compact?: boolean;
@@ -299,7 +300,7 @@ const Navbar: React.FC = () => {
       // sales pitch is the wrong destination for someone who is stuck.
       label: 'User Guide',
       icon: <MenuBookIcon fontSize="small" />,
-      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open('https://ectlogger.us/docs/', '_blank', 'noopener,noreferrer'); },
+      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open(docsLink('https://ectlogger.us/docs/'), '_blank', 'noopener,noreferrer'); },
       external: true,
     },
     {
@@ -310,19 +311,19 @@ const Navbar: React.FC = () => {
     {
       label: 'Known Issues',
       icon: <ReportProblemOutlinedIcon fontSize="small" />,
-      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open('https://ectlogger.us/docs/about/known-issues/', '_blank', 'noopener,noreferrer'); },
+      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open(docsLink('https://ectlogger.us/docs/about/known-issues/'), '_blank', 'noopener,noreferrer'); },
       external: true,
     },
     {
       label: 'Roadmap',
       icon: <MapIcon fontSize="small" />,
-      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open('https://ectlogger.us/docs/ROADMAP/', '_blank', 'noopener,noreferrer'); },
+      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open(docsLink('https://ectlogger.us/docs/ROADMAP/'), '_blank', 'noopener,noreferrer'); },
       external: true,
     },
     {
       label: 'Privacy Policy',
       icon: <PrivacyTipIcon fontSize="small" />,
-      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open('https://ectlogger.us/docs/PRIVACY/', '_blank', 'noopener,noreferrer'); },
+      action: () => { closeHelpMenu(); setDrawerOpen(false); window.open(docsLink('https://ectlogger.us/docs/PRIVACY/'), '_blank', 'noopener,noreferrer'); },
       external: true,
     },
     {

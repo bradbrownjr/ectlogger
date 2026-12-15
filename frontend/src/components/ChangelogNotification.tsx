@@ -32,6 +32,7 @@ import jsPDF from 'jspdf';
 import { useAuth } from '../contexts/AuthContext';
 import api, { BACKEND_ORIGIN } from '../services/api';
 import changelogData from '../changelog.json';
+import { DOCS_ORIGIN } from '../utils/docsLinks';
 
 // Pulse animation for the changelog badge
 const pulseAnimation = keyframes`
@@ -63,7 +64,7 @@ const sparkleAnimation = keyframes`
 // a new entry) when you ship a user-impacting change.
 
 // Where the documentation site lives; item.docs paths are relative to it.
-const DOCS_SITE = 'https://ectlogger.us';
+const DOCS_SITE = DOCS_ORIGIN;
 
 interface ChangelogItem {
   text: string;

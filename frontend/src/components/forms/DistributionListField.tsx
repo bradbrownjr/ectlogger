@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, IconButton, Link, Popover, Typography } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import api from '../../services/api';
+import { docsLink } from '../../utils/docsLinks';
 
 // ========== DISTRIBUTION LIST FIELD ==========
 // One group address (a groups.io list, for example) that gets the reminder
@@ -16,7 +17,7 @@ import api from '../../services/api';
 // against the groups.io owners manual, 2026-11-19: free groups can only
 // invite (an unmonitored address can't accept), paid groups can Direct Add.
 
-const DOCS_URL = 'https://ectlogger.us/docs/net-managers/distribution-list/';
+const DOCS_URL = docsLink('https://ectlogger.us/docs/net-managers/distribution-list/');
 
 interface DistributionListFieldProps {
   scope: 'net' | 'schedule';

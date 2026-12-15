@@ -1,3 +1,4 @@
+import { DOCS_ORIGIN } from '../utils/docsLinks';
 // ========== WALKTHROUGH STEP DATA ==========
 // The cards shown by WalkthroughModal. Kept apart from the component so a test
 // can check every "Learn more" target against the docs/ pages. Every label named
@@ -43,7 +44,7 @@ export interface WalkthroughStep {
 
 export type WalkthroughPath = 'operator' | 'net-control';
 
-export const DOCS_ORIGIN = 'https://ectlogger.us';
+export { DOCS_ORIGIN };  // re-exported for the walkthrough's own links
 
 export const OPERATOR_STEPS: WalkthroughStep[] = [
   {
