@@ -358,7 +358,8 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
 async def get_getting_started(team_id: int, db: Db, user: Viewer):
     """The administrator's setup checklist, computed from the team's records."""
     team, access = await _team_for(db, team_id, user, A.may_see_getting_started)
-    return S.TeamGettingStarted(steps=await getting_started_steps(db, team, access.membership_id))
+    return S.TeamGettingStarted(steps=await getting_started_steps(
+        db, team, access.membership_id, manage_agencies=A.may_manage_agencies(access)))
 
 
 # ========== UNITS ==========

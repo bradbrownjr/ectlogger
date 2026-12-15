@@ -21,6 +21,9 @@ export function stepInfo(key: TeamGettingStartedStep['key'], teamId: number): St
     case 'link_section':
       return { title: 'Link your section', hint: 'Ask your section team to accept your team, so its leaders can see your team\'s summary.', links: [
         { label: 'Section', to: `${base}/manage?tab=section` }] };
+    case 'add_agency':
+      return { title: 'Add the agency you serve', hint: 'Your county EMA or another agency the team works for, and the people there members may need to call.', links: [
+        { label: 'Agencies', to: `${base}/agencies` }] };
     default:
       return { title: 'Add your team\'s manuals and checklists', hint: 'Put the documents your members use in one place.', links: [
         { label: 'Open the library', to: `${base}/library` }] };

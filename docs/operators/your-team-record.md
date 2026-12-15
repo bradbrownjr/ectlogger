@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, adding you
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-15
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -118,6 +118,10 @@ A team keeps its documents in a library: plans, procedures, checklists, forms an
 **Shared references** are public documents from other organizations, such as ARRL's ARES Plan. A team pins the ones it uses and adds a note, shown as "Our note" when you open the row. Your team's page lists only the ones it pinned. Below them, **More in the shared library** opens the full list, which is also under **Library** at the top of the **Teams** page. There you can search, narrow the list to a program such as ARES or CERT with the chips under the search box, and move through it 25 at a time.
 
 What you see depends on who you are. Each item is for **Public** (anyone who can see the team's page), **Members** (trainees, active members and reserves) or **Staff** (the team's leads). If you aren't on the team, you see only the public items. Drafts are seen only by the people who keep the library. Whether a document is meant for you is the team's choice, so ask a team lead if one you expect isn't there. Only team administrators and library editors can add or change anything. See [The team library](/docs/team-leads/library/).
+
+## Agencies your team works for
+
+The **Agencies** tile on the team's page opens the agencies your team serves, such as the county EMA or a hospital, and the people there: the director, the EOC duty officer, a shelter manager. Each card lists them with a Primary or Alternate tag where the team set one. Tap a phone number to call it, or an email address to write to it. Every teammate sees this list. Only team leads change it. See [Served agencies](/docs/team-leads/served-agencies/).
 
 ## Download my record
 

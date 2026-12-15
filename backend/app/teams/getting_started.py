@@ -10,7 +10,7 @@ team not archived). The step keys are the frontend's
 from sqlalchemy import func, select
 
 from app.models import (
-    Team, TeamGrant, TeamLibraryItem, TeamMemberInvite, TeamMembership, TeamSectionLink,
+    Team, TeamGrant, TeamLibraryItem, TeamMemberInvite, TeamMembership, TeamSectionLink, TeamServedAgency,
 )
 from app.teams.constants import TEAMMATE_STAGES
 
@@ -18,9 +18,12 @@ from app.teams.constants import TEAMMATE_STAGES
 LINK_OPEN = ("pending", "active")
 
 
-async def getting_started_steps(db, team: Team, viewer_membership_id) -> list[dict]:
+async def getting_started_steps(db, team: Team, viewer_membership_id, *, manage_agencies: bool = False) -> list[dict]:
     """[{key, done}] in the order the panel shows them. A section team has no
-    "link_section" step: it is the team others link to."""
+    "link_section" step: it is the team others link to. "add_agency" is
+    there only for a viewer who may add one (access.may_manage_agencies,
+    which every team administrator may); it is done while the team has an
+    agency that is not archived."""
     # Teammates other than the viewer, and whether any has an account.
     others = (TeamMembership.team_id == team.id, TeamMembership.id != viewer_membership_id)
     has_member = await db.scalar(
@@ -57,6 +60,10 @@ async def getting_started_steps(db, team: Team, viewer_membership_id) -> list[di
             ).limit(1)
         ) is not None
         steps.append({"key": "link_section", "done": linked})
+    if manage_agencies:
+        has_agency = await db.scalar(select(TeamServedAgency.id).where(
+            TeamServedAgency.team_id == team.id, TeamServedAgency.archived_at.is_(None)).limit(1)) is not None
+        steps.append({"key": "add_agency", "done": has_agency})
     has_library = await db.scalar(select(func.count(TeamLibraryItem.id)).where(TeamLibraryItem.team_id == team.id)) > 0
     steps.append({"key": "add_library", "done": has_library})
     return steps

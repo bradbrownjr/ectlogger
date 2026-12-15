@@ -2399,6 +2399,65 @@ class TeamIssuedItem(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamServedAgency(Base):
+    """An agency the team works for: the county EMA, a hospital, the Red
+    Cross chapter running a shelter (TEAM-ACTIVATION-CALLOUTS.md 5.14, the
+    served-agency record; TEAM-ROSTER-DATA-POINTS.md "Agreements with served
+    agencies"). Read and changed through access.may_see_agencies,
+    may_see_agency_notes and may_manage_agencies.
+
+    kind: teams/agencies.py AGENCY_KINDS. agreement: the MOU or procedure's
+    name or reference, as typed; agreement_review_on is its review date.
+    Activation authority, delegates and the reporting chain belong to
+    callouts (M5) and are not here. archived_at hides the agency from the
+    list; the row and its contacts are kept."""
+    __tablename__ = "team_served_agencies"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    kind = Column(String(30), nullable=False)
+    agreement = Column(String(200), nullable=True)
+    agreement_review_on = Column(Date, nullable=True)
+    notes = Column(String(1000), nullable=True)
+    archived_at = Column(UTCDateTime, nullable=True)
+    archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamAgencyContact(Base):
+    """A person at a served agency (TeamServedAgency): the director, the EOC
+    duty officer, a shelter manager. Never a team member: not on the roster,
+    never counted, emailed or exported with it, and with no account link
+    (Brad, 2026-12-10).
+
+    contact_role: "primary", "alternate" or None; at most one primary per
+    agency (teams/agencies.py). phone, phone_alt, email and notes are
+    encrypted at rest, like a member's contact details. Removing a contact
+    deletes the row: it is not a custody record."""
+    __tablename__ = "team_agency_contacts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    agency_id = Column(Integer, ForeignKey("team_served_agencies.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    title = Column(String(100), nullable=True)
+    contact_role = Column(String(20), nullable=True)
+    phone = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    phone_alt = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    email = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    notes = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamGrant(Base):
     """What a member may do on the team, and where (5.2, 7).
 

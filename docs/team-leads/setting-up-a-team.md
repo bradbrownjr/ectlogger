@@ -4,7 +4,7 @@ summary: Starting a team, the Getting started list, listing it so people can app
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-15
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -32,6 +32,7 @@ Until you finish the first steps, the team's home page shows a **Getting started
 - **Invite members to sign in**: an invite has been sent, or a member's record is linked to an account.
 - **Name a roster manager or second administrator**: someone besides the person who started the team holds a permission.
 - **Link your section**: you have asked a section team to accept yours, or it has. Section teams don't have this step.
+- **Add the agency you serve**: the team has an agency on its **Agencies** page that isn't archived. See [Served agencies](/docs/team-leads/served-agencies/).
 - **Add your team's manuals and checklists**: the library has an item.
 
 The list shows only the steps still to do. The finished ones are one line, "Done: ...", under the heading. Click **Hide** to put the list away. That is remembered in this browser, for you and this team only. The list goes away by itself once every step is done, and an archived team doesn't show it.

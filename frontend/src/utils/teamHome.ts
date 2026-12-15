@@ -1,4 +1,4 @@
-import type { TeamAsset, TeamLibraryItem } from '../services/api';
+import type { TeamAgency, TeamAsset, TeamLibraryItem } from '../services/api';
 import { reviewDue } from './teamLibrary';
 
 // ========== TEAM HOME TILES ==========
@@ -29,4 +29,13 @@ export function equipmentTileText(items: readonly Pick<TeamAsset, 'status' | 'co
     && (item.status === 'out_for_repair' || item.condition === 'needs_repair' || item.condition === 'out_of_service')).length;
   return [plural(current.length, 'item', 'items'), missing > 0 && `${missing} missing`, repair > 0 && `${repair} need repair`]
     .filter(Boolean).join(', ');
+}
+
+/** "2 agencies, 5 contacts": agencies not archived, and the contacts at them only when there are any. */
+export function agenciesTileText(agencies: readonly Pick<TeamAgency, 'archived' | 'contacts'>[] | undefined): string {
+  if (!agencies) return 'Who the team works for';
+  const open = agencies.filter((agency) => !agency.archived);
+  if (!open.length) return 'None yet';
+  const contacts = open.reduce((total, agency) => total + agency.contacts.length, 0);
+  return [plural(open.length, 'agency', 'agencies'), contacts > 0 && plural(contacts, 'contact', 'contacts')].filter(Boolean).join(', ');
 }

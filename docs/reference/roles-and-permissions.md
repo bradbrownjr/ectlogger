@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-15
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -151,6 +151,9 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Read the team's equipment list | Teammates, team administrators, roster managers, equipment managers, and admins in admin mode. Nobody outside the team |
 | See equipment serial numbers and notes | Team administrators, roster managers and equipment managers |
 | Add, change, retire or restore equipment | Team administrators and equipment managers, while the team isn't archived |
+| Read the team's agencies and the phone numbers and email addresses of the people there | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
+| See an agency's agreement, its review date, and notes on agencies and their contacts | Team administrators and roster managers over the whole team; admins in admin mode |
+| Add, change, archive or restore an agency, and add, change or remove its contacts | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Add, change or retire a shared reference | Site administrators in admin mode |
 | Download the Directory | Anyone who may see it, except an admin in admin mode |
 | Download the Full roster | Team administrators and roster managers, limited to their scope |
@@ -161,7 +164,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 
 </div>
 
-While a team is archived, nobody can change its roster, settings, units, permissions or library, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
+While a team is archived, nobody can change its roster, settings, units, permissions, library or agencies, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
 
 ## The grid
 

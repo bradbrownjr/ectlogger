@@ -4251,7 +4251,7 @@ class TeamCreate(BaseModel):
 
 
 class TeamGettingStartedStep(BaseModel):
-    key: Literal["add_members", "invite_members", "name_manager", "link_section", "add_library"]
+    key: Literal["add_members", "invite_members", "name_manager", "link_section", "add_agency", "add_library"]
     done: bool
 
 
@@ -5439,6 +5439,136 @@ class TeamAssetList(BaseModel):
     holder_choices: list[TeamLibraryPerson] | None = None
     # Kits an item may be put in (not retired). Editors only.
     kits: list[TeamAssetRef] | None = None
+
+
+# ========== TEAMS SERVED AGENCIES (routers/teams_agencies.py) ==========
+# The agencies a team works for and the people there (TEAM-ACTIVATION-CALLOUTS.md
+# 5.14). Values match app/teams/agencies.py; who reads which field is
+# app/teams/access.py (may_see_agencies, may_see_agency_notes).
+
+AgencyKind = Literal["emergency_management", "public_safety", "health_hospital", "shelter_relief", "government", "other"]
+AgencyName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a name"))]
+ContactRole = Literal["primary", "alternate"]
+AGENCY_OPTIONAL_TEXT = ("agreement", "notes")
+CONTACT_OPTIONAL_TEXT = ("title", "phone", "phone_alt", "email", "notes")
+
+
+def _agency_email(value):
+    """A blank box is no address; anything else must be one email address,
+    stored the way every other address is (normalize_email)."""
+    if value is None or not value.strip():
+        return None
+    from pydantic import TypeAdapter
+    try:
+        TypeAdapter(EmailStr).validate_python(value.strip())
+    except Exception:
+        raise ValueError("Enter one email address")
+    return normalize_email(value)
+
+
+AgencyEmail = Annotated[str, Field(max_length=255), AfterValidator(_agency_email)]
+
+
+class TeamAgencyCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: AgencyName
+    kind: AgencyKind = "emergency_management"
+    agreement: str | None = Field(None, max_length=200)
+    agreement_review_on: date | None = None
+    notes: str | None = Field(None, max_length=1000)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, AGENCY_OPTIONAL_TEXT)
+
+
+class TeamAgencyUpdate(TeamVersion):
+    """Send only the fields to change; null clears an optional one."""
+    model_config = {"extra": "forbid"}
+    name: AgencyName | None = None
+    kind: AgencyKind | None = None
+    agreement: str | None = Field(None, max_length=200)
+    agreement_review_on: date | None = None
+    notes: str | None = Field(None, max_length=1000)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("name", "kind"))
+        return _blank_to_none(self, AGENCY_OPTIONAL_TEXT)
+
+
+class TeamAgencyContactCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: AgencyName
+    title: str | None = Field(None, max_length=100)
+    contact_role: ContactRole | None = None
+    phone: str | None = Field(None, max_length=40)
+    phone_alt: str | None = Field(None, max_length=40)
+    email: AgencyEmail | None = None
+    notes: str | None = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, CONTACT_OPTIONAL_TEXT)
+
+
+class TeamAgencyContactUpdate(TeamVersion):
+    """Send only the fields to change; null clears an optional one."""
+    model_config = {"extra": "forbid"}
+    name: AgencyName | None = None
+    title: str | None = Field(None, max_length=100)
+    contact_role: ContactRole | None = None
+    phone: str | None = Field(None, max_length=40)
+    phone_alt: str | None = Field(None, max_length=40)
+    email: AgencyEmail | None = None
+    notes: str | None = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("name",))
+        return _blank_to_none(self, CONTACT_OPTIONAL_TEXT)
+
+
+class TeamAgencyContactOrder(BaseModel):
+    """Every contact of the agency, by id, in the new order."""
+    ids: list[int]
+
+
+class TeamAgencyContactResponse(BaseModel):
+    id: int
+    name: str
+    title: str | None = None
+    contact_role: str | None = None
+    phone: str | None = None
+    phone_alt: str | None = None
+    email: str | None = None
+    # Only for viewers who may see agency notes (access.may_see_agency_notes).
+    notes: str | None = None
+    sort_order: int
+    version: int
+
+
+class TeamAgencyResponse(BaseModel):
+    id: int
+    name: str
+    kind: str
+    # Only for viewers who may see agency notes (access.may_see_agency_notes).
+    agreement: str | None = None
+    agreement_review_on: date | None = None
+    notes: str | None = None
+    archived: bool
+    contacts: list[TeamAgencyContactResponse]
+    created_at: datetime
+    updated_at: datetime | None = None
+    version: int
+
+
+class TeamAgencyList(BaseModel):
+    agencies: list[TeamAgencyResponse]
+    may_manage: bool
+    may_see_notes: bool
+    # Archived agencies, counted even when they are not listed (the Show archived chip).
+    archived_count: int
 
 
 # ========== EMAIL BLOCKS (app/email/blocks.py) ==========

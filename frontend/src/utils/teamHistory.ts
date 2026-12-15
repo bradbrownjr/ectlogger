@@ -11,6 +11,13 @@ import { FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, memberLabel } from '
 // hiding the row.
 export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'activity.linked': 'Linked a net or schedule',
+  'agency.added': 'Added an agency',
+  'agency.archived': 'Archived an agency',
+  'agency.changed': 'Changed an agency',
+  'agency.contact_added': 'Added an agency contact',
+  'agency.contact_changed': 'Changed an agency contact',
+  'agency.contact_removed': 'Removed an agency contact',
+  'agency.restored': 'Restored an agency',
   'activity.unlinked': 'Unlinked a net or schedule',
   'application.approved': 'Approved an application',
   'application.declined': 'Declined an application',
@@ -115,6 +122,9 @@ const FIELD_LABELS: Record<string, string> = {
   // Equipment fields.
   serial_number: 'serial number', asset_tag: 'asset tag', legal_owner: 'owner', parent_id: 'kit',
   held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at',
+  // Agency and agency contact fields.
+  agreement_review_on: 'agreement review date', contact_role: 'primary or alternate', phone_alt: 'second phone',
+  contact_order: 'order of contacts',
   // Station fields.
   max_power_watts: 'power', power_sources: 'power sources', backup_hours: 'hours on backup power',
   // Team field settings.
@@ -208,6 +218,26 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [title, fields && `(${fields})`].filter(Boolean).join(' ');
       break;
     }
+    case 'agency.added':
+    case 'agency.archived':
+    case 'agency.restored':
+      extra = typeof details.name === 'string' ? details.name : '';
+      break;
+    case 'agency.changed': {
+      const fields = names(details.fields).map(words).join(', ');
+      extra = [typeof details.name === 'string' ? details.name : '', fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
+    case 'agency.contact_added':
+    case 'agency.contact_changed':
+    case 'agency.contact_removed': {
+      // The contact's name and the agency's. Never a phone, email or note: the history never holds them.
+      const who = [typeof details.name === 'string' ? details.name : '', typeof details.agency === 'string' ? `at ${details.agency}` : '']
+        .filter(Boolean).join(' ');
+      const fields = entry.action === 'agency.contact_changed' ? names(details.fields).map(words).join(', ') : '';
+      extra = [who, fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
     case 'membership.change_requested':
     case 'membership.change_withdrawn':
       extra = typeof details.field === 'string' ? words(details.field) : '';
@@ -289,13 +319,14 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'equipment' | 'library' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'equipment' | 'library' | 'agencies' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'members', label: 'Members' },
   { id: 'equipment', label: 'Equipment' },
   { id: 'library', label: 'Library' },
+  { id: 'agencies', label: 'Agencies' },
   { id: 'settings', label: 'Settings' },
   { id: 'imports', label: 'Imports' },
 ];
@@ -311,6 +342,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('import.') || IMPORT_ACTIONS.has(action)) return 'imports';
   if (action.startsWith('asset.')) return 'equipment';
   if (action.startsWith('library.')) return 'library';
+  if (action.startsWith('agency.')) return 'agencies';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
   if (/^(membership|member|application|invite|roster)\./.test(action)) return 'members';
   return 'other';

@@ -411,6 +411,49 @@ def may_see_equipment_holder(a: TeamAccess) -> bool:
 
 
 # =============================================================================
+# SERVED AGENCIES (TEAM-ACTIVATION-CALLOUTS.md 5.14)
+# =============================================================================
+# The agencies a team works for and the people there (the county EMA
+# director, a shelter manager). Those people are never on the roster: they
+# count toward nothing a roster counts, get no member email, and are in no
+# roster export (Brad, 2026-12-10).
+#
+#   the list     every teammate (a member at a shelter needs the shelter
+#                manager's number), roster staff, and a site admin in admin
+#                mode (logged). Never section leadership, whatever the
+#                section share says; never an applicant, a former, interested
+#                or external member, a stranger or a signed-out visitor.
+#   notes and    agency and contact notes, the agreement and its review
+#   agreement    date: team administrators and whole-team roster managers
+#                (the people who keep the list), and a support admin reading
+#                as support, as for a record's restricted fields.
+#   changes      team administrators and whole-team roster managers, while
+#                the team is not archived. An agency belongs to the whole
+#                team, so a roster manager over units reads the list as a
+#                teammate does and does not change it (as with imports and
+#                applications). Support access never writes.
+
+def may_see_agencies(a: TeamAccess) -> bool:
+    """The agency list with phones and emails. Equal to the members' view."""
+    return may_see_members_view(a)
+
+
+def _agency_staff(a: TeamAccess) -> bool:
+    return a.is_team_admin or a.roster_whole_team
+
+
+def may_see_agency_notes(a: TeamAccess) -> bool:
+    """Notes on agencies and contacts, and the agreement with its review date."""
+    return _agency_staff(a) or a.is_support_admin
+
+
+def may_manage_agencies(a: TeamAccess) -> bool:
+    """Add, change, archive and restore an agency; add, change, remove and
+    order its contacts."""
+    return _agency_staff(a) and not a.archived
+
+
+# =============================================================================
 # MEMBER RECORDS
 # =============================================================================
 # Field groups. A response includes a group only when member_read_groups

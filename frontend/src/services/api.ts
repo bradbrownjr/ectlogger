@@ -1610,7 +1610,7 @@ const teamPath = (id: number) => `/teams/${id}`;
 const memberPath = (teamId: number, memberId: number) => `${teamPath(teamId)}/members/${memberId}`;
 const invitePath = (token: string) => `/teams/invites/${encodeURIComponent(token)}`;
 export interface TeamGettingStartedStep {
-  key: 'add_members' | 'invite_members' | 'name_manager' | 'link_section' | 'add_library';
+  key: 'add_members' | 'invite_members' | 'name_manager' | 'link_section' | 'add_agency' | 'add_library';
   done: boolean;
 }
 
@@ -1921,6 +1921,82 @@ export const teamAssetApi = {
     api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/retire`, { version }),
   restore: (teamId: number, assetId: number, version: number) =>
     api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/restore`, { version }),
+};
+
+// ========== TEAM SERVED AGENCIES ==========
+// Mirrors backend/app/routers/teams_agencies.py. People at an agency are never team members:
+// they are on this list only, never on the roster.
+export type TeamAgencyKind = 'emergency_management' | 'public_safety' | 'health_hospital' | 'shelter_relief' | 'government' | 'other';
+export type TeamAgencyContactRole = 'primary' | 'alternate';
+export interface TeamAgencyContact {
+  id: number;
+  name: string;
+  title: string | null;
+  contact_role: TeamAgencyContactRole | null;
+  phone: string | null;
+  phone_alt: string | null;
+  email: string | null;
+  /** Sent only to agency staff (may_see_notes). */
+  notes: string | null;
+  sort_order: number;
+  version: number;
+}
+export interface TeamAgency {
+  id: number;
+  name: string;
+  kind: TeamAgencyKind;
+  /** The agreement, its review date and the notes are sent only to agency staff (may_see_notes). */
+  agreement: string | null;
+  agreement_review_on: string | null;
+  notes: string | null;
+  archived: boolean;
+  contacts: TeamAgencyContact[];
+  created_at: string;
+  updated_at: string | null;
+  version: number;
+}
+export interface TeamAgencyList {
+  agencies: TeamAgency[];
+  may_manage: boolean;
+  may_see_notes: boolean;
+  archived_count: number;
+}
+export interface TeamAgencyFields {
+  name: string;
+  kind: TeamAgencyKind;
+  agreement: string | null;
+  agreement_review_on: string | null;
+  notes: string | null;
+}
+export interface TeamAgencyContactFields {
+  name: string;
+  title: string | null;
+  contact_role: TeamAgencyContactRole | null;
+  phone: string | null;
+  phone_alt: string | null;
+  email: string | null;
+  notes: string | null;
+}
+const agencyPath = (teamId: number, agencyId: number) => `${teamPath(teamId)}/agencies/${agencyId}`;
+export const teamAgencyApi = {
+  list: (teamId: number, includeArchived = false) =>
+    api.get<TeamAgencyList>(`${teamPath(teamId)}/agencies`, { params: includeArchived ? { include_archived: true } : {} }),
+  add: (teamId: number, data: Partial<TeamAgencyFields> & Pick<TeamAgencyFields, 'name'>) =>
+    api.post<TeamAgency>(`${teamPath(teamId)}/agencies`, data),
+  update: (teamId: number, agencyId: number, data: Partial<TeamAgencyFields> & TeamVersion) =>
+    api.patch<TeamAgency>(agencyPath(teamId, agencyId), data),
+  archive: (teamId: number, agencyId: number, version: number) =>
+    api.post<TeamAgency>(`${agencyPath(teamId, agencyId)}/archive`, { version }),
+  restore: (teamId: number, agencyId: number, version: number) =>
+    api.post<TeamAgency>(`${agencyPath(teamId, agencyId)}/restore`, { version }),
+  addContact: (teamId: number, agencyId: number, data: Partial<TeamAgencyContactFields> & Pick<TeamAgencyContactFields, 'name'>) =>
+    api.post<TeamAgency>(`${agencyPath(teamId, agencyId)}/contacts`, data),
+  updateContact: (teamId: number, agencyId: number, contactId: number, data: Partial<TeamAgencyContactFields> & TeamVersion) =>
+    api.patch<TeamAgency>(`${agencyPath(teamId, agencyId)}/contacts/${contactId}`, data),
+  removeContact: (teamId: number, agencyId: number, contactId: number, version: number) =>
+    api.delete<TeamAgency>(`${agencyPath(teamId, agencyId)}/contacts/${contactId}`, { data: { version } }),
+  orderContacts: (teamId: number, agencyId: number, ids: number[]) =>
+    api.put<TeamAgency>(`${agencyPath(teamId, agencyId)}/contacts/order`, { ids }),
 };
 
 // Uploads are multipart. The instance's default JSON content type would turn a form into JSON.

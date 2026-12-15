@@ -37,6 +37,7 @@ from app.main import app
 from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
+    TeamServedAgency, TeamAgencyContact,
     TemplateStaff, User, UserRole,
 )
 from app.teams import library as library_files
@@ -50,7 +51,7 @@ NOW = datetime.now(timezone.utc)
 SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
-           "ISSUED-NUMBER-B-SECRET")
+           "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET")
 
 
 
@@ -198,6 +199,17 @@ async def build(db) -> World:
     await db.flush()
     db.add(TeamAsset(team_id=b.id, name="FT-891 #1", category="radio", parent_id=kit.id,
                      serial_number="asset-serial-b-secret", created_at=NOW))
+    # Served agencies: one open with a contact, one archived. Notes and the
+    # agreement are for agency staff only; the phone is for every teammate.
+    agency = TeamServedAgency(team_id=b.id, name="County EMA", kind="emergency_management",
+                              agreement="AGENCY-MOU-B-SECRET", notes="agency-note-b-secret", created_at=NOW, version=1)
+    archived_agency = TeamServedAgency(team_id=b.id, name="Old shelter", kind="shelter_relief", archived_at=NOW,
+                                       created_at=NOW, version=1)
+    db.add_all([agency, archived_agency])
+    await db.flush()
+    agency_contact = TeamAgencyContact(agency_id=agency.id, name="Dana Director", phone="207-555-0142",
+                                       notes="agency-contact-note-b-secret", sort_order=0, created_at=NOW, version=1)
+    db.add(agency_contact)
     # Team fields: a staff-only field with a value on south_rec, an unused one
     # to change, archive and remove, and an archived one to restore.
     staff_field = TeamCustomField(team_id=b.id, key="door_access", label="Door access", kind="text",
@@ -228,7 +240,8 @@ async def build(db) -> World:
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
                  page_version=page_version.id, file_item=file_item.id, file=stored_file.id, kit=kit.id,
                  loose=loose.id, retired_asset=retired_asset.id, station=station.id, issued=issued.id,
-                 staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id, **imports)
+                 staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
+                 agency=agency.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id, **imports)
     return w
 
 
@@ -310,6 +323,14 @@ def asset_ver(key, **extra):
     async def body(db, w):
         return {"version": await version(db, TeamAsset, w.ids[key]), **extra}
     return body
+
+
+def agency(name):
+    return lambda w: {"team_id": w.B, "agency_id": w.ids[name]}
+
+
+def agency_contact(w):
+    return {"team_id": w.B, "agency_id": w.ids["agency"], "contact_id": w.ids["agency_contact"]}
 
 
 def rec(name):
@@ -653,6 +674,25 @@ CASES: Dict[tuple, Case] = {
     ("POST", "/api/teams/{team_id}/assets/{asset_id}/retire"): Case("b_admin", asset("loose"), asset_ver("loose")),
     ("POST", "/api/teams/{team_id}/assets/{asset_id}/restore"): Case(
         "b_admin", asset("retired_asset"), asset_ver("retired_asset")),
+    # Served agencies: every teammate reads the list (b_member's read is checked for
+    # leaks of the notes and agreement); only agency staff write. A unit manager is
+    # neither, so whole_team adds them to the refused.
+    ("GET", "/api/teams/{team_id}/agencies"): Case("b_admin", team, query="?include_archived=true", whole_team=True),
+    ("POST", "/api/teams/{team_id}/agencies"): Case("b_admin", team, const({"name": "Red Cross"}), whole_team=True),
+    ("PATCH", "/api/teams/{team_id}/agencies/{agency_id}"): Case(
+        "b_admin", agency("agency"), ver(TeamServedAgency, "agency"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/agencies/{agency_id}/archive"): Case(
+        "b_admin", agency("agency"), ver(TeamServedAgency, "agency"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/agencies/{agency_id}/restore"): Case(
+        "b_admin", agency("archived_agency"), ver(TeamServedAgency, "archived_agency"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/agencies/{agency_id}/contacts"): Case(
+        "b_admin", agency("agency"), const({"name": "Eve Officer"}), whole_team=True),
+    ("PATCH", "/api/teams/{team_id}/agencies/{agency_id}/contacts/{contact_id}"): Case(
+        "b_admin", agency_contact, ver(TeamAgencyContact, "agency_contact"), whole_team=True),
+    ("DELETE", "/api/teams/{team_id}/agencies/{agency_id}/contacts/{contact_id}"): Case(
+        "b_admin", agency_contact, ver(TeamAgencyContact, "agency_contact"), whole_team=True),
+    ("PUT", "/api/teams/{team_id}/agencies/{agency_id}/contacts/order"): Case(
+        "b_admin", agency("agency"), lambda db, w: _const({"ids": [w.ids["agency_contact"]]}), whole_team=True),
 }
 
 
