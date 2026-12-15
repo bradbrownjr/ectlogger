@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
-  Box, Button, CardActions, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField,
-  Typography,
+  Box, Button, CardActions, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, MenuItem,
+  Paper, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
@@ -9,12 +9,20 @@ import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import CardActionButton from '../CardActionButton';
+import FoldingFormSection from '../forms/FoldingFormSection';
+import { managementRow, stripedRows } from './manage/ManagementControls';
+import MemberDialog from './MemberDialog';
+import { MemberDateField, recordDate } from './MemberFields';
 import TeamError from './TeamError';
-import { teamApi, type TeamMemberResponse, type TeamStationFields, type TeamStationResponse } from '../../services/api';
-import { memberError } from '../../utils/teams';
 import {
-  backupText, emptyStation, kindLabel, listOrNotStated, POWER_SOURCES, powerSourceLabel, STATION_BANDS, STATION_KINDS,
-  STATION_MODES, toggleChoice, wattsText,
+  teamApi, type TeamMemberResponse, type TeamStationCombination, type TeamStationCombinationResponse, type TeamStationFields,
+  type TeamStationPath, type TeamStationResponse, type TeamStationTest, type TeamStationTestResult,
+} from '../../services/api';
+import { localDate, memberError } from '../../utils/teams';
+import {
+  backupText, changedText, combinationText, combinationToSend, emptyStation, isWinlink, kindLabel, listOrNotStated,
+  pathLabel, POWER_SOURCES, powerSourceLabel, readinessChip, sameCombination, STATION_BANDS, STATION_FUNCTIONS,
+  STATION_KINDS, STATION_MODES, STATION_PATHS, TEST_RESULTS, testLine, testsSummary, toggleChoice, wattsText,
 } from '../../utils/teamStations';
 
 type Draft = ReturnType<typeof emptyStation>;
@@ -43,6 +51,66 @@ function ChoiceChips({ label, options, chosen, onChange, disabled }: {
 
 const asOptions = (values: string[]) => values.map((value) => ({ id: value, label: value }));
 const numberOrNull = (text: string) => (text.trim() === '' ? null : Number(text));
+const MAX_COMBINATIONS = 40;
+
+// ========== COMBINATION EDITOR (inside the station dialog) ==========
+// One row per band and mode that work together, with what they are used for and, on a Winlink
+// combination, the path. Four selects in a row from sm up; two to a row on a phone.
+function CombinationRows({ rows, onChange, disabled }: {
+  rows: TeamStationCombination[]; onChange: (next: TeamStationCombination[]) => void; disabled: boolean;
+}) {
+  const set = (index: number, part: Partial<TeamStationCombination>) => onChange(rows.map((row, at) => {
+    if (at !== index) return row;
+    const next = { ...row, ...part };
+    // A path belongs only to a Winlink combination.
+    return isWinlink(next.mode, next.function) ? next : { ...next, path: null };
+  }));
+  const add = () => onChange([...rows, { band: '', mode: '', function: null, path: null }]);
+  return <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
+    <Typography component="legend" variant="subtitle2">What works here</Typography>
+    <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+      Each line is a band and mode that work together on this station. Add a line for each pairing you use.
+    </Typography>
+    <Stack spacing={1} sx={stripedRows} component="ul">
+      {rows.map((row, index) => {
+        const twice = rows.some((other, at) => at < index && other.band && other.mode && sameCombination(other, row));
+        return <Box component="li" key={row.id ?? `new-${index}`} sx={{ '&&': { py: 1 } }}>
+          <Box sx={{ display: 'grid', gap: 1, alignItems: 'center',
+            gridTemplateColumns: { xs: 'minmax(0, 1fr) minmax(0, 1fr) auto', sm: 'repeat(4, minmax(0, 1fr)) auto' } }}>
+            <TextField select size="small" label="Band" value={row.band} required disabled={disabled}
+              onChange={(event) => set(index, { band: event.target.value })}>
+              {STATION_BANDS.map((band) => <MenuItem key={band} value={band}>{band}</MenuItem>)}
+            </TextField>
+            <TextField select size="small" label="Mode" value={row.mode} required disabled={disabled}
+              onChange={(event) => set(index, { mode: event.target.value })}>
+              {STATION_MODES.map((mode) => <MenuItem key={mode} value={mode}>{mode}</MenuItem>)}
+            </TextField>
+            {/* On a phone the remove button ends the first row; Used for and Path take the second. */}
+            <Box sx={{ gridColumn: { xs: 3, sm: 5 }, gridRow: 1 }}>
+              <Tooltip title="Remove this line"><span><IconButton aria-label={`Remove line ${index + 1}`} color="error" disabled={disabled}
+                onClick={() => onChange(rows.filter((_, at) => at !== index))}
+                sx={{ minWidth: 44, minHeight: 44 }}><DeleteOutlineIcon /></IconButton></span></Tooltip>
+            </Box>
+            <TextField select size="small" label="Used for" value={row.function ?? ''} disabled={disabled}
+              onChange={(event) => set(index, { function: (event.target.value || null) as TeamStationCombination['function'] })}>
+              <MenuItem value=""><em>Not stated</em></MenuItem>
+              {STATION_FUNCTIONS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
+            </TextField>
+            {/* Shows on a Winlink combination only. */}
+            {isWinlink(row.mode, row.function) ? <TextField select size="small" label="Path" value={row.path ?? ''} disabled={disabled}
+              onChange={(event) => set(index, { path: (event.target.value || null) as TeamStationPath | null })}>
+              <MenuItem value=""><em>Not stated</em></MenuItem>
+              {STATION_PATHS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
+            </TextField> : <Box />}
+          </Box>
+          {twice && <Typography variant="caption" color="error">This line is listed twice.</Typography>}
+        </Box>;
+      })}
+    </Stack>
+    {rows.length < MAX_COMBINATIONS && <Button startIcon={<AddIcon />} disabled={disabled} onClick={add}
+      sx={{ mt: 1, minHeight: 44 }}>Add a line</Button>}
+  </Box>;
+}
 
 // ========== ADD OR EDIT DIALOG ==========
 function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
@@ -52,6 +120,7 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
     kind: station.kind, name: station.name, bands: station.bands, modes: station.modes,
     max_power_watts: station.max_power_watts, power_sources: station.power_sources, backup_hours: station.backup_hours,
     antenna: station.antenna, notes: station.notes,
+    combinations: (station.combinations ?? []).map(({ id, band, mode, function: fn, path }) => ({ id, band, mode, function: fn, path })),
   } : emptyStation()));
   const [watts, setWatts] = useState(station?.max_power_watts?.toString() ?? '');
   const [hours, setHours] = useState(station?.backup_hours?.toString() ?? '');
@@ -62,13 +131,17 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
   const hoursValue = numberOrNull(hours);
   const badWatts = wattsValue !== null && !(wattsValue > 0 && wattsValue <= 1500);
   const badHours = hoursValue !== null && !(hoursValue >= 0 && hoursValue <= 1000);
-  const canSave = draft.name.trim() !== '' && !badWatts && !badHours && !busy;
+  const combos = draft.combinations;
+  const badCombos = combos.some((row, index) => !row.band || !row.mode
+    || combos.some((other, at) => at < index && sameCombination(other, row)));
+  const canSave = draft.name.trim() !== '' && !badWatts && !badHours && !badCombos && !busy;
 
   const save = async () => {
     setBusy(true); setError('');
     const body: TeamStationFields = {
       ...draft, name: draft.name.trim(), max_power_watts: wattsValue, backup_hours: hoursValue,
       antenna: draft.antenna?.trim() || null, notes: draft.notes?.trim() || null,
+      combinations: combos.map(combinationToSend),
     };
     try {
       if (station) await teamApi.updateStation(teamId, memberId, station.id, { ...body, version: station.version });
@@ -80,7 +153,7 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
     }
   };
 
-  return <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+  return <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="md">
     <DialogTitle>{station ? 'Edit station' : 'Add station'}</DialogTitle>
     <DialogContent>
       <Stack spacing={2} sx={{ pt: 1 }}>
@@ -97,6 +170,7 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
           onChange={(next) => set('bands', next)} />
         <ChoiceChips label="Modes" options={asOptions(STATION_MODES)} chosen={draft.modes} disabled={busy}
           onChange={(next) => set('modes', next)} />
+        <CombinationRows rows={combos} disabled={busy} onChange={(next) => set('combinations', next)} />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField label="Most power (watts)" type="number" value={watts} disabled={busy} fullWidth
             error={badWatts} helperText={badWatts ? 'Enter 1 to 1500 watts.' : 'Leave blank if not known.'}
@@ -121,14 +195,87 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
   </Dialog>;
 }
 
+// ========== RECORD OR EDIT A TEST ==========
+// The date, the result, the path on a Winlink combination, who was reached, and notes. Staff
+// over the record record it as reviewed; the member as reported.
+type TestTarget = { station: TeamStationResponse; combination: TeamStationCombinationResponse; test?: undefined }
+  | { station: TeamStationResponse; test: TeamStationTest; combination?: undefined };
+
+function TestDialog({ teamId, memberId, target, reviewer, onClose, onSaved }: {
+  teamId: number; memberId: number; target: TestTarget; reviewer: boolean; onClose: () => void; onSaved: () => void;
+}) {
+  const { station, test } = target;
+  const tested = test ? test.combination : target.combination;
+  const [draft, setDraft] = useState({
+    tested_on: test?.tested_on ?? localDate(), result: (test?.result ?? 'worked') as TeamStationTestResult,
+    path: (test ? test.path : target.combination.path) ?? '', endpoint: test?.endpoint ?? '', notes: test?.notes ?? '',
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const future = draft.tested_on > localDate();
+  const winlink = isWinlink(tested.mode, tested.function);
+  const submit = async () => {
+    setBusy(true); setError('');
+    const fields = {
+      tested_on: draft.tested_on, result: draft.result, endpoint: draft.endpoint.trim() || null, notes: draft.notes.trim() || null,
+      ...(winlink ? { path: (draft.path || null) as TeamStationPath | null } : {}),
+    };
+    try {
+      if (test) await teamApi.updateStationTest(teamId, memberId, station.id, test.id, { ...fields, version: test.version });
+      else await teamApi.addStationTest(teamId, memberId, station.id, { ...fields, combination_id: target.combination.id });
+      onSaved();
+    } catch (err) {
+      setError(memberError(err, 'Could not save the test.', true).message);
+      setBusy(false);
+    }
+  };
+  return <MemberDialog title={`${test ? 'Edit test' : 'Record a test'}: ${combinationText(tested)}`} action={test ? 'Save' : 'Record'}
+    busy={busy} error={error} disabled={!draft.tested_on || future} onClose={onClose} onSubmit={submit} onReload={onSaved}>
+    <MemberDateField label="Date tested" value={draft.tested_on} required disabled={busy} error={future}
+      helperText={future ? 'The date can’t be in the future.' : undefined}
+      onChange={(event) => setDraft({ ...draft, tested_on: event.target.value })} />
+    <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+      <Typography component="legend" variant="subtitle2">Result</Typography>
+      <RadioGroup row value={draft.result} onChange={(event) => setDraft({ ...draft, result: event.target.value as TeamStationTestResult })}>
+        {TEST_RESULTS.map((item) => <FormControlLabel key={item.id} value={item.id} disabled={busy} control={<Radio />} label={item.label} />)}
+      </RadioGroup>
+    </Box>
+    {/* A Winlink test says how it got through: a Telnet success is not RF readiness. */}
+    {winlink && (tested.path
+      ? <Typography variant="body2">Path: {pathLabel(tested.path)}</Typography>
+      : <TextField select label="Path" value={draft.path} disabled={busy} fullWidth
+        onChange={(event) => setDraft({ ...draft, path: event.target.value })}>
+        <MenuItem value=""><em>Not stated</em></MenuItem>
+        {STATION_PATHS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
+      </TextField>)}
+    <TextField label="Who you reached" value={draft.endpoint} disabled={busy} fullWidth inputProps={{ maxLength: 100 }}
+      helperText="A station, gateway or net. Leave blank if none."
+      onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })} />
+    <TextField label="Notes" value={draft.notes} disabled={busy} fullWidth multiline minRows={2} inputProps={{ maxLength: 2000 }}
+      onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
+    <Typography variant="body2" color="text.secondary">
+      {reviewer ? 'Recorded as reviewed.' : 'Recorded as reported. Team staff review it.'}
+    </Typography>
+  </MemberDialog>;
+}
+
 // ========== ONE STATION CARD ==========
-function StationCard({ station, editable, onEdit, onRemove }: {
-  station: TeamStationResponse; editable: boolean; onEdit: () => void; onRemove: () => void;
+function StationCard({ station, editable, reviewer, busy, historyOpen, onHistory, onEdit, onRemove, onRecord, onEditTest,
+  onRemoveTest, onReview }: {
+  station: TeamStationResponse; editable: boolean; reviewer: boolean; busy: boolean; historyOpen: boolean;
+  onHistory: (open: boolean) => void; onEdit: () => void; onRemove: () => void;
+  onRecord: (combination: TeamStationCombinationResponse) => void; onEditTest: (test: TeamStationTest) => void;
+  onRemoveTest: (test: TeamStationTest) => void; onReview: (test: TeamStationTest) => void;
 }) {
   const sources = station.power_sources.map(powerSourceLabel);
   const backup = backupText(station.backup_hours);
+  const combinations = station.combinations ?? [];
+  const tests = station.tests ?? [];
   const line = (label: string, value: string) => <Typography variant="body2"><strong>{label}:</strong> {value}</Typography>;
-  return <Paper variant="outlined" sx={{ p: 2 }}>
+  const icon = (test: TeamStationTest, label: string, child: JSX.Element, onClick: () => void, color?: 'error') =>
+    <Tooltip title={label}><span><IconButton aria-label={`${label}: ${testLine(test, recordDate)}`} color={color} disabled={busy}
+      onClick={onClick} sx={{ minWidth: 44, minHeight: 44 }}>{child}</IconButton></span></Tooltip>;
+  return <Paper variant="outlined" sx={{ p: 2, minWidth: 0 }}>
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
       <Typography variant="subtitle1" component="h3" sx={{ overflowWrap: 'anywhere' }}>{station.name}</Typography>
       <Chip size="small" label={kindLabel(station.kind)} />
@@ -140,10 +287,65 @@ function StationCard({ station, editable, onEdit, onRemove }: {
       {line('Power sources', [listOrNotStated(sources), backup].filter(Boolean).join('; '))}
       {station.antenna && line('Antenna', station.antenna)}
       {station.notes && line('Notes', station.notes)}
-      <Typography variant="caption" color="text.secondary">Reported, not tested</Typography>
     </Stack>
+
+    {/* ========== WHAT WORKS HERE ========== */}
+    {/* Each combination with its readiness, worked out from its tests. */}
+    <Typography variant="subtitle2" component="h4" sx={{ mt: 2, mb: 0.5 }}>What works here</Typography>
+    {!combinations.length && <Typography variant="body2" color="text.secondary">
+      No combinations listed.{editable ? ' Edit the station to add the band and mode pairings you use.' : ''}
+    </Typography>}
+    {combinations.length > 0 && <Stack component="ul" spacing={0.5} sx={stripedRows}>
+      {combinations.map((combination) => {
+        const chip = readinessChip(combination.readiness, recordDate);
+        const changed = combination.readiness.state === 'retest' ? changedText(combination.readiness.changed) : null;
+        return <Box component="li" key={combination.id} sx={managementRow}>
+          <Box sx={{ minWidth: 0, flex: '1 1 12rem' }}>
+            <Typography variant="body2">{combinationText(combination)}</Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+              <Chip size="small" color={chip.color} variant={chip.color === 'default' ? 'outlined' : 'filled'} label={chip.label} />
+              {/* The newest test was reviewed by team staff. */}
+              {combination.readiness.reviewed && combination.readiness.state !== 'not_tested' &&
+                <Chip size="small" variant="outlined" label="Reviewed" />}
+            </Box>
+            {changed && <Typography variant="caption" color="text.secondary" component="p">{changed}</Typography>}
+          </Box>
+          {/* Shows for the member and roster staff over the record. */}
+          {editable && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44, flexShrink: 0 }}
+            aria-label={`Record a test: ${combinationText(combination)}`} onClick={() => onRecord(combination)}>Record a test</Button>}
+        </Box>;
+      })}
+    </Stack>}
+
+    {/* ========== TEST HISTORY (folded) ========== */}
+    {tests.length > 0 && <FoldingFormSection id={`station-${station.id}-tests`} title="Test history" summary={testsSummary(tests)}
+      showLabel="Show" optionCount={tests.length} chips={[]} expanded={historyOpen} onExpandedChange={onHistory}>
+      <Stack component="ul" spacing={0.5} sx={stripedRows}>
+        {tests.map((test) => <Box component="li" key={test.id} sx={managementRow}>
+          <Box sx={{ minWidth: 0, flex: '1 1 12rem' }}>
+            <Typography variant="body2">{testLine(test, recordDate)}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {[test.endpoint && `Reached ${test.endpoint}`,
+                test.status === 'reviewed'
+                  ? `Reviewed${test.reviewed_by ? ` by ${test.reviewed_by}` : ''}`
+                  : `Reported${test.recorded_by ? ` by ${test.recorded_by}` : ''}, not reviewed`]
+                .filter(Boolean).join(' · ')}
+            </Typography>
+            {test.notes && <Typography variant="body2" color="text.secondary">{test.notes}</Typography>}
+          </Box>
+          <Stack direction="row" alignItems="center" flexShrink={0}>
+            {/* Team staff over the record review a reported test. */}
+            {reviewer && test.status === 'reported' && <Button variant="outlined" color="success" disabled={busy} sx={{ minHeight: 44 }}
+              aria-label={`Review: ${testLine(test, recordDate)}`} onClick={() => onReview(test)}>Review</Button>}
+            {test.may_change && icon(test, 'Edit', <EditOutlinedIcon />, () => onEditTest(test))}
+            {test.may_change && icon(test, 'Remove', <DeleteOutlineIcon />, () => onRemoveTest(test), 'error')}
+          </Stack>
+        </Box>)}
+      </Stack>
+    </FoldingFormSection>}
+
     {/* Shows for the member and roster staff over the record. */}
-    {editable && <CardActions disableSpacing sx={{ px: 0, pb: 0, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+    {editable && <CardActions disableSpacing sx={{ px: 0, pb: 0, pt: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
       <CardActionButton icon={<DeleteOutlineIcon />} label="Remove" color="error" onClick={onRemove} />
       <CardActionButton icon={<EditOutlinedIcon />} label="Edit" onClick={onEdit} />
     </CardActions>}
@@ -151,36 +353,48 @@ function StationCard({ station, editable, onEdit, onRemove }: {
 }
 
 // ========== STATIONS SECTION ==========
-// Home, vehicle, portable and deployable stations. Read and changed like skills: the member and
-// roster staff over the record. Each station is a discrete change in its own dialog, apart from
-// the page's Save.
+// Home, vehicle, portable and deployable stations, what works on each, and its tests. Read and
+// changed like skills: the member and roster staff over the record. Each station and each test
+// is a discrete change in its own dialog, apart from the page's Save.
 export default function MemberStations({ teamId, member, onChanged }: {
   teamId: number; member: TeamMemberResponse; onChanged: () => void;
 }) {
   const stations = member.stations ?? [];
   const editable = Boolean(member.write_groups?.includes('skills'));
+  const reviewer = Boolean(member.actions?.review_station_tests);
   const [editing, setEditing] = useState<TeamStationResponse | null | 'new'>(null);
   const [removing, setRemoving] = useState<TeamStationResponse | null>(null);
+  const [testing, setTesting] = useState<TestTarget | null>(null);
+  const [removingTest, setRemovingTest] = useState<{ station: TeamStationResponse; test: TeamStationTest } | null>(null);
+  // Test history starts folded on every station.
+  const [openHistory, setOpenHistory] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const remove = async () => {
-    if (!removing) return;
+  const run = async (call: () => Promise<unknown>, failure: string, done: () => void) => {
     setBusy(true); setError('');
     try {
-      await teamApi.removeStation(teamId, member.id, removing.id, removing.version);
-      setRemoving(null);
+      await call();
+      done();
       onChanged();
     } catch (err) {
-      setError(memberError(err, 'Could not remove the station.', true).message);
+      setError(memberError(err, failure, true).message);
     } finally {
       setBusy(false);
     }
   };
+  const remove = () => removing && run(() => teamApi.removeStation(teamId, member.id, removing.id, removing.version),
+    'Could not remove the station.', () => setRemoving(null));
+  const removeTest = () => removingTest && run(
+    () => teamApi.removeStationTest(teamId, member.id, removingTest.station.id, removingTest.test.id, removingTest.test.version),
+    'Could not remove the test.', () => setRemovingTest(null));
+  const review = (station: TeamStationResponse, test: TeamStationTest) => run(
+    () => teamApi.reviewStationTest(teamId, member.id, station.id, test.id, test.version), 'Could not review the test.', () => undefined);
 
   return <Stack spacing={2} component="section" aria-label="Stations">
     <Typography variant="body2" color="text.secondary">
       Ways to operate: at home, in a vehicle, or set up at another site. A list left empty shows as not stated.
+      A test records how a band and mode did on a given day.
     </Typography>
     {error && <TeamError message={error} onReload={() => { setError(''); onChanged(); }} />}
     {!stations.length && <Typography color="text.secondary">No stations stated.</Typography>}
@@ -190,9 +404,19 @@ export default function MemberStations({ teamId, member, onChanged }: {
       return <Stack key={kind.id} spacing={1}>
         <Typography variant="subtitle1" component="h2">{kind.label}</Typography>
         {/* Cards sit two to a row from md up. */}
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-          {group.map((station) => <StationCard key={station.id} station={station} editable={editable}
-            onEdit={() => setEditing(station)} onRemove={() => setRemoving(station)} />)}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
+          {group.map((station) => <StationCard key={station.id} station={station} editable={editable} reviewer={reviewer} busy={busy}
+            historyOpen={openHistory.has(station.id)}
+            onHistory={(open) => setOpenHistory((current) => {
+              const next = new Set(current);
+              if (open) next.add(station.id); else next.delete(station.id);
+              return next;
+            })}
+            onEdit={() => setEditing(station)} onRemove={() => setRemoving(station)}
+            onRecord={(combination) => setTesting({ station, combination })}
+            onEditTest={(test) => setTesting({ station, test })}
+            onRemoveTest={(test) => setRemovingTest({ station, test })}
+            onReview={(test) => void review(station, test)} />)}
         </Box>
       </Stack>;
     })}
@@ -200,11 +424,22 @@ export default function MemberStations({ teamId, member, onChanged }: {
     {editable && <Box><Button variant="outlined" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={() => setEditing('new')}>Add station</Button></Box>}
     {editing && <StationDialog teamId={teamId} memberId={member.id} station={editing === 'new' ? null : editing}
       onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}
+    {testing && <TestDialog teamId={teamId} memberId={member.id} target={testing} reviewer={reviewer}
+      onClose={() => setTesting(null)} onSaved={() => { setTesting(null); onChanged(); }} />}
     {removing && <Dialog open onClose={busy ? undefined : () => setRemoving(null)}>
       <DialogTitle>Remove {removing.name}?</DialogTitle>
+      <DialogContent><Typography variant="body2">Its combinations and tests go with it.</Typography></DialogContent>
       <DialogActions>
         <Button color="inherit" onClick={() => setRemoving(null)} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
         <Button color="error" variant="contained" onClick={remove} disabled={busy} sx={{ minHeight: 44 }}>Remove</Button>
+      </DialogActions>
+    </Dialog>}
+    {removingTest && <Dialog open onClose={busy ? undefined : () => setRemovingTest(null)}>
+      <DialogTitle>Remove this test?</DialogTitle>
+      <DialogContent><Typography variant="body2">{testLine(removingTest.test, recordDate)}</Typography></DialogContent>
+      <DialogActions>
+        <Button color="inherit" onClick={() => setRemovingTest(null)} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
+        <Button color="error" variant="contained" onClick={removeTest} disabled={busy} sx={{ minHeight: 44 }}>Remove</Button>
       </DialogActions>
     </Dialog>}
   </Stack>;

@@ -94,7 +94,7 @@ The sign-off shows on the member's record, with who signed it and when. The edit
 
 A member's **Task Book level** is the highest level signed "Recommended as certified". It shows as a chip at the top of their **Training** section, and beside their name on the roster for staff. It never comes from the items on their record by itself.
 
-The Task Book says the EC signs, and that the approving EC should meet or exceed the level they sign off. The ARES Plan (page 7) says the EC, DEC, SEC or a designee verifies it. In ECTLogger, the team's administrators and roster managers over the member act as the EC and the EC's designees. The app does not check the signer's own level.
+The Task Book says the EC signs, and that the approving EC should meet or exceed the level they sign off. The ARES Plan (page 7) says the EC, DEC, SEC or a designee verifies it. In ECTLogger, the team's administrators and roster managers over the member act as the EC and the EC's designees. The app does not check the signer's own level. When you sign a level on your own record, the window adds a line: "The ARES Plan (p. 7) says an EC's own training is verified by the SEC or the SEC's designee." It doesn't stop the sign-off.
 
 Other teams' levels, such as CERT's Members and Leaders, are your team's own groupings, so they have no level sign-off.
 

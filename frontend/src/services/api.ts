@@ -1269,6 +1269,8 @@ export interface TeamMemberActions {
   follow_up?: boolean;
   /** Member page only: add, change, return and remove issued items (roster staff over the record). */
   issued_items?: boolean;
+  /** Member page only: record tests as reviewed and review reported ones (roster staff over the record). */
+  review_station_tests?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -1330,6 +1332,18 @@ export interface TeamIssuedItemResult {
 // ========== MEMBER STATIONS (backend app/teams/stations.py) ==========
 export type TeamStationKind = 'home' | 'vehicle' | 'portable' | 'deployable';
 /** Station fields. An empty list means "not stated", never "none". */
+export type TeamStationFunction = 'net_control' | 'relay' | 'messages' | 'winlink_client' | 'winlink_rms' | 'packet_bbs'
+  | 'aprs' | 'other';
+export type TeamStationPath = 'telnet' | 'rf_gateway' | 'rf_peer';
+/** One band and mode that work together on a station. No id: a new one; with an id: kept. */
+export interface TeamStationCombination {
+  id?: number;
+  band: string;
+  mode: string;
+  function: TeamStationFunction | null;
+  path: TeamStationPath | null;
+}
+/** Station fields. An empty list means "not stated", never "none". combinations: the whole list. */
 export interface TeamStationFields {
   kind?: TeamStationKind;
   name?: string;
@@ -1339,6 +1353,46 @@ export interface TeamStationFields {
   power_sources?: string[];
   backup_hours?: number | null;
   antenna?: string | null;
+  notes?: string | null;
+  combinations?: TeamStationCombination[];
+}
+export type TeamReadinessState = 'not_tested' | 'worked' | 'retest' | 'partial' | 'failed';
+/** Worked out from the combination's tests (backend stations.readiness), never stored. */
+export interface TeamStationReadiness {
+  state: TeamReadinessState;
+  worked_on: string | null;
+  reviewed: boolean;
+  last_tested_on: string | null;
+  /** Setup fields changed since the newest test: bands, modes, max_power_watts, power_sources, antenna, band... */
+  changed: string[];
+}
+export interface TeamStationCombinationResponse extends TeamStationCombination {
+  id: number;
+  readiness: TeamStationReadiness;
+}
+export type TeamStationTestResult = 'worked' | 'partial' | 'failed';
+export interface TeamStationTest {
+  id: number;
+  /** null once the combination was removed; combination still says what was tested. */
+  combination_id: number | null;
+  combination: { band: string; mode: string; function: TeamStationFunction | null; path: TeamStationPath | null };
+  tested_on: string;
+  result: TeamStationTestResult;
+  path: TeamStationPath | null;
+  endpoint: string | null;
+  notes: string | null;
+  status: 'reported' | 'reviewed';
+  recorded_by: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  may_change: boolean;
+  version: number;
+}
+export interface TeamStationTestFields {
+  tested_on?: string;
+  result?: TeamStationTestResult;
+  path?: TeamStationPath | null;
+  endpoint?: string | null;
   notes?: string | null;
 }
 export interface TeamStationResponse {
@@ -1352,21 +1406,56 @@ export interface TeamStationResponse {
   backup_hours: number | null;
   antenna: string | null;
   notes: string | null;
-  /** Only "reported" today; tested and verified arrive with station tests. */
+  /** Always "reported": what works is per combination, from its tests. */
   status: string;
   updated_at: string | null;
   version: number;
+  combinations?: TeamStationCombinationResponse[];
+  /** Newest first. */
+  tests?: TeamStationTest[];
 }
-export interface TeamCanDoQuery {
-  bands: string[];
-  modes: string[];
+// ========== ROSTER STATION SEARCH (backend stations.search_member) ==========
+/** One requirement line: every part set must hold on one station. */
+export interface TeamStationRequirement {
   kinds: TeamStationKind[];
-  together: 'one' | 'across';
+  band: string | null;
+  mode: string | null;
+  function: TeamStationFunction | null;
+  path: TeamStationPath | null;
+  power: 'battery' | 'backup' | null;
+  min_watts: number | null;
 }
-export interface TeamCanDoResponse {
-  matches: { membership_id: number; stations: { id: number; name: string; kind: TeamStationKind }[] }[];
-  not_stated: number[];
-  /** Records on the roster whose stations this viewer may not read (outside a unit manager's units). */
+export interface TeamStationSearch {
+  lines: TeamStationRequirement[];
+  join: 'all' | 'any';
+  tested: boolean;
+  reviewed: boolean;
+  include: ('reserve' | 'trainee')[];
+  training: 'recorded' | 'checked' | null;
+}
+export type TeamStationPart = 'kind' | 'band' | 'mode' | 'function' | 'path' | 'power' | 'watts';
+export interface TeamStationSearchLine {
+  result: 'match' | 'confirm' | 'no';
+  stations: { id: number; name: string; kind: TeamStationKind; combination_ids: number[] }[];
+  missing: TeamStationPart[];
+  unstated: TeamStationPart[];
+  no_combination: boolean;
+  lists_only: boolean;
+  from_lists: boolean;
+  test: 'not_tested' | 'failed' | 'partial' | 'retest' | 'not_reviewed' | null;
+  changed: string[];
+}
+export type TeamStationGroup = 'matches' | 'needs_confirmation' | 'does_not_match' | 'not_stated';
+export interface TeamStationSearchMember {
+  membership_id: number;
+  group: TeamStationGroup;
+  /** One per line asked, in order; empty for not stated. */
+  lines: TeamStationSearchLine[];
+  training: { result: 'match' | 'confirm' | 'no'; missing: number; unchecked: number } | null;
+}
+export interface TeamStationSearchResponse {
+  members: TeamStationSearchMember[];
+  /** Records in the searched stages whose stations this viewer may not read (outside a unit manager's units). */
   not_searched: number;
 }
 export interface TeamMemberResponse {
@@ -1851,6 +1940,15 @@ export const teamApi = {
     api.patch<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}`, data),
   removeStation: (id: number, memberId: number, stationId: number, version: number) =>
     api.delete(`${memberPath(id, memberId)}/stations/${stationId}`, { data: { version } }),
+  // Station tests: each answers with the station as it now reads (readiness worked out again).
+  addStationTest: (id: number, memberId: number, stationId: number, data: TeamStationTestFields & { combination_id: number }) =>
+    api.post<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}/tests`, data),
+  updateStationTest: (id: number, memberId: number, stationId: number, testId: number, data: TeamStationTestFields & TeamVersion) =>
+    api.patch<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}/tests/${testId}`, data),
+  reviewStationTest: (id: number, memberId: number, stationId: number, testId: number, version: number) =>
+    api.post<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}/tests/${testId}/review`, { version }),
+  removeStationTest: (id: number, memberId: number, stationId: number, testId: number, version: number) =>
+    api.delete<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}/tests/${testId}`, { data: { version } }),
   // Issued items: each call takes the record's version, as every Staff tab action does.
   addIssuedItem: (id: number, memberId: number, data: TeamIssuedItemFields & TeamVersion & { kind: TeamIssuedItemKind }) =>
     api.post<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items`, data),
@@ -1899,11 +1997,9 @@ export const teamApi = {
     api.patch<TeamTrainingLevelResult>(`${memberPath(id, memberId)}/training/levels/${levelId}`, data),
   removeTrainingLevel: (id: number, memberId: number, levelId: number, version: number) =>
     api.delete<TeamTrainingLevelResult>(`${memberPath(id, memberId)}/training/levels/${levelId}`, { data: { version } }),
-  canDo: (id: number, query: TeamCanDoQuery) => api.get<TeamCanDoResponse>(`${teamPath(id)}/roster/can-do`, {
-    params: query,
-    // Repeat a key per value (bands=2m&bands=40m), as FastAPI reads a list.
-    paramsSerializer: { indexes: null },
-  }),
+  // The search travels as one JSON parameter: lines of parts are not flat query values.
+  stationSearch: (id: number, search: TeamStationSearch) =>
+    api.get<TeamStationSearchResponse>(`${teamPath(id)}/roster/station-search`, { params: { q: JSON.stringify(search) } }),
   updateMembership: (id: number, memberId: number, data: TeamMembershipUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/membership`, data),
   issueNumber: (id: number, memberId: number, data: TeamNumberUpdate) => api.post<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, data),
   clearNumber: (id: number, memberId: number, data: TeamVersion) => api.delete<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, { data }),

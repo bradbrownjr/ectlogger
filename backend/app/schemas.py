@@ -9,8 +9,8 @@ from app.logo_accent import logo_accent_colors
 from app.services.report_sections import parse_sections, validate_section_keys
 from app.services.skip_dates import LABEL_MAX_LENGTH, normalized_fields, validate_rule
 from app.teams.stations import (
-    BANDS as STATION_BANDS, MODES as STATION_MODES, POWER_SOURCES as STATION_POWER_SOURCES,
-    ordered as ordered_station_values,
+    BANDS as STATION_BANDS, MAX_COMBINATIONS as STATION_MAX_COMBINATIONS, MODES as STATION_MODES,
+    POWER_SOURCES as STATION_POWER_SOURCES, ordered as ordered_station_values,
 )
 from app.services.channel_plan import (
     ICS_FUNCTIONS, PLAN_ROLES, channel_plan_response, check_unique_frequencies, clean_text,
@@ -4523,12 +4523,43 @@ StationBands = Annotated[list[str], AfterValidator(_station_list(STATION_BANDS))
 StationModes = Annotated[list[str], AfterValidator(_station_list(STATION_MODES))]
 StationPowerSources = Annotated[list[str], AfterValidator(_station_list(STATION_POWER_SOURCES))]
 StationKind = Literal["home", "vehicle", "portable", "deployable"]
+StationFunction = Literal["net_control", "relay", "messages", "winlink_client", "winlink_rms", "packet_bbs",
+                          "aprs", "other"]
+StationPath = Literal["telnet", "rf_gateway", "rf_peer"]
+
+
+def _one_of(allowed, what):
+    def check(value):
+        if value is not None and value not in allowed:
+            raise ValueError(f"Choose a listed {what}.")
+        return value
+    return check
+
+
+StationBand = Annotated[str, AfterValidator(_one_of(STATION_BANDS, "band"))]
+StationMode = Annotated[str, AfterValidator(_one_of(STATION_MODES, "mode"))]
+
+
+class TeamStationCombinationIn(BaseModel):
+    """One combination in a station edit: a band and mode that work together
+    on the station, with an optional function and Winlink path. id names an
+    existing combination to keep (changed or not); leave it out to add one.
+    Which path goes with which combination is checked in
+    stations.combination_problem."""
+    model_config = {"extra": "forbid"}
+    id: int | None = None
+    band: StationBand
+    mode: StationMode
+    function: StationFunction | None = None
+    path: StationPath | None = None
 
 
 class TeamStationFields(BaseModel):
     """What a member or staff may set on a station. An empty list means
-    "not stated", never "none"."""
+    "not stated", never "none". combinations, when sent, is the station's
+    whole list: an existing one left out is removed (its tests stay)."""
     model_config = {"extra": "forbid"}
+    combinations: list[TeamStationCombinationIn] | None = Field(None, max_length=STATION_MAX_COMBINATIONS)
     kind: StationKind | None = None
     name: str | None = Field(None, min_length=1, max_length=60)
     bands: StationBands | None = Field(None, max_length=40)
@@ -4578,19 +4609,178 @@ class TeamStationResponse(BaseModel):
     status: str
     updated_at: datetime | None = None
     version: int
+    # The member page and the station routes: each combination with its
+    # readiness, and the station's tests newest first.
+    combinations: list["TeamStationCombinationResponse"] | None = None
+    tests: list["TeamStationTestResponse"] | None = None
 
 
-class TeamCanDoMatch(BaseModel):
+class TeamStationReadiness(BaseModel):
+    """Derived from the combination's tests (stations.readiness), never stored.
+    state: not_tested, worked, retest, partial or failed."""
+    state: str
+    worked_on: date | None = None
+    reviewed: bool
+    last_tested_on: date | None = None
+    changed: list[str]  # setup fields changed since the newest test
+
+
+class TeamStationCombinationResponse(BaseModel):
+    id: int
+    band: str
+    mode: str
+    function: str | None = None
+    path: str | None = None
+    readiness: TeamStationReadiness
+
+
+class TeamStationTestResponse(BaseModel):
+    id: int
+    combination_id: int | None = None  # None once the combination was removed
+    combination: dict[str, Any]  # band, mode, function, path as tested
+    tested_on: date
+    result: str
+    path: str | None = None
+    endpoint: str | None = None
+    notes: str | None = None
+    status: str
+    recorded_by: str | None = None
+    reviewed_by: str | None = None
+    reviewed_at: datetime | None = None
+    may_change: bool
+    version: int
+
+
+class TeamStationTestFields(BaseModel):
+    """What may be set on a station test. path only on a Winlink
+    combination's test (stations.test_problem)."""
+    model_config = {"extra": "forbid"}
+    tested_on: date | None = None
+    result: Literal["worked", "partial", "failed"] | None = None
+    path: StationPath | None = None
+    endpoint: str | None = Field(None, max_length=100)
+    notes: str | None = Field(None, max_length=2000)
+
+    @field_validator("endpoint", "notes")
+    @classmethod
+    def _strip(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class TeamStationTestCreate(TeamStationTestFields):
+    combination_id: int
+    tested_on: date
+    result: Literal["worked", "partial", "failed"]
+
+
+class TeamStationTestUpdate(TeamStationTestFields):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamStationRequirementIn(BaseModel):
+    """One requirement line of the station search: every part set must hold
+    on the same station (stations.Requirement)."""
+    model_config = {"extra": "forbid"}
+    kinds: list[StationKind] = Field(default_factory=list, max_length=4)
+    band: StationBand | None = None
+    mode: StationMode | None = None
+    function: StationFunction | None = None
+    path: StationPath | None = None
+    power: Literal["battery", "backup"] | None = None
+    min_watts: float | None = Field(None, gt=0, le=1500)
+
+    @model_validator(mode="after")
+    def _something(self):
+        if not (self.kinds or self.band or self.mode or self.function or self.path or self.power
+                or self.min_watts is not None):
+            raise ValueError("Choose at least one thing this line needs.")
+        return self
+
+
+class TeamStationSearch(BaseModel):
+    """The roster's station search (GET /roster/station-search?q=<this as JSON>).
+    join: every line ("all") or at least one ("any"). tested: each line
+    needs a worked test on the setup as it is now; reviewed: one staff
+    reviewed (implies tested). include: reserve and trainee records besides
+    active ones; former records are never searched. training: the team's
+    required training recorded ("recorded") or checked by staff ("checked"),
+    required on top of the lines."""
+    model_config = {"extra": "forbid"}
+    lines: list[TeamStationRequirementIn] = Field(default_factory=list, max_length=10)
+    join: Literal["all", "any"] = "all"
+    tested: bool = False
+    reviewed: bool = False
+    include: list[Literal["reserve", "trainee"]] = Field(default_factory=list, max_length=2)
+    training: Literal["recorded", "checked"] | None = None
+
+    @model_validator(mode="after")
+    def _asked(self):
+        if not self.lines and self.training is None:
+            raise ValueError("Add a requirement to search for.")
+        if self.reviewed:
+            self.tested = True
+        return self
+
+
+class TeamStationSearchStation(BaseModel):
+    id: int
+    name: str
+    kind: str
+    combination_ids: list[int]
+
+
+class TeamStationSearchLine(BaseModel):
+    """One line's result for one member (stations.evaluate_line). result:
+    match, confirm or no. Reasons, each a list of part names (kind, band,
+    mode, function, path, power, watts):
+    missing         stated and missing (result no)
+    unstated        not stated on the closest station or combination
+    no_combination  no combination on the station holds the line's band,
+                    mode, function and path together
+    lists_only      with no_combination: the station's lists state the
+                    band and mode, but no combination pairs them
+    from_lists      matched from the station's lists, which hold one band
+                    or one mode and so name the pairing (reported)
+    test            not_tested, failed, partial, retest or not_reviewed
+    changed         the setup fields changed since the closest
+                    combination's newest test (with test failed, partial
+                    or retest)"""
+    result: str
+    stations: list[TeamStationSearchStation]
+    missing: list[str]
+    unstated: list[str]
+    no_combination: bool
+    lists_only: bool
+    from_lists: bool
+    test: str | None = None
+    changed: list[str]
+
+
+class TeamStationSearchTraining(BaseModel):
+    result: str
+    missing: int     # required courses with no record (or only an expired one)
+    unchecked: int   # with training=checked: required courses recorded but not yet checked
+
+
+class TeamStationSearchMember(BaseModel):
     membership_id: int
-    stations: list[dict[str, Any]]  # {id, name, kind} of each station that matched
+    group: Literal["matches", "needs_confirmation", "does_not_match", "not_stated"]
+    lines: list[TeamStationSearchLine]  # one per asked line, in order; empty for not_stated
+    training: TeamStationSearchTraining | None = None
 
 
-class TeamCanDoResponse(BaseModel):
-    matches: list[TeamCanDoMatch]
-    not_stated: list[int]
-    # Records on the roster whose stations this viewer may not read (a unit
-    # manager's records outside their units): counted, never searched.
+class TeamStationSearchResponse(BaseModel):
+    members: list[TeamStationSearchMember]
+    # Records in the searched stages whose stations this viewer may not read
+    # (a unit manager's records outside their units): counted, never searched.
     not_searched: int
+
+
+# TeamStationResponse names the combination and test responses, defined below it.
+TeamStationResponse.model_rebuild()
 
 
 # ========== ISSUED ITEMS (teams/issued_items.py) ==========
@@ -4861,6 +5051,9 @@ class TeamMemberActions(BaseModel):
     # Member page only: add, change, return and remove issued items
     # (access.may_manage_issued_items).
     issued_items: bool | None = None
+    # Member page only: record tests as reviewed and mark reported ones
+    # reviewed (access.may_review_station_tests).
+    review_station_tests: bool | None = None
 
 
 class TeamFollowUpCreate(TeamVersion):

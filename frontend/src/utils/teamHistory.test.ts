@@ -6,6 +6,13 @@ import {
 const entry = (action: string, details: unknown = null) => ({ action, details });
 
 describe('describeTeamHistory', () => {
+  it('names a station test by station, combination and result, never its notes', () => {
+    expect(describeTeamHistory(entry('membership.station_test_added', {
+      station_id: 3, station: 'Go kit', test_id: 9, result: 'partial', notes: 'secret',
+      combination: { band: '2m', mode: 'VARA', function: 'winlink_client', path: 'rf_peer' },
+    }))).toBe('Recorded a station test: Go kit, 2m · VARA · Winlink client · RF peer-to-peer, partly worked');
+  });
+
   it('uses the label alone when the details add nothing', () => {
     expect(describeTeamHistory(entry('invite.sent', { invite_id: 4, email: 'pat@example.test' }))).toBe('Sent an invite');
     expect(describeTeamHistory(entry('team.created'))).toBe('Started the team');

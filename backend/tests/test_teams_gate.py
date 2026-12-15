@@ -25,6 +25,7 @@ fails here until it has a case), one test:
 """
 import hashlib
 import json
+from urllib.parse import quote
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Awaitable, Callable, Dict, Optional
@@ -36,7 +37,8 @@ from app.database import Base
 from app.main import app
 from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
-    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
+    TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationCombination, TeamStationConfig,
+    TeamStationTest, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
     TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
     TeamTrainingRequirement,
     TemplateStaff, User, UserRole,
@@ -53,7 +55,8 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
-           "training-note-b-secret", "TRAINING-CERT-B-SECRET", "training-level-comment-b-secret")
+           "training-note-b-secret", "TRAINING-CERT-B-SECRET", "training-level-comment-b-secret",
+           "station-test-note-b-secret", "station-test-endpoint-b-secret")
 
 
 
@@ -139,6 +142,16 @@ async def build(db) -> World:
     station = TeamStationConfig(membership_id=south_rec.id, kind="home", name="Home station", bands='["2m"]',
                                 modes='["FM voice"]', power_sources="[]", notes="station-note-b-secret", created_at=NOW)
     db.add(station)
+    await db.flush()
+    combination = TeamStationCombination(station_id=station.id, band="2m", mode="FM voice", function="relay",
+                                         created_at=NOW)
+    db.add(combination)
+    await db.flush()
+    station_test = TeamStationTest(station_id=station.id, combination_id=combination.id, tested_on=NOW.date(),
+                                   result="worked", endpoint="station-test-endpoint-b-secret",
+                                   notes="station-test-note-b-secret", status="reported", setup="{}",
+                                   created_at=NOW, version=1)
+    db.add(station_test)
     issued = TeamIssuedItem(membership_id=south_rec.id, kind="id_badge", number="ISSUED-NUMBER-B-SECRET",
                             note="issued-note-b-secret", created_at=NOW, version=1)
     db.add(issued)
@@ -260,6 +273,7 @@ async def build(db) -> World:
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
                  page_version=page_version.id, file_item=file_item.id, file=stored_file.id, kit=kit.id,
                  loose=loose.id, retired_asset=retired_asset.id, station=station.id, issued=issued.id,
+                 combination=combination.id, station_test=station_test.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
                  agency=agency.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
                  training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
@@ -418,6 +432,10 @@ def ver(model, name=None, team_version=False):
         id_ = w.B if team_version else w.ids[name]
         return {"version": await version(db, model, id_)}
     return body
+
+
+def _station_test(w):
+    return {**rec("south_rec")(w), "station_id": w.ids["station"], "test_id": w.ids["station_test"]}
 
 
 def member_ver(name, **extra):
@@ -618,7 +636,20 @@ CASES: Dict[tuple, Case] = {
         member_ver("south_rec", returned_on=NOW.date().isoformat())),
     ("DELETE", "/api/teams/{team_id}/members/{membership_id}/issued-items/{item_id}"): Case(
         "b_admin", lambda w: {**rec("south_rec")(w), "item_id": w.ids["issued"]}, member_ver("south_rec")),
-    ("GET", "/api/teams/{team_id}/roster/can-do"): Case("b_admin", team, query="?bands=2m&together=one"),
+    # Station tests: the member records their own, staff over the record review; searched by roster staff.
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}/tests"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "station_id": w.ids["station"]},
+        lambda db, w: _const({"combination_id": w.ids["combination"], "tested_on": NOW.date().isoformat(),
+                              "result": "failed"})),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}"): Case(
+        "b_admin", _station_test, lambda db, w: _station_test_body(db, w, result="partial")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}/review"): Case(
+        "b_admin", _station_test, lambda db, w: _station_test_body(db, w)),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}"): Case(
+        "b_admin", _station_test, lambda db, w: _station_test_body(db, w)),
+    ("GET", "/api/teams/{team_id}/roster/station-search"): Case(
+        "b_admin", team, query="?q=" + quote(json.dumps({"lines": [{"band": "2m", "mode": "FM voice"}],
+                                                        "tested": True}))),
     # Team fields: administrators define them; values travel on the member routes.
     ("GET", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team),
     ("POST", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team, const({"label": "Apparel size", "kind": "text"})),
@@ -818,6 +849,10 @@ async def _ref_body(db, w, **extra):
 
 async def _item_body(db, w, name, **extra):
     return {"version": await version(db, TeamLibraryItem, w.ids[name]), **extra}
+
+
+async def _station_test_body(db, w, **extra):
+    return {"version": await version(db, TeamStationTest, w.ids["station_test"]), **extra}
 
 
 async def _station_body(db, w, **extra):

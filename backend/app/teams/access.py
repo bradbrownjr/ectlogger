@@ -693,6 +693,58 @@ def may_manage_issued_items(a: TeamAccess, t: MemberTarget) -> bool:
 
 
 # =============================================================================
+# STATIONS, COMBINATIONS AND STATION TESTS (5.9, 5.10; app/teams/stations.py)
+# =============================================================================
+# Mapped onto the record's SKILLS group, so no new access path opens:
+#
+#   read         stations, their combinations, their tests and the tests'
+#                notes: whoever reads SKILLS (the member on their own record,
+#                roster staff over it, and a support administrator, whose
+#                read is logged). Never teammates, staff outside the
+#                record's units, section leadership or a section share.
+#   stations     add, change and remove a station and its combinations:
+#                whoever writes SKILLS (the member, roster staff over it).
+#   tests        the member records their own (reported) and changes or
+#                removes their own while still reported. Staff over the
+#                record record tests as reviewed, change and remove any,
+#                and mark reported ones reviewed, as training records are
+#                checked (their own record included: 5.20 asks no second
+#                reviewer of a team). Support access never writes.
+#   search       the roster's station search: roster staff (and support,
+#                logged), over the records whose SKILLS they read; the rest
+#                are counted as not searched.
+
+def may_see_stations(a: TeamAccess, t: MemberTarget) -> bool:
+    return SKILLS in member_read_groups(a, t)
+
+
+def may_change_stations(a: TeamAccess, t: MemberTarget) -> bool:
+    return SKILLS in member_write_groups(a, t)
+
+
+def may_review_station_tests(a: TeamAccess, t: MemberTarget) -> bool:
+    """Staff over the record: tests they record are reviewed, and they mark
+    a reported one reviewed."""
+    return may_manage_member(a, t)
+
+
+def may_record_station_test(a: TeamAccess, t: MemberTarget) -> bool:
+    return may_change_stations(a, t)
+
+
+def may_change_station_test(a: TeamAccess, t: MemberTarget, test) -> bool:
+    """Change or remove one test: staff over the record, or the member on
+    their own while it is still reported."""
+    if may_review_station_tests(a, t):
+        return True
+    return may_change_stations(a, t) and test.status == "reported"
+
+
+def may_search_stations(a: TeamAccess) -> bool:
+    return may_see_full_roster(a)
+
+
+# =============================================================================
 # TRAINING (TEAM-MANAGEMENT-NOTES.md 5.9, 5.16; app/teams/training.py)
 # =============================================================================
 # The team's course list, its own courses, and each member's records.

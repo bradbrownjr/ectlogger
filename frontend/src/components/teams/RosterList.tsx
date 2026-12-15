@@ -42,10 +42,10 @@ function ContactCell({ member }: { member: TeamMemberResponse }) {
 
 // ========== ROSTER TABLE AND PHONE LIST ==========
 // Columns appear only when the API sent the field, so each viewer sees exactly what they may read.
-export default function RosterList({ members, staff, profilePath, canDoNotes }: {
+export default function RosterList({ members, staff, profilePath, reasons }: {
   members: TeamMemberResponse[];
-  /** Can do filter (staff): which station matched, by membership id. Adds a column. */
-  canDoNotes?: Map<number, string>;
+  /** Station search (staff): why each member is in their group, by membership id. Adds a column. */
+  reasons?: Map<number, string>;
   /** True for roster staff (actions.see_full_roster): adds the staff columns. */
   staff: boolean;
   profilePath: (member: TeamMemberResponse) => string;
@@ -74,7 +74,7 @@ export default function RosterList({ members, staff, profilePath, canDoNotes }: 
             {showDeployment && <TableCell>Deployment</TableCell>}
             {showConfirmed && <TableCell>Last confirmed</TableCell>}
             {showContact && <TableCell>Contact</TableCell>}
-            {canDoNotes && <TableCell>Can do</TableCell>}
+            {reasons && <TableCell>Why</TableCell>}
           </TableRow></TableHead>
           <TableBody>{members.map((member) => (
             <TableRow key={member.id} hover>
@@ -90,7 +90,7 @@ export default function RosterList({ members, staff, profilePath, canDoNotes }: 
               {showDeployment && <TableCell>{memberLabel(DEPLOYMENT_LABELS, member.deployment)}</TableCell>}
               {showConfirmed && <TableCell>{confirmedCell(member)}</TableCell>}
               {showContact && <TableCell sx={{ overflowWrap: 'anywhere' }}><ContactCell member={member} /></TableCell>}
-              {canDoNotes && <TableCell>{canDoNotes.get(member.id) ?? ''}</TableCell>}
+              {reasons && <TableCell sx={{ overflowWrap: 'anywhere' }}>{reasons.get(member.id) ?? ''}</TableCell>}
             </TableRow>
           ))}</TableBody>
         </Table>
@@ -112,8 +112,8 @@ export default function RosterList({ members, staff, profilePath, canDoNotes }: 
                 {showConfirmed && <Typography variant="body2">Last confirmed: {confirmedCell(member)}</Typography>}
               </Stack>}
               {showContact && <Typography variant="body2" sx={{ mt: 1 }}><ContactCell member={member} /></Typography>}
-              {/* Shows while the Can do filter is on: which station matched. */}
-              {canDoNotes?.get(member.id) && <Typography variant="body2" sx={{ mt: 1 }}>{canDoNotes.get(member.id)}</Typography>}
+              {/* Shows while the station search is on: why the member is in this group. */}
+              {reasons?.get(member.id) && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{reasons.get(member.id)}</Typography>}
             </CardContent>
           </Card>
         ))}

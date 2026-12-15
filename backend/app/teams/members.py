@@ -8,7 +8,7 @@ from sqlalchemy import func, or_, select, update
 from app.audit import record_event
 from app.models import (
     TeamAppointment, TeamChangeRequest, TeamFollowUp, TeamGrant, TeamIssuedItem, TeamMemberInvite, TeamMemberProfile,
-    TeamMembership, TeamStationConfig, TeamUnitAssignment, TeamUnitNumber, User,
+    TeamMembership, TeamUnitAssignment, TeamUnitNumber, User,
 )
 from app.teams import access as A
 from app.teams.administrators import require_administrator
@@ -21,7 +21,8 @@ from app.teams.issued_items import item_response
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import settings_dict
 from app.teams.review import period_days, review_settings, review_status, soon_days, today_utc
-from app.teams.stations import station_response
+from app.teams.stations import load_stations, station_detail
+from app.teams.training import account_labels
 from app.teams.units import get_team_unit
 
 
@@ -113,7 +114,7 @@ def _record_values(membership, user, profile, target, access, appointments, assi
     if A.INVITE in groups and latest_invite is not None:
         values["invite"] = invite_summary(latest_invite)
     if stations is not None:
-        values["stations"] = [station_response(s) for s in stations]
+        values["stations"] = stations
     for field in RESPONSE_FIELD_GROUPS:
         if field in values:
             continue
@@ -162,11 +163,16 @@ async def member_response(db, membership, user, profile, target, access, *, deta
     assignments = (await db.scalars(select(TeamUnitAssignment).where(
         TeamUnitAssignment.membership_id == membership.id,
     ).order_by(TeamUnitAssignment.id))).all()
-    # The member page lists the record's stations; the roster never carries them.
+    # The member page lists the record's stations, with their combinations
+    # and tests (access.may_see_stations); the roster never carries them.
     stations = None
-    if detail and A.SKILLS in groups:
-        stations = (await db.scalars(select(TeamStationConfig).where(
-            TeamStationConfig.membership_id == membership.id).order_by(TeamStationConfig.id))).all()
+    if detail and A.may_see_stations(access, target):
+        rows = (await load_stations(db, [membership.id])).get(membership.id, [])
+        labels = await account_labels(db, [t.created_by_id for _, _, tests in rows for t in tests]
+                                      + [t.reviewed_by_id for _, _, tests in rows for t in tests])
+        stations = [station_detail(station, combos, tests, labels=labels,
+                                   may_change=lambda test: A.may_change_station_test(access, target, test))
+                    for station, combos, tests in rows]
     latest = None
     if A.INVITE in groups:
         latest = await db.scalar(select(TeamMemberInvite).where(
@@ -200,6 +206,7 @@ async def member_response(db, membership, user, profile, target, access, *, deta
                 TeamIssuedItem.membership_id == membership.id).order_by(TeamIssuedItem.id))).all()
             result["issued_items"] = [item_response(item, notes=notes) for item in items]
         result["actions"]["issued_items"] = A.may_manage_issued_items(access, target)
+        result["actions"]["review_station_tests"] = A.may_review_station_tests(access, target)
         result["write_groups"] = sorted(A.member_write_groups(access, target))
         result["actions"]["review_titles"] = A.may_review_appointment(access)
         # The team's own fields this viewer reads here. Left out entirely when

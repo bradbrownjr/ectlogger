@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, adding your stations, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, adding your stations and their tests, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -46,12 +46,44 @@ The **Stations** tab lists the ways you can operate, grouped as **Home**, **Vehi
 1. Click **Add station**.
 2. Pick the **Type** and type a **Name**, such as "Home station" or "Truck".
 3. Click each band and mode this station can use. Click a chip again to take it off.
-4. Fill in what you know of the rest: **Most power (watts)**, **Hours on backup power**, **Power sources**, **Antenna** and **Notes**.
-5. Click **Save**.
+4. Under **What works here**, click **Add a line** for each band and mode you use together, such as 2m with FM voice. **Used for** says what you use it for, such as **Voice net control** or **Winlink client**, and can stay **Not stated**. A Winlink line also asks for its **Path**: **Telnet (internet)**, **RF to a gateway** or **RF peer-to-peer**.
+5. Fill in what you know of the rest: **Most power (watts)**, **Hours on backup power**, **Power sources**, **Antenna** and **Notes**.
+6. Click **Save**.
 
 Leave a list empty if you aren't sure. An empty list shows as "Not stated", and the team reads it as not known, not as "can't". A radio you use in two stations, such as one you take from home to a field site, goes in each station's **Notes** for now.
 
-**Edit** and **Remove** are under each station. Each station is marked "Reported, not tested": it's what you told the team. Your stations are shown to you and the team's leads, not to other teammates.
+The lines under **What works here** matter because a band list and a mode list don't say which go together. A station with 2m and 70cm, and FM voice and DMR, might work DMR only on 70cm. A line for each pairing tells the team.
+
+**Edit** and **Remove** are under each station. Removing a station removes its lines and tests too. Your stations are shown to you and the team's leads, not to other teammates.
+
+### Record a test
+
+A test notes that you tried a line on a given day, such as a check-in to the weekly net or a Winlink message sent over RF.
+
+1. Click **Record a test** beside the line.
+2. Set the **Date tested** and pick the **Result**: **Worked**, **Partly worked** or **Failed**.
+3. For a Winlink line with no path set, pick the **Path** the test used.
+4. **Who you reached** is the station, gateway or net at the other end. **Notes** is for anything else. Both are optional.
+5. Click **Record**.
+
+Each line shows how its newest test went:
+
+<div class="table-scroll" markdown="1">
+
+| Label | What it means |
+|---|---|
+| Worked Mar 4, 2026 | The newest test worked, on that date |
+| Partly worked Mar 4, 2026 | The newest test partly worked |
+| Last test failed | The newest test failed |
+| Retest needed | The line or the station changed since the newest test. The line under it says what changed |
+| Not tested | No test is recorded for this line |
+| Reviewed | A team lead reviewed the newest test |
+
+</div>
+
+**Retest needed** appears when you change the line itself, take its band or mode off the station's lists, or change the most power, power sources or antenna. Adding another band to the station doesn't ask for a retest.
+
+A test you record shows as reported until a team lead reviews it. You can edit or remove it until then. **Test history** under each station folds; click it to see every test, newest first. Tests don't expire.
 
 ## Your training
 
