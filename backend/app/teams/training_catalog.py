@@ -33,20 +33,30 @@ from typing import Optional
 
 PROGRAMS = ("ares", "cert", "nims", "skywarn", "comms_unit")
 DESIGNATIONS = ("R", "E", "O")
+# An item on a training list is a course (a class with a certificate) or a
+# task (something the member does and staff sign off: a Task Book line).
+KINDS = ("course", "task")
+# A task's category, as the Task Book groups them. Courses have none (the
+# book's Education rows are the courses).
+TASK_CATEGORIES = ("participation", "proficiency", "leadership")
 
 
 @dataclass(frozen=True)
 class Course:
+    """A built-in item: a course, or (kind "task") a Task Book task, which has
+    no code, issuer, link or renewal, and is never an import column."""
     key: str
-    code: str
+    code: Optional[str]
     title: str
-    issuer: str
-    description: str
+    issuer: Optional[str]
+    description: Optional[str]
     url: Optional[str]
     programs: tuple
     renewal_months: Optional[int] = None
     retired: bool = False
     aliases: tuple = ()
+    kind: str = "course"
+    category: Optional[str] = None
 
 
 def _fema_is(number: str, letter: str = "", ics: bool = False) -> tuple:
@@ -232,14 +242,84 @@ COURSES = (
 COURSES_BY_KEY = {course.key: course for course in COURSES}
 
 
+# =============================================================================
+# TASK BOOK TASKS
+# =============================================================================
+# The Task Book's Participation, Proficiency/Skill and Leadership lines (seed
+# file section 2), text exactly as the book prints it. The book numbers
+# nothing, so the keys are ours and must never change: a member's sign-off
+# names its task by key.
+#
+# A line the book repeats word for word at two levels ("Serve as Net
+# Control") is one task at both levels, as IS-100 is one course at both:
+# one sign-off counts at each. "Program tone into HT" (Intermediate) and
+# "Program Tone into HT" (Advanced) differ only in a capital letter, so they
+# are one task too, worded as the Intermediate page has it. Lines that differ
+# in what they ask ("Public Service Event Participation" and the same
+# "(Annually)") are separate tasks.
+
+# The asterisks are the book's own footnote marks; a task that carries one
+# gets the footnote, quoted, as its description.
+SKILL_NOTE = "The Task Book: \"Skills that are very useful to know and everyone is encouraged to learn.\""
+KIT_NOTE = ("The Task Book: \"The contents of a 24-hour Kit will be specified in either a separate document or as "
+            "an Annex to this document.\"")
+
+
+def _task(key: str, text: str, category: str, description: Optional[str] = None) -> Course:
+    return Course(key, None, text, None, description, None, ("ares",), kind="task", category=category)
+
+
+TASKS = (
+    # Basic (p. 4)
+    _task("task-obtain-task-book", "Obtain Task Book", "participation"),
+    _task("task-join-ares-group", "Join an ARES group", "participation"),
+    _task("task-technician-license", "Obtain Technician class or higher Amateur Radio License", "proficiency"),
+    # Intermediate (p. 9)
+    _task("task-net-participation", "Net Participation (Once per Quarter)", "participation"),
+    _task("task-public-service-event", "Public Service Event Participation", "participation"),
+    _task("task-set-annually", "Simulated Emergency Test or Exercise Participation (Annually)", "participation"),
+    _task("task-net-control", "Serve as Net Control", "participation"),
+    _task("task-program-tone", "Program tone into HT", "proficiency"),
+    _task("task-program-frequency", "Program frequency & offset into radio", "proficiency"),
+    _task("task-ics-213", "Write and send an ICS-213 message", "proficiency"),
+    _task("task-vhf-digital", "Operate VHF Digital messaging station", "proficiency"),
+    _task("task-unit-digital", "Operate unit specific Digital VHF or HF station", "proficiency"),
+    _task("task-dipole", "Build a simple dipole antenna**", "proficiency", SKILL_NOTE),
+    _task("task-powerpole", "Build Powerpole® type adapter cable**", "proficiency", SKILL_NOTE),
+    _task("task-pl259", "Solder PL259 connector to coax**", "proficiency", SKILL_NOTE),
+    _task("task-deployment-kit", "Assemble a 24-hour Deployment Kit*", "proficiency", KIT_NOTE),
+    # Advanced (pp. 13-14)
+    _task("task-public-service-annually", "Public Service Event Participation (Annually)", "participation"),
+    _task("task-set-bi-annually", "Simulated Emergency Test or Exercise Participation (Bi-Annually)", "participation"),
+    _task("task-present-training", "Present a training session", "leadership"),
+    _task("task-leadership-position", "Hold/held a leadership position in a group", "leadership"),
+    _task("task-general-license", "Hold a General Class License or higher", "leadership"),
+    _task("task-pio-activities", "Participate in PIO activities (PR-101 Qualifies)", "leadership"),
+    _task("task-ec-001-instructor", "EC-001 Course Instructor/Mentor", "leadership"),
+    _task("task-ics-forms", "Proficient in using ICS forms", "proficiency"),
+    _task("task-vhf-digital-p2p", "Operate VHF Digital messaging station in Peer-to-peer mode", "proficiency"),
+    _task("task-hf-digital", "Operate HF Digital Mode Messaging Station", "proficiency"),
+    # The book prints an arrow glyph between UHF and VHF that the text
+    # extraction lost (seed file: "[arrow glyph]"). Its direction can't be
+    # read, so the text says "and" rather than claim one.
+    _task("task-cross-band-repeat", "Demonstrate cross band repeat on Mobile Radio (UHF and VHF)", "proficiency"),
+)
+
+# Every built-in item, courses then tasks. Import columns, aliases and the
+# import template read COURSES only: a task is never imported.
+ITEMS = COURSES + TASKS
+ITEMS_BY_KEY = {item.key: item for item in ITEMS}
+
+
 def course(key: str) -> Optional[Course]:
-    return COURSES_BY_KEY.get(key)
+    return ITEMS_BY_KEY.get(key)
 
 
 def course_response(c: Course) -> dict:
     return {
-        "key": c.key, "code": c.code, "title": c.title, "issuer": c.issuer, "description": c.description,
-        "url": c.url, "programs": list(c.programs), "renewal_months": c.renewal_months, "retired": c.retired,
+        "key": c.key, "kind": c.kind, "category": c.category, "code": c.code, "title": c.title, "issuer": c.issuer,
+        "description": c.description, "url": c.url, "programs": list(c.programs), "renewal_months": c.renewal_months,
+        "retired": c.retired,
     }
 
 
@@ -264,9 +344,11 @@ class StartingPoint:
 
 TASK_BOOK_EDITION = "ARES Emergency Communicator Individual Task Book, Ver. 3.0, July 2024"
 
-# Task Book v3.0 pages 4, 9 and 13, Education rows, in the book's order.
-# Required for the team: the Basic level's R rows only. The team lead ticks
-# more (the Intermediate R rows, say) when the team adopts them.
+# Task Book v3.0 pages 4, 9 and 13-14, in the book's order: each level's
+# Education rows (the courses), then its task rows by category as the book
+# prints them. Required for the team: the Basic level's R rows only, courses
+# and tasks alike. The team lead ticks more (the Intermediate R rows, say)
+# when the team adopts them.
 _ARES_ROWS = (
     ("is-100", "Basic", "R", True),
     ("is-700", "Basic", "R", True),
@@ -274,6 +356,9 @@ _ARES_ROWS = (
     ("is-800", "Basic", "E", False),
     ("skywarn-basic", "Basic", "O", False),
     ("arrl-basic-emcomm", "Basic", "R", True),
+    ("task-obtain-task-book", "Basic", "R", True),
+    ("task-join-ares-group", "Basic", "R", True),
+    ("task-technician-license", "Basic", "R", True),
     ("is-100", "Intermediate", "R", False),
     ("is-200", "Intermediate", "R", False),
     ("is-700", "Intermediate", "R", False),
@@ -281,6 +366,19 @@ _ARES_ROWS = (
     ("is-802", "Intermediate", "E", False),
     ("arrl-intermediate-emcomm", "Intermediate", "R", False),
     ("skywarn-basic", "Intermediate", "E", False),
+    ("task-net-participation", "Intermediate", "R", False),
+    ("task-public-service-event", "Intermediate", "E", False),
+    ("task-set-annually", "Intermediate", "O", False),
+    ("task-net-control", "Intermediate", "O", False),
+    ("task-program-tone", "Intermediate", "R", False),
+    ("task-program-frequency", "Intermediate", "R", False),
+    ("task-ics-213", "Intermediate", "R", False),
+    ("task-vhf-digital", "Intermediate", "O", False),
+    ("task-unit-digital", "Intermediate", "O", False),
+    ("task-dipole", "Intermediate", "E", False),
+    ("task-powerpole", "Intermediate", "E", False),
+    ("task-pl259", "Intermediate", "E", False),
+    ("task-deployment-kit", "Intermediate", "E", False),
     ("is-120", "Advanced", "R", False),
     ("is-230", "Advanced", "R", False),
     ("is-235", "Advanced", "R", False),
@@ -299,12 +397,27 @@ _ARES_ROWS = (
     ("ics-400", "Advanced", "E", False),
     ("coml", "Advanced", "O", False),
     ("comt", "Advanced", "O", False),
+    ("task-net-participation", "Advanced", "R", False),
+    ("task-public-service-annually", "Advanced", "R", False),
+    ("task-set-bi-annually", "Advanced", "R", False),
+    ("task-net-control", "Advanced", "R", False),
+    ("task-present-training", "Advanced", "R", False),
+    ("task-leadership-position", "Advanced", "R", False),
+    ("task-general-license", "Advanced", "O", False),
+    ("task-pio-activities", "Advanced", "R", False),
+    ("task-ec-001-instructor", "Advanced", "O", False),
+    ("task-ics-forms", "Advanced", "R", False),
+    ("task-vhf-digital-p2p", "Advanced", "R", False),
+    ("task-hf-digital", "Advanced", "R", False),
+    ("task-program-tone", "Advanced", "R", False),
+    ("task-program-frequency", "Advanced", "R", False),
+    ("task-cross-band-repeat", "Advanced", "O", False),
 )
 
 STARTING_POINTS = (
     StartingPoint(
         "ares_task_book", "ARES Task Book (ARRL)",
-        "The courses in ARRL's ARES Task Book at its Basic, Intermediate and Advanced levels.",
+        "The courses and tasks in ARRL's ARES Task Book at its Basic, Intermediate and Advanced levels.",
         TASK_BOOK_EDITION, _ARES_ROWS, program="ares", task_book_edition=TASK_BOOK_EDITION,
         note=("The July 2025 ARES Plan says Basic training \"includes FEMA IS-100, IS-200, IS-700 and IS-800 "
               "and the ARRL ARES Basic EmComm course\". This Task Book marks IS-200 and IS-800 Encouraged at "
@@ -347,6 +460,13 @@ STARTING_POINTS = (
 
 STARTING_POINTS_BY_KEY = {s.key: s for s in STARTING_POINTS}
 START_KEYS = tuple(STARTING_POINTS_BY_KEY)
+# The start whose levels are the Task Book's: level completion records and
+# "Add the Task Book's tasks" are offered only on a list that came from it.
+TASK_BOOK_START = "ares_task_book"
+TASK_BOOK_LEVELS = ("Basic", "Intermediate", "Advanced")
+# The task rows of the Task Book start, for a team that applied it before
+# tasks existed (routers/teams_training.py::add_task_book_tasks).
+TASK_BOOK_TASK_ROWS = tuple(row for row in _ARES_ROWS if ITEMS_BY_KEY[row[0]].kind == "task")
 
 
 def starting_point_response(s: StartingPoint) -> dict:

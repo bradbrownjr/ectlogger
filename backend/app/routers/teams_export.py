@@ -61,6 +61,10 @@ ISSUED_PREFIX = "issued:"
 # chosen its training, so a team that never chose exports as it did.
 TRAINING_GROUP = "training"
 TRAINING_PREFIX = "training:"
+# The member's Task Book level (the highest signed "recommended"), in the
+# Training group, off by default, offered on a list from the ARES Task Book.
+# Tasks get no column: like imports, the columns are the list's courses.
+TRAINING_LEVEL = "training_level"
 # A spreadsheet shows the words the roster shows, not stored codes. Same
 # labels as frontend/src/utils/teams.ts (STAGE_LABELS and the rest).
 YES_NO = {True: "Yes", False: "No"}
@@ -122,17 +126,19 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
                 available.append({"key": ISSUED_PREFIX + item_kind, "label": ISSUED_LABELS[item_kind],
                                   "group": ISSUED_GROUP})
     training_columns, training_records, training_infos, today = {}, {}, {}, today_utc()
-    if kind == "staff" and A.may_export_staff_roster(access) \
-            and (await T.training_settings(db, team.id))[T.START_KEY] is not None:
+    training_settings = await T.training_settings(db, team.id) if kind == "staff" else None
+    if kind == "staff" and A.may_export_staff_roster(access) and training_settings[T.START_KEY] is not None:
         training_infos = T.course_infos(await T.own_courses(db, team.id))
         for row in await T.requirements(db, team.id):
             ref = T.course_ref(row)
             key = TRAINING_PREFIX + (ref[1] if ref[0] == "key" else f"own-{ref[1]}")
-            if key not in training_columns and ref in training_infos:
+            if key not in training_columns and ref in training_infos and training_infos[ref].response["kind"] == "course":
                 info = training_infos[ref]
                 training_columns[key] = ref
                 available.append({"key": key, "label": info.response["code"] or info.response["title"],
                                   "group": TRAINING_GROUP})
+        if T.is_task_book(training_settings):
+            available.append({"key": TRAINING_LEVEL, "label": "Task Book level", "group": TRAINING_GROUP})
     keys = list(dict.fromkeys(k.strip() for k in fields.split(","))) if fields is not None else list(DEFAULTS[kind])
     if set(keys) - {col["key"] for col in available}:
         raise HTTPException(422, "Choose columns available for this export.")
@@ -145,6 +151,10 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
     values = await load_team_values(db, team.id) if custom.keys() & set(keys) else {}
     if training_columns.keys() & set(keys):
         training_records = await T.records_for(db, (await db.scalars(select(TeamMembership.id).where(
+            TeamMembership.team_id == team.id))).all())
+    training_levels = {}
+    if TRAINING_LEVEL in keys:
+        training_levels = await T.level_records_for(db, (await db.scalars(select(TeamMembership.id).where(
             TeamMembership.team_id == team.id))).all())
     rows = []
     for record, target in await roster_rows(db, team, access):
@@ -164,6 +174,10 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
                        if i.kind == key[len(ISSUED_PREFIX):] and is_current(i)]
                 show = out and A.may_see_issued_items(access, target)
                 row.append("; ".join(out) if show else None)
+                continue
+            if key == TRAINING_LEVEL:
+                show = A.may_see_training_levels(access, target)
+                row.append(T.task_book_level(training_levels.get(target.membership_id, [])) if show else None)
                 continue
             if key in training_columns:
                 ref = training_columns[key]
@@ -270,6 +284,13 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     if own_training:
         infos = T.course_infos(await T.own_courses(db, team.id))
         result["training_records"] = [T.own_download(r, infos.get(T.course_ref(r))) for r in own_training]
+    # Their Task Book level records, comments included (the member reads them), when there are any.
+    own_levels = (await T.level_records_for(db, [member.id])).get(member.id, [])
+    if own_levels:
+        signers = await T.account_labels(db, [r.signed_by_id for r in own_levels])
+        result["training_levels"] = [
+            {"level": r.level, "signed_on": r.signed_on, "signed_by": signers.get(r.signed_by_id),
+             "outcome": r.outcome, "comments": r.comments} for r in own_levels]
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

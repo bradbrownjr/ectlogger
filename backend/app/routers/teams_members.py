@@ -21,7 +21,7 @@ from app.teams.members import (
 )
 from app.teams.review import confirm_record, period_days, review_settings, soon_days, today_utc
 from app.teams.retention import clear_contact_details
-from app.teams.training import START_KEY as TRAINING_START, roster_counts as training_roster_counts
+from app.teams.training import START_KEY as TRAINING_START, roster_counts as training_roster_counts, roster_levels
 from app.teams.units import get_team_unit
 
 router = APIRouter()
@@ -75,8 +75,11 @@ async def roster(team_id: int, db: Db, user: Viewer):
         staff_rows = [(record, target) for record, target in rows if A.may_see_training_notes(access, target)]
         counted = [record["id"] for record, target in staff_rows if target.stage in TEAMMATE_STAGES]
         counts = await training_roster_counts(db, team.id, counted, today_utc(), soon_days(settings)) if counted else {}
+        # The Task Book level (signed "recommended") on every row the viewer reads as staff.
+        levels = await roster_levels(db, [record["id"] for record, _ in staff_rows]) if staff_rows else {}
         for record, _ in staff_rows:
             record["training_missing"], record["training_due_soon"] = counts.get(record["id"], (None, None))
+            record["training_level"] = levels.get(record["id"])
     def same_fields_without_support(other_access):
         return A.may_see_directory(other_access) and all(
             A.member_read_groups(other_access, target) >= A.member_read_groups(access, target) for _, target in rows

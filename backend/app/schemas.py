@@ -4996,6 +4996,9 @@ class TeamMemberResponse(BaseModel):
     # team chose its training; null for every other row then, absent before.
     training_missing: int | None = None
     training_due_soon: int | None = None
+    # The member's Task Book level (the highest level signed "recommended"),
+    # beside the counts and with the same visibility.
+    training_level: str | None = None
     # Review (5.11). review_status and review_due_on only once the team has a
     # review period; status is "due", "overdue" or null.
     review_status: Literal["due", "overdue"] | None = None
@@ -5592,6 +5595,10 @@ class TeamAgencyList(BaseModel):
 
 TrainingStart = Literal["ares_task_book", "cert", "nims", "blank"]
 TrainingDesignation = Literal["R", "E", "O"]
+TrainingKind = Literal["course", "task"]
+TrainingCategory = Literal["participation", "proficiency", "leadership"]
+TaskBookLevel = Literal["Basic", "Intermediate", "Advanced"]
+TrainingLevelOutcome = Literal["recommended", "needs_training"]
 TrainingCourseName = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(_library_text("Enter a name"))]
 TrainingLevel = Annotated[str, Field(min_length=1, max_length=40), AfterValidator(_library_text("Enter a level"))]
 
@@ -5632,11 +5639,26 @@ class TeamTrainingRequirementCreate(BaseModel):
         return self
 
 
+class TeamTrainingItemRef(BaseModel):
+    """One item: course_key (built-in) or course_id (the team's own), exactly one."""
+    model_config = {"extra": "forbid"}
+    course_key: str | None = Field(None, max_length=40)
+    course_id: int | None = None
+
+    @model_validator(mode="after")
+    def one_course(self):
+        if (self.course_key is None) == (self.course_id is None):
+            raise ValueError("Choose one course")
+        return self
+
+
 class TeamTrainingRequirementUpdate(TeamVersion):
-    """Send only what changes: required, or the level (null for none)."""
+    """Send only what changes: required, the level (null for none), or the
+    items accepted in this row's place (the whole list; empty or null for none)."""
     model_config = {"extra": "forbid"}
     required: bool | None = None
     level: TrainingLevel | None = None
+    accepts: list[TeamTrainingItemRef] | None = Field(None, max_length=10)
 
     @model_validator(mode="after")
     def tidy(self):
@@ -5648,8 +5670,19 @@ class TeamTrainingOrder(BaseModel):
     ids: list[int]
 
 
+def _item_shape(kind, category, renewal_months):
+    """A category is a task's only; a task never expires."""
+    if kind != "task" and category is not None:
+        raise ValueError("Only a task has a category")
+    if kind == "task" and renewal_months is not None:
+        raise ValueError("A task does not expire")
+
+
 class TeamTrainingCourseCreate(BaseModel):
+    """A team's own item: a course (the default) or a task."""
     model_config = {"extra": "forbid"}
+    kind: TrainingKind = "course"
+    category: TrainingCategory | None = None
     name: TrainingCourseName
     description: str | None = Field(None, max_length=300)
     url: TrainingUrl | None = None
@@ -5657,12 +5690,17 @@ class TeamTrainingCourseCreate(BaseModel):
 
     @model_validator(mode="after")
     def tidy(self):
+        _item_shape(self.kind, self.category, self.renewal_months)
         return _blank_to_none(self, ("description",))
 
 
 class TeamTrainingCourseUpdate(TeamVersion):
-    """Send only the fields to change; null clears an optional one."""
+    """Send only the fields to change; null clears an optional one. The
+    result is checked as a whole (routers/teams_training.py): a category
+    only on a task, and no renewal on a task."""
     model_config = {"extra": "forbid"}
+    kind: TrainingKind | None = None
+    category: TrainingCategory | None = None
     name: TrainingCourseName | None = None
     description: str | None = Field(None, max_length=300)
     url: TrainingUrl | None = None
@@ -5670,12 +5708,14 @@ class TeamTrainingCourseUpdate(TeamVersion):
 
     @model_validator(mode="after")
     def tidy(self):
-        _no_nulls(self, ("name",))
+        _no_nulls(self, ("name", "kind"))
         return _blank_to_none(self, ("description",))
 
 
 class TeamTrainingCourseResponse(BaseModel):
     id: int
+    kind: TrainingKind
+    category: TrainingCategory | None = None
     name: str
     description: str | None = None
     url: str | None = None
@@ -5685,10 +5725,13 @@ class TeamTrainingCourseResponse(BaseModel):
 
 
 class TeamTrainingCatalogCourse(BaseModel):
-    """A built-in course (key set, id null) or the team's own (id set, key
-    null, title is its name, retired when archived)."""
+    """A built-in item (key set, id null) or the team's own (id set, key
+    null, title is its name, retired when archived). kind task: a Task Book
+    line or the team's own task, with a category and never a code or renewal."""
     id: int | None = None
     key: str | None = None
+    kind: TrainingKind = "course"
+    category: TrainingCategory | None = None
     code: str | None = None
     title: str
     issuer: str | None = None
@@ -5727,6 +5770,8 @@ class TeamTrainingRequirementResponse(BaseModel):
     source_designation: str | None = None
     required: bool
     course: TeamTrainingCatalogCourse | None = None
+    # Items accepted in this row's place ("counts as"), in the order chosen.
+    accepts: list["TeamTrainingRequired"] = []
     version: int
 
 
@@ -5742,6 +5787,9 @@ class TeamTrainingList(BaseModel):
     starting_points: list[TeamTrainingStartingPoint]
     requirements: list[TeamTrainingRequirementResponse]
     may_manage: bool
+    # Managers only: the list came from the ARES Task Book and holds no task
+    # row, so the app offers "Add the Task Book's tasks".
+    task_book_tasks_offered: bool = False
 
 
 class TeamTrainingRecordFields(BaseModel):
@@ -5783,6 +5831,9 @@ class TeamTrainingRecordResponse(BaseModel):
     certificate_number: str | None = None
     status: Literal["reported", "checked"]
     checked_at: datetime | None = None
+    # Who checked it (a course) or signed it off (a task): their callsign,
+    # else name. Null while reported, or when the account is gone.
+    checked_by: str | None = None
     expires_on: date | None = None
     expired: bool
     due_soon: bool
@@ -5805,10 +5856,59 @@ class TeamTrainingLevelProgress(BaseModel):
 
 
 class TeamTrainingRequired(BaseModel):
-    """A required course at the team's first level the member still needs."""
+    """An item named by reference with its details: a required course at the
+    team's first level the member still needs, or an item a row accepts."""
     course_key: str | None = None
     course_id: int | None = None
     course: TeamTrainingCatalogCourse | None = None
+
+
+# TeamTrainingRequirementResponse.accepts names TeamTrainingRequired, defined above it.
+TeamTrainingRequirementResponse.model_rebuild()
+TeamTrainingList.model_rebuild()
+
+
+class TeamTrainingLevelRecordFields(BaseModel):
+    model_config = {"extra": "forbid"}
+    signed_on: date | None = None
+    outcome: TrainingLevelOutcome | None = None
+    comments: str | None = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ("comments",))
+
+
+class TeamTrainingLevelRecordCreate(TeamTrainingLevelRecordFields):
+    """version: the member record's version. A Task Book level, the date it
+    was signed and the outcome; comments optional."""
+    version: int = Field(ge=1, strict=True)
+    level: TaskBookLevel
+    signed_on: date
+    outcome: TrainingLevelOutcome
+
+
+class TeamTrainingLevelRecordUpdate(TeamTrainingLevelRecordFields):
+    """version: the member record's version. Send only what changes; null
+    clears the comments. The level does not change."""
+    version: int = Field(ge=1, strict=True)
+
+    @model_validator(mode="after")
+    def keep(self):
+        return _no_nulls(self, ("signed_on", "outcome"))
+
+
+class TeamTrainingLevelRecordResponse(BaseModel):
+    id: int
+    level: str
+    signed_on: date
+    # Who signed it: their callsign, else name; null when the account is gone.
+    signed_by: str | None = None
+    outcome: TrainingLevelOutcome
+    # Staff over the record and the member themselves (access.may_see_training_levels).
+    comments: str | None = None
+    may_change: bool
+    version: int
 
 
 class TeamMemberTraining(BaseModel):
@@ -5821,7 +5921,20 @@ class TeamMemberTraining(BaseModel):
     due_soon: list[TeamTrainingRequired]
     may_add: bool
     may_check: bool
+    # The highest Task Book level signed "recommended", or null.
+    task_book_level: str | None = None
+    level_records: list[TeamTrainingLevelRecordResponse] = []
+    # Staff over the record on a list from the ARES Task Book: the app offers
+    # "Sign off <level>" for each of TASK_BOOK_LEVELS.
+    may_sign_levels: bool = False
     # The member record's version, which every record change takes.
+    version: int
+
+
+class TeamTrainingLevelRecordResult(BaseModel):
+    level_record: TeamTrainingLevelRecordResponse | None = None
+    task_book_level: str | None = None
+    # The member record's new version.
     version: int
 
 

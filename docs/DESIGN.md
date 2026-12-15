@@ -351,6 +351,12 @@ Features**, **ARES & EmComm Features** and **SKYWARN Features** fold.
   the code: switching off the last option leaves the section open. The state
   lives on the page, not in the tab, because a tab unmounts when another tab
   is shown.
+- **A long list folds the same way.** A list grouped by level (Teams
+  training on Manage > Training and on a member's record) folds each level
+  with the same component, passing `summary` ("20 items, 2 required",
+  "6 of 6 required") in place of the option count and `showLabel="Show"`.
+  Which levels start open is a pure helper (`utils/teamTraining.ts`
+  `manageOpenLevels`, `memberOpenLevels`), decided once.
 - **Not for required fields.** Anything the form insists on stays outside a
   folding section, and so does anything most users set every time.
 - **Phone width.** The summary is a wrapping row: the title, the count, and
@@ -859,6 +865,29 @@ the panel's contents, and the floating window showed the title twice.
   pane's `overflow: hidden` can't clip it.
 - **Map and Coverage open floating** until someone docks them: a map or a
   coverage grid in the column beside Chat was too squeezed to use.
+
+## Striped Rows
+
+A list or table whose rows wrap to two lines or carry their own controls
+tints every other row, so the eye can follow a row from its text to its
+buttons (Brad, 2026-12-15, after the Teams training lists read as one block
+of text). A short list of one-line entries, cards and card grids are not
+striped.
+
+- **Token, not a color:** odd rows take `theme.palette.action.hover`, the
+  same tint the net report's tables already use, so it works in light, dark
+  and every named theme. Never a hard-coded grey.
+- **One shared style:** a table row uses `'&:nth-of-type(odd)'` in its `sx`;
+  a list of rows (`ul`/`li` or stacked `Box`es) uses the shared
+  `stripedRows` style on the list's container
+  (`components/teams/manage/ManagementControls.tsx`), never a hand-written
+  index check, so a filtered or reordered list stays striped correctly.
+- **Room for the stripe:** a striped row has horizontal and vertical padding
+  (`px: 1`, `py: 0.5` or more) and a small radius, so the tint does not touch
+  the text or the card's edge.
+- **Highlights win:** a highlighted, selected or struck row keeps its own
+  background; the stripe yields to it.
+- A list built before this rule gets striped the next time it is changed.
 
 ## Frozen Tables
 

@@ -37,7 +37,8 @@ from app.main import app
 from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
-    TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingRecord, TeamTrainingRequirement,
+    TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
+    TeamTrainingRequirement,
     TemplateStaff, User, UserRole,
 )
 from app.teams import library as library_files
@@ -52,7 +53,7 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
-           "training-note-b-secret", "TRAINING-CERT-B-SECRET")
+           "training-note-b-secret", "TRAINING-CERT-B-SECRET", "training-level-comment-b-secret")
 
 
 
@@ -223,7 +224,12 @@ async def build(db) -> World:
     training_record = TeamTrainingRecord(membership_id=south_rec.id, course_key="is-100", status="reported",
                                          certificate_number="TRAINING-CERT-B-SECRET", note="training-note-b-secret",
                                          created_at=NOW, version=1)
-    db.add_all([training_req, training_record])
+    # A Task Book level record on south_rec: its comments are for staff over
+    # the record and the member themselves.
+    training_level = TeamTrainingLevelRecord(membership_id=south_rec.id, level="Basic", signed_on=date(2026, 3, 4),
+                                             outcome="recommended", comments="training-level-comment-b-secret",
+                                             created_at=NOW, version=1)
+    db.add_all([training_req, training_record, training_level])
     # Team fields: a staff-only field with a value on south_rec, an unused one
     # to change, archive and remove, and an archived one to restore.
     staff_field = TeamCustomField(team_id=b.id, key="door_access", label="Door access", kind="text",
@@ -257,7 +263,7 @@ async def build(db) -> World:
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
                  agency=agency.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
                  training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
-                 training_record=training_record.id, **imports)
+                 training_record=training_record.id, training_level=training_level.id, **imports)
     return w
 
 
@@ -359,6 +365,22 @@ def training_course(name):
 
 def training_record(w):
     return {"team_id": w.B, "membership_id": w.ids["south_rec"], "record_id": w.ids["training_record"]}
+
+
+def training_level(w):
+    return {"team_id": w.B, "membership_id": w.ids["south_rec"], "level_id": w.ids["training_level"]}
+
+
+async def _task_book_start(client, db, w):
+    """Team B's list from the ARES Task Book, which the Task Book routes need."""
+    row = await db.scalar(select(TeamPolicySetting).where(
+        TeamPolicySetting.team_id == w.B, TeamPolicySetting.key == "training.start"))
+    if row is None:
+        db.add(TeamPolicySetting(team_id=w.B, key="training.start", value=json.dumps("ares_task_book"),
+                                 default_value=json.dumps(None), version=1))
+    else:
+        row.value = json.dumps("ares_task_book")
+    await db.commit()
 
 
 async def _training_start_body(db, w):
@@ -762,6 +784,17 @@ CASES: Dict[tuple, Case] = {
         "b_admin", training_record, member_ver("south_rec")),
     ("DELETE", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}"): Case(
         "b_admin", training_record, member_ver("south_rec")),
+    # The Task Book: adding its tasks is a list change; level records are
+    # written by staff over the record (south_rec is outside the unit manager's unit).
+    ("POST", "/api/teams/{team_id}/training/requirements/task-book-tasks"): Case(
+        "b_admin", team, whole_team=True, prepare=_task_book_start),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/training/levels"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", level="Intermediate", signed_on="2026-03-04",
+                                                outcome="recommended"), prepare=_task_book_start),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/training/levels/{level_id}"): Case(
+        "b_admin", training_level, member_ver("south_rec", outcome="needs_training")),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/training/levels/{level_id}"): Case(
+        "b_admin", training_level, member_ver("south_rec")),
 }
 
 

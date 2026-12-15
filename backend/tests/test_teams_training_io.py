@@ -256,7 +256,9 @@ async def test_attention_counts_members_needing_training(client, db):
     await call(client, "PATCH", f"/{team.id}/training/requirements/{sky['id']}", owner,
                {"version": sky["version"], "required": True})
     due_on = today_utc() + timedelta(days=5)
-    for key in ("is-100", "is-700", "arrl-basic-emcomm"):
+    # Basic's Required rows: its R courses and its R tasks.
+    for key in ("is-100", "is-700", "arrl-basic-emcomm", "task-obtain-task-book", "task-join-ares-group",
+                "task-technician-license"):
         db.add(TeamTrainingRecord(membership_id=ada.id, course_key=key, status="checked",
                                   created_at=ada.created_at, version=1))
     db.add(TeamTrainingRecord(membership_id=ada.id, course_key="skywarn-basic", completed_on=add_months(due_on, -24),

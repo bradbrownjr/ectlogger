@@ -16,12 +16,24 @@ version for a record, as issued items do. Something of another team or
 another record answers 404.
 
 History rows name the course only, never a certificate number or a note.
+
+Tasks (a Task Book line, or the team's own) are items like courses: on the
+list, and recorded and signed off through the same records. Level
+completion records (Task Book pp. 8, 12, 14) are read through
+access.may_see_training_levels and written through may_manage_training_levels
+(staff over the record: the EC and the EC's designees), only on a list from
+the ARES Task Book; their history names the level and outcome, never the
+comments.
 """
+import json
+
+from datetime import timedelta
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
 from app import schemas as S
-from app.models import TeamTrainingCourse, TeamTrainingRecord, TeamTrainingRequirement
+from app.models import TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord, TeamTrainingRequirement
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.routers.teams_members import _member
 from app.teams import access as A
@@ -29,7 +41,7 @@ from app.teams import training as T
 from app.teams.history import record_team_history
 from app.teams.members import bump_membership, check_version, require_member_rule
 from app.teams.review import review_settings, soon_days, today_utc
-from app.teams.training_catalog import COURSES, STARTING_POINTS, starting_point_response
+from app.teams.training_catalog import ITEMS, STARTING_POINTS, starting_point_response
 
 router = APIRouter()
 
@@ -37,6 +49,8 @@ ROW_NOT_FOUND = "Course not on the list."
 COURSE_NOT_FOUND = "Course not found."
 RECORD_NOT_FOUND = "Training record not found."
 ARCHIVED_COURSE = "This course is archived. Choose another."
+LEVEL_NOT_FOUND = "Level record not found."
+NOT_TASK_BOOK = "Level sign-offs are for a training list from the ARES Task Book."
 
 
 # ========== LOADING ==========
@@ -76,14 +90,16 @@ async def _list_response(db, team, access) -> S.TeamTrainingList:
     own = await T.own_courses(db, team.id)
     infos = T.course_infos(own)
     manage = A.may_manage_training(access)
+    reqs = await T.requirements(db, team.id)
     return S.TeamTrainingList(
         start=settings[T.START_KEY], task_book_edition=settings[T.EDITION_KEY],
         start_version=T.start_version(settings) if manage else None,
-        courses=[infos[("key", c.key)].response for c in COURSES],
+        courses=[infos[("key", c.key)].response for c in ITEMS],
         own_courses=[T.own_course_response(c) for c in own],
         starting_points=[starting_point_response(s) for s in STARTING_POINTS],
-        requirements=[T.requirement_response(r, infos.get(T.course_ref(r))) for r in await T.requirements(db, team.id)],
+        requirements=[T.requirement_response(r, infos.get(T.course_ref(r)), infos) for r in reqs],
         may_manage=manage,
+        task_book_tasks_offered=manage and T.is_task_book(settings) and not T.has_task_book_tasks(reqs),
     )
 
 
@@ -142,6 +158,23 @@ async def add_requirement(team_id: int, data: S.TeamTrainingRequirementCreate, d
     return T.requirement_response(row, info)
 
 
+@router.post("/{team_id}/training/requirements/task-book-tasks", response_model=S.TeamTrainingList)
+async def add_task_book_tasks(team_id: int, db: Db, user: Viewer):
+    """Add the ARES Task Book's task rows, with their R/O/E, to a list that
+    came from the Task Book before tasks existed: each after its level's
+    courses, Basic's R tasks ticked Required. Rows already on the list are
+    left as they are, so a second call adds nothing. A list that did not
+    come from the Task Book answers 400."""
+    team, access = await _team_for(db, team_id, user, A.may_manage_training, write=True)
+    if not T.is_task_book(await T.training_settings(db, team.id)):
+        raise HTTPException(400, "The Task Book's tasks are for a training list from the ARES Task Book.")
+    added = T.add_task_book_tasks(db, team.id, await T.requirements(db, team.id), user)
+    if added:
+        record_team_history(db, team.id, "training.task_book_tasks_added", user, details={"count": added})
+        await db.commit()
+    return await _list_response(db, team, access)
+
+
 @router.put("/{team_id}/training/requirements/order", response_model=S.TeamTrainingList)
 async def order_requirements(team_id: int, data: S.TeamTrainingOrder, db: Db, user: Viewer):
     """Set the order of the list. ids must name every row once (409 when the
@@ -165,27 +198,54 @@ async def order_requirements(team_id: int, data: S.TeamTrainingOrder, db: Db, us
 
 @router.patch("/{team_id}/training/requirements/{row_id}", response_model=S.TeamTrainingRequirementResponse)
 async def update_requirement(team_id: int, row_id: int, data: S.TeamTrainingRequirementUpdate, db: Db, user: Viewer):
-    """Tick or untick Required, or move the row to another level (null for
-    none), at the row's version (409 otherwise). The source's R/E/O stays."""
+    """Tick or untick Required, move the row to another level (null for
+    none), or set the items accepted in its place (accepts: the whole list,
+    empty or null for none; each a built-in key or one of the team's own
+    items, not archived when newly added, never the row's own item), at the
+    row's version (409 otherwise). The source's R/E/O stays."""
     team, access = await _team_for(db, team_id, user, A.may_manage_training, write=True)
     reqs = await T.requirements(db, team.id)
     row = _row(reqs, row_id)
     check_version(row, data.version)
-    values = data.model_dump(exclude_unset=True, exclude={"version"})
+    values = data.model_dump(exclude_unset=True, exclude={"version", "accepts"})
     if "level" in values and values["level"] != row.level:
         clash = T.find_requirement(reqs, T.course_ref(row), values["level"])
         if clash is not None:
             raise HTTPException(409, "That course is already on the list at that level.")
         row.level_order = T.level_order_for([r for r in reqs if r.id != row.id], values["level"])
     changed = T.apply_changes(row, values, ("required", "level"))
-    info = T.course_infos(await T.own_courses(db, team.id)).get(T.course_ref(row))
+    if "accepts" in data.model_fields_set:
+        accepts = await _accepts(db, team.id, row, data.accepts or [])
+        stored = json.dumps([T.ref_entry(ref) for ref in accepts]) if accepts else None
+        if stored != row.accepts:
+            row.accepts = stored
+            changed.append("accepts")
+    infos = T.course_infos(await T.own_courses(db, team.id))
+    info = infos.get(T.course_ref(row))
     if changed:
         T.touch(row, user)
-        record_team_history(db, team.id, "training.requirement_changed", user,
-                            details=T.course_details(info, T.course_ref(row), level=row.level, fields=changed,
-                                                     required=row.required))
+        details = T.course_details(info, T.course_ref(row), level=row.level, fields=changed, required=row.required)
+        if "accepts" in changed:
+            details["accepts"] = [infos[ref].label for ref in T.accepted_refs(row) if ref in infos]
+        record_team_history(db, team.id, "training.requirement_changed", user, details=details)
         await db.commit()
-    return T.requirement_response(row, info)
+    return T.requirement_response(row, info, infos)
+
+
+async def _accepts(db, team_id, row, entries) -> list:
+    """The refs a row may accept, in order, without repeats. An item already
+    accepted may stay though archived since; a newly added one must be open."""
+    current = set(T.accepted_refs(row))
+    refs = []
+    for entry in entries:
+        ref = ("key", entry.course_key) if entry.course_key is not None else ("own", entry.course_id)
+        if ref == T.course_ref(row):
+            raise HTTPException(422, "A course cannot be accepted in its own place.")
+        if ref in refs:
+            continue
+        await _course_ref(db, team_id, entry.course_key, entry.course_id, open_only=ref not in current)
+        refs.append(ref)
+    return refs
 
 
 @router.delete("/{team_id}/training/requirements/{row_id}", response_model=S.TeamVersion)
@@ -207,9 +267,10 @@ async def remove_requirement(team_id: int, row_id: int, data: S.TeamVersion, db:
 
 @router.post("/{team_id}/training/courses", response_model=S.TeamTrainingCourseResponse, status_code=201)
 async def add_course(team_id: int, data: S.TeamTrainingCourseCreate, db: Db, user: Viewer):
-    """Add a course of the team's own. Request: name, and optionally
-    description, url (http or https) and renewal_months. It is not put on
-    the list; add it there separately."""
+    """Add an item of the team's own. Request: name, and optionally kind
+    (course, the default, or task), category (a task's only), description,
+    url (http or https) and renewal_months (a course's only). It is not put
+    on the list; add it there separately."""
     team, access = await _team_for(db, team_id, user, A.may_manage_training, write=True)
     course = TeamTrainingCourse(team_id=team.id, **data.model_dump(), created_at=T.now(), created_by_id=user.id,
                                 version=1)
@@ -223,13 +284,21 @@ async def add_course(team_id: int, data: S.TeamTrainingCourseCreate, db: Db, use
 @router.patch("/{team_id}/training/courses/{course_id}", response_model=S.TeamTrainingCourseResponse)
 async def update_course(team_id: int, course_id: int, data: S.TeamTrainingCourseUpdate, db: Db, user: Viewer):
     """Change the supplied fields at the course's version (409 otherwise).
-    A field sent as null is cleared; one left out stays."""
+    A field sent as null is cleared; one left out stays. kind changes a
+    course to a task or back; the result must still have a category only on
+    a task and no renewal on a task (422). Members' records stay."""
     team, access = await _team_for(db, team_id, user, A.may_manage_training, write=True)
     course = await _own_course(db, team.id, course_id)
     if course.archived_at is not None:
         raise HTTPException(400, ARCHIVED_COURSE)
     check_version(course, data.version)
-    changed = T.apply_changes(course, data.model_dump(exclude_unset=True, exclude={"version"}), T.COURSE_FIELDS)
+    values = data.model_dump(exclude_unset=True, exclude={"version"})
+    shape = {f: values.get(f, getattr(course, f)) for f in ("kind", "category", "renewal_months")}
+    if shape["kind"] != "task" and shape["category"] is not None:
+        raise HTTPException(422, "Only a task has a category.")
+    if shape["kind"] == "task" and shape["renewal_months"] is not None:
+        raise HTTPException(422, "A task does not expire. Clear the renewal first.")
+    changed = T.apply_changes(course, values, T.COURSE_FIELDS)
     if changed:
         T.touch(course, user)
         record_team_history(db, team.id, "training.course_changed", user,
@@ -241,13 +310,17 @@ async def update_course(team_id: int, course_id: int, data: S.TeamTrainingCourse
 @router.post("/{team_id}/training/courses/{course_id}/archive", response_model=S.TeamTrainingCourseResponse)
 async def archive_course(team_id: int, course_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Take a team course out of the picker. Members' records of it stay.
-    A course still on the list answers 409: remove it from the list first."""
+    A course still on the list, or accepted in place of a row on it,
+    answers 409: take it off there first."""
     team, access = await _team_for(db, team_id, user, A.may_manage_training, write=True)
     course = await _own_course(db, team.id, course_id)
     check_version(course, data.version)
     if course.archived_at is None:
-        if any(r.course_id == course.id for r in await T.requirements(db, team.id)):
+        reqs = await T.requirements(db, team.id)
+        if any(r.course_id == course.id for r in reqs):
             raise HTTPException(409, "Remove this course from the list first.")
+        if any(("own", course.id) in T.accepted_refs(r) for r in reqs):
+            raise HTTPException(409, "This course is accepted in place of another on the list. Take it off there first.")
         course.archived_at, course.archived_by_id = T.now(), user.id
         T.touch(course, user)
         record_team_history(db, team.id, "training.course_archived", user,
@@ -279,11 +352,12 @@ async def _context(db, team_id):
     return reqs, infos, today_utc(), soon_days(await review_settings(db, team_id))
 
 
-def _record_response(record, records, infos, access, target, today, soon):
+def _record_response(record, records, infos, access, target, today, soon, labels):
     ref = T.course_ref(record)
     same = [r for r in records if T.course_ref(r) == ref]
     response = T.record_response(record, infos.get(ref), notes=A.may_see_training_notes(access, target), today=today,
-                                 soon_days=soon, counts=T.newest(same) is record)
+                                 soon_days=soon, counts=T.newest(same) is record,
+                                 checked_by=labels.get(record.checked_by_id))
     response["may_change"] = A.may_change_training_record(access, target, record)
     return response
 
@@ -309,17 +383,25 @@ async def member_training(team_id: int, membership_id: int, db: Db, user: Viewer
     reqs, infos, today, soon = await _context(db, team.id)
     records = await _records(db, member)
     summary = T.member_summary(reqs, records, infos, today, soon)
-    named = {T.course_ref(r) for r in records} | {T.course_ref(r) for r in reqs}
+    named = {T.course_ref(r) for r in records} | {ref for r in reqs for ref in T.row_refs(r)}
     ordered = sorted(records, key=lambda r: (r.completed_on is None, -(r.completed_on.toordinal() if r.completed_on else 0), -r.id))
+    settings = await T.training_settings(db, team.id)
+    levels = (await T.level_records_for(db, [member.id])).get(member.id, []) \
+        if A.may_see_training_levels(access, target) else []
+    labels = await T.account_labels(db, [r.checked_by_id for r in records] + [r.signed_by_id for r in levels])
+    sign = A.may_manage_training_levels(access, target)
     response = S.TeamMemberTraining(
-        start=(await T.training_settings(db, team.id))[T.START_KEY],
-        records=[_record_response(r, records, infos, access, target, today, soon) for r in ordered],
+        start=settings[T.START_KEY],
+        records=[_record_response(r, records, infos, access, target, today, soon, labels) for r in ordered],
         courses=[infos[ref].response for ref in sorted(named, key=str) if ref in infos],
         levels=summary["levels"],
         missing=[_required_response(ref, infos) for ref in summary["missing"]],
         due_soon=[_required_response(ref, infos) for ref in summary["due_soon"]],
         may_add=A.may_manage_training_records(access, target) or A.may_add_own_training(access, target),
         may_check=A.may_manage_training_records(access, target),
+        task_book_level=T.task_book_level(levels),
+        level_records=[T.level_record_response(r, labels.get(r.signed_by_id), may_change=sign) for r in levels],
+        may_sign_levels=sign and T.is_task_book(settings),
         version=member.version,
     )
     if A.note_support_read(db, access, user, team, "training records",
@@ -331,7 +413,9 @@ async def member_training(team_id: int, membership_id: int, db: Db, user: Viewer
 async def _result(db, team_id, member, record, access, target):
     reqs, infos, today, soon = await _context(db, team_id)
     records = await _records(db, member)
-    return {"record": _record_response(record, records, infos, access, target, today, soon), "version": member.version}
+    labels = await T.account_labels(db, [record.checked_by_id])
+    return {"record": _record_response(record, records, infos, access, target, today, soon, labels),
+            "version": member.version}
 
 
 @router.post("/{team_id}/members/{membership_id}/training", response_model=S.TeamTrainingRecordResult, status_code=201)
@@ -439,3 +523,106 @@ async def remove_training_record(team_id: int, membership_id: int, record_id: in
     record_team_history(db, team.id, "membership.training_removed", user, member, details)
     await db.commit()
     return {"version": member.version}
+
+
+# ========== TASK BOOK LEVEL COMPLETION RECORDS ==========
+# Task Book pp. 8, 12 and 14: "The Individual is recommended as certified for
+# this level" or "is in need of additional training". The Task Book says the
+# approving EC should meet or exceed the level they sign; the app does not
+# check that, and signs whatever the member's items say (the Task Book lets
+# an EC substitute prior experience).
+
+async def _level_record(db, member, level_id) -> TeamTrainingLevelRecord:
+    record = await db.scalar(select(TeamTrainingLevelRecord).where(
+        TeamTrainingLevelRecord.id == level_id, TeamTrainingLevelRecord.membership_id == member.id))
+    if record is None:
+        raise HTTPException(404, LEVEL_NOT_FOUND)
+    return record
+
+
+def _signed_on_problem(values) -> None:
+    signed = values.get("signed_on")
+    if signed is not None and signed > today_utc() + timedelta(days=1):
+        raise HTTPException(422, "The date can't be in the future.")
+
+
+async def _level_result(db, member, record, sign):
+    levels = (await T.level_records_for(db, [member.id])).get(member.id, [])
+    response = None
+    if record is not None:
+        labels = await T.account_labels(db, [record.signed_by_id])
+        response = T.level_record_response(record, labels.get(record.signed_by_id), may_change=sign)
+    return {"level_record": response, "task_book_level": T.task_book_level(levels), "version": member.version}
+
+
+async def _member_levels(db, team_id, membership_id, user):
+    team, access, member, target = await _member_training(db, team_id, membership_id, user, write=True)
+    require_member_rule(access, target, A.may_manage_training_levels)
+    return team, member
+
+
+@router.post("/{team_id}/members/{membership_id}/training/levels", response_model=S.TeamTrainingLevelRecordResult,
+             status_code=201)
+async def sign_training_level(team_id: int, membership_id: int, data: S.TeamTrainingLevelRecordCreate, db: Db,
+                              user: Viewer):
+    """Sign a member's Task Book level at the member record's version.
+    Request: level (Basic, Intermediate or Advanced), signed_on, outcome
+    (recommended or needs_training), optional comments. Staff over the
+    record only, on a list from the ARES Task Book (400 otherwise); a level
+    already signed answers 409 (change that record instead)."""
+    team, member = await _member_levels(db, team_id, membership_id, user)
+    check_version(member, data.version)
+    if not T.is_task_book(await T.training_settings(db, team.id)):
+        raise HTTPException(400, NOT_TASK_BOOK)
+    _signed_on_problem({"signed_on": data.signed_on})
+    if await db.scalar(select(TeamTrainingLevelRecord.id).where(
+            TeamTrainingLevelRecord.membership_id == member.id, TeamTrainingLevelRecord.level == data.level)):
+        raise HTTPException(409, "This level is already signed. Change that record instead.")
+    record = TeamTrainingLevelRecord(
+        membership_id=member.id, level=data.level, signed_on=data.signed_on, signed_by_id=user.id,
+        outcome=data.outcome, comments=data.comments, created_at=T.now(), created_by_id=user.id, version=1)
+    db.add(record)
+    bump_membership(member, user)
+    await db.flush()
+    record_team_history(db, team.id, "membership.training_level_signed", user, member, T.level_details(record))
+    await db.commit()
+    return await _level_result(db, member, record, True)
+
+
+@router.patch("/{team_id}/members/{membership_id}/training/levels/{level_id}",
+              response_model=S.TeamTrainingLevelRecordResult)
+async def change_training_level(team_id: int, membership_id: int, level_id: int,
+                                data: S.TeamTrainingLevelRecordUpdate, db: Db, user: Viewer):
+    """Change a level record's date, outcome or comments (null clears them)
+    at the member record's version. A new date or outcome makes the person
+    changing it the signer."""
+    team, member = await _member_levels(db, team_id, membership_id, user)
+    record = await _level_record(db, member, level_id)
+    check_version(member, data.version)
+    values = data.model_dump(exclude_unset=True, exclude={"version"})
+    _signed_on_problem(values)
+    changed = T.apply_changes(record, values, T.LEVEL_FIELDS)
+    if changed:
+        if {"signed_on", "outcome"} & set(changed):
+            record.signed_by_id = user.id
+        T.touch(record, user)
+        bump_membership(member, user)
+        record_team_history(db, team.id, "membership.training_level_changed", user, member, T.level_details(record))
+        await db.commit()
+    return await _level_result(db, member, record, True)
+
+
+@router.delete("/{team_id}/members/{membership_id}/training/levels/{level_id}",
+               response_model=S.TeamTrainingLevelRecordResult)
+async def remove_training_level(team_id: int, membership_id: int, level_id: int, data: S.TeamVersion, db: Db,
+                                user: Viewer):
+    """Remove a level record entered by mistake, at the member record's version."""
+    team, member = await _member_levels(db, team_id, membership_id, user)
+    record = await _level_record(db, member, level_id)
+    check_version(member, data.version)
+    details = T.level_details(record)
+    await db.delete(record)
+    bump_membership(member, user)
+    record_team_history(db, team.id, "membership.training_level_removed", user, member, details)
+    await db.commit()
+    return await _level_result(db, member, None, True)
