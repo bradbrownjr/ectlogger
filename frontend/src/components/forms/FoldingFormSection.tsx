@@ -22,8 +22,13 @@ interface FoldingFormSectionProps {
   // Used for the summary/details ids that tie the button to its region
   id: string;
   title: string;
-  caption: string;
+  caption?: string;
   optionCount: number;
+  // A folded list says what it holds instead of "N options": "20 items, 2 required"
+  // (team training levels). Leave unset on a settings form.
+  summary?: string;
+  // The open prompt: "Show options" on a settings form, "Show" on a list
+  showLabel?: string;
   // One short label per option that is on
   chips: string[];
   expanded: boolean;
@@ -36,6 +41,8 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
   title,
   caption,
   optionCount,
+  summary,
+  showLabel = 'Show options',
   chips,
   expanded,
   onExpandedChange,
@@ -62,7 +69,7 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
           {title}
         </Typography>
         <Typography variant="body2" component="span" color="text.secondary">
-          {optionCount} {optionCount === 1 ? 'option' : 'options'}
+          {summary ?? `${optionCount} ${optionCount === 1 ? 'option' : 'options'}`}
         </Typography>
         <Typography
           variant="body2"
@@ -70,11 +77,11 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
           color="primary"
           sx={{ ml: 'auto', fontWeight: 500, whiteSpace: 'nowrap' }}
         >
-          {expanded ? 'Hide' : 'Show options'}
+          {expanded ? 'Hide' : showLabel}
         </Typography>
-        <Typography variant="caption" component="span" color="text.secondary" sx={{ flexBasis: '100%' }}>
+        {caption && <Typography variant="caption" component="span" color="text.secondary" sx={{ flexBasis: '100%' }}>
           {caption}
-        </Typography>
+        </Typography>}
         {/* Shows when at least one option in the section is on */}
         {chips.length > 0 && (
           <Box sx={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>

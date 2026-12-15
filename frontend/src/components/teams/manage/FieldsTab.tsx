@@ -13,7 +13,7 @@ import {
   fieldDraftIssues, fieldSummary, moveId, newFieldBody, splitFields, type FieldDraft,
 } from '../../../utils/teamFields';
 import MemberDialog from '../MemberDialog';
-import { ManagementButton, ManagementFeedback, managementRow } from './ManagementControls';
+import { ManagementButton, ManagementFeedback, managementRow, stripedRows } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
 
 const MAX_FIELDS = 30;
@@ -180,7 +180,7 @@ export default function FieldsTab({ teamId }: { teamId: number }) {
     {!dialog && error && <Typography color="error" role="alert">{error}</Typography>}
     <Box><ManagementButton variant="contained" disabled={active.length >= MAX_FIELDS} onClick={() => openEdit()}>Add field</ManagementButton></Box>
     {active.length
-      ? <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }}>{active.map(fieldRow)}</Stack>
+      ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{active.map(fieldRow)}</Stack>
       : <Typography color="text.secondary">No team fields.</Typography>}
     {/* Archived fields keep their values for staff and start collapsed. */}
     {archived.length > 0 && <Accordion disableGutters variant="outlined">
@@ -188,7 +188,7 @@ export default function FieldsTab({ teamId }: { teamId: number }) {
         Archived fields ({archived.length})
       </AccordionSummary>
       <AccordionDetails id="archived-fields-list">
-        <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }}>{archived.map(fieldRow)}</Stack>
+        <Stack component="ul" spacing={0.5} sx={stripedRows}>{archived.map(fieldRow)}</Stack>
       </AccordionDetails>
     </Accordion>}
 

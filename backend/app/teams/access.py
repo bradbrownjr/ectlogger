@@ -716,6 +716,12 @@ def may_manage_issued_items(a: TeamAccess, t: MemberTarget) -> bool:
 #                their own (as reported) while a teammate on a team not
 #                archived, and changes or removes their own only while it is
 #                still reported: a checked record is changed only by staff.
+#                A task is signed off through the same rules ("checked").
+#   level        Task Book level completion records, comments included: read
+#   records      as training records (staff over the record, support, and
+#                the member on their own); written only by staff over the
+#                record (the EC and the EC's designees, Task Book p. 2 and
+#                ARES Plan p. 7), never by the member or support.
 
 def may_see_training_list(a: TeamAccess) -> bool:
     """The adopted list, the team's own courses and the starting point."""
@@ -754,6 +760,16 @@ def may_change_training_record(a: TeamAccess, t: MemberTarget, record) -> bool:
     if may_manage_training_records(a, t):
         return True
     return may_add_own_training(a, t) and record.status == "reported"
+
+
+def may_see_training_levels(a: TeamAccess, t: MemberTarget) -> bool:
+    """A member's level completion records and their comments."""
+    return may_see_training_records(a, t)
+
+
+def may_manage_training_levels(a: TeamAccess, t: MemberTarget) -> bool:
+    """Sign, change or remove a level completion record."""
+    return may_manage_training_records(a, t)
 
 
 # =============================================================================

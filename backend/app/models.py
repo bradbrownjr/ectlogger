@@ -2400,15 +2400,19 @@ class TeamIssuedItem(Base):
 
 
 class TeamTrainingCourse(Base):
-    """A course the team keeps for itself, beside the built-in catalog
-    (app/teams/training_catalog.py): a county orientation, a net control
-    class. Read by any teammate (the list and its link); changed through
-    access.may_manage_training. archived_at hides it from the picker; its
-    records stay, so a course is archived, never deleted."""
+    """An item the team keeps for itself, beside the built-in catalog
+    (app/teams/training_catalog.py): a course (a county orientation, a net
+    control class) or a task (kind "task": "Set up the EOC radio room",
+    signed off by staff; category training_catalog.TASK_CATEGORIES or None,
+    and never a renewal). Read by any teammate (the list and its link);
+    changed through access.may_manage_training. archived_at hides it from the
+    picker; its records stay, so an item is archived, never deleted."""
     __tablename__ = "team_training_courses"
 
     id = Column(Integer, primary_key=True, index=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(10), nullable=False, default="course", server_default="course")
+    category = Column(String(20), nullable=True)
     name = Column(String(120), nullable=False)
     description = Column(String(300), nullable=True)
     url = Column(String(500), nullable=True)  # http or https only (schemas.py)
@@ -2444,6 +2448,11 @@ class TeamTrainingRequirement(Base):
     sort_order = Column(Integer, nullable=False, default=0)
     source_designation = Column(String(1), nullable=True)
     required = Column(Boolean, nullable=False, default=False)
+    # Other items that satisfy this row ("counts as"): a JSON list of
+    # {"course_key": ...} or {"course_id": ...}, or None for none. Kept on the
+    # row, not in a child table: it is read and written with the row, under
+    # the row's version, and nothing looks rows up by an accepted item.
+    accepts = Column(Text, nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at = Column(UTCDateTime, nullable=True)
@@ -2475,6 +2484,35 @@ class TeamTrainingRecord(Base):
     status = Column(String(10), nullable=False, default="reported")
     checked_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     checked_at = Column(UTCDateTime, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamTrainingLevelRecord(Base):
+    """A Task Book level completion record (Task Book v3.0 pp. 8, 12 and
+    14): staff over the record sign a member's level, recommending them as
+    certified for it or noting they need more training. One per membership
+    and level. Offered only on a list that came from the ARES Task Book
+    (app/teams/training.py). A member's Task Book level is the highest level
+    with a "recommended" record, never computed from their items.
+
+    signed_by_id: the account that signed (the EC or the EC's designee),
+    set to whoever last changed the date or the outcome. comments are
+    encrypted at rest and read by staff over the record and the member
+    themselves (access.may_see_training_levels); history never holds them."""
+    __tablename__ = "team_training_level_records"
+    __table_args__ = (UniqueConstraint("membership_id", "level", name="uq_team_training_level_record"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    level = Column(String(40), nullable=False)
+    signed_on = Column(Date, nullable=False)
+    signed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    outcome = Column(String(20), nullable=False)  # recommended, needs_training
+    comments = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at = Column(UTCDateTime, nullable=True)

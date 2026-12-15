@@ -134,14 +134,15 @@ async def load_state(db, team_id, namespace, access) -> TeamState:
     targets = dict(TARGETS)
     # Training columns only once the team has chosen its training (targets.py "TRAINING").
     from app.teams import training as T
-    from app.teams.training_catalog import COURSES
+    from app.teams.training_catalog import COURSES, COURSES_BY_KEY
     training, adopted = {}, []
     if (await T.training_settings(db, team_id))[T.START_KEY] is not None:
+        # Built-in courses only: a task (training_catalog.TASKS) is never an import column.
         for course in COURSES:
             target = training_target(course)
             targets[target.key] = target
         for row in await T.requirements(db, team_id):
-            if row.course_key is not None and row.course_key not in adopted:
+            if row.course_key in COURSES_BY_KEY and row.course_key not in adopted:
                 adopted.append(row.course_key)
         for record in (await db.scalars(select(TeamTrainingRecord).join(
                 TeamMembership, TeamMembership.id == TeamTrainingRecord.membership_id).where(

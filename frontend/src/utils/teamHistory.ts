@@ -76,6 +76,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.training_added': 'Recorded a training course',
   'membership.training_changed': 'Changed a training record',
   'membership.training_checked': 'Checked a training record',
+  'membership.training_level_changed': 'Changed a level sign-off',
+  'membership.training_level_removed': 'Removed a level sign-off',
+  'membership.training_level_signed': 'Signed off a level',
   'membership.training_removed': 'Removed a training record',
   'membership.unit_assigned': 'Added a member to a unit',
   'membership.unit_number_changed': 'Issued a unit number',
@@ -106,6 +109,13 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'training.requirement_removed': 'Removed a course from the training list',
   'training.requirement_reordered': 'Reordered the training list',
   'training.start_chosen': 'Chose a training starting point',
+  'training.task_book_tasks_added': "Added the Task Book's tasks to the training list",
+};
+
+// A Task Book level record's outcome (backend/app/teams/training.py LEVEL_OUTCOMES).
+const TRAINING_LEVEL_OUTCOME_LABELS: Record<string, string> = {
+  recommended: 'recommended as certified',
+  needs_training: 'needs additional training',
 };
 
 // The starting points' names (backend/app/teams/training_catalog.py STARTING_POINTS).
@@ -277,6 +287,21 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [course, level].filter(Boolean).join(' ');
       break;
     }
+    case 'membership.training_level_signed':
+    case 'membership.training_level_changed':
+    case 'membership.training_level_removed': {
+      // "Signed off Basic: recommended as certified" (the History tab adds " · <member>").
+      // The level and outcome only: the comments are never in the history.
+      if (typeof details.level !== 'string') break;
+      const outcome = typeof details.outcome === 'string' ? TRAINING_LEVEL_OUTCOME_LABELS[details.outcome] ?? '' : '';
+      const sentence = entry.action === 'membership.training_level_signed' ? `Signed off ${details.level}`
+        : entry.action === 'membership.training_level_changed' ? `Changed the ${details.level} sign-off`
+          : `Removed the ${details.level} sign-off`;
+      return outcome ? `${sentence}: ${outcome}` : sentence;
+    }
+    case 'training.task_book_tasks_added':
+      extra = typeof details.count === 'number' ? plural(details.count, 'task', 'tasks') : '';
+      break;
     case 'membership.change_requested':
     case 'membership.change_withdrawn':
       extra = typeof details.field === 'string' ? words(details.field) : '';

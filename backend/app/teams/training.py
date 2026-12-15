@@ -13,14 +13,25 @@ Decided rules (Brad, 2026-12-15, and the design notes):
   one in. A member may hold several records for one course (renewals); the
   newest completed_on counts, and an undated record counts only when the
   course has no dated one.
-- Nothing about a level is stored or computed as "reached": a Task Book
-  level also needs participation, skills and an EC sign-off. Progress is
-  shown per level as courses recorded.
+- Items are courses or tasks (a Task Book line: "Serve as Net Control").
+  A task is recorded and signed off through the same record (reported by
+  the member, "checked" when staff sign it off); it never expires and is
+  never an import column.
+- A level is never computed as "reached" from items. A member's Task Book
+  level is the highest level with a "recommended" level completion record
+  (Task Book pp. 8, 12, 14), which staff write; signing one is allowed
+  whatever the member's items say (the Task Book lets an EC substitute
+  prior experience). Progress is shown per level as items recorded.
+- A list row may accept other items in its place ("counts as"): missing,
+  due soon and the per-level counts take the row's item or any accepted
+  one, the newest record across them counting. None by default.
 - Derived, never stored: expires_on (completed_on + the course's renewal
   months; none when either is unknown), missing required, due soon, and the
   per-level counts.
-- History rows name the course only, never a certificate number or a note.
+- History rows name the course only, never a certificate number or a note;
+  a level record's history names the level and outcome, never comments.
 """
+import json
 import calendar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -28,11 +39,15 @@ from typing import Optional
 
 from sqlalchemy import delete, select
 
-from app.teams.training_catalog import COURSES_BY_KEY, STARTING_POINTS_BY_KEY, course_response
+from app.teams.training_catalog import (
+    ITEMS_BY_KEY, STARTING_POINTS_BY_KEY, TASK_BOOK_LEVELS, TASK_BOOK_START, TASK_BOOK_TASK_ROWS, course_response,
+)
 
 STATUSES = ("reported", "checked")
 RECORD_FIELDS = ("completed_on", "certificate_number", "note")
-COURSE_FIELDS = ("name", "description", "url", "renewal_months")
+COURSE_FIELDS = ("kind", "category", "name", "description", "url", "renewal_months")
+LEVEL_OUTCOMES = ("recommended", "needs_training")
+LEVEL_FIELDS = ("signed_on", "outcome", "comments")
 START_KEY, EDITION_KEY = "training.start", "training.task_book_edition"
 
 
@@ -55,6 +70,27 @@ def course_ref(row) -> tuple:
     return ("key", row.course_key) if row.course_key is not None else ("own", row.course_id)
 
 
+def ref_of(entry: dict) -> tuple:
+    """A {"course_key": ...} or {"course_id": ...} entry as a ref."""
+    return ("key", entry["course_key"]) if entry.get("course_key") is not None else ("own", entry["course_id"])
+
+
+def ref_entry(ref) -> dict:
+    kind, value = ref
+    return {"course_key": value} if kind == "key" else {"course_id": value}
+
+
+def accepted_refs(row) -> list:
+    """The items a list row accepts in its place, in the order chosen."""
+    raw = getattr(row, "accepts", None)
+    return [ref_of(entry) for entry in json.loads(raw)] if raw else []
+
+
+def row_refs(row) -> list:
+    """The row's own item, then the ones it accepts."""
+    return [course_ref(row), *accepted_refs(row)]
+
+
 @dataclass(frozen=True)
 class CourseInfo:
     """What the app shows about a course, built-in or the team's own."""
@@ -65,15 +101,17 @@ class CourseInfo:
 
 
 def builtin_info(key: str) -> Optional[CourseInfo]:
-    c = COURSES_BY_KEY.get(key)
+    c = ITEMS_BY_KEY.get(key)
     if c is None:
         return None
-    return CourseInfo(("key", key), {"id": None, **course_response(c)}, c.renewal_months, f"{c.code} {c.title}")
+    label = f"{c.code} {c.title}" if c.code else c.title
+    return CourseInfo(("key", key), {"id": None, **course_response(c)}, c.renewal_months, label)
 
 
 def own_info(course) -> CourseInfo:
     return CourseInfo(("own", course.id), {
-        "id": course.id, "key": None, "code": None, "title": course.name, "issuer": None,
+        "id": course.id, "key": None, "kind": course.kind, "category": course.category, "code": None,
+        "title": course.name, "issuer": None,
         "description": course.description, "url": course.url, "programs": [], "renewal_months": course.renewal_months,
         "retired": course.archived_at is not None,
     }, course.renewal_months, course.name)
@@ -81,14 +119,15 @@ def own_info(course) -> CourseInfo:
 
 def course_infos(own_courses) -> dict:
     """{ref: CourseInfo} for every built-in course and the team's own."""
-    infos = {("key", key): builtin_info(key) for key in COURSES_BY_KEY}
+    infos = {("key", key): builtin_info(key) for key in ITEMS_BY_KEY}
     infos.update({("own", c.id): own_info(c) for c in own_courses})
     return infos
 
 
 def own_course_response(course) -> dict:
     return {
-        "id": course.id, "name": course.name, "description": course.description, "url": course.url,
+        "id": course.id, "kind": course.kind, "category": course.category, "name": course.name,
+        "description": course.description, "url": course.url,
         "renewal_months": course.renewal_months, "archived": course.archived_at is not None, "version": course.version,
     }
 
@@ -177,11 +216,13 @@ def _current(record, renewal, today) -> bool:
 
 
 def member_summary(reqs, records, infos, today: date, soon_days: int) -> dict:
-    """What a member's records add up to against the team's list:
-    missing     required courses at the team's first level (or with no
-                level) with no record, or only an expired one;
-    due_soon    courses on the list whose newest record expires within
-                soon_days (the team's Due soon setting);
+    """What a member's records add up to against the team's list. A row is
+    met by a record of its own item or of any item it accepts; the newest
+    record across them counts, expiring by its own item's renewal.
+    missing     required rows at the team's first level (or with no level)
+                with no such record, or only an expired one (the row's ref);
+    due_soon    rows whose counting record expires within soon_days (the
+                team's Due soon setting);
     levels      per level, in order: required_total / required_done (rows
                 the team ticked Required) and listed_total / listed_done
                 (every row), so the app can say "Basic: 2 of 3 required"."""
@@ -191,8 +232,12 @@ def member_summary(reqs, records, infos, today: date, soon_days: int) -> dict:
         info = infos.get(ref)
         return info.renewal_months if info else None
 
-    def done(ref):
-        return _current(newest(grouped.get(ref, [])), renewal(ref), today)
+    def counting(row):
+        return newest([r for ref in row_refs(row) for r in grouped.get(ref, [])])
+
+    def done(row):
+        record = counting(row)
+        return _current(record, renewal(course_ref(record)) if record else None, today)
 
     levelled = [r.level_order for r in reqs if r.level is not None]
     first = min(levelled) if levelled else None
@@ -200,13 +245,13 @@ def member_summary(reqs, records, infos, today: date, soon_days: int) -> dict:
     for row in reqs:
         ref = course_ref(row)
         at_first = row.level is None or row.level_order == first
-        if row.required and at_first and not done(ref) and ref not in missing:
+        if row.required and at_first and ref not in missing and not done(row):
             missing.append(ref)
     due_soon = []
     horizon = today + timedelta(days=soon_days)
     for row in reqs:
-        ref = course_ref(row)
-        ends = expires_on(newest(grouped.get(ref, [])), renewal(ref)) if grouped.get(ref) else None
+        ref, record = course_ref(row), counting(row)
+        ends = expires_on(record, renewal(course_ref(record))) if record else None
         if ends is not None and today <= ends <= horizon and ref not in due_soon:
             due_soon.append(ref)
     levels = []
@@ -214,7 +259,7 @@ def member_summary(reqs, records, infos, today: date, soon_days: int) -> dict:
         if not levels or (levels[-1]["level"], levels[-1]["level_order"]) != (row.level, row.level_order):
             levels.append({"level": row.level, "level_order": row.level_order, "required_total": 0,
                            "required_done": 0, "listed_total": 0, "listed_done": 0})
-        group, is_done = levels[-1], done(course_ref(row))
+        group, is_done = levels[-1], done(row)
         group["listed_total"] += 1
         group["listed_done"] += is_done
         if row.required:
@@ -224,15 +269,17 @@ def member_summary(reqs, records, infos, today: date, soon_days: int) -> dict:
 
 
 def record_response(record, info: Optional[CourseInfo], *, notes: bool, today: date, soon_days: int,
-                    counts: bool) -> dict:
+                    counts: bool, checked_by: Optional[str] = None) -> dict:
     """One record as the member page sends it. notes: whether this viewer
     reads the staff note (access.may_see_training_notes). counts: whether
-    this is the course's newest record (the one that counts)."""
+    this is the course's newest record (the one that counts). checked_by:
+    who checked or signed it off (account_label), for a checked record."""
     ends = expires_on(record, info.renewal_months if info else None)
     result = {
         "id": record.id, "course_key": record.course_key, "course_id": record.course_id,
         "completed_on": record.completed_on, "certificate_number": record.certificate_number,
-        "status": record.status, "checked_at": record.checked_at, "expires_on": ends,
+        "status": record.status, "checked_at": record.checked_at,
+        "checked_by": checked_by if record.status == "checked" else None, "expires_on": ends,
         "expired": ends is not None and ends < today,
         "due_soon": ends is not None and today <= ends <= today + timedelta(days=soon_days),
         "current": counts, "version": record.version,
@@ -263,11 +310,17 @@ def own_download(record, info: Optional[CourseInfo]) -> dict:
     }
 
 
-def requirement_response(row, info: Optional[CourseInfo]) -> dict:
+def requirement_response(row, info: Optional[CourseInfo], infos: Optional[dict] = None) -> dict:
+    """infos: every course info, to describe the accepted items."""
+    accepts = []
+    for ref in accepted_refs(row):
+        other = (infos or {}).get(ref)
+        accepts.append({**ref_entry(ref), "course": other.response if other else None})
     return {
         "id": row.id, "course_key": row.course_key, "course_id": row.course_id, "level": row.level,
         "level_order": row.level_order, "sort_order": row.sort_order, "source_designation": row.source_designation,
-        "required": row.required, "course": info.response if info else None, "version": row.version,
+        "required": row.required, "course": info.response if info else None, "accepts": accepts,
+        "version": row.version,
     }
 
 
@@ -282,6 +335,68 @@ async def roster_counts(db, team_id, membership_ids, today: date, soon_days: int
         summary = member_summary(reqs, records.get(membership_id, []), infos, today, soon_days)
         counts[membership_id] = (len(summary["missing"]), len(summary["due_soon"]))
     return counts
+
+
+async def account_labels(db, user_ids) -> dict:
+    """{user id: how the team names the account} (people.account_label:
+    callsign, else name; never an address)."""
+    from app.models import User
+    from app.teams.people import account_label
+    ids = {i for i in user_ids if i is not None}
+    if not ids:
+        return {}
+    return {u.id: account_label(u) for u in (await db.scalars(select(User).where(User.id.in_(ids)))).all()}
+
+
+# ========== TASK BOOK LEVELS ==========
+
+def is_task_book(settings) -> bool:
+    """Whether the team's list came from the ARES Task Book, whose levels
+    level records sign (other teams' levels are their own groupings)."""
+    return settings[START_KEY] == TASK_BOOK_START
+
+
+async def level_records_for(db, membership_ids) -> dict:
+    """{membership id: [level records]} in the Task Book's level order."""
+    from app.models import TeamTrainingLevelRecord
+    if not membership_ids:
+        return {}
+    found = {}
+    for record in (await db.scalars(select(TeamTrainingLevelRecord).where(
+            TeamTrainingLevelRecord.membership_id.in_(membership_ids)))).all():
+        found.setdefault(record.membership_id, []).append(record)
+    for records in found.values():
+        records.sort(key=lambda r: level_rank(r.level))
+    return found
+
+
+def level_rank(level) -> int:
+    return TASK_BOOK_LEVELS.index(level) if level in TASK_BOOK_LEVELS else -1
+
+
+def task_book_level(level_records) -> Optional[str]:
+    """The highest level with a "recommended" record, or None. Never
+    computed from the member's items."""
+    recommended = [r.level for r in level_records if r.outcome == "recommended" and r.level in TASK_BOOK_LEVELS]
+    return max(recommended, key=level_rank) if recommended else None
+
+
+async def roster_levels(db, membership_ids) -> dict:
+    """{membership id: Task Book level or None} for the roster."""
+    records = await level_records_for(db, membership_ids)
+    return {membership_id: task_book_level(records.get(membership_id, [])) for membership_id in membership_ids}
+
+
+def level_record_response(record, signed_by: Optional[str], *, may_change: bool) -> dict:
+    return {
+        "id": record.id, "level": record.level, "signed_on": record.signed_on, "signed_by": signed_by,
+        "outcome": record.outcome, "comments": record.comments, "may_change": may_change, "version": record.version,
+    }
+
+
+def level_details(record) -> dict:
+    """A level record's history details: the level and outcome only."""
+    return {"level": record.level, "outcome": record.outcome}
 
 
 # ========== CHECKS ==========
@@ -351,6 +466,34 @@ async def apply_start(db, team_id, start_key, settings, actor):
             created_by_id=actor.id, version=1))
     set_setting(db, team_id, START_KEY, start_key, settings["rows"], actor)
     set_setting(db, team_id, EDITION_KEY, start.task_book_edition, settings["rows"], actor)
+
+
+def has_task_book_tasks(reqs) -> bool:
+    """Whether the list holds any built-in task row."""
+    return any(r.course_key is not None and ITEMS_BY_KEY.get(r.course_key) is not None
+               and ITEMS_BY_KEY[r.course_key].kind == "task" for r in reqs)
+
+
+def add_task_book_tasks(db, team_id, reqs, actor) -> int:
+    """Add the Task Book's task rows the list lacks, each after the courses
+    of its level (a level the team renamed or removed comes back at the
+    end). Returns how many were added; running it again adds none."""
+    from app.models import TeamTrainingRequirement
+    known = list(reqs)
+    position = max((r.sort_order for r in known), default=-1) + 1
+    added = 0
+    for key, level, designation, required in TASK_BOOK_TASK_ROWS:
+        if find_requirement(known, ("key", key), level) is not None:
+            continue
+        row = TeamTrainingRequirement(
+            team_id=team_id, course_key=key, level=level, level_order=level_order_for(known, level),
+            sort_order=position, source_designation=designation, required=required, created_at=now(),
+            created_by_id=actor.id, version=1)
+        db.add(row)
+        known.append(row)
+        position += 1
+        added += 1
+    return added
 
 
 def apply_changes(row, values, fields) -> list:

@@ -1437,6 +1437,8 @@ export interface TeamMemberResponse {
   // soon, for staff over the record (null for other rows).
   training_missing?: number | null;
   training_due_soon?: number | null;
+  /** Staff rows: the member's Task Book level (highest signed "recommended"). */
+  training_level?: string | null;
 }
 export type TeamFollowUpMethod = 'phone' | 'paper' | 'in_person' | 'other';
 export type TeamFollowUpOutcome = 'confirmed' | 'updated' | 'no_answer' | 'wrong_number' | 'left_message';
@@ -1478,10 +1480,16 @@ export interface TeamAttentionItem {
 // ========== TRAINING (backend routers/teams_training.py) ==========
 export type TeamTrainingStart = 'ares_task_book' | 'cert' | 'nims' | 'blank';
 export type TeamTrainingProgram = 'ares' | 'cert' | 'nims' | 'skywarn' | 'comms_unit';
-/** A built-in course (key set) or the team's own (id set; title is its name, retired once archived). */
+/** A course, or a task (a Task Book line or the team's own, signed off by staff; never expires). */
+export type TeamTrainingKind = 'course' | 'task';
+export type TeamTrainingCategory = 'participation' | 'proficiency' | 'leadership';
+export type TeamTrainingLevelOutcome = 'recommended' | 'needs_training';
+/** A built-in item (key set) or the team's own (id set; title is its name, retired once archived). */
 export interface TeamTrainingCourse {
   id?: number | null;
   key?: string | null;
+  kind?: TeamTrainingKind;
+  category?: TeamTrainingCategory | null;
   code?: string | null;
   title: string;
   issuer?: string | null;
@@ -1493,6 +1501,8 @@ export interface TeamTrainingCourse {
 }
 export interface TeamTrainingOwnCourse {
   id: number;
+  kind: TeamTrainingKind;
+  category?: TeamTrainingCategory | null;
   name: string;
   description?: string | null;
   url?: string | null;
@@ -1501,6 +1511,8 @@ export interface TeamTrainingOwnCourse {
   version: number;
 }
 export interface TeamTrainingOwnCourseFields {
+  kind?: TeamTrainingKind;
+  category?: TeamTrainingCategory | null;
   name: string;
   description?: string | null;
   url?: string | null;
@@ -1527,6 +1539,8 @@ export interface TeamTrainingRequirement {
   source_designation?: 'R' | 'E' | 'O' | null;
   required: boolean;
   course?: TeamTrainingCourse | null;
+  /** Other items that count for this row ("Also accepted"), in the order chosen. */
+  accepts?: TeamTrainingNeeded[];
   version: number;
 }
 export interface TeamTrainingList {
@@ -1538,6 +1552,8 @@ export interface TeamTrainingList {
   starting_points: TeamTrainingStartingPoint[];
   requirements: TeamTrainingRequirement[];
   may_manage: boolean;
+  /** Managers: the list came from the ARES Task Book and has no tasks yet. */
+  task_book_tasks_offered?: boolean;
 }
 export interface TeamTrainingRecord {
   id: number;
@@ -1547,6 +1563,8 @@ export interface TeamTrainingRecord {
   certificate_number?: string | null;
   status: 'reported' | 'checked';
   checked_at?: string | null;
+  /** Who checked it (a course) or signed it off (a task): callsign, else name. */
+  checked_by?: string | null;
   expires_on?: string | null;
   expired: boolean;
   due_soon: boolean;
@@ -1584,6 +1602,32 @@ export interface TeamMemberTraining {
   due_soon: TeamTrainingNeeded[];
   may_add: boolean;
   may_check: boolean;
+  /** The highest Task Book level signed "recommended". */
+  task_book_level?: string | null;
+  level_records?: TeamTrainingLevelRecord[];
+  /** Staff over the record, on a list from the ARES Task Book. */
+  may_sign_levels?: boolean;
+  version: number;
+}
+/** A Task Book level completion record (Task Book pp. 8, 12, 14). */
+export interface TeamTrainingLevelRecord {
+  id: number;
+  level: string;
+  signed_on: string;
+  signed_by?: string | null;
+  outcome: TeamTrainingLevelOutcome;
+  comments?: string | null;
+  may_change: boolean;
+  version: number;
+}
+export interface TeamTrainingLevelFields {
+  signed_on?: string;
+  outcome?: TeamTrainingLevelOutcome;
+  comments?: string | null;
+}
+export interface TeamTrainingLevelResult {
+  level_record?: TeamTrainingLevelRecord | null;
+  task_book_level?: string | null;
   version: number;
 }
 export interface TeamTrainingRecordResult {
@@ -1824,7 +1868,10 @@ export const teamApi = {
     api.post<TeamTrainingRequirement>(`${teamPath(id)}/training/requirements`, data),
   orderTrainingRequirements: (id: number, ids: number[]) =>
     api.put<TeamTrainingList>(`${teamPath(id)}/training/requirements/order`, { ids }),
-  updateTrainingRequirement: (id: number, rowId: number, data: TeamVersion & { required?: boolean; level?: string | null }) =>
+  addTaskBookTasks: (id: number) => api.post<TeamTrainingList>(`${teamPath(id)}/training/requirements/task-book-tasks`),
+  updateTrainingRequirement: (id: number, rowId: number, data: TeamVersion & {
+    required?: boolean; level?: string | null; accepts?: { course_key?: string; course_id?: number }[];
+  }) =>
     api.patch<TeamTrainingRequirement>(`${teamPath(id)}/training/requirements/${rowId}`, data),
   removeTrainingRequirement: (id: number, rowId: number, version: number) =>
     api.delete<TeamVersion>(`${teamPath(id)}/training/requirements/${rowId}`, { data: { version } }),
@@ -1845,6 +1892,13 @@ export const teamApi = {
     api.post<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/check-all`, { version }),
   removeTrainingRecord: (id: number, memberId: number, recordId: number, version: number) =>
     api.delete<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/${recordId}`, { data: { version } }),
+  signTrainingLevel: (id: number, memberId: number, data: Required<Pick<TeamTrainingLevelFields, 'signed_on' | 'outcome'>>
+    & TeamTrainingLevelFields & TeamVersion & { level: string }) =>
+    api.post<TeamTrainingLevelResult>(`${memberPath(id, memberId)}/training/levels`, data),
+  updateTrainingLevel: (id: number, memberId: number, levelId: number, data: TeamTrainingLevelFields & TeamVersion) =>
+    api.patch<TeamTrainingLevelResult>(`${memberPath(id, memberId)}/training/levels/${levelId}`, data),
+  removeTrainingLevel: (id: number, memberId: number, levelId: number, version: number) =>
+    api.delete<TeamTrainingLevelResult>(`${memberPath(id, memberId)}/training/levels/${levelId}`, { data: { version } }),
   canDo: (id: number, query: TeamCanDoQuery) => api.get<TeamCanDoResponse>(`${teamPath(id)}/roster/can-do`, {
     params: query,
     // Repeat a key per value (bands=2m&bands=40m), as FastAPI reads a list.

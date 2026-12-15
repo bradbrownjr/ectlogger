@@ -27,7 +27,9 @@ from app.teams import access as A
 from app.teams import training as T
 from app.teams.policy import REGISTER
 from app.teams.review import today_utc
-from app.teams.training_catalog import COURSES, COURSES_BY_KEY, STARTING_POINTS, STARTING_POINTS_BY_KEY
+from app.teams.training_catalog import (
+    COURSES, COURSES_BY_KEY, ITEMS, ITEMS_BY_KEY, STARTING_POINTS, STARTING_POINTS_BY_KEY, TASKS,
+)
 from tests.test_teams_custom_fields import NOW, _record, build, call
 
 pytestmark = pytest.mark.asyncio
@@ -82,11 +84,11 @@ def _never_words():
 
 
 def test_catalog_keys_unique_templates_real_and_plain_wording():
-    keys = [c.key for c in COURSES]
+    keys = [c.key for c in ITEMS]
     assert len(keys) == len(set(keys))
     for point in STARTING_POINTS:
         for key, level, designation, required in point.rows:
-            assert key in COURSES_BY_KEY, (point.key, key)
+            assert key in ITEMS_BY_KEY, (point.key, key)
             assert designation in (None, "R", "E", "O")
         # A course appears at most once per level.
         pairs = [(key, level) for key, level, _, _ in point.rows]
@@ -126,13 +128,15 @@ def test_ares_task_book_rows():
     ares = STARTING_POINTS_BY_KEY["ares_task_book"]
     assert ares.task_book_edition == "ARES Emergency Communicator Individual Task Book, Ver. 3.0, July 2024"
     required = [(key, level) for key, level, _, req in ares.rows if req]
-    assert required == [("is-100", "Basic"), ("is-700", "Basic"), ("arrl-basic-emcomm", "Basic")]
-    basic = {key: d for key, level, d, _ in ares.rows if level == "Basic"}
+    assert required == [("is-100", "Basic"), ("is-700", "Basic"), ("arrl-basic-emcomm", "Basic"),
+                        ("task-obtain-task-book", "Basic"), ("task-join-ares-group", "Basic"),
+                        ("task-technician-license", "Basic")]
+    basic = {key: d for key, level, d, _ in ares.rows if level == "Basic" and key in COURSES_BY_KEY}
     assert basic == {"is-100": "R", "is-700": "R", "is-200": "E", "is-800": "E", "skywarn-basic": "O",
                      "arrl-basic-emcomm": "R"}
     # IS-802 is Encouraged at Intermediate and Required at Advanced, as the book has it.
     assert ("is-802", "Intermediate", "E", False) in ares.rows and ("is-802", "Advanced", "R", False) in ares.rows
-    assert len([r for r in ares.rows if r[1] == "Advanced"]) == 18
+    assert len([r for r in ares.rows if r[1] == "Advanced" and r[0] in COURSES_BY_KEY]) == 18
     assert "IS-200 and IS-800" in ares.note
     cert = STARTING_POINTS_BY_KEY["cert"]
     assert [(k, l, r) for k, l, _, r in cert.rows if r] == [("cert-basic", "Members", True)]
@@ -155,7 +159,7 @@ async def test_applying_a_starting_point_replaces_the_list_never_the_records(cli
     team, target, users, record_id, _ = await world(db, owner)
     listing = (await call(client, "GET", f"/{team.id}/training", owner)).json()
     assert listing["start"] is None and listing["requirements"] == [] and listing["may_manage"]
-    assert len(listing["courses"]) == len(COURSES) and len(listing["starting_points"]) == 4
+    assert len(listing["courses"]) == len(ITEMS) and len(listing["starting_points"]) == 4
 
     applied = await start(client, team, owner, "ares_task_book")
     assert applied.status_code == 200, applied.text
@@ -485,14 +489,16 @@ async def test_expiry_missing_due_soon_and_levels(client, db, owner):
     assert sky_records[0]["expires_on"] == (today + timedelta(days=10)).isoformat()
     undated = next(r for r in body["records"] if r["course_key"] == "arrl-basic-emcomm")
     assert undated["completed_on"] is None and undated["expires_on"] is None
-    # IS-100 (from world), IS-700 missing, Basic EmComm undated, SKYWARN current.
-    assert [m["course_key"] for m in body["missing"]] == ["is-700"]
+    # IS-100 (from world), IS-700 missing, Basic EmComm undated, SKYWARN current;
+    # Basic's three R tasks are Required too, and not yet done.
+    basic_tasks = ["task-obtain-task-book", "task-join-ares-group", "task-technician-license"]
+    assert [m["course_key"] for m in body["missing"]] == ["is-700", *basic_tasks]
     assert body["missing"][0]["course"]["url"].endswith("IS-700.b")
     assert [d["course_key"] for d in body["due_soon"]] == ["skywarn-basic"]
     levels = {l["level"]: l for l in body["levels"]}
-    assert levels["Basic"]["required_total"] == 4 and levels["Basic"]["required_done"] == 3
+    assert levels["Basic"]["required_total"] == 7 and levels["Basic"]["required_done"] == 3
     assert levels["Intermediate"]["required_total"] == 0
-    assert levels["Intermediate"]["listed_total"] == 7 and levels["Intermediate"]["listed_done"] == 2
+    assert levels["Intermediate"]["listed_total"] == 20 and levels["Intermediate"]["listed_done"] == 2
 
     # An expired-only required course is missing.
     newest = (await db.scalars(select(TeamTrainingRecord).where(
@@ -500,7 +506,8 @@ async def test_expiry_missing_due_soon_and_levels(client, db, owner):
         TeamTrainingRecord.completed_on == soon))).one()
     await call(client, "DELETE", f"{path}/{newest.id}", owner, {"version": await version_of(db, target.id)})
     body = (await call(client, "GET", path, owner)).json()
-    assert [m["course_key"] for m in body["missing"]] == ["is-700", "skywarn-basic"] and body["due_soon"] == []
+    assert [m["course_key"] for m in body["missing"]] == ["is-700", "skywarn-basic", *basic_tasks]
+    assert body["due_soon"] == []
 
 
 def test_summary_with_no_levels_and_only_undated_records():

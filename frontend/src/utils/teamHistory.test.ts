@@ -11,6 +11,18 @@ describe('describeTeamHistory', () => {
     expect(describeTeamHistory(entry('team.created'))).toBe('Started the team');
   });
 
+  it('names the level and outcome of a Task Book sign-off, never its comments', () => {
+    expect(describeTeamHistory(entry('membership.training_level_signed', { level: 'Basic', outcome: 'recommended' })))
+      .toBe('Signed off Basic: recommended as certified');
+    expect(describeTeamHistory(entry('membership.training_level_changed', { level: 'Intermediate', outcome: 'needs_training' })))
+      .toBe('Changed the Intermediate sign-off: needs additional training');
+    expect(describeTeamHistory(entry('membership.training_level_removed', { level: 'Advanced', outcome: 'recommended' })))
+      .toBe('Removed the Advanced sign-off: recommended as certified');
+    expect(describeTeamHistory(entry('membership.training_level_signed', { comments: 'secret' }))).toBe('Signed off a level');
+    expect(describeTeamHistory(entry('training.task_book_tasks_added', { count: 31 })))
+      .toBe("Added the Task Book's tasks to the training list: 31 tasks");
+  });
+
   it('falls back to the raw key for an action it has no sentence for', () => {
     expect(describeTeamHistory(entry('membership.invented', { a: 1 }))).toBe('membership.invented');
   });

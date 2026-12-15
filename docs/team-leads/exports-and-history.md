@@ -47,7 +47,7 @@ In the Full roster the dialog groups the other columns under **Identity**, **Mem
 | Background check | Background check, Background check date | No |
 | Team fields | Each of the team's own fields with **Include in exports** ticked. See [Team fields](/docs/team-leads/team-fields/#exports-and-imports) | Only fields everyone on the team can see |
 | Issued items | One column for each kind of item the team has recorded, such as ID badge or Uniform shirt, listing the items still out, like "L, issued 2026-03-04". Never the note. See [Issued items](/docs/team-leads/issued-items/#exports-and-imports) | No |
-| Training | Once the team has chosen its training, one column for each course on its list, headed by the course code. A cell holds the date of the newest record, such as "2026-03-04", or "date unknown", or "expired 2026-01-02" for a course past its renewal. Never the note. See [Training](/docs/team-leads/training/#exports-and-imports) | No |
+| Training | Once the team has chosen its training, one column for each course on its list, headed by the course code. A cell holds the date of the newest record, such as "2026-03-04", or "date unknown", or "expired 2026-01-02" for a course past its renewal. On an ARES Task Book list, **Task Book level** holds the member's level, such as Basic. Tasks have no columns. Never the note or level comments. See [Training](/docs/team-leads/training/#exports-and-imports) | No |
 
 </div>
 
@@ -55,7 +55,7 @@ The file shows the words the app shows, such as Trainee or Willing, and not inte
 
 ## What no export includes
 
-- A **staff note**, on the record or on a training record or issued item.
+- A **staff note**, on the record or on a training record or issued item, or the comments on a level sign-off.
 - A former member's reason for leaving (Left, Transferred, Silent key or Other).
 - Invites, account links, applications and change requests.
 - Past titles, and who appointed anyone or when. The **Titles** column lists current titles by name only, and leaves out a title an import added that is still waiting for review.

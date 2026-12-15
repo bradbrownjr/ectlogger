@@ -56,7 +56,7 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
   }
   const matchUnit = ({ unit }: typeof active[number], query: string) => unit.name.toLocaleLowerCase().includes(query);
   function unitRow({ unit, indent }: typeof active[number]) {
-    return <Box component="li" key={unit.id} sx={{ ...managementRow, pl: { xs: indent * 1.25, sm: indent * 2 } }}>
+    return <Box component="li" key={unit.id} sx={{ ...managementRow, '&&': { pl: { xs: 1 + indent * 1.25, sm: 1 + indent * 2 } } }}>
       <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
         <Typography>{unit.name}</Typography>
         <Typography variant="body2" color="text.secondary">{data?.levels[unit.level] ?? `Level ${unit.level + 1}`}</Typography>

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Box, Button, CircularProgress, Divider, Pagination, Stack, Typography, type ButtonProps } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Pagination, Stack, Typography, type ButtonProps } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
 import AdminFilterBar from '../../admin/AdminFilterBar';
 import FormWizardFooter from '../../forms/FormWizardFooter';
 
@@ -43,7 +44,7 @@ export function ManagementList<T>({ items, label, empty, matches, render }: {
   return <Stack spacing={1}>
     {searchable && <AdminFilterBar value={query} onChange={(next) => { setQuery(next); setPage(1); }} placeholder={`Search ${label}…`} />}
     {filtered.length ? <>
-      <Stack component="ul" divider={<Divider component="li" />} spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }}>
+      <Stack component="ul" spacing={0.5} sx={stripedRows}>
         {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(render)}
       </Stack>
       {pageCount > 1 ? <Pagination size="small" color="primary" count={pageCount} page={currentPage}
@@ -57,3 +58,14 @@ export const managementRow = {
   display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1,
   minWidth: 0, overflowWrap: 'anywhere',
 } as const;
+
+// ========== STRIPED ROWS ==========
+// A list whose rows wrap or carry their own buttons tints every other row (DESIGN.md "Striped Rows").
+// Put it on the list's container (sx={stripedRows}); the rows need no index check, so a filtered or
+// reordered list stays striped. The tint is the theme's action.hover, so it works in light and dark.
+// A row with its own highlight sets data-highlighted="true" and keeps its background.
+export const stripedRows = (theme: Theme) => ({
+  listStyle: 'none', p: 0, m: 0,
+  '& > *': { px: 1, py: 0.5, borderRadius: 1 },
+  '& > :nth-of-type(odd):not([data-highlighted="true"])': { backgroundColor: theme.palette.action.hover },
+});
