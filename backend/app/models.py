@@ -2341,8 +2341,9 @@ class TeamStationConfig(Base):
     the last three stored as JSON lists. An empty list means "not stated",
     never "none": a search treats it as unknown (5.10).
 
-    status: only "reported" today (entered by the member or staff). A later
-    phase adds tested and verified states from dated station tests.
+    status: always "reported" (entered by the member or staff). What has
+    been shown to work is per combination (TeamStationCombination), from
+    its dated tests (TeamStationTest), never a state of the whole station.
 
     Equipment items (one FT-991A used by two configurations) are a later
     phase; until then antenna and notes carry that in words."""
@@ -2360,6 +2361,70 @@ class TeamStationConfig(Base):
     antenna = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
     status = Column(String(20), nullable=False, default="reported")
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamStationCombination(Base):
+    """One pairing that works on a station: a band and a mode, with an
+    optional function and, on a Winlink combination, an optional path
+    (TEAM-MANAGEMENT-NOTES.md 5.9 "Capabilities are combinations"). The
+    station's band and mode lists stay its broad summary; a pairing is
+    never inferred from them, so existing stations have none until the
+    member adds one.
+
+    A child table rather than a JSON column on the station: a station test
+    points at one combination by id, and that id must stay the same while
+    the combination is edited. Added, changed and removed only through the
+    station edit (routers/teams_stations.py), at the station's version.
+
+    band, mode, function, path: fixed lists in app/teams/stations.py. None
+    for function or path means not stated."""
+    __tablename__ = "team_station_combinations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    station_id = Column(Integer, ForeignKey("team_station_configs.id", ondelete="CASCADE"), nullable=False, index=True)
+    band = Column(String(10), nullable=False)
+    mode = Column(String(20), nullable=False)
+    function = Column(String(20), nullable=True)
+    path = Column(String(20), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamStationTest(Base):
+    """A dated test of one combination on a station (TEAM-MANAGEMENT-NOTES.md
+    5.9 "Demonstrated Station Readiness"). A combination's readiness is
+    derived from these (app/teams/stations.py::readiness), never stored.
+
+    result: worked, partial or failed. path: the Winlink path tested, on a
+    Winlink combination only. status: reported (the member recorded it) or
+    reviewed (staff over the record recorded or reviewed it), as training
+    records are reported or checked. setup: the station's bands, modes,
+    power, power sources and antenna and the combination itself as they were
+    when the test was recorded, as JSON; a later difference means the
+    combination needs a retest.
+
+    combination_id is None once its combination is removed: the test stays
+    in the station's history, and setup still names what was tested. Read
+    and changed through access.may_see_stations and friends."""
+    __tablename__ = "team_station_tests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    station_id = Column(Integer, ForeignKey("team_station_configs.id", ondelete="CASCADE"), nullable=False, index=True)
+    combination_id = Column(Integer, ForeignKey("team_station_combinations.id", ondelete="SET NULL"),
+                            nullable=True, index=True)
+    tested_on = Column(Date, nullable=False)
+    result = Column(String(10), nullable=False)
+    path = Column(String(20), nullable=True)
+    endpoint = Column(String(100), nullable=True)
+    notes = Column(Text, nullable=True)
+    status = Column(String(10), nullable=False, default="reported")
+    setup = Column(Text, nullable=False)
+    reviewed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = Column(UTCDateTime, nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at = Column(UTCDateTime, nullable=True)

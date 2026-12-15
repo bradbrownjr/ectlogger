@@ -95,8 +95,8 @@ function TaskDialog({ task, staff, busy, error, onSubmit, onClose, onReload }: {
 // and comments the member can read. Signing is allowed whatever the list shows.
 interface LevelDraft { signed_on: string; outcome: TeamTrainingLevelOutcome; comments: string }
 
-function LevelDialog({ level, record, progress, busy, error, onSubmit, onClose, onReload }: {
-  level: string; record?: TeamTrainingLevelRecord; progress: string; busy: boolean; error: string;
+function LevelDialog({ level, record, progress, own, busy, error, onSubmit, onClose, onReload }: {
+  level: string; record?: TeamTrainingLevelRecord; progress: string; own: boolean; busy: boolean; error: string;
   onSubmit: (draft: LevelDraft) => void; onClose: () => void; onReload: () => void;
 }) {
   const [draft, setDraft] = useState<LevelDraft>({
@@ -110,6 +110,10 @@ function LevelDialog({ level, record, progress, busy, error, onSubmit, onClose, 
     <Typography variant="body2" color="text.secondary">
       The Task Book: &ldquo;the approving EC should meet/exceed the qualifications for each level they are signing off on.&rdquo;
     </Typography>
+    {/* A hint only, on the signer's own record: it never blocks the sign-off (5.20). */}
+    {own && <Typography variant="body2" color="text.secondary">
+      The ARES Plan (p. 7) says an EC&rsquo;s own training is verified by the SEC or the SEC&rsquo;s designee.
+    </Typography>}
     <MemberDateField label="Date" required value={draft.signed_on} disabled={busy} error={future}
       helperText={future ? 'The date can’t be in the future.' : undefined}
       onChange={(event) => setDraft({ ...draft, signed_on: event.target.value })} />
@@ -129,8 +133,11 @@ function LevelDialog({ level, record, progress, busy, error, onSubmit, onClose, 
 // Staff over the record and the member on their own record read it; nothing shows for a team that
 // never chose its training and holds no records. Each change is its own request at the record's
 // version, like issued items.
-export default function MemberTraining({ teamId, memberId, heading = 'h2', onChanged }: {
-  teamId: number; memberId: number; heading?: 'h2' | 'h3'; onChanged?: () => void;
+export default function MemberTraining({ teamId, memberId, own = false, heading = 'h2', onChanged }: {
+  teamId: number; memberId: number;
+  /** The viewer's own record: the level sign-off dialog adds the ARES Plan's note on verifying an EC's training. */
+  own?: boolean;
+  heading?: 'h2' | 'h3'; onChanged?: () => void;
 }) {
   const [data, setData] = useState<TeamMemberTraining>();
   // undefined while loading; null when this viewer can't read the list.
@@ -381,7 +388,7 @@ export default function MemberTraining({ teamId, memberId, heading = 'h2', onCha
         version: data.version, ...(dialog.row.course_key ? { course_key: dialog.row.course_key } : { course_id: dialog.row.course_id ?? undefined }),
         completed_on: draft.completed_on || null, ...(staff && draft.note.trim() ? { note: draft.note.trim() } : {}),
       }), staff ? 'Could not sign it off.' : 'Could not save.')} />}
-    {dialog?.kind === 'level' && <LevelDialog level={dialog.level} record={dialog.record} progress={progressFor(dialog.level)}
+    {dialog?.kind === 'level' && <LevelDialog level={dialog.level} record={dialog.record} progress={progressFor(dialog.level)} own={own}
       {...dialogProps} onSubmit={(draft) => void submit(() => (dialog.record
         ? teamApi.updateTrainingLevel(teamId, memberId, dialog.record.id, {
           version: data.version, signed_on: draft.signed_on, outcome: draft.outcome, comments: draft.comments.trim() || null })

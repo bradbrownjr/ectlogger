@@ -305,7 +305,7 @@ function MemberProfilePage() {
         {tabId === 'stations' && <MemberStations teamId={tid} member={member} onChanged={reload} />}
         {/* ========== STAFF ========== */}
         {/* Shown when the API says the viewer manages this record (memberTabs). */}
-        {tabId === 'staff' && staffFields && <MemberStaffPanel teamId={tid} member={member} units={units} fields={staffFields} onChanged={(invite) => {
+        {tabId === 'staff' && staffFields && <MemberStaffPanel teamId={tid} member={member} own={own} units={units} fields={staffFields} onChanged={(invite) => {
           if (invite) setMember((current) => current?.id === mid ? { ...current, invite } : current);
           reload();
         }} />}

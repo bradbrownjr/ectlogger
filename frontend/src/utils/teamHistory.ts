@@ -1,6 +1,7 @@
 import type { TeamHistoryEntry } from '../services/api';
 import { parseUtc } from './dateUtils';
 import { issuedKindLabel } from './issuedItems';
+import { combinationText, testResultLabel } from './teamStations';
 import { FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, memberLabel } from './teams';
 
 // ========== TEAM HISTORY WORDING ==========
@@ -72,6 +73,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.staff_note_updated': 'Changed a staff note',
   'membership.station_added': 'Added a station',
   'membership.station_removed': 'Removed a station',
+  'membership.station_test_added': 'Recorded a station test',
+  'membership.station_test_changed': 'Changed a station test',
+  'membership.station_test_removed': 'Removed a station test',
+  'membership.station_test_reviewed': 'Reviewed a station test',
   'membership.station_updated': 'Changed a station',
   'membership.training_added': 'Recorded a training course',
   'membership.training_changed': 'Changed a training record',
@@ -246,6 +251,22 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       const title = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       const fields = names(details.fields).map(words).join(', ');
       extra = [title, fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
+    case 'membership.station_test_added':
+    case 'membership.station_test_changed':
+    case 'membership.station_test_removed':
+    case 'membership.station_test_reviewed': {
+      // The station, the combination tested and the result; never the notes or the endpoint.
+      const tested = asRecord(details.combination);
+      const combination = typeof tested.band === 'string' && typeof tested.mode === 'string'
+        ? combinationText({
+          band: tested.band, mode: tested.mode,
+          function: typeof tested.function === 'string' ? tested.function as never : null,
+          path: typeof tested.path === 'string' ? tested.path as never : null,
+        }) : '';
+      const result = typeof details.result === 'string' ? testResultLabel(details.result).toLowerCase() : '';
+      extra = [typeof details.station === 'string' ? details.station : '', combination, result].filter(Boolean).join(', ');
       break;
     }
     case 'agency.added':

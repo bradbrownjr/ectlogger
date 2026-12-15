@@ -40,19 +40,33 @@ A roster manager over units sees the whole list too. Only the records in their u
 
 ## Find who can work a band and mode
 
-The **Can do** row searches members' stations, the ones they list on the **Stations** tab of their record. It is out of the way until you click the filter icon at the top right of the page, which turns blue while the row is open. It opens by itself while a search is on.
+The station search looks at members' stations, the ones they list on the **Stations** tab of their record. It is out of the way until you click the filter icon at the top right of the page, which turns blue while the search is open. It opens by itself while a search is on.
 
-1. Click the filter icon, then pick one or more **Bands** and **Modes**. **Station type** narrows it to Home, Vehicle, Portable or Deployable stations.
-2. Choose how they must match:
-   - **In one station** - a single station has every band and mode you picked. Use this when one setup has to do the job, such as portable 2m FM.
-   - **Across stations** - the member's stations between them have everything you picked, such as 40m at home and 2m in the truck.
-3. The list shows only the members who match, with a **Can do** column naming the station that matched.
+1. Click the filter icon. The first line reads **Needs**.
+2. On that line, pick what one station must have: **Station type**, **Band**, **Mode**, **Used for**, **Power** (**Battery** or **Backup power**) and **At least (watts)**. A part left on **Any** doesn't count. A Winlink mode or use adds **Path**.
+3. To ask for more than one thing, click **Add a line**. Each line is answered on its own, so 40m SSB at home and 2m FM in the truck are two lines. With two or more lines, choose **All lines** (every line must be met) or **Any line** (one is enough).
+4. Turn on **Tested only** to count a line only when its newest test worked. **Reviewed only** also needs a team lead to have reviewed that test.
+5. Active members are always searched. Under **Also search**, click **Reserve** or **Trainees** to add them. Former members are never searched.
+6. If the team has chosen its training, **Required training** adds the required courses at the team's first level: **Recorded** or **Checked by staff**.
 
-Members whose stations say nothing about what you asked are under **Not stated**, folded below the list. Click it to open it. They haven't said either way, so ask them rather than ruling them out. A member who lists a station without those bands or modes isn't shown.
+**Clear** turns the search off. **X** at the end of a line removes it.
 
-The search works with the search box and saved views: it looks only at the records they leave in the list. **Clear** turns it off. A roster manager over units searches only the records in their units; the line under the list says how many were left out.
+### The four groups
 
-Everything a member lists is what they reported, not tested. You can add or change a member's stations for them on their record's **Stations** tab.
+The roster splits into four groups, and each member's line says why they are in it:
+
+- **Matches** - a station on their record does what each line asks: the band and mode are listed together under **What works here**, or the station lists only one band or one mode, so the pairing is clear. With **Tested only**, the newest test of that line worked.
+- **Needs confirmation** - close, but something isn't recorded. The station lists the band and the mode but no line pairs them, a part such as power isn't stated, or the line's last test failed. With **Tested only**, also a line that isn't tested, whose last test partly worked, or that needs a retest, and with **Reviewed only** one whose test isn't reviewed. Ask them, or record a test on their record.
+- **Does not match** - their stations say they don't have something you asked for, such as a band their list leaves out. Folded, with its count.
+- **Not stated** - they list no stations. Folded, with its count. They haven't said either way, so ask them rather than ruling them out.
+
+With **Required training** set, a member missing a required course is under **Does not match**, and one whose courses are recorded but not yet checked is under **Needs confirmation** when you asked for **Checked by staff**.
+
+The search works with the search box and saved views: it looks only at the records they leave in the list. A roster manager over units searches only the records in their units; the line under the list says how many were left out.
+
+### Tests and reviews
+
+A member's stations are what they reported. A test, recorded on the record's **Stations** tab with **Record a test**, notes that a line worked, partly worked or failed on a day. A test you record on a member's record counts as reviewed. One the member records shows **Review** in their **Test history** until a team lead reviews it. Each test shows who recorded it and who reviewed it.
 
 ## Add a record for someone without an account
 
@@ -75,7 +89,7 @@ Click a name on the roster. The line under the name shows the callsign, stage, j
 
 The tabs are **About**, **Contact and sharing**, **Participation** and **Stations**, the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, stage and dates, unit number, titles, units, [issued items](/docs/team-leads/issued-items/), follow-ups and the staff note.
 
-**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next**, **Add title** or **Add an item**, act at once, as do the stations on **Stations**.
+**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next**, **Add title** or **Add an item**, act at once, as do the stations and tests on **Stations**.
 
 ## Stages
 

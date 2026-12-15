@@ -1,6 +1,8 @@
-"""Member stations and the roster's Can do search (teams/stations.py,
+"""Member stations and the roster's station search (teams/stations.py,
 routers/teams_stations.py). Who reads and changes stations, unknown versus
-none, both search modes, the Not stated group, and a stale version.
+none, one station versus several lines, the Not stated group, and a stale
+version. Combinations, tests and the acceptance scenarios are in
+test_teams_station_capabilities.py.
 Every route's refusals for other viewers are in test_teams_gate.py."""
 import json
 from datetime import datetime, timezone
@@ -10,7 +12,7 @@ from sqlalchemy import select
 
 from app.models import TeamGrant, TeamHistory, TeamMemberProfile, TeamMembership, TeamUnit, TeamUnitAssignment, User
 from app.teams.service import create_team
-from app.teams.stations import match_member
+from app.teams.stations import Requirement, search_member
 from tests.conftest import auth_headers
 
 pytestmark = pytest.mark.asyncio
@@ -128,33 +130,49 @@ async def test_who_reads_and_changes_stations(client, db, owner):
                        {"version": 1, "name": "Mine"})
     assert moved.status_code == 404
     # Only roster staff search.
-    assert (await call(client, "GET", f"/{team.id}/roster/can-do?bands=2m", users["member"])).status_code == 403
+    searched = await client.get(f"/api/teams/{team.id}/roster/station-search", headers=auth_headers(users["member"]),
+                                params={"q": json.dumps({"lines": [{"band": "2m"}]})})
+    assert searched.status_code == 403
 
 
 def _s(sid, kind, bands=(), modes=()):
-    return {"id": sid, "name": f"S{sid}", "kind": kind, "bands": list(bands), "modes": list(modes)}
+    return {"id": sid, "name": f"S{sid}", "kind": kind, "bands": list(bands), "modes": list(modes),
+            "power_sources": [], "backup_hours": None, "max_power_watts": None, "combinations": []}
+
+
+def _group(stations, *lines, join="all"):
+    return search_member(stations, [Requirement(**line) for line in lines], join=join)["group"]
 
 
 def test_matching_unknown_is_not_none():
+    """The old Can do cases, as requirement lines: one line holds on one
+    station; one line per value joined by ALL lets stations share the work
+    (the old "across stations")."""
     home = _s(1, "home", ["40m"], ["SSB"])
     truck = _s(2, "vehicle", ["2m"], ["FM voice", "DMR"])
     silent = _s(3, "portable")  # bands and modes not stated
-    # One station must have both; across stations may combine.
-    assert match_member([home, truck], bands=["40m", "2m"], together=True) == ("no", [])
-    assert match_member([home, truck], bands=["40m", "2m"], together=False) == ("match", [home, truck])
-    assert match_member([home, truck], bands=["2m"], modes=["DMR"]) == ("match", [truck])
-    # No stations, or only unstated lists: not stated, never "no".
-    assert match_member([], bands=["2m"]) == ("not_stated", [])
-    assert match_member([silent], bands=["2m"]) == ("not_stated", [])
-    assert match_member([home, silent], bands=["2m"], together=False) == ("not_stated", [])
+    # A band on each of two stations: each line may use a different station.
+    assert _group([home, truck], {"band": "40m"}, {"band": "2m"}) == "matches"
+    assert _group([home, truck], {"band": "40m", "mode": "DMR"}) == "does_not_match"
+    # One band on the list names the pairing: 2m DMR on the truck is the member's report.
+    assert _group([home, truck], {"band": "2m", "mode": "DMR"}) == "matches"
+    # No stations: not stated. Only unstated lists: needs confirmation, never "no".
+    assert _group([], {"band": "2m"}) == "not_stated"
+    assert _group([silent], {"band": "2m"}) == "needs_confirmation"
+    assert _group([home, silent], {"band": "40m"}, {"band": "2m"}) == "needs_confirmation"
     # A stated list that rules it out is "no".
-    assert match_member([home], bands=["2m"]) == ("no", [])
-    # Kind narrows the stations considered.
-    assert match_member([home, truck], bands=["2m"], kinds=["home"]) == ("no", [])
-    assert match_member([home, truck], kinds=["vehicle"]) == ("match", [truck])
+    assert _group([home], {"band": "2m"}) == "does_not_match"
+    # Kind narrows the stations a line may use.
+    assert _group([home, truck], {"band": "2m", "kinds": ("home",)}) == "does_not_match"
+    assert _group([home, truck], {"kinds": ("vehicle",)}) == "matches"
 
 
-async def test_can_do_search_both_modes_and_not_stated(client, db, owner):
+async def search(client, team, user, **query):
+    return await client.get(f"/api/teams/{team.id}/roster/station-search", params={"q": json.dumps(query)},
+                            headers=auth_headers(user))
+
+
+async def test_station_search_lines_and_not_stated(client, db, owner):
     team, users, recs = await world(db, owner)
     root = f"/{team.id}"
     add = lambda rec, body: call(client, "POST", f"{root}/members/{rec.id}/stations", owner, body)
@@ -163,24 +181,29 @@ async def test_can_do_search_both_modes_and_not_stated(client, db, owner):
     await add(recs["mate"], {"kind": "portable", "name": "Go kit", "bands": ["2m", "40m"], "modes": ["FM voice", "SSB"]})
     # recs["south"] has no stations; the unit manager also has none.
 
-    one = (await call(client, "GET", f"{root}/roster/can-do?bands=2m&bands=40m&together=one", owner)).json()
-    assert [m["membership_id"] for m in one["matches"]] == [recs["mate"].id]
-    assert one["matches"][0]["stations"] == [{"id": one["matches"][0]["stations"][0]["id"], "name": "Go kit",
-                                              "kind": "portable"}]
+    def found(response):
+        assert response.status_code == 200, response.text
+        return {m["membership_id"]: m for m in response.json()["members"]}
+
+    # One station with both bands: a line names one band, so ask with a kind that only the go kit has.
+    one = found(await search(client, team, owner, lines=[{"band": "2m", "kinds": ["portable"]},
+                                                         {"band": "40m", "kinds": ["portable"]}]))
+    assert one[recs["mate"].id]["group"] == "matches"
+    assert one[recs["mate"].id]["lines"][0]["stations"][0]["name"] == "Go kit"
     owner_record = (await call(client, "GET", f"{root}/me", owner)).json()["membership_id"]
-    assert set(one["not_stated"]) == {recs["south"].id, recs["mgr"].id, owner_record}
-    assert one["not_searched"] == 0
+    assert {mid for mid, m in one.items() if m["group"] == "not_stated"} == {recs["south"].id, recs["mgr"].id,
+                                                                            owner_record}
 
-    across = (await call(client, "GET", f"{root}/roster/can-do?bands=2m&bands=40m&together=across", owner)).json()
-    assert {m["membership_id"] for m in across["matches"]} == {recs["member"].id, recs["mate"].id}
-    member_match = next(m for m in across["matches"] if m["membership_id"] == recs["member"].id)
-    assert [s["name"] for s in member_match["stations"]] == ["Home", "Truck"]
+    across = found(await search(client, team, owner, lines=[{"band": "2m"}, {"band": "40m"}]))
+    assert {mid for mid, m in across.items() if m["group"] == "matches"} == {recs["member"].id, recs["mate"].id}
+    member_lines = across[recs["member"].id]["lines"]
+    assert [line["stations"][0]["name"] for line in member_lines] == ["Truck", "Home"]
 
-    kinds = (await call(client, "GET", f"{root}/roster/can-do?bands=2m&kinds=vehicle", owner)).json()
-    assert [m["membership_id"] for m in kinds["matches"]] == [recs["member"].id]
+    kinds = found(await search(client, team, owner, lines=[{"band": "2m", "kinds": ["vehicle"]}]))
+    assert {mid for mid, m in kinds.items() if m["group"] == "matches"} == {recs["member"].id}
 
     # A unit manager searches only records they may read; the rest are counted.
-    scoped = (await call(client, "GET", f"{root}/roster/can-do?bands=2m", users["unitmgr"])).json()
-    assert recs["south"].id not in scoped["not_stated"]
-    assert scoped["not_searched"] == 2  # South's record and the owner's, both outside North
-    assert (await call(client, "GET", f"{root}/roster/can-do?bands=11m", owner)).status_code == 422
+    scoped = await search(client, team, users["unitmgr"], lines=[{"band": "2m"}])
+    assert recs["south"].id not in found(scoped)
+    assert scoped.json()["not_searched"] == 2  # South's record and the owner's, both outside North
+    assert (await search(client, team, owner, lines=[{"band": "11m"}])).status_code == 422

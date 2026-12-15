@@ -131,9 +131,11 @@ function FollowUpDialog({ version, teamId, memberId, busy, error, submit, onClos
 // issued items, follow-ups and the staff note. Shown as its own tab when the API says actions.manage.
 // Stage, dates and the note are fields saved by the page's one Save (fields). The rest are
 // discrete actions: each is its own request at the record's version and reloads the record.
-export default function MemberStaffPanel({ teamId, member, units, fields, onChanged }: {
+export default function MemberStaffPanel({ teamId, member, own = false, units, fields, onChanged }: {
   teamId: number;
   member: TeamMemberResponse;
+  /** The viewer's own record: adds a hint in the level sign-off dialog. */
+  own?: boolean;
   units: TeamUnitResponse[];
   fields: StaffFields;
   /** Reload the record after a change, or after the API says it changed under us. */
@@ -286,7 +288,7 @@ export default function MemberStaffPanel({ teamId, member, units, fields, onChan
       {/* ========== TRAINING ========== */}
       {/* Records, per-level progress and the required courses with no record. Shows once the team has
           chosen its training or the member holds a record; each change is its own request. */}
-      <MemberTraining teamId={teamId} memberId={member.id} heading="h3" onChanged={() => onChanged()} />
+      <MemberTraining teamId={teamId} memberId={member.id} own={own} heading="h3" onChanged={() => onChanged()} />
 
       {/* ========== FOLLOW-UPS (5.11) ========== */}
       {/* Phone, paper and in-person checks of the record, newest first. Sent only to staff over it. */}
