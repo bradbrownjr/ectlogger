@@ -85,6 +85,18 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Days between record reviews"),
     PolicyEntry("review_reminders", False, GRANT_TEAM_ADMIN, "5.11",
                 "Email members whose record review is overdue"),
+    # Training (5.9, 5.16; hub "Adopted training baseline and task-book
+    # edition"). training.start: the starting point the team chose
+    # (training_catalog.START_KEYS), "blank" for none, or null when not
+    # chosen yet. training.task_book_edition: the ARES Task Book edition the
+    # list came from, or null. Set only by Manage > Training
+    # (routers/teams_training.py), never from Settings, since choosing a
+    # starting point also replaces the team's course list. A team made before
+    # these keys reads null until it chooses, so their revision adds no rows.
+    PolicyEntry("training.start", None, GRANT_TEAM_ADMIN, "5.9, 5.16",
+                "Adopted training baseline"),
+    PolicyEntry("training.task_book_edition", None, GRANT_TEAM_ADMIN, "5.16",
+                "Task book edition"),
     # Retention (8): a whole number of days, or null to keep. Applied once a day
     # by app/teams/retention.py; the team's history is never pruned. A team made
     # before these keys reads their defaults (settings_dict) until one is saved,
@@ -110,6 +122,10 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("section_share.capabilities", True, GRANT_TEAM_ADMIN, "5.22", "Share capability counts"),
 )}
 
+
+# Changed by choosing a starting point on Manage > Training, never by the
+# Settings endpoint (routers/teams_core.py::set_setting refuses them).
+TRAINING_KEYS = ("training.start", "training.task_book_edition")
 
 # Settings whose value is a number of days or null (keep). The settings endpoint
 # accepts null for these and checks the range below.

@@ -24,6 +24,9 @@ export function stepInfo(key: TeamGettingStartedStep['key'], teamId: number): St
     case 'add_agency':
       return { title: 'Add the agency you serve', hint: 'Your county EMA or another agency the team works for, and the people there members may need to call.', links: [
         { label: 'Agencies', to: `${base}/agencies` }] };
+    case 'choose_training':
+      return { title: 'Choose your training courses', hint: 'Start from the ARES Task Book, CERT or a NIMS baseline, or start blank, then untick what your team does not ask for.', links: [
+        { label: 'Training', to: `${base}/manage?tab=training` }] };
     default:
       return { title: 'Add your team\'s manuals and checklists', hint: 'Put the documents your members use in one place.', links: [
         { label: 'Open the library', to: `${base}/library` }] };

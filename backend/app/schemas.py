@@ -4210,6 +4210,8 @@ class TeamActions(BaseModel):
     answer_section_link: bool
     see_section_share: bool
     apply: bool
+    # Team pages only (teams_core.py::_overview), so the roster's actions read as before.
+    manage_training: bool = False
 
 
 def _team_name(value: str) -> str:
@@ -4251,7 +4253,8 @@ class TeamCreate(BaseModel):
 
 
 class TeamGettingStartedStep(BaseModel):
-    key: Literal["add_members", "invite_members", "name_manager", "link_section", "add_agency", "add_library"]
+    key: Literal["add_members", "invite_members", "name_manager", "link_section", "add_agency", "choose_training",
+                 "add_library"]
     done: bool
 
 
@@ -4894,10 +4897,16 @@ class TeamAttentionItem(BaseModel):
     - reviews: records in the viewer's scope, overdue and due_soon counts,
       `on` the earliest review date.
     - own_review: the viewer's own record, status and its review date.
-    - library_review: one library item, status and its review date."""
-    kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "library_review"]
+    - library_review: one library item, status and its review date.
+    - training: members in the viewer's scope missing a required course or
+      with a renewal due soon (missing, due_soon)."""
+    kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review"]
     on: date | None = None
     count: int | None = None
+    # training: members missing a required course (missing), members with a
+    # renewal due soon (due_soon), members with either (count); `on` the
+    # earliest renewal date.
+    missing: int | None = None
     overdue: int | None = None
     due_soon: int | None = None
     status: Literal["due", "overdue"] | None = None
@@ -4983,6 +4992,10 @@ class TeamMemberResponse(BaseModel):
     version: int | None = None
     profile_version: int | None = None
     change_requests: list[dict[str, Any]] | None = None
+    # Training (5.9): roster staff over the record only, and only once the
+    # team chose its training; null for every other row then, absent before.
+    training_missing: int | None = None
+    training_due_soon: int | None = None
     # Review (5.11). review_status and review_due_on only once the team has a
     # review period; status is "due", "overdue" or null.
     review_status: Literal["due", "overdue"] | None = None
@@ -5569,6 +5582,253 @@ class TeamAgencyList(BaseModel):
     may_see_notes: bool
     # Archived agencies, counted even when they are not listed (the Show archived chip).
     archived_count: int
+
+
+# ========== TEAMS TRAINING (routers/teams_training.py) ==========
+# The built-in catalog and starting points are app/teams/training_catalog.py;
+# the team's list, own courses and records are app/teams/training.py. Who
+# reads which field is app/teams/access.py (may_see_training_list,
+# may_see_training_records, may_see_training_notes).
+
+TrainingStart = Literal["ares_task_book", "cert", "nims", "blank"]
+TrainingDesignation = Literal["R", "E", "O"]
+TrainingCourseName = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(_library_text("Enter a name"))]
+TrainingLevel = Annotated[str, Field(min_length=1, max_length=40), AfterValidator(_library_text("Enter a level"))]
+
+
+def _training_url(value):
+    """A web link only (it opens in a new tab); a blank box is no link."""
+    import re
+    if value is None or not value.strip():
+        return None
+    value = value.strip()
+    if not re.match(r"^https?://\S+$", value, re.IGNORECASE):
+        raise ValueError("The link must start with http:// or https://")
+    return value
+
+
+TrainingUrl = Annotated[str, Field(max_length=500), AfterValidator(_training_url)]
+RenewalMonths = Annotated[int, Field(ge=1, le=120, strict=True)]
+
+
+class TeamTrainingStart(TeamVersion):
+    """version: the team's training choice version (TeamTrainingList.start_version)."""
+    model_config = {"extra": "forbid"}
+    start: TrainingStart
+
+
+class TeamTrainingRequirementCreate(BaseModel):
+    """course_key (a built-in course) or course_id (the team's own), exactly one."""
+    model_config = {"extra": "forbid"}
+    course_key: str | None = Field(None, max_length=40)
+    course_id: int | None = None
+    level: TrainingLevel | None = None
+    required: bool = False
+
+    @model_validator(mode="after")
+    def one_course(self):
+        if (self.course_key is None) == (self.course_id is None):
+            raise ValueError("Choose one course")
+        return self
+
+
+class TeamTrainingRequirementUpdate(TeamVersion):
+    """Send only what changes: required, or the level (null for none)."""
+    model_config = {"extra": "forbid"}
+    required: bool | None = None
+    level: TrainingLevel | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _no_nulls(self, ("required",))
+
+
+class TeamTrainingOrder(BaseModel):
+    """Every row of the team's list, by id, in the new order."""
+    ids: list[int]
+
+
+class TeamTrainingCourseCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: TrainingCourseName
+    description: str | None = Field(None, max_length=300)
+    url: TrainingUrl | None = None
+    renewal_months: RenewalMonths | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ("description",))
+
+
+class TeamTrainingCourseUpdate(TeamVersion):
+    """Send only the fields to change; null clears an optional one."""
+    model_config = {"extra": "forbid"}
+    name: TrainingCourseName | None = None
+    description: str | None = Field(None, max_length=300)
+    url: TrainingUrl | None = None
+    renewal_months: RenewalMonths | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("name",))
+        return _blank_to_none(self, ("description",))
+
+
+class TeamTrainingCourseResponse(BaseModel):
+    id: int
+    name: str
+    description: str | None = None
+    url: str | None = None
+    renewal_months: int | None = None
+    archived: bool
+    version: int
+
+
+class TeamTrainingCatalogCourse(BaseModel):
+    """A built-in course (key set, id null) or the team's own (id set, key
+    null, title is its name, retired when archived)."""
+    id: int | None = None
+    key: str | None = None
+    code: str | None = None
+    title: str
+    issuer: str | None = None
+    description: str | None = None
+    url: str | None = None
+    programs: list[str]
+    renewal_months: int | None = None
+    retired: bool
+
+
+class TeamTrainingStartingPointRow(BaseModel):
+    course_key: str
+    level: str | None = None
+    source_designation: str | None = None
+    required: bool
+
+
+class TeamTrainingStartingPoint(BaseModel):
+    key: str
+    name: str
+    description: str
+    source: str
+    program: str | None = None
+    task_book_edition: str | None = None
+    note: str | None = None
+    rows: list[TeamTrainingStartingPointRow]
+
+
+class TeamTrainingRequirementResponse(BaseModel):
+    id: int
+    course_key: str | None = None
+    course_id: int | None = None
+    level: str | None = None
+    level_order: int
+    sort_order: int
+    source_designation: str | None = None
+    required: bool
+    course: TeamTrainingCatalogCourse | None = None
+    version: int
+
+
+class TeamTrainingList(BaseModel):
+    """GET /teams/{id}/training: the catalog, the starting points, and the
+    team's own list. start null: not chosen yet."""
+    start: TrainingStart | None = None
+    task_book_edition: str | None = None
+    # Managers only: the version a new starting point is applied against.
+    start_version: int | None = None
+    courses: list[TeamTrainingCatalogCourse]
+    own_courses: list[TeamTrainingCourseResponse]
+    starting_points: list[TeamTrainingStartingPoint]
+    requirements: list[TeamTrainingRequirementResponse]
+    may_manage: bool
+
+
+class TeamTrainingRecordFields(BaseModel):
+    """What a record holds. completed_on left out stays unknown: nothing
+    fills it in. note: staff only."""
+    model_config = {"extra": "forbid"}
+    completed_on: date | None = None
+    certificate_number: str | None = Field(None, max_length=60)
+    note: str | None = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ("certificate_number", "note"))
+
+
+class TeamTrainingRecordCreate(TeamTrainingRecordFields):
+    """version: the member record's version. course_key or course_id, exactly one."""
+    version: int = Field(ge=1, strict=True)
+    course_key: str | None = Field(None, max_length=40)
+    course_id: int | None = None
+
+    @model_validator(mode="after")
+    def one_course(self):
+        if (self.course_key is None) == (self.course_id is None):
+            raise ValueError("Choose one course")
+        return self
+
+
+class TeamTrainingRecordUpdate(TeamTrainingRecordFields):
+    """Send only the fields to change; null clears one. The course does not change."""
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamTrainingRecordResponse(BaseModel):
+    id: int
+    course_key: str | None = None
+    course_id: int | None = None
+    completed_on: date | None = None
+    certificate_number: str | None = None
+    status: Literal["reported", "checked"]
+    checked_at: datetime | None = None
+    expires_on: date | None = None
+    expired: bool
+    due_soon: bool
+    # The course's newest record: the one that counts.
+    current: bool
+    # Restricted: only to staff over the record (access.may_see_training_notes).
+    note: str | None = None
+    # Whether this viewer may change or remove it.
+    may_change: bool
+    version: int
+
+
+class TeamTrainingLevelProgress(BaseModel):
+    level: str | None = None
+    level_order: int
+    required_total: int
+    required_done: int
+    listed_total: int
+    listed_done: int
+
+
+class TeamTrainingRequired(BaseModel):
+    """A required course at the team's first level the member still needs."""
+    course_key: str | None = None
+    course_id: int | None = None
+    course: TeamTrainingCatalogCourse | None = None
+
+
+class TeamMemberTraining(BaseModel):
+    """GET /teams/{id}/members/{mid}/training."""
+    start: TrainingStart | None = None
+    records: list[TeamTrainingRecordResponse]
+    courses: list[TeamTrainingCatalogCourse]  # every course a record or the list names
+    levels: list[TeamTrainingLevelProgress]
+    missing: list[TeamTrainingRequired]
+    due_soon: list[TeamTrainingRequired]
+    may_add: bool
+    may_check: bool
+    # The member record's version, which every record change takes.
+    version: int
+
+
+class TeamTrainingRecordResult(BaseModel):
+    record: TeamTrainingRecordResponse | None = None
+    # The member record's new version.
+    version: int
 
 
 # ========== EMAIL BLOCKS (app/email/blocks.py) ==========

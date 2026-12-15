@@ -27,7 +27,8 @@ from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import (
-    REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, settings_dict,
+    REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, TRAINING_KEYS,
+    settings_dict,
 )
 from app.teams.service import create_team
 from app.teams.units import check_unit_archive, get_team_unit, place_unit
@@ -73,7 +74,8 @@ def _overview(team, access):
     return dict(
         id=team.id, name=team.name, kind=team.kind, region=team.region,
         country=team.country, programs=json.loads(team.programs), discoverable=team.discoverable,
-        archived=team.archived_at is not None, actions=A.team_actions(access, access.stage),
+        archived=team.archived_at is not None,
+        actions={**A.team_actions(access, access.stage), "manage_training": A.may_manage_training(access)},
     )
 
 
@@ -280,7 +282,7 @@ def _setting_response(entry, row, access):
         value=json.loads(row.value) if row is not None else entry.default,
         default=json.loads(row.default_value) if row is not None else entry.default,
         changed_at=row.changed_at if row is not None else None,
-        may_change=A.may_change_setting(access, entry),
+        may_change=A.may_change_setting(access, entry) and entry.key not in TRAINING_KEYS,
     )
 
 
@@ -302,6 +304,9 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         raise HTTPException(404, "Setting not found.")
     if not A.may_change_setting(access, entry):
         raise HTTPException(403, "You do not have permission to change this setting.")
+    if key in TRAINING_KEYS:
+        # Choosing a starting point also replaces the course list (routers/teams_training.py).
+        raise HTTPException(409, "Choose training courses on Manage > Training.")
 
     row = await db.scalar(select(TeamPolicySetting).where(
         TeamPolicySetting.team_id == team.id, TeamPolicySetting.key == key,
@@ -359,7 +364,8 @@ async def get_getting_started(team_id: int, db: Db, user: Viewer):
     """The administrator's setup checklist, computed from the team's records."""
     team, access = await _team_for(db, team_id, user, A.may_see_getting_started)
     return S.TeamGettingStarted(steps=await getting_started_steps(
-        db, team, access.membership_id, manage_agencies=A.may_manage_agencies(access)))
+        db, team, access.membership_id, manage_agencies=A.may_manage_agencies(access),
+        manage_training=A.may_manage_training(access)))
 
 
 # ========== UNITS ==========

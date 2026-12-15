@@ -37,7 +37,7 @@ from app.main import app
 from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationConfig, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
-    TeamServedAgency, TeamAgencyContact,
+    TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingRecord, TeamTrainingRequirement,
     TemplateStaff, User, UserRole,
 )
 from app.teams import library as library_files
@@ -51,7 +51,8 @@ NOW = datetime.now(timezone.utc)
 SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
-           "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET")
+           "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
+           "training-note-b-secret", "TRAINING-CERT-B-SECRET")
 
 
 
@@ -210,6 +211,19 @@ async def build(db) -> World:
     agency_contact = TeamAgencyContact(agency_id=agency.id, name="Dana Director", phone="207-555-0142",
                                        notes="agency-contact-note-b-secret", sort_order=0, created_at=NOW, version=1)
     db.add(agency_contact)
+    # Training: a team course on the list, a spare one to archive, and a
+    # reported record on south_rec. The certificate number and the note are
+    # for staff over the record (and the member, the number only).
+    training_course = TeamTrainingCourse(team_id=b.id, name="County orientation", created_at=NOW, version=1)
+    spare_course = TeamTrainingCourse(team_id=b.id, name="Old orientation", created_at=NOW, version=1)
+    db.add_all([training_course, spare_course])
+    await db.flush()
+    training_req = TeamTrainingRequirement(team_id=b.id, course_id=training_course.id, required=True, created_at=NOW,
+                                           version=1)
+    training_record = TeamTrainingRecord(membership_id=south_rec.id, course_key="is-100", status="reported",
+                                         certificate_number="TRAINING-CERT-B-SECRET", note="training-note-b-secret",
+                                         created_at=NOW, version=1)
+    db.add_all([training_req, training_record])
     # Team fields: a staff-only field with a value on south_rec, an unused one
     # to change, archive and remove, and an archived one to restore.
     staff_field = TeamCustomField(team_id=b.id, key="door_access", label="Door access", kind="text",
@@ -241,7 +255,9 @@ async def build(db) -> World:
                  page_version=page_version.id, file_item=file_item.id, file=stored_file.id, kit=kit.id,
                  loose=loose.id, retired_asset=retired_asset.id, station=station.id, issued=issued.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
-                 agency=agency.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id, **imports)
+                 agency=agency.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
+                 training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
+                 training_record=training_record.id, **imports)
     return w
 
 
@@ -331,6 +347,25 @@ def agency(name):
 
 def agency_contact(w):
     return {"team_id": w.B, "agency_id": w.ids["agency"], "contact_id": w.ids["agency_contact"]}
+
+
+def training_row(w):
+    return {"team_id": w.B, "row_id": w.ids["training_req"]}
+
+
+def training_course(name):
+    return lambda w: {"team_id": w.B, "course_id": w.ids[name]}
+
+
+def training_record(w):
+    return {"team_id": w.B, "membership_id": w.ids["south_rec"], "record_id": w.ids["training_record"]}
+
+
+async def _training_start_body(db, w):
+    db.expire_all()
+    v = await db.scalar(select(TeamPolicySetting.version).where(
+        TeamPolicySetting.team_id == w.B, TeamPolicySetting.key == "training.start"))
+    return {"version": v, "start": "cert"}
 
 
 def rec(name):
@@ -694,7 +729,44 @@ CASES: Dict[tuple, Case] = {
         "b_admin", agency_contact, ver(TeamAgencyContact, "agency_contact"), whole_team=True),
     ("PUT", "/api/teams/{team_id}/agencies/{agency_id}/contacts/order"): Case(
         "b_admin", agency("agency"), lambda db, w: _const({"ids": [w.ids["agency_contact"]]}), whole_team=True),
+    # Training: every teammate reads the list (b_member's read is checked for leaks);
+    # team administrators and whole-team roster managers change it, so a unit manager
+    # is refused too. Records: staff over the record (south_rec is outside the unit
+    # manager's unit); the member's own writes are tested in test_teams_training.py.
+    ("GET", "/api/teams/{team_id}/training"): Case("b_admin", team, whole_team=True),
+    ("PUT", "/api/teams/{team_id}/training/start"): Case("b_admin", team, _training_start_body, whole_team=True),
+    ("POST", "/api/teams/{team_id}/training/requirements"): Case(
+        "b_admin", team, const({"course_key": "is-120", "level": "Advanced"}), whole_team=True),
+    ("PUT", "/api/teams/{team_id}/training/requirements/order"): Case(
+        "b_admin", team, lambda db, w: _const({"ids": [w.ids["training_req"]]}), whole_team=True),
+    ("PATCH", "/api/teams/{team_id}/training/requirements/{row_id}"): Case(
+        "b_admin", training_row, lambda db, w: _version_extra(db, TeamTrainingRequirement, w.ids["training_req"],
+                                                              required=False), whole_team=True),
+    ("DELETE", "/api/teams/{team_id}/training/requirements/{row_id}"): Case(
+        "b_admin", training_row, ver(TeamTrainingRequirement, "training_req"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/training/courses"): Case(
+        "b_admin", team, const({"name": "Net control class"}), whole_team=True),
+    ("PATCH", "/api/teams/{team_id}/training/courses/{course_id}"): Case(
+        "b_admin", training_course("training_course"), lambda db, w: _version_extra(
+            db, TeamTrainingCourse, w.ids["training_course"], renewal_months=12), whole_team=True),
+    ("POST", "/api/teams/{team_id}/training/courses/{course_id}/archive"): Case(
+        "b_admin", training_course("spare_course"), ver(TeamTrainingCourse, "spare_course"), whole_team=True),
+    ("GET", "/api/teams/{team_id}/members/{membership_id}/training"): Case("b_admin", rec("south_rec")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/training"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec", course_key="is-700")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/training/check-all"): Case(
+        "b_admin", rec("south_rec"), member_ver("south_rec")),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}"): Case(
+        "b_admin", training_record, member_ver("south_rec", completed_on="2026-03-04")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}/check"): Case(
+        "b_admin", training_record, member_ver("south_rec")),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}"): Case(
+        "b_admin", training_record, member_ver("south_rec")),
 }
+
+
+async def _version_extra(db, model, id_, **extra):
+    return {"version": await version(db, model, id_), **extra}
 
 
 def _upload():

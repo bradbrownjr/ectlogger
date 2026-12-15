@@ -18,12 +18,15 @@ from app.teams.constants import TEAMMATE_STAGES
 LINK_OPEN = ("pending", "active")
 
 
-async def getting_started_steps(db, team: Team, viewer_membership_id, *, manage_agencies: bool = False) -> list[dict]:
+async def getting_started_steps(db, team: Team, viewer_membership_id, *, manage_agencies: bool = False,
+                                manage_training: bool = False) -> list[dict]:
     """[{key, done}] in the order the panel shows them. A section team has no
     "link_section" step: it is the team others link to. "add_agency" is
     there only for a viewer who may add one (access.may_manage_agencies,
     which every team administrator may); it is done while the team has an
-    agency that is not archived."""
+    agency that is not archived. "choose_training" likewise only for a viewer
+    who may manage the team's training (access.may_manage_training); it is
+    done once the team chose a starting point, "Start blank" included."""
     # Teammates other than the viewer, and whether any has an account.
     others = (TeamMembership.team_id == team.id, TeamMembership.id != viewer_membership_id)
     has_member = await db.scalar(
@@ -64,6 +67,9 @@ async def getting_started_steps(db, team: Team, viewer_membership_id, *, manage_
         has_agency = await db.scalar(select(TeamServedAgency.id).where(
             TeamServedAgency.team_id == team.id, TeamServedAgency.archived_at.is_(None)).limit(1)) is not None
         steps.append({"key": "add_agency", "done": has_agency})
+    if manage_training:
+        from app.teams.training import START_KEY, training_settings
+        steps.append({"key": "choose_training", "done": (await training_settings(db, team.id))[START_KEY] is not None})
     has_library = await db.scalar(select(func.count(TeamLibraryItem.id)).where(TeamLibraryItem.team_id == team.id)) > 0
     steps.append({"key": "add_library", "done": has_library})
     return steps

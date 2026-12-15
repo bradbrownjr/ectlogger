@@ -19,12 +19,16 @@ from sqlalchemy import func, select
 
 from app.models import Team, TeamCustomField, TeamGrant, TeamMembership, TeamUnit, UserRole
 from app.teams.imports.targets import TARGETS
+from app.teams.training_catalog import COURSES
 from tests.conftest import auth_headers
 from tests.test_teams_import import NOW, call, commit, make_team, make_user, record, rows_of, upload
 
 pytestmark = pytest.mark.asyncio
 GUIDE = Path(__file__).resolve().parents[2] / "docs/team-leads/importing-your-roster-spreadsheet.md"
 MARKER = "# ectlogger-teams-template members v1"
+# The guide's one row for the training columns (a column per built-in course, offered once the
+# team has chosen its training; targets.py "TRAINING"). It names a real course code.
+TRAINING_ROW = "A course code, such as IS-100"
 
 
 # ========== HELPERS ==========
@@ -206,7 +210,9 @@ def test_the_guide_has_a_row_for_every_column():
     missing = [t.label for t in TARGETS.values() if t.kind != "ignore" and t.label not in first_cells]
     assert not missing, f"Add these to the Columns table in {GUIDE.name}: {missing}"
     # Every guide row is a real column (a renamed or removed target leaves no stale row).
-    known = {t.label for t in TARGETS.values()}
+    assert TRAINING_ROW in first_cells, f"Add the training row to the Columns table in {GUIDE.name}"
+    assert any(course.code == "IS-100" for course in COURSES)
+    known = {t.label for t in TARGETS.values()} | {TRAINING_ROW}
     stale = [cell for cell in first_cells if cell not in known and cell not in ("Column", "---", "") and not set(cell) <= set("-: ")]
     assert not stale, f"These guide rows name no column: {stale}"
 

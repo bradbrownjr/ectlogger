@@ -9,6 +9,7 @@ import TeamError from './TeamError';
 import { FieldGrid, Full, MemberDateField, MemberSelect, recordDate } from './MemberFields';
 import MemberInvites from './MemberInvites';
 import MemberIssuedItems from './MemberIssuedItems';
+import MemberTraining from './MemberTraining';
 import type { StaffKey } from '../../utils/memberPage';
 
 type Dialog =
@@ -281,6 +282,11 @@ export default function MemberStaffPanel({ teamId, member, units, fields, onChan
       {member.actions.issued_items && member.issued_items !== undefined && <Section title="Issued items">
         <MemberIssuedItems teamId={teamId} member={member} onChanged={() => onChanged()} />
       </Section>}
+
+      {/* ========== TRAINING ========== */}
+      {/* Records, per-level progress and the required courses with no record. Shows once the team has
+          chosen its training or the member holds a record; each change is its own request. */}
+      <MemberTraining teamId={teamId} memberId={member.id} heading="h3" onChanged={() => onChanged()} />
 
       {/* ========== FOLLOW-UPS (5.11) ========== */}
       {/* Phone, paper and in-person checks of the record, newest first. Sent only to staff over it. */}

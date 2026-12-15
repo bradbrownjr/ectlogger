@@ -143,7 +143,8 @@ export function proposedChangeLabel({ field, proposed }: TeamChangeResponse): st
 }
 
 // ========== SAVED ROSTER VIEWS ==========
-type RosterFields = Pick<TeamMemberResponse, 'stage' | 'deployment' | 'participation' | 'review_status'>;
+type RosterFields = Pick<TeamMemberResponse, 'stage' | 'deployment' | 'participation' | 'review_status'
+  | 'training_missing' | 'training_due_soon'>;
 
 export const ROSTER_VIEWS = [
   { id: 'all', label: 'All', caption: 'All roster records' },
@@ -158,6 +159,8 @@ export const ROSTER_VIEWS = [
   // Offered only once the team has a review period (rosterViews below).
   { id: 'review_overdue', label: 'Review overdue', caption: 'Records past their review date' },
   { id: 'review_due', label: 'Review due soon', caption: 'Records whose review date is coming up' },
+  // Offered only once the team has chosen its training (the roster then sends training counts).
+  { id: 'training', label: 'Training needed', caption: 'Missing a required course, or a renewal is due soon' },
 ] as const;
 
 export type RosterView = typeof ROSTER_VIEWS[number]['id'];
@@ -165,14 +168,16 @@ export type RosterView = typeof ROSTER_VIEWS[number]['id'];
 const REVIEW_VIEWS: readonly RosterView[] = ['review_overdue', 'review_due'];
 
 /** The saved views this roster offers: the review filters only when the API sent a review period
- * (TeamRosterResponse.review_period_days, roster staff of a team that set one). */
-export function rosterViews(reviewPeriodDays: number | null | undefined) {
-  return ROSTER_VIEWS.filter((view) => reviewPeriodDays != null || !REVIEW_VIEWS.includes(view.id));
+ * (TeamRosterResponse.review_period_days, roster staff of a team that set one), and Training needed
+ * only when the roster carries training counts (utils/teamTraining.ts::rosterHasTraining). */
+export function rosterViews(reviewPeriodDays: number | null | undefined, training = false) {
+  return ROSTER_VIEWS.filter((view) => (reviewPeriodDays != null || !REVIEW_VIEWS.includes(view.id))
+    && (training || view.id !== 'training'));
 }
 
 /** A view named in the page address (?view=review_overdue, from Needs attention), if this roster offers it. */
-export function rosterViewFromParam(value: string | null, reviewPeriodDays: number | null | undefined): RosterView {
-  return rosterViews(reviewPeriodDays).find((view) => view.id === value)?.id ?? 'all';
+export function rosterViewFromParam(value: string | null, reviewPeriodDays: number | null | undefined, training = false): RosterView {
+  return rosterViews(reviewPeriodDays, training).find((view) => view.id === value)?.id ?? 'all';
 }
 
 export function matchesRosterView(member: RosterFields, view: RosterView): boolean {
@@ -186,6 +191,7 @@ export function matchesRosterView(member: RosterFields, view: RosterView): boole
     case 'unclassified': return stage !== 'historical' && (deployment === 'unknown' || deployment === 'conditional');
     case 'review_overdue': return member.review_status === 'overdue';
     case 'review_due': return member.review_status === 'due';
+    case 'training': return Boolean(member.training_missing || member.training_due_soon);
     default: return stage === view;
   }
 }
@@ -252,6 +258,13 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
           soon && `${counted(soon, 'record', 'records')} due soon`].filter(Boolean);
         return { key, overdue: overdue > 0, to: `/teams/${teamId}/roster?view=${overdue ? 'review_overdue' : 'review_due'}`,
           text: parts.join(', ') };
+      }
+      case 'training': {
+        const missing = item.missing ?? 0;
+        const soon = item.due_soon ?? 0;
+        const parts = [missing && `${counted(missing, 'member', 'members')} missing required training`,
+          soon && `${counted(soon, 'member', 'members')} with a renewal due soon`].filter(Boolean);
+        return { key, overdue: false, to: `/teams/${teamId}/roster?view=training`, text: parts.join(', ') };
       }
       case 'own_review':
         return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/members/${item.membership_id}`,
@@ -415,6 +428,8 @@ const MANAGEMENT_TABS = [
   // Team fields, the advanced option after the built-in details (contact, stations, issued items).
   // Same rule as settings: a team administrator, while the team is open.
   { id: 'fields', label: 'More fields', actions: ['change_settings'] },
+  // The team's training list: team administrators and whole-team roster managers.
+  { id: 'training', label: 'Training', actions: ['manage_training'] },
   { id: 'section', label: 'Section', actions: ['link_section', 'answer_section_link'] },
 ] as const;
 
@@ -440,6 +455,9 @@ const HIDDEN_SETTINGS = new Set([
   'section_share.net_participation', // M4
   'section_share.meeting_attendance', // M4
   'section_share.capabilities', // M3
+  // Chosen on Manage > Training, the only place they change (the API refuses them here).
+  'training.start',
+  'training.task_book_edition',
 ]);
 
 // The three retention settings (days, or null to keep) have their own group on the Settings tab.

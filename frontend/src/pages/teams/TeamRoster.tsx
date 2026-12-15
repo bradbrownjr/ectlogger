@@ -25,6 +25,7 @@ import {
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { canDoActive, splitByCanDo } from '../../utils/teamStations';
+import { rosterHasTraining } from '../../utils/teamTraining';
 import { matchesRosterSearch, matchesRosterView, mayImportRoster, rosterViewFromParam, rosterViews, teamViewKey, type RosterView } from '../../utils/teams';
 
 // ========== ROSTER TABS ==========
@@ -97,7 +98,7 @@ function TeamRosterPage() {
         setReviewPeriod(period ?? null);
         // A link from Needs attention names a filter (?view=review_overdue); keep the viewer's own
         // choice on a later reload.
-        if (namedView.current) setView(rosterViewFromParam(namedView.current, period));
+        if (namedView.current) setView(rosterViewFromParam(namedView.current, period, rosterHasTraining(list)));
         namedView.current = null;
         setTeam(teamResponse.data); setMembers(list); setActions(rosterActions);
         setWholeTeam(whole !== false); setManagesWholeTeam(whole); setManageableUnitIds(unitIds ?? []);
@@ -138,6 +139,8 @@ function TeamRosterPage() {
   }, [id, validId, isAuthenticated, adminModeOpen, refresh, user?.id]);
 
   const staff = Boolean(actions?.see_full_roster);
+  // Staff rows carry training counts once the team has chosen its training: adds Training needed.
+  const training = staff && rosterHasTraining(members ?? []);
 
   // ---------- Ask the server who can do what the Can do filter names ----------
   const canDoOn = staff && canDoActive(canDo);
@@ -236,13 +239,13 @@ function TeamRosterPage() {
             {staff && <>
               {/* Saved views: one row of small chips, scrolling sideways on a narrow screen. */}
               <Stack direction="row" spacing={1} aria-label="Saved views" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
-                {rosterViews(reviewPeriod).map((item) => (
+                {rosterViews(reviewPeriod, training).map((item) => (
                   <Chip key={item.id} clickable size="small" color={view === item.id ? 'primary' : 'default'} variant={view === item.id ? 'filled' : 'outlined'}
                     label={`${item.label} (${members.filter((member) => matchesRosterView(member, item.id)).length})`}
                     onClick={() => setView(item.id)} sx={{ flexShrink: 0 }} />
                 ))}
               </Stack>
-              <Typography variant="caption" color="text.secondary">{rosterViews(reviewPeriod).find((item) => item.id === view)?.caption}</Typography>
+              <Typography variant="caption" color="text.secondary">{rosterViews(reviewPeriod, training).find((item) => item.id === view)?.caption}</Typography>
               {/* ========== CAN DO FILTER (staff) ========== */}
               {canDoShown && <RosterCanDoFilter query={canDo} onChange={setCanDo} />}
             </>}

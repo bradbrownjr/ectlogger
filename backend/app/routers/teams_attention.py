@@ -16,13 +16,15 @@ from app import schemas as S
 from app.models import TeamApplication, TeamChangeRequest, TeamLibraryItem, TeamMemberInvite, TeamMembership
 from app.routers.teams_core import Db, SignedIn, _team_for
 from app.teams import access as A
+from app.teams import training as T
+from app.teams.constants import TEAMMATE_STAGES
 from app.teams.members import load_team_targets
 from app.teams.review import DUE, OVERDUE, period_days, review_settings, review_status, soon_days, today_utc, utc_day
 
 router = APIRouter()
 
 # Rows on the same day keep this order.
-KIND_ORDER = ("own_review", "reviews", "applications", "change_requests", "claims", "library_review")
+KIND_ORDER = ("own_review", "reviews", "applications", "change_requests", "claims", "training", "library_review")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -87,6 +89,31 @@ async def attention(team_id: int, db: Db, user: SignedIn):
         if overdue or due_soon:
             items.append(S.TeamAttentionItem(kind="reviews", overdue=overdue, due_soon=due_soon,
                                              count=overdue + due_soon, on=earliest))
+
+    # ---------- Training: members missing required courses or due for renewal ----------
+    # Teammates only (trainee, active, reserve), each counted by staff over
+    # their record. Only once the team has chosen its training.
+    if access.is_roster_staff and (await T.training_settings(db, team.id))[T.START_KEY] is not None:
+        mine = [mid for mid, (membership, _, _, member_target, *_r) in targets.items()
+                if membership.stage in TEAMMATE_STAGES and A.attention_training(access, member_target)]
+        if mine:
+            reqs = await T.requirements(db, team.id)
+            infos = T.course_infos(await T.own_courses(db, team.id))
+            records = await T.records_for(db, mine)
+            missing = due = needing = 0
+            earliest = None
+            for mid in mine:
+                held = records.get(mid, [])
+                summary = T.member_summary(reqs, held, infos, today, soon)
+                missing += bool(summary["missing"])
+                due += bool(summary["due_soon"])
+                needing += bool(summary["missing"] or summary["due_soon"])
+                for ref in summary["due_soon"]:
+                    ends = T.expires_on(T.newest([r for r in held if T.course_ref(r) == ref]), infos[ref].renewal_months)
+                    earliest = ends if earliest is None else min(earliest, ends)
+            if needing:
+                items.append(S.TeamAttentionItem(kind="training", count=needing, missing=missing,
+                                                 due_soon=due, on=earliest))
 
     # ---------- Library items due for review ----------
     library = (await db.scalars(select(TeamLibraryItem).where(

@@ -73,6 +73,7 @@ Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M
 | Vest issued | When the vest was issued | A date, or Yes when the date isn't known. No sets nothing |
 | Door access | Whether the person has door access | Yes or No |
 | Door access issued | When door access was issued | A date, or Yes when the date isn't known. No sets nothing |
+| A course code, such as IS-100 | When the person completed that course. Offered once the team has chosen its training | A date, or Yes when the date isn't known. No sets nothing |
 
 </div>
 
@@ -164,6 +165,16 @@ Columns about what the team issued go under **Issued items**: **Badge issued**, 
 - No never marks an item returned or removes it. Do that on the person's record.
 
 Reversing an import removes the items it added and puts back what it changed, unless someone changed the item since. See [Issued items](/docs/team-leads/issued-items/).
+
+### Training
+
+Once your team has chosen its training on **Manage** > **Training**, each built-in course can be a column, under **Training**. The template and example file have a column for each built-in course on your team's list, headed by its code, such as **IS-100**. Headings such as "IS 100", "ICS-100", "IS-100.c" and "SKYWARN" are recognized. A course your team made itself isn't offered; record it on the person's record.
+
+- A date records the course as completed on that date. Yes records it with the date unknown. Blank and No add nothing.
+- Every record an import adds is **Reported**, the same as one a member adds themselves, until staff mark it checked.
+- A row adds a record only when the person has none for that course with the same date (any record of the course, for Yes), so importing the same file again adds nothing. An import never changes or removes a training record.
+
+Reversing an import removes the training records it added, unless someone has changed or checked them since. See [Training](/docs/team-leads/training/).
 
 ## What an import never does
 
