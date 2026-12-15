@@ -987,6 +987,8 @@ export interface TeamActions {
   answer_section_link: boolean;
   see_section_share: boolean;
   apply: boolean;
+  // Sent on the team page (not the roster's actions): Manage > Training.
+  manage_training?: boolean;
 }
 export interface TeamCreate {
   name: string;
@@ -1431,6 +1433,10 @@ export interface TeamMemberResponse {
   follow_ups?: TeamFollowUp[] | null;
   /** Member page only, and only when the viewer reads at least one team field here. */
   custom_fields?: TeamMemberCustomValue[] | null;
+  // Roster only, once the team has chosen its training: required courses missing and renewals due
+  // soon, for staff over the record (null for other rows).
+  training_missing?: number | null;
+  training_due_soon?: number | null;
 }
 export type TeamFollowUpMethod = 'phone' | 'paper' | 'in_person' | 'other';
 export type TeamFollowUpOutcome = 'confirmed' | 'updated' | 'no_answer' | 'wrong_number' | 'left_message';
@@ -1456,9 +1462,11 @@ export interface TeamFollowUpResult {
 }
 // One Needs attention row (backend/app/schemas.py::TeamAttentionItem); the app words it (utils/teams.ts::attentionRows).
 export interface TeamAttentionItem {
-  kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'library_review';
+  kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review';
   on?: string | null;
   count?: number;
+  /** training: members missing a required course (due_soon: members with a renewal due soon). */
+  missing?: number;
   overdue?: number;
   due_soon?: number;
   status?: 'due' | 'overdue';
@@ -1466,6 +1474,121 @@ export interface TeamAttentionItem {
   item_id?: number;
   item_kind?: string;
   title?: string;
+}
+// ========== TRAINING (backend routers/teams_training.py) ==========
+export type TeamTrainingStart = 'ares_task_book' | 'cert' | 'nims' | 'blank';
+export type TeamTrainingProgram = 'ares' | 'cert' | 'nims' | 'skywarn' | 'comms_unit';
+/** A built-in course (key set) or the team's own (id set; title is its name, retired once archived). */
+export interface TeamTrainingCourse {
+  id?: number | null;
+  key?: string | null;
+  code?: string | null;
+  title: string;
+  issuer?: string | null;
+  description?: string | null;
+  url?: string | null;
+  programs: TeamTrainingProgram[];
+  renewal_months?: number | null;
+  retired: boolean;
+}
+export interface TeamTrainingOwnCourse {
+  id: number;
+  name: string;
+  description?: string | null;
+  url?: string | null;
+  renewal_months?: number | null;
+  archived: boolean;
+  version: number;
+}
+export interface TeamTrainingOwnCourseFields {
+  name: string;
+  description?: string | null;
+  url?: string | null;
+  renewal_months?: number | null;
+}
+export interface TeamTrainingStartingPoint {
+  key: TeamTrainingStart;
+  name: string;
+  description: string;
+  source: string;
+  program?: TeamTrainingProgram | null;
+  task_book_edition?: string | null;
+  note?: string | null;
+  rows: { course_key: string; level?: string | null; source_designation?: string | null; required: boolean }[];
+}
+export interface TeamTrainingRequirement {
+  id: number;
+  course_key?: string | null;
+  course_id?: number | null;
+  level?: string | null;
+  level_order: number;
+  sort_order: number;
+  /** The source's own designation: R (required), E (encouraged) or O (optional). */
+  source_designation?: 'R' | 'E' | 'O' | null;
+  required: boolean;
+  course?: TeamTrainingCourse | null;
+  version: number;
+}
+export interface TeamTrainingList {
+  start?: TeamTrainingStart | null;
+  task_book_edition?: string | null;
+  start_version?: number | null;
+  courses: TeamTrainingCourse[];
+  own_courses: TeamTrainingOwnCourse[];
+  starting_points: TeamTrainingStartingPoint[];
+  requirements: TeamTrainingRequirement[];
+  may_manage: boolean;
+}
+export interface TeamTrainingRecord {
+  id: number;
+  course_key?: string | null;
+  course_id?: number | null;
+  completed_on?: string | null;
+  certificate_number?: string | null;
+  status: 'reported' | 'checked';
+  checked_at?: string | null;
+  expires_on?: string | null;
+  expired: boolean;
+  due_soon: boolean;
+  /** The course's newest record, the one that counts. */
+  current: boolean;
+  /** Staff over the record only. */
+  note?: string | null;
+  may_change: boolean;
+  version: number;
+}
+export interface TeamTrainingRecordFields {
+  completed_on?: string | null;
+  certificate_number?: string | null;
+  note?: string | null;
+}
+export interface TeamTrainingLevelProgress {
+  level?: string | null;
+  level_order: number;
+  required_total: number;
+  required_done: number;
+  listed_total: number;
+  listed_done: number;
+}
+export interface TeamTrainingNeeded {
+  course_key?: string | null;
+  course_id?: number | null;
+  course?: TeamTrainingCourse | null;
+}
+export interface TeamMemberTraining {
+  start?: TeamTrainingStart | null;
+  records: TeamTrainingRecord[];
+  courses: TeamTrainingCourse[];
+  levels: TeamTrainingLevelProgress[];
+  missing: TeamTrainingNeeded[];
+  due_soon: TeamTrainingNeeded[];
+  may_add: boolean;
+  may_check: boolean;
+  version: number;
+}
+export interface TeamTrainingRecordResult {
+  record?: TeamTrainingRecord | null;
+  version: number;
 }
 // ========== TEAM FIELDS ==========
 export type TeamCustomFieldKind = 'text' | 'choice' | 'yes_no' | 'date' | 'number';
@@ -1610,7 +1733,7 @@ const teamPath = (id: number) => `/teams/${id}`;
 const memberPath = (teamId: number, memberId: number) => `${teamPath(teamId)}/members/${memberId}`;
 const invitePath = (token: string) => `/teams/invites/${encodeURIComponent(token)}`;
 export interface TeamGettingStartedStep {
-  key: 'add_members' | 'invite_members' | 'name_manager' | 'link_section' | 'add_agency' | 'add_library';
+  key: 'add_members' | 'invite_members' | 'name_manager' | 'link_section' | 'add_agency' | 'choose_training' | 'add_library';
   done: boolean;
 }
 
@@ -1693,6 +1816,35 @@ export const teamApi = {
     api.post<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items/${itemId}/return`, data),
   removeIssuedItem: (id: number, memberId: number, itemId: number, version: number) =>
     api.delete<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items/${itemId}`, { data: { version } }),
+  // ========== TRAINING ==========
+  training: (id: number) => api.get<TeamTrainingList>(`${teamPath(id)}/training`),
+  chooseTrainingStart: (id: number, data: TeamVersion & { start: TeamTrainingStart }) =>
+    api.put<TeamTrainingList>(`${teamPath(id)}/training/start`, data),
+  addTrainingRequirement: (id: number, data: { course_key?: string; course_id?: number; level?: string | null; required?: boolean }) =>
+    api.post<TeamTrainingRequirement>(`${teamPath(id)}/training/requirements`, data),
+  orderTrainingRequirements: (id: number, ids: number[]) =>
+    api.put<TeamTrainingList>(`${teamPath(id)}/training/requirements/order`, { ids }),
+  updateTrainingRequirement: (id: number, rowId: number, data: TeamVersion & { required?: boolean; level?: string | null }) =>
+    api.patch<TeamTrainingRequirement>(`${teamPath(id)}/training/requirements/${rowId}`, data),
+  removeTrainingRequirement: (id: number, rowId: number, version: number) =>
+    api.delete<TeamVersion>(`${teamPath(id)}/training/requirements/${rowId}`, { data: { version } }),
+  addTrainingCourse: (id: number, data: TeamTrainingOwnCourseFields) =>
+    api.post<TeamTrainingOwnCourse>(`${teamPath(id)}/training/courses`, data),
+  updateTrainingCourse: (id: number, courseId: number, data: Partial<TeamTrainingOwnCourseFields> & TeamVersion) =>
+    api.patch<TeamTrainingOwnCourse>(`${teamPath(id)}/training/courses/${courseId}`, data),
+  archiveTrainingCourse: (id: number, courseId: number, version: number) =>
+    api.post<TeamTrainingOwnCourse>(`${teamPath(id)}/training/courses/${courseId}/archive`, { version }),
+  memberTraining: (id: number, memberId: number) => api.get<TeamMemberTraining>(`${memberPath(id, memberId)}/training`),
+  addTrainingRecord: (id: number, memberId: number, data: TeamTrainingRecordFields & TeamVersion & { course_key?: string; course_id?: number }) =>
+    api.post<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training`, data),
+  updateTrainingRecord: (id: number, memberId: number, recordId: number, data: TeamTrainingRecordFields & TeamVersion) =>
+    api.patch<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/${recordId}`, data),
+  checkTrainingRecord: (id: number, memberId: number, recordId: number, version: number) =>
+    api.post<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/${recordId}/check`, { version }),
+  checkAllTraining: (id: number, memberId: number, version: number) =>
+    api.post<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/check-all`, { version }),
+  removeTrainingRecord: (id: number, memberId: number, recordId: number, version: number) =>
+    api.delete<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/${recordId}`, { data: { version } }),
   canDo: (id: number, query: TeamCanDoQuery) => api.get<TeamCanDoResponse>(`${teamPath(id)}/roster/can-do`, {
     params: query,
     // Repeat a key per value (bands=2m&bands=40m), as FastAPI reads a list.

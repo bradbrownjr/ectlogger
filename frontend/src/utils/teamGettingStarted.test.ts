@@ -51,6 +51,7 @@ describe('getting started', () => {
     expect(stepInfo('link_section', 7).links[0].to).toBe('/teams/7/manage?tab=section');
     expect(stepInfo('add_library', 7).links[0].to).toBe('/teams/7/library');
     expect(stepInfo('add_agency', 7)).toMatchObject({ title: 'Add the agency you serve', links: [{ to: '/teams/7/agencies' }] });
+    expect(stepInfo('choose_training', 7)).toMatchObject({ title: 'Choose your training courses', links: [{ to: '/teams/7/manage?tab=training' }] });
     expect(stepInfo('add_members', 7).links.map((l) => l.to)).toEqual(['/teams/7/roster/import', '/teams/7/roster']);
   });
 });

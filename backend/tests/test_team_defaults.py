@@ -112,7 +112,7 @@ async def test_each_step_follows_real_records(client, db, owner, other):
     await db.commit()
     assert _done(await _steps(client, team, owner)) == {
         "add_members": False, "invite_members": False, "name_manager": False,
-        "link_section": False, "add_agency": False, "add_library": False,
+        "link_section": False, "add_agency": False, "choose_training": False, "add_library": False,
     }
 
     # A member with no account: members done, invite not.
@@ -157,9 +157,15 @@ async def test_each_step_follows_real_records(client, db, owner, other):
     await db.commit()
     assert _done(await _steps(client, team, owner))["add_library"]
 
+    # Training: done once a starting point is chosen, "Start blank" included.
+    chosen = await client.put(f"/api/teams/{team.id}/training/start", headers=auth_headers(owner),
+                              json={"version": 1, "start": "blank"})
+    assert chosen.status_code == 200, chosen.text
+    assert _done(await _steps(client, team, owner))["choose_training"]
+
 
 async def test_section_team_has_no_link_step(client, db, owner):
     section = await create_team(db, owner, name="Section", kind="section")
     await db.commit()
     keys = [s["key"] for s in (await _steps(client, section, owner)).json()["steps"]]
-    assert keys == ["add_members", "invite_members", "name_manager", "add_agency", "add_library"]
+    assert keys == ["add_members", "invite_members", "name_manager", "add_agency", "choose_training", "add_library"]

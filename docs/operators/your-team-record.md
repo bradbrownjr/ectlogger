@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, adding your stations, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, adding your stations, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -52,6 +52,22 @@ The **Stations** tab lists the ways you can operate, grouped as **Home**, **Vehi
 Leave a list empty if you aren't sure. An empty list shows as "Not stated", and the team reads it as not known, not as "can't". A radio you use in two stations, such as one you take from home to a field site, goes in each station's **Notes** for now.
 
 **Edit** and **Remove** are under each station. Each station is marked "Reported, not tested": it's what you told the team. Your stations are shown to you and the team's leads, not to other teammates.
+
+## Your training
+
+Once your team has chosen the courses it asks for, your **About** tab has a **Training** section. It shows:
+
+- How far along you are at each level, such as "Basic: 2 of 3 required". A level where the team marked nothing required counts every course instead, such as "Intermediate: 1 of 7 courses".
+- One line for each course you've recorded, such as "IS-100 · Mar 4, 2026 · Checked". A course that has to be renewed shows when it runs out, such as "SKYWARN Basic · expires Apr 2, 2027". Click the course name to open the course's own page.
+- A line for each required course you haven't recorded yet, reading **Not recorded**, with what the course is.
+
+To add one:
+
+1. Click **Add training**.
+2. Pick the **Course**, and enter the **Date completed** if you know it. Leave it blank if you don't.
+3. Add the **Certificate number** if you have one, and click **Add**.
+
+What you add shows **Reported** until a team lead checks it against your certificate. You can edit or remove it while it says Reported. Once a lead has checked it, ask a lead to change it. Other teammates don't see your training.
 
 ## What waits for review
 
@@ -125,7 +141,7 @@ The **Agencies** tile on the team's page opens the agencies your team serves, su
 
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out the staff note. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your training records, your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

@@ -21,7 +21,7 @@ import csv
 import io
 
 from app.teams.imports import rows as R
-from app.teams.imports.targets import TEMPLATE_MARKER, TEMPLATE_KIND, TEMPLATE_VERSIONS, label_for
+from app.teams.imports.targets import TEMPLATE_MARKER, TEMPLATE_KIND, TEMPLATE_VERSIONS, TRAINING_PREFIX, label_for
 from app.utils_csv import spreadsheet_cell
 
 # The version a download carries: the newest the import reads.
@@ -71,6 +71,12 @@ EXAMPLE_VALUES = {
     "door_access_issued": ("2019-04-01", "", ""),
 }
 
+# The example's training columns: the first two courses on the team's list
+# get synthetic dates (row 1 both, row 2 the first; yes for an unknown date
+# in row 2's second), and any others stay blank.
+TRAINING_EXAMPLES = (("2024-02-10", "2026-10-05", ""), ("2024-03-02", "Yes", ""))
+
+
 # A team field's example, by its kind: three cells, each one the import reads
 # for that kind (a choice by its own label; yes/no; ISO date; a plain number).
 def _custom_example(target, row):
@@ -88,11 +94,16 @@ def _custom_example(target, row):
 
 def template_targets(state) -> list:
     """The columns of a template, in order: the key first, then the catalog's
-    targets in its own order (without "Do not import"), then the team's
-    active fields. state.targets is that list already, in that order
-    (rows.py::load_state)."""
-    ordered = [t for t in state.targets.values() if t.kind not in ("ignore", "key")]
-    return [state.targets["key"], *ordered]
+    targets in its own order (without "Do not import"), then a column per
+    built-in course on the team's training list, in the list's order (none
+    before the team chooses its training), then the team's active fields.
+    The import reads a column for any built-in course; the template offers
+    only the ones the team asks for."""
+    ordered = [t for t in state.targets.values() if t.kind not in ("ignore", "key") and t.where != "training"]
+    training = [state.targets[TRAINING_PREFIX + key] for key in state.adopted_courses
+                if TRAINING_PREFIX + key in state.targets]
+    builtin = [t for t in ordered if t.where != "custom"]
+    return [state.targets["key"], *builtin, *training, *[t for t in ordered if t.where == "custom"]]
 
 
 def _unit_example(state, row):
@@ -117,6 +128,9 @@ def template_csv(state, example: bool) -> bytes:
             for target in targets:
                 if target.where == "custom":
                     cells.append(_custom_example(target, row))
+                elif target.where == "training":
+                    position = state.adopted_courses.index(target.key[len(TRAINING_PREFIX):])
+                    cells.append(TRAINING_EXAMPLES[position][row] if position < len(TRAINING_EXAMPLES) else "")
                 elif target.key == "unit":
                     cells.append(_unit_example(state, row))
                 else:

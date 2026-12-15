@@ -112,6 +112,8 @@ describe('history list helpers', () => {
     expect(historyCategory('import.committed')).toBe('imports');
     expect(historyCategory('member.imported')).toBe('imports');
     expect(historyCategory('membership.created')).toBe('members');
+    expect(historyCategory('training.start_chosen')).toBe('training');
+    expect(historyCategory('membership.training_checked')).toBe('training');
     expect(historyCategory('application.approved')).toBe('members');
     expect(historyCategory('something.new')).toBe('other');
     expect(matchesHistoryFilter('something.new', 'all')).toBe(true);

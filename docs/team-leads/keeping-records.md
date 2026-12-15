@@ -45,6 +45,7 @@ The team's home page has a **Needs attention** list for whoever has something to
 | Change requests waiting for review | Roster staff over the record |
 | Accounts to confirm | Roster staff over the record |
 | Records overdue for review or due soon | Roster staff, counting the records in their units. It opens the roster filtered to them |
+| Members missing required training, or with a renewal due soon | Roster staff, counting the members in their units, once the team has chosen its training. It opens the roster filtered to them. See [Training](/docs/team-leads/training/#who-still-needs-training) |
 | Your team record is due (or overdue) for review | The member, on their own record |
 | A library item past or near its review date | Team administrators, library editors, and the item's owner and deputy. A replaced item is left out |
 

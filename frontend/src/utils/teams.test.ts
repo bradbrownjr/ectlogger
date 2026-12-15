@@ -281,6 +281,12 @@ describe('settingsForTab', () => {
     expect(settingsForTab(settings, 'section')).toEqual([settings[0], settings[2]]);
   });
 
+  it('leaves the training choice to Manage > Training', () => {
+    const settings = [{ key: 'training.start', may_change: false }, { key: 'training.task_book_edition', may_change: false },
+      { key: 'unit_level_names', may_change: true }];
+    expect(settingsForTab(settings, 'settings')).toEqual([settings[2]]);
+  });
+
   it('leaves out settings nothing reads yet', () => {
     const hidden = ['doctrine_profile', 'unit_number_label', 'background_check_required',
       'section_share.deputy_named', 'section_share.monthly_report', 'section_share.net_participation',
@@ -335,6 +341,7 @@ describe('management tabs and entry point', () => {
     ['see_history', 'history'],
     ['link_section', 'section'],
     ['answer_section_link', 'section'],
+    ['manage_training', 'training'],
   ] as const)('shows Manage and %s alone in its corresponding tab', (action, tab) => {
     expect(managementTabs({ [action]: true }).map(({ id }) => id)).toEqual([tab]);
     expect(mayManageTeam({ [action]: true })).toBe(true);
@@ -414,6 +421,16 @@ describe('record review helpers', () => {
     expect(matchesRosterView({ stage: 'active', review_status: 'due' }, 'review_due')).toBe(true);
   });
 
+  it('offers Training needed only when the roster carries training counts', () => {
+    expect(rosterViews(null).map((v) => v.id)).not.toContain('training');
+    expect(rosterViews(null, true).map((v) => v.id)).toContain('training');
+    expect(rosterViewFromParam('training', null, true)).toBe('training');
+    expect(rosterViewFromParam('training', null)).toBe('all');
+    expect(matchesRosterView({ stage: 'active', training_missing: 2 }, 'training')).toBe(true);
+    expect(matchesRosterView({ stage: 'active', training_missing: 0, training_due_soon: 1 }, 'training')).toBe(true);
+    expect(matchesRosterView({ stage: 'active', training_missing: 0, training_due_soon: 0 }, 'training')).toBe(false);
+  });
+
   it('words each Needs attention row and links it to where it is fixed, keeping the API order', () => {
     const rows = attentionRows(7, [
       { kind: 'own_review', status: 'overdue', on: '2026-01-01', membership_id: 3 },
@@ -424,6 +441,8 @@ describe('record review helpers', () => {
       { kind: 'reviews', overdue: 0, due_soon: 4, count: 4 },
       { kind: 'library_review', status: 'due', on: '2026-03-04', item_id: 9, item_kind: 'page', title: 'Shelter plan' },
       { kind: 'library_review', status: 'overdue', on: '2026-01-04', item_id: 10, item_kind: 'file', title: 'MOU' },
+      { kind: 'training', count: 3, missing: 2, due_soon: 1, on: '2026-02-01' },
+      { kind: 'training', count: 1, missing: 0, due_soon: 1 },
     ]);
     expect(rows.map((r) => [r.text, r.to, r.overdue])).toEqual([
       ['Your team record is overdue for review', '/teams/7/members/3', true],
@@ -434,6 +453,8 @@ describe('record review helpers', () => {
       ['4 records due soon', '/teams/7/roster?view=review_due', false],
       ['Shelter plan: review due Mar 4, 2026', '/teams/7/library/9', false],
       ['MOU: review overdue since Jan 4, 2026', '/teams/7/library', true],
+      ['2 members missing required training, 1 member with a renewal due soon', '/teams/7/roster?view=training', false],
+      ['1 member with a renewal due soon', '/teams/7/roster?view=training', false],
     ]);
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
   });

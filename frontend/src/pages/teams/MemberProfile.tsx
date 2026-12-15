@@ -7,6 +7,7 @@ import FormWizardFooter from '../../components/forms/FormWizardFooter';
 import DownloadMyRecord from '../../components/teams/DownloadMyRecord';
 import { MemberBadges, recordDate } from '../../components/teams/MemberFields';
 import { IssuedItemsList } from '../../components/teams/MemberIssuedItems';
+import MemberTraining from '../../components/teams/MemberTraining';
 import MemberRequests from '../../components/teams/MemberRequests';
 import MemberStaffPanel from '../../components/teams/MemberStaffPanel';
 import MemberStations from '../../components/teams/MemberStations';
@@ -291,6 +292,8 @@ function MemberProfilePage() {
           {/* What the team issued, read-only, for whoever reads it here but can't change it (the member
               on their own record). Staff over the record change items on the Staff tab. */}
           {!member.actions.issued_items && member.issued_items && <IssuedItemsList items={member.issued_items} />}
+          {/* The member's own training: they add courses (as reported) and change them until staff check them. */}
+          {own && !member.actions.manage && <MemberTraining teamId={tid} memberId={member.id} />}
           <MemberRequests teamId={tid} member={member} onChanged={reload} />
         </AboutTab>}
         {/* ========== CONTACT AND SHARING ========== */}

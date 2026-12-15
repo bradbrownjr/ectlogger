@@ -32,8 +32,8 @@ TEMPLATE_MARKER = "# ectlogger-teams-template"
 class Target:
     key: str
     label: str
-    kind: str  # text, email, yesno, date, issued_date, choice, participation, stage, unit, title, unit_number, key, ignore
-    where: Optional[str]  # profile, membership, number, unit, title, custom, issued, or None
+    kind: str  # text, email, yesno, date, issued_date, training_date, choice, participation, stage, unit, title, unit_number, key, ignore
+    where: Optional[str]  # profile, membership, number, unit, title, custom, issued, training, or None
     aliases: Tuple[str, ...] = ()
     choices: Tuple[str, ...] = ()
     # A team field (where "custom"): its id, and its choices' own labels
@@ -47,6 +47,8 @@ class Target:
             return CUSTOM_GROUP
         if self.where == "issued":
             return ISSUED_GROUP
+        if self.where == "training":
+            return TRAINING_GROUP
         if self.where == "unit":
             return A.ROSTER
         if self.where == "title":
@@ -116,6 +118,26 @@ ISSUED_TARGETS = {
     "door_access_issued": ("door_access", "issued_on"),
 }
 
+# ========== TRAINING ==========
+# One target per built-in course (app/teams/training_catalog.py), keyed
+# "training:<course key>" and offered under "Training", with the catalog's
+# aliases as headings. Built per team (rows.py::load_state) and only once the
+# team has chosen its training, so a team that never chose imports exactly
+# as before. A cell holds a date (completed then) or yes (completed, date
+# unknown); blank and no add nothing. rows.py::_training reads them.
+TRAINING_GROUP = "training"
+TRAINING_PREFIX = "training:"
+
+
+def training_target(course) -> Target:
+    return Target(TRAINING_PREFIX + course.key, course.code, "training_date", "training",
+                  (course.code, course.title, *course.aliases))
+
+
+def training_course_key(target_key: str) -> str:
+    return target_key[len(TRAINING_PREFIX):]
+
+
 # ========== TEAM FIELDS ==========
 # A team's own fields (app/teams/custom_fields.py) are targets too, one per
 # active field, keyed "custom:<key>" and offered under "Team fields". They
@@ -166,10 +188,10 @@ def suggest_columns(headers, targets=None) -> Dict[str, str]:
     once (the first heading that names it). targets: the team's own (TARGETS
     plus its team fields, rows.py::TeamState.targets); TARGETS if left out.
     A built-in target's name wins over a team field with the same name,
-    except an issued item's: a team that made its own "Shirt size" or "Door
-    access" field before issued items were built in keeps getting it."""
+    except an issued item's or a training course's: a team that made its own
+    "Shirt size" or "IS-100" field before those were built in keeps getting it."""
     lookup = {}
-    for target in sorted((targets or TARGETS).values(), key=lambda t: t.where == "issued"):
+    for target in sorted((targets or TARGETS).values(), key=lambda t: t.where in ("issued", "training")):
         if target.kind == "ignore":
             continue
         for name in (target.label, target.key, *target.aliases):

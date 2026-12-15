@@ -647,6 +647,12 @@ def attention_own_review(a: TeamAccess, t: MemberTarget) -> bool:
     return is_self(a, t) and may_confirm_record(a, t)
 
 
+def attention_training(a: TeamAccess, t: MemberTarget) -> bool:
+    """A member missing a required course or due to renew one: staff over
+    the record, who may add and check their records."""
+    return may_manage_training_records(a, t)
+
+
 def attention_library_review(a: TeamAccess, item) -> bool:
     """A library item past or near its review date: library editors and team
     administrators, and the item's owner and deputy (by membership) while
@@ -684,6 +690,70 @@ def may_see_issued_item_notes(a: TeamAccess, t: MemberTarget) -> bool:
 
 def may_manage_issued_items(a: TeamAccess, t: MemberTarget) -> bool:
     return may_manage_member(a, t)
+
+
+# =============================================================================
+# TRAINING (TEAM-MANAGEMENT-NOTES.md 5.9, 5.16; app/teams/training.py)
+# =============================================================================
+# The team's course list, its own courses, and each member's records.
+#
+#   the list     the courses the team adopted, its own courses and their
+#                links: every teammate (they need the list and the links),
+#                roster staff, and a site admin in admin mode (logged).
+#                Never section leadership, an applicant, a former, interested
+#                or external member, a stranger or a signed-out visitor.
+#   list changes team administrators and whole-team roster managers, while
+#                the team is not archived (the list belongs to the whole
+#                team, as served agencies do). Support access never writes.
+#   records      a member's training records follow issued items: roster
+#                staff over the record and a support admin (who read
+#                RESTRICTED; the read is logged), and the member on their own
+#                record. Never teammates, staff outside the record's units,
+#                section leadership or a section share.
+#   the note     whoever reads RESTRICTED: never the member.
+#   record       staff over the record add records (as checked), change and
+#   changes      remove any, and mark reported ones checked. The member adds
+#                their own (as reported) while a teammate on a team not
+#                archived, and changes or removes their own only while it is
+#                still reported: a checked record is changed only by staff.
+
+def may_see_training_list(a: TeamAccess) -> bool:
+    """The adopted list, the team's own courses and the starting point."""
+    return may_see_members_view(a)
+
+
+def may_manage_training(a: TeamAccess) -> bool:
+    """Choose a starting point; add, change, remove and order the list; add,
+    change and archive the team's own courses."""
+    return (a.is_team_admin or a.roster_whole_team) and not a.archived
+
+
+def may_see_training_records(a: TeamAccess, t: MemberTarget) -> bool:
+    return RESTRICTED in member_read_groups(a, t) or is_self(a, t)
+
+
+def may_see_training_notes(a: TeamAccess, t: MemberTarget) -> bool:
+    return RESTRICTED in member_read_groups(a, t)
+
+
+def may_manage_training_records(a: TeamAccess, t: MemberTarget) -> bool:
+    """Staff over the record: add checked records, change or remove any
+    record, mark reported records checked."""
+    return may_manage_member(a, t)
+
+
+def may_add_own_training(a: TeamAccess, t: MemberTarget) -> bool:
+    """The member reports a course on their own record. A former,
+    interested or external member does not."""
+    return is_self(a, t) and a.is_teammate and not a.archived
+
+
+def may_change_training_record(a: TeamAccess, t: MemberTarget, record) -> bool:
+    """Change or remove one record: staff over the record, or the member on
+    their own while it is still reported."""
+    if may_manage_training_records(a, t):
+        return True
+    return may_add_own_training(a, t) and record.status == "reported"
 
 
 # =============================================================================

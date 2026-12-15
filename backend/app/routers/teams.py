@@ -15,6 +15,7 @@ from app.routers.teams_assets import router as teams_assets_router
 from app.routers.teams_stations import router as teams_stations_router
 from app.routers.teams_issued_items import router as teams_issued_items_router
 from app.routers.teams_agencies import router as teams_agencies_router
+from app.routers.teams_training import router as teams_training_router
 
 router = APIRouter(tags=["teams"])
 router.include_router(teams_claims_router, prefix="/teams")
@@ -31,4 +32,5 @@ router.include_router(teams_history_router, prefix="/teams")
 router.include_router(teams_imports_router, prefix="/teams")
 router.include_router(teams_assets_router, prefix="/teams")
 router.include_router(teams_agencies_router, prefix="/teams")
+router.include_router(teams_training_router, prefix="/teams")
 router.include_router(teams_attention_router, prefix="/teams")

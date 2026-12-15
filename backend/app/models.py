@@ -2399,6 +2399,89 @@ class TeamIssuedItem(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamTrainingCourse(Base):
+    """A course the team keeps for itself, beside the built-in catalog
+    (app/teams/training_catalog.py): a county orientation, a net control
+    class. Read by any teammate (the list and its link); changed through
+    access.may_manage_training. archived_at hides it from the picker; its
+    records stay, so a course is archived, never deleted."""
+    __tablename__ = "team_training_courses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    description = Column(String(300), nullable=True)
+    url = Column(String(500), nullable=True)  # http or https only (schemas.py)
+    renewal_months = Column(Integer, nullable=True)
+    archived_at = Column(UTCDateTime, nullable=True)
+    archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamTrainingRequirement(Base):
+    """One course on the team's adopted training list (app/teams/training.py).
+
+    Names exactly one course: a built-in one by course_key, or the team's own
+    by course_id. level: the starting point's level ("Basic", "Members"), or
+    None. source_designation: R, E or O as the starting point's source marks
+    it, or None; read-only. required: what the team lead ticks.
+
+    One row per (team, course, level). SQLite treats NULLs as distinct in a
+    unique constraint, and both course columns and level may be NULL, so the
+    rule is checked in app/teams/training.py under the team's write lock."""
+    __tablename__ = "team_training_requirements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    course_key = Column(String(40), nullable=True)
+    course_id = Column(Integer, ForeignKey("team_training_courses.id", ondelete="CASCADE"), nullable=True, index=True)
+    level = Column(String(40), nullable=True)
+    level_order = Column(Integer, nullable=False, default=0)
+    sort_order = Column(Integer, nullable=False, default=0)
+    source_designation = Column(String(1), nullable=True)
+    required = Column(Boolean, nullable=False, default=False)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamTrainingRecord(Base):
+    """A course a member completed (TEAM-MANAGEMENT-NOTES.md 5.9). Names one
+    course: built-in (course_key) or the team's own (course_id). A member may
+    have several records for one course (renewals); the newest completed_on
+    counts (app/teams/training.py).
+
+    completed_on None is an unknown date, never filled in for anyone (an
+    imported "Yes" is a reported completion with no date). status: reported
+    (the member or an import said so) or checked (staff checked it; staff
+    add records as checked). certificate_number and note are encrypted at
+    rest like the other restricted Teams fields; the note is staff only.
+    Read and changed through access.may_see_training_records and friends."""
+    __tablename__ = "team_training_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    course_key = Column(String(40), nullable=True)
+    course_id = Column(Integer, ForeignKey("team_training_courses.id", ondelete="CASCADE"), nullable=True, index=True)
+    completed_on = Column(Date, nullable=True)
+    certificate_number = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    status = Column(String(10), nullable=False, default="reported")
+    checked_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    checked_at = Column(UTCDateTime, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamServedAgency(Base):
     """An agency the team works for: the county EMA, a hospital, the Red
     Cross chapter running a shelter (TEAM-ACTIVATION-CALLOUTS.md 5.14, the

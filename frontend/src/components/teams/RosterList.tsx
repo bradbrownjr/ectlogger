@@ -1,7 +1,8 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Card, CardContent, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Chip, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { TeamMemberResponse } from '../../services/api';
 import { DEPLOYMENT_LABELS, memberLabel } from '../../utils/teams';
+import { rosterTrainingChips } from '../../utils/teamTraining';
 import Sensitive from '../shared/Sensitive';
 import { MemberBadges, recordDate } from './MemberFields';
 
@@ -11,6 +12,15 @@ const titleText = (member: TeamMemberResponse) => member.titles?.join(', ') ?? '
 // only then, so a team with none reads exactly as before).
 const confirmedCell = (member: TeamMemberResponse) => [recordDate(member.last_confirmed_at),
   member.review_status === 'overdue' ? 'review overdue' : member.review_status === 'due' ? 'review due soon' : ''].filter(Boolean).join(' · ');
+
+// Training chips beside the stage (staff, once the team has chosen its training): "Missing 2", "Due soon".
+function Badges({ member }: { member: TeamMemberResponse }) {
+  const chips = rosterTrainingChips(member);
+  return <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5}>
+    <MemberBadges member={member} />
+    {chips.map((label) => <Chip key={label} size="small" color="warning" variant="outlined" label={label} />)}
+  </Stack>;
+}
 
 // Each value goes through Sensitive, which hides it in Public mode.
 function ContactList({ email, phones, empty }: { email?: string | null; phones: (string | null | undefined)[]; empty?: string }) {
@@ -73,7 +83,7 @@ export default function RosterList({ members, staff, profilePath, canDoNotes }: 
               {showCallsign && <TableCell>{member.callsign}</TableCell>}
               {showTitle && <TableCell>{titleText(member)}</TableCell>}
               {showUnit && <TableCell>{member.unit_number ?? ''}</TableCell>}
-              {showBadges && <TableCell><MemberBadges member={member} /></TableCell>}
+              {showBadges && <TableCell><Badges member={member} /></TableCell>}
               {showDeployment && <TableCell>{memberLabel(DEPLOYMENT_LABELS, member.deployment)}</TableCell>}
               {showConfirmed && <TableCell>{confirmedCell(member)}</TableCell>}
               {showContact && <TableCell sx={{ overflowWrap: 'anywhere' }}><ContactCell member={member} /></TableCell>}
@@ -93,7 +103,7 @@ export default function RosterList({ members, staff, profilePath, canDoNotes }: 
               <Typography variant="body2" color="text.secondary">
                 {[member.callsign, titleText(member), member.unit_number != null ? `Unit ${member.unit_number}` : ''].filter(Boolean).join(' · ') || 'No callsign'}
               </Typography>
-              {showBadges && <Box sx={{ mt: 1 }}><MemberBadges member={member} /></Box>}
+              {showBadges && <Box sx={{ mt: 1 }}><Badges member={member} /></Box>}
               {(showDeployment || showConfirmed) && <Stack spacing={0.25} sx={{ mt: 1 }}>
                 {showDeployment && <Typography variant="body2">Deployment: {memberLabel(DEPLOYMENT_LABELS, member.deployment)}</Typography>}
                 {showConfirmed && <Typography variant="body2">Last confirmed: {confirmedCell(member)}</Typography>}

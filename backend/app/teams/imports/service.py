@@ -6,8 +6,8 @@ inside that lock and adds to the caller's transaction.
 Commit and reverse write records only through the hand edit's own
 functions (app/teams/members.py): new_member_record, write_profile_fields,
 change_stage, assign_number, assign_unit, add_appointment,
-remove_unit_assignment, clear_unit_number; and app/teams/issued_items.py's
-add_item and change_item. Each accepted row runs in its
+remove_unit_assignment, clear_unit_number; app/teams/issued_items.py's
+add_item and change_item; and app/teams/training.py's add_record. Each accepted row runs in its
 own savepoint, so a row that fails part way leaves nothing behind.
 """
 import csv
@@ -21,7 +21,7 @@ from sqlalchemy import delete, func, select, update
 
 from app.models import (
     TeamAppointment, TeamExternalKey, TeamImportBatch, TeamImportRow, TeamIssuedItem, TeamMembership,
-    TeamUnitAssignment,
+    TeamTrainingRecord, TeamUnitAssignment,
 )
 from app.teams import access as A
 from app.teams.constants import DISPOSITIONS, PARTICIPATION, STAGES
@@ -300,6 +300,8 @@ async def _create_record(db, team, batch, result, state, actor):
         applied.update({name: [None, value] for name, value in apply["custom"].items()})
     if apply.get("issued"):
         refs["issued"] = await _apply_issued(db, team, member, apply["issued"], state, actor, applied)
+    if apply.get("training"):
+        refs["training"] = await _apply_training(db, team, member, apply["training"], actor, applied)
     await db.flush()
     if unit_ids:
         refs["assignment_id"] = await db.scalar(select(TeamUnitAssignment.id).where(
@@ -351,7 +353,9 @@ async def _update_record(db, team, batch, result, state, actor):
         applied.update({name: [old[name], value] for name, value in custom.items()})
     if apply.get("issued"):
         refs["issued"] = await _apply_issued(db, team, membership, apply["issued"], state, actor, applied)
-    if applied:
+    if apply.get("training"):
+        refs["training"] = await _apply_training(db, team, membership, apply["training"], actor, applied)
+    if _builtin(applied) or _custom_labels(state, applied):
         details = {"fields": _builtin(applied), "how": "import", "batch_id": batch.id}
         if _custom_labels(state, applied):
             details["custom_fields"] = _custom_labels(state, applied)
@@ -422,6 +426,44 @@ async def _restore_issued(db, membership, changes, applied, actor):
     return restored, conflicts
 
 
+async def _apply_training(db, team, membership, plan, actor, applied) -> dict:
+    """Add a row's training records (rows.py::_training), each reported, and
+    add each column to `applied` as [None, value]. Returns {target name:
+    record id}, what reversal needs."""
+    from app.teams import training as T
+    from app.teams.imports.targets import training_course_key
+    refs = {}
+    for name, completed in plan.items():
+        ref = ("key", training_course_key(name))
+        record = T.add_record(db, membership, ref, {"completed_on": completed}, status="reported", actor=actor)
+        await db.flush()
+        record_team_history(db, team.id, "membership.training_added", actor, membership,
+                            T.course_details(T.builtin_info(ref[1]), ref, how="import"))
+        applied[name] = [None, R.plain(completed) if completed is not None else True]
+        refs[name] = record.id
+    return refs
+
+
+async def _restore_training(db, team, membership, changes, actor):
+    """Remove the training records a row added, each while it is still as
+    the import made it (reported, never edited). One a person changed or
+    checked since stays. Returns (restored target names, conflict names)."""
+    from app.teams import training as T
+    restored, conflicts = [], []
+    for name, record_id in changes.get("training", {}).items():
+        record = await db.get(TeamTrainingRecord, record_id)
+        if record is None or record.membership_id != membership.id or record.status != "reported" or record.version != 1:
+            conflicts.append(name)
+            continue
+        ref = T.course_ref(record)
+        await db.delete(record)
+        bump_membership(membership, actor)
+        record_team_history(db, team.id, "membership.training_removed", actor, membership,
+                            T.course_details(T.builtin_info(ref[1]) if ref[0] == "key" else None, ref, how="import"))
+        restored.append(name)
+    return restored, conflicts
+
+
 def _custom_writes(state, values) -> dict:
     """{field id: value} from {"custom:<key>": value}."""
     return {state.targets[name].field_id: value for name, value in values.items()}
@@ -435,7 +477,10 @@ def _custom_field_for(state, name):
 
 
 def _builtin(names) -> list:
-    return sorted(name for name in names if not name.startswith(C.PREFIX))
+    """Built-in field names, without team fields (named by label) and
+    training columns (each has its own membership.training_* row)."""
+    from app.teams.imports.targets import TRAINING_PREFIX
+    return sorted(name for name in names if not name.startswith((C.PREFIX, TRAINING_PREFIX)))
 
 
 def _custom_labels(state, names) -> list:
@@ -533,7 +578,8 @@ async def _remove_created(db, team, batch, row, actor) -> bool:
     # number ledger may point at it.
     from app.services.net_purge import references_to
     own = {"team_member_profiles", "team_appointments", "team_unit_assignments",
-           "team_history", "team_import_rows", "team_unit_numbers", "team_custom_values", "team_issued_items"}
+           "team_history", "team_import_rows", "team_unit_numbers", "team_custom_values", "team_issued_items",
+           "team_training_records"}
     for ref in references_to("team_memberships", False):
         if ref.table.name in own:
             continue
@@ -657,6 +703,9 @@ async def _restore_updated(db, team, batch, row, state, actor):
     issued_restored, issued_conflicts = await _restore_issued(db, membership, changes, applied, actor)
     restored += issued_restored
     conflicts += issued_conflicts
+    training_restored, training_conflicts = await _restore_training(db, team, membership, changes, actor)
+    restored += training_restored
+    conflicts += training_conflicts
     fields = profile_changes(profile, values)
     if fields or custom:
         write_profile_fields(profile, values, fields, actor)
@@ -674,6 +723,8 @@ async def _restore_updated(db, team, batch, row, state, actor):
 def _target_label(state, name) -> str:
     if name in TARGETS:
         return TARGETS[name].label
+    if name in state.targets:
+        return state.targets[name].label  # a training column: the course code
     team_field = _custom_field_for(state, name)
     return team_field.label if team_field is not None else name
 

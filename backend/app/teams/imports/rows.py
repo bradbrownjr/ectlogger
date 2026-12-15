@@ -37,19 +37,20 @@ Decided rules (TEAM-MANAGEMENT-NOTES.md 5.11, the M2-1 brief):
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Dict, List, Optional
 
 from pydantic import ValidationError
 from sqlalchemy import select
 
 from app import schemas as S
-from app.models import TeamExternalKey, TeamIssuedItem, TeamMembership, TeamUnit, TeamUnitNumber
+from app.models import TeamExternalKey, TeamIssuedItem, TeamMembership, TeamTrainingRecord, TeamUnit, TeamUnitNumber
 from app.teams import access as A
 from app.teams.fields import may_write_field
 from app.teams import custom_fields as C
 from app.teams.imports.targets import (
-    ACCOUNT_FIELDS, ISSUED_TARGETS, TARGETS, Mapping, Target, custom_target, label_for, normalize, value_key,
+    ACCOUNT_FIELDS, ISSUED_TARGETS, TARGETS, Mapping, Target, custom_target, label_for, normalize, training_course_key,
+    training_target, value_key,
 )
 from app.teams.issued_items import MAX_NUMBER, MAX_SIZE, current_of_kind, item_problem, item_values
 from app.teams.members import _is_current, load_team_targets, now
@@ -97,6 +98,11 @@ class TeamState:
     custom_values: Dict[int, dict] = field(default_factory=dict)
     # Each record's issued items, oldest first {record id: [TeamIssuedItem]}.
     issued: Dict[int, list] = field(default_factory=dict)
+    # Training, once the team has chosen it: each record's training records
+    # {record id: [TeamTrainingRecord]}, and the built-in course keys on the
+    # team's list in order (the template's training columns).
+    training: Dict[int, list] = field(default_factory=dict)
+    adopted_courses: List[str] = field(default_factory=list)
 
     def index(self):
         for record_id, (membership, user, profile, *_rest) in self.records.items():
@@ -126,6 +132,21 @@ async def load_state(db, team_id, namespace, access) -> TeamState:
         TeamUnitNumber.team_id == team_id))).all())
     fields = await C.load_fields(db, team_id)
     targets = dict(TARGETS)
+    # Training columns only once the team has chosen its training (targets.py "TRAINING").
+    from app.teams import training as T
+    from app.teams.training_catalog import COURSES
+    training, adopted = {}, []
+    if (await T.training_settings(db, team_id))[T.START_KEY] is not None:
+        for course in COURSES:
+            target = training_target(course)
+            targets[target.key] = target
+        for row in await T.requirements(db, team_id):
+            if row.course_key is not None and row.course_key not in adopted:
+                adopted.append(row.course_key)
+        for record in (await db.scalars(select(TeamTrainingRecord).join(
+                TeamMembership, TeamMembership.id == TeamTrainingRecord.membership_id).where(
+                TeamMembership.team_id == team_id).order_by(TeamTrainingRecord.id))).all():
+            training.setdefault(record.membership_id, []).append(record)
     for team_field in fields:
         # An archived field is never imported into (it is not a target).
         if team_field.archived_at is None:
@@ -137,6 +158,7 @@ async def load_state(db, team_id, namespace, access) -> TeamState:
             TeamMembership.team_id == team_id).order_by(TeamIssuedItem.id))).all():
         issued.setdefault(item.membership_id, []).append(item)
     return TeamState(access=access, records=await load_team_targets(db, team_id), keys=keys, issued=issued,
+                     training=training, adopted_courses=adopted,
                      record_keys=record_keys, units=units, ledger=ledger, today=now().date(), targets=targets,
                      custom_fields={f.id: f for f in fields},
                      custom_values=await C.load_team_values(db, team_id) if fields else {}).index()
@@ -351,6 +373,21 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
                 else:
                     read.values[key] = value
             continue
+        if target.kind == "training_date":
+            # A date (completed then), or yes (completed, date unknown). No adds
+            # nothing, like a blank cell: an import never removes a record.
+            answer = cell.casefold()
+            if answer in YES:
+                read.values[key] = True
+            elif answer not in NO:
+                value, problem = parse_date(cell, mapping.date_format)
+                if problem:
+                    _error(read, header, "Enter a date like 2026-12-08, or yes.")
+                elif value > state.today + timedelta(days=1):
+                    _error(read, header, "The date can't be in the future.")
+                else:
+                    read.values[key] = value
+            continue
         if target.kind == "unit_number":
             if not re.fullmatch(r"[0-9]{1,9}", cell):  # ASCII digits only, as in parse_date
                 _error(read, header, "Enter a whole number from 1.")
@@ -415,6 +452,7 @@ def validate(read: ReadRow, state: TeamState):
     groups = {"profile": {}, "membership": {}}
     custom = {}
     issued = {}
+    training = {}
     for key, value in read.values.items():
         target = state.targets[key]
         if target.where == "issued":
@@ -423,6 +461,9 @@ def validate(read: ReadRow, state: TeamState):
                 _error(read, read.columns.get(key, ""), f"Enter up to {limit} characters.")
             else:
                 issued[key] = value
+            continue
+        if target.where == "training":
+            training[key] = value
             continue
         if target.where == "custom":
             try:
@@ -448,6 +489,7 @@ def validate(read: ReadRow, state: TeamState):
         values["unit"] = read.values["unit"]
     values.update(custom)
     values.update(issued)
+    values.update(training)
     read.values = values
 
 
@@ -594,6 +636,40 @@ def _issued(read: ReadRow, state: TeamState, membership_id, result: RowResult, u
     return plan
 
 
+# ========== TRAINING ==========
+# A column adds a record for its course (reported: an import says so, staff
+# have not checked it; TEAM-MANAGEMENT-NOTES.md 5.9). A date adds one unless
+# the member already has a record of that course with that date; yes adds
+# one with no date unless the member has any record of the course. So
+# importing the same file again adds nothing, under either update policy:
+# an import never changes or removes a training record.
+ALREADY_RECORDED = "Already recorded."
+
+
+def _training(read: ReadRow, state: TeamState, membership_id, result: RowResult) -> dict:
+    """The preview lines for the row's training columns, and the plan commit
+    applies: {target name: completed_on (a date, or None for unknown)}."""
+    records = state.training.get(membership_id, []) if membership_id is not None else []
+    plan = {}
+    for name, value in read.values.items():
+        if state.targets[name].where != "training":
+            continue
+        course = training_course_key(name)
+        held = [r for r in records if r.course_key == course]
+        dates = sorted((r.completed_on for r in held if r.completed_on is not None), reverse=True)
+        current = dates[0] if dates else (True if held else None)
+        completed = None if value is True else value
+        exists = bool(held) if value is True else any(r.completed_on == completed for r in held)
+        entry = {"field": name, "label": state.targets[name].label, "current": plain(current), "new": plain(value),
+                 "action": "same" if exists else "set", "applied": not exists}
+        if exists:
+            entry["note"] = ALREADY_RECORDED
+        result.items.append(entry)
+        if not exists:
+            plan[name] = completed
+    return plan
+
+
 def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: RowResult):
     """The field-by-field preview against an existing record, and what
     commit would apply."""
@@ -732,8 +808,11 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
     issued = _issued(read, state, membership.id, result, update)
     if issued:
         apply["issued"] = issued
+    training = _training(read, state, membership.id, result)
+    if training:
+        apply["training"] = training
     if not manage and (apply["membership"] or "unit_number" in apply or "unit" in apply or "title" in apply
-                       or issued):
+                       or issued or training):
         _error(read, "", "You cannot change this record.")
     result.apply = apply
     return any(entry["applied"] for entry in result.items)
@@ -756,8 +835,8 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
         if name not in values:
             continue
         where = state.targets[name].where
-        if where == "issued":
-            continue  # _issued below
+        if where in ("issued", "training"):
+            continue  # _issued and _training below
         if where == "profile":
             apply["profile"][name] = values[name]
         elif where == "membership" and name != "stage":
@@ -785,6 +864,9 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
     issued = _issued(read, state, None, result, True)
     if issued:
         apply["issued"] = issued
+    training = _training(read, state, None, result)
+    if training:
+        apply["training"] = training
     if "stage" not in values:
         result.items.append({"field": "stage", "label": TARGETS["stage"].label, "current": None,
                              "new": stage, "action": "set", "applied": True, "note": "The stage a new record starts at."})

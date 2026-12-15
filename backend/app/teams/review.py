@@ -98,12 +98,15 @@ def review_status(membership, period: Optional[int], soon: int, today: date) -> 
     return None, due_on
 
 
-async def review_settings(db, team_id: int) -> Dict[str, object]:
-    """The review keys for one team; a key with no row reads its register default."""
+async def review_settings(db, team_id: int, extra=()) -> Dict[str, object]:
+    """The review keys for one team, and any `extra` register keys read in
+    the same query (the roster also needs training.start); a key with no
+    row reads its register default."""
+    keys = (*REVIEW_KEYS, *extra)
     rows = await db.execute(select(TeamPolicySetting.key, TeamPolicySetting.value)
-                            .where(TeamPolicySetting.team_id == team_id, TeamPolicySetting.key.in_(REVIEW_KEYS)))
+                            .where(TeamPolicySetting.team_id == team_id, TeamPolicySetting.key.in_(keys)))
     found = {key: json.loads(value) for key, value in rows}
-    return {key: found.get(key, REGISTER[key].default) for key in REVIEW_KEYS}
+    return {key: found.get(key, REGISTER[key].default) for key in keys}
 
 
 def confirm_record(db, membership, actor, *, via: Optional[str] = None):

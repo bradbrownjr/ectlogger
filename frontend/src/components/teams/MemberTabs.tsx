@@ -45,7 +45,7 @@ export function memberTabs(member: TeamMemberResponse) {
     'share_with_team', 'share_with_section', 'background_check', 'background_check_on'])) {
     tabs.push({ id: 'contact', label: 'Contact and sharing' });
   }
-  // M3: a Training tab arrives with its records.
+  // Training is a section where issued items sit (MemberTraining): Staff for staff, About for the member.
   if (present(member, ['deployment', 'participation'])) tabs.push({ id: 'participation', label: 'Participation' });
   // The API sends stations to the member and roster staff over the record (read like skills).
   if (member.stations !== undefined) tabs.push({ id: 'stations', label: 'Stations' });

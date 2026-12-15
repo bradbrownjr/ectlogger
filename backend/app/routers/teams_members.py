@@ -12,7 +12,7 @@ from app.teams import access as A
 from app.teams.custom_fields import PREFIX, apply_values, load_fields, load_values, parse_value
 from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams.history import record_team_history
-from app.teams.constants import CONFIRMING_OUTCOMES
+from app.teams.constants import CONFIRMING_OUTCOMES, TEAMMATE_STAGES
 from app.teams.members import (
     add_appointment, assign_number, assign_unit, bump_membership, change_proposal, change_stage,
     check_new_record_units, check_version, clear_unit_number, follow_up_response, load_member, load_roster,
@@ -21,6 +21,7 @@ from app.teams.members import (
 )
 from app.teams.review import confirm_record, period_days, review_settings, soon_days, today_utc
 from app.teams.retention import clear_contact_details
+from app.teams.training import START_KEY as TRAINING_START, roster_counts as training_roster_counts
 from app.teams.units import get_team_unit
 
 router = APIRouter()
@@ -62,9 +63,20 @@ async def roster(team_id: int, db: Db, user: Viewer):
     team, access = await _team_for(db, team_id, user)
     if not A.may_see_directory(access):
         raise HTTPException(404, "Roster not found.")
-    settings = await review_settings(db, team.id)
+    settings = await review_settings(db, team.id, extra=(TRAINING_START,))
     period = period_days(settings)
     rows = await roster_rows(db, team, access, (period, soon_days(settings), today_utc()))
+    # ---------- Training counts (5.9): staff only, once the team chose its training ----------
+    # A team that never chose sends no training keys at all, so its roster
+    # reads exactly as before (tests/test_teams_roster_snapshot.py).
+    if settings[TRAINING_START] is not None:
+        # Rows the viewer reads as staff carry the keys; counts only for teammates (a former,
+        # interested or external record needs no training, so it reads null).
+        staff_rows = [(record, target) for record, target in rows if A.may_see_training_notes(access, target)]
+        counted = [record["id"] for record, target in staff_rows if target.stage in TEAMMATE_STAGES]
+        counts = await training_roster_counts(db, team.id, counted, today_utc(), soon_days(settings)) if counted else {}
+        for record, _ in staff_rows:
+            record["training_missing"], record["training_due_soon"] = counts.get(record["id"], (None, None))
     def same_fields_without_support(other_access):
         return A.may_see_directory(other_access) and all(
             A.member_read_groups(other_access, target) >= A.member_read_groups(access, target) for _, target in rows

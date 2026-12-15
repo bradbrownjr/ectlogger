@@ -73,6 +73,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.station_added': 'Added a station',
   'membership.station_removed': 'Removed a station',
   'membership.station_updated': 'Changed a station',
+  'membership.training_added': 'Recorded a training course',
+  'membership.training_changed': 'Changed a training record',
+  'membership.training_checked': 'Checked a training record',
+  'membership.training_removed': 'Removed a training record',
   'membership.unit_assigned': 'Added a member to a unit',
   'membership.unit_number_changed': 'Issued a unit number',
   'membership.unit_number_cleared': 'Cleared a unit number',
@@ -94,6 +98,22 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.unit_created': 'Added a unit',
   'team.unit_updated': 'Changed a unit',
   'team.updated': 'Changed the team details',
+  'training.course_added': 'Added a team course',
+  'training.course_archived': 'Archived a team course',
+  'training.course_changed': 'Changed a team course',
+  'training.requirement_added': 'Added a course to the training list',
+  'training.requirement_changed': 'Changed a course on the training list',
+  'training.requirement_removed': 'Removed a course from the training list',
+  'training.requirement_reordered': 'Reordered the training list',
+  'training.start_chosen': 'Chose a training starting point',
+};
+
+// The starting points' names (backend/app/teams/training_catalog.py STARTING_POINTS).
+const TRAINING_START_LABELS: Record<string, string> = {
+  ares_task_book: 'ARES Task Book (ARRL)',
+  cert: 'CERT (FEMA)',
+  nims: 'NIMS baseline',
+  blank: 'Start blank',
 };
 
 const GRANT_KIND_LABELS: Record<string, string> = {
@@ -238,6 +258,25 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [who, fields && `(${fields})`].filter(Boolean).join(' ');
       break;
     }
+    case 'training.start_chosen':
+      extra = typeof details.start === 'string' ? TRAINING_START_LABELS[details.start] ?? words(details.start) : '';
+      break;
+    case 'training.requirement_added':
+    case 'training.requirement_changed':
+    case 'training.requirement_removed':
+    case 'training.course_added':
+    case 'training.course_changed':
+    case 'training.course_archived':
+    case 'membership.training_added':
+    case 'membership.training_changed':
+    case 'membership.training_checked':
+    case 'membership.training_removed': {
+      // The course and level only: a certificate number or note is never in the history.
+      const course = typeof details.course === 'string' ? details.course : '';
+      const level = typeof details.level === 'string' ? `at ${details.level}` : '';
+      extra = [course, level].filter(Boolean).join(' ');
+      break;
+    }
     case 'membership.change_requested':
     case 'membership.change_withdrawn':
       extra = typeof details.field === 'string' ? words(details.field) : '';
@@ -319,11 +358,12 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'equipment' | 'library' | 'agencies' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'members', label: 'Members' },
+  { id: 'training', label: 'Training' },
   { id: 'equipment', label: 'Equipment' },
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
@@ -343,6 +383,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('asset.')) return 'equipment';
   if (action.startsWith('library.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
+  if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
   if (/^(membership|member|application|invite|roster)\./.test(action)) return 'members';
   return 'other';

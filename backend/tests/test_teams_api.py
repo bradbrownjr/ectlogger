@@ -10,7 +10,7 @@ from app.models import (
     AuditEvent, TeamAppointment, TeamGrant, TeamHistory, TeamMemberProfile, TeamMembership,
     TeamPolicySetting, TeamSectionLink, TeamUnit, TeamUnitAssignment, User,
 )
-from app.teams.policy import REGISTER
+from app.teams.policy import REGISTER, TRAINING_KEYS
 from app.teams.service import create_team
 from tests.conftest import auth_headers
 
@@ -208,7 +208,10 @@ async def test_settings_show_saved_defaults_and_validate_json_types(client, db, 
     assert settings.keys() == REGISTER.keys()
     assert settings["needs_attention_days"]["default"] == 14
     assert settings["needs_attention_days"]["value"] == 30
-    assert all(row["may_change"] for row in settings.values())
+    # The training choice is made on Manage > Training, which also replaces the course list.
+    assert all(row["may_change"] is (key not in TRAINING_KEYS) for key, row in settings.items())
+    assert (await _request(client, "PUT", f"{path}/training.start", owner,
+                           {"version": 1, "value": "blank"})).status_code == 409
     invalid = {"roster_visible_to_members": 1, "needs_attention_days": True, "unit_number_start": True,
                "unit_number_label": None, "unit_level_names": ["Area", 9]}
     for key, value in invalid.items():

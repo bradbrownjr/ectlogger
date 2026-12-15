@@ -20,7 +20,9 @@ from app.teams.custom_fields import column_key, display, load_fields, load_team_
 from app.teams.fields import FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.issued_items import ISSUED_KINDS, KIND_LABELS as ISSUED_LABELS, export_text, is_current
+from app.teams import training as T
 from app.teams.members import load_member, member_response, now, request_response
+from app.teams.review import today_utc
 from app.utils_csv import spreadsheet_cell
 
 router = APIRouter()
@@ -53,6 +55,12 @@ CUSTOM_GROUP = "team_fields"
 # offered none, so its export is as it was.
 ISSUED_GROUP = "issued_items"
 ISSUED_PREFIX = "issued:"
+# Training: one "training:<course>" column per course on the team's list,
+# Full roster only, off by default, holding the newest record's date ("2026-03-04",
+# "date unknown", "expired 2026-01-02"). Offered only once the team has
+# chosen its training, so a team that never chose exports as it did.
+TRAINING_GROUP = "training"
+TRAINING_PREFIX = "training:"
 # A spreadsheet shows the words the roster shows, not stored codes. Same
 # labels as frontend/src/utils/teams.ts (STAGE_LABELS and the rest).
 YES_NO = {True: "Yes", False: "No"}
@@ -113,6 +121,18 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
             if item_kind in recorded:
                 available.append({"key": ISSUED_PREFIX + item_kind, "label": ISSUED_LABELS[item_kind],
                                   "group": ISSUED_GROUP})
+    training_columns, training_records, training_infos, today = {}, {}, {}, today_utc()
+    if kind == "staff" and A.may_export_staff_roster(access) \
+            and (await T.training_settings(db, team.id))[T.START_KEY] is not None:
+        training_infos = T.course_infos(await T.own_courses(db, team.id))
+        for row in await T.requirements(db, team.id):
+            ref = T.course_ref(row)
+            key = TRAINING_PREFIX + (ref[1] if ref[0] == "key" else f"own-{ref[1]}")
+            if key not in training_columns and ref in training_infos:
+                info = training_infos[ref]
+                training_columns[key] = ref
+                available.append({"key": key, "label": info.response["code"] or info.response["title"],
+                                  "group": TRAINING_GROUP})
     keys = list(dict.fromkeys(k.strip() for k in fields.split(","))) if fields is not None else list(DEFAULTS[kind])
     if set(keys) - {col["key"] for col in available}:
         raise HTTPException(422, "Choose columns available for this export.")
@@ -123,6 +143,9 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
     if "units" in keys:
         unit_names = dict((await db.execute(select(TeamUnit.id, TeamUnit.name).where(TeamUnit.team_id == team.id))).all())
     values = await load_team_values(db, team.id) if custom.keys() & set(keys) else {}
+    if training_columns.keys() & set(keys):
+        training_records = await T.records_for(db, (await db.scalars(select(TeamMembership.id).where(
+            TeamMembership.team_id == team.id))).all())
     rows = []
     for record, target in await roster_rows(db, team, access):
         directory = A.directory_groups(target)
@@ -142,6 +165,12 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
                 show = out and A.may_see_issued_items(access, target)
                 row.append("; ".join(out) if show else None)
                 continue
+            if key in training_columns:
+                ref = training_columns[key]
+                held = [r for r in training_records.get(target.membership_id, []) if T.course_ref(r) == ref]
+                show = held and A.may_see_training_records(access, target)
+                row.append(T.export_text(T.newest(held), training_infos[ref].renewal_months, today) if show else None)
+                continue
             if key in custom:
                 field = custom[key]
                 held = values.get(target.membership_id, {}).get(field.id)
@@ -158,7 +187,7 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
             row.append(", ".join(value) if isinstance(value, list) else value)
         rows.append(row)
     labels = {**LABELS, **{key: field.label for key, field in custom.items()},
-              **{col["key"]: col["label"] for col in available if col["group"] == ISSUED_GROUP}}
+              **{col["key"]: col["label"] for col in available if col["group"] in (ISSUED_GROUP, TRAINING_GROUP)}}
     return team, kind, keys, available, rows, stage or [], unit_id or [], labels
 
 
@@ -236,6 +265,11 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     # What the team issued them, without staff notes, when there is any.
     if record.get("issued_items"):
         result["issued_items"] = [{k: v for k, v in i.items() if k != "note"} for i in record["issued_items"]]
+    # Their training records, without staff notes, when there are any.
+    own_training = (await T.records_for(db, [member.id])).get(member.id, [])
+    if own_training:
+        infos = T.course_infos(await T.own_courses(db, team.id))
+        result["training_records"] = [T.own_download(r, infos.get(T.course_ref(r))) for r in own_training]
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))
