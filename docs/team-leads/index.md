@@ -75,6 +75,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team fields](/docs/team-leads/team-fields/)** — The **More fields** tab: adding your team's own fields to member records for anything the built-in details don't cover, who sees and changes each one, contact-detail fields, exports, imports, and archiving a field.
 
+**[Building and training your team](/docs/team-leads/building-your-team/)** — What the ARES Plan and Task Book, FEMA's CERT program guide and the FCC's RACES rule ask of a team lead, each point cited: the emergency coordinator's duties, working with your agency, a training plan, practice, and being ready to deploy.
+
 **[Keeping records](/docs/team-leads/keeping-records/)** — Keeping records current (review period, the **Needs attention** list on the team's home page, reminder emails and follow-ups), former members, how long applications and contact details are kept, and removing a former member's contact details now.
 
 ## Not here
