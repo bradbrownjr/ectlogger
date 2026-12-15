@@ -619,6 +619,7 @@ CASES: Dict[tuple, Case] = {
                                 "data": {"kind": "members"}}), multipart=True, whole_team=True),
     ("GET", "/api/teams/{team_id}/imports/reference-keys.csv"): Case(
         "b_admin", team, query="?namespace=Roster%20spreadsheet", whole_team=True),
+    ("GET", "/api/teams/{team_id}/imports/template.csv"): Case("b_admin", team, query="?example=true", whole_team=True),
     ("GET", "/api/teams/{team_id}/imports/{batch_id}"): Case("b_admin", batch("import_draft"), whole_team=True),
     ("DELETE", "/api/teams/{team_id}/imports/{batch_id}"): Case(
         "b_admin", batch("import_draft"), batch_ver("import_draft"), whole_team=True),

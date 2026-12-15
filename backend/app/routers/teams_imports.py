@@ -27,6 +27,7 @@ from app.teams.history import record_team_history
 from app.teams.imports import rows as R
 from app.teams.imports import service as I
 from app.teams.imports.csvfile import MAX_BYTES
+from app.teams.imports.templates import template_csv
 from app.teams.people import account_label
 from app.teams.policy import settings_dict
 
@@ -148,6 +149,20 @@ async def reference_keys(team_id: int, db: Db, user: Viewer, namespace: str = Qu
                         {"namespace": namespace.strip(), "rows": count})
     await db.commit()
     return Response(body, media_type="text/csv", headers=download_headers(team, "reference-keys-{day}.csv"))
+
+
+@router.get("/{team_id}/imports/template.csv")
+async def members_template(team_id: int, db: Db, user: Viewer, example: bool = Query(False)):
+    """The members import template: the version marker line, then one
+    heading per column the import can fill (the catalog's, then this team's
+    active fields), in UTF-8 with a byte order mark. example=true adds three
+    synthetic rows that map and import with no changes. Holds no member's
+    data, so nothing is written to the history."""
+    team, access = await _importer(db, team_id, user)
+    state = await R.load_state(db, team.id, I.DEFAULT_NAMESPACE, access)
+    suffix = "members-example.csv" if example else "members-template.csv"
+    return Response(template_csv(state, example), media_type="text/csv; charset=utf-8",
+                    headers=download_headers(team, suffix))
 
 
 @router.get("/{team_id}/imports/{batch_id}", dependencies=[Depends(_no_store)])

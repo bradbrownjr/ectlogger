@@ -2194,6 +2194,9 @@ export const teamImportApi = {
     api.post<TeamImportSummary>(`${importPath(teamId)}/${batchId}/commit`, { version }),
   reverse: (teamId: number, batchId: number, version: number) =>
     api.post<TeamImportSummary>(`${importPath(teamId)}/${batchId}/reverse`, { version }),
+  /** The members template: just the headings, or with three synthetic example rows. */
+  template: (teamId: number, example: boolean) =>
+    api.get<Blob>(`${importPath(teamId)}/template.csv`, { params: { example }, responseType: 'blob' }),
   referenceKeys: (teamId: number, namespace: string) =>
     api.get<Blob>(`${importPath(teamId)}/reference-keys.csv`, { params: { namespace }, responseType: 'blob' }),
   corrections: (teamId: number, batchId: number) =>

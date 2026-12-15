@@ -1,10 +1,10 @@
 ---
 title: Importing your roster spreadsheet
-summary: Bringing a roster kept in a spreadsheet into a team, mapping its columns, checking what the import will do before it does it, re-importing the same file, reversing an import, and how long the original cells are kept.
+summary: Bringing a roster kept in a spreadsheet into a team, starting from the blank template or example file, the columns the import reads, mapping them, checking what the import will do before it does it, re-importing the same file, reversing an import, and how long the original cells are kept.
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-15
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/importing-your-roster-spreadsheet/
@@ -24,6 +24,59 @@ A team administrator, or a roster manager over the whole team, can import. A ros
 4. If you have a column that holds a stable ID for each person, such as a member number, keep it. It is the **key**: it lets a later import find the same person again. Without one, names and callsigns are only suggestions, and you confirm each match yourself.
 
 Keep phone numbers and unit numbers as text so a spreadsheet program doesn't drop their leading zeros. The import keeps each cell as written.
+
+You don't have to start from your own file. On the upload page, **Blank template** saves a spreadsheet with just the headings the import reads, and **Example file** saves the same headings with three made-up people (an active member, a trainee and a former member) that show how each kind of value is written. The example file imports as it is, so you can try an import before you use real names. Both are saved as CSV UTF-8. Team fields your team has made get a column of their own in both files.
+
+A template starts with a line that begins with `# ectlogger-teams-template`. Leave it where it is, or delete it; either way the import reads the file. Columns are matched by their headings, not their position, so you can reorder them, remove the ones you don't need, or add your own columns and choose **Don't import** for them.
+
+## Columns
+
+These are the columns the import can fill, as the template names them. A heading in your own file doesn't have to match: the import suggests a column for headings it recognizes, and you choose the rest on the first step. Blank cells change nothing.
+
+Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M/YYYY is read only after you choose that format on the first step.
+
+<div class="table-scroll" markdown="1">
+
+| Column | What it takes | Accepted values or format |
+|---|---|---|
+| Source key | A value that stays the same for each person, so a later import finds them again | Up to 200 characters |
+| First name | The person's first name | Up to 100 characters |
+| Last name | The person's last name | Up to 100 characters |
+| Callsign | Amateur callsign | Up to 50 characters |
+| GMRS callsign | GMRS callsign | Up to 50 characters |
+| Unit number | The number the team issued the person | A whole number from 1. A number the team has issued before is never reused |
+| Email | The person's email address | A valid address, up to 255 characters |
+| Cell phone | Cell number | Up to 40 characters, kept as written |
+| Home phone | Home number | Up to 40 characters, kept as written |
+| OK to text | Whether texting this number is fine | Yes or No |
+| OK to call | Whether calling is fine | Yes or No |
+| Street address | Street address | Text |
+| Town | Town or city | Up to 100 characters |
+| County | County | Up to 100 characters |
+| Stage | Where the person is with the team | Interested, Trainee, Active, Reserve, Former or External. The Values step asks what each value in your file means |
+| Why they left | Why a former member left | Left, Transferred, Silent key or Other. Goes with the Former stage |
+| Date left | When a former member left | A date |
+| Date joined | When the person joined | A date |
+| Deployment | Whether the person can be sent out | Willing, Unable, Not willing, Conditional or Unknown |
+| Participation | How the person takes part | Home, Mobile, Field or Remote. More than one is fine, separated by a semicolon, a comma or a slash, such as Home; Mobile |
+| Skills | Skills or background | Text |
+| Other memberships | Other teams or groups the person belongs to | Text |
+| Background check | Whether a background check was done | Yes, No or Unknown |
+| Background check date | When it was done | A date |
+| Unit | The team unit the person belongs to | The name of one of the team's units, or a path such as District / Town. A unit that doesn't exist is an error, never made for you |
+| Title | A title such as EC or AEC | Up to 60 characters. It waits for a team administrator's review |
+| Staff note | A note only team staff can see | Text |
+| Badge issued | When the ID badge was issued | A date, or Yes when the date isn't known. No sets nothing |
+| Badge number | The badge's number | Up to 40 characters |
+| Uniform shirt issued | When the uniform shirt was issued | A date, or Yes when the date isn't known. No sets nothing |
+| Shirt size | The shirt's size | Up to 20 characters |
+| Vest issued | When the vest was issued | A date, or Yes when the date isn't known. No sets nothing |
+| Door access | Whether the person has door access | Yes or No |
+| Door access issued | When door access was issued | A date, or Yes when the date isn't known. No sets nothing |
+
+</div>
+
+Yes also reads as y, true, 1 or x, and No as n, false or 0. A yes or no, choice or participation cell with any other wording is listed on the Values step for you to say what it means. A team field takes the kind of value it was made for: text, a number, a date written YYYY-MM-DD, Yes or No, or one of its own choices by name.
 
 ## Upload the file
 

@@ -23,6 +23,8 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
   const [error, setError] = useState('');
   const [keysBusy, setKeysBusy] = useState(false);
   const [keysError, setKeysError] = useState('');
+  const [templateBusy, setTemplateBusy] = useState(false);
+  const [templateError, setTemplateError] = useState('');
   const sourceName = source.trim() || IMPORT_DEFAULT_SOURCE;
 
   const pick = (chosen: File | null) => {
@@ -56,6 +58,21 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
     }
   };
 
+  // The blank template, or the example file with three made-up people; both go through the signed-in API.
+  const downloadTemplate = async (example: boolean) => {
+    if (templateBusy) return;
+    setTemplateBusy(true); setTemplateError('');
+    try {
+      const response = await teamImportApi.template(teamId, example);
+      saveBlob(response.data, filenameFromDisposition(response.headers['content-disposition'],
+        example ? 'members-example.csv' : 'members-template.csv'));
+    } catch (err) {
+      setTemplateError(await blobErrorMessage(err, 'Could not download the file.'));
+    } finally {
+      setTemplateBusy(false);
+    }
+  };
+
   return <Paper variant="outlined" component="section" aria-label="Upload a roster file" sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack spacing={2}>
       <Typography variant="h6" component="h2">Import a roster file</Typography>
@@ -72,6 +89,19 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
         <Typography variant="body2" color="text.secondary">
           Up to 2 MB and 2,000 rows. Save the file as CSV UTF-8.
         </Typography>
+
+        {/* ========== TEMPLATE DOWNLOADS ========== */}
+        <Typography variant="body2" color="text.secondary">
+          Start from the template, or upload your own spreadsheet and match its columns.
+        </Typography>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(false)}
+            sx={{ minHeight: 44, textTransform: 'none', ml: -1 }}
+            startIcon={templateBusy ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon />}>Blank template</Button>
+          <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(true)}
+            sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Example file</Button>
+        </Stack>
+        {templateError && <Alert severity="error" sx={{ alignSelf: 'stretch' }}>{templateError}</Alert>}
       </Stack>
 
       {/* ========== SOURCE NAME ========== */}

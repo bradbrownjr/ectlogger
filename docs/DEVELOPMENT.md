@@ -879,6 +879,7 @@ support access reads the list of imports and nothing else.
   purpose `TEAM_IMPORT_PURPOSE`), and `team_external_keys` (a source key per
   record and namespace, unique per team, so a re-import finds the same
   person). `messages` name the column and the problem, never a value.
+- **Templates** (`imports/templates.py`, `GET /teams/{id}/imports/template.csv?example=`): the marker line, then a heading per target (the key first, "Do not import" left out, then the team's active fields), UTF-8 with a BOM. They are built from `state.targets`, so a new target appears with no change there; the example's cells are `EXAMPLE_VALUES` by target key, and a new target needs an example value and a row in the Columns table of `docs/team-leads/importing-your-roster-spreadsheet.md`. `tests/test_teams_import_template.py` uploads the example file through the real endpoints (every column suggested to its own target, every row a create) and fails when a target has no guide row.
 - **One evaluation.** `rows.py::evaluate_rows` computes the preview from
   the cells, the mapping, the decisions and a `TeamState` loaded once. Commit
   runs it again under the team write lock; an accepted row whose outcome or
