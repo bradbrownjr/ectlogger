@@ -1,6 +1,6 @@
 ---
 title: Team equipment
-summary: Registering a team's radios, kits and other gear, recording who owns each item, putting items inside a kit, checking items out and back in, sending them for repair, marking them missing, retiring an item, and giving someone the Equipment manager permission.
+summary: Registering a team's radios, kits and other gear, choosing who owns each item, putting items inside a kit, checking items out and back in, sending them for repair, marking them missing, retiring an item, and giving someone the Equipment manager permission.
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
@@ -16,16 +16,16 @@ A team's equipment list records the gear it is responsible for: radios, antennas
 
 Open it from the team's page: the **Equipment** tile, which also says how many items there are and how many are missing or need repair.
 
-On a wide screen the list is a table: name, category, condition and status, **Assignment** (where it is now, such as "With N1PAT" or "In Go-kit 2, with N1PAT"), and where it is usually kept. A **Due** column shows once any item has a due or review date. The icons at the right edit, add inside, retire or restore, and the arrow opens the owner, serial number and notes. On a phone each item is a short card with the same icons and arrow.
+On a wide screen the list is a table: name, category, condition and status, **Assignment** (where it is now, such as "With N1PAT" or "In Go-kit 2, with N1PAT"), and where it is usually kept. A **Due** column shows once any item has a due or review date. The icons at the right edit, add inside, retire or restore, and the arrow opens the owner, serial number and notes. **Owners** beside the page title opens the team's [list of owners](/docs/team-leads/owners-donations-and-value/#owners). On a phone each item is a short card with the same icons and arrow.
 
-Click an item's name to open its page. That is where it is checked out, transferred and returned, and where its custody history is.
+Click an item's name to open its page. That is where it is checked out, transferred and returned, and where its custody history is. Team administrators and equipment managers also see **Ownership and value** there: how the item came in, what it cost and is worth, and who has owned it. See [Owners, donations and value](/docs/team-leads/owners-donations-and-value/).
 
 ## Add an item
 
 1. Click the **+** button at the bottom right.
 2. Enter a **Name**, such as "Go-kit 2" or "FT-891 #1", and choose a **Category**.
 3. Fill in what you know: **Make**, **Model**, **Serial number**, and **Asset tag** (the team's own label on it).
-4. Enter the **Owner** as it stands: "County EMA", "the team", or a member's name. Leave it blank if nobody knows. The team that keeps the list manages the item; the owner can be someone else.
+4. Choose the **Owner** from the team's [owners](/docs/team-leads/owners-donations-and-value/#owners), such as "Example County EMA". Choose **How it came in** and the **Date** if you know them. Leave **Owner** blank if nobody knows. The team that keeps the list manages the item; the owner can be someone else. After adding, the owner changes only by **Transfer ownership** on the item's page.
 5. Set **Condition** if you know it. Choose a kit under **Inside a kit**, or a member under **With a member now** if someone already has it.
 6. Click **Add**.
 
@@ -87,13 +87,13 @@ Items already on the list keep what was typed. Nothing is matched to a location 
 
 Every teammate can read the list: each item, its owner, what is inside each kit, condition, where it is now and where it is usually kept (a location only by its name, and only when the team supports it). The holder's name shows to anyone who can see the team's directory; others read "With a member".
 
-**Serial number** and **Notes** show only to team administrators, roster managers and equipment managers. The due date, purpose, acknowledgment and custody history show to them and to the person holding the item, who sees only the handoffs that name them. Notes and places typed on a handoff are stored encrypted. Nobody outside the team sees the list.
+**Serial number** and **Notes** show only to team administrators, roster managers and equipment managers. **Ownership and value** (cost, replacement value, insurance, grant details, the ownership history and its documents, donations) shows only to team administrators and equipment managers. The due date, purpose, acknowledgment and custody history show to them and to the person holding the item, who sees only the handoffs that name them. Notes and places typed on a handoff are stored encrypted. Nobody outside the team sees the list.
 
 ## Retire an item
 
 **Retire** takes an item off the list and keeps it with its history. Choose **Retired** above the list to see retired items, and **Restore** to bring one back.
 
-A kit with items still inside can't be retired. Move or retire its contents first. Retiring a kit never retires what is in it.
+Disposing of an item (**Record disposal** on its page) retires it too, and a disposed item can't be restored from here. A kit with items still inside can't be retired. Move or retire its contents first. Retiring a kit never retires what is in it.
 
 ## Give someone the Equipment manager permission
 
@@ -107,7 +107,7 @@ An equipment manager can add, change, retire and restore items, and sees serial 
 
 ## History
 
-Each change is recorded on the team's History tab: an item added, changed, retired or restored, and each custody step (checked out, transferred, returned, sent for repair, back from repair, marked missing, found, corrected, acknowledged, problem reported). A change names the fields, never what they were changed to. A custody step names the item and the holder's callsign, never the note. See [Exports and history](/docs/team-leads/exports-and-history/#history).
+Each change is recorded on the team's History tab: an item added, changed, retired or restored, each ownership step (see [Owners, donations and value](/docs/team-leads/owners-donations-and-value/#history)), and each custody step (checked out, transferred, returned, sent for repair, back from repair, marked missing, found, corrected, acknowledged, problem reported). A change names the fields, never what they were changed to. A custody step names the item and the holder's callsign, never the note. See [Exports and history](/docs/team-leads/exports-and-history/#history).
 
 ## Next
 

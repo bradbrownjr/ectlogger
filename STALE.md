@@ -69,9 +69,7 @@ it was so a restored backup or a rollback to the release before still has the ty
 text. Teams has not shipped yet; it is dropped with the release after it does.
 
 **Remove when:** Teams has shipped to production and one further release has gone
-out. Drop the column with a revision, remove it from the model, and remove the
-`legal_owner` key from `TeamAssetResponse` (`schemas.py`) and from
-`frontend/src/services/api.ts` and `utils/teamEquipment.ts`, which keep it as the
-owner's name until then.
+out. Drop the column with a revision and remove it from the model. The API and the
+frontend no longer carry it (removed with the owners screens).
 
 **Added:** 2026-12-16, branch `teams/owners` (roadmap M3A-6).

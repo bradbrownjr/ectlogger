@@ -249,8 +249,6 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
             id=item.id, name=item.name, category=item.category, make=item.make, model=item.model,
             asset_tag=item.asset_tag, parent=_ref(parent),
             owner=O.owner_ref(owners.get(item.owner_id)),
-            # What the old free-text owner read as; nothing writes team_assets.legal_owner now (STALE.md).
-            legal_owner=owners[item.owner_id].name if item.owner_id in owners else None,
             acquisition=_acquisition(item, histories, today) if ownership else None,
             content_count=len(R.live_contents(assets, item.id)),
             condition=item.condition, status=item.status, retired=item.archived_at is not None,

@@ -212,7 +212,7 @@ async def test_ownership_access_matrix(client, db, who):
     r = await client.get(f"/api/teams/{t}/assets/{radio['id']}", headers=headers(user))
     assert r.status_code == 200, r.text
     asset = r.json()
-    assert asset["owner"]["name"] == "Example Radio Club" and asset["legal_owner"] == "Example Radio Club"
+    assert asset["owner"]["name"] == "Example Radio Club" and "legal_owner" not in asset
     assert (asset["acquisition"] is not None) == acquisition
     assert (INSURED_NOTE in r.text) == acquisition and ("123456" in r.text) == acquisition
     assert asset["actions"]["see_ownership"] == read and asset["actions"]["manage_ownership"] == record
@@ -318,7 +318,7 @@ async def test_acquisition_fields_round_trip_and_rules(client, db):
 async def test_a_new_item_has_no_owner_and_starts_at_version_one(client, db):
     w = await world(db)
     plain = await add(client, w, name="Plain")
-    assert plain["owner"] is None and plain["legal_owner"] is None and plain["version"] == 1
+    assert plain["owner"] is None and "legal_owner" not in plain and plain["version"] == 1
     assert plain["acquisition"]["cost_cents"] is None
     club = await owner(client, w, **CLUB)
     owned = await add(client, w, name="Owned", owner_id=club["id"], acquired_on=day(5))

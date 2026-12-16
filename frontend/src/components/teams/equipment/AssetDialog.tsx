@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MenuItem, Stack, TextField, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
-import { teamAssetApi, type TeamAsset, type TeamAssetList } from '../../../services/api';
+import { teamAssetApi, teamOwnerApi, type TeamAsset, type TeamAssetList, type TeamAssetOwner } from '../../../services/api';
 import {
   assetDraftFrom, assetDraftProblem, assetFields, assetPatch, CATEGORIES, CATEGORY_LABELS, CONDITIONS, CONDITION_LABELS,
   emptyAssetDraft, personLabel, type AssetDraft,
 } from '../../../utils/teamEquipment';
+import { ACQUIRED_HOWS, ACQUIRED_LABELS } from '../../../utils/teamOwnership';
 
 // ========== ADD OR EDIT AN EQUIPMENT ITEM ==========
 // One form for both. Adding an item also says where it starts (inside a kit, or with a member); that is its
@@ -30,6 +31,14 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
   const [otherPlace, setOtherPlace] = useState(() => draft.usual_location_id == null && draft.usual_location !== '');
   const { busy, error, run } = useManagementMutation();
   const details = register.may_see_details;
+  // Adding only: the team's owners, for the first owner. After that the owner changes by a transfer on the item's page.
+  const [owners, setOwners] = useState<TeamAssetOwner[]>([]);
+  useEffect(() => {
+    if (asset) return;
+    let active = true;
+    teamOwnerApi.list(teamId).then(({ data }) => { if (active) setOwners(data.owners); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [teamId, asset]);
   const set = <K extends keyof AssetDraft>(key: K, value: AssetDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const problem = assetDraftProblem(draft);
   const inKit = draft.parent_id != null;
@@ -68,7 +77,7 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
     });
   };
 
-  const field = (key: 'name' | 'make' | 'model' | 'serial_number' | 'asset_tag' | 'legal_owner' | 'usual_location' | 'held_note' | 'notes',
+  const field = (key: 'name' | 'make' | 'model' | 'serial_number' | 'asset_tag' | 'usual_location' | 'held_note' | 'notes',
     label: string, extra: Record<string, unknown> = {}) =>
     <TextField label={label} value={draft[key]} onChange={(e) => set(key, e.target.value)} fullWidth {...extra} />;
 
@@ -87,7 +96,26 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
       {details && field('serial_number', 'Serial number', { inputProps: { maxLength: 100 } })}
       {field('asset_tag', 'Asset tag', { helperText: "The team's own label on it", inputProps: { maxLength: 100 } })}
     </Stack>
-    {field('legal_owner', 'Owner', { helperText: 'Who owns it, for example County EMA, the team, or a member. Leave blank if not known.', inputProps: { maxLength: 200 } })}
+    {/* ---------- Owner: chosen from the team's list when adding; changed later by Transfer ownership ---------- */}
+    {!asset && <>
+      <TextField select label="Owner" value={draft.owner_id ?? ''} fullWidth
+        onChange={(e) => set('owner_id', e.target.value === '' ? null : Number(e.target.value))}
+        helperText={owners.length ? 'Who owns it. Leave blank if not known.' : 'The team has no owners yet. Add them on the Owners page, or leave this blank.'}>
+        <MenuItem value="">Not recorded</MenuItem>
+        {owners.map((o) => <MenuItem key={o.id} value={o.id}>{o.name}</MenuItem>)}
+      </TextField>
+      {/* Shows once an owner is chosen: how and when it came in. */}
+      {draft.owner_id != null && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <TextField select label="How it came in" value={draft.acquired_how} fullWidth
+          onChange={(e) => set('acquired_how', e.target.value as AssetDraft['acquired_how'])}>
+          <MenuItem value="">Not recorded</MenuItem>
+          {ACQUIRED_HOWS.map((h) => <MenuItem key={h} value={h}>{ACQUIRED_LABELS[h]}</MenuItem>)}
+        </TextField>
+        <TextField label="Date" type="date" value={draft.acquired_on} onChange={(e) => set('acquired_on', e.target.value)}
+          InputLabelProps={{ shrink: true }} fullWidth />
+      </Stack>}
+    </>}
+    {asset && <Typography variant="body2" color="text.secondary">To change the owner, open the item and use Transfer ownership.</Typography>}
 
     {/* ---------- Its state ---------- */}
     <TextField select label="Condition" value={draft.condition} onChange={(e) => set('condition', e.target.value as AssetDraft['condition'])} fullWidth>

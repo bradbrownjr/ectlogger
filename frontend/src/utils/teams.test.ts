@@ -465,6 +465,21 @@ describe('record review helpers', () => {
     expect(rows.every((r) => !r.text.includes('review due') && !r.text.includes('library'))).toBe(true);
   });
 
+  it('words the Form 8282 and grant inventory rows for equipment staff', () => {
+    const rows = attentionRows(7, [
+      { kind: 'form_8282', item_id: 4, title: 'Donated radio', status: 'due', on: '2027-01-10' },
+      { kind: 'form_8282', item_id: 5, title: 'Old antenna', status: 'overdue', on: '2026-12-01' },
+      { kind: 'grant_inventory', count: 2, on: '2026-11-01' },
+      { kind: 'grant_inventory', count: 1 },
+    ]);
+    expect(rows.map((r) => [r.text, r.to, r.overdue])).toEqual([
+      ['Donated radio: Form 8282 due by Jan 10, 2027', '/teams/7/equipment/4', false],
+      ['Old antenna: Form 8282 was due Dec 1, 2026', '/teams/7/equipment/5', true],
+      ['2 grant-funded items to count: not inventoried in the last two years', '/teams/7/equipment?filter=inventory_due', false],
+      ['1 grant-funded item to count: not inventoried in the last two years', '/teams/7/equipment?filter=inventory_due', false],
+    ]);
+  });
+
   it('words each Needs attention row and links it to where it is fixed, keeping the API order', () => {
     const rows = attentionRows(7, [
       { kind: 'own_review', status: 'overdue', on: '2026-01-01', membership_id: 3 },

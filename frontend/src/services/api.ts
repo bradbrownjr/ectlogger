@@ -1670,7 +1670,7 @@ export interface TeamFollowUpResult {
 export interface TeamAttentionItem {
   kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review'
     | 'own_background_check' | 'background_checks' | 'equipment_acknowledge' | 'own_equipment_overdue'
-    | 'equipment_overdue' | 'equipment_to_recover';
+    | 'equipment_overdue' | 'equipment_to_recover' | 'form_8282' | 'grant_inventory';
   on?: string | null;
   count?: number;
   /** training: members missing a required course (due_soon: members with a renewal due soon). */
@@ -2427,6 +2427,9 @@ export interface TeamAssetActions {
   edit: boolean;
   retire: boolean;
   restore: boolean;
+  /** Read the acquisition fields and the ownership history; record ownership events, documents and donations. */
+  see_ownership: boolean;
+  manage_ownership: boolean;
   checkout: boolean;
   transfer: boolean;
   return_item: boolean;
@@ -2507,7 +2510,10 @@ export interface TeamAsset extends TeamVersion {
   make: string | null;
   model: string | null;
   asset_tag: string | null;
-  legal_owner: string | null;
+  /** The owner's name and type: every teammate reads it. */
+  owner: TeamAssetOwnerRef | null;
+  /** Acquisition and value: team administrators and equipment managers only. */
+  acquisition: TeamAssetAcquisition | null;
   parent: TeamAssetRef | null;
   content_count: number;
   condition: TeamAssetCondition;
@@ -2551,14 +2557,15 @@ export interface TeamAssetList {
   /** Editors only: the team's locations that are not archived. */
   location_choices: TeamLocationChoice[] | null;
 }
-export interface TeamAssetFields {
+export interface TeamAssetFields extends Partial<TeamAssetAcquisitionFields> {
   name: string;
   category: TeamAssetCategory;
   make: string | null;
   model: string | null;
   serial_number: string | null;
   asset_tag: string | null;
-  legal_owner: string | null;
+  /** Adding only: the first owner, which starts the ownership history. Later it changes by transfer. */
+  owner_id?: number | null;
   parent_id: number | null;
   condition: TeamAssetCondition;
   status: TeamAssetStatus;
@@ -2578,7 +2585,7 @@ export interface TeamAssetFilters {
   q?: string;
 }
 /** The edit form's fields: not the kit, holder or status, which change only through custody. */
-export type TeamAssetEditFields = Omit<TeamAssetFields, 'parent_id' | 'status' | 'held_by_membership_id' | 'held_since' | 'held_note'>;
+export type TeamAssetEditFields = Omit<TeamAssetFields, 'parent_id' | 'owner_id' | 'status' | 'held_by_membership_id' | 'held_since' | 'held_note'>;
 export const teamAssetApi = {
   list: (teamId: number, filters: TeamAssetFilters = {}) =>
     api.get<TeamAssetList>(`${teamPath(teamId)}/assets`, { params: filters }),
@@ -2590,6 +2597,194 @@ export const teamAssetApi = {
     api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/retire`, { version }),
   restore: (teamId: number, assetId: number, version: number) =>
     api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/restore`, { version }),
+};
+
+// ========== TEAM EQUIPMENT OWNERS, OWNERSHIP, DONATIONS (backend routers/teams_ownership.py) ==========
+// Owners are a team list. An item's owner changes only by a dated ownership row (acquired, transferred,
+// disposed), and a correction is a new row. Money is whole cents. Everything but an owner's name is for
+// team administrators and equipment managers.
+export type TeamOwnerKind = 'agency' | 'organization' | 'member' | 'other';
+export type TeamExemptStatus = 'yes' | 'pending' | 'no';
+export type TeamAcquiredHow = 'purchased' | 'donated' | 'grant_funded' | 'on_loan' | 'transferred_in' | 'unknown';
+export type TeamInsured = 'yes' | 'no' | 'unknown';
+export type TeamOwnershipKind = 'acquired' | 'transferred' | 'disposed';
+export type TeamDisposalReason = 'sold' | 'scrapped' | 'returned' | 'given_away' | 'consumed_distributed';
+export interface TeamAssetOwnerRef { id: number; name: string; kind: TeamOwnerKind; archived: boolean }
+/** The acquisition fields on an item (and what its create and edit forms send). */
+export interface TeamAssetAcquisitionFields {
+  acquired_how: TeamAcquiredHow | null;
+  acquired_on: string | null;
+  acquired_from: string | null;
+  cost_cents: number | null;
+  replacement_value_cents: number | null;
+  insured: TeamInsured | null;
+  insured_note: string | null;
+  funding_source: string | null;
+  award_number: string | null;
+  federal_share_percent: number | null;
+  last_inventory_on: string | null;
+}
+export interface TeamAssetAcquisition extends TeamAssetAcquisitionFields {
+  disposed_on: string | null;
+  disposal_reason: string | null;
+  /** A grant-funded item whose last physical inventory is missing or over two years old. */
+  inventory_overdue: boolean;
+}
+export interface TeamAssetOwnerFields {
+  name: string;
+  kind: TeamOwnerKind;
+  agency_id: number | null;
+  membership_id: number | null;
+  is_nonprofit: boolean;
+  exempt_501c3: TeamExemptStatus | null;
+  exempt_effective_on: string | null;
+  ein: string | null;
+  address: string | null;
+  notes: string | null;
+}
+export interface TeamAssetOwner extends TeamAssetOwnerRef, Partial<Omit<TeamAssetOwnerFields, 'name' | 'kind'>> {
+  /** Items not retired that this owner owns: staff only. */
+  asset_count?: number | null;
+  version?: number | null;
+}
+export interface TeamAssetOwnerList {
+  owners: TeamAssetOwner[];
+  may_manage: boolean;
+  may_see_details: boolean;
+  archived_count: number;
+  agency_choices: TeamAssetRef[] | null;
+  member_choices: TeamLibraryPerson[] | null;
+}
+export interface TeamOwnershipDocument { file_name: string; content_type: string; size: number; uploaded_at: string | null }
+export interface TeamDonorRecord { membership_id: number | null; name: string | null; address: string | null }
+export interface TeamAssetDonationFields {
+  donor_membership_id: number | null;
+  donor_name: string | null;
+  donor_address: string | null;
+  received_on: string;
+  description: string;
+  condition: string | null;
+  stated_value_cents: number | null;
+  section_b_signed: boolean;
+  stated_500_or_less: boolean;
+}
+export interface TeamAssetDonation {
+  id: number;
+  event_id: number;
+  asset: TeamAssetRef;
+  donor: TeamDonorRecord;
+  received_on: string;
+  description: string;
+  condition: string | null;
+  stated_value_cents: number | null;
+  owner: TeamAssetOwnerRef | null;
+  acknowledgment_sent_on: string | null;
+  section_b_signed: boolean;
+  stated_500_or_less: boolean;
+  /** When Form 8282 is due, if the item was disposed of so that it is; and the day staff marked it filed. */
+  form_8282_due_on: string | null;
+  form_8282_filed_on: string | null;
+  /** The owner is a nonprofit, so an acknowledgment letter can be printed. */
+  letter_available: boolean;
+  version: number;
+}
+export interface TeamDonationLetter {
+  organization_name: string;
+  ein: string | null;
+  organization_address: string | null;
+  donor_name: string;
+  donor_address: string | null;
+  received_on: string;
+  description: string;
+  statement: string;
+  /** What the owner's record lacks (EIN, mailing address). */
+  missing: string[];
+}
+export interface TeamOwnershipEvent {
+  id: number;
+  kind: TeamOwnershipKind;
+  corrects_event_id: number | null;
+  corrected_by_event_id: number | null;
+  from_owner: TeamAssetOwnerRef | null;
+  to_owner: TeamAssetOwnerRef | null;
+  happened_on: string | null;
+  recorded_at: string;
+  recorded_by: string | null;
+  note: string | null;
+  disposal_reason: TeamDisposalReason | null;
+  sale_price_cents: number | null;
+  document: TeamOwnershipDocument | null;
+  from_register: boolean;
+  donation: TeamAssetDonation | null;
+}
+export interface TeamAssetOwnership {
+  asset: TeamAssetRef;
+  owner: TeamAssetOwnerRef | null;
+  disposed: boolean;
+  events: TeamOwnershipEvent[];
+  owner_choices: TeamAssetOwnerRef[];
+  may_manage: boolean;
+  restore_blocked: string | null;
+  version: number;
+}
+export interface TeamOwnershipResult { asset: TeamAssetDetail; ownership: TeamAssetOwnership }
+export interface TeamOwnershipEventFields {
+  kind: TeamOwnershipKind;
+  to_owner_id?: number | null;
+  happened_on?: string | null;
+  note?: string | null;
+  disposal_reason?: TeamDisposalReason | null;
+  sale_price_cents?: number | null;
+}
+export interface TeamGiveToTeamFields { version: number; owner_id: number; confirm: true; unlink_stations: boolean }
+export const teamOwnerApi = {
+  list: (teamId: number, includeArchived = false) =>
+    api.get<TeamAssetOwnerList>(`${teamPath(teamId)}/asset-owners`, { params: { include_archived: includeArchived } }),
+  add: (teamId: number, data: Partial<TeamAssetOwnerFields> & Pick<TeamAssetOwnerFields, 'name' | 'kind'>) =>
+    api.post<TeamAssetOwner>(`${teamPath(teamId)}/asset-owners`, data),
+  update: (teamId: number, ownerId: number, data: Partial<TeamAssetOwnerFields> & TeamVersion) =>
+    api.patch<TeamAssetOwner>(`${teamPath(teamId)}/asset-owners/${ownerId}`, data),
+  archive: (teamId: number, ownerId: number, version: number) =>
+    api.post<TeamAssetOwner>(`${teamPath(teamId)}/asset-owners/${ownerId}/archive`, { version }),
+  restore: (teamId: number, ownerId: number, version: number) =>
+    api.post<TeamAssetOwner>(`${teamPath(teamId)}/asset-owners/${ownerId}/restore`, { version }),
+  /** The two CSV reports, as blobs: the routes need the sign-in header. */
+  reportByOwner: (teamId: number) =>
+    api.get<Blob>(`${teamPath(teamId)}/asset-reports/by-owner`, { responseType: 'blob' }),
+  reportDonations: (teamId: number, year?: number) =>
+    api.get<Blob>(`${teamPath(teamId)}/asset-reports/donations`, { params: year ? { year } : {}, responseType: 'blob' }),
+};
+const ownershipPath = (teamId: number, assetId: number) => `${teamPath(teamId)}/assets/${assetId}/ownership`;
+export const teamOwnershipApi = {
+  history: (teamId: number, assetId: number) => api.get<TeamAssetOwnership>(ownershipPath(teamId, assetId)),
+  record: (teamId: number, assetId: number, data: TeamOwnershipEventFields & TeamVersion) =>
+    api.post<TeamOwnershipResult>(ownershipPath(teamId, assetId), data),
+  correct: (teamId: number, assetId: number, eventId: number, data: TeamOwnershipEventFields & TeamVersion & { note: string }) =>
+    api.post<TeamOwnershipResult>(`${ownershipPath(teamId, assetId)}/${eventId}/correction`, data),
+  uploadDocument: (teamId: number, assetId: number, eventId: number, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api.post<TeamOwnershipResult>(`${ownershipPath(teamId, assetId)}/${eventId}/document`, form,
+      { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  downloadDocument: (teamId: number, assetId: number, eventId: number) =>
+    api.get<Blob>(`${ownershipPath(teamId, assetId)}/${eventId}/document`, { responseType: 'blob' }),
+  addDonation: (teamId: number, assetId: number, eventId: number, data: TeamAssetDonationFields) =>
+    api.post<TeamAssetDonation>(`${ownershipPath(teamId, assetId)}/${eventId}/donation`, data),
+  updateDonation: (teamId: number, assetId: number, eventId: number, data: Partial<TeamAssetDonationFields> & TeamVersion) =>
+    api.patch<TeamAssetDonation>(`${ownershipPath(teamId, assetId)}/${eventId}/donation`, data),
+  letter: (teamId: number, assetId: number, eventId: number) =>
+    api.get<TeamDonationLetter>(`${ownershipPath(teamId, assetId)}/${eventId}/donation/letter`),
+  /** `on` left out records today; null clears the date. */
+  markAcknowledgmentSent: (teamId: number, assetId: number, eventId: number, version: number, on?: string | null) =>
+    api.post<TeamAssetDonation>(`${ownershipPath(teamId, assetId)}/${eventId}/donation/acknowledgment-sent`,
+      on === undefined ? { version } : { version, on }),
+  markForm8282Filed: (teamId: number, assetId: number, eventId: number, version: number, on?: string | null) =>
+    api.post<TeamAssetDonation>(`${ownershipPath(teamId, assetId)}/${eventId}/donation/form-8282-filed`,
+      on === undefined ? { version } : { version, on }),
+  giveToTeam: (teamId: number, membershipId: number, itemId: number, data: TeamGiveToTeamFields) =>
+    api.post<{ asset: TeamAssetRef; donation_id: number }>(
+      `${teamPath(teamId)}/members/${membershipId}/equipment/${itemId}/give-to-team`, data),
 };
 
 // ========== TEAM EQUIPMENT CUSTODY (backend routers/teams_custody.py) ==========

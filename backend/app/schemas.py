@@ -5997,8 +5997,6 @@ class TeamAssetResponse(BaseModel):
     model: str | None = None
     asset_tag: str | None = None
     owner: TeamAssetOwnerRef | None = None
-    # The owner's name, as the old free-text field read; the register's owner list replaced it.
-    legal_owner: str | None = None
     acquisition: TeamAssetAcquisition | None = None
     parent: TeamAssetRef | None = None
     # Items directly inside this one that are not retired.

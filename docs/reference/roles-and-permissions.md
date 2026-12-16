@@ -151,6 +151,10 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Read the team's equipment list | Teammates, team administrators, roster managers, equipment managers, and admins in admin mode. Nobody outside the team |
 | See equipment serial numbers and notes | Team administrators, roster managers and equipment managers |
 | Add, change, retire or restore equipment | Team administrators and equipment managers, while the team isn't archived |
+| Read an item's owner (name and type) and the team's list of owners | Teammates, team administrators, roster managers, equipment managers, and admins in admin mode. Nobody outside the team |
+| See an item's cost, value, insurance and grant details, its ownership history and documents, its donations, and the owners' nonprofit details | Team administrators and equipment managers. Admins in admin mode read the owner names only |
+| Add, change, archive or restore an owner; transfer or dispose of an item; correct a row; attach a document; record a donation; print or mark sent an acknowledgment letter; mark Form 8282 filed; download the two owner reports | Team administrators and equipment managers, while the team isn't archived |
+| Give a member's own equipment item to the team | The member, team administrators and equipment managers, while the team isn't archived |
 | Read the team's agencies and the phone numbers and email addresses of the people there | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See an agency's agreement, its review date, and notes on agencies and their contacts | Team administrators and roster managers over the whole team; admins in admin mode |
 | Add, change, archive or restore an agency, and add, change or remove its contacts | Team administrators and roster managers over the whole team, while the team isn't archived |

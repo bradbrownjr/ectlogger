@@ -192,7 +192,7 @@ async def test_condition_is_unknown_unless_recorded(client, db):
     w = await build(db)
     item = await add(client, w)
     assert item["condition"] == "unknown" and item["status"] == "in_service"
-    assert item["legal_owner"] is None  # not recorded, never inferred
+    assert item["owner"] is None and "legal_owner" not in item  # not recorded, never inferred
 
 
 async def test_stale_version_is_refused(client, db):
