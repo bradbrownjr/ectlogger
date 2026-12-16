@@ -5311,10 +5311,16 @@ class TeamAttentionItem(BaseModel):
     - equipment_overdue: custodians, items past their due or review date
       (count, `on` the earliest date).
     - equipment_to_recover: custodians, items still assigned to someone who
-      is no longer a trainee, active member or reserve (count)."""
+      is no longer a trainee, active member or reserve (count).
+    - form_8282: equipment staff, one donated item whose Form 8282 is due
+      (item_id, title the item's name, `on` the due date, status "due" or
+      "overdue"), until it is marked filed.
+    - grant_inventory: equipment staff, grant-funded items whose last physical
+      inventory is missing or over two years old (count, `on` the earliest day
+      one fell due, none when every one has no date)."""
     kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
                   "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
-                  "equipment_overdue", "equipment_to_recover"]
+                  "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory"]
     on: date | None = None
     count: int | None = None
     # training: members missing a required course (missing), members with a
@@ -5807,18 +5813,44 @@ def _blank_to_none(model, fields):
     return model
 
 
-ASSET_OPTIONAL_TEXT = ("make", "model", "serial_number", "asset_tag", "legal_owner", "held_note",
-                       "usual_location", "notes")
+ASSET_OPTIONAL_TEXT = ("make", "model", "serial_number", "asset_tag", "held_note", "usual_location", "notes",
+                       "acquired_from", "insured_note", "funding_source", "award_number")
+
+# Owners, acquisition and value (app/teams/ownership.py). Money is whole cents; at most $100 million.
+Cents = Annotated[int, Field(ge=0, le=10_000_000_000, strict=True)]
+AcquiredHow = Literal["purchased", "donated", "grant_funded", "on_loan", "transferred_in", "unknown"]
+InsuredAnswer = Literal["yes", "no", "unknown"]
 
 
-class TeamAssetCreate(BaseModel):
+class TeamAssetAcquisitionFields(BaseModel):
+    """The acquisition and value fields an item carries. Team administrators
+    and equipment managers only (they are the ones who may write an item).
+    funding_source, award_number and federal_share_percent go with grant-funded
+    items (2 CFR 200.313(d)(1))."""
+    acquired_how: AcquiredHow | None = None
+    acquired_on: date | None = None
+    acquired_from: AssetText | None = None
+    cost_cents: Cents | None = None
+    replacement_value_cents: Cents | None = None
+    insured: InsuredAnswer | None = None
+    insured_note: AssetHeldNote | None = None
+    funding_source: AssetText | None = None
+    award_number: AssetShortText | None = None
+    federal_share_percent: Annotated[float, Field(ge=0, le=100)] | None = None
+    last_inventory_on: date | None = None
+
+
+class TeamAssetCreate(TeamAssetAcquisitionFields):
+    """owner_id puts the item's first ownership row on it (the owner, dated
+    acquired_on); who owns it afterwards changes only by ownership events.
+    The legal_owner text no longer exists on the form (migration 0024)."""
     name: AssetName
     category: AssetCategory
     make: AssetShortText | None = None
     model: AssetShortText | None = None
     serial_number: AssetShortText | None = None
     asset_tag: AssetShortText | None = None
-    legal_owner: AssetText | None = None
+    owner_id: int | None = None
     parent_id: int | None = None
     # Unknown until someone records it: never assumed good.
     condition: AssetCondition = "unknown"
@@ -5836,16 +5868,17 @@ class TeamAssetCreate(BaseModel):
         return _blank_to_none(self, ASSET_OPTIONAL_TEXT)
 
 
-class TeamAssetUpdate(TeamVersion):
+class TeamAssetUpdate(TeamAssetAcquisitionFields, TeamVersion):
     """Send only the fields to change. parent_id, the holder fields and
-    status are refused (400): they change through the custody routes."""
+    status are refused (400): they change through the custody routes. owner_id
+    is refused too: the owner changes through ownership events."""
     name: AssetName | None = None
     category: AssetCategory | None = None
     make: AssetShortText | None = None
     model: AssetShortText | None = None
     serial_number: AssetShortText | None = None
     asset_tag: AssetShortText | None = None
-    legal_owner: AssetText | None = None
+    owner_id: int | None = None
     parent_id: int | None = None
     condition: AssetCondition | None = None
     status: AssetStatus | None = None
@@ -5878,6 +5911,11 @@ class TeamAssetActions(BaseModel):
     edit: bool
     retire: bool
     restore: bool
+    # Ownership, acquisition and donations (routers/teams_ownership.py): the
+    # viewer may read the ownership history and the acquisition fields, and
+    # may record ownership events, documents and donations.
+    see_ownership: bool = False
+    manage_ownership: bool = False
     # Custody (routers/teams_custody.py). Each is the server's own rule for this
     # item and viewer (app/teams/access.py and teams/custody.py MOVES).
     checkout: bool = False
@@ -5933,6 +5971,24 @@ class TeamAssetCustodyTerms(BaseModel):
     from_register: bool = False
 
 
+class TeamAssetOwnerRef(BaseModel):
+    """An owner as everyone who sees the register reads it: name and type."""
+    id: int
+    name: str
+    kind: Literal["agency", "organization", "member", "other"]
+    archived: bool = False
+
+
+class TeamAssetAcquisition(TeamAssetAcquisitionFields):
+    """The item's acquisition and value fields, with how it ended if it did
+    (the newest ownership row is a disposal). Only for
+    access.may_see_ownership_records."""
+    disposed_on: date | None = None
+    disposal_reason: str | None = None
+    # A grant-funded item whose last physical inventory is missing or over two years old.
+    inventory_overdue: bool = False
+
+
 class TeamAssetResponse(BaseModel):
     id: int
     name: str
@@ -5940,7 +5996,10 @@ class TeamAssetResponse(BaseModel):
     make: str | None = None
     model: str | None = None
     asset_tag: str | None = None
+    owner: TeamAssetOwnerRef | None = None
+    # The owner's name, as the old free-text field read; the register's owner list replaced it.
     legal_owner: str | None = None
+    acquisition: TeamAssetAcquisition | None = None
     parent: TeamAssetRef | None = None
     # Items directly inside this one that are not retired.
     content_count: int = 0
@@ -5995,6 +6054,277 @@ class TeamAssetList(BaseModel):
     kits: list[TeamAssetRef] | None = None
     # The team's locations an item may be kept at (not archived). Editors only.
     location_choices: list[TeamLocationChoice] | None = None
+
+
+# ========== TEAMS EQUIPMENT OWNERSHIP (routers/teams_ownership.py) ==========
+# Owners, ownership events, documents, donations, the acknowledgment letter, the
+# Form 8282 reminder and "Give to the team" (TEAM-ASSETS-CUSTODY.md 5.13, M3A-6).
+# Who may read or write each is app/teams/access.py.
+
+OwnerKind = Literal["agency", "organization", "member", "other"]
+ExemptStatus = Literal["yes", "pending", "no"]
+EventKind = Literal["acquired", "transferred", "disposed"]
+DisposalReason = Literal["sold", "scrapped", "returned", "given_away", "consumed_distributed"]
+OwnerName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a name"))]
+Ein = Annotated[str, Field(pattern=r"^\d{2}-\d{7}$")]
+OwnerAddress = Annotated[str, Field(max_length=500)]
+OwnerNotes = Annotated[str, Field(max_length=2000)]
+OwnershipNote = Annotated[str, Field(max_length=500)]
+OWNER_OPTIONAL_TEXT = ("ein", "address", "notes", "exempt_501c3")
+
+
+class TeamAssetOwnerFields(BaseModel):
+    kind: OwnerKind
+    agency_id: int | None = None
+    membership_id: int | None = None
+    is_nonprofit: bool = Field(False, strict=True)
+    exempt_501c3: ExemptStatus | None = None
+    exempt_effective_on: date | None = None
+    ein: Ein | None = None
+    address: OwnerAddress | None = None
+    notes: OwnerNotes | None = None
+
+
+class TeamAssetOwnerCreate(TeamAssetOwnerFields):
+    name: OwnerName
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, OWNER_OPTIONAL_TEXT)
+
+
+class TeamAssetOwnerUpdate(TeamVersion):
+    """Send only the fields to change; a field sent as null is cleared."""
+    name: OwnerName | None = None
+    kind: OwnerKind | None = None
+    agency_id: int | None = None
+    membership_id: int | None = None
+    is_nonprofit: bool | None = Field(None, strict=True)
+    exempt_501c3: ExemptStatus | None = None
+    exempt_effective_on: date | None = None
+    ein: Ein | None = None
+    address: OwnerAddress | None = None
+    notes: OwnerNotes | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("name", "kind", "is_nonprofit"))
+        return _blank_to_none(self, OWNER_OPTIONAL_TEXT)
+
+
+class TeamAssetOwnerResponse(TeamAssetOwnerRef):
+    """Name, type and archived for everyone who sees the register; the rest
+    for team administrators and equipment managers only."""
+    agency_id: int | None = None
+    membership_id: int | None = None
+    is_nonprofit: bool | None = None
+    exempt_501c3: str | None = None
+    exempt_effective_on: date | None = None
+    ein: str | None = None
+    address: str | None = None
+    notes: str | None = None
+    # Items not retired that this owner owns.
+    asset_count: int | None = None
+    version: int | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class TeamAssetOwnerList(BaseModel):
+    owners: list[TeamAssetOwnerResponse]
+    may_manage: bool
+    may_see_details: bool
+    archived_count: int = 0
+    # Staff only, for the owner form: served agencies and roster records an owner may link to.
+    agency_choices: list[TeamAssetRef] | None = None
+    member_choices: list[TeamLibraryPerson] | None = None
+
+
+class TeamOwnershipEventCreate(TeamVersion):
+    """Record that the item became an owner's, moved to another, or left the
+    team. version is the item's. A transfer or disposal needs its date; a sale
+    price goes with a sale only."""
+    kind: EventKind
+    to_owner_id: int | None = None
+    happened_on: date | None = None
+    note: OwnershipNote | None = None
+    disposal_reason: DisposalReason | None = None
+    sale_price_cents: Cents | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ("note",))
+
+
+class TeamOwnershipCorrection(TeamOwnershipEventCreate):
+    """A new row naming the original it corrects; nothing is edited or deleted.
+    It says what the original should have said. The note says what was wrong."""
+    note: OwnershipNote
+
+    @model_validator(mode="after")
+    def need_note(self):
+        # The parent's tidy() has already turned a blank note into None.
+        if not self.note:
+            raise ValueError("Say what was wrong")
+        return self
+
+
+class TeamOwnershipDocument(BaseModel):
+    file_name: str
+    content_type: str
+    size: int
+    uploaded_at: datetime | None = None
+
+
+class TeamDonorRecord(BaseModel):
+    membership_id: int | None = None
+    name: str | None = None
+    address: str | None = None
+
+
+class TeamAssetDonationFields(BaseModel):
+    """What a donation record holds. The donor is a roster record of this
+    team, a name, or both; a linked record with no name typed takes the
+    record's name. stated_value_cents is what the donor said it was worth."""
+    donor_membership_id: int | None = None
+    donor_name: Annotated[str, Field(max_length=200)] | None = None
+    donor_address: OwnerAddress | None = None
+    received_on: date
+    description: Annotated[str, Field(min_length=1, max_length=500), AfterValidator(_library_text("Describe the item"))]
+    condition: AssetText | None = None
+    stated_value_cents: Cents | None = None
+    section_b_signed: bool = Field(False, strict=True)
+    stated_500_or_less: bool = Field(False, strict=True)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ("donor_name", "donor_address", "condition"))
+
+
+class TeamAssetDonationCreate(TeamAssetDonationFields):
+    pass
+
+
+class TeamAssetDonationUpdate(TeamVersion):
+    donor_membership_id: int | None = None
+    donor_name: Annotated[str, Field(max_length=200)] | None = None
+    donor_address: OwnerAddress | None = None
+    received_on: date | None = None
+    description: Annotated[str, Field(min_length=1, max_length=500), AfterValidator(_library_text("Describe the item"))] | None = None
+    condition: AssetText | None = None
+    stated_value_cents: Cents | None = None
+    section_b_signed: bool | None = Field(None, strict=True)
+    stated_500_or_less: bool | None = Field(None, strict=True)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("received_on", "description", "section_b_signed", "stated_500_or_less"))
+        return _blank_to_none(self, ("donor_name", "donor_address", "condition"))
+
+
+class TeamDonationMark(TeamVersion):
+    """Record the day the acknowledgment letter went out, or the day Form 8282
+    was filed: the day sent in `on`, today when it is left out, cleared when
+    it is null."""
+    on: date | None = None
+
+
+class TeamAssetDonationResponse(BaseModel):
+    id: int
+    event_id: int
+    asset: TeamAssetRef
+    donor: TeamDonorRecord
+    received_on: date
+    description: str
+    condition: str | None = None
+    stated_value_cents: int | None = None
+    # The owner that received it, as the history now reads the row.
+    owner: TeamAssetOwnerRef | None = None
+    acknowledgment_sent_on: date | None = None
+    section_b_signed: bool
+    stated_500_or_less: bool
+    # Form 8282 (Rev. 10-2021): when it is due, if this donation's item was disposed of
+    # so that it is; and the day staff marked it filed.
+    form_8282_due_on: date | None = None
+    form_8282_filed_on: date | None = None
+    # The owner is a nonprofit, so an acknowledgment letter can be printed.
+    letter_available: bool = False
+    version: int
+
+
+class TeamDonationLetter(BaseModel):
+    """What the acknowledgment letter says (IRS Publication 1771, Rev. 11-2023, p. 3).
+    There is no value in it, whatever the donor stated. `missing` names what the
+    owner's record lacks (EIN, mailing address)."""
+    organization_name: str
+    ein: str | None = None
+    organization_address: str | None = None
+    donor_name: str
+    donor_address: str | None = None
+    received_on: date
+    description: str
+    statement: str
+    missing: list[str] = Field(default_factory=list)
+
+
+class TeamOwnershipEventResponse(BaseModel):
+    id: int
+    kind: EventKind
+    # The row that replaces this one when the history is read, and the row this one replaces.
+    corrects_event_id: int | None = None
+    corrected_by_event_id: int | None = None
+    from_owner: TeamAssetOwnerRef | None = None
+    to_owner: TeamAssetOwnerRef | None = None
+    happened_on: date | None = None
+    recorded_at: datetime
+    recorded_by: str | None = None
+    note: str | None = None
+    disposal_reason: str | None = None
+    sale_price_cents: int | None = None
+    document: TeamOwnershipDocument | None = None
+    from_register: bool = False
+    donation: TeamAssetDonationResponse | None = None
+
+
+class TeamAssetOwnership(BaseModel):
+    """An item's ownership history, newest first, with its current owner."""
+    asset: TeamAssetRef
+    owner: TeamAssetOwnerRef | None = None
+    disposed: bool = False
+    events: list[TeamOwnershipEventResponse]
+    # Owners a row may name (not archived), for the forms.
+    owner_choices: list[TeamAssetOwnerRef] = Field(default_factory=list)
+    may_manage: bool
+    # Why the item cannot simply be restored, when it was disposed of.
+    restore_blocked: str | None = None
+    version: int
+
+
+class TeamOwnershipResult(BaseModel):
+    asset: TeamAssetDetail
+    ownership: TeamAssetOwnership
+
+
+class TeamGiveToTeam(BaseModel):
+    """Give a member's own item to the team (it becomes a team item, donated by
+    the member, with the owner chosen from the team's list). confirm must be
+    true. version is the member item's. An item a station uses is refused
+    with 409 naming the stations, unless unlink_stations is true."""
+    version: int = Field(ge=1, strict=True)
+    owner_id: int
+    confirm: bool = Field(strict=True)
+    unlink_stations: bool = Field(False, strict=True)
+
+    @model_validator(mode="after")
+    def must_confirm(self):
+        if not self.confirm:
+            raise ValueError("Confirm that the item is being given to the team")
+        return self
+
+
+class TeamGiveToTeamResult(BaseModel):
+    asset: TeamAssetRef
+    donation_id: int
 
 
 # ========== TEAMS EQUIPMENT CUSTODY (routers/teams_custody.py) ==========

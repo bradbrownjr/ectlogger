@@ -56,3 +56,22 @@ SQLite rebuilds the table, so it waits for a release of its own.
 Drop the column in a new Alembic revision and remove it from the model.
 
 **Added:** 2026-12-16, branch teams/custody (not yet committed).
+
+## team_assets.legal_owner column
+
+**What:** `team_assets.legal_owner` (`backend/app/models.py::TeamAsset.legal_owner`).
+Nothing writes it: the add and edit forms no longer take it, and the register reads
+the owner's name from `team_asset_owners` through `team_assets.owner_id`.
+
+**Why it still exists:** migration `0024_team_asset_owners` turned each distinct value
+into an owner of type "other" and pointed the items at it, and the column was left as
+it was so a restored backup or a rollback to the release before still has the typed
+text. Teams has not shipped yet; it is dropped with the release after it does.
+
+**Remove when:** Teams has shipped to production and one further release has gone
+out. Drop the column with a revision, remove it from the model, and remove the
+`legal_owner` key from `TeamAssetResponse` (`schemas.py`) and from
+`frontend/src/services/api.ts` and `utils/teamEquipment.ts`, which keep it as the
+owner's name until then.
+
+**Added:** 2026-12-16, branch `teams/owners` (roadmap M3A-6).

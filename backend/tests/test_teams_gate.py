@@ -36,7 +36,8 @@ from sqlalchemy import delete, func, select
 from app.database import Base
 from app.main import app
 from app.models import (
-    LibraryReference, Net, NetRole, Team, TeamAsset, TeamAssetCustodyEvent, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
+    LibraryReference, Net, NetRole, Team, TeamAsset, TeamAssetCustodyEvent, TeamAssetDonation, TeamAssetOwner,
+    TeamAssetOwnershipEvent, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationCombination, TeamStationConfig,
     TeamStationTest, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
     TeamLocation, TeamMemberEquipment, TeamSavedView, TeamStationEquipment, TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
@@ -59,7 +60,12 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "station-test-note-b-secret", "station-test-endpoint-b-secret", "training-certificate-file-bytes",
            "training-certificate-name-b-secret", "EQUIPMENT-SERIAL-B-SECRET", "equipment-note-b-secret", "saved-view-b-secret",
            "location-address-b-secret", "LOCATION-COORDS-B-SECRET", "location-note-b-secret", "LOCATION-DETAIL-B-SECRET",
-           "Location Unstaffed B Secret", "custody-note-b-secret")
+           "Location Unstaffed B Secret", "custody-note-b-secret",
+           # Owners, acquisition, ownership rows, donations and documents: team admin and equipment manager only.
+           "00-0000042", "owner-address-b-secret", "owner-note-b-secret", "insured-note-b-secret",
+           "acquired-from-b-secret", "funding-source-b-secret", "ownership-note-b-secret", "donor-name-b-secret",
+           "donor-address-b-secret", "ownership-document-bytes", "ownership-document-name-b-secret",
+           "disposal-note-b-secret")
 
 
 
@@ -299,6 +305,52 @@ async def build(db) -> World:
                            updated_at=NOW))
     await db.commit()
 
+    # Owners, acquisition, ownership rows, donations and a private document (M3A-6). Every
+    # detail below is for team admin and equipment manager only; the owner's name is not.
+    owner_club = TeamAssetOwner(team_id=b.id, name="Example Gate Club", kind="organization", is_nonprofit=True,
+                                exempt_501c3="yes", ein="00-0000042", address="owner-address-b-secret",
+                                notes="owner-note-b-secret", created_at=NOW, version=1)
+    owner_ema = TeamAssetOwner(team_id=b.id, name="Gate County EMA", kind="agency", created_at=NOW, version=1)
+    db.add_all([owner_club, owner_ema])
+    await db.flush()
+    gift_day = NOW.date() - timedelta(days=400)
+
+    def owned_asset(name, owner, **values):
+        return TeamAsset(team_id=b.id, name=name, category="radio", owner_id=owner.id, created_at=NOW, version=1,
+                         acquired_how=values.pop("acquired_how", "donated"), acquired_on=gift_day,
+                         acquired_from="acquired-from-b-secret", cost_cents=1234, replacement_value_cents=2345,
+                         insured="yes", insured_note="insured-note-b-secret", funding_source="funding-source-b-secret",
+                         **values)
+    owned = owned_asset("Gate donated radio", owner_club)
+    owned2 = owned_asset("Gate second radio", owner_ema, acquired_how="unknown")
+    gift = owned_asset("Gate gift sold", owner_club, archived_at=NOW)
+    db.add_all([owned, owned2, gift])
+    await db.flush()
+    doc_stored = "2" * 32 + ".pdf"
+    doc_path = library_files.file_path(b.id, doc_stored, library_files.OWNERSHIP_DOCUMENT_DIR)
+    doc_path.parent.mkdir(parents=True, exist_ok=True)
+    doc_path.write_bytes(b"%PDF-1.4 ownership-document-bytes")
+
+    def acquired(item, owner, **values):
+        return TeamAssetOwnershipEvent(team_id=b.id, asset_id=item.id, kind="acquired", to_owner_id=owner.id,
+                                       happened_on=gift_day, recorded_at=NOW, note="ownership-note-b-secret", **values)
+    ev_doc = acquired(owned, owner_club, document_stored_name=doc_stored,
+                      document_file_name="ownership-document-name-b-secret.pdf", document_content_type="application/pdf",
+                      document_size=32, document_uploaded_at=NOW)
+    ev_nodoc = acquired(owned2, owner_ema)
+    ev_gift = acquired(gift, owner_club)
+    ev_sold = TeamAssetOwnershipEvent(team_id=b.id, asset_id=gift.id, kind="disposed", happened_on=NOW.date() - timedelta(days=10),
+                                      recorded_at=NOW, disposal_reason="sold", sale_price_cents=999,
+                                      note="disposal-note-b-secret")
+    db.add_all([ev_doc, ev_nodoc, ev_gift, ev_sold])
+    await db.flush()
+    donation_values = dict(team_id=b.id, donor_name="donor-name-b-secret", donor_address="donor-address-b-secret",
+                           received_on=gift_day, description="Gate radio", created_at=NOW, version=1)
+    donation = TeamAssetDonation(asset_id=owned.id, event_id=ev_doc.id, **donation_values)
+    gift_donation = TeamAssetDonation(asset_id=gift.id, event_id=ev_gift.id, section_b_signed=True, **donation_values)
+    db.add_all([donation, gift_donation])
+    await db.commit()
+
     imports = await _imports(db, w)
 
     grant_id = await db.scalar(select(TeamGrant.id).where(TeamGrant.membership_id == unit_mgr.id))
@@ -320,7 +372,10 @@ async def build(db) -> World:
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
                  agency=agency.id, location=location.id, archived_location=archived_location.id, saved_view=saved_view.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
                  training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
-                 training_record=training_record.id, training_level=training_level.id, **imports)
+                 training_record=training_record.id, training_level=training_level.id,
+                 owner_club=owner_club.id, owner_ema=owner_ema.id, owned=owned.id, owned2=owned2.id, gift=gift.id,
+                 ev_doc=ev_doc.id, ev_nodoc=ev_nodoc.id, ev_gift=ev_gift.id, donation=donation.id,
+                 gift_donation=gift_donation.id, **imports)
     return w
 
 
@@ -422,6 +477,50 @@ def _custody_prepare(verb, key, **fields):
         response = await _call(client, "POST", f"/api/teams/{w.B}/assets/{w.ids[key]}/{verb}", w.uid["b_admin"], body)
         assert response.status_code == 201, response.text
     return prepare
+
+
+
+# ========== OWNERS, OWNERSHIP ROWS AND DONATIONS (routers/teams_ownership.py) ==========
+
+def owner(name):
+    return lambda w: {"team_id": w.B, "owner_id": w.ids[name]}
+
+
+def ownership(asset_key, event_key):
+    return lambda w: {"team_id": w.B, "asset_id": w.ids[asset_key], "event_id": w.ids[event_key]}
+
+
+def owner_ver(name, **extra):
+    async def body(db, w):
+        return {"version": await version(db, TeamAssetOwner, w.ids[name]), **extra}
+    return body
+
+
+def donation_ver(name, **extra):
+    async def body(db, w):
+        return {"version": await version(db, TeamAssetDonation, w.ids[name]), **extra}
+    return body
+
+
+def asset_event_body(key, **fields):
+    """An ownership write: the item's version now, and fields that may name team B's records."""
+    async def body(db, w):
+        values = {k: (v(w) if callable(v) else v) for k, v in fields.items()}
+        return {"version": await version(db, TeamAsset, w.ids[key]), **values}
+    return body
+
+
+async def _document_body(db, w):
+    return Multipart(files={"file": ("memo.pdf", b"%PDF-1.4 new memo", "application/pdf")}, data={})
+
+
+async def _give_body(db, w):
+    return {"version": await version(db, TeamMemberEquipment, w.ids["spare_item"]), "owner_id": w.ids["owner_ema"],
+            "confirm": True, "unlink_stations": True}
+
+
+def _day(n):
+    return (NOW.date() - timedelta(days=n)).isoformat()
 
 
 def agency(name):
@@ -595,6 +694,17 @@ async def _pending_body(db, w, **extra):
 
 async def _held_body(db, w):
     return {"version": await version(db, TeamMembership, w.ids["held_rec"])}
+
+
+async def _archive_owner(client, db, w):
+    v = await version(db, TeamAssetOwner, w.ids["owner_ema"])
+    response = await _call(client, "POST", f"/api/teams/{w.B}/asset-owners/{w.ids['owner_ema']}/archive",
+                           w.uid["b_admin"], {"version": v})
+    assert response.status_code == 200, response.text
+
+
+async def _owner_restore_body(db, w):
+    return {"version": await version(db, TeamAssetOwner, w.ids["owner_ema"])}
 
 
 CASES: Dict[tuple, Case] = {
@@ -972,6 +1082,44 @@ CASES: Dict[tuple, Case] = {
         "b_admin", training_level, member_ver("south_rec", outcome="needs_training")),
     ("DELETE", "/api/teams/{team_id}/members/{membership_id}/training/levels/{level_id}"): Case(
         "b_admin", training_level, member_ver("south_rec")),
+    # Owners, acquisition, ownership rows and donations. Everything but an owner's
+    # name is for team admin and equipment manager only; the section leader, a
+    # teammate, a holder and a roster manager read and write none of it.
+    ("GET", "/api/teams/{team_id}/asset-owners"): Case("b_admin", team, query="?include_archived=true"),
+    ("POST", "/api/teams/{team_id}/asset-owners"): Case("b_admin", team, const({"name": "Gate Other Owner", "kind": "other"})),
+    ("PATCH", "/api/teams/{team_id}/asset-owners/{owner_id}"): Case(
+        "b_admin", owner("owner_club"), owner_ver("owner_club", exempt_501c3="pending")),
+    ("POST", "/api/teams/{team_id}/asset-owners/{owner_id}/archive"): Case(
+        "b_admin", owner("owner_ema"), owner_ver("owner_ema")),
+    ("POST", "/api/teams/{team_id}/asset-owners/{owner_id}/restore"): Case(
+        "b_admin", owner("owner_ema"), lambda db, w: _owner_restore_body(db, w), prepare=_archive_owner),
+    ("GET", "/api/teams/{team_id}/assets/{asset_id}/ownership"): Case("b_admin", asset("owned")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/ownership"): Case(
+        "b_admin", asset("owned"), asset_event_body("owned", kind="transferred", to_owner_id=lambda w: w.ids["owner_ema"],
+                                                    happened_on=_day(5))),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/correction"): Case(
+        "b_admin", ownership("owned", "ev_doc"),
+        asset_event_body("owned", kind="acquired", to_owner_id=lambda w: w.ids["owner_club"], happened_on=_day(401),
+                         note="Date was a day earlier")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/document"): Case(
+        "b_admin", ownership("owned2", "ev_nodoc"), _document_body),
+    ("GET", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/document"): Case(
+        "b_admin", ownership("owned", "ev_doc")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/donation"): Case(
+        "b_admin", ownership("owned2", "ev_nodoc"),
+        const({"donor_name": "Gate Donor", "received_on": _day(30), "description": "Gate radio"})),
+    ("PATCH", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/donation"): Case(
+        "b_admin", ownership("owned", "ev_doc"), donation_ver("donation", condition="Works")),
+    ("GET", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/donation/letter"): Case(
+        "b_admin", ownership("owned", "ev_doc")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/donation/acknowledgment-sent"): Case(
+        "b_admin", ownership("owned", "ev_doc"), donation_ver("donation")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/ownership/{event_id}/donation/form-8282-filed"): Case(
+        "b_admin", ownership("gift", "ev_gift"), donation_ver("gift_donation")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/equipment/{item_id}/give-to-team"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "item_id": w.ids["spare_item"]}, _give_body),
+    ("GET", "/api/teams/{team_id}/asset-reports/by-owner"): Case("b_admin", team),
+    ("GET", "/api/teams/{team_id}/asset-reports/donations"): Case("b_admin", team, query="?year=2025"),
 }
 
 

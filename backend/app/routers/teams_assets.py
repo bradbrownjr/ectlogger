@@ -11,6 +11,13 @@ Every read goes through access.may_see_equipment, and the serial number,
 notes and holder note only through access.may_see_equipment_details. Every
 write goes through access.may_edit_equipment under the team's write lock,
 then the rules in app/teams/assets.py. An asset of another team answers 404.
+
+Owners and acquisition (app/teams/ownership.py, routers/teams_ownership.py):
+an item's owner is the owner of its newest ownership event, sent to everyone
+who sees the register as a name and type; the acquisition and value fields go
+only to those who may see ownership records. The add form may name the owner
+(its first ownership row) and set the acquisition fields; the edit form sets
+the acquisition fields and refuses owner_id (it changes by Transfer ownership).
 """
 from datetime import datetime, timezone
 from typing import Annotated
@@ -20,12 +27,13 @@ from sqlalchemy import select
 
 from app import schemas as S
 from app.audit import field_changes
-from app.models import TeamAsset, TeamMemberProfile, TeamMembership, User
+from app.models import TeamAsset, TeamAssetDonation, TeamMemberProfile, TeamMembership, User
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import assets as R
 from app.teams import custody as C
 from app.teams import locations as LOC
+from app.teams import ownership as O
 from app.teams.constants import ASSET_CATEGORIES, ASSET_KIT_CATEGORY, TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.members import check_version
@@ -44,6 +52,7 @@ CUSTODY_FIELDS = {
     "held_since": "Use Check out, Transfer or Return to change who has it.",
     "held_note": "Use Check out, Transfer or Return to change who has it.",
     "status": "Use Send for repair, Mark missing, Received from repair or Found to change its status.",
+    "owner_id": "Use Transfer ownership to change who owns it.",
 }
 
 
@@ -143,6 +152,7 @@ def _actions(access, item, assignment, own_event, holder_id):
     pending = C.needs_acknowledgment(own_event)
     return S.TeamAssetActions(
         edit=edit and live, retire=edit and live, restore=edit and not live,
+        see_ownership=A.may_see_ownership_records(access), manage_ownership=A.may_manage_ownership(access),
         checkout=record and kind in C.MOVES["checkout"][0],
         transfer=record and kind in C.MOVES["transfer"][0],
         return_item=record and kind in C.MOVES["return"][0],
@@ -185,13 +195,29 @@ def _terms(item, top, events, access, holder_id, view, today):
     return terms
 
 
-async def _responses(db, team_id, access, assets, items, model=S.TeamAssetResponse, locations=None, events=None):
+def _acquisition(item, histories, today) -> S.TeamAssetAcquisition:
+    """The item's acquisition and value fields, and how it ended if it did."""
+    disposal = O.disposal_of(histories.get(item.id, []))
+    return S.TeamAssetAcquisition(
+        **{field: getattr(item, field) for field in O.ACQUISITION_FIELDS},
+        disposed_on=disposal.happened_on if disposal is not None else None,
+        disposal_reason=disposal.disposal_reason if disposal is not None else None,
+        inventory_overdue=O.inventory_overdue(item, today))
+
+
+async def _responses(db, team_id, access, assets, items, model=S.TeamAssetResponse, locations=None, events=None,
+                     owners=None, histories=None):
     """One response per item, in the order given, with only the fields this
     viewer may read."""
     if locations is None:
         locations = await LOC.team_locations(db, team_id)
     if events is None:
         events = await C.current_events(db, team_id)
+    if owners is None:
+        owners = await O.team_owners(db, team_id)
+    ownership = A.may_see_ownership_records(access)
+    if ownership and histories is None:
+        histories = await O.team_histories(db, team_id)
     details = A.may_see_equipment_details(access)
     show_holder = A.may_see_equipment_holder(access)
     today = today_utc()
@@ -221,7 +247,11 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
         assignment = C.assignment_of(item, events)
         out.append(model(
             id=item.id, name=item.name, category=item.category, make=item.make, model=item.model,
-            asset_tag=item.asset_tag, legal_owner=item.legal_owner, parent=_ref(parent),
+            asset_tag=item.asset_tag, parent=_ref(parent),
+            owner=O.owner_ref(owners.get(item.owner_id)),
+            # What the old free-text owner read as; nothing writes team_assets.legal_owner now (STALE.md).
+            legal_owner=owners[item.owner_id].name if item.owner_id in owners else None,
+            acquisition=_acquisition(item, histories, today) if ownership else None,
             content_count=len(R.live_contents(assets, item.id)),
             condition=item.condition, status=item.status, retired=item.archived_at is not None,
             holder=people.get(holder_id) if show_holder else None,
@@ -250,9 +280,13 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
 async def _detail(db, team_id, access, assets, item) -> S.TeamAssetDetail:
     locations = await LOC.team_locations(db, team_id)
     events = await C.current_events(db, team_id)
-    detail = (await _responses(db, team_id, access, assets, [item], S.TeamAssetDetail, locations, events))[0]
+    owners = await O.team_owners(db, team_id)
+    histories = await O.team_histories(db, team_id) if A.may_see_ownership_records(access) else None
+    detail = (await _responses(db, team_id, access, assets, [item], S.TeamAssetDetail, locations, events, owners,
+                               histories))[0]
     contents = sorted(R.live_contents(assets, item.id), key=_sort_key)
-    detail.contents = await _responses(db, team_id, access, assets, contents, locations=locations, events=events)
+    detail.contents = await _responses(db, team_id, access, assets, contents, locations=locations, events=events,
+                                       owners=owners, histories=histories)
     return detail
 
 
@@ -261,8 +295,8 @@ def _sort_key(item):
     return (order.get(item.category, len(order)), item.name.casefold(), item.id)
 
 
-def _matches(item, words, details, place_name=None):
-    fields = [item.name, item.make, item.model, item.asset_tag, item.legal_owner, item.usual_location, place_name]
+def _matches(item, words, details, place_name=None, owner_name=None):
+    fields = [item.name, item.make, item.model, item.asset_tag, owner_name, item.usual_location, place_name]
     if details:
         fields.append(item.serial_number)
     text = " ".join(filter(None, fields)).casefold()
@@ -312,7 +346,7 @@ async def list_assets(
     out_of_service. overdue keeps items past their due or review date that
     the viewer may see the terms of (custodians and roster staff: all; a
     holder: their own). held_by_me keeps what the viewer holds, directly or
-    in a kit. q matches words in the name, make, model, asset tag, owner and
+    in a kit. q matches words in the name, make, model, asset tag, owner's name and
     usual place (and the serial number for those who see it). Teammates and
     staff; strangers and signed-out visitors get 403."""
     team, access = await _team_for(db, team_id, user, A.may_see_equipment)
@@ -320,6 +354,7 @@ async def list_assets(
     details = A.may_see_equipment_details(access)
     locations = await LOC.team_locations(db, team.id)
     events = await C.current_events(db, team.id)
+    owners = await O.team_owners(db, team.id)
     today = today_utc()
     words = (q or "").casefold().split()
     kept = []
@@ -341,13 +376,16 @@ async def list_assets(
             continue
         if needs_repair and item.condition not in ("needs_repair", "out_of_service"):
             continue
-        if words and not _matches(item, words, details, _place(item, locations, access)[1]):
+        owner = owners.get(item.owner_id)
+        if words and not _matches(item, words, details, _place(item, locations, access)[1],
+                                  owner.name if owner else None):
             continue
         kept.append(item)
     kept.sort(key=_sort_key)
     edit = A.may_edit_equipment(access)
     response = S.TeamAssetList(
-        items=await _responses(db, team.id, access, assets, kept, locations=locations, events=events), may_edit=edit,
+        items=await _responses(db, team.id, access, assets, kept, locations=locations, events=events, owners=owners),
+        may_edit=edit,
         may_see_details=details,
         holder_choices=await _holder_choices(db, team.id) if edit else None,
         kits=[_ref(a) for a in sorted(assets.values(), key=_sort_key)
@@ -380,6 +418,15 @@ async def add_asset(team_id: int, data: S.TeamAssetCreate, db: Db, user: Viewer)
     team, access = await _team_for(db, team_id, user, A.may_edit_equipment, write=True)
     assets = await R.team_assets(db, team.id)
     values = data.model_dump()
+    # The owner is not a column to set: it is the first ownership row, written below (teams/ownership.py).
+    owner_id = values.pop("owner_id")
+    owners = await O.team_owners(db, team.id)
+    if owner_id is not None:
+        O.check_owner_choice(owners, owner_id)
+    O.check_acquisition(values)
+    today = today_utc()
+    O.check_not_future(values["acquired_on"], today, "The acquired date")
+    O.check_not_future(values["last_inventory_on"], today, "The inventory date")
     R.check_parent(assets, None, values["parent_id"])
     R.check_holder_fits(values["parent_id"], values["held_by_membership_id"])
     await R.check_new_holder(db, team.id, values["held_by_membership_id"])
@@ -404,6 +451,13 @@ async def add_asset(team_id: int, data: S.TeamAssetCreate, db: Db, user: Viewer)
     await C.apply(db, team.id, user, assets, {}, item, "initial", to, happened_at=happened,
                   note=held_note if to.kind == "member" else None)
     record_team_history(db, team.id, "asset.added", user, details=_about(item))
+    if owner_id is not None:
+        # Its first ownership row. A new item stays at version 1, as it always did.
+        await O.record(db, team.id, user, assets, owners, item,
+                       {"kind": "acquired", "to_owner_id": owner_id, "happened_on": values["acquired_on"]},
+                       today=today, touch=False)
+        record_team_history(db, team.id, "asset.ownership_acquired", user,
+                            details=_about(item, owner=owners[owner_id].name))
     await db.commit()
     return await _detail(db, team.id, access, assets, item)
 
@@ -427,6 +481,15 @@ async def update_asset(team_id: int, asset_id: int, data: S.TeamAssetUpdate, db:
     check_version(item, data.version)
     if item.archived_at is not None:
         raise HTTPException(400, "This item is retired. Restore it before changing it.")
+    after = {field: values.get(field, getattr(item, field)) for field in O.ACQUISITION_FIELDS}
+    if any(field in values for field in O.ACQUISITION_FIELDS):
+        O.check_acquisition(after)
+        today = today_utc()
+        O.check_not_future(after["acquired_on"], today, "The acquired date")
+        O.check_not_future(after["last_inventory_on"], today, "The inventory date")
+        if values.get("acquired_how", O.DONATED) != O.DONATED and await db.scalar(
+                select(TeamAssetDonation.id).where(TeamAssetDonation.asset_id == item.id)) is not None:
+            raise HTTPException(400, "This item has a donation record. Its acquisition stays Donated.")
     if "category" in values:
         R.check_still_a_kit(assets, item, values["category"])
     if "usual_location_id" in values:
@@ -482,6 +545,10 @@ async def restore_asset(team_id: int, asset_id: int, data: S.TeamVersion, db: Db
     item = await _team_asset(assets, asset_id)
     check_version(item, data.version)
     if item.archived_at is not None:
+        # An item that was disposed of stays retired until a correction says otherwise (teams/ownership.py).
+        blocked = O.restore_blocked(O.effective(await O.load_events(db, team.id, item.id)))
+        if blocked:
+            raise HTTPException(400, blocked)
         R.check_restore(assets, item)
         item.archived_at = None
         item.archived_by_id = None

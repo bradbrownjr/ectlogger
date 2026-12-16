@@ -474,6 +474,50 @@ def attention_own_equipment(a: TeamAccess, holder_membership_id: Optional[int]) 
 
 
 # =============================================================================
+# OWNERS, ACQUISITION, DONATIONS AND DISPOSAL (TEAM-ASSETS-CUSTODY.md 5.13, M3A-6)
+# =============================================================================
+# Who owns an item is read with the register: the owner's name, and only the
+# name and kind, go to everyone who may see the register (may_see_equipment).
+# Everything else the package holds is for team administrators and equipment
+# managers only (Brad, 2026-12-16): the acquisition and value fields, grant
+# and insurance fields, the ownership history and its documents, donations,
+# donors' names and addresses, acknowledgment letters, the nonprofit owner's
+# EIN and address, and the two reports. Roster staff read the register in full
+# (serial numbers) and are not in this list. A site administrator in admin
+# mode reads the register as a teammate does and none of this, as with custody
+# terms: a donor's address and an EIN are not support data. Nothing here is
+# written by anyone but may_edit_equipment, and not while the team is archived.
+
+def may_see_ownership_records(a: TeamAccess) -> bool:
+    """Acquisition, value, insurance, grant fields, the ownership history and
+    documents, donations and letters, the owners' nonprofit details, and the
+    reports."""
+    return a.is_team_admin or a.is_equipment_manager
+
+
+def may_manage_ownership(a: TeamAccess) -> bool:
+    """Add, change, archive and restore an owner; set an item's acquisition
+    and value fields; record ownership events, documents and donations."""
+    return may_edit_equipment(a)
+
+
+def attention_ownership(a: TeamAccess) -> bool:
+    """The Form 8282 and grant-inventory rows: the people who may act on them."""
+    return may_manage_ownership(a)
+
+
+def may_give_equipment_to_team(a: TeamAccess, t: "MemberTarget") -> bool:
+    """"Give to the team" on a member's own equipment item: staff who register
+    team equipment, or the member on their own record, in each case over a
+    record whose equipment they may change. The team's own register is
+    otherwise written by equipment staff only; this is the one way a member
+    adds an item to it, and only from their own list."""
+    if a.archived or not may_change_member_equipment(a, t):
+        return False
+    return may_edit_equipment(a) or is_self(a, t)
+
+
+# =============================================================================
 # SERVED AGENCIES (TEAM-ACTIVATION-CALLOUTS.md 5.14)
 # =============================================================================
 # The agencies a team works for and the people there (the county EMA

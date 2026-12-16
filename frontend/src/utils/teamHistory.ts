@@ -27,6 +27,15 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'application.withdrawn': 'Withdrew an application',
   'asset.added': 'Added an equipment item',
   'asset.changed': 'Changed an equipment item',
+  'asset.donation_acknowledged': 'Recorded an acknowledgment letter as sent',
+  'asset.donation_changed': 'Changed a donation record',
+  'asset.donation_form_filed': 'Recorded Form 8282 as filed',
+  'asset.donation_recorded': 'Recorded a donation',
+  'asset.ownership_acquired': 'Recorded who owns an equipment item',
+  'asset.ownership_corrected': 'Corrected an equipment item\'s ownership history',
+  'asset.ownership_disposed': 'Recorded an equipment item as disposed of',
+  'asset.ownership_document_added': 'Attached a document to an equipment item\'s ownership history',
+  'asset.ownership_transferred': 'Transferred ownership of an equipment item',
   'asset.custody_acknowledged': 'Recorded an equipment handoff as acknowledged',
   'asset.custody_checkout': 'Checked out an equipment item',
   'asset.custody_correction': 'Corrected where an equipment item is',
@@ -113,6 +122,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'retention.applied': 'Removed records under the retention settings',
   'roster.exported': 'Exported the roster',
   'team.archived': 'Archived the team',
+  'team.asset_owner_added': 'Added an equipment owner',
+  'team.asset_owner_archived': 'Archived an equipment owner',
+  'team.asset_owner_changed': 'Changed an equipment owner',
+  'team.asset_owner_restored': 'Restored an equipment owner',
+  'team.asset_report_exported': 'Downloaded an equipment report',
   'team.created': 'Started the team',
   'team.location_added': 'Added a location',
   'team.location_archived': 'Archived a location',
@@ -289,6 +303,35 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'asset.retired':
     case 'asset.restored':
       extra = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
+      break;
+    case 'asset.ownership_acquired':
+    case 'asset.ownership_transferred':
+    case 'asset.ownership_disposed':
+    case 'asset.ownership_corrected':
+    case 'asset.ownership_document_added':
+    case 'asset.donation_recorded':
+    case 'asset.donation_changed':
+    case 'asset.donation_acknowledged':
+    case 'asset.donation_form_filed': {
+      // The item and the owner it went to; never a price, a donor, an address or a note.
+      const name = typeof details.name === 'string' ? details.name : '';
+      const owner = typeof details.owner === 'string' ? details.owner : '';
+      extra = [name, owner && `(${owner})`].filter(Boolean).join(' ');
+      break;
+    }
+    case 'team.asset_owner_added':
+    case 'team.asset_owner_archived':
+    case 'team.asset_owner_restored':
+      extra = typeof details.name === 'string' ? details.name : '';
+      break;
+    case 'team.asset_owner_changed': {
+      // The owner's name and the fields changed, never the EIN, the address or the notes.
+      const fields = names(details.fields).map(words).join(', ');
+      extra = [typeof details.name === 'string' ? details.name : '', fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
+    case 'team.asset_report_exported':
+      extra = details.report === 'donations' ? 'donations' : 'equipment by owner';
       break;
     case 'asset.custody_acknowledged':
     case 'asset.custody_checkout':
@@ -529,7 +572,7 @@ const IMPORT_ACTIONS = new Set(['member.imported', 'member.import_reversed', 'me
  */
 export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> | 'other' {
   if (action.startsWith('import.') || IMPORT_ACTIONS.has(action)) return 'imports';
-  if (action.startsWith('asset.')) return 'equipment';
+  if (action.startsWith('asset.') || action.startsWith('team.asset_')) return 'equipment';
   if (action.startsWith('library.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
   if (action.startsWith('team.location')) return 'locations';

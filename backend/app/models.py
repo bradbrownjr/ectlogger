@@ -3180,6 +3180,25 @@ class TeamAsset(Base):
     # One or the other: teams/locations.py::settle_usual_place keeps them apart.
     usual_location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"), nullable=True)
     notes = Column(Text, nullable=True)
+    # Owners, acquisition and value (TEAM-ASSETS-CUSTODY.md 5.13 "Owners, Acquisition, Donations and
+    # Disposal"; app/teams/ownership.py). owner_id is a cache of the newest effective ownership event
+    # (TeamAssetOwnershipEvent), written only by ownership.apply, like the custody columns above.
+    # legal_owner (above) is no longer written: migration 0024 turned each value into an owner (STALE.md).
+    # Everything below is for team administrators and equipment managers only
+    # (access.may_see_ownership_records). Money is whole cents.
+    owner_id = Column(Integer, ForeignKey("team_asset_owners.id", ondelete="SET NULL"), nullable=True, index=True)
+    acquired_how = Column(String(20), nullable=True)  # ownership.ACQUIRED_HOW
+    acquired_on = Column(Date, nullable=True)
+    acquired_from = Column(String(200), nullable=True)
+    cost_cents = Column(Integer, nullable=True)
+    replacement_value_cents = Column(Integer, nullable=True)
+    insured = Column(String(10), nullable=True)  # yes, no, unknown; null is not recorded
+    insured_note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    # Grant-funded items only (2 CFR 200.313(d)(1)): where the money came from and the federal share.
+    funding_source = Column(String(200), nullable=True)
+    award_number = Column(String(100), nullable=True)
+    federal_share_percent = Column(Float, nullable=True)
+    last_inventory_on = Column(Date, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -3187,6 +3206,133 @@ class TeamAsset(Base):
     version = Column(Integer, nullable=False, default=1)
     archived_at = Column(UTCDateTime, nullable=True)
     archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamAssetOwner(Base):
+    """Who owns equipment, as a team's own list (TEAM-ASSETS-CUSTODY.md 5.13
+    "Owners, Acquisition, Donations and Disposal"; roadmap M3A-6): the county
+    EMA, the club, a member, anyone else. The name is unique within the team
+    with case folded, archived rows included (teams/ownership.py checks it).
+
+    kind: ownership.OWNER_KINDS. agency_id (kind agency) and membership_id
+    (kind member) optionally link the entry to a served agency or a roster
+    record; the name is its own text, so it reads the same to everyone who
+    sees the register. The nonprofit fields go with kind organization only:
+    is_nonprofit decides whether a donation to it gets an acknowledgment
+    letter; exempt_501c3 (yes, pending, no, or null for not recorded),
+    exempt_effective_on, ein, address (the mailing address) and notes are
+    what the letter and a Form 8282 need. ein, address and notes are
+    encrypted at rest and go only to team administrators and equipment
+    managers (access.may_see_ownership_records). archived_at hides the owner
+    from choices; the row is kept and equipment that points at it keeps the
+    pointer. The team history never holds the EIN, address or notes."""
+    __tablename__ = "team_asset_owners"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    kind = Column(String(20), nullable=False)
+    agency_id = Column(Integer, ForeignKey("team_served_agencies.id", ondelete="SET NULL"), nullable=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    is_nonprofit = Column(Boolean, nullable=False, default=False)
+    exempt_501c3 = Column(String(10), nullable=True)
+    exempt_effective_on = Column(Date, nullable=True)
+    ein = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    address = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    notes = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    archived_at = Column(UTCDateTime, nullable=True)
+    archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamAssetOwnershipEvent(Base):
+    """One entry in an equipment item's ownership history (roadmap M3A-6).
+    Append-only, like TeamAssetCustodyEvent, and separate from it: owning an
+    item and holding it are different facts, and nothing here moves custody.
+
+    kind: acquired (the item became this owner's), transferred (from one
+    owner to another) or disposed (the item left the team: sold, scrapped,
+    returned, given away, or consumed or distributed for the charitable
+    purpose). A mistake is fixed by a new row naming the one it corrects
+    (corrects_event_id, always the original row); the row then says what the
+    original should have said, and the newest correction of an original
+    replaces it when the history is read (ownership.effective). Nothing is
+    edited or deleted. The item's current owner is the newest effective
+    row's to_owner_id (none after a disposal); team_assets.owner_id is the
+    cache of that. The owner a row is "from" is never stored: it is the
+    previous effective row's to_owner_id (ownership.effective), so a
+    correction in the middle of the history cannot leave a later row
+    pointing at the wrong owner.
+
+    happened_on is the day it took effect; null only for an acquired row
+    whose day nobody recorded and for the rows migration 0024 made from the
+    register (from_register). sale_price_cents goes with a sale only. The
+    optional document (a PDF, JPG or PNG: a transfer memo, a bill of sale)
+    is stored like a training certificate, under DATA_DIR/team_ownership_documents/
+    <team_id>/ with a random name; set once on a row, never replaced or
+    removed, and deleted only with the asset. note is encrypted at rest."""
+    __tablename__ = "team_asset_ownership_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    asset_id = Column(Integer, ForeignKey("team_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    corrects_event_id = Column(Integer, ForeignKey("team_asset_ownership_events.id", ondelete="SET NULL"), nullable=True)
+    to_owner_id = Column(Integer, ForeignKey("team_asset_owners.id", ondelete="SET NULL"), nullable=True)
+    happened_on = Column(Date, nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    disposal_reason = Column(String(30), nullable=True)
+    sale_price_cents = Column(Integer, nullable=True)
+    document_stored_name = Column(String(64), nullable=True)
+    document_file_name = Column(String(255), nullable=True)  # as uploaded, cleaned, for the download
+    document_content_type = Column(String(100), nullable=True)  # from the extension allow-list, never the browser's
+    document_size = Column(Integer, nullable=True)
+    document_uploaded_at = Column(UTCDateTime, nullable=True)
+    document_uploaded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    from_register = Column(Boolean, nullable=False, default=False)
+
+
+class TeamAssetDonation(Base):
+    """The donation record of an acquired ownership row whose item was
+    donated (roadmap M3A-6): at most one per row. The donor is a roster
+    record (donor_membership_id) or just a name; donor_name and
+    donor_address are encrypted at rest. stated_value_cents is what the donor
+    said it was worth, never the team's own figure, and it never goes on the
+    acknowledgment letter. section_b_signed: the donee signed Form 8283
+    Section B; stated_500_or_less: the donor stated $500 or less (which
+    excludes the item from the Form 8282 reminder). acknowledgment_sent_on
+    and form_8282_filed_on are dates staff record; the app files and sends
+    nothing. Read and changed only by team administrators and equipment
+    managers."""
+    __tablename__ = "team_asset_donations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    asset_id = Column(Integer, ForeignKey("team_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("team_asset_ownership_events.id", ondelete="CASCADE"), nullable=False,
+                      unique=True)
+    donor_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    donor_name = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    donor_address = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    received_on = Column(Date, nullable=False)
+    description = Column(String(500), nullable=False)
+    condition = Column(String(200), nullable=True)
+    stated_value_cents = Column(Integer, nullable=True)
+    acknowledgment_sent_on = Column(Date, nullable=True)
+    section_b_signed = Column(Boolean, nullable=False, default=False)
+    stated_500_or_less = Column(Boolean, nullable=False, default=False)
+    form_8282_filed_on = Column(Date, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
 
 
 class TeamAssetCustodyEvent(Base):

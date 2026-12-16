@@ -4,6 +4,8 @@
 Training certificates (routers/teams_training.py) use the same checks,
 limited to CERTIFICATE_TYPES, and the same storage under
 DATA_DIR/team_certificates/<team_id>/; who reads them is access.py too.
+Ownership documents (routers/teams_ownership.py) do the same under
+DATA_DIR/team_ownership_documents/<team_id>/.
 
 Files live at DATA_DIR/team_library/<team_id>/<stored_name>. DATA_DIR is
 copied whole into every backup (app/backup/archive.py), so they are backed
@@ -42,6 +44,10 @@ LIBRARY_DIR = paths.DATA_DIR / "team_library"
 # storage, in a folder of their own so the library's never mixes with a
 # member's private files. Also under DATA_DIR, so backed up the same way.
 CERTIFICATE_DIR = paths.DATA_DIR / "team_certificates"
+# Documents on an equipment item's ownership history (a transfer memo, a bill
+# of sale; app/teams/ownership.py): the same checks and storage again, a
+# folder of its own, also under DATA_DIR so it is backed up with everything else.
+OWNERSHIP_DOCUMENT_DIR = paths.DATA_DIR / "team_ownership_documents"
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 UPLOAD_REFUSED = "Upload a PDF, office document, text file or image."
@@ -170,8 +176,8 @@ async def read_upload(upload) -> bytes:
 
 def file_path(team_id: int, stored_name: str, root: Optional[Path] = None) -> Path:
     """Where a stored file lives. Refuses any name the app did not make.
-    root: the folder (CERTIFICATE_DIR for a certificate); LIBRARY_DIR when
-    None, read when called so a test's folder applies."""
+    root: the folder (CERTIFICATE_DIR for a certificate, OWNERSHIP_DOCUMENT_DIR
+    for an ownership document); LIBRARY_DIR when None, read when called so a test's folder applies."""
     if not _STORED_NAME.match(stored_name or ""):
         raise HTTPException(404, "File not found.")
     return (LIBRARY_DIR if root is None else root) / str(int(team_id)) / stored_name
