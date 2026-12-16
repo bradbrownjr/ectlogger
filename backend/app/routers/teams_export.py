@@ -276,6 +276,9 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     # The member's own stations, when they have any (an empty list adds nothing).
     if record.get("stations"):
         result["stations"] = record["stations"]
+    # Their own equipment, serial numbers included (it is their data; there is no staff-only note on an item).
+    if record.get("equipment"):
+        result["equipment"] = record["equipment"]
     # What the team issued them, without staff notes, when there is any.
     if record.get("issued_items"):
         result["issued_items"] = [{k: v for k, v in i.items() if k != "note"} for i in record["issued_items"]]

@@ -39,7 +39,7 @@ from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationCombination, TeamStationConfig,
     TeamStationTest, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
-    TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
+    TeamMemberEquipment, TeamStationEquipment, TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
     TeamTrainingRequirement,
     TemplateStaff, User, UserRole,
 )
@@ -57,7 +57,7 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
            "training-note-b-secret", "TRAINING-CERT-B-SECRET", "training-level-comment-b-secret",
            "station-test-note-b-secret", "station-test-endpoint-b-secret", "training-certificate-file-bytes",
-           "training-certificate-name-b-secret")
+           "training-certificate-name-b-secret", "EQUIPMENT-SERIAL-B-SECRET", "equipment-note-b-secret")
 
 
 
@@ -153,6 +153,15 @@ async def build(db) -> World:
                                    notes="station-test-note-b-secret", status="reported", setup="{}",
                                    created_at=NOW, version=1)
     db.add(station_test)
+    # Member equipment: one item a station uses (its serial and note are private), one unused.
+    equipment = TeamMemberEquipment(membership_id=south_rec.id, category="radio", make_model="Yaesu FT-991A",
+                                    serial="EQUIPMENT-SERIAL-B-SECRET", note="equipment-note-b-secret",
+                                    status="in_service", confirmed_on=NOW.date(), created_at=NOW, version=1)
+    spare_item = TeamMemberEquipment(membership_id=south_rec.id, category="antenna", make_model="Spare dipole",
+                                     status="in_service", confirmed_on=NOW.date(), created_at=NOW, version=1)
+    db.add_all([equipment, spare_item])
+    await db.flush()
+    db.add(TeamStationEquipment(station_id=station.id, equipment_id=equipment.id))
     issued = TeamIssuedItem(membership_id=south_rec.id, kind="id_badge", number="ISSUED-NUMBER-B-SECRET",
                             note="issued-note-b-secret", created_at=NOW, version=1)
     db.add(issued)
@@ -282,7 +291,8 @@ async def build(db) -> World:
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
                  page_version=page_version.id, file_item=file_item.id, file=stored_file.id, kit=kit.id,
                  loose=loose.id, retired_asset=retired_asset.id, station=station.id, issued=issued.id,
-                 combination=combination.id, station_test=station_test.id,
+                 combination=combination.id, station_test=station_test.id, equipment=equipment.id,
+                 spare_item=spare_item.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
                  agency=agency.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
                  training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
@@ -635,6 +645,15 @@ CASES: Dict[tuple, Case] = {
         lambda db, w: _station_body(db, w, name="Shack")),
     ("DELETE", "/api/teams/{team_id}/members/{membership_id}/stations/{station_id}"): Case(
         "b_admin", lambda w: {**rec("south_rec")(w), "station_id": w.ids["station"]}, lambda db, w: _station_body(db, w)),
+    # Member equipment: the member and roster staff in scope, like stations; the serial number is private.
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/equipment"): Case(
+        "b_admin", rec("south_rec"), const({"category": "antenna", "make_model": "Dipole kit"})),
+    ("PATCH", "/api/teams/{team_id}/members/{membership_id}/equipment/{item_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "item_id": w.ids["equipment"]},
+        lambda db, w: _equipment_body(db, w, "equipment", make_model="Yaesu FT-991A (new)")),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/equipment/{item_id}"): Case(
+        "b_admin", lambda w: {**rec("south_rec")(w), "item_id": w.ids["spare_item"]},
+        lambda db, w: _equipment_body(db, w, "spare_item")),
     # Issued items: roster staff over the record only; the member reads their own on the member page.
     ("POST", "/api/teams/{team_id}/members/{membership_id}/issued-items"): Case(
         "b_admin", rec("south_rec"), member_ver("south_rec", kind="vest", size="L")),
@@ -884,6 +903,10 @@ async def _item_body(db, w, name, **extra):
 
 async def _station_test_body(db, w, **extra):
     return {"version": await version(db, TeamStationTest, w.ids["station_test"]), **extra}
+
+
+async def _equipment_body(db, w, name, **extra):
+    return {"version": await version(db, TeamMemberEquipment, w.ids[name]), **extra}
 
 
 async def _station_body(db, w, **extra):

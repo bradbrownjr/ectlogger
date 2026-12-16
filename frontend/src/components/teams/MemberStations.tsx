@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
-  Box, Button, CardActions, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, MenuItem,
-  Paper, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
+  Box, Button, CardActions, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton,
+  ListItemText, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
@@ -12,13 +12,17 @@ import CardActionButton from '../CardActionButton';
 import FoldingFormSection from '../forms/FoldingFormSection';
 import { managementRow, stripedRows } from './manage/ManagementControls';
 import MemberDialog from './MemberDialog';
+import MemberEquipment, { ItemDialog } from './MemberEquipment';
 import { MemberDateField, recordDate } from './MemberFields';
 import TeamError from './TeamError';
 import {
-  teamApi, type TeamMemberResponse, type TeamStationCombination, type TeamStationCombinationResponse, type TeamStationFields,
+  teamApi, type TeamEquipmentResponse, type TeamMemberResponse, type TeamStationCombination, type TeamStationCombinationResponse, type TeamStationFields,
   type TeamStationPath, type TeamStationResponse, type TeamStationTest, type TeamStationTestResult,
 } from '../../services/api';
 import { localDate, memberError } from '../../utils/teams';
+import {
+  categoryLabel, isOutOfService, needsRepairText, sharedTexts, stationItemIds, stationSections,
+} from '../../utils/teamMemberEquipment';
 import {
   backupText, changedText, combinationText, combinationToSend, emptyStation, isWinlink, kindLabel, listOrNotStated,
   pathLabel, POWER_SOURCES, powerSourceLabel, readinessChip, sameCombination, STATION_BANDS, STATION_FUNCTIONS,
@@ -113,8 +117,9 @@ function CombinationRows({ rows, onChange, disabled }: {
 }
 
 // ========== ADD OR EDIT DIALOG ==========
-function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
-  teamId: number; memberId: number; station: TeamStationResponse | null; onClose: () => void; onSaved: () => void;
+function StationDialog({ teamId, memberId, station, items, onClose, onSaved }: {
+  teamId: number; memberId: number; station: TeamStationResponse | null; items: TeamEquipmentResponse[];
+  onClose: () => void; onSaved: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => (station ? {
     kind: station.kind, name: station.name, bands: station.bands, modes: station.modes,
@@ -122,6 +127,11 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
     antenna: station.antenna, notes: station.notes,
     combinations: (station.combinations ?? []).map(({ id, band, mode, function: fn, path }) => ({ id, band, mode, function: fn, path })),
   } : emptyStation()));
+  // The member's items this station uses (the whole list is sent), and any item added from here.
+  const [itemIds, setItemIds] = useState<number[]>(() => stationItemIds(station));
+  const [added, setAdded] = useState<TeamEquipmentResponse[]>([]);
+  const [addingItem, setAddingItem] = useState(false);
+  const options = [...items, ...added];
   const [watts, setWatts] = useState(station?.max_power_watts?.toString() ?? '');
   const [hours, setHours] = useState(station?.backup_hours?.toString() ?? '');
   const [busy, setBusy] = useState(false);
@@ -141,7 +151,7 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
     const body: TeamStationFields = {
       ...draft, name: draft.name.trim(), max_power_watts: wattsValue, backup_hours: hoursValue,
       antenna: draft.antenna?.trim() || null, notes: draft.notes?.trim() || null,
-      combinations: combos.map(combinationToSend),
+      combinations: combos.map(combinationToSend), item_ids: itemIds,
     };
     try {
       if (station) await teamApi.updateStation(teamId, memberId, station.id, { ...body, version: station.version });
@@ -181,17 +191,39 @@ function StationDialog({ teamId, memberId, station, onClose, onSaved }: {
         </Stack>
         <ChoiceChips label="Power sources" options={POWER_SOURCES} chosen={draft.power_sources} disabled={busy}
           onChange={(next) => set('power_sources', next)} />
+        {/* ========== EQUIPMENT (the member's items this station uses) ========== */}
+        <Box>
+          {options.length > 0 && <TextField select label="Equipment" value={itemIds} disabled={busy} fullWidth
+            helperText="The items this station uses. An item can be in more than one station."
+            SelectProps={{
+              multiple: true,
+              renderValue: (chosen) => options.filter((item) => (chosen as number[]).includes(item.id)).map((item) => item.make_model).join(', '),
+            }}
+            onChange={(event) => setItemIds(event.target.value as unknown as number[])}>
+            {/* A checkbox on every option, so a chosen item never looks like the hovered one (DESIGN.md "Multi-Select Menus"). */}
+            {options.map((item) => <MenuItem key={item.id} value={item.id}>
+              <Checkbox checked={itemIds.includes(item.id)} tabIndex={-1} disableRipple />
+              <ListItemText primary={item.make_model}
+                secondary={[categoryLabel(item.category), isOutOfService(item) ? 'Out of service' : ''].filter(Boolean).join(' · ')} />
+            </MenuItem>)}
+          </TextField>}
+          {!options.length && <Typography variant="body2" color="text.secondary">No equipment listed yet.</Typography>}
+          <Button startIcon={<AddIcon />} disabled={busy} onClick={() => setAddingItem(true)} sx={{ mt: 0.5, minHeight: 44 }}>Add an item</Button>
+        </Box>
         <TextField label="Antenna" value={draft.antenna ?? ''} disabled={busy} fullWidth inputProps={{ maxLength: 1000 }}
           onChange={(event) => set('antenna', event.target.value)} />
         <TextField label="Notes" value={draft.notes ?? ''} disabled={busy} fullWidth multiline minRows={2}
-          inputProps={{ maxLength: 2000 }} helperText="Radios, and whether they also go in another station."
-          onChange={(event) => set('notes', event.target.value)} />
+          inputProps={{ maxLength: 2000 }} onChange={(event) => set('notes', event.target.value)} />
       </Stack>
     </DialogContent>
     <DialogActions>
-      <Button color="inherit" onClick={onClose} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
+      {/* An item added here is already saved, so closing the dialog still refreshes the list. */}
+      <Button color="inherit" onClick={added.length ? onSaved : onClose} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
       <Button variant="contained" onClick={save} disabled={!canSave} sx={{ minHeight: 44 }}>Save</Button>
     </DialogActions>
+    {addingItem && <ItemDialog teamId={teamId} memberId={memberId} item={null} onClose={() => setAddingItem(false)}
+      onReload={() => setAddingItem(false)}
+      onSaved={(saved) => { setAdded((current) => [...current, saved]); setItemIds((current) => [...current, saved.id]); setAddingItem(false); }} />}
   </Dialog>;
 }
 
@@ -271,6 +303,8 @@ function StationCard({ station, editable, reviewer, busy, historyOpen, onHistory
   const backup = backupText(station.backup_hours);
   const combinations = station.combinations ?? [];
   const tests = station.tests ?? [];
+  const repair = needsRepairText(station);
+  const shared = sharedTexts(station);
   const line = (label: string, value: string) => <Typography variant="body2"><strong>{label}:</strong> {value}</Typography>;
   const icon = (test: TeamStationTest, label: string, child: JSX.Element, onClick: () => void, color?: 'error') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${testLine(test, recordDate)}`} color={color} disabled={busy}
@@ -286,8 +320,16 @@ function StationCard({ station, editable, reviewer, busy, historyOpen, onHistory
       {line('Most power', wattsText(station.max_power_watts))}
       {line('Power sources', [listOrNotStated(sources), backup].filter(Boolean).join('; '))}
       {station.antenna && line('Antenna', station.antenna)}
+      {station.equipment && line('Equipment', station.equipment.map((item) => item.make_model).join(', '))}
       {station.notes && line('Notes', station.notes)}
     </Stack>
+
+    {/* ========== WHAT DEPLOYING COSTS ========== */}
+    {/* Derived by the server from the items stations share; shows only where there is something to say. */}
+    {(repair || shared.length > 0) && <Stack spacing={0.5} sx={{ mt: 1 }}>
+      {repair && <Box><Chip size="small" color="warning" label={repair} sx={{ height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 } }} /></Box>}
+      {shared.map((entry) => <Typography key={entry.key} variant="body2">{entry.text}</Typography>)}
+    </Stack>}
 
     {/* ========== WHAT WORKS HERE ========== */}
     {/* Each combination with its readiness, worked out from its tests. */}
@@ -360,6 +402,7 @@ export default function MemberStations({ teamId, member, onChanged }: {
   teamId: number; member: TeamMemberResponse; onChanged: () => void;
 }) {
   const stations = member.stations ?? [];
+  const items = member.equipment ?? [];
   const editable = Boolean(member.write_groups?.includes('skills'));
   const reviewer = Boolean(member.actions?.review_station_tests);
   const [editing, setEditing] = useState<TeamStationResponse | null | 'new'>(null);
@@ -394,35 +437,41 @@ export default function MemberStations({ teamId, member, onChanged }: {
   return <Stack spacing={2} component="section" aria-label="Stations">
     <Typography variant="body2" color="text.secondary">
       Ways to operate: at home, in a vehicle, or set up at another site. A list left empty shows as not stated.
-      A test records how a band and mode did on a given day.
+      A test records how a band and mode did on a given day. The items a station uses come from your equipment, below.
     </Typography>
     {error && <TeamError message={error} onReload={() => { setError(''); onChanged(); }} />}
     {!stations.length && <Typography color="text.secondary">No stations stated.</Typography>}
-    {STATION_KINDS.map((kind) => {
-      const group = stations.filter((station) => station.kind === kind.id);
-      if (!group.length) return null;
-      return <Stack key={kind.id} spacing={1}>
-        <Typography variant="subtitle1" component="h2">{kind.label}</Typography>
-        {/* Cards sit two to a row from md up. */}
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
-          {group.map((station) => <StationCard key={station.id} station={station} editable={editable} reviewer={reviewer} busy={busy}
-            historyOpen={openHistory.has(station.id)}
-            onHistory={(open) => setOpenHistory((current) => {
-              const next = new Set(current);
-              if (open) next.add(station.id); else next.delete(station.id);
-              return next;
-            })}
-            onEdit={() => setEditing(station)} onRemove={() => setRemoving(station)}
-            onRecord={(combination) => setTesting({ station, combination })}
-            onEditTest={(test) => setTesting({ station, test })}
-            onRemoveTest={(test) => setRemovingTest({ station, test })}
-            onReview={(test) => void review(station, test)} />)}
-        </Box>
-      </Stack>;
-    })}
+    {/* Home, Vehicles and Deployable (portable and deployable together); a section shows once it has a station.
+        From md up two sections sit side by side, and a section with two or more stations takes the whole row
+        and lays its cards two to a row, so a lone station never leaves half the page empty. */}
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, alignItems: 'start' }}>
+      {stationSections(stations).map((section) => {
+        const group = section.stations;
+        const wide = group.length > 1;
+        return <Stack key={section.id} spacing={1} sx={{ minWidth: 0, gridColumn: { md: wide ? '1 / -1' : 'auto' } }}>
+          <Typography variant="subtitle1" component="h2">{section.label}</Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }, gap: 2, alignItems: 'start' }}>
+            {group.map((station) => <StationCard key={station.id} station={station} editable={editable} reviewer={reviewer} busy={busy}
+              historyOpen={openHistory.has(station.id)}
+              onHistory={(open) => setOpenHistory((current) => {
+                const next = new Set(current);
+                if (open) next.add(station.id); else next.delete(station.id);
+                return next;
+              })}
+              onEdit={() => setEditing(station)} onRemove={() => setRemoving(station)}
+              onRecord={(combination) => setTesting({ station, combination })}
+              onEditTest={(test) => setTesting({ station, test })}
+              onRemoveTest={(test) => setRemovingTest({ station, test })}
+              onReview={(test) => void review(station, test)} />)}
+          </Box>
+        </Stack>;
+      })}
+    </Box>
     {/* Shows for the member and roster staff over the record. */}
     {editable && <Box><Button variant="outlined" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={() => setEditing('new')}>Add station</Button></Box>}
-    {editing && <StationDialog teamId={teamId} memberId={member.id} station={editing === 'new' ? null : editing}
+    {/* Shows for the member and roster staff over the record, and to anyone who reads items there are. */}
+    {(editable || items.length > 0) && <MemberEquipment teamId={teamId} member={member} items={items} editable={editable} onChanged={onChanged} />}
+    {editing && <StationDialog teamId={teamId} memberId={member.id} station={editing === 'new' ? null : editing} items={items}
       onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}
     {testing && <TestDialog teamId={teamId} memberId={member.id} target={testing} reviewer={reviewer}
       onClose={() => setTesting(null)} onSaved={() => { setTesting(null); onChanged(); }} />}

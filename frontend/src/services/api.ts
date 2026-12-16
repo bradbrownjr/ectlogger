@@ -1357,6 +1357,8 @@ export interface TeamStationFields {
   antenna?: string | null;
   notes?: string | null;
   combinations?: TeamStationCombination[];
+  /** The member's equipment this station uses: the whole list (backend routers/teams_stations.py::_apply_items). */
+  item_ids?: number[];
 }
 export type TeamReadinessState = 'not_tested' | 'worked' | 'retest' | 'partial' | 'failed';
 /** Worked out from the combination's tests (backend stations.readiness), never stored. */
@@ -1415,6 +1417,63 @@ export interface TeamStationResponse {
   combinations?: TeamStationCombinationResponse[];
   /** Newest first. */
   tests?: TeamStationTest[];
+  /** Only when the station uses items. Never the serial number or the note. */
+  equipment?: TeamStationItem[];
+  /** Only where it shares items with another station; derived on read, never stored. */
+  shared?: TeamStationShared;
+}
+// ========== MEMBER EQUIPMENT (backend app/teams/equipment.py) ==========
+export type TeamEquipmentCategory = 'radio' | 'computer' | 'interface' | 'antenna' | 'mast' | 'feed_line' | 'battery'
+  | 'power_supply' | 'other';
+export type TeamEquipmentStatus = 'in_service' | 'out_of_service';
+/** An item as a station lists it. */
+export interface TeamStationItem {
+  id: number;
+  category: TeamEquipmentCategory;
+  make_model: string;
+  status: TeamEquipmentStatus;
+  out_of_service_reason: string | null;
+}
+/** The other station of a pair that shares items, and the items it shares (their make and model). */
+export interface TeamStationSharedLine {
+  station_id: number;
+  station: string;
+  kind: TeamStationKind;
+  items: string[];
+}
+/**
+ * taken_from: on a portable or deployable station, the home or vehicle stations it shares items with.
+ * used_by: on a home or vehicle station, the portable or deployable ones that share items with it
+ * (it is without them while those are out). also_used_by: every other pair that shares items.
+ */
+export interface TeamStationShared {
+  taken_from: TeamStationSharedLine[];
+  used_by: TeamStationSharedLine[];
+  also_used_by: TeamStationSharedLine[];
+}
+export interface TeamEquipmentFields {
+  category?: TeamEquipmentCategory;
+  make_model?: string;
+  /** Only the member and team staff over the record can read or set it. */
+  serial?: string | null;
+  note?: string | null;
+  status?: TeamEquipmentStatus;
+  out_of_service_reason?: string | null;
+}
+export interface TeamEquipmentResponse {
+  id: number;
+  category: TeamEquipmentCategory;
+  make_model: string;
+  /** Left out for anyone who may not read it. */
+  serial?: string | null;
+  note: string | null;
+  status: TeamEquipmentStatus;
+  out_of_service_reason: string | null;
+  confirmed_on: string;
+  updated_at: string | null;
+  version: number;
+  /** The member's stations that use it, in station order. */
+  used_by: { id: number; name: string }[];
 }
 // ========== ROSTER STATION SEARCH (backend stations.search_member) ==========
 /** One requirement line: every part set must hold on one station. */
@@ -1446,6 +1505,8 @@ export interface TeamStationSearchLine {
   from_lists: boolean;
   test: 'not_tested' | 'failed' | 'partial' | 'retest' | 'not_reviewed' | null;
   changed: string[];
+  /** Only when a station's out-of-service item is why the line needs confirming: their make and model. */
+  equipment?: string[];
 }
 export type TeamStationGroup = 'matches' | 'needs_confirmation' | 'does_not_match' | 'not_stated';
 export interface TeamStationSearchMember {
@@ -1500,6 +1561,8 @@ export interface TeamMemberResponse {
   share_changed_reason?: string | null;
   /** Member page only, for viewers who read skills. */
   stations?: TeamStationResponse[];
+  /** The member's own equipment list, only when they have items. */
+  equipment?: TeamEquipmentResponse[];
   /** Staff over the record, and the member on their own record (without notes). */
   issued_items?: TeamIssuedItem[];
   skills?: string | null;
@@ -1951,6 +2014,13 @@ export const teamApi = {
     api.patch<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}`, data),
   removeStation: (id: number, memberId: number, stationId: number, version: number) =>
     api.delete(`${memberPath(id, memberId)}/stations/${stationId}`, { data: { version } }),
+  // Member equipment: each item has its own version. A removal that a station uses is refused (409) unless unlinkStations.
+  addEquipment: (id: number, memberId: number, data: TeamEquipmentFields & { category: TeamEquipmentCategory; make_model: string }) =>
+    api.post<TeamEquipmentResponse>(`${memberPath(id, memberId)}/equipment`, data),
+  updateEquipment: (id: number, memberId: number, itemId: number, data: TeamEquipmentFields & TeamVersion) =>
+    api.patch<TeamEquipmentResponse>(`${memberPath(id, memberId)}/equipment/${itemId}`, data),
+  removeEquipment: (id: number, memberId: number, itemId: number, version: number, unlinkStations: boolean) =>
+    api.delete(`${memberPath(id, memberId)}/equipment/${itemId}`, { data: { version, unlink_stations: unlinkStations } }),
   // Station tests: each answers with the station as it now reads (readiness worked out again).
   addStationTest: (id: number, memberId: number, stationId: number, data: TeamStationTestFields & { combination_id: number }) =>
     api.post<TeamStationResponse>(`${memberPath(id, memberId)}/stations/${stationId}/tests`, data),

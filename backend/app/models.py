@@ -2345,8 +2345,9 @@ class TeamStationConfig(Base):
     been shown to work is per combination (TeamStationCombination), from
     its dated tests (TeamStationTest), never a state of the whole station.
 
-    Equipment items (one FT-991A used by two configurations) are a later
-    phase; until then antenna and notes carry that in words."""
+    The items a station uses (one FT-991A used by two stations) are the
+    member's equipment list (TeamMemberEquipment) linked through
+    TeamStationEquipment; antenna and notes stay free text beside them."""
     __tablename__ = "team_station_configs"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -2430,6 +2431,53 @@ class TeamStationTest(Base):
     updated_at = Column(UTCDateTime, nullable=True)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     version = Column(Integer, nullable=False, default=1)
+
+
+class TeamMemberEquipment(Base):
+    """One physical item a member owns and offers: a radio, an antenna, a
+    battery (TEAM-MANAGEMENT-NOTES.md 5.9 "Personal Equipment and Operating
+    Configurations"). Member-owned always; nothing here changes ownership or
+    custody, and it is not the team's own register (TeamAsset).
+
+    category: teams/equipment.py CATEGORIES. make_model: a make and model or
+    a short description. serial: optional, encrypted at rest, read by the
+    member and roster staff over the record only. status: in_service or
+    out_of_service, with an optional out_of_service_reason that goes only
+    with the second. confirmed_on: the day the member (or staff for them)
+    last saved it as correct.
+
+    Read and changed through access.may_see_member_equipment and
+    may_change_member_equipment (the record's SKILLS group, like stations)."""
+    __tablename__ = "team_member_equipment"
+
+    id = Column(Integer, primary_key=True, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    category = Column(String(20), nullable=False)
+    make_model = Column(String(100), nullable=False)
+    serial = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    note = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="in_service")
+    out_of_service_reason = Column(String(200), nullable=True)
+    confirmed_on = Column(Date, nullable=False)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamStationEquipment(Base):
+    """One item a station uses. An item may be used by several stations (the
+    same FT-991A in the home station and the go kit), a station may use none.
+    "Taken from" and "Used by" lines are derived from these rows on read
+    (teams/equipment.py::shared_lines), never stored. Written only through
+    the station routes (item_ids) and the equipment removal that unlinks."""
+    __tablename__ = "team_station_equipment"
+    __table_args__ = (UniqueConstraint("station_id", "equipment_id", name="uq_team_station_equipment"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    station_id = Column(Integer, ForeignKey("team_station_configs.id", ondelete="CASCADE"), nullable=False, index=True)
+    equipment_id = Column(Integer, ForeignKey("team_member_equipment.id", ondelete="CASCADE"), nullable=False, index=True)
 
 
 class TeamIssuedItem(Base):

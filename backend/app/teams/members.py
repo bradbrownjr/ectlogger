@@ -21,7 +21,8 @@ from app.teams.issued_items import item_response
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import settings_dict
 from app.teams.review import period_days, review_settings, review_status, soon_days, today_utc
-from app.teams.stations import load_stations, station_detail
+from app.teams.equipment import equipment_response, load_equipment, used_by_map
+from app.teams.stations import load_stations, station_details
 from app.teams.training import account_labels
 from app.teams.units import get_team_unit
 
@@ -82,7 +83,7 @@ def require_member_rule(access, target, rule):
 
 
 def _record_values(membership, user, profile, target, access, appointments, assignments, latest_invite, *,
-                   detail, today, stations=None, review=None):
+                   detail, today, stations=None, equipment=None, review=None):
     """One record as this viewer may see it, from rows already loaded:
     appointments and unit assignments in id order, and the latest invite.
     Shared by member_response (one record) and load_roster (a team's).
@@ -115,6 +116,9 @@ def _record_values(membership, user, profile, target, access, appointments, assi
         values["invite"] = invite_summary(latest_invite)
     if stations is not None:
         values["stations"] = stations
+    # The member's equipment list, only when they have items (nothing is added to a record without any).
+    if equipment:
+        values["equipment"] = equipment
     for field in RESPONSE_FIELD_GROUPS:
         if field in values:
             continue
@@ -164,22 +168,30 @@ async def member_response(db, membership, user, profile, target, access, *, deta
         TeamUnitAssignment.membership_id == membership.id,
     ).order_by(TeamUnitAssignment.id))).all()
     # The member page lists the record's stations, with their combinations
-    # and tests (access.may_see_stations); the roster never carries them.
-    stations = None
+    # and tests (access.may_see_stations), the items each uses, and the
+    # member's own equipment list (access.may_see_member_equipment); the roster
+    # never carries them.
+    stations, equipment = None, None
     if detail and A.may_see_stations(access, target):
         rows = (await load_stations(db, [membership.id])).get(membership.id, [])
+        by_member, by_station = await load_equipment(db, [membership.id])
         labels = await account_labels(db, [t.created_by_id for _, _, tests in rows for t in tests]
                                       + [t.reviewed_by_id for _, _, tests in rows for t in tests])
-        stations = [station_detail(station, combos, tests, labels=labels,
+        stations = station_details(rows, by_station, labels=labels,
                                    may_change=lambda test: A.may_change_station_test(access, target, test))
-                    for station, combos, tests in rows]
+        if A.may_see_member_equipment(access, target):
+            used = used_by_map([row[0] for row in rows], by_station)
+            serials = A.may_see_member_equipment_serials(access, target)
+            equipment = [equipment_response(item, serial=serials, used_by=used.get(item.id, []))
+                         for item in by_member.get(membership.id, [])]
     latest = None
     if A.INVITE in groups:
         latest = await db.scalar(select(TeamMemberInvite).where(
             TeamMemberInvite.membership_id == membership.id,
         ).order_by(TeamMemberInvite.sent_at.desc(), TeamMemberInvite.id.desc()).limit(1))
     result = _record_values(membership, user, profile, target, access, appointments, assignments, latest,
-                            detail=detail, today=now().date(), stations=stations, review=review)
+                            detail=detail, today=now().date(), stations=stations, equipment=equipment,
+                            review=review)
     if detail:
         # ---------- Freshness (5.11): who confirmed the record ----------
         # "the member" when the confirming account is the record's own,

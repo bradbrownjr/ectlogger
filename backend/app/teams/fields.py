@@ -24,8 +24,9 @@ FIELD_GROUPS = {
 }
 # Invite metadata is response-only. The shared profile editor has no invite field.
 # Stations are read like skills and changed through their own routes
-# (routers/teams_stations.py), never the profile edit.
-RESPONSE_FIELD_GROUPS = {**FIELD_GROUPS, "invite": A.INVITE, "stations": A.SKILLS}
+# (routers/teams_stations.py), never the profile edit; the member's equipment
+# list the same way (routers/teams_equipment.py).
+RESPONSE_FIELD_GROUPS = {**FIELD_GROUPS, "invite": A.INVITE, "stations": A.SKILLS, "equipment": A.SKILLS}
 APPOINTMENT_FIELDS = {
     "id": A.IDENTITY, "title": A.IDENTITY, "unit_id": A.IDENTITY,
     "appointed_by": A.IDENTITY, "starts_on": A.IDENTITY, "ends_on": A.IDENTITY,

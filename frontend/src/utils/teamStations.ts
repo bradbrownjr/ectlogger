@@ -6,6 +6,7 @@ import type {
   TeamStationRequirement, TeamStationResponse, TeamStationSearch, TeamStationSearchMember, TeamStationSearchResponse,
   TeamStationTest, TeamStationTestResult,
 } from '../services/api';
+import { equipmentReason } from './teamMemberEquipment';
 
 export const STATION_KINDS: { id: TeamStationKind; label: string }[] = [
   { id: 'home', label: 'Home' },
@@ -111,7 +112,7 @@ export function readinessChip(readiness: TeamStationReadiness, date: (day: strin
 // What changed since a test, in words.
 const SETUP_FIELD_LABELS: Record<string, string> = {
   bands: 'band list', modes: 'mode list', max_power_watts: 'most power', power_sources: 'power sources',
-  antenna: 'antenna', band: 'band', mode: 'mode', function: 'function', path: 'Winlink path',
+  antenna: 'antenna', equipment: 'equipment', band: 'band', mode: 'mode', function: 'function', path: 'Winlink path',
 };
 /** "Changed since the last test: antenna, power sources", or null when nothing changed. */
 export function changedText(changed: string[]): string | null {
@@ -206,6 +207,7 @@ function lineReason(line: TeamStationSearchMember['lines'][number]): string {
     line.lists_only ? 'only its band and mode lists show this' : line.no_combination ? 'no combination recorded for this' : '',
     line.unstated.length ? `not stated: ${line.unstated.map((part) => PART_LABELS[part]).join(', ')}` : '',
     line.test ? TEST_GAPS[line.test] : '',
+    equipmentReason(line.equipment),
     line.changed.length ? (changedText(line.changed) ?? '').toLowerCase() : '',
   ].filter(Boolean).join('; ');
   return `${where}: ${why}`;

@@ -1,10 +1,10 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, adding your stations and their tests, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, adding your stations, the equipment they use and their tests, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-15
+revised: 2026-12-16
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -41,20 +41,41 @@ Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, 
 
 ## Add your stations
 
-The **Stations** tab lists the ways you can operate, grouped as **Home**, **Vehicle**, **Portable** and **Deployable**. Your team's leads use it to find who can work a band and mode when they need someone.
+The **Stations** tab lists the ways you can operate, in sections: **Home**, **Vehicles** and **Deployable** (a **Portable** or **Deployable** station goes under **Deployable**; the card says which). A section shows once it has a station. **Equipment**, with the things you own, comes last. Your team's leads use the tab to find who can work a band and mode when they need someone.
 
 1. Click **Add station**.
 2. Pick the **Type** and type a **Name**, such as "Home station" or "Truck".
 3. Click each band and mode this station can use. Click a chip again to take it off.
 4. Under **What works here**, click **Add a line** for each band and mode you use together, such as 2m with FM voice. **Used for** says what you use it for, such as **Voice net control** or **Winlink client**, and can stay **Not stated**. A Winlink line also asks for its **Path**: **Telnet (internet)**, **RF to a gateway** or **RF peer-to-peer**.
-5. Fill in what you know of the rest: **Most power (watts)**, **Hours on backup power**, **Power sources**, **Antenna** and **Notes**.
-6. Click **Save**.
+5. Under **Equipment**, pick the items this station uses. If an item isn't listed yet, click **Add an item** and fill it in without leaving the dialog. See [Your equipment](#your-equipment).
+6. Fill in what you know of the rest: **Most power (watts)**, **Hours on backup power**, **Power sources**, **Antenna** and **Notes**.
+7. Click **Save**.
 
-Leave a list empty if you aren't sure. An empty list shows as "Not stated", and the team reads it as not known, not as "can't". A radio you use in two stations, such as one you take from home to a field site, goes in each station's **Notes** for now.
+Leave a list empty if you aren't sure. An empty list shows as "Not stated", and the team reads it as not known, not as "can't". A station with no equipment picked works as it always did.
 
 The lines under **What works here** matter because a band list and a mode list don't say which go together. A station with 2m and 70cm, and FM voice and DMR, might work DMR only on 70cm. A line for each pairing tells the team.
 
-**Edit** and **Remove** are under each station. Removing a station removes its lines and tests too. Your stations are shown to you and the team's leads, not to other teammates.
+**Edit** and **Remove** are under each station. Removing a station removes its lines and tests too, and leaves your equipment on your list. Your stations are shown to you and the team's leads, not to other teammates.
+
+### Your equipment
+
+**Equipment** lists the things you own: radios, computers, interfaces, antennas, masts, feed lines, batteries, power supplies and anything else. Each row reads like "Radio · Yaesu FT-991A · used by Home station, Go kit", with an **Out of service** tag when it is. The items stay yours. Nothing on this page lends, reserves or moves one.
+
+1. Click **Add an item**.
+2. Pick the **Category** and type the **Make and model**, or a short description such as "30 ft mast".
+3. Add the **Serial number** if you want it on file. Only you and team staff can see it.
+4. If the item is broken, set **Status** to **Out of service**, and say **What is wrong** if you like.
+5. Add a **Note** if you want, and click **Add**.
+
+Use the edit and remove buttons at the end of a row. Saving a change sets the item's confirmed date to today. Removing an item that a station uses asks first: the message names the stations, and **Remove** takes the item off them too. Those stations then ask for a retest.
+
+One item can be in several stations, such as an FT-991A in your home station and your go kit. Each station card then says what that costs:
+
+- On a **Portable** or **Deployable** station: "Taken from Home station: Yaesu FT-991A, Laptop", for items it shares with a home or vehicle station.
+- On that home or vehicle station: "Used by Go kit: Yaesu FT-991A. When Go kit is deployed, this station is without it."
+- On any other pair that shares an item, such as a home station and a vehicle, or two kits: "Also used by Truck: Yaesu FT-991A". Nothing says either one is without the item.
+
+A station that uses an out-of-service item shows "Needs repair: Yaesu FT-991A". In the team's station search, a line that station would otherwise answer shows under **Needs confirmation**, with "equipment out of service" and the item. It never counts against you.
 
 ### Record a test
 
@@ -81,7 +102,7 @@ Each line shows how its newest test went:
 
 </div>
 
-**Retest needed** appears when you change the line itself, take its band or mode off the station's lists, or change the most power, power sources or antenna. Adding another band to the station doesn't ask for a retest.
+**Retest needed** appears when you change the line itself, take its band or mode off the station's lists, change the most power, power sources or antenna, or swap one of the station's items for another (the line then says "equipment"). Adding another band to the station doesn't ask for a retest, and neither does correcting an item's make and model in place.
 
 A test you record shows as reported until a team lead reviews it. You can edit or remove it until then. **Test history** under each station folds; click it to see every test, newest first. Tests don't expire.
 
@@ -186,7 +207,7 @@ The **Agencies** tile on the team's page opens the agencies your team serves, su
 
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

@@ -11,6 +11,10 @@ version) and its tests, and search the roster.
 History rows name the fields changed, never their values; a test's history
 names the station and the combination tested and the result, never the
 endpoint or the notes.
+
+A station's items (item_ids, the whole list) are the member's own equipment
+(routers/teams_equipment.py); the station read lists them and the lines
+derived from the ones it shares (teams/equipment.py).
 """
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
@@ -18,24 +22,31 @@ from pydantic import ValidationError
 from sqlalchemy import delete, select, update
 
 from app import schemas as S
-from app.models import TeamStationCombination, TeamStationConfig, TeamStationTest
+from app.models import (
+    TeamMemberEquipment, TeamStationCombination, TeamStationConfig, TeamStationEquipment, TeamStationTest,
+)
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.routers.teams_members import _member
 from app.teams import access as A
 from app.teams import training as T
+from app.teams.equipment import load_equipment
 from app.teams.history import record_team_history
 from app.teams.members import check_version, load_team_targets, now, require_member_rule
 from app.teams.review import today_utc
 from app.teams.stations import (
     COMBINATION_FIELDS, CONFIRM, MATCH, NO, STATION_FIELDS, TEST_FIELDS, Requirement, changed_fields,
     combination_key, combination_problem, combination_values, load_stations, search_member, setup_snapshot,
-    station_detail, station_response, station_with_combinations, stored_setup, stored_value, test_details,
+    station_details, station_response, station_with_combinations, stored_setup, stored_value, test_details,
     test_problem, tested_combination,
 )
 
 router = APIRouter()
 
 NOT_ON_STATION = "A combination is not on this station."
+NOT_ON_LIST = "An item is not on this member's equipment list."
+# The station routes send what the station has: a field that would be empty
+# (equipment, shared) is left out, so a station with no items reads as before.
+STATION = dict(response_model=S.TeamStationResponse, response_model_exclude_unset=True)
 
 
 async def _record(db, team_id, membership_id, user, *, write=False):
@@ -69,10 +80,43 @@ async def _test(db, station, test_id):
 async def _detail(db, access, target, station):
     """The station as the member page shows it, for this viewer."""
     rows = (await load_stations(db, [station.membership_id])).get(station.membership_id, [])
-    _, combos, tests = next(row for row in rows if row[0].id == station.id)
+    _, by_station = await load_equipment(db, [station.membership_id])
+    _, _, tests = next(row for row in rows if row[0].id == station.id)
     labels = await T.account_labels(db, [t.created_by_id for t in tests] + [t.reviewed_by_id for t in tests])
-    return station_detail(station, combos, tests, labels=labels,
-                          may_change=lambda test: A.may_change_station_test(access, target, test))
+    return station_details(rows, by_station, labels=labels, only=station.id,
+                           may_change=lambda test: A.may_change_station_test(access, target, test))[0]
+
+
+# ========== ITEMS (item_ids on the station) ==========
+
+async def _check_items(db, member, item_ids) -> list:
+    """The ids as a list of each once, in the order sent; 422 when any is not
+    on this member's own equipment list (another member's, or none)."""
+    ids = list(dict.fromkeys(item_ids))
+    if ids:
+        found = set((await db.scalars(select(TeamMemberEquipment.id).where(
+            TeamMemberEquipment.membership_id == member.id, TeamMemberEquipment.id.in_(ids)))).all())
+        if found != set(ids):
+            raise HTTPException(422, NOT_ON_LIST)
+    return ids
+
+
+async def _apply_items(db, station, ids) -> bool:
+    """Make the station's items `ids` (checked by _check_items): link the new
+    ones, unlink those left out. True when anything changed."""
+    links = (await db.scalars(select(TeamStationEquipment).where(
+        TeamStationEquipment.station_id == station.id))).all()
+    have = {link.equipment_id: link for link in links}
+    changed = False
+    for item_id in ids:
+        if item_id not in have:
+            db.add(TeamStationEquipment(station_id=station.id, equipment_id=item_id))
+            changed = True
+    for item_id, link in have.items():
+        if item_id not in ids:
+            await db.delete(link)
+            changed = True
+    return changed
 
 
 # ========== COMBINATIONS (inside the station edit) ==========
@@ -129,17 +173,18 @@ async def _apply_combinations(db, station, incoming) -> bool:
 
 # ========== STATIONS ==========
 
-@router.post("/{team_id}/members/{membership_id}/stations", status_code=201, response_model=S.TeamStationResponse)
+@router.post("/{team_id}/members/{membership_id}/stations", status_code=201, **STATION)
 async def add_station(team_id: int, membership_id: int, data: S.TeamStationCreate, db: Db, user: Viewer):
     """Add a station to a record. Every field but kind and name is optional;
     a list left empty means not stated. combinations: what works on it, if
-    the member knows yet."""
+    the member knows yet. item_ids: the member's equipment it uses, if any."""
     team, access, member, target = await _writable(db, team_id, membership_id, user)
     values = data.model_dump(exclude_unset=True)
     combinations = values.pop("combinations", None) or []
     if any(entry.get("id") is not None for entry in combinations):
         raise HTTPException(422, NOT_ON_STATION)
     _check_combinations(combinations, set())
+    item_ids = await _check_items(db, member, values.pop("item_ids", None) or [])
     station = TeamStationConfig(membership_id=member.id, status="reported", created_at=now(), created_by_id=user.id,
                                 bands="[]", modes="[]", power_sources="[]", version=1)
     for field in STATION_FIELDS:
@@ -149,32 +194,42 @@ async def add_station(team_id: int, membership_id: int, data: S.TeamStationCreat
     await db.flush()
     if combinations:
         await _apply_combinations(db, station, combinations)
-    fields = [f for f in STATION_FIELDS if f in values] + (["combinations"] if combinations else [])
+    if item_ids:
+        await _apply_items(db, station, item_ids)
+    fields = ([f for f in STATION_FIELDS if f in values] + (["combinations"] if combinations else [])
+              + (["equipment"] if item_ids else []))
     record_team_history(db, team.id, "membership.station_added", user, member,
                         {"station_id": station.id, "fields": fields})
     await db.commit()
     return await _detail(db, access, target, station)
 
 
-@router.patch("/{team_id}/members/{membership_id}/stations/{station_id}", response_model=S.TeamStationResponse)
+@router.patch("/{team_id}/members/{membership_id}/stations/{station_id}", **STATION)
 async def update_station(team_id: int, membership_id: int, station_id: int, data: S.TeamStationUpdate,
                          db: Db, user: Viewer):
     """Change a station at the version the editor saw (409 if it changed
     since). combinations, when sent, is the whole list (see
-    _apply_combinations); a change to it moves the station's version too."""
+    _apply_combinations); item_ids, when sent, is the whole list of the
+    member's equipment it uses. A change to either moves the station's
+    version too."""
     team, access, member, target = await _writable(db, team_id, membership_id, user)
     station = await _station(db, member, station_id)
     check_version(station, data.version)
     values = data.model_dump(exclude_unset=True, exclude={"version"})
-    for field in ("kind", "name", "bands", "modes", "power_sources", "combinations"):
+    for field in ("kind", "name", "bands", "modes", "power_sources", "combinations", "item_ids"):
         if field in values and values[field] is None:
             raise HTTPException(422, f"{field} cannot be null.")
     combinations = values.pop("combinations", None)
+    item_ids = values.pop("item_ids", None)
+    if item_ids is not None:
+        item_ids = await _check_items(db, member, item_ids)
     changed = changed_fields(station, values)
     for field in changed:
         setattr(station, field, stored_value(field, values[field]))
     if combinations is not None and await _apply_combinations(db, station, combinations):
         changed.append("combinations")
+    if item_ids is not None and await _apply_items(db, station, item_ids):
+        changed.append("equipment")
     if not changed:
         return await _detail(db, access, target, station)
     station.version += 1
@@ -188,13 +243,15 @@ async def update_station(team_id: int, membership_id: int, station_id: int, data
 @router.delete("/{team_id}/members/{membership_id}/stations/{station_id}")
 async def remove_station(team_id: int, membership_id: int, station_id: int, data: S.TeamVersion,
                          db: Db, user: Viewer):
-    """Remove a station at the version the editor saw, with its combinations
-    and tests (removed here: SQLite here does not apply ON DELETE CASCADE)."""
+    """Remove a station at the version the editor saw, with its combinations,
+    tests and item links (removed here: SQLite here does not apply ON DELETE
+    CASCADE). The member's items stay on their list."""
     team, _, member, _ = await _writable(db, team_id, membership_id, user)
     station = await _station(db, member, station_id)
     check_version(station, data.version)
     await db.execute(delete(TeamStationTest).where(TeamStationTest.station_id == station.id))
     await db.execute(delete(TeamStationCombination).where(TeamStationCombination.station_id == station.id))
+    await db.execute(delete(TeamStationEquipment).where(TeamStationEquipment.station_id == station.id))
     await db.delete(station)
     record_team_history(db, team.id, "membership.station_removed", user, member, {"station_id": station_id})
     await db.commit()
@@ -203,8 +260,7 @@ async def remove_station(team_id: int, membership_id: int, station_id: int, data
 
 # ========== STATION TESTS (5.9 "Demonstrated Station Readiness") ==========
 
-@router.post("/{team_id}/members/{membership_id}/stations/{station_id}/tests", status_code=201,
-             response_model=S.TeamStationResponse)
+@router.post("/{team_id}/members/{membership_id}/stations/{station_id}/tests", status_code=201, **STATION)
 async def add_station_test(team_id: int, membership_id: int, station_id: int, data: S.TeamStationTestCreate,
                            db: Db, user: Viewer):
     """Record a dated test of one of the station's combinations. The member
@@ -225,11 +281,13 @@ async def add_station_test(team_id: int, membership_id: int, station_id: int, da
     problem = test_problem(values, tested, today=today_utc())
     if problem:
         raise HTTPException(422, problem)
+    _, by_station = await load_equipment(db, [member.id])
+    items = by_station.get(station.id, [])
     reviewed = A.may_review_station_tests(access, target)
     at = now()
     test = TeamStationTest(
         station_id=station.id, combination_id=combination.id,
-        setup=stored_setup(setup_snapshot(station_response(station), tested)),
+        setup=stored_setup(setup_snapshot(station_response(station, items), tested)),
         status="reviewed" if reviewed else "reported", reviewed_by_id=user.id if reviewed else None,
         reviewed_at=at if reviewed else None, created_at=at, created_by_id=user.id, version=1, **values)
     db.add(test)
@@ -239,8 +297,7 @@ async def add_station_test(team_id: int, membership_id: int, station_id: int, da
     return await _detail(db, access, target, station)
 
 
-@router.patch("/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}",
-              response_model=S.TeamStationResponse)
+@router.patch("/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}", **STATION)
 async def change_station_test(team_id: int, membership_id: int, station_id: int, test_id: int,
                               data: S.TeamStationTestUpdate, db: Db, user: Viewer):
     """Change a test's date, result, path, endpoint or notes at the version
@@ -272,8 +329,7 @@ async def change_station_test(team_id: int, membership_id: int, station_id: int,
     return await _detail(db, access, target, station)
 
 
-@router.post("/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}/review",
-             response_model=S.TeamStationResponse)
+@router.post("/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}/review", **STATION)
 async def review_station_test(team_id: int, membership_id: int, station_id: int, test_id: int, data: S.TeamVersion,
                               db: Db, user: Viewer):
     """Mark a reported test reviewed, at its version: staff over the record."""
@@ -292,8 +348,7 @@ async def review_station_test(team_id: int, membership_id: int, station_id: int,
     return await _detail(db, access, target, station)
 
 
-@router.delete("/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}",
-               response_model=S.TeamStationResponse)
+@router.delete("/{team_id}/members/{membership_id}/stations/{station_id}/tests/{test_id}", **STATION)
 async def remove_station_test(team_id: int, membership_id: int, station_id: int, test_id: int, data: S.TeamVersion,
                               db: Db, user: Viewer):
     """Remove a test entered by mistake, at its version. The member removes
@@ -362,7 +417,8 @@ async def _training_results(db, team_id, membership_ids, mode):
     return results
 
 
-@router.get("/{team_id}/roster/station-search", response_model=S.TeamStationSearchResponse)
+@router.get("/{team_id}/roster/station-search", response_model=S.TeamStationSearchResponse,
+            response_model_exclude_unset=True)
 async def station_search(team_id: int, db: Db, user: Viewer, q: str = Query(..., max_length=6000)):
     """Roster staff: the requirement search (5.10). q is a TeamStationSearch
     as JSON: requirement lines, each holding on one station, joined by all
@@ -383,11 +439,13 @@ async def station_search(team_id: int, db: Db, user: Viewer, q: str = Query(...,
     ids = [mid for mid, _ in searched]
     training = await _training_results(db, team.id, ids, search.training) if search.training else {}
     loaded = await load_stations(db, ids)
+    _, by_station = await load_equipment(db, ids)
     reqs = [Requirement(kinds=tuple(line.kinds), band=line.band, mode=line.mode, function=line.function,
                         path=line.path, power=line.power, min_watts=line.min_watts) for line in search.lines]
     members = []
     for membership_id in ids:
-        stations = [station_with_combinations(*row) for row in loaded.get(membership_id, [])]
+        stations = [station_with_combinations(*row, by_station.get(row[0].id, []))
+                    for row in loaded.get(membership_id, [])]
         found = search_member(stations, reqs, join=search.join, tested=search.tested, reviewed=search.reviewed,
                               training=training.get(membership_id))
         members.append({"membership_id": membership_id, **found})
