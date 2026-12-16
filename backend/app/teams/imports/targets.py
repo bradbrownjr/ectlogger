@@ -47,6 +47,8 @@ class Target:
 
     @property
     def group(self) -> Optional[str]:
+        if self.where == "equipment":
+            return A.SKILLS
         if self.where == "custom":
             return CUSTOM_GROUP
         if self.where == "issued":

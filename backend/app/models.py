@@ -2909,7 +2909,7 @@ class TeamImportBatch(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
-    kind = Column(String(20), nullable=False, default="members")  # members now; units, appointments next
+    kind = Column(String(20), nullable=False, default="members")  # handler name in teams/imports/kinds.py
     template_version = Column(String(60), nullable=True)  # "members v1" from the template's marker line
     source_name = Column(String(200), nullable=False)
     namespace = Column(String(100), nullable=False)  # the source key namespace, e.g. "Roster spreadsheet"
@@ -2942,7 +2942,8 @@ class TeamImportRow(Base):
     draft, then what commit applied, which reversal needs) are encrypted at
     rest and cleared by retention.
 
-    membership_id: the record the row updates or created. match_membership_id:
+    membership_id: the member this row belongs to. record_id: the item within
+    that membership, or null for a member row. match_membership_id:
     the record the reviewer chose, or the one suggestion preselected.
     target_version / target_profile_version: the record's versions the
     preview was computed against; after commit, the versions commit left.
@@ -2958,6 +2959,7 @@ class TeamImportRow(Base):
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True, index=True)
     match_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
     target_version = Column(Integer, nullable=True)
+    record_id = Column(Integer, nullable=True)  # non-member target, identified by the batch kind
     target_profile_version = Column(Integer, nullable=True)
     messages = Column(Text, nullable=False, default="[]")
     raw = Column(EncryptedText(TEAM_IMPORT_PURPOSE), nullable=True)
@@ -2966,18 +2968,17 @@ class TeamImportRow(Base):
 
 class TeamExternalKey(Base):
     """A source system's key for a team record, so a re-import finds the same
-    person (5.11). Keys are text, compared exactly after trimming, leading
+    record (5.11). Keys are text, compared exactly after trimming, leading
     zeros kept. record_id names a row of the table `kind` stands for
-    (member: team_memberships); it has no foreign key because kind varies,
-    so removing a record removes its keys by hand
-    (app/teams/imports/reverse.py)."""
+    (member: team_memberships, equipment: team_member_equipment). Deleting a
+    record removes its keys explicitly because the target table varies."""
     __tablename__ = "team_external_keys"
     __table_args__ = (UniqueConstraint("team_id", "namespace", "kind", "key", name="uq_team_external_key"),)
 
     id = Column(Integer, primary_key=True, index=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
     namespace = Column(String(100), nullable=False)
-    kind = Column(String(20), nullable=False)  # member
+    kind = Column(String(20), nullable=False)  # member or equipment
     key = Column(String(200), nullable=False)
     record_id = Column(Integer, nullable=False, index=True)
     batch_id = Column(Integer, ForeignKey("team_import_batches.id", ondelete="SET NULL"), nullable=True, index=True)

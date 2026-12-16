@@ -116,6 +116,6 @@ def parse_csv(data: bytes, kind: str = TEMPLATE_KIND) -> ParsedFile:
         raise HTTPException(422, "The file could not be read as CSV. Save it as CSV UTF-8 and try again.")
     if headers is None:
         raise HTTPException(422, "The file has no header row.")
-    if not rows:
+    if not rows and not (kind != TEMPLATE_KIND and template_version):
         raise HTTPException(422, "The file has no rows under the header.")
     return ParsedFile(headers=headers, rows=rows, template_version=template_version, problems=problems)
