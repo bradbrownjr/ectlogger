@@ -2756,9 +2756,10 @@ export interface TeamImportCounts {
   reversal?: { reversed: number; kept: number };
 }
 export type TeamImportStatus = 'draft' | 'committed' | 'reversed';
+export type TeamImportKind = 'members' | 'equipment' | 'stations' | 'capabilities';
 export interface TeamImportSummary {
   id: number;
-  kind: string;
+  kind: TeamImportKind;
   status: TeamImportStatus;
   /** The uploaded file's name. */
   source_name: string;
@@ -2845,6 +2846,7 @@ export interface TeamImportRow {
   membership_id: number | null;
   match_membership_id: number | null;
   messages: TeamImportMessage[];
+  dependency_errors?: { message_index: number; key: string; kind: 'member' | 'item' | 'item_other' | 'station' }[];
   /** The row as uploaded; null once the batch's cells are removed. */
   cells: string[] | null;
   /** While a draft. */
@@ -2869,10 +2871,10 @@ const importPath = (teamId: number) => `${teamPath(teamId)}/imports`;
 export const teamImportApi = {
   list: (teamId: number) => api.get<TeamImportSummary[]>(importPath(teamId)),
   /** The multipart upload; the server reads at most 2 MB and 2,000 rows. */
-  upload: (teamId: number, file: File, namespace: string, onProgress?: (percent: number) => void) => {
+  upload: (teamId: number, file: File, namespace: string, onProgress?: (percent: number) => void, kind: TeamImportKind = 'members') => {
     const form = new FormData();
     form.append('file', file);
-    form.append('kind', 'members');
+    form.append('kind', kind);
     if (namespace.trim()) form.append('namespace', namespace.trim());
     return api.post<TeamImportDetail>(importPath(teamId), form, {
       headers: multipart,
@@ -2895,10 +2897,10 @@ export const teamImportApi = {
   reverse: (teamId: number, batchId: number, version: number) =>
     api.post<TeamImportSummary>(`${importPath(teamId)}/${batchId}/reverse`, { version }),
   /** The members template: just the headings, or with three synthetic example rows. */
-  template: (teamId: number, example: boolean) =>
-    api.get<Blob>(`${importPath(teamId)}/template.csv`, { params: { example }, responseType: 'blob' }),
-  referenceKeys: (teamId: number, namespace: string) =>
-    api.get<Blob>(`${importPath(teamId)}/reference-keys.csv`, { params: { namespace }, responseType: 'blob' }),
+  template: (teamId: number, example: boolean, kind: TeamImportKind = 'members') =>
+    api.get<Blob>(`${importPath(teamId)}/template.csv`, { params: { example, kind }, responseType: 'blob' }),
+  referenceKeys: (teamId: number, namespace: string, kind: TeamImportKind = 'members') =>
+    api.get<Blob>(`${importPath(teamId)}/reference-keys.csv`, { params: { namespace, kind }, responseType: 'blob' }),
   corrections: (teamId: number, batchId: number) =>
     api.get<Blob>(`${importPath(teamId)}/${batchId}/corrections.csv`, { responseType: 'blob' }),
 };

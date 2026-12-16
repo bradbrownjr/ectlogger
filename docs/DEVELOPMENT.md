@@ -862,6 +862,10 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 
 `Net.team_id` and `NetTemplate.team_id` count an activity toward a team. The activity editor can clear the link. Setting or moving it also requires `teams/access.py::may_link_activity` on the destination, a team administrator grant on an unarchived team. The same rule allows unlinking from the team page. Explicit decisions go in team history. Both scheduled creation paths inherit the link through `build_net_from_template` without a history row. A clone keeps the team only if its creator may link it. Net permissions, schedule staff and the NCS rotation are independent of the link.
 
+## Teams: import kinds
+
+`backend/app/teams/imports/kinds.py` registers the members, equipment, stations and capabilities handlers. Each handler loads team state and targets, evaluates rows, applies decisions, writes and reverses records, and supplies templates and reference keys. The shared service owns batches, mapping, preview, retention and transaction boundaries. Station and capability writes use `teams/station_writes.py`, shared with the station routes. Equipment writes use `teams/equipment_writes.py`. Related keys are scoped to the team and source namespace. Import rows keep source cells and dependency details encrypted. Station tests are not imported.
+
 ## Teams: roster import
 
 A roster CSV becomes team records through `app/teams/imports/`

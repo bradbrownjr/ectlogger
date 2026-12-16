@@ -2,6 +2,8 @@
 mapped, previewed, reviewed, committed and, while its source is kept,
 reversed.
 
+- kinds.py: the supported kinds and their handlers.
+- members.py and equipment.py: matching, writes, reversal and downloads for each kind.
 - targets.py: what a column can fill (members kind, template v1).
 - csvfile.py: reading the upload, its limits and its header row.
 - rows.py: one row's values, its match, its field-by-field preview and its

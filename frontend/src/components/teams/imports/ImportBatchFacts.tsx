@@ -2,7 +2,7 @@ import { Chip, Stack, Typography } from '@mui/material';
 import type { TeamImportSummary } from '../../../services/api';
 import { formatDate, formatDateTime } from '../../../utils/dateUtils';
 import {
-  CONFLICT_NOTE, importCountParts, importCountsSentence, importReversalSentence, importStatusLabel, reconciledLabel,
+  CONFLICT_NOTE, importKindLabel, importCountParts, importCountsSentence, importReversalSentence, importStatusLabel, reconciledLabel,
 } from '../../../utils/teamImports';
 
 const STATUS_COLORS = { draft: 'default', committed: 'success', reversed: 'warning' } as const;
@@ -23,6 +23,7 @@ export default function ImportBatchFacts({ batch, preferUtc, showFile = false }:
   return <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
     <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
       {showFile && <Typography component="span" variant="subtitle1">{batch.source_name}</Typography>}
+      <Typography component="span" variant="body2">{importKindLabel(batch.kind)}</Typography>
       <Chip size="small" color={STATUS_COLORS[batch.status] ?? 'default'} label={importStatusLabel(batch.status)} />
     </Stack>
     {showFile && <Typography variant="body2" color="text.secondary">Source: {batch.namespace}</Typography>}

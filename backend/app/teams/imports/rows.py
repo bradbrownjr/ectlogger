@@ -503,9 +503,12 @@ def validate(read: ReadRow, state: TeamState):
 class RowResult:
     outcome: str
     messages: List[dict] = field(default_factory=list)
+    dependency_errors: List[dict] = field(default_factory=list)
     key_value: Optional[str] = None
     membership_id: Optional[int] = None  # the record the row updates
     match_membership_id: Optional[int] = None
+    record_id: Optional[int] = None  # item or configuration within the membership
+    record_created_at: Optional[str] = None  # distinguish a replacement when the database reuses an id
     keyed: bool = False
     target_version: Optional[int] = None
     target_profile_version: Optional[int] = None
@@ -517,7 +520,10 @@ class RowResult:
 
     def preview(self) -> dict:
         """What the row response shows, stored encrypted while a draft."""
-        return {"items": self.items, "suggestions": self.suggestions, "not_imported": self.not_imported}
+        preview = {"items": self.items, "suggestions": self.suggestions, "not_imported": self.not_imported}
+        if self.record_created_at is not None:
+            preview["created_at"] = self.record_created_at
+        return preview
 
 
 def plain(value):
