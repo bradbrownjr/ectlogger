@@ -194,6 +194,7 @@ A package that cannot be briefed this way is too large. Split it.
 | M3A-3 | Maintenance tasks, recurring and triggered schedules, due queue, deferrals, return-to-service rules | Sonnet | think hard | 5.13 (maintenance) |
 | M3A-4 | Antenna sweep metadata, structured summaries, private attachments, baselines; guides and printable quick tests | Sonnet | think | 5.13 (sweeps, guides) |
 | M3A-5 | Location, asset, kit-content, initial-assignment, and sweep CSV templates | Haiku | none | 5.13, 5.11 |
+| M3A-6 | Owner list, acquisition and value, ownership transfer and disposal events, donations with donor acknowledgment and the Form 8282 reminder, "Give to the team" | Sonnet | think hard | [assets: Owners, Acquisition, Donations and Disposal](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-ASSETS-CUSTODY.md) |
 | M3A-G | **Gate:** the handoff transaction, with concurrent checkout, partial return, and a containment cycle | Opus | ultrathink | AST validation focus |
 
 **M3B — Procedures, Radio Callout, and Optional SMS.** The first six packages are the first release; the provider work is separable and optional.

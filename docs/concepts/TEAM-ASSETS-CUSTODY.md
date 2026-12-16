@@ -43,6 +43,18 @@ Use named `TeamLocation` records for the two EMA offices. Model the trailer as a
 
 Track radios, antenna systems, batteries, power supplies, computers/interfaces, feed lines, masts, and other accountable accessories. Each registered item has an internal asset ID even if it lacks a serial number. Useful fields include description/category, make/model, owner, managing team/unit, serial/tag when applicable, home storage location, current assignment, condition, last inventory confirmation, and optional service/test dates and restricted notes. Show power/capacity and relevant technical capabilities through the same equipment/configuration model used for personal gear. Purchasing, depreciation, and consumable stock accounting remain outside this scope.
 
+#### Owners, Acquisition, Donations and Disposal (Brad, 2026-12-16)
+
+WSSM-ECT's MOU has Cumberland County EMA owning most team assets; members own their own gear; the club may buy equipment and transfer it to the EMA, and may own assets itself once it is a 501(c)(3). The team receives donations and wants to know who gave what.
+
+- **Owners are a team list, not free text**: agency, organization (with a "tax-exempt" flag), member (roster link), or other. Each asset's owner comes from the list; existing `legal_owner` text is migrated into entries.
+- **Acquisition** (asset staff only): how (purchased, donated, grant-funded, on loan), date, from whom, cost, replacement value, insured (yes, no, unknown, note). Grant-funded items add funding source, award number (FAIN) and federal share, which 2 CFR 200.313(d)(1) requires on property records, with the two-yearly physical inventory of 200.313(d)(2) as a reminder. 200.310 asks for insurance on grant-funded equipment equal to what the recipient carries on its own.
+- **Transfer of ownership** is a dated event (from owner, to owner, date, note, optional document such as a transfer memo), never an edit; the current owner is derived from the latest transfer.
+- **Disposal** is a dated event (sold, scrapped, returned, given away; sale price), covering 200.313(d)(1)'s "disposition data".
+- **Donations**: donor (member or anyone, optional mailing address), date received, description, condition, the donor's stated value if any, acknowledgment sent date, and "Form 8283 Section B signed". For a tax-exempt owner, an acknowledgment letter with the organization's name, a description of the property and no value, and the goods-or-services statement (IRS Publication 1771, Rev. 11-2023, p. 3). Disposing of a Section B item (claimed over $5,000) within 3 years of receipt shows "Form 8282 due by {date}" (125 days; Form 8282 Rev. 10-2021, which also exempts items the donor stated at $500 or less and items consumed or distributed for the charitable purpose).
+- **"Give to the team"** moves a member's own item into the register as a donation from that member.
+- Members' own equipment stays serial-only: no price, insurance or tag. The club's accountant confirms the tax pieces; Maine nonprofit rules were not checked.
+
 #### Every Asset Has an Accountable Assignment
 
 Do not combine lifecycle, condition, physical whereabouts, and future plans in one status. Every asset has exactly one current primary assignment, directly or inherited from its containing kit. Also retain an accountable contact, last-known physical location, and the timestamp/source of the latest confirmation where applicable.
