@@ -410,6 +410,69 @@ def may_see_equipment_holder(a: TeamAccess) -> bool:
     return may_see_directory(a) or may_edit_equipment(a)
 
 
+# ---------- Custody: checkout, transfer, return, repair, missing (M3A-1) ----------
+# Custodians (team administrators and equipment managers) record every
+# event. Holding an item grants no authority over it (5.13 "Records,
+# Permissions, and Privacy"): the holder may acknowledge the handoff and
+# report a problem, and reads the terms of their own handoffs, nothing more.
+# "Holder" is the member the item is assigned to, or for an item inside a
+# kit the member holding the outermost kit, while they are a teammate.
+#
+#   the timeline        custodians and roster staff (who read the register in
+#                       full); the holder, only the rows that name them, and
+#                       never a note someone else wrote.
+#   due, purpose, ack,  the same people: custodians and roster staff, and the
+#   last confirmation   holder on their own item.
+#   everything else     the register as before (may_see_equipment).
+# A site administrator in admin mode reads the register as a teammate does,
+# and no custody terms or timeline; support access never writes.
+
+def is_equipment_holder(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
+    return holder_membership_id is not None and a.membership_id == holder_membership_id and a.is_teammate
+
+
+def may_record_custody(a: TeamAccess) -> bool:
+    """Check out, transfer, return, send for repair, mark missing or found,
+    correct, and record how someone acknowledged."""
+    return may_edit_equipment(a)
+
+
+def may_see_custody(a: TeamAccess) -> bool:
+    """An item's whole custody timeline and its terms."""
+    return may_see_equipment_details(a)
+
+
+def may_see_custody_terms(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
+    """Due or review date, purpose, acknowledgment and last confirmation."""
+    return may_see_custody(a) or is_equipment_holder(a, holder_membership_id)
+
+
+def may_read_custody_timeline(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
+    """Open the timeline at all; the holder gets only their own rows."""
+    return may_see_custody_terms(a, holder_membership_id)
+
+
+def may_acknowledge_custody(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
+    """"Acknowledge" in the app: the holder, on a team that is not archived."""
+    return is_equipment_holder(a, holder_membership_id) and not a.archived
+
+
+def may_report_equipment_problem(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
+    """A note on the item's timeline: the holder or a custodian."""
+    return may_acknowledge_custody(a, holder_membership_id) or may_record_custody(a)
+
+
+def attention_equipment_custody(a: TeamAccess) -> bool:
+    """Items past their due or review date, and items still assigned to
+    someone who left the team: the custodians, who may act on them."""
+    return may_record_custody(a)
+
+
+def attention_own_equipment(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
+    """"Acknowledge" and "overdue" on the viewer's own items."""
+    return may_acknowledge_custody(a, holder_membership_id)
+
+
 # =============================================================================
 # SERVED AGENCIES (TEAM-ACTIVATION-CALLOUTS.md 5.14)
 # =============================================================================

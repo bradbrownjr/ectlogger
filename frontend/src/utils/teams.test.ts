@@ -447,6 +447,24 @@ describe('record review helpers', () => {
     expect(matchesRosterView({ stage: 'active', training_missing: 0, training_due_soon: 0 }, 'training')).toBe(false);
   });
 
+  it('words the equipment custody rows, never with the library wording', () => {
+    const rows = attentionRows(7, [
+      { kind: 'equipment_acknowledge', item_id: 4, title: 'Go-kit 2', on: '2026-12-01' },
+      { kind: 'own_equipment_overdue', item_id: 4, title: 'Go-kit 2', status: 'overdue', on: '2026-12-05', item_kind: 'due' },
+      { kind: 'own_equipment_overdue', item_id: 5, title: 'Loaner', status: 'overdue', on: '2026-12-06', item_kind: 'review' },
+      { kind: 'equipment_overdue', count: 2, on: '2026-12-05' },
+      { kind: 'equipment_to_recover', count: 1 },
+    ]);
+    expect(rows.map((r) => [r.text, r.to, r.overdue])).toEqual([
+      ['Go-kit 2: acknowledge you have it', '/teams/7/equipment/4', false],
+      ['Go-kit 2: was due back Dec 5, 2026', '/teams/7/equipment/4', true],
+      ['Loaner: your loan was due for review Dec 6, 2026', '/teams/7/equipment/5', true],
+      ['2 equipment items past the due or review date', '/teams/7/equipment?filter=overdue', true],
+      ['1 equipment item to recover from people who left the team', '/teams/7/equipment?filter=to_recover', false],
+    ]);
+    expect(rows.every((r) => !r.text.includes('review due') && !r.text.includes('library'))).toBe(true);
+  });
+
   it('words each Needs attention row and links it to where it is fixed, keeping the API order', () => {
     const rows = attentionRows(7, [
       { kind: 'own_review', status: 'overdue', on: '2026-01-01', membership_id: 3 },

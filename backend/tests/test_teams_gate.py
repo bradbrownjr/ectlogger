@@ -36,7 +36,7 @@ from sqlalchemy import delete, func, select
 from app.database import Base
 from app.main import app
 from app.models import (
-    LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
+    LibraryReference, Net, NetRole, Team, TeamAsset, TeamAssetCustodyEvent, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationCombination, TeamStationConfig,
     TeamStationTest, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
     TeamLocation, TeamMemberEquipment, TeamSavedView, TeamStationEquipment, TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
@@ -59,7 +59,7 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "station-test-note-b-secret", "station-test-endpoint-b-secret", "training-certificate-file-bytes",
            "training-certificate-name-b-secret", "EQUIPMENT-SERIAL-B-SECRET", "equipment-note-b-secret", "saved-view-b-secret",
            "location-address-b-secret", "LOCATION-COORDS-B-SECRET", "location-note-b-secret", "LOCATION-DETAIL-B-SECRET",
-           "Location Unstaffed B Secret")
+           "Location Unstaffed B Secret", "custody-note-b-secret")
 
 
 
@@ -226,6 +226,11 @@ async def build(db) -> World:
     await db.flush()
     db.add(TeamAsset(team_id=b.id, name="FT-891 #1", category="radio", parent_id=kit.id,
                      serial_number="asset-serial-b-secret", created_at=NOW))
+    # The kit's custody row from the register; its note is for custody staff only.
+    kit_event = TeamAssetCustodyEvent(team_id=b.id, asset_id=kit.id, kind="initial", to_kind="member",
+                                      to_membership_id=member.id, happened_at=NOW, recorded_at=NOW,
+                                      note="custody-note-b-secret", from_register=True, ongoing=False)
+    db.add(kit_event)
     # Served agencies: one open with a contact, one archived. Notes and the
     # agreement are for agency staff only; the phone is for every teammate.
     agency = TeamServedAgency(team_id=b.id, name="County EMA", kind="emergency_management",
@@ -309,7 +314,7 @@ async def build(db) -> World:
                  open_invite=invites[open_rec.id], held_invite=invites[held_rec.id], change=change.id,
                  draft=draft.id, pending=pending.id, link=link.id, reference=reference.id, page=page.id,
                  page_version=page_version.id, file_item=file_item.id, file=stored_file.id, kit=kit.id,
-                 loose=loose.id, retired_asset=retired_asset.id, station=station.id, issued=issued.id,
+                 loose=loose.id, retired_asset=retired_asset.id, kit_event=kit_event.id, station=station.id, issued=issued.id,
                  combination=combination.id, station_test=station_test.id, equipment=equipment.id,
                  spare_item=spare_item.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
@@ -397,6 +402,26 @@ def asset_ver(key, **extra):
     async def body(db, w):
         return {"version": await version(db, TeamAsset, w.ids[key]), **extra}
     return body
+
+
+def custody_body(key, request_id, **fields):
+    """A custody write: the item's version now, a fixed request id (a refused
+    request stores nothing, so the right person's call is still the first),
+    and fields that may name team B's records (callables of w)."""
+    async def body(db, w):
+        values = {k: (v(w) if callable(v) else v) for k, v in fields.items()}
+        return {"version": await version(db, TeamAsset, w.ids[key]), "request_id": request_id, **values}
+    return body
+
+
+def _custody_prepare(verb, key, **fields):
+    """Put an item in the state a custody route needs, as team B's administrator."""
+    async def prepare(client, db, w):
+        values = {k: (v(w) if callable(v) else v) for k, v in fields.items()}
+        body = {"version": await version(db, TeamAsset, w.ids[key]), "request_id": f"gate-prepare-{verb}", **values}
+        response = await _call(client, "POST", f"/api/teams/{w.B}/assets/{w.ids[key]}/{verb}", w.uid["b_admin"], body)
+        assert response.status_code == 201, response.text
+    return prepare
 
 
 def agency(name):
@@ -824,6 +849,37 @@ CASES: Dict[tuple, Case] = {
     ("POST", "/api/teams/{team_id}/assets/{asset_id}/retire"): Case("b_admin", asset("loose"), asset_ver("loose")),
     ("POST", "/api/teams/{team_id}/assets/{asset_id}/restore"): Case(
         "b_admin", asset("retired_asset"), asset_ver("retired_asset")),
+    # Equipment custody (routers/teams_custody.py). b_member holds the kit, so
+    # these also check that holding an item grants no custodian action.
+    ("GET", "/api/teams/{team_id}/assets/{asset_id}/custody"): Case("b_admin", asset("kit")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/checkout"): Case(
+        "b_admin", asset("loose"), custody_body("loose", "gate-checkout-0001", membership_id=lambda w: w.ids["member"])),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/transfer"): Case(
+        "b_admin", asset("loose"),
+        custody_body("loose", "gate-transfer-0001", to=lambda w: {"kind": "in_kit", "kit_id": w.ids["kit"]})),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/return"): Case(
+        "b_admin", asset("kit"), custody_body("kit", "gate-return-0001", to={"kind": "location", "place": "EMA office"})),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/to-repair"): Case(
+        "b_admin", asset("loose"), custody_body("loose", "gate-repair-0001", destination="Radio shop",
+                                                liaison_membership_id=lambda w: w.ids["member"])),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/from-repair"): Case(
+        "b_admin", asset("loose"), custody_body("loose", "gate-fromrepair-0001", to={"kind": "location", "place": "Shelf"}),
+        prepare=_custody_prepare("to-repair", "loose", destination="Radio shop",
+                                 liaison_membership_id=lambda w: w.ids["member"])),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/missing"): Case(
+        "b_admin", asset("loose"), custody_body("loose", "gate-missing-0001",
+                                                investigator_membership_id=lambda w: w.ids["member"])),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/found"): Case(
+        "b_admin", asset("loose"), custody_body("loose", "gate-found-0001", to={"kind": "location", "place": "Shelf"}),
+        prepare=_custody_prepare("missing", "loose", investigator_membership_id=lambda w: w.ids["member"])),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/correction"): Case(
+        "b_admin", asset("kit"), custody_body("kit", "gate-correction-0001", corrects_event_id=lambda w: w.ids["kit_event"],
+                                              to={"kind": "location", "place": "EMA office"}, note="Never left")),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/acknowledge"): Case(
+        "b_admin", asset("loose"), const({"method": "phone"}),
+        prepare=_custody_prepare("checkout", "loose", membership_id=lambda w: w.ids["member"])),
+    ("POST", "/api/teams/{team_id}/assets/{asset_id}/problem"): Case(
+        "b_admin", asset("loose"), const({"request_id": "gate-problem-0001", "note": "Cracked case"})),
     # Served agencies: every teammate reads the list (b_member's read is checked for
     # leaks of the notes and agreement); only agency staff write. A unit manager is
     # neither, so whole_team adds them to the refused.

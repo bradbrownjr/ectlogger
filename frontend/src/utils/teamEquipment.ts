@@ -1,5 +1,5 @@
 import type {
-  TeamAsset, TeamAssetCategory, TeamAssetCondition, TeamAssetFields, TeamAssetStatus, TeamLibraryPerson,
+  TeamAsset, TeamAssetCategory, TeamAssetCondition, TeamAssetEditFields, TeamAssetFields, TeamAssetStatus, TeamLibraryPerson,
 } from '../services/api';
 
 // ========== TEAM EQUIPMENT: LABELS, NESTING, AND THE ITEM FORM ==========
@@ -184,12 +184,18 @@ export function assetFields(draft: AssetDraft, withDetails = true): TeamAssetFie
   return fields;
 }
 
-/** Only the fields that differ from the saved item, so two editors changing different fields don't undo each other. */
-export function assetPatch(asset: TeamAsset, draft: AssetDraft, withDetails = true): Partial<TeamAssetFields> {
+// Where an item is and who has it change only through custody (Check out, Transfer, Return...), never the edit
+// form: the server refuses these in a PATCH (backend routers/teams_assets.py CUSTODY_FIELDS).
+const CUSTODY_KEYS = ['parent_id', 'status', 'held_by_membership_id', 'held_since', 'held_note'] as const;
+
+/** Only the fields that differ from the saved item, so two editors changing different fields don't undo each other.
+ * Never the custody fields. */
+export function assetPatch(asset: TeamAsset, draft: AssetDraft, withDetails = true): Partial<TeamAssetEditFields> {
   const before = assetFields(assetDraftFrom(asset), withDetails);
   const after = assetFields(draft, withDetails);
-  const patch: Partial<TeamAssetFields> = {};
+  const patch: Partial<TeamAssetEditFields> = {};
   for (const key of Object.keys(after) as (keyof TeamAssetFields)[]) {
+    if ((CUSTODY_KEYS as readonly string[]).includes(key)) continue;
     if (before[key] !== after[key]) (patch as Record<string, unknown>)[key] = after[key];
   }
   return patch;
@@ -201,20 +207,39 @@ export function assetDraftProblem(draft: AssetDraft): string {
 
 // ---------- Filtering the register ----------
 /** The quick filter chips. Retired asks the server for the retired items instead. */
-export type EquipmentChip = 'all' | 'needs_repair' | 'out_for_repair' | 'missing' | 'retired';
+export type EquipmentChip = 'all' | 'held_by_me' | 'overdue' | 'needs_repair' | 'out_for_repair' | 'missing' | 'to_recover' | 'retired';
 export const CHIP_LABELS: Record<EquipmentChip, string> = {
   all: 'All',
+  held_by_me: 'Held by me',
+  overdue: 'Overdue',
   needs_repair: 'Needs repair',
   out_for_repair: 'Out for repair',
   missing: 'Missing',
+  to_recover: 'To recover',
   retired: 'Retired',
 };
+/** Shown only when they would match something: a member holding nothing has no "Held by me", and so on. */
+export const OPTIONAL_CHIPS: EquipmentChip[] = ['held_by_me', 'overdue', 'to_recover'];
+/** What a chip's name means, shown under the row while it is selected. */
+export const CHIP_CAPTIONS: Partial<Record<EquipmentChip, string>> = {
+  overdue: 'Past the due or review date of their handoff. Nothing changes until someone records a return or transfer.',
+  to_recover: 'With someone who is no longer an active member, reserve or trainee.',
+};
 
-/** Needs repair covers both conditions that say something is wrong with it. */
+/** Needs repair covers both conditions that say something is wrong with it. Overdue and To recover are the server's
+ * own answers (custody terms and holder_left), so they only match what this viewer may see. */
 export function matchesChip(asset: TeamAsset, chip: EquipmentChip): boolean {
   if (chip === 'needs_repair') return asset.condition === 'needs_repair' || asset.condition === 'out_of_service';
   if (chip === 'out_for_repair' || chip === 'missing') return asset.status === chip;
+  if (chip === 'held_by_me') return asset.held_by_me;
+  if (chip === 'overdue') return Boolean(asset.custody?.overdue_since);
+  if (chip === 'to_recover') return asset.holder_left;
   return true;
+}
+
+/** A chip name from the page's ?filter= (a Needs attention link), or 'all'. */
+export function chipFromQuery(value: string | null): EquipmentChip {
+  return value && value in CHIP_LABELS ? value as EquipmentChip : 'all';
 }
 
 /** Search words all appear in the name, make, model, tag, owner, place, holder or (if sent) serial number. */
@@ -222,7 +247,8 @@ export function matchesSearch(asset: TeamAsset, query: string): boolean {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const haystack = [asset.name, asset.make, asset.model, asset.asset_tag, asset.legal_owner, placeText(asset),
-    asset.serial_number, asset.holder?.name, asset.holder?.callsign].filter(Boolean).join(' ').toLocaleLowerCase();
+    asset.serial_number, asset.holder?.name, asset.holder?.callsign, asset.assignment?.member?.name,
+    asset.assignment?.member?.callsign].filter(Boolean).join(' ').toLocaleLowerCase();
   return words.every((word) => haystack.includes(word));
 }
 

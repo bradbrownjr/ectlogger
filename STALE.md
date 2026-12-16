@@ -40,3 +40,19 @@ self-hosted instances and stored backups to catch up). Then delete
 
 **Added:** 2026-12-06, branch `feature/alembic`.
 
+
+## team_assets.held_note column
+
+**What:** `team_assets.held_note` (`backend/app/models.py::TeamAsset.held_note`),
+and the `held_note` field the add form still sends (`schemas.py` TeamAssetCreate),
+which now goes only to the item's first custody event.
+
+**Why it still exists:** it held a plain-text copy of the newest handoff note.
+The note now lives only on `team_asset_custody_events.note`, encrypted; nothing
+writes the column and migration `0023` sets it to NULL. Dropping a column on
+SQLite rebuilds the table, so it waits for a release of its own.
+
+**Remove when:** Teams has shipped to production and a release has passed.
+Drop the column in a new Alembic revision and remove it from the model.
+
+**Added:** 2026-12-16, branch teams/custody (not yet committed).

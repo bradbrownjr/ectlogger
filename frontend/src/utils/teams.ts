@@ -286,6 +286,21 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
       case 'own_review':
         return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/members/${item.membership_id}`,
           text: item.status === 'overdue' ? 'Your team record is overdue for review' : 'Your team record is due for review' };
+      // ---------- Equipment custody (backend teams/custody.py): shown, never acted on ----------
+      case 'equipment_acknowledge':
+        return { key, overdue: false, to: `/teams/${teamId}/equipment/${item.item_id}`,
+          text: `${item.title ?? 'An equipment item'}: acknowledge you have it` };
+      case 'own_equipment_overdue':
+        return { key, overdue: true, to: `/teams/${teamId}/equipment/${item.item_id}`,
+          text: item.item_kind === 'review'
+            ? `${item.title ?? 'An equipment item'}: your loan was due for review ${reviewDate(item.on)}`
+            : `${item.title ?? 'An equipment item'}: was due back ${reviewDate(item.on)}` };
+      case 'equipment_overdue':
+        return { key, overdue: true, to: `/teams/${teamId}/equipment?filter=overdue`,
+          text: `${counted(count, 'equipment item', 'equipment items')} past the due or review date` };
+      case 'equipment_to_recover':
+        return { key, overdue: false, to: `/teams/${teamId}/equipment?filter=to_recover`,
+          text: `${counted(count, 'equipment item', 'equipment items')} to recover from people who left the team` };
       case 'library_review':
       default:
         return { key, overdue: item.status === 'overdue',

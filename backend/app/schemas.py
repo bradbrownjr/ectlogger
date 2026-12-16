@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union
 from pydantic import AfterValidator
 from datetime import date, datetime, timezone
@@ -5302,9 +5302,19 @@ class TeamAttentionItem(BaseModel):
       the team's agency name, the blank form's library item (item_id,
       item_kind, title) when the viewer may read it, and `on` the renewal date.
     - background_checks: members in the viewer's scope who still need one,
-      counted by why (steps)."""
+      counted by why (steps).
+    - equipment_acknowledge: an item handed to the viewer, not yet
+      acknowledged (item_id, title the item's name, `on` the handoff day).
+    - own_equipment_overdue: an item the viewer holds past its due or review
+      date (item_id, title, status "overdue", `on` that date, item_kind "due"
+      or "review").
+    - equipment_overdue: custodians, items past their due or review date
+      (count, `on` the earliest date).
+    - equipment_to_recover: custodians, items still assigned to someone who
+      is no longer a trainee, active member or reserve (count)."""
     kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
-                  "own_background_check", "background_checks"]
+                  "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
+                  "equipment_overdue", "equipment_to_recover"]
     on: date | None = None
     count: int | None = None
     # training: members missing a required course (missing), members with a
@@ -5827,8 +5837,8 @@ class TeamAssetCreate(BaseModel):
 
 
 class TeamAssetUpdate(TeamVersion):
-    """Send only the fields to change. Clearing the holder also clears
-    held_since and held_note."""
+    """Send only the fields to change. parent_id, the holder fields and
+    status are refused (400): they change through the custody routes."""
     name: AssetName | None = None
     category: AssetCategory | None = None
     make: AssetShortText | None = None
@@ -5868,6 +5878,59 @@ class TeamAssetActions(BaseModel):
     edit: bool
     retire: bool
     restore: bool
+    # Custody (routers/teams_custody.py). Each is the server's own rule for this
+    # item and viewer (app/teams/access.py and teams/custody.py MOVES).
+    checkout: bool = False
+    transfer: bool = False
+    return_item: bool = False
+    to_repair: bool = False
+    from_repair: bool = False
+    mark_missing: bool = False
+    found: bool = False
+    correct: bool = False
+    acknowledge: bool = False
+    record_acknowledgment: bool = False
+    report_problem: bool = False
+    see_custody: bool = False
+
+
+class TeamAssetAssignment(BaseModel):
+    """One custody assignment (teams/custody.py): where an item is or was.
+    member is the holder for "member", the team liaison for
+    "out_for_repair" and the person following it up for "missing"; place is
+    "Other place" text, or the repair destination; kit is the kit for
+    "in_kit", or the kit a missing or repaired item is expected back in.
+    A name the viewer may not read is left out (the kind is always sent)."""
+    kind: Literal["location", "member", "in_kit", "out_for_repair", "missing"]
+    member: TeamLibraryPerson | None = None
+    location_id: int | None = None
+    location_name: str | None = None
+    location_archived: bool = False
+    place: str | None = None
+    kit: TeamAssetRef | None = None
+    # A place or location is recorded but this viewer may not read it.
+    place_hidden: bool = False
+    since: datetime | None = None
+
+
+class TeamAssetCustodyTerms(BaseModel):
+    """The terms of the current handoff, for custodians, roster staff and the
+    holder (access.may_see_custody_terms). For an item inside a kit, the kit's."""
+    purpose: str | None = None
+    due_on: date | None = None
+    ongoing: bool = False
+    review_on: date | None = None
+    # The due or review date that has passed, if any. Shown, never acted on.
+    overdue_since: date | None = None
+    expected_return_on: date | None = None
+    acknowledgment: Literal["in_app", "phone", "in_person", "paper"] | None = None
+    acknowledged_at: datetime | None = None
+    acknowledgment_pending: bool = False
+    # When the item's whereabouts were last recorded (its newest handoff), and
+    # for a missing item, where it was last confirmed and since when.
+    last_confirmed_at: datetime | None = None
+    last_confirmed: TeamAssetAssignment | None = None
+    from_register: bool = False
 
 
 class TeamAssetResponse(BaseModel):
@@ -5890,6 +5953,18 @@ class TeamAssetResponse(BaseModel):
     held_with: TeamAssetRef | None = None
     held_by_membership_id: int | None = None
     held_since: date | None = None
+    # The current custody assignment (TEAM-ASSETS-CUSTODY.md 5.13). For an
+    # item inside a kit, kit_assignment is the outermost kit's (outer_kit):
+    # "In Go-kit 2, with N1ABC".
+    assignment: TeamAssetAssignment | None = None
+    outer_kit: TeamAssetRef | None = None
+    kit_assignment: TeamAssetAssignment | None = None
+    custody: TeamAssetCustodyTerms | None = None
+    # The viewer holds this item (or the kit it is in).
+    held_by_me: bool = False
+    # Custody staff only: the holder (of the item or its kit) is no longer a
+    # trainee, active member or reserve, so it is waiting to be recovered.
+    holder_left: bool = False
     usual_location: str | None = None
     # The place picked from the team's locations. The name is sent only to a viewer who may read
     # that location (access.may_see_location_details, or a supported, unarchived one for a member).
@@ -5920,6 +5995,201 @@ class TeamAssetList(BaseModel):
     kits: list[TeamAssetRef] | None = None
     # The team's locations an item may be kept at (not archived). Editors only.
     location_choices: list[TeamLocationChoice] | None = None
+
+
+# ========== TEAMS EQUIPMENT CUSTODY (routers/teams_custody.py) ==========
+# Checkout, transfer, return, repair, missing and found (TEAM-ASSETS-CUSTODY.md
+# 5.13, M3A-1). Every write carries the item's version and the client's
+# request_id (a retry with the same id returns the first result).
+
+CustodyText = Annotated[str, Field(max_length=200)]
+CustodyNote = Annotated[str, Field(max_length=500)]
+CustodyRequestId = Annotated[str, Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
+StaffAckMethod = Literal["phone", "in_person", "paper"]
+CUSTODY_TEXT = ("purpose", "note", "place", "destination")
+
+
+class TeamCustodyPlace(BaseModel):
+    """Where an item goes: a place (a team location or "Other place" text),
+    a member, or inside a kit."""
+    kind: Literal["location", "member", "in_kit"]
+    membership_id: int | None = None
+    location_id: int | None = None
+    place: CustodyText | None = None
+    kit_id: int | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ("place",))
+
+
+class TeamCustodyBase(TeamVersion):
+    request_id: CustodyRequestId
+    # The actual handoff time; now when left out. May be earlier than now.
+    happened_at: AwareDatetime | None = None
+    note: CustodyNote | None = None
+    condition: AssetCondition | None = None
+    # How the receiving member acknowledged, when staff record it at the handoff.
+    acknowledgment: StaffAckMethod | None = None
+
+    @model_validator(mode="after")
+    def tidy_text(self):
+        return _blank_to_none(self, CUSTODY_TEXT)
+
+
+class TeamCustodyTerms(TeamCustodyBase):
+    """Terms of a handoff to a member: a due date, or ongoing with a review date."""
+    purpose: CustodyText | None = None
+    due_on: date | None = None
+    ongoing: bool = False
+    review_on: date | None = None
+
+    @model_validator(mode="after")
+    def one_kind_of_date(self):
+        if self.ongoing and self.due_on is not None:
+            raise ValueError("An ongoing assignment has a review date, not a due date")
+        if not self.ongoing and self.review_on is not None:
+            raise ValueError("A review date is for an ongoing assignment")
+        return self
+
+
+class TeamCustodyCheckout(TeamCustodyTerms):
+    membership_id: int
+
+
+class TeamCustodyTransfer(TeamCustodyTerms):
+    to: TeamCustodyPlace
+
+
+class TeamCustodyReturn(TeamCustodyBase):
+    """to: the actual destination (a place or a kit, never a member).
+    For a kit: came_back lists the contents that came back (left out: all of
+    them); the rest are recorded missing, last confirmed with the returning
+    holder. damaged lists items (the kit or its contents) that came back
+    needing repair."""
+    to: TeamCustodyPlace
+    came_back: list[int] | None = None
+    damaged: list[int] = Field(default_factory=list)
+    # Who follows up the items that did not come back; the person recording when left out.
+    investigator_membership_id: int | None = None
+
+
+class TeamCustodyToRepair(TeamCustodyBase):
+    destination: CustodyText
+    liaison_membership_id: int
+    expected_return_on: date | None = None
+
+
+class TeamCustodyFromRepair(TeamCustodyTerms):
+    to: TeamCustodyPlace
+
+
+class TeamCustodyMissing(TeamCustodyBase):
+    investigator_membership_id: int
+
+
+class TeamCustodyFound(TeamCustodyTerms):
+    to: TeamCustodyPlace
+
+
+class TeamCustodyCorrectionTarget(BaseModel):
+    """What the record should have said: any assignment."""
+    kind: Literal["location", "member", "in_kit", "out_for_repair", "missing"]
+    membership_id: int | None = None
+    location_id: int | None = None
+    place: CustodyText | None = None
+    kit_id: int | None = None
+    expected_return_on: date | None = None
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, ("place",))
+
+
+class TeamCustodyCorrection(TeamCustodyTerms):
+    """A new row naming the one it corrects; nothing is edited or deleted.
+    The note says what was wrong."""
+    corrects_event_id: int
+    to: TeamCustodyCorrectionTarget
+    note: CustodyNote
+
+
+class TeamCustodyAcknowledge(BaseModel):
+    """The holder sends nothing (in the app). Staff name how it was done."""
+    method: Literal["in_app", "phone", "in_person", "paper"] | None = None
+
+
+class TeamCustodyProblem(BaseModel):
+    request_id: CustodyRequestId
+    note: CustodyNote
+
+    @model_validator(mode="after")
+    def tidy(self):
+        if not self.note.strip():
+            raise ValueError("Describe the problem")
+        self.note = self.note.strip()
+        return self
+
+
+class TeamCustodyManifestItem(BaseModel):
+    id: int
+    name: str
+    parent_id: int | None = None
+    kind: str | None = None
+    kit_id: int | None = None
+
+
+class TeamCustodyManifest(BaseModel):
+    """A kit's contents as handed over: present at every depth, and expected
+    items away (missing or out for repair). On a return, which came back,
+    which did not (recorded missing), and which came back damaged."""
+    present: list[TeamCustodyManifestItem] = Field(default_factory=list)
+    away: list[TeamCustodyManifestItem] = Field(default_factory=list)
+    came_back: list[int] | None = None
+    not_back: list[int] = Field(default_factory=list)
+    damaged: list[int] = Field(default_factory=list)
+
+
+class TeamCustodyEventResponse(BaseModel):
+    id: int
+    kind: str
+    asset: TeamAssetRef
+    # Set when the row is a kit's handoff the item moved with.
+    via_kit: TeamAssetRef | None = None
+    from_assignment: TeamAssetAssignment | None = None
+    to_assignment: TeamAssetAssignment | None = None
+    happened_at: datetime
+    recorded_at: datetime
+    recorded_by: str | None = None
+    purpose: str | None = None
+    due_on: date | None = None
+    ongoing: bool = False
+    review_on: date | None = None
+    expected_return_on: date | None = None
+    acknowledgment: str | None = None
+    acknowledged_at: datetime | None = None
+    acknowledged_by: str | None = None
+    condition: str | None = None
+    # Custodians and roster staff; the holder only on a note they wrote.
+    note: str | None = None
+    manifest: TeamCustodyManifest | None = None
+    corrects_event_id: int | None = None
+    corrected_by_event_id: int | None = None
+    from_register: bool = False
+
+
+class TeamCustodyEventList(BaseModel):
+    """Newest first. own_rows_only: the viewer is the holder and sees only
+    the rows that name them."""
+    events: list[TeamCustodyEventResponse]
+    own_rows_only: bool = False
+
+
+class TeamCustodyResult(BaseModel):
+    """A custody write: the item as it is now and the event recorded (on a
+    retry with the same request_id, the event the first attempt recorded)."""
+    asset: TeamAssetDetail
+    event: TeamCustodyEventResponse
 
 
 # ========== TEAMS SERVED AGENCIES (routers/teams_agencies.py) ==========

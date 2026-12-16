@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assetDraftFrom, assetFields, assetPatch, buildEquipmentTree, conditionColor, emptyAssetDraft, filterEquipment, flattenEquipment, makeModelLine,
+  assetDraftFrom, assetFields, assetPatch, buildEquipmentTree, chipFromQuery, conditionColor, emptyAssetDraft, filterEquipment, flattenEquipment, makeModelLine,
 } from './teamEquipment';
 import type { TeamAsset } from '../services/api';
 
@@ -10,7 +10,12 @@ const asset = (extra: Partial<TeamAsset> = {}): TeamAsset => ({
   held_by_membership_id: null, held_since: null, usual_location: null, usual_location_id: null,
   usual_location_name: null, usual_location_archived: false, serial_number: null, held_note: null, notes: null,
   created_at: '2026-12-10T00:00:00+00:00', updated_at: null, version: 1,
-  actions: { edit: true, retire: true, restore: false }, ...extra,
+  assignment: null, outer_kit: null, kit_assignment: null, custody: null, held_by_me: false, holder_left: false,
+  actions: {
+    edit: true, retire: true, restore: false, checkout: false, transfer: false, return_item: false, to_repair: false,
+    from_repair: false, mark_missing: false, found: false, correct: false, acknowledge: false, record_acknowledgment: false,
+    report_problem: false, see_custody: false,
+  }, ...extra,
 });
 
 describe('buildEquipmentTree', () => {
@@ -77,6 +82,12 @@ describe('the item form', () => {
     const draft = { ...assetDraftFrom(saved), condition: 'needs_repair' as const };
     expect(assetPatch(saved, draft)).toEqual({ condition: 'needs_repair' });
   });
+
+  it('never patches where it is or who has it: those change through custody', () => {
+    const saved = asset({ category: 'radio' });
+    const draft = { ...assetDraftFrom(saved), parent_id: 7, held_by_membership_id: 3, status: 'missing' as const, name: 'Renamed' };
+    expect(assetPatch(saved, draft)).toEqual({ name: 'Renamed' });
+  });
 });
 
 describe('filterEquipment', () => {
@@ -96,6 +107,23 @@ describe('filterEquipment', () => {
   it('searches make, name and holder', () => {
     expect(ids('yaesu')).toEqual([1]);
     expect(ids('w1aw')).toEqual([3]);
+  });
+  it('matches the custody chips on what the server sent', () => {
+    const mine = asset({ id: 4, held_by_me: true, custody: { overdue_since: '2026-12-01' } as never });
+    const left = asset({ id: 5, holder_left: true });
+    const all = [...items, mine, left];
+    const pick = (chip: Parameters<typeof filterEquipment>[1]['chip']) => filterEquipment(all, { query: '', category: '', chip }).map((a) => a.id);
+    expect(pick('held_by_me')).toEqual([4]);
+    expect(pick('overdue')).toEqual([4]);
+    expect(pick('to_recover')).toEqual([5]);
+  });
+});
+
+describe('chipFromQuery', () => {
+  it('reads a known chip and ignores anything else', () => {
+    expect(chipFromQuery('overdue')).toBe('overdue');
+    expect(chipFromQuery('nonsense')).toBe('all');
+    expect(chipFromQuery(null)).toBe('all');
   });
 });
 

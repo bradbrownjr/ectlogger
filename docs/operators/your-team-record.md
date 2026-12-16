@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, your background check, adding your stations, the equipment they use and their tests, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, your background check, adding your stations, the equipment they use and their tests, your training, what the team issued you, team equipment you hold, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -149,6 +149,18 @@ What you add shows **Reported** until a team lead checks it against your certifi
 Each training record can hold one certificate file. To add one later, or change it, click the edit icon on the line. Under **Certificate file**, click **Attach certificate**, **Replace** or **Remove certificate**, then click **Save**. You can do this while the record says Reported; once a lead has checked it, ask a lead to replace or remove the file.
 
 Only you and your team's leads over your record can download your certificate files. Teammates and the section never see them. The team's history says a certificate was attached, replaced or removed for a course, and never the file's name. A file you remove, or one you replace, is deleted. Your files stay on your record if you leave the team, and are deleted when you ask a team lead to delete your training.
+
+## Team equipment you hold
+
+When the team hands you a radio, a go-kit or other team gear, it shows on the team's **Equipment** page under **Equipment I hold**, with its due date if it has one. This is the team's gear, separate from the [equipment you own](#your-equipment).
+
+1. Under **Needs attention** on the team's home page, click "*the item*: acknowledge you have it". It opens the item.
+2. Check that you have it, and everything inside it if it is a kit.
+3. Click **Acknowledge**.
+
+The item's page shows what you have, since when, when it is due back, and the handoffs that name you. If something is wrong with it, click **Report a problem** and describe it; the team's equipment staff see it on the item.
+
+When the due date passes, the item shows **Overdue** and stays under **Needs attention** until the team records it back. To give it back or pass it to someone, hand it over and ask an equipment manager to record the **Return** or **Transfer**.
 
 ## What waits for review
 
