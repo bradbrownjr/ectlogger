@@ -235,6 +235,18 @@ async def test_retire_hides_and_restore_brings_back(client, db):
 
 # ========== CONTAINMENT ==========
 
+async def test_edit_form_refuses_custody_fields(client, db):
+    """Where it is and who has it change only through the custody routes."""
+    w = await build(db)
+    item = await add(client, w, name="Radio")
+    for field, value, word in (("held_by_membership_id", w.m["teammate"].id, "Check out"), ("held_since", "2026-01-02", "Check out"),
+                               ("held_note", "x", "Check out"), ("status", "missing", "Mark missing"), ("parent_id", None, "Transfer")):
+        r = await patch(client, w, item, **{field: value})
+        assert r.status_code == 400 and word in r.json()["detail"], (field, r.text)
+    db.expire_all()
+    assert (await db.get(TeamAsset, item["id"])).version == item["version"]
+
+
 async def test_kit_contents_and_count(client, db):
     w = await build(db)
     kit = await add(client, w, name="Go-kit 2", category="kit", held_by_membership_id=w.m["teammate"].id)
@@ -254,14 +266,22 @@ async def test_only_a_kit_holds_items(client, db):
     await add(client, w, name="Cable", parent_id=radio["id"], expect=400)
 
 
+async def into_kit(client, w, item, kit_id):
+    """Moving an item into a kit is a custody transfer (routers/teams_custody.py)."""
+    current = (await client.get(f"/api/teams/{w.T}/assets/{item['id']}", headers=headers(w.u["admin"]))).json()
+    return await client.post(f"/api/teams/{w.T}/assets/{item['id']}/transfer", headers=headers(w.u["admin"]),
+                             json={"version": current["version"], "request_id": f"into-kit-{item['id']}-{kit_id}",
+                                   "to": {"kind": "in_kit", "kit_id": kit_id}})
+
+
 async def test_containment_cycle_is_refused(client, db):
     w = await build(db)
     outer = await add(client, w, name="Trailer", category="kit")
     inner = await add(client, w, name="Backpack", category="kit", parent_id=outer["id"])
     # Nested kits are fine; the outer one inside the inner one is a loop.
-    r = await patch(client, w, outer, parent_id=inner["id"])
+    r = await into_kit(client, w, outer, inner["id"])
     assert r.status_code == 400
-    r = await patch(client, w, outer, parent_id=outer["id"])
+    r = await into_kit(client, w, outer, outer["id"])
     assert r.status_code == 400
     db.expire_all()
     assert (await db.get(TeamAsset, outer["id"])).parent_id is None
@@ -281,11 +301,12 @@ async def test_item_in_a_kit_has_no_holder_of_its_own(client, db):
     kit = await add(client, w, name="Kit", category="kit")
     await add(client, w, name="Radio", parent_id=kit["id"], held_by_membership_id=w.m["teammate"].id, expect=400)
     loose = await add(client, w, name="Radio", held_by_membership_id=w.m["teammate"].id)
+    # The edit form no longer moves it; Transfer does, and clears its own holder.
     r = await patch(client, w, loose, parent_id=kit["id"])
-    assert r.status_code == 400
-    r = await patch(client, w, loose, parent_id=kit["id"], held_by_membership_id=None)
-    assert r.status_code == 200, r.text
-    assert r.json()["held_since"] is None
+    assert r.status_code == 400 and "Transfer" in r.json()["detail"]
+    r = await into_kit(client, w, loose, kit["id"])
+    assert r.status_code == 201, r.text
+    assert r.json()["asset"]["held_since"] is None and r.json()["asset"]["held_by_membership_id"] is None
 
 
 async def test_holder_must_be_a_teammate_of_this_team(client, db):
@@ -320,15 +341,15 @@ async def test_kit_with_contents_is_not_retired_or_recategorized(client, db):
 
 async def test_history_names_fields_never_values(client, db):
     w = await build(db)
-    item = await add(client, w, name="Radio", as_user="equip")
-    r = await patch(client, w, item, as_user="equip", serial_number=SECRET_SERIAL,
-                    held_by_membership_id=w.m["teammate"].id, held_note=SECRET_NOTE)
+    item = await add(client, w, name="Radio", as_user="equip", held_by_membership_id=w.m["teammate"].id,
+                     held_note=SECRET_NOTE)
+    r = await patch(client, w, item, as_user="equip", serial_number=SECRET_SERIAL, notes=SECRET_NOTE)
     assert r.status_code == 200
     rows = (await db.scalars(select(TeamHistory).where(TeamHistory.team_id == w.T, TeamHistory.action.like("asset.%"))
                              .order_by(TeamHistory.id))).all()
-    assert [row.action for row in rows] == ["asset.added", "asset.holder_changed", "asset.changed"]
+    assert [row.action for row in rows] == ["asset.added", "asset.changed"]
     assert all(SECRET_SERIAL not in (row.details or "") and SECRET_NOTE not in (row.details or "") for row in rows)
-    assert '"serial_number"' in rows[2].details and "held_note" not in rows[2].details
+    assert '"serial_number"' in rows[1].details and '"notes"' in rows[1].details
 
 
 async def test_filters_and_search(client, db):

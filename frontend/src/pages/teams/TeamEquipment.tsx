@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Chip, CircularProgress, Container, Fab, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Chip, CircularProgress, Container, Fab, Link, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import BackArrow from '../../components/teams/BackArrow';
@@ -12,12 +12,15 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamAssetApi, type TeamAsset, type TeamAssetList, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { assetAssignmentText, dueText } from '../../utils/teamCustody';
 import {
-  buildEquipmentTree, CATEGORIES, CATEGORY_LABELS, CHIP_LABELS, filterEquipment, flattenEquipment, matchesChip, type EquipmentChip,
+  buildEquipmentTree, CATEGORIES, CATEGORY_LABELS, CHIP_CAPTIONS, CHIP_LABELS, chipFromQuery, filterEquipment, flattenEquipment,
+  matchesChip, OPTIONAL_CHIPS, type EquipmentChip,
 } from '../../utils/teamEquipment';
+import { stripedRows } from '../../components/teams/manage/ManagementControls';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
-const CHIPS: EquipmentChip[] = ['all', 'needs_repair', 'out_for_repair', 'missing', 'retired'];
+const CHIPS: EquipmentChip[] = ['all', 'held_by_me', 'overdue', 'needs_repair', 'out_for_repair', 'missing', 'to_recover', 'retired'];
 
 type Dialog =
   | { type: 'add'; parentId: number | null }
@@ -35,7 +38,9 @@ function EquipmentPage({ teamId }: { teamId: number }) {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [chip, setChip] = useState<EquipmentChip>('all');
+  // A Needs attention link opens the list on its chip (?filter=overdue).
+  const [searchParams] = useSearchParams();
+  const [chip, setChip] = useState<EquipmentChip>(() => chipFromQuery(searchParams.get('filter')));
   const [dialog, setDialog] = useState<Dialog>();
   const action = useManagementMutation();
   const retiredView = chip === 'retired';
@@ -74,6 +79,10 @@ function EquipmentPage({ teamId }: { teamId: number }) {
   const count = (c: EquipmentChip) => c === 'retired' || c === 'all'
     ? (c === chip ? items.length : undefined)
     : items.filter((a) => matchesChip(a, c)).length;
+  // Held by me, Overdue and To recover show only when they match something (or are selected).
+  const chips = retiredView ? CHIPS : CHIPS.filter((c) => !OPTIONAL_CHIPS.includes(c) || c === chip || (count(c) ?? 0) > 0);
+  // ---------- Equipment I hold: what this viewer has, at the top ----------
+  const mine = retiredView ? [] : items.filter((a) => a.held_by_me && !(a.parent && items.some((k) => k.id === a.parent!.id && k.held_by_me)));
 
   const retire = (asset: TeamAsset) => void action.run('retire', 'Could not retire the item.', async () => {
     await teamAssetApi.retire(teamId, asset.id, asset.version);
@@ -99,6 +108,25 @@ function EquipmentPage({ teamId }: { teamId: number }) {
     {!register && !error && <CircularProgress aria-label="Loading the equipment" />}
     {team?.archived && <Alert severity="info">This team is archived. Its equipment can be read but not changed.</Alert>}
 
+    {/* ========== EQUIPMENT I HOLD: shows when the viewer holds something ========== */}
+    {mine.length > 0 && <Paper component="section" aria-labelledby="equipment-i-hold" sx={panelPadding}>
+      <Typography id="equipment-i-hold" variant="h6" component="h2" gutterBottom>Equipment I hold</Typography>
+      <Box component="ul" sx={stripedRows}>
+        {mine.map((asset) => <Box component="li" key={asset.id}>
+          <Stack direction="row" justifyContent="space-between" useFlexGap flexWrap="wrap" columnGap={1} alignItems="center">
+            <Link component={RouterLink} to={`/teams/${teamId}/equipment/${asset.id}`} fontWeight="medium" sx={{ overflowWrap: 'anywhere' }}>{asset.name}</Link>
+            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5} alignItems="center">
+              {dueText(asset.custody) && <Typography variant="body2" color={asset.custody?.overdue_since ? 'error' : 'text.secondary'}>{dueText(asset.custody)}</Typography>}
+              {asset.custody?.overdue_since && <Chip size="small" color="error" label="Overdue" />}
+              {asset.actions.acknowledge && <Chip size="small" color="warning" label="Acknowledge" clickable component={RouterLink}
+                to={`/teams/${teamId}/equipment/${asset.id}`} />}
+            </Stack>
+          </Stack>
+          {asset.content_count > 0 && <Typography variant="body2" color="text.secondary">{assetAssignmentText(asset)}, {asset.content_count} inside</Typography>}
+        </Box>)}
+      </Box>
+    </Paper>}
+
     {register && <Paper component="section" aria-label="Equipment" sx={panelPadding}>
       {/* ========== SEARCH AND FILTERS ========== */}
       <AdminFilterBar value={query} onChange={setQuery} placeholder="Search equipment…">
@@ -108,19 +136,21 @@ function EquipmentPage({ teamId }: { teamId: number }) {
         </TextField>
       </AdminFilterBar>
       <Stack direction="row" spacing={1} role="group" aria-label="Filter the equipment" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, mb: 1.5, scrollbarWidth: 'thin' }}>
-        {CHIPS.map((c) => {
+        {chips.map((c) => {
           const n = count(c);
           return <Chip key={c} size="small" clickable sx={{ flexShrink: 0 }} color={chip === c ? 'primary' : 'default'} variant={chip === c ? 'filled' : 'outlined'}
             label={n === undefined ? CHIP_LABELS[c] : `${CHIP_LABELS[c]} (${n})`} onClick={() => setChip(c)} aria-pressed={chip === c} />;
         })}
       </Stack>
+      {/* Shows under a chip whose name needs saying what it counts. */}
+      {CHIP_CAPTIONS[chip] && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{CHIP_CAPTIONS[chip]}</Typography>}
 
       {/* ========== THE REGISTER: kits with their contents nested, then loose items ========== */}
       {tree.length === 0 && <Typography color="text.secondary">
         {items.length ? 'Nothing matches.' : retiredView ? 'No retired equipment.'
           : mayEdit ? 'No equipment yet. Use the Add button to register the first item.' : 'No equipment yet.'}
       </Typography>}
-      <EquipmentList rows={rows} showDetails={register.may_see_details} onToggleKit={toggleKit}
+      <EquipmentList teamId={teamId} rows={rows} showDetails={register.may_see_details} onToggleKit={toggleKit}
         onEdit={(asset) => { action.clearError(); setDialog({ type: 'edit', asset }); }}
         onAddInside={(asset) => { action.clearError(); setDialog({ type: 'add', parentId: asset.id }); }}
         onRetire={(asset) => { action.clearError(); setDialog({ type: 'retire', asset }); }}

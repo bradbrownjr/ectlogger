@@ -5,11 +5,13 @@ import { useManagementMutation } from '../manage/managementRequests';
 import { teamAssetApi, type TeamAsset, type TeamAssetList } from '../../../services/api';
 import {
   assetDraftFrom, assetDraftProblem, assetFields, assetPatch, CATEGORIES, CATEGORY_LABELS, CONDITIONS, CONDITION_LABELS,
-  emptyAssetDraft, personLabel, STATUSES, STATUS_LABELS, type AssetDraft,
+  emptyAssetDraft, personLabel, type AssetDraft,
 } from '../../../utils/teamEquipment';
 
 // ========== ADD OR EDIT AN EQUIPMENT ITEM ==========
-// One form for both. The holder is a "last known holder" snapshot the editor records, not a checkout.
+// One form for both. Adding an item also says where it starts (inside a kit, or with a member); that is its
+// first custody row. After that, where it is and who has it change only through the custody actions on the
+// item's page (Check out, Transfer, Return...), so the edit form leaves them out.
 // An item inside a kit is held with the kit, so choosing a kit hides the holder fields and sends them empty.
 // A 409 (someone saved first) shows the stale message with Reload, as other Teams forms do.
 export default function AssetDialog({ teamId, asset, parentId, register, onClose, onSaved }: {
@@ -88,21 +90,16 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
     {field('legal_owner', 'Owner', { helperText: 'Who owns it, for example County EMA, the team, or a member. Leave blank if not known.', inputProps: { maxLength: 200 } })}
 
     {/* ---------- Its state ---------- */}
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-      <TextField select label="Condition" value={draft.condition} onChange={(e) => set('condition', e.target.value as AssetDraft['condition'])} fullWidth>
-        {CONDITIONS.map((c) => <MenuItem key={c} value={c}>{c === 'unknown' ? 'Unknown' : CONDITION_LABELS[c]}</MenuItem>)}
-      </TextField>
-      <TextField select label="Status" value={draft.status} onChange={(e) => set('status', e.target.value as AssetDraft['status'])} fullWidth>
-        {STATUSES.map((s) => <MenuItem key={s} value={s}>{STATUS_LABELS[s]}</MenuItem>)}
-      </TextField>
-    </Stack>
+    <TextField select label="Condition" value={draft.condition} onChange={(e) => set('condition', e.target.value as AssetDraft['condition'])} fullWidth>
+      {CONDITIONS.map((c) => <MenuItem key={c} value={c}>{c === 'unknown' ? 'Unknown' : CONDITION_LABELS[c]}</MenuItem>)}
+    </TextField>
 
-    {/* ---------- Where it is ---------- */}
-    <TextField select label="Inside a kit" value={draft.parent_id ?? ''} fullWidth
+    {/* ---------- Where it starts: adding only. After that, the custody actions move it. ---------- */}
+    {!asset && <TextField select label="Inside a kit" value={draft.parent_id ?? ''} fullWidth
       onChange={(e) => set('parent_id', e.target.value === '' ? null : Number(e.target.value))}>
       <MenuItem value="">Not in a kit</MenuItem>
       {kits.map((kit) => <MenuItem key={kit.id} value={kit.id}>{kit.name}</MenuItem>)}
-    </TextField>
+    </TextField>}
     {/* ---------- Usually kept at: a location from the team's list, or another place typed in ---------- */}
     <TextField select label="Usually kept at" value={placeValue} onChange={(e) => pickPlace(e.target.value)} fullWidth
       helperText={places.length ? undefined : 'The team has no locations yet. Type the place under Other place.'}>
@@ -112,19 +109,21 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
     </TextField>
     {/* Shows for Other place: anything that is not on the team's list. */}
     {placeValue === 'other' && field('usual_location', 'Other place', { inputProps: { maxLength: 200 } })}
-    {/* Shows when the item is loose: an item in a kit is held with the kit. */}
-    {inKit ? <Typography variant="body2" color="text.secondary">An item inside a kit is held with the kit.</Typography> : <>
-      <TextField select label="Last known holder" value={draft.held_by_membership_id ?? ''} fullWidth
+    {/* Adding a loose item: who has it now, if anyone. An item in a kit is held with the kit. */}
+    {!asset && (inKit ? <Typography variant="body2" color="text.secondary">An item inside a kit is held with the kit.</Typography> : <>
+      <TextField select label="With a member now" value={draft.held_by_membership_id ?? ''} fullWidth
         onChange={(e) => set('held_by_membership_id', e.target.value === '' ? null : Number(e.target.value))}>
-        <MenuItem value="">No one recorded</MenuItem>
+        <MenuItem value="">No one</MenuItem>
         {choices.map((p) => <MenuItem key={p.membership_id} value={p.membership_id}>{personLabel(p)}</MenuItem>)}
       </TextField>
       {draft.held_by_membership_id != null && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField label="Seen with them on" type="date" value={draft.held_since} onChange={(e) => set('held_since', e.target.value)}
+        <TextField label="With them since" type="date" value={draft.held_since} onChange={(e) => set('held_since', e.target.value)}
           InputLabelProps={{ shrink: true }} fullWidth />
-        {details && field('held_note', 'Holder note', { inputProps: { maxLength: 500 } })}
+        {details && field('held_note', 'Handoff note', { inputProps: { maxLength: 500 } })}
       </Stack>}
-    </>}
+    </>)}
+    {/* Editing: where it is and who has it are on the item's page. */}
+    {asset && <Typography variant="body2" color="text.secondary">To change where it is or who has it, open the item and use Check out, Transfer or Return.</Typography>}
     {details && field('notes', 'Notes', { multiline: true, minRows: 2, inputProps: { maxLength: 20000 } })}
   </MemberDialog>;
 }

@@ -1669,7 +1669,8 @@ export interface TeamFollowUpResult {
 // One Needs attention row (backend/app/schemas.py::TeamAttentionItem); the app words it (utils/teams.ts::attentionRows).
 export interface TeamAttentionItem {
   kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review'
-    | 'own_background_check' | 'background_checks';
+    | 'own_background_check' | 'background_checks' | 'equipment_acknowledge' | 'own_equipment_overdue'
+    | 'equipment_overdue' | 'equipment_to_recover';
   on?: string | null;
   count?: number;
   /** training: members missing a required course (due_soon: members with a renewal due soon). */
@@ -2389,6 +2390,116 @@ export type TeamAssetCategory = 'radio' | 'antenna' | 'power' | 'kit' | 'compute
 export type TeamAssetCondition = 'good' | 'fair' | 'needs_repair' | 'out_of_service' | 'unknown';
 export type TeamAssetStatus = 'in_service' | 'out_for_repair' | 'missing';
 export interface TeamAssetRef { id: number; name: string }
+// ---------- Custody (backend teams/custody.py, routers/teams_custody.py) ----------
+export type TeamAssignmentKind = 'location' | 'member' | 'in_kit' | 'out_for_repair' | 'missing';
+export type TeamAckMethod = 'in_app' | 'phone' | 'in_person' | 'paper';
+/** One assignment: who or where. member is the holder, the repair liaison, or who follows up a missing item;
+ * place is "Other place" text or the repair destination; kit is the kit, or the kit a missing item is expected back in.
+ * A name the viewer may not read is left out. */
+export interface TeamAssetAssignment {
+  kind: TeamAssignmentKind;
+  member: TeamLibraryPerson | null;
+  location_id: number | null;
+  location_name: string | null;
+  location_archived: boolean;
+  place: string | null;
+  /** A place is recorded but this viewer may not read it. */
+  place_hidden?: boolean;
+  kit: TeamAssetRef | null;
+  since: string | null;
+}
+/** The current handoff's terms, for custody staff and the holder only. */
+export interface TeamAssetCustodyTerms {
+  purpose: string | null;
+  due_on: string | null;
+  ongoing: boolean;
+  review_on: string | null;
+  overdue_since: string | null;
+  expected_return_on: string | null;
+  acknowledgment: TeamAckMethod | null;
+  acknowledged_at: string | null;
+  acknowledgment_pending: boolean;
+  last_confirmed_at: string | null;
+  last_confirmed: TeamAssetAssignment | null;
+  from_register: boolean;
+}
+export interface TeamAssetActions {
+  edit: boolean;
+  retire: boolean;
+  restore: boolean;
+  checkout: boolean;
+  transfer: boolean;
+  return_item: boolean;
+  to_repair: boolean;
+  from_repair: boolean;
+  mark_missing: boolean;
+  found: boolean;
+  correct: boolean;
+  acknowledge: boolean;
+  record_acknowledgment: boolean;
+  report_problem: boolean;
+  see_custody: boolean;
+}
+export interface TeamCustodyManifestItem { id: number; name: string; parent_id?: number | null; kind?: string | null; kit_id?: number | null }
+export interface TeamCustodyManifest {
+  present: TeamCustodyManifestItem[];
+  away: TeamCustodyManifestItem[];
+  came_back: number[] | null;
+  not_back: number[];
+  damaged: number[];
+}
+export type TeamCustodyEventKind = 'initial' | 'checkout' | 'transfer' | 'return' | 'to_repair' | 'from_repair' | 'missing'
+  | 'found' | 'correction' | 'problem';
+export interface TeamCustodyEvent {
+  id: number;
+  kind: TeamCustodyEventKind;
+  asset: TeamAssetRef;
+  /** Set when the row is a kit's handoff this item moved with. */
+  via_kit: TeamAssetRef | null;
+  from_assignment: TeamAssetAssignment | null;
+  to_assignment: TeamAssetAssignment | null;
+  happened_at: string;
+  recorded_at: string;
+  recorded_by: string | null;
+  purpose: string | null;
+  due_on: string | null;
+  ongoing: boolean;
+  review_on: string | null;
+  expected_return_on: string | null;
+  acknowledgment: TeamAckMethod | null;
+  acknowledged_at: string | null;
+  acknowledged_by: string | null;
+  condition: TeamAssetCondition | null;
+  note: string | null;
+  manifest: TeamCustodyManifest | null;
+  corrects_event_id: number | null;
+  corrected_by_event_id: number | null;
+  from_register: boolean;
+}
+export interface TeamCustodyEventList { events: TeamCustodyEvent[]; own_rows_only: boolean }
+export interface TeamCustodyResult { asset: TeamAssetDetail; event: TeamCustodyEvent }
+/** Where an item goes: a place (a team location or "Other place" text), a member, or inside a kit. */
+export interface TeamCustodyPlace {
+  kind: 'location' | 'member' | 'in_kit';
+  membership_id?: number | null;
+  location_id?: number | null;
+  place?: string | null;
+  kit_id?: number | null;
+}
+/** Every custody write: the item's version, a retry key, and when it really happened (now when left out). */
+export interface TeamCustodyBase extends TeamVersion {
+  request_id: string;
+  happened_at?: string | null;
+  note?: string | null;
+  condition?: TeamAssetCondition | null;
+  acknowledgment?: 'phone' | 'in_person' | 'paper' | null;
+}
+export interface TeamCustodyTerms {
+  purpose?: string | null;
+  due_on?: string | null;
+  ongoing?: boolean;
+  review_on?: string | null;
+}
 export interface TeamAsset extends TeamVersion {
   id: number;
   name: string;
@@ -2417,9 +2528,18 @@ export interface TeamAsset extends TeamVersion {
   serial_number: string | null;
   held_note: string | null;
   notes: string | null;
+  /** The current custody assignment. For an item in a kit, kit_assignment is its outermost kit's (outer_kit). */
+  assignment: TeamAssetAssignment | null;
+  outer_kit: TeamAssetRef | null;
+  kit_assignment: TeamAssetAssignment | null;
+  /** Due date, acknowledgment and last confirmation: custody staff and the holder only. */
+  custody: TeamAssetCustodyTerms | null;
+  held_by_me: boolean;
+  /** Custody staff only: the holder has left the team, so it is waiting to be recovered. */
+  holder_left: boolean;
   created_at: string;
   updated_at: string | null;
-  actions: { edit: boolean; retire: boolean; restore: boolean };
+  actions: TeamAssetActions;
 }
 export interface TeamAssetDetail extends TeamAsset { contents: TeamAsset[] }
 export interface TeamAssetList {
@@ -2453,19 +2573,54 @@ export interface TeamAssetFilters {
   category?: string;
   status?: string;
   needs_repair?: boolean;
+  overdue?: boolean;
+  held_by_me?: boolean;
   q?: string;
 }
+/** The edit form's fields: not the kit, holder or status, which change only through custody. */
+export type TeamAssetEditFields = Omit<TeamAssetFields, 'parent_id' | 'status' | 'held_by_membership_id' | 'held_since' | 'held_note'>;
 export const teamAssetApi = {
   list: (teamId: number, filters: TeamAssetFilters = {}) =>
     api.get<TeamAssetList>(`${teamPath(teamId)}/assets`, { params: filters }),
   get: (teamId: number, assetId: number) => api.get<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}`),
   add: (teamId: number, data: TeamAssetFields) => api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets`, data),
-  update: (teamId: number, assetId: number, data: Partial<TeamAssetFields> & TeamVersion) =>
+  update: (teamId: number, assetId: number, data: Partial<TeamAssetEditFields> & TeamVersion) =>
     api.patch<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}`, data),
   retire: (teamId: number, assetId: number, version: number) =>
     api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/retire`, { version }),
   restore: (teamId: number, assetId: number, version: number) =>
     api.post<TeamAssetDetail>(`${teamPath(teamId)}/assets/${assetId}/restore`, { version }),
+};
+
+// ========== TEAM EQUIPMENT CUSTODY (backend routers/teams_custody.py) ==========
+// Each write carries the item's version (409 when it or anything it moves with changed) and a request_id,
+// so a retry returns the first result instead of a second handoff.
+const assetPath = (teamId: number, assetId: number) => `${teamPath(teamId)}/assets/${assetId}`;
+export const teamCustodyApi = {
+  timeline: (teamId: number, assetId: number) => api.get<TeamCustodyEventList>(`${assetPath(teamId, assetId)}/custody`),
+  checkout: (teamId: number, assetId: number, data: TeamCustodyBase & TeamCustodyTerms & { membership_id: number }) =>
+    api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/checkout`, data),
+  transfer: (teamId: number, assetId: number, data: TeamCustodyBase & TeamCustodyTerms & { to: TeamCustodyPlace }) =>
+    api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/transfer`, data),
+  returnItem: (teamId: number, assetId: number, data: TeamCustodyBase & {
+    to: TeamCustodyPlace; came_back?: number[] | null; damaged?: number[]; investigator_membership_id?: number | null;
+  }) => api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/return`, data),
+  toRepair: (teamId: number, assetId: number, data: TeamCustodyBase & {
+    destination: string; liaison_membership_id: number; expected_return_on?: string | null;
+  }) => api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/to-repair`, data),
+  fromRepair: (teamId: number, assetId: number, data: TeamCustodyBase & TeamCustodyTerms & { to: TeamCustodyPlace }) =>
+    api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/from-repair`, data),
+  missing: (teamId: number, assetId: number, data: TeamCustodyBase & { investigator_membership_id: number }) =>
+    api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/missing`, data),
+  found: (teamId: number, assetId: number, data: TeamCustodyBase & TeamCustodyTerms & { to: TeamCustodyPlace }) =>
+    api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/found`, data),
+  correct: (teamId: number, assetId: number, data: TeamCustodyBase & TeamCustodyTerms & {
+    corrects_event_id: number; to: TeamCustodyPlace; note: string;
+  }) => api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/correction`, data),
+  acknowledge: (teamId: number, assetId: number, method?: TeamAckMethod) =>
+    api.post<TeamAssetDetail>(`${assetPath(teamId, assetId)}/acknowledge`, { method: method ?? null }),
+  problem: (teamId: number, assetId: number, data: { request_id: string; note: string }) =>
+    api.post<TeamCustodyResult>(`${assetPath(teamId, assetId)}/problem`, data),
 };
 
 // ========== TEAM SERVED AGENCIES ==========

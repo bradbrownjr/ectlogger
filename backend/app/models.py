@@ -3149,10 +3149,12 @@ class TeamAsset(Base):
     is held with the kit. All checked in app/teams/assets.py, since SQLite
     enforces no foreign key here.
 
-    held_by_membership_id, held_since and held_note are an observed snapshot
-    ("last known holder"), not a checkout record; the checkout and transfer
-    transaction is M3A-1. condition starts "unknown". archived_at is retired:
-    hidden from the main list, kept with its history.
+    held_by_membership_id, held_since, parent_id and status are the
+    current-state cache of the item's custody history
+    (TeamAssetCustodyEvent): only teams/custody.py::apply writes them, in the
+    same transaction as the event. held_note is no longer written (the note is
+    on the event). condition starts "unknown". archived_at is
+    retired: hidden from the main list, kept with its history.
     """
     __tablename__ = "team_assets"
 
@@ -3170,6 +3172,8 @@ class TeamAsset(Base):
     status = Column(String(20), nullable=False, default="in_service")  # constants.ASSET_STATUSES
     held_by_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
     held_since = Column(Date, nullable=True)
+    # Nothing writes this any more: the handoff note is on TeamAssetCustodyEvent.note (encrypted), and
+    # migration 0023 cleared it. Kept until the column is dropped (STALE.md).
     held_note = Column(String(500), nullable=True)
     usual_location = Column(String(200), nullable=True)
     # A place on the team's list (TeamLocation), instead of the free text above.
@@ -3183,6 +3187,76 @@ class TeamAsset(Base):
     version = Column(Integer, nullable=False, default=1)
     archived_at = Column(UTCDateTime, nullable=True)
     archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamAssetCustodyEvent(Base):
+    """One entry in an equipment item's custody history (TEAM-ASSETS-CUSTODY.md
+    5.13 "Checkout, Transfer, Return, and Service", M3A-1). Append-only: a
+    mistake is fixed by a new `correction` row naming the one it corrects
+    (corrects_event_id); no row is edited or deleted. The one exception is the
+    acknowledgment, filled in once after the handoff (acknowledgment,
+    acknowledged_at, acknowledged_by_id) and never changed after.
+
+    kind: teams/custody.py EVENT_KINDS. from_* and to_* are the assignment
+    before and after (teams/custody.py ASSIGNMENT_KINDS): the membership is
+    the member for "member", the team liaison for "out_for_repair" and the
+    investigator for "missing"; the place is "Other place" text for
+    "location" and the repair destination for "out_for_repair"; the kit is
+    the kit for "in_kit", and for "missing" or "out_for_repair" the kit the
+    item was taken from (it is still expected there). For "in_kit" on the
+    from side, from_membership_id is who held the kit then. A "missing"
+    row's from_* and from_since are the last confirmed assignment and since
+    when. A "problem" row is a note on the timeline and moves nothing
+    (to_kind null).
+
+    The item's newest row other than a problem note is its current
+    assignment. team_assets.held_by_membership_id, held_since, parent_id
+    and status are a cache of it, written in the same transaction
+    by teams/custody.py (and nowhere else).
+
+    manifest: for a kit, JSON of what moved with it (present contents, items
+    away from it, and on a return what came back). request_id: the client's
+    retry key, unique per team. from_register: an `initial` row made from the
+    register before custody history was kept (migration 0023).
+
+    note, from_place and to_place are encrypted at rest (app/encrypted_types.py):
+    a place can be a member's home and a note can say what is wrong at a site
+    (hub section 8, holder location details). Never compared in SQL."""
+    __tablename__ = "team_asset_custody_events"
+    __table_args__ = (UniqueConstraint("team_id", "request_id", name="uq_team_asset_custody_request"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    asset_id = Column(Integer, ForeignKey("team_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    corrects_event_id = Column(Integer, ForeignKey("team_asset_custody_events.id", ondelete="SET NULL"), nullable=True)
+    from_kind = Column(String(20), nullable=True)
+    from_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    from_location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"), nullable=True)
+    from_place = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    from_kit_id = Column(Integer, ForeignKey("team_assets.id", ondelete="SET NULL"), nullable=True)
+    from_since = Column(UTCDateTime, nullable=True)
+    to_kind = Column(String(20), nullable=True)
+    to_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True, index=True)
+    to_location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"), nullable=True)
+    to_place = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    to_kit_id = Column(Integer, ForeignKey("team_assets.id", ondelete="SET NULL"), nullable=True)
+    expected_return_on = Column(Date, nullable=True)
+    happened_at = Column(UTCDateTime, nullable=False)
+    recorded_at = Column(UTCDateTime, nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    purpose = Column(String(200), nullable=True)
+    due_on = Column(Date, nullable=True)
+    ongoing = Column(Boolean, nullable=False, default=False)
+    review_on = Column(Date, nullable=True)
+    acknowledgment = Column(String(20), nullable=True)
+    acknowledged_at = Column(UTCDateTime, nullable=True)
+    acknowledged_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    condition = Column(String(20), nullable=True)
+    note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    manifest = Column(Text, nullable=True)
+    from_register = Column(Boolean, nullable=False, default=False)
+    request_id = Column(String(64), nullable=True)
 
 
 # =============================================================================

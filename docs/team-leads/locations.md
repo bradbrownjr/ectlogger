@@ -65,7 +65,7 @@ Click **Archive** on the location. It leaves the list and keeps everything. To s
 
 ## Equipment
 
-An item's **Usually kept at** can be one of these locations. See [Team equipment](/docs/team-leads/equipment/#record-who-has-it).
+An item's **Usually kept at** can be one of these locations. See [Team equipment](/docs/team-leads/equipment/#where-it-is-usually-kept).
 
 ## History
 

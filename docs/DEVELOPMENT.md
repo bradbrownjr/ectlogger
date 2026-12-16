@@ -1006,6 +1006,22 @@ Import targets (group `issued_items`, `imports/targets.py::ISSUED_TARGETS`): `ba
 
 Screens: the **Issued items** section of the Staff tab (`components/teams/MemberIssuedItems.tsx`, dialogs for each action) and a read-only list on the member's own About tab (`IssuedItemsList`). The Manage tab for team fields is now **More fields**, after History. Helpers in `utils/issuedItems.ts`. Tests: `backend/tests/test_teams_issued_items.py`, `frontend/src/utils/issuedItems.test.ts`.
 
+## Teams: equipment custody
+
+Checkout, transfer, return, repair, missing and found for the team's register (`teams/assets.py`, `TeamEquipment`): revision `0023`, `app/teams/custody.py` (the rules and the one writer), `routers/teams_custody.py` (the routes), and the asset reads in `routers/teams_assets.py`. Screens: `pages/teams/TeamAssetPage.tsx` (`/teams/{id}/equipment/{asset id}`), `components/teams/equipment/CustodyDialog.tsx`, helpers in `utils/teamCustody.ts`.
+
+- **Events are the record; the asset's columns are a cache.** `team_asset_custody_events` is append-only, one row per handoff (`initial`, `checkout`, `transfer`, `return`, `to_repair`, `from_repair`, `missing`, `found`, `correction`, `problem`), with a from side, a to side (member, location or typed place, kit, out for repair, missing) and the terms (purpose, `due_on`, or `ongoing` with `review_on`, acknowledgment). `TeamAsset.parent_id`, `held_by_membership_id`, `held_since` and `status` are written only by `custody.apply()`. `held_note` is written by nothing: an asset's `held_note` in the API is read from the newest event's note, and `0023` sets the column to NULL (STALE.md). **PATCH refuses these five fields** (the four above and `held_note`) with a 400 naming the custody action (`CUSTODY_FIELDS` in `teams_assets.py`); adding an item writes its `initial` row. `custody.cache_problems()` compares the cache with the newest events, and every custody test ends with it.
+- **A kit moves with its contents.** A handoff of a kit stores a `manifest` (present, away, and on a return `came_back`, `not_back`, `damaged`); its contents get no rows of their own and read the kit's handoffs as `via_kit`. A return with something unticked records those items missing, top-down, last seen with the holder. Moving into a kit that is inside the item is refused (the containment rules are unchanged).
+- **Concurrency.** Every write takes the team lock and checks the item's version; it bumps the item, its subtree and the old and new kit chains, so a race between a kit's handoff and one of its items ends in a 409. `request_id` is unique per team: a repeat returns the first event with 200 (201 the first time).
+- **Time.** `happened_at` may be up to 5 minutes in the future and not before the previous handoff (an `initial` row excepted, so a backdated first checkout works); `recorded_at` is the server's.
+- **Who.** Rules are in `access.py`: `may_record_custody` (= `may_edit_equipment`), `may_see_custody` and `may_see_custody_terms` (staff, and the holder for their own item), `may_read_custody_timeline` (a holder reads only the rows naming them, `own_rows_only`), `may_acknowledge_custody`, `may_report_equipment_problem`. An out-of-service item can't be handed to a member.
+- **Reads.** Each asset carries `assignment`, `outer_kit`, `kit_assignment`, `custody` (terms, `overdue_since`, acknowledgment; staff and holder only), `held_by_me`, `holder_left` (staff only) and the action flags. The list takes `overdue` and `held_by_me`. Overdue is read, never acted on: nothing moves an item on its own.
+- **Needs attention.** `equipment_acknowledge` and `own_equipment_overdue` (the holder; `item_kind` is `due` or `review`), `equipment_overdue` and `equipment_to_recover` (custody staff, counts). Their wording and links are in `utils/teams.ts::attentionRows`, which also has a test that none falls back to the library wording.
+- **The migration** writes an `initial` row per asset from the register as it stood (`from_register`), encrypting notes and places, and clears the kit and holder of a missing or out-for-repair item that the old form left in a kit or with someone.
+- **History.** `asset.custody_<kind>` names the item and the holder's callsign, never the note.
+
+Tests: `backend/tests/test_teams_custody.py`, the custody routes in `test_teams_gate.py`, `frontend/src/utils/teamCustody.test.ts`.
+
 ## Teams: member equipment
 
 A member's own physical items (TEAM-MANAGEMENT-NOTES.md 5.9, roadmap M3-3), shared between their stations: revision `0018`, `app/teams/equipment.py` (lists, rules, loaders, the derived lines), `routers/teams_equipment.py` (add, change, remove) and the station routes' `item_ids`. Not the team's own register (`teams/assets.py`, `TeamEquipment`): that is team-owned gear with custody; these are member-owned and nothing here lends, reserves or moves one.
@@ -2806,6 +2822,11 @@ the same scheme as two-factor secrets. **Changing `SECRET_KEY` makes these
 values unreadable**: they read as empty and an error is logged. Back up
 `SECRET_KEY` with the database, and restore both together. The next
 encrypted columns (import rows) reuse the same type with their own purpose.
+
+The custody events' `note`, `from_place` and `to_place`
+(`TeamAssetCustodyEvent`, revision `0023`) use the same type and purpose.
+`team_assets.held_note`, which held a plain copy of the handoff note, is no
+longer written and `0023` clears it (STALE.md).
 
 ## Public mode
 

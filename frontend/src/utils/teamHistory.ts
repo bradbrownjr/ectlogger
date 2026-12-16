@@ -27,7 +27,16 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'application.withdrawn': 'Withdrew an application',
   'asset.added': 'Added an equipment item',
   'asset.changed': 'Changed an equipment item',
-  'asset.holder_changed': 'Recorded who holds an equipment item',
+  'asset.custody_acknowledged': 'Recorded an equipment handoff as acknowledged',
+  'asset.custody_checkout': 'Checked out an equipment item',
+  'asset.custody_correction': 'Corrected where an equipment item is',
+  'asset.custody_found': 'Recorded a missing equipment item as found',
+  'asset.custody_from_repair': 'Received an equipment item back from repair',
+  'asset.custody_missing': 'Marked an equipment item missing',
+  'asset.custody_problem': 'Reported a problem with an equipment item',
+  'asset.custody_return': 'Recorded an equipment item returned',
+  'asset.custody_to_repair': 'Sent an equipment item for repair',
+  'asset.custody_transfer': 'Transferred an equipment item',
   'asset.restored': 'Restored an equipment item',
   'asset.retired': 'Retired an equipment item',
   'custom_field.added': 'Added a team field',
@@ -277,11 +286,26 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'library.item_removed':
     case 'library.file_replaced':
     case 'asset.added':
-    case 'asset.holder_changed':
     case 'asset.retired':
     case 'asset.restored':
       extra = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       break;
+    case 'asset.custody_acknowledged':
+    case 'asset.custody_checkout':
+    case 'asset.custody_correction':
+    case 'asset.custody_found':
+    case 'asset.custody_from_repair':
+    case 'asset.custody_missing':
+    case 'asset.custody_problem':
+    case 'asset.custody_return':
+    case 'asset.custody_to_repair':
+    case 'asset.custody_transfer': {
+      // The item and the member it went to or came from; never a note or a place.
+      const name = typeof details.name === 'string' ? details.name : '';
+      const holder = typeof details.holder === 'string' ? details.holder : '';
+      extra = [name, holder && `(${holder})`].filter(Boolean).join(' ');
+      break;
+    }
     case 'library.item_changed':
     case 'asset.changed': {
       const title = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';

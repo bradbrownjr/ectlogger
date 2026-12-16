@@ -4,8 +4,8 @@ One read, computed from the records themselves each time, never a stored
 list: clearing an item where it is fixed (deciding an application,
 confirming a record, changing a library item's review date) clears it here.
 Each row is shown only to whoever may act on it, decided by the
-attention_* rules in app/teams/access.py. Rows for later phases (equipment,
-training, coverage) are added with those phases.
+attention_* rules in app/teams/access.py. Rows for later phases (coverage)
+are added with those phases.
 """
 from datetime import timedelta
 
@@ -13,10 +13,13 @@ from fastapi import APIRouter
 from sqlalchemy import func, select
 
 from app import schemas as S
-from app.models import TeamApplication, TeamChangeRequest, TeamLibraryItem, TeamMemberInvite, TeamMembership
+from app.models import (
+    TeamApplication, TeamAsset, TeamChangeRequest, TeamLibraryItem, TeamMemberInvite, TeamMembership,
+)
 from app.routers.teams_core import Db, SignedIn, _team_for
 from app.teams import access as A
 from app.teams import background_check as BG
+from app.teams import custody as C
 from app.teams import training as T
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.members import load_team_targets
@@ -25,8 +28,9 @@ from app.teams.review import DUE, OVERDUE, period_days, review_settings, review_
 router = APIRouter()
 
 # Rows on the same day keep this order.
-KIND_ORDER = ("own_review", "own_background_check", "reviews", "applications", "change_requests", "claims", "training",
-              "background_checks", "library_review")
+KIND_ORDER = ("own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
+              "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
+              "equipment_to_recover", "library_review")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -157,6 +161,42 @@ async def attention(team_id: int, db: Db, user: SignedIn):
             items.append(S.TeamAttentionItem(
                 kind="library_review", status=OVERDUE if item.review_on < today else DUE, on=item.review_on,
                 item_id=item.id, item_kind=item.kind, title=item.title))
+
+    # ---------- Equipment custody (teams/custody.py) ----------
+    # Shown, never acted on: a due date passing, a pending acknowledgment or a
+    # holder leaving the team changes nobody's custody. Only the top of each
+    # kit is held (its contents go with it), so each handoff counts once.
+    mine = access.membership_id if A.attention_own_equipment(access, access.membership_id) else None
+    custodian = A.attention_equipment_custody(access)
+    if mine is not None or custodian:
+        held = (await db.scalars(select(TeamAsset).where(
+            TeamAsset.team_id == team.id, TeamAsset.archived_at.is_(None),
+            TeamAsset.held_by_membership_id.is_not(None)))).all()
+        events = await C.current_events(db, team.id, [a.id for a in held]) if held else {}
+        late, leavers = [], 0
+        stages = dict((await db.execute(select(TeamMembership.id, TeamMembership.stage).where(
+            TeamMembership.team_id == team.id,
+            TeamMembership.id.in_({a.held_by_membership_id for a in held})))).all()) if held else {}
+        for asset in sorted(held, key=lambda a: a.id):
+            event = events.get(asset.id)
+            overdue = C.overdue_on(event, today)
+            if asset.held_by_membership_id == mine:
+                if C.needs_acknowledgment(event):
+                    items.append(S.TeamAttentionItem(kind="equipment_acknowledge", item_id=asset.id, title=asset.name,
+                                                     on=utc_day(event.happened_at)))
+                if overdue:
+                    items.append(S.TeamAttentionItem(kind="own_equipment_overdue", item_id=asset.id, title=asset.name,
+                                                     status=OVERDUE, on=overdue,
+                                                     item_kind="due" if overdue == event.due_on else "review"))
+            if custodian:
+                if overdue:
+                    late.append(overdue)
+                if stages.get(asset.held_by_membership_id) not in TEAMMATE_STAGES:
+                    leavers += 1
+        if late:
+            items.append(S.TeamAttentionItem(kind="equipment_overdue", count=len(late), on=min(late)))
+        if leavers:
+            items.append(S.TeamAttentionItem(kind="equipment_to_recover", count=leavers))
 
     # Soonest first; overdue rows are the oldest dates, so they lead and none is dropped.
     items.sort(key=lambda row: (row.on is None, row.on or today, KIND_ORDER.index(row.kind), row.item_id or 0))

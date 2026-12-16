@@ -108,7 +108,21 @@ ASSET_KIT_CATEGORY = "kit"
 ASSET_CONDITIONS = ("good", "fair", "needs_repair", "out_of_service", "unknown")
 # Status is where it stands in use. Retired is not a status: it is
 # TeamAsset.archived_at, set and cleared only by the retire and restore routes.
+# Since M3A-1 status follows the custody assignment (teams/custody.py).
 ASSET_STATUSES = ("in_service", "out_for_repair", "missing")
+
+# ========== EQUIPMENT CUSTODY (TEAM-ASSETS-CUSTODY.md 5.13, M3A-1) ==========
+# Every item has one current assignment (teams/custody.py). "Available" is
+# never stored: it is worked out for a task, later. Retired stays
+# TeamAsset.archived_at, alongside the last assignment.
+ASSET_ASSIGNMENTS = ("location", "member", "in_kit", "out_for_repair", "missing")
+# Kinds of row in an item's custody history. "problem" is a note on the
+# timeline from the holder or a custodian; it moves nothing.
+CUSTODY_EVENT_KINDS = ("initial", "checkout", "transfer", "return", "to_repair", "from_repair", "missing", "found",
+                       "correction", "problem")
+# How a handoff was acknowledged. in_app is the holder pressing Acknowledge;
+# staff record the others for them.
+CUSTODY_ACK_METHODS = ("in_app", "phone", "in_person", "paper")
 
 # ========== COUNTRIES ==========
 # ISO 3166-1 alpha-2 codes, from the tz database's iso3166.tab (249 entries).
