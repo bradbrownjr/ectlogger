@@ -745,6 +745,34 @@ def may_search_stations(a: TeamAccess) -> bool:
 
 
 # =============================================================================
+# SAVED ROSTER VIEWS (roadmap M3-5; TM-04)
+# =============================================================================
+# A saved view is a team's own named roster question (a built-in view plus,
+# optionally, a station search). It holds no member data, and each run is live
+# and scoped by the runner's own access, so a view never widens what anyone
+# sees.
+#
+#   list     whoever may use the station search: roster staff (the team's
+#            administrator, a whole-team roster manager, a unit-scoped roster
+#            manager) and a support administrator (logged). Never members,
+#            teammates, section leadership or strangers.
+#   save     roster staff, until the team is archived. Support never writes.
+#   change   whoever saved it, or a team administrator (rename, change the
+#            question, delete), while they are still roster staff. No approval.
+
+def may_see_saved_views(a: TeamAccess) -> bool:
+    return may_search_stations(a)
+
+
+def may_save_view(a: TeamAccess) -> bool:
+    return a.is_roster_staff and not a.archived
+
+
+def may_change_saved_view(a: TeamAccess, created_by_id: Optional[int]) -> bool:
+    return may_save_view(a) and (a.is_team_admin or (a.user_id is not None and a.user_id == created_by_id))
+
+
+# =============================================================================
 # MEMBER EQUIPMENT (5.9 "Personal Equipment"; app/teams/equipment.py)
 # =============================================================================
 # The member's own physical items, and which stations use them. Read and

@@ -113,6 +113,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.unit_created': 'Added a unit',
   'team.unit_updated': 'Changed a unit',
   'team.updated': 'Changed the team details',
+  'team.view_changed': 'Changed a saved roster view',
+  'team.view_deleted': 'Deleted a saved roster view',
+  'team.view_saved': 'Saved a roster view',
   'training.course_added': 'Added a team course',
   'training.course_archived': 'Archived a team course',
   'training.course_changed': 'Changed a team course',
@@ -240,6 +243,14 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'team.unit_updated':
       extra = Object.keys(asRecord(details.changes)).map(words).join(', ');
       break;
+    case 'team.view_saved':
+    case 'team.view_deleted':
+    case 'team.view_changed': {
+      // The view's name only (and the old one on a rename); never the question it asks.
+      const name = typeof details.name === 'string' ? details.name : '';
+      extra = typeof details.was === 'string' ? `${details.was} to ${name}` : name;
+      break;
+    }
     case 'team.grant_given':
     case 'team.grant_revoked':
       extra = typeof details.kind === 'string' ? GRANT_KIND_LABELS[details.kind] ?? words(details.kind) : '';
@@ -457,6 +468,8 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('library.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
   if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';
+  // A saved roster view is a roster tool, not a team setting.
+  if (action.startsWith('team.view_')) return 'members';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
   if (/^(membership|member|application|invite|roster)\./.test(action)) return 'members';
   return 'other';

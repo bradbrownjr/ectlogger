@@ -3,6 +3,7 @@ import {
   ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import type { TeamStationRequirement, TeamStationSearch } from '../../services/api';
 import { stripedRows } from './manage/ManagementControls';
@@ -54,10 +55,14 @@ const asOptions = (values: string[]) => values.map((value) => ({ id: value, labe
 // ========== STATION SEARCH (roster staff) ==========
 // One line per requirement; each line holds on one station. The lines are joined by all or any.
 // The server sorts members into Matches, Needs confirmation, Does not match and Not stated.
-export default function RosterStationSearch({ search, onChange, offerTraining }: {
+export default function RosterStationSearch({ search, onChange, offerTraining, onSaveView, saveViewBlocked }: {
   search: TeamStationSearch; onChange: (next: TeamStationSearch) => void;
   /** The team has chosen its training: offers Required training. */
   offerTraining: boolean;
+  /** Roster staff: opens Save as view for the roster's view and this search. Absent where views can't be saved. */
+  onSaveView?: () => void;
+  /** Why Save as view is unavailable right now (the team's limit), shown as its tooltip. */
+  saveViewBlocked?: string;
 }) {
   const setLine = (index: number, part: Partial<TeamStationRequirement>) => onChange({
     ...search, lines: search.lines.map((line, at) => {
@@ -123,6 +128,10 @@ export default function RosterStationSearch({ search, onChange, offerTraining }:
       <FormControlLabel sx={{ mr: 0 }} control={<Switch size="small" checked={search.reviewed}
         onChange={(event) => onChange({ ...search, reviewed: event.target.checked, tested: event.target.checked || search.tested })} />}
         label="Reviewed only" />
+      {/* Roster staff: saves the roster's chip and this search as the team's view. */}
+      {onSaveView && <Tooltip title={saveViewBlocked ?? ''}><span>
+        <Button size="small" startIcon={<BookmarkAddOutlinedIcon />} sx={{ whiteSpace: 'nowrap' }} disabled={Boolean(saveViewBlocked)} onClick={onSaveView}>Save as view</Button>
+      </span></Tooltip>}
       {offerTraining && <TextField select size="small" label="Required training" value={search.training ?? ANY} sx={selectSx}
         SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
         onChange={(event) => onChange({ ...search, training: (event.target.value || null) as TeamStationSearch['training'] })}>

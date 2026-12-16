@@ -1,6 +1,6 @@
 ---
 title: The roster
-summary: Finding who can work a band and mode, adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
+summary: Finding who can work a band and mode, saving a search as a team view, adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -12,9 +12,9 @@ permalink: /docs/team-leads/the-roster/
 
 # The roster
 
-Open **Teams** in the top bar, open the team, and click **Roster**. As a team administrator or roster manager you see every record on it, with a search box, a row of saved views, and the staff columns: stage and participation, deployment, and when each record was last confirmed. A **+** button (**Add member**) at the bottom right adds a record. The icons beside the page title import a spreadsheet (see [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/)) and export the roster (see [Exports and history](/docs/team-leads/exports-and-history/)).
+Open **Teams** in the top bar, open the team, and click **Roster**. As a team administrator or roster manager you see every record on it, with a search box, a row of views, and the staff columns: stage and participation, deployment, and when each record was last confirmed. A **+** button (**Add member**) at the bottom right adds a record. The icons beside the page title import a spreadsheet (see [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/)) and export the roster (see [Exports and history](/docs/team-leads/exports-and-history/)).
 
-**Search name or callsign** narrows the list as you type. The saved views under it are chips, each with a count. Clicking one filters the list, and the line under the chips says what it holds:
+**Search name or callsign** narrows the list as you type. The views under it are chips, each with a count. Clicking one filters the list, and the line under the chips says what it holds. These built-in views are the same for every team. A team can add its own after them: see [Saved views](#saved-views).
 
 <div class="table-scroll" markdown="1">
 
@@ -62,11 +62,45 @@ The roster splits into four groups, and each member's line says why they are in 
 
 With **Required training** set, a member missing a required course is under **Does not match**, and one whose courses are recorded but not yet checked is under **Needs confirmation** when you asked for **Checked by staff**.
 
-The search works with the search box and saved views: it looks only at the records they leave in the list. A roster manager over units searches only the records in their units; the line under the list says how many were left out.
+The search works with the search box and the view chips: it looks only at the records they leave in the list. A roster manager over units searches only the records in their units; the line under the list says how many were left out.
 
 ### Tests and reviews
 
 A member's stations are what they reported, and so is the equipment they list for them on the **Stations** tab. A station's out-of-service item only ever makes a line **Needs confirmation**, never **Does not match**: the search can't know whether the broken item was the one the line needs, so ask. A working station of the same member answers the line on its own. The serial numbers on the equipment list are private to the member and to staff over the record; the search never shows them. A test, recorded on the record's **Stations** tab with **Record a test**, notes that a line worked, partly worked or failed on a day. A test you record on a member's record counts as reviewed. One the member records shows **Review** in their **Test history** until a team lead reviews it. Each test shows who recorded it and who reviewed it.
+
+## Saved views
+
+A saved view is a question the team asks of its roster often, kept under a name: "Deployable with a 40m SSB station", "Reserve with Winlink". It holds one built-in view and, if you want, a station search. It holds no names or records, so what it shows is always the roster as it is now.
+
+Saved views are the team's, not yours alone. Everyone who manages the roster sees them, and no member, teammate, section leader or visitor does. A view never shows anyone more than they could already see: a roster manager over units who opens a view saved by the team administrator finds only the records in their units, and the line under the list says how many were left out.
+
+**Save a view**
+
+1. Pick the built-in view you want, and open the station search (the filter icon) if the view needs one. Fill it in as for [any search](#find-who-can-work-a-band-and-mode).
+2. Under the search, click **Save as view**.
+3. Type a name and click **Save**. A name is at most 60 characters and can't repeat another view's name, whatever its capital letters. A team can keep 50 views.
+
+The new view appears as a chip after the built-in ones, with a bookmark on it. With no search filled in, **Save as view** keeps the built-in view alone.
+
+**Open a view**
+
+Click its chip. The station search opens with its lines filled in, and under the chips the line reads the built-in view's description, a semicolon, and the search in words: "Deployable; All of: 2m, FM voice; 40m, SSB. Tested only." The next line says who saved it and when. Above the results, **Results as of** gives the time they were read. Click a built-in chip to leave the view.
+
+A link ending in `?view=saved-12` opens a view directly. If that view has been deleted, the roster opens on **All** with no message.
+
+**Change a view**
+
+Whoever saved a view, and any team administrator, can change it. While one is selected, a menu button (three dots) appears beside its description:
+
+- **Save changes** keeps the built-in view and search now on screen as the view's question. It is available once they differ from what was saved, and the line under the chips says "Changed since saved" until you use it.
+- **Rename** changes the name.
+- **Delete** asks you to confirm, then removes the view for everyone. No record changes.
+
+If the search options change after a view was saved, its search may no longer fit. The view then opens on its built-in view alone, and a line under the chips says so. Whoever can change it opens the search, adjusts it and chooses **Save changes**; everyone else is told it needs updating by whoever saved it.
+
+Anyone else who manages the roster can use the view and can save a changed copy under a new name with **Save as view**.
+
+The team's **History** records each save, change and delete with the view's name only: "Saved a roster view: Deployable HF". It never lists what the view asks.
 
 ## Add a record for someone without an account
 

@@ -39,7 +39,7 @@ from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationCombination, TeamStationConfig,
     TeamStationTest, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
-    TeamMemberEquipment, TeamStationEquipment, TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
+    TeamMemberEquipment, TeamSavedView, TeamStationEquipment, TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
     TeamTrainingRequirement,
     TemplateStaff, User, UserRole,
 )
@@ -57,7 +57,7 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
            "training-note-b-secret", "TRAINING-CERT-B-SECRET", "training-level-comment-b-secret",
            "station-test-note-b-secret", "station-test-endpoint-b-secret", "training-certificate-file-bytes",
-           "training-certificate-name-b-secret", "EQUIPMENT-SERIAL-B-SECRET", "equipment-note-b-secret")
+           "training-certificate-name-b-secret", "EQUIPMENT-SERIAL-B-SECRET", "equipment-note-b-secret", "saved-view-b-secret")
 
 
 
@@ -235,6 +235,11 @@ async def build(db) -> World:
     agency_contact = TeamAgencyContact(agency_id=agency.id, name="Dana Director", phone="207-555-0142",
                                        notes="agency-contact-note-b-secret", sort_order=0, created_at=NOW, version=1)
     db.add(agency_contact)
+    # A saved roster view, named so the leak check can find it.
+    saved_view = TeamSavedView(team_id=b.id, name="saved-view-b-secret", name_key="saved-view-b-secret", builtin="all",
+                               created_at=NOW, created_by_id=w.users["b_admin"].id, version=1)
+    db.add(saved_view)
+    await db.flush()
     # Training: a team course on the list, a spare one to archive, and a
     # reported record on south_rec. The certificate number and the note are
     # for staff over the record (and the member, the number only).
@@ -294,7 +299,7 @@ async def build(db) -> World:
                  combination=combination.id, station_test=station_test.id, equipment=equipment.id,
                  spare_item=spare_item.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
-                 agency=agency.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
+                 agency=agency.id, saved_view=saved_view.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
                  training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
                  training_record=training_record.id, training_level=training_level.id, **imports)
     return w
@@ -382,6 +387,10 @@ def asset_ver(key, **extra):
 
 def agency(name):
     return lambda w: {"team_id": w.B, "agency_id": w.ids[name]}
+
+
+def saved_view(w):
+    return {"team_id": w.B, "view_id": w.ids["saved_view"]}
 
 
 def agency_contact(w):
@@ -678,6 +687,12 @@ CASES: Dict[tuple, Case] = {
     ("GET", "/api/teams/{team_id}/roster/station-search"): Case(
         "b_admin", team, query="?q=" + quote(json.dumps({"lines": [{"band": "2m", "mode": "FM voice"}],
                                                         "tested": True}))),
+    # Saved roster views: roster staff list and save; whoever saved one, or a team administrator, changes it.
+    ("GET", "/api/teams/{team_id}/roster/views"): Case("b_admin", team),
+    ("POST", "/api/teams/{team_id}/roster/views"): Case("b_admin", team, const({"name": "HF net control", "builtin": "reserve"})),
+    ("PATCH", "/api/teams/{team_id}/roster/views/{view_id}"): Case(
+        "b_admin", saved_view, lambda db, w: _version_extra(db, TeamSavedView, w.ids["saved_view"], name="Renamed view")),
+    ("DELETE", "/api/teams/{team_id}/roster/views/{view_id}"): Case("b_admin", saved_view, ver(TeamSavedView, "saved_view")),
     # Team fields: administrators define them; values travel on the member routes.
     ("GET", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team),
     ("POST", "/api/teams/{team_id}/custom-fields"): Case("b_admin", team, const({"label": "Apparel size", "kind": "text"})),
