@@ -63,14 +63,21 @@ export function importCountParts(counts: TeamImportCounts) {
   };
 }
 
-/** "12 added, 30 updated, 4 unchanged, 2 skipped, 1 needs review". Zero counts are left out. */
+/** "12 added, 30 updated, 4 unchanged, 2 skipped, 1 needs review". Zero counts are left out.
+ * A draft's counts are plans (create, update, skip), so they read "to add", "to update", "to skip";
+ * a committed import's (created, updated, skipped) read as done. */
 export function importCountsSentence(counts: TeamImportCounts): string {
   const p = importCountParts(counts);
+  const done = (n: number | undefined) => count(n);
+  const planned = { add: done(counts.create), update: done(counts.update), skip: done(counts.skip) };
   const parts = [
-    p.added > 0 && `${p.added} added`,
-    p.updated > 0 && `${p.updated} updated`,
+    p.added - planned.add > 0 && `${p.added - planned.add} added`,
+    planned.add > 0 && `${planned.add} to add`,
+    p.updated - planned.update > 0 && `${p.updated - planned.update} updated`,
+    planned.update > 0 && `${planned.update} to update`,
     p.unchanged > 0 && `${p.unchanged} unchanged`,
-    p.skipped > 0 && `${p.skipped} skipped`,
+    p.skipped - planned.skip > 0 && `${p.skipped - planned.skip} skipped`,
+    planned.skip > 0 && `${planned.skip} to skip`,
     p.review > 0 && `${p.review} ${plural(p.review, 'needs', 'need')} review`,
     p.errors > 0 && `${p.errors} ${plural(p.errors, 'error', 'errors')}`,
     p.conflicts > 0 && `${p.conflicts} changed since review`,

@@ -45,7 +45,7 @@ describe('importCountsSentence', () => {
   });
   it('reads a draft by its own names and adds the rest', () => {
     expect(importCountsSentence({ rows: 9, create: 3, update: 2, skip: 1, review: 2, error: 1 }))
-      .toBe('3 added, 2 updated, 1 skipped, 2 need review, 1 error');
+      .toBe('3 to add, 2 to update, 1 to skip, 2 need review, 1 error');
     expect(importCountsSentence({ rows: 4, unmapped: 4 })).toBe('4 not mapped yet');
   });
   it('names conflicts and handles an empty import', () => {
