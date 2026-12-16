@@ -1,6 +1,10 @@
 """The team library's files, checks and responses (TEAM-ACTIVATION-CALLOUTS.md
 5.18). Who may read or change an item is app/teams/access.py, never here.
 
+Training certificates (routers/teams_training.py) use the same checks,
+limited to CERTIFICATE_TYPES, and the same storage under
+DATA_DIR/team_certificates/<team_id>/; who reads them is access.py too.
+
 Files live at DATA_DIR/team_library/<team_id>/<stored_name>. DATA_DIR is
 copied whole into every backup (app/backup/archive.py), so they are backed
 up with the database. Nothing mounts that folder as static files: the only
@@ -32,8 +36,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.backup import paths
 
-# Tests point this at a temporary folder.
+# Tests point these at a temporary folder.
 LIBRARY_DIR = paths.DATA_DIR / "team_library"
+# Training certificates (routers/teams_training.py): the same checks and
+# storage, in a folder of their own so the library's never mixes with a
+# member's private files. Also under DATA_DIR, so backed up the same way.
+CERTIFICATE_DIR = paths.DATA_DIR / "team_certificates"
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 UPLOAD_REFUSED = "Upload a PDF, office document, text file or image."
@@ -80,6 +88,10 @@ ALLOWED_TYPES = {
     "jpg": "image/jpeg",
     "jpeg": "image/jpeg",
 }
+
+# A training certificate: a PDF, or a photo of a paper one (Brad, 2026-12-15).
+CERTIFICATE_TYPES = {ext: ALLOWED_TYPES[ext] for ext in ("pdf", "jpg", "jpeg", "png")}
+CERTIFICATE_REFUSED = "Upload a PDF, JPG or PNG file."
 
 
 def _zip_names(data: bytes) -> Optional[zipfile.ZipFile]:
@@ -131,16 +143,21 @@ def clean_file_name(name: Optional[str]) -> str:
     return name
 
 
-def check_upload(file_name: str, data: bytes) -> tuple[str, str]:
-    """(extension, content type) for an allowed upload, else refuse it."""
+def check_upload(file_name: str, data: bytes, allowed: Optional[dict] = None,
+                 refused: str = UPLOAD_REFUSED) -> tuple[str, str]:
+    """(extension, content type) for an allowed upload, else refuse it.
+    allowed: {extension: content type}, a subset of ALLOWED_TYPES (their
+    content checks are the ones above); the library's whole list when None.
+    refused: the 415 message naming what may be uploaded."""
+    allowed = ALLOWED_TYPES if allowed is None else allowed
     if len(data) > MAX_FILE_BYTES:
         raise HTTPException(413, "The file is larger than 20 MB.")
     if not data:
         raise HTTPException(400, "The file is empty.")
     ext = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
-    if ext not in ALLOWED_TYPES or not _content_matches(ext, data):
-        raise HTTPException(415, UPLOAD_REFUSED)
-    return ext, ALLOWED_TYPES[ext]
+    if ext not in allowed or ext not in ALLOWED_TYPES or not _content_matches(ext, data):
+        raise HTTPException(415, refused)
+    return ext, allowed[ext]
 
 
 async def read_upload(upload) -> bytes:
@@ -151,21 +168,23 @@ async def read_upload(upload) -> bytes:
 
 # ========== STORAGE ==========
 
-def file_path(team_id: int, stored_name: str) -> Path:
-    """Where a stored file lives. Refuses any name the app did not make."""
+def file_path(team_id: int, stored_name: str, root: Optional[Path] = None) -> Path:
+    """Where a stored file lives. Refuses any name the app did not make.
+    root: the folder (CERTIFICATE_DIR for a certificate); LIBRARY_DIR when
+    None, read when called so a test's folder applies."""
     if not _STORED_NAME.match(stored_name or ""):
         raise HTTPException(404, "File not found.")
-    return LIBRARY_DIR / str(int(team_id)) / stored_name
+    return (LIBRARY_DIR if root is None else root) / str(int(team_id)) / stored_name
 
 
 class PendingFile:
     """An upload written to a temporary name, waiting for its row to commit."""
 
-    def __init__(self, team_id: int, ext: str, data: bytes):
+    def __init__(self, team_id: int, ext: str, data: bytes, root: Optional[Path] = None):
         self.stored_name = f"{secrets.token_hex(16)}.{ext}"
         self.size = len(data)
         self.sha256 = hashlib.sha256(data).hexdigest()
-        self.final = file_path(team_id, self.stored_name)
+        self.final = file_path(team_id, self.stored_name, root)
         self.final.parent.mkdir(parents=True, exist_ok=True)
         self.temp = self.final.with_name(f".{self.stored_name}.part")
         self.temp.write_bytes(data)

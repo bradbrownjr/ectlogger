@@ -48,6 +48,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'library.item_changed': 'Changed a library item',
   'library.item_removed': 'Removed a library item',
   'member.contact_cleared': "Removed a former member's contact details",
+  'member.training_deleted': "Deleted a former member's training",
   'member.import_reversed': 'Undid an import on a record',
   'member.imported': 'Added a roster record by import',
   'member.self_exported': 'Downloaded their own record',
@@ -79,6 +80,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.station_test_reviewed': 'Reviewed a station test',
   'membership.station_updated': 'Changed a station',
   'membership.training_added': 'Recorded a training course',
+  'membership.training_certificate_added': 'Attached a certificate',
+  'membership.training_certificate_removed': 'Removed a certificate',
+  'membership.training_certificate_replaced': 'Replaced a certificate',
   'membership.training_changed': 'Changed a training record',
   'membership.training_checked': 'Checked a training record',
   'membership.training_level_changed': 'Changed a level sign-off',
@@ -301,8 +305,11 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'membership.training_added':
     case 'membership.training_changed':
     case 'membership.training_checked':
-    case 'membership.training_removed': {
-      // The course and level only: a certificate number or note is never in the history.
+    case 'membership.training_removed':
+    case 'membership.training_certificate_added':
+    case 'membership.training_certificate_replaced':
+    case 'membership.training_certificate_removed': {
+      // The course and level only: a certificate number, file name or note is never in the history.
       const course = typeof details.course === 'string' ? details.course : '';
       const level = typeof details.level === 'string' ? `at ${details.level}` : '';
       extra = [course, level].filter(Boolean).join(' ');
@@ -360,6 +367,14 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     case 'member.contact_cleared':
       extra = details.how === 'retention' ? 'retention settings' : details.how === 'staff' ? 'by staff' : '';
+      break;
+    case 'member.training_deleted':
+      // Counts only: what the records said is never in the history.
+      extra = [
+        count(details.records) > 0 && plural(count(details.records), 'record', 'records'),
+        count(details.levels) > 0 && plural(count(details.levels), 'level sign-off', 'level sign-offs'),
+        count(details.certificates) > 0 && plural(count(details.certificates), 'certificate', 'certificates'),
+      ].filter(Boolean).join(', ');
       break;
     case 'import.committed': {
       // Counts only: an import's history never holds a value from the file.

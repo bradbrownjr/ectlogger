@@ -20,7 +20,8 @@ from app.teams.members import (
     request_response, require_member_rule, review_appointment, write_profile_fields,
 )
 from app.teams.review import confirm_record, period_days, review_settings, soon_days, today_utc
-from app.teams.retention import clear_contact_details
+from app.teams.library import remove_files
+from app.teams.retention import clear_contact_details, delete_training
 from app.teams.training import START_KEY as TRAINING_START, roster_counts as training_roster_counts, roster_levels
 from app.teams.units import get_team_unit
 
@@ -375,20 +376,30 @@ async def update_staff_note(team_id: int, membership_id: int, data: S.TeamNoteUp
 
 @router.post("/{team_id}/members/{membership_id}/clear-contact", response_model=S.TeamMemberResponse,
              response_model_exclude_unset=True)
-async def clear_contact(team_id: int, membership_id: int, data: S.TeamVersion, db: Db, user: Viewer):
+async def clear_contact(team_id: int, membership_id: int, data: S.TeamClearContact, db: Db, user: Viewer):
     """Remove a former member's email, phone numbers and address from the team's
     record, as the daily retention rule does. Name, callsign, dates, units and
-    history stay. Nothing to clear is not an error and writes no history."""
+    history stay. Nothing to clear is not an error and writes no history.
+    delete_training (off unless sent, for when the member asks): also delete
+    their training records, level sign-offs and certificate files; the
+    history row gives the counts only, and the files go after the commit."""
     team, access, member, account, profile, target = await _member(db, team_id, membership_id, user, write=True)
     require_member_rule(access, target, A.may_manage_member)
     if member.stage != "historical":
         raise HTTPException(400, "Only a former member's contact details can be removed.")
     check_version(member, data.version)
-    if await clear_contact_details(db, member, profile, user, how="staff"):
+    changed = await clear_contact_details(db, member, profile, user, how="staff")
+    certificates = []
+    if data.delete_training:
+        require_member_rule(access, target, A.may_delete_former_training)
+        counts, certificates = await delete_training(db, member, user)
+        changed = changed or counts["records"] > 0 or counts["levels"] > 0
+    if changed:
         bump_membership(member, user)
     await db.flush()
     result = await member_response(db, member, account, profile, target, access, detail=True)
     await db.commit()
+    remove_files(certificates)
     return result
 
 

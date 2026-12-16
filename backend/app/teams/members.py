@@ -209,6 +209,12 @@ async def member_response(db, membership, user, profile, target, access, *, deta
         result["actions"]["review_station_tests"] = A.may_review_station_tests(access, target)
         result["write_groups"] = sorted(A.member_write_groups(access, target))
         result["actions"]["review_titles"] = A.may_review_appointment(access)
+        # A Former record that still holds training: staff may delete it when the member asks,
+        # with or without contact details left to clear. Left out otherwise.
+        if A.may_delete_former_training(access, target):
+            from app.teams.retention import holds_training
+            if await holds_training(db, membership.id):
+                result["actions"]["delete_training"] = True
         # The team's own fields this viewer reads here. Left out entirely when
         # there are none, so a team with no fields answers as it always has.
         fields = await load_fields(db, membership.team_id)

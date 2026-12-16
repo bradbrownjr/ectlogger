@@ -18,7 +18,8 @@ type Dialog =
   | { kind: 'unit' }
   | { kind: 'number' }
   | { kind: 'removeUnit'; id: number; name: string }
-  | { kind: 'clearContact' }
+  | { kind: 'clearContact'; deleteTraining: boolean }
+  | { kind: 'deleteTraining' }
   | { kind: 'followUp' };
 
 // Runs one staff call. The dialog or button that started it shows the busy state and the error.
@@ -213,7 +214,13 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
       {/* Shows for a saved former record that still holds any contact detail. The team's
           retention setting does the same thing on its own schedule. */}
       {member.stage === 'historical' && hasContactDetails(member) && <Section title="Contact details">
-        <Box><Button {...action} color="error" onClick={() => open({ kind: 'clearContact' })}>Remove contact details</Button></Box>
+        <Box><Button {...action} color="error" onClick={() => open({ kind: 'clearContact', deleteTraining: false })}>Remove contact details</Button></Box>
+      </Section>}
+      {/* ========== FORMER MEMBER'S TRAINING ========== */}
+      {/* Shows once the contact details are gone (often by the retention setting) but the record still
+          holds training: staff delete it only when the member asks. The server decides (actions.delete_training). */}
+      {member.stage === 'historical' && !hasContactDetails(member) && member.actions.delete_training && <Section title="Training records">
+        <Box><Button {...action} color="error" onClick={() => open({ kind: 'deleteTraining' })}>Delete training records</Button></Box>
       </Section>}
 
       {/* ========== UNIT NUMBER ========== */}
@@ -315,8 +322,21 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
     {dialog?.kind === 'number' && <NumberDialog {...dialogProps} />}
     {dialog?.kind === 'followUp' && <FollowUpDialog {...dialogProps} />}
     {dialog?.kind === 'clearContact' && <MemberDialog title="Remove contact details?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
-      onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, { version }), 'Could not remove the contact details.')}>
+      onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, {
+        version, ...(dialog.deleteTraining ? { delete_training: true } : {}),
+      }), 'Could not remove the contact details.')}>
       <Typography>This clears {member.name ?? 'this member'}&apos;s email, phone numbers and address from the team&apos;s record. Their name, callsign, dates and history stay.</Typography>
+      {/* Off by default: training stays when a member leaves, and goes only when the member asks.
+          Offered only while the record holds training. */}
+      {member.actions.delete_training && <FormControlLabel sx={{ minHeight: 44 }} label="Also delete their training records and certificates"
+        control={<Checkbox checked={dialog.deleteTraining} disabled={busy}
+          onChange={(event) => setDialog({ kind: 'clearContact', deleteTraining: event.target.checked })} />} />}
+      {dialog.deleteTraining && <Typography variant="body2" color="text.secondary">Only when the member asks. This deletes every training record, level sign-off and certificate file on this record, and can&apos;t be undone.</Typography>}
+    </MemberDialog>}
+    {dialog?.kind === 'deleteTraining' && <MemberDialog title="Delete their training records?" action="Delete" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
+      onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, { version, delete_training: true }), 'Could not delete the training records.')}>
+      <Typography>This deletes {member.name ?? 'this member'}&apos;s training records, level sign-offs and certificate files from the team&apos;s record.</Typography>
+      <Typography variant="body2" color="text.secondary">Only when the member asks. This can&apos;t be undone.</Typography>
     </MemberDialog>}
     {dialog?.kind === 'removeUnit' && <MemberDialog title="Remove from unit?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
       onSubmit={() => submit(() => teamApi.removeAssignment(teamId, member.id, dialog.id, { version }), 'Could not remove the unit.')}>

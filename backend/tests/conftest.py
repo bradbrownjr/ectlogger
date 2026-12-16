@@ -119,10 +119,11 @@ def _admin_mode_open_for_admins(request, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _team_library_dir(tmp_path, monkeypatch):
-    """Team library uploads go to a temporary folder in every test, never
-    backend/data (app/teams/library.py)."""
+    """Team library uploads and training certificates go to a temporary
+    folder in every test, never backend/data (app/teams/library.py)."""
     import app.teams.library as library
     monkeypatch.setattr(library, "LIBRARY_DIR", tmp_path / "team_library")
+    monkeypatch.setattr(library, "CERTIFICATE_DIR", tmp_path / "team_certificates")
 
 
 @pytest_asyncio.fixture()

@@ -4,7 +4,7 @@ import {
   acceptedText, categoryLabel, checkedText, courseName, groupByLevel, isTask, levelProgressText, matchesCourseSearch,
   matchesPickerFilter, moveWithinLevel, needsTraining, notRecorded, pickerFilterFor, recordLine, requiredDoneText,
   rosterHasTraining, rosterTrainingChips, rosterTrainingLevel, rowMet, sortPickerCourses, sourceChipLabel,
-  levelProgressSummary, levelSummaryText, manageOpenLevels, memberOpenLevels,
+  levelProgressSummary, levelSummaryText, manageOpenLevels, memberOpenLevels, certificateProblem, CERTIFICATE_ACCEPT,
 } from './teamTraining';
 
 const date = (value: string) => `<${value}>`;
@@ -184,5 +184,23 @@ describe('folding levels', () => {
     expect([...memberOpenLevels(cert, { taskBook: false, signed: [], progress: [progress('Members', 1, 1), progress('Leaders', 2, 2)] })])
       .toEqual(['Members']);
     expect([...memberOpenLevels([null], { taskBook: false, signed: [], progress: [] })]).toEqual([]);
+  });
+});
+
+describe('certificateProblem', () => {
+  const file = (name: string, size = 10) => new File([new Uint8Array(size)], name);
+  it('takes a PDF, JPG or PNG up to 20 MB, as the server does', () => {
+    expect(CERTIFICATE_ACCEPT).toBe('.pdf,.jpg,.jpeg,.png');
+    for (const name of ['cert.pdf', 'photo.JPG', 'photo.jpeg', 'scan.png']) expect(certificateProblem(file(name))).toBeNull();
+    expect(certificateProblem(null)).toBeNull();
+  });
+  it('refuses other types, an empty file and one over 20 MB', () => {
+    expect(certificateProblem(file('cert.docx'))).toBe('Upload a PDF, JPG or PNG file.');
+    expect(certificateProblem(file('cert.txt'))).toBe('Upload a PDF, JPG or PNG file.');
+    expect(certificateProblem(file('cert'))).toBe('Upload a PDF, JPG or PNG file.');
+    expect(certificateProblem(file('cert.pdf', 0))).toBe('The file is empty.');
+    const big = file('cert.pdf');
+    Object.defineProperty(big, 'size', { value: 20 * 1024 * 1024 + 1 });
+    expect(certificateProblem(big)).toBe('The file is larger than 20 MB.');
   });
 });

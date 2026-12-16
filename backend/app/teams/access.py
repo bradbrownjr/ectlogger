@@ -774,6 +774,17 @@ def may_search_stations(a: TeamAccess) -> bool:
 #                the member on their own); written only by staff over the
 #                record (the EC and the EC's designees, Task Book p. 2 and
 #                ARES Plan p. 7), never by the member or support.
+#   certificates one file per record (a PDF or a photo; Brad, 2026-12-15).
+#                Downloaded by exactly who reads the record's training
+#                records (the member, staff over the record, support with
+#                the read logged): never teammates, staff outside the
+#                record's units or section leadership, whatever is shared.
+#                Attached by staff over the record to any record, and by
+#                the member to one of their own that has none while they
+#                may add their own training. Replaced or removed by staff,
+#                or by the member on their own record while it is still
+#                reported (the rule for changing the record). Support never
+#                writes.
 
 def may_see_training_list(a: TeamAccess) -> bool:
     """The adopted list, the team's own courses and the starting point."""
@@ -812,6 +823,30 @@ def may_change_training_record(a: TeamAccess, t: MemberTarget, record) -> bool:
     if may_manage_training_records(a, t):
         return True
     return may_add_own_training(a, t) and record.status == "reported"
+
+
+def may_download_training_certificate(a: TeamAccess, t: MemberTarget) -> bool:
+    """Download a record's certificate file: whoever reads the record."""
+    return may_see_training_records(a, t)
+
+
+def may_attach_training_certificate(a: TeamAccess, t: MemberTarget, record) -> bool:
+    """Attach a certificate to a record that has none: staff over the
+    record, or the member on their own while they may add their own
+    training (whatever the record's status; attaching does not check it)."""
+    return may_manage_training_records(a, t) or may_add_own_training(a, t)
+
+
+def may_change_training_certificate(a: TeamAccess, t: MemberTarget, record) -> bool:
+    """Replace or remove a record's certificate: who may change the record."""
+    return may_change_training_record(a, t, record)
+
+
+def may_delete_former_training(a: TeamAccess, t: MemberTarget) -> bool:
+    """Delete a former member's training records, level sign-offs and
+    certificate files at their request (retention.delete_training): staff
+    over the record, on a Former record only."""
+    return t.stage == "historical" and may_manage_member(a, t)
 
 
 def may_see_training_levels(a: TeamAccess, t: MemberTarget) -> bool:

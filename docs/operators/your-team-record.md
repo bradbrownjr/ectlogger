@@ -92,7 +92,7 @@ Once your team has chosen the courses it asks for, your **About** tab has a **Tr
 - Your **Task Book level**, such as **Task Book level: Basic**, once a team lead has signed off a level as "Recommended as certified for this level".
 - How far along you are at each level, such as "Basic: 2 of 3 required". A level where the team marked nothing required counts everything on it instead, such as "Intermediate: 1 of 20 done".
 - Each level sign-off: the level, the outcome, who signed it and when, and their comments.
-- One line for each course you've recorded, such as "IS-100 · Mar 4, 2026 · Checked by W1PINE, Mar 5, 2026". A course that has to be renewed shows when it runs out, such as "SKYWARN Basic · expires Apr 2, 2027". Click the course name to open the course's own page.
+- One line for each course you've recorded, such as "IS-100 · Mar 4, 2026 · Checked by W1PINE, Mar 5, 2026". A course that has to be renewed shows when it runs out, such as "SKYWARN Basic · expires Apr 2, 2027". Click the course name to open the course's own page. A paperclip on the line means a certificate file is attached; click it to download the file.
 - A line for each required course you haven't recorded yet, reading **Not recorded**, with what the course is.
 - The team's tasks under each level, such as **Basic tasks**: each one "Not done yet", **Reported**, or signed off with who and when.
 
@@ -100,11 +100,19 @@ To add a course:
 
 1. Click **Add training**.
 2. Pick the **Course**, and enter the **Date completed** if you know it. Leave it blank if you don't.
-3. Add the **Certificate number** if you have one, and click **Add**.
+3. Add the **Certificate number** if you have one.
+4. To attach your certificate, click **Attach certificate** and choose the file: a PDF, or a JPG or PNG photo of a paper certificate, up to 20 MB. The file's name and size show under the button.
+5. Click **Add**. If the file is refused, nothing is added, and the message says why.
 
 For a task, click **I've done this** beside it, check the date (it starts at today), and click **I've done this**.
 
-What you add shows **Reported** until a team lead checks it against your certificate, or signs off the task. You can edit or remove it while it says Reported. Once a lead has checked it, ask a lead to change it. Other teammates don't see your training.
+What you add shows **Reported** until a team lead checks it against your certificate, or signs off the task. Attaching a file doesn't check it. You can edit or remove it while it says Reported. Once a lead has checked it, ask a lead to change it. Other teammates don't see your training.
+
+### Your certificate files
+
+Each training record can hold one certificate file. To add one later, or change it, click the edit icon on the line. Under **Certificate file**, click **Attach certificate**, **Replace** or **Remove certificate**, then click **Save**. You can do this while the record says Reported; once a lead has checked it, ask a lead to replace or remove the file.
+
+Only you and your team's leads over your record can download your certificate files. Teammates and the section never see them. The team's history says a certificate was attached, replaced or removed for a course, and never the file's name. A file you remove, or one you replace, is deleted. Your files stay on your record if you leave the team, and are deleted when you ask a team lead to delete your training.
 
 ## What waits for review
 
@@ -178,7 +186,7 @@ The **Agencies** tile on the team's page opens the agencies your team serves, su
 
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your training records and level sign-offs, your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

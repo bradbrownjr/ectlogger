@@ -13,6 +13,17 @@ describe('describeTeamHistory', () => {
     }))).toBe('Recorded a station test: Go kit, 2m · VARA · Winlink client · RF peer-to-peer, partly worked');
   });
 
+  it('names the course of a certificate change and counts deleted training, never a file name', () => {
+    expect(describeTeamHistory(entry('membership.training_certificate_added', { course: 'IS-100 Introduction to ICS', course_key: 'is-100' })))
+      .toBe('Attached a certificate: IS-100 Introduction to ICS');
+    expect(describeTeamHistory(entry('membership.training_certificate_replaced', { course: 'IS-700' })))
+      .toBe('Replaced a certificate: IS-700');
+    expect(describeTeamHistory(entry('membership.training_certificate_removed', { file_name: 'secret.pdf' })))
+      .toBe('Removed a certificate');
+    expect(describeTeamHistory(entry('member.training_deleted', { records: 3, levels: 1, certificates: 2 })))
+      .toBe("Deleted a former member's training: 3 records, 1 level sign-off, 2 certificates");
+  });
+
   it('uses the label alone when the details add nothing', () => {
     expect(describeTeamHistory(entry('invite.sent', { invite_id: 4, email: 'pat@example.test' }))).toBe('Sent an invite');
     expect(describeTeamHistory(entry('team.created'))).toBe('Started the team');

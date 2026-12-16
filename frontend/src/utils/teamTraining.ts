@@ -3,6 +3,7 @@ import type {
   TeamTrainingLevelRecord,
   TeamTrainingNeeded, TeamTrainingProgram, TeamTrainingRecord, TeamTrainingRequirement, TeamTrainingStart,
 } from '../services/api';
+import { fileProblem } from './teamLibrary';
 
 // ========== TRAINING ==========
 // Pure helpers for Manage > Training and a member's Training section (backend app/teams/training.py
@@ -256,4 +257,17 @@ export function memberOpenLevels(levels: readonly (string | null)[], options: {
   });
   const open = short ?? named[0];
   return new Set(open ? [open] : []);
+}
+
+// ========== CERTIFICATES ==========
+// Mirrors backend/app/teams/library.py CERTIFICATE_TYPES: a PDF, or a photo of a paper certificate.
+// The server decides; this only spares an upload that is certain to be refused.
+export const CERTIFICATE_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png'] as const;
+export const CERTIFICATE_ACCEPT = CERTIFICATE_EXTENSIONS.map((ext) => `.${ext}`).join(',');
+export const CERTIFICATE_REFUSED = 'Upload a PDF, JPG or PNG file.';
+export const CERTIFICATE_HINT = 'PDF, JPG or PNG, up to 20 MB.';
+
+/** Why this certificate file would be refused, or null when it may be sent. */
+export function certificateProblem(file: File | null): string | null {
+  return file ? fileProblem(file.name, file.size, CERTIFICATE_EXTENSIONS, CERTIFICATE_REFUSED) : null;
 }

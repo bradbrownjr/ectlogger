@@ -2536,7 +2536,15 @@ class TeamTrainingRecord(Base):
     (the member or an import said so) or checked (staff checked it; staff
     add records as checked). certificate_number and note are encrypted at
     rest like the other restricted Teams fields; the note is staff only.
-    Read and changed through access.may_see_training_records and friends."""
+    Read and changed through access.may_see_training_records and friends.
+
+    certificate_*: at most one certificate file (a PDF or a photo, migration
+    0017). The bytes are at DATA_DIR/team_certificates/<team_id>/<stored
+    name>, a random name, never served as a static file: only the download
+    route, after access.may_download_training_certificate, sends them
+    (app/teams/library.py). certificate_file_name is the uploaded name,
+    cleaned; the stored name never leaves the server. The file is deleted
+    with its record, and kept when the member leaves."""
     __tablename__ = "team_training_records"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -2554,6 +2562,12 @@ class TeamTrainingRecord(Base):
     updated_at = Column(UTCDateTime, nullable=True)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     version = Column(Integer, nullable=False, default=1)
+    certificate_stored_name = Column(String(64), nullable=True)
+    certificate_file_name = Column(String(255), nullable=True)  # as uploaded, cleaned, for the download
+    certificate_content_type = Column(String(100), nullable=True)  # from the extension allow-list, never the browser's
+    certificate_size = Column(Integer, nullable=True)
+    certificate_uploaded_at = Column(UTCDateTime, nullable=True)
+    certificate_uploaded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
 class TeamTrainingLevelRecord(Base):
