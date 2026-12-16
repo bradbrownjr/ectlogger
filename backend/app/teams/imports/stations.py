@@ -11,7 +11,7 @@ from app.models import (TeamExternalKey, TeamImportRow, TeamMemberEquipment, Tea
                         TeamStationConfig, TeamStationEquipment, TeamStationCombination, TeamStationTest)
 from app.teams import access as A, stations as T, station_writes as W
 from app.teams.imports import rows as R
-from app.teams.imports.equipment import _csv, _issue, decide
+from app.teams.imports.equipment import _csv, _dependency, _issue, decide
 from app.teams.imports.targets import TARGETS as MEMBER_TARGETS, TEMPLATE_MARKER, Target
 from app.teams.members import load_team_targets, now
 
@@ -84,12 +84,13 @@ def _values(station, links):
 
 def _evaluate(cells, decision, problem, headers, mapping, state):
     read = R.read_row(cells, headers, mapping, state)
-    member_id = state.member_keys.get(read.values.pop("member_key", None))
+    member_key = read.values.pop("member_key", None)
+    member_id = state.member_keys.get(member_key)
     result = R.RowResult("create", key_value=read.key_value, membership_id=member_id,
                          messages=read.errors, not_imported=read.not_imported)
     if member_id not in state.records:
-        return _issue(result, mapping.column_for("member_key") or "Member key",
-                      "Member key not found. Import this member in the same namespace first.")
+        return _dependency(result, mapping.column_for("member_key") or "Member key",
+                           "Member key not found. Import this member in the same namespace first.", member_key, "member")
     if not state.writable(member_id):
         return _issue(result, "", "You cannot change this member's stations.", "skip")
     if problem:
@@ -125,9 +126,9 @@ def _evaluate(cells, decision, problem, headers, mapping, state):
                 continue
             item = state.items.get(state.item_keys.get(key))
             if item is None:
-                _issue(result, read.columns["item_ids"], "Item key not found. Import the equipment first.")
+                _dependency(result, read.columns["item_ids"], "Item key not found. Import the equipment first.", key, "item")
             elif item.membership_id != member_id:
-                _issue(result, read.columns["item_ids"], "This item belongs to another member.")
+                _dependency(result, read.columns["item_ids"], "This item belongs to another member.", key, "item_other")
             elif item.id not in ids:
                 ids.append(item.id)
         if not ids:

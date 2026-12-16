@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  columnSamples, commitSummary, decodeMeaning, encodeMeaning, groupTargets, importCountsSentence, importError, importFileProblem,
+  columnSamples, commitSummary, dependencyMessage, importKindLabel, importPreviewValue, importRowName, decodeMeaning, encodeMeaning, groupTargets, importCountsSentence, importError, importFileProblem,
   importReversalSentence, importStatusLabel, initialMeaningChoices, keyColumnOf, matchReason, mappingBody, meaningValueMaps, outcomeColor,
   outcomeFilters, outcomeLabel, previewItemStatus, previewValueText, reconciledLabel, rowChoices, rowDisplayName, sameMapping,
   sensitiveKindFor, setColumnTarget, setKeyColumn, setMeaning, stageMeaning, stageParts, unitChoices, unmappedValueRows, usedTargets,
@@ -318,5 +318,25 @@ describe('unitChoices', () => {
   it('names active units by their path and skips archived ones', () => {
     expect(unitChoices([unit(1, 'North', null), unit(2, 'Station 2', 1), unit(3, 'Old', null, '2026-01-01')]))
       .toEqual([{ value: 1, label: 'North' }, { value: 2, label: 'North / Station 2' }]);
+  });
+});
+
+
+describe('import kinds', () => {
+  it('labels every kind and names rows from the mapped fields', () => {
+    expect(importKindLabel('capabilities')).toBe('What works on each station');
+    expect(importKindLabel('equipment')).toBe('Equipment');
+    const targets: TeamImportTarget[] = [{ key: 'function', label: 'Used for', kind: 'choice', group: 'skills', choices: [{ value: 'winlink_client', label: 'Winlink client' }] }];
+    expect(importPreviewValue('combination', { band: '2m', function: 'winlink_client' }, targets)).toBe('2m · Winlink client');
+    expect(importPreviewValue('item_ids', [12, 13], [], 'radio-001; battery-001')).toBe('radio-001; battery-001');
+    expect(importPreviewValue('item_ids', [12], [])).toBe('1 item');
+    expect(commitSummary({ create: 2 }, 'equipment')).toBe('Add 2 items.');
+    expect(commitSummary({ create: 1 }, 'capabilities')).toBe('Add 1 station capability.');
+    expect(importRowName('equipment', { cells: ['Example radio'], items: [] }, ['Model'], { Model: 'make_model' })).toBe('Example radio');
+    expect(importRowName('capabilities', { cells: ['2m', 'FM voice'], items: [] }, ['Band', 'Mode'], { Band: 'band', Mode: 'mode' })).toBe('2m · FM voice');
+  });
+  it('identifies the missing key and its source', () => {
+    expect(dependencyMessage({ kind: 'item_other', key: 'GK-01' })).toBe("Item key GK-01 is not in this member's equipment. Import the equipment file first.");
+    expect(dependencyMessage({ kind: 'station', key: 'home' })).toBe('Station key home was not found. Import the stations file first.');
   });
 });

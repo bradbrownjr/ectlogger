@@ -10,6 +10,7 @@ const NO_KEY = '';
 const rowSx = {
   display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr)' },
   gap: { xs: 1, md: 2 }, alignItems: 'center', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1,
+  '&:nth-of-type(even)': { bgcolor: 'action.hover' },
 } as const;
 
 // ========== STEP 1: COLUMNS ==========
@@ -33,12 +34,12 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
     <Typography color="text.secondary">Choose what each column of your file holds. Columns set to "Don't import" are left out.</Typography>
 
     {/* ========== KEY COLUMN ========== */}
-    <TextField select size="small" label="Key column" value={keyColumn ?? NO_KEY} disabled={disabled} fullWidth sx={{ maxWidth: { sm: 420 } }}
+    {detail.kind !== 'capabilities' && <TextField select size="small" label="Key column" value={keyColumn ?? NO_KEY} disabled={disabled} fullWidth sx={{ maxWidth: { sm: 420 } }}
       onChange={(event) => onColumns(setKeyColumn(columns, event.target.value === NO_KEY ? null : event.target.value))}
-      helperText="A key is a value that stays the same for each person, such as a member ID. With one, a re-import finds the same people. Without one, names and callsigns are only suggestions.">
+      helperText={detail.kind === 'members' ? "A key is a value that stays the same for each person, such as a member ID. With one, a re-import finds the same people. Without one, names and callsigns are only suggestions." : "Use a stable key to find the same record on a later import."}>
       <MenuItem value={NO_KEY}>No key column</MenuItem>
       {detail.headers.map((header) => <MenuItem key={header} value={header}>{header}</MenuItem>)}
-    </TextField>
+    </TextField>}
 
     {/* ========== COLUMNS ========== */}
     <Stack spacing={1} component="ul" aria-label="Columns in the file" sx={{ listStyle: 'none', p: 0, m: 0 }}>
@@ -72,24 +73,24 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
     </Stack>
 
     {/* ========== DATE FORMAT ========== */}
-    <FormControl disabled={disabled}>
+    {detail.kind === 'members' && <FormControl disabled={disabled}>
       <FormLabel id="import-date-format">Date format</FormLabel>
       <RadioGroup row aria-labelledby="import-date-format" value={dateFormat}
         onChange={(event) => onDateFormat(event.target.value as TeamImportMapping['date_format'])}>
         {DATE_FORMATS.map((item) => <FormControlLabel key={item.value} value={item.value} control={<Radio />} label={item.label} />)}
       </RadioGroup>
       <Typography variant="body2" color="text.secondary">How the dates in your file are written.</Typography>
-    </FormControl>
+    </FormControl>}
 
     {/* ========== UPDATE POLICY ========== */}
-    <FormControl disabled={disabled}>
-      <FormLabel id="import-update-policy">When a person is already on the roster</FormLabel>
+    {detail.kind !== 'capabilities' && <FormControl disabled={disabled}>
+      <FormLabel id="import-update-policy">{detail.kind === 'members' ? 'When a person is already on the roster' : 'When a record already exists'}</FormLabel>
       <RadioGroup aria-labelledby="import-update-policy" value={updatePolicy}
         onChange={(event) => onUpdatePolicy(event.target.value as TeamImportMapping['update_policy'])}>
         {UPDATE_POLICIES.map((item) => <FormControlLabel key={item.value} value={item.value} control={<Radio />}
           label={<><Typography component="span">{item.label}</Typography>
             <Typography variant="body2" color="text.secondary">{item.caption}</Typography></>} />)}
       </RadioGroup>
-    </FormControl>
+    </FormControl>}
   </Stack>;
 }

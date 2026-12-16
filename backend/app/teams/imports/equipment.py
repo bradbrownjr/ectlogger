@@ -74,14 +74,22 @@ def _issue(result, column, message, outcome="error"):
     return result
 
 
+def _dependency(result, column, text, key, kind):
+    _issue(result, column, text)
+    if key:
+        result.dependency_errors.append({"message_index": len(result.messages) - 1, "key": key, "kind": kind})
+    return result
+
+
 def _evaluate(cells, decision, problem, headers, mapping, state):
     read = R.read_row(cells, headers, mapping, state)
-    member_id = state.member_keys.get(read.values.pop("member_key", None))
+    member_key = read.values.pop("member_key", None)
+    member_id = state.member_keys.get(member_key)
     result = R.RowResult("create", key_value=read.key_value, membership_id=member_id,
                          not_imported=read.not_imported, messages=read.errors)
     if member_id not in state.records:
-        return _issue(result, mapping.column_for("member_key") or "Member key",
-                      "Member key not found. Import this member in the same namespace first.")
+        return _dependency(result, mapping.column_for("member_key") or "Member key",
+                           "Member key not found. Import this member in the same namespace first.", member_key, "member")
     if not state.writable(member_id):
         return _issue(result, "", "You cannot change this member's equipment.", "skip")
     if problem:

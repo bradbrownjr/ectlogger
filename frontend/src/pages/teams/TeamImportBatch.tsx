@@ -209,6 +209,7 @@ function ImportBatchPage() {
   }, []);
 
   const parts = detail ? importCountParts(detail.counts) : null;
+  const actionable = parts && detail ? parts.added + parts.updated + (detail.kind === 'members' ? 0 : parts.unchanged) : 0;
   const canReverse = detail?.status === 'committed' && !detail.purged;
   const reviewFilter = detail?.status === 'reversed' && (detail.counts.reversal?.kept ?? 0) > 0 ? 'kept' : undefined;
   const backTo = `/teams/${id}/roster/import`;
@@ -254,11 +255,11 @@ function ImportBatchPage() {
         {draft && <Button variant="outlined" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'delete' }); }} sx={{ minHeight: 44 }}>Delete draft</Button>}
         {draft && step < REVIEW && <Button variant="contained" color="primary" disabled={busy} onClick={() => void go(step + 1)}
           startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Next</Button>}
-        {draft && step === REVIEW && <Button variant="contained" color="primary" disabled={busy || parts.added + parts.updated === 0}
+        {draft && step === REVIEW && <Button variant="contained" color="primary" disabled={busy || actionable === 0}
           onClick={() => { setDialogError(''); setConfirm({ kind: 'import' }); }} sx={{ minHeight: 44 }}>Import</Button>}
         {canReverse && <Button variant="contained" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'reverse' }); }} sx={{ minHeight: 44 }}>Reverse import</Button>}
       </Box>
-      {draft && step === REVIEW && parts.added + parts.updated === 0 && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'right' }}>
+      {draft && step === REVIEW && actionable === 0 && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'right' }}>
         No row will be added or updated yet.
       </Typography>}
       {detail.status === 'committed' && detail.purged && <Typography variant="body2" color="text.secondary">
@@ -268,13 +269,13 @@ function ImportBatchPage() {
       {/* ========== CONFIRMATIONS ========== */}
       {confirm?.kind === 'import' && <MemberDialog title="Import this file?" action="Import" busy={busy} error={dialogError} onReload={() => { setConfirm(null); reload(); }}
         onClose={() => setConfirm(null)} onSubmit={confirmed}>
-        <Typography>{commitSummary(detail.counts)}</Typography>
+        <Typography>{commitSummary(detail.counts, detail.kind)}</Typography>
         <Typography>
-          {detail.mapping?.update_policy === 'update'
+          {detail.kind === 'capabilities' ? 'Each new combination is added to its station.' : detail.mapping?.update_policy === 'update'
             ? 'Values that differ from what is on a record are replaced.'
             : 'A value already on a record is never changed.'}
         </Typography>
-        <Typography>The import does not invite anyone, send email, link accounts or give permissions.</Typography>
+        {detail.kind === 'members' && <Typography>The import does not invite anyone, send email, link accounts or give permissions.</Typography>}
         {busy && <Typography color="text.secondary" aria-live="polite">Importing. Stay on this page until it finishes.</Typography>}
       </MemberDialog>}
       {confirm?.kind === 'reverse' && <MemberDialog title="Reverse this import?" action="Reverse" color="error" busy={busy} error={dialogError}
@@ -283,7 +284,7 @@ function ImportBatchPage() {
       </MemberDialog>}
       {confirm?.kind === 'delete' && <MemberDialog title="Delete this draft?" action="Delete draft" color="error" busy={busy} error={dialogError}
         onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
-        <Typography>The file's rows are deleted. Nothing has been added to the roster.</Typography>
+        <Typography>The file's rows are deleted. Nothing has been imported.</Typography>
       </MemberDialog>}
       {confirm?.kind === 'clear' && <MemberDialog title="Save these changes?" action="Save and clear" color="warning" busy={busy}
         onClose={() => setConfirm(null)} onSubmit={confirmed}>

@@ -4,7 +4,7 @@ import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { teamImportApi, type TeamImportCounts, type TeamImportDetail, type TeamImportRow } from '../../../services/api';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
 import {
-  IMPORT_PAGE_SIZE, importCountParts, importError, outcomeFilters, rowDisplayName,
+  IMPORT_PAGE_SIZE, importCountParts, importError, outcomeFilters, importRowName,
 } from '../../../utils/teamImports';
 import TeamError from '../TeamError';
 import ImportRowCard from './ImportRowCard';
@@ -139,7 +139,7 @@ export default function ReviewStep({ teamId, detail, canDecide, initialFilter, o
     {rows === null && !error && <CircularProgress aria-label="Loading rows" />}
     {rows !== null && rows.length === 0 && <Typography color="text.secondary">No rows to show.</Typography>}
     {rows !== null && rows.length > 0 && <Stack component="ul" spacing={1} aria-label="Rows of the file" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-      {rows.map((row) => <ImportRowCard key={row.id} row={row} name={rowDisplayName(row, detail.headers, columns)} targets={detail.targets}
+      {rows.map((row) => <ImportRowCard key={row.id} row={row} name={importRowName(detail.kind, row, detail.headers, columns)} kind={detail.kind} targets={detail.targets} headers={detail.headers} columns={columns}
         draft={draft} canDecide={canDecide} busy={busyRow !== null || bulkBusy} expanded={expanded.has(row.id)}
         onToggle={() => toggle(row.id)} onDecide={(decision, match) => void decide(row, decision, match)} />)}
     </Stack>}

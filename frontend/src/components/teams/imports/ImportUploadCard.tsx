@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Alert, Box, Button, CircularProgress, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, LinearProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
-import { teamImportApi } from '../../../services/api';
+import { teamImportApi, type TeamImportKind } from '../../../services/api';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
-import { IMPORT_DEFAULT_SOURCE, importError, importFileProblem } from '../../../utils/teamImports';
+import { IMPORT_DEFAULT_SOURCE, IMPORT_KINDS, importError, importFileProblem } from '../../../utils/teamImports';
 import { formatFileSize } from '../../../utils/teamLibrary';
 import TeamError from '../TeamError';
 
@@ -15,6 +15,7 @@ const SOURCE_NAME_MAX = 100;
 // CSV UTF-8) and its words are shown as sent; the size check here only spares a wait. The file's rows are
 // never kept in the browser beyond the request: the next page loads them from the draft.
 export default function ImportUploadCard({ teamId, onUploaded }: { teamId: number; onUploaded: (batchId: number) => void }) {
+  const [kind, setKind] = useState<TeamImportKind>('members');
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState(IMPORT_DEFAULT_SOURCE);
   const [problem, setProblem] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
     if (!file || problem || busy) return;
     setBusy(true); setError(''); setProgress(0);
     try {
-      const { data } = await teamImportApi.upload(teamId, file, sourceName, setProgress);
+      const { data } = await teamImportApi.upload(teamId, file, sourceName, setProgress, kind);
       onUploaded(data.id);
     } catch (err) {
       setError(importError(err, 'Could not upload the file.').message);
@@ -45,11 +46,11 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
     }
   };
 
-  const downloadKeys = async () => {
+  const downloadKeys = async (downloadKind: TeamImportKind) => {
     if (keysBusy) return;
     setKeysBusy(true); setKeysError('');
     try {
-      const response = await teamImportApi.referenceKeys(teamId, sourceName);
+      const response = await teamImportApi.referenceKeys(teamId, sourceName, downloadKind);
       saveBlob(response.data, filenameFromDisposition(response.headers['content-disposition'], 'reference-keys.csv'));
     } catch (err) {
       setKeysError(await blobErrorMessage(err, 'Could not download the keys.'));
@@ -59,13 +60,13 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
   };
 
   // The blank template, or the example file with three made-up people; both go through the signed-in API.
-  const downloadTemplate = async (example: boolean) => {
+  const downloadTemplate = async (downloadKind: TeamImportKind, example: boolean) => {
     if (templateBusy) return;
     setTemplateBusy(true); setTemplateError('');
     try {
-      const response = await teamImportApi.template(teamId, example);
+      const response = await teamImportApi.template(teamId, example, downloadKind);
       saveBlob(response.data, filenameFromDisposition(response.headers['content-disposition'],
-        example ? 'members-example.csv' : 'members-template.csv'));
+        example ? `${downloadKind}-example.csv` : `${downloadKind}-template.csv`));
     } catch (err) {
       setTemplateError(await blobErrorMessage(err, 'Could not download the file.'));
     } finally {
@@ -73,9 +74,13 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
     }
   };
 
-  return <Paper variant="outlined" component="section" aria-label="Upload a roster file" sx={{ p: { xs: 2, sm: 3 } }}>
+  return <Paper variant="outlined" component="section" aria-label="Upload an import file" sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack spacing={2}>
-      <Typography variant="h6" component="h2">Import a roster file</Typography>
+      <Typography variant="h6" component="h2">Import a file</Typography>
+      <Typography variant="body2" color="text.secondary">Import members first, then equipment, then stations, then what works on each station.</Typography>
+      <TextField select label="File kind" size="small" value={kind} disabled={busy} onChange={(event) => setKind(event.target.value as TeamImportKind)} fullWidth sx={{ maxWidth: 420, '& .MuiInputBase-root': { minHeight: 44 } }}>
+        {IMPORT_KINDS.map((entry) => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}
+      </TextField>
       {error && <TeamError message={error} />}
 
       {/* ========== FILE ========== */}
@@ -90,24 +95,12 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
           Up to 2 MB and 2,000 rows. Save the file as CSV UTF-8.
         </Typography>
 
-        {/* ========== TEMPLATE DOWNLOADS ========== */}
-        <Typography variant="body2" color="text.secondary">
-          Start from the template, or upload your own spreadsheet and match its columns.
-        </Typography>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(false)}
-            sx={{ minHeight: 44, textTransform: 'none', ml: -1 }}
-            startIcon={templateBusy ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon />}>Blank template</Button>
-          <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(true)}
-            sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Example file</Button>
-        </Stack>
-        {templateError && <Alert severity="error" sx={{ alignSelf: 'stretch' }}>{templateError}</Alert>}
       </Stack>
 
       {/* ========== SOURCE NAME ========== */}
       <TextField label="Source name" size="small" value={source} disabled={busy} fullWidth
         onChange={(event) => setSource(event.target.value)} inputProps={{ maxLength: SOURCE_NAME_MAX }}
-        helperText="Use the same name each time you import from this spreadsheet, so the same people are found again." />
+        helperText="Use the same source name for related files and re-imports." />
 
       {/* ========== PROGRESS ========== */}
       {/* At 100% the server is still reading the file. */}
@@ -121,11 +114,23 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
           startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Upload and continue</Button>
       </Box>
 
-      {/* ========== REFERENCE KEYS ========== */}
-      <Box>
-        <Button variant="text" disabled={keysBusy || busy} onClick={() => void downloadKeys()} sx={{ minHeight: 44, textTransform: 'none', ml: -1 }}
-          startIcon={keysBusy ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon />}>Download keys for this source</Button>
-        <Typography variant="body2" color="text.secondary">A spreadsheet of each record's key. Add its Key column to your file to match rows to records.</Typography>
+      {/* ========== TEMPLATES AND REFERENCE KEYS ========== */}
+      <Box component="section" aria-label="Templates and keys">
+        <Typography variant="h6" component="h3">Templates and keys</Typography>
+        <Typography variant="body2" color="text.secondary">Keys for records in this source connect your files.</Typography>
+        {IMPORT_KINDS.map((entry) => <Box key={entry.value} sx={{ py: 1, borderBottom: 1, borderColor: 'divider',
+          '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
+          <Typography>{entry.label}</Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(entry.value, false)}
+              aria-label={`${entry.label} blank template`} sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Blank template</Button>
+            <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(entry.value, true)}
+              aria-label={`${entry.label} example file`} sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Example file</Button>
+            <Button variant="text" disabled={keysBusy || busy} onClick={() => void downloadKeys(entry.value)}
+              aria-label={`${entry.label} reference keys`} sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Reference keys</Button>
+          </Stack>
+        </Box>)}
+        {templateError && <Alert severity="error" sx={{ mt: 1 }}>{templateError}</Alert>}
         {keysError && <Alert severity="error" sx={{ mt: 1 }}>{keysError}</Alert>}
       </Box>
     </Stack>

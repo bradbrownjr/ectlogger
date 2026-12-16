@@ -503,6 +503,7 @@ def validate(read: ReadRow, state: TeamState):
 class RowResult:
     outcome: str
     messages: List[dict] = field(default_factory=list)
+    dependency_errors: List[dict] = field(default_factory=list)
     key_value: Optional[str] = None
     membership_id: Optional[int] = None  # the record the row updates
     match_membership_id: Optional[int] = None

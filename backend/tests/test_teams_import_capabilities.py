@@ -73,3 +73,13 @@ async def test_newer_capability_prevents_reversing_station_first(client, db, ros
                           {"version": station["version"]})
     assert response.status_code == 409
     assert (await reverse(client, team, user, capability["id"], capability["version"]))["counts"]["reversal"]["reversed"] == 1
+
+
+async def test_winlink_path_accepts_mode_or_use(client, db, roster):
+    team, user, *_ = roster
+    await setup_station(client, team, user)
+    batch = await preview(client, team, user, "station-001,2m,Winlink,Relay,Telnet (internet)\n"
+                                             "station-001,2m,Packet,Winlink client,RF to a gateway\n"
+                                             "station-001,70cm,Packet,Winlink RMS gateway,RF peer-to-peer")
+    assert batch["counts"] == {"rows": 3, "create": 3}
+    assert (await commit(client, team, user, batch))["counts"] == {"rows": 3, "created": 3}

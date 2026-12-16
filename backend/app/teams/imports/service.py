@@ -179,6 +179,11 @@ async def recompute(db, batch, state, *, rows=None) -> List[R.RowResult]:
         inputs.append((row.row_number, raw["cells"], row.decision, row.match_membership_id, raw.get("problem")))
     results = import_kind(batch.kind).evaluate_rows(inputs, headers, mapping, state)
     for row, result in zip(rows, results):
+        raw = _raw(row)
+        raw.pop("dependency_errors", None)
+        if result.dependency_errors:
+            raw["dependency_errors"] = result.dependency_errors
+        row.raw = json.dumps(raw)
         row.outcome = result.outcome
         row.key_value = result.key_value
         row.messages = json.dumps(result.messages)
@@ -254,6 +259,7 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
               for row in rows}
     created_at = {row.id: _loads(row.changes, {}).get("created_at") for row in rows}
     stored_messages = {row.id: row.messages for row in rows}
+    stored_dependencies = {row.id: _raw(row).get("dependency_errors") for row in rows}
     results = await recompute(db, batch, state, rows=rows)
     final = []
     for row, result in zip(rows, results):
@@ -262,6 +268,11 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
         if outcome == "error":
             # Never applied, whatever the team looks like now.
             row.outcome, row.messages = "error", stored_messages[row.id]
+            raw = _raw(row)
+            raw.pop("dependency_errors", None)
+            if stored_dependencies[row.id]:
+                raw["dependency_errors"] = stored_dependencies[row.id]
+            row.raw = json.dumps(raw)
             final.append("error")
             continue
         if outcome in ("skip", "review"):
@@ -461,6 +472,8 @@ def row_response(row) -> dict:
         "match_membership_id": row.match_membership_id, "messages": json.loads(row.messages or "[]"),
         "cells": raw["cells"] if raw is not None else None,
     }
+    if raw is not None and raw.get("dependency_errors"):
+        result["dependency_errors"] = raw["dependency_errors"]
     if changes is not None and "items" in changes:
         result.update(items=changes["items"], suggestions=changes["suggestions"],
                       not_imported=changes["not_imported"])

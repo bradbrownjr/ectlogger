@@ -8,7 +8,7 @@ from app import schemas as S
 from app.models import TeamImportRow, TeamStationCombination, TeamStationTest
 from app.teams import stations as T, station_writes as W
 from app.teams.imports import rows as R, stations
-from app.teams.imports.equipment import _csv, _issue, decide
+from app.teams.imports.equipment import _csv, _dependency, _issue, decide
 from app.teams.imports.targets import TARGETS as MEMBER_TARGETS, TEMPLATE_MARKER, Target
 
 record_column = TeamImportRow.record_id
@@ -37,8 +37,8 @@ def _evaluate(cells, decision, problem, headers, mapping, state):
     station = state.stations.get(state.station_keys.get(key))
     result = R.RowResult("create", key_value=key, messages=read.errors, not_imported=read.not_imported)
     if station is None:
-        return _issue(result, mapping.column_for("station_key") or "Station key",
-                      "Station key not found. Import the station in the same namespace first.")
+        return _dependency(result, mapping.column_for("station_key") or "Station key",
+                           "Station key not found. Import the station in the same namespace first.", key, "station")
     result.membership_id = station.membership_id
     result.record_id = station.id
     result.record_created_at = station.created_at.isoformat()

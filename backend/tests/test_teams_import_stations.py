@@ -104,3 +104,33 @@ async def test_station_reverse_created_and_item_key_change_after_preview(client,
     assert (await reverse(client, team, user, created["id"], created["version"]))["counts"]["reversal"] == {
         "reversed": 1, "kept": 0}
     assert await db.scalar(select(TeamStationConfig)) is None
+
+
+async def test_missing_item_keys_are_in_encrypted_source_and_in_review(client, db, roster):
+    from sqlalchemy import text
+
+    team, user, *_ = roster
+    await add_items(client, team, user)
+    batch = await preview(client, team, user,
+                          "example-001,s1,Home,Home,,,,,,,,radio-001; missing; other-001")
+    row = (await rows_of(client, team, user, batch["id"]))[0]
+    assert [(issue["key"], issue["kind"]) for issue in row["dependency_errors"]] == [
+        ("missing", "item"), ("other-001", "item_other")]
+    stored = (await db.execute(text("SELECT raw, messages FROM team_import_rows WHERE id = :id"),
+                               {"id": row["id"]})).one()
+    assert stored.raw.startswith("enc1:") and "other-001" not in stored.raw
+    assert "missing" not in stored.messages and "other-001" not in stored.messages
+    await commit(client, team, user, batch)
+    assert (await rows_of(client, team, user, batch["id"]))[0]["dependency_errors"] == row["dependency_errors"]
+
+
+async def test_dependency_details_survive_commit_if_key_is_added_after_preview(client, db, roster):
+    team, user, *_ = roster
+    draft = await preview(client, team, user, "example-001,s1,Home,Home,,,,,,,,later")
+    row = (await rows_of(client, team, user, draft["id"]))[0]
+    assert row["dependency_errors"][0]["key"] == "later"
+    await commit(client, team, user, await equipment_preview(
+        client, team, user, "example-001,later,Radio,Portable,,,,"))
+    assert (await commit(client, team, user, draft))["counts"] == {"rows": 1, "error": 1}
+    result = (await rows_of(client, team, user, draft["id"]))[0]
+    assert result["dependency_errors"] == row["dependency_errors"]
