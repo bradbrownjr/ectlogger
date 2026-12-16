@@ -1,0 +1,119 @@
+import type { TeamLocation, TeamLocationFields, TeamLocationType } from '../services/api';
+import { parseLocation } from './locationParser';
+
+// ========== TEAM LOCATIONS: LABELS, FILTERING AND THE LOCATION FORM ==========
+// Pure helpers for pages/teams/TeamLocations.tsx. The values match backend/app/teams/locations.py; what a viewer
+// may read is the server's call (a member is sent supported locations by name and type, nothing more).
+
+export const LOCATION_TYPE_LABELS: Record<TeamLocationType, string> = {
+  eoc: 'EOC',
+  ema_office: 'EMA office',
+  shelter: 'Shelter',
+  pod: 'POD',
+  staging: 'Staging area',
+  hospital: 'Hospital',
+  fire_station: 'Fire station',
+  warming_cooling: 'Warming or cooling center',
+  repeater_site: 'Repeater site',
+  other: 'Other',
+};
+export const LOCATION_TYPES = Object.keys(LOCATION_TYPE_LABELS) as TeamLocationType[];
+
+export const locationTypeLabel = (type: string) => LOCATION_TYPE_LABELS[type as TeamLocationType] ?? type;
+
+// ---------- Sorting and filtering ----------
+export type LocationSort = 'name' | 'type';
+export type LocationChip = 'all' | 'supported' | 'not_supported' | 'archived';
+export const LOCATION_CHIP_LABELS: Record<LocationChip, string> = {
+  all: 'All', supported: 'Supported', not_supported: 'Not supported', archived: 'Archived',
+};
+
+/** Archived locations last; then by name, or by type (in the order the types are listed) and name. */
+export function sortLocations(items: TeamLocation[], sort: LocationSort): TeamLocation[] {
+  const byName = (a: TeamLocation, b: TeamLocation) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id - b.id;
+  return [...items].sort((a, b) => {
+    if (a.archived !== b.archived) return a.archived ? 1 : -1;
+    if (sort === 'type') {
+      const order = LOCATION_TYPES.indexOf(a.location_type) - LOCATION_TYPES.indexOf(b.location_type);
+      if (order) return order;
+    }
+    return byName(a, b);
+  });
+}
+
+export function matchesChip(location: Pick<TeamLocation, 'archived' | 'is_supported'>, chip: LocationChip): boolean {
+  if (chip === 'archived') return location.archived;
+  if (chip === 'all') return !location.archived;
+  if (location.archived) return false;
+  return chip === 'supported' ? location.is_supported : !location.is_supported;
+}
+
+/** Search words all appear in the name, type, address, coordinates, notes or an extra column (the last four only when sent). */
+export function matchesSearch(location: TeamLocation, query: string): boolean {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const haystack = [location.name, locationTypeLabel(location.location_type), location.address, location.coordinates, location.notes,
+    ...Object.entries(location.details ?? {}).flat()].filter(Boolean).join(' ').toLocaleLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
+
+export function filterLocations(items: TeamLocation[], { query, type, chip }: { query: string; type: string; chip: LocationChip }): TeamLocation[] {
+  return items.filter((l) => (!type || l.location_type === type) && matchesChip(l, chip) && matchesSearch(l, query));
+}
+
+/** The types that appear in the list, in the order the types are listed, for the type chips. */
+export const typesInUse = (items: Pick<TeamLocation, 'location_type'>[]): TeamLocationType[] =>
+  LOCATION_TYPES.filter((type) => items.some((l) => l.location_type === type));
+
+// ---------- The location form ----------
+export interface LocationDraft {
+  name: string;
+  location_type: TeamLocationType;
+  address: string;
+  coordinates: string;
+  notes: string;
+  is_supported: boolean;
+}
+
+export const emptyLocationDraft = (): LocationDraft => ({
+  name: '', location_type: 'shelter', address: '', coordinates: '', notes: '', is_supported: false,
+});
+
+export const locationDraftFrom = (location: TeamLocation): LocationDraft => ({
+  name: location.name, location_type: location.location_type, address: location.address ?? '',
+  coordinates: location.coordinates ?? '', notes: location.notes ?? '', is_supported: location.is_supported,
+});
+
+const text = (value: string) => value.trim() || null;
+
+/** What the form sends. The extra columns of an imported list are not edited here, so they are never sent. */
+export const locationFields = (draft: LocationDraft): Partial<TeamLocationFields> & Pick<TeamLocationFields, 'name'> => ({
+  name: draft.name.trim(), location_type: draft.location_type, address: text(draft.address),
+  coordinates: text(draft.coordinates), notes: text(draft.notes), is_supported: draft.is_supported,
+});
+
+export const locationNameProblem = (name: string) => (name.trim() ? '' : 'Enter a name.');
+
+/**
+ * Whether the check-in map would place these coordinates: empty when nothing is typed or it reads, a short
+ * warning when it does not. Never blocks the save: a grid square or an address is also fine to keep as text.
+ */
+export function coordinatesHint(value: string): string {
+  if (!value.trim()) return '';
+  const parsed = parseLocation(value);
+  return parsed && parsed.type !== 'address' ? '' : 'Not read as coordinates or a grid square, so it will not be placed on a map.';
+}
+
+// ---------- The team home tile ----------
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "6 locations, 2 supported" for staff; "2 supported locations" for a member, who is sent only those. */
+export function locationsTileText(list: { locations: Pick<TeamLocation, 'archived' | 'is_supported'>[]; may_see_details: boolean } | undefined): string {
+  if (!list) return 'Shelters, EOCs and other places';
+  const open = list.locations.filter((l) => !l.archived);
+  if (!open.length) return 'None yet';
+  const supported = open.filter((l) => l.is_supported).length;
+  return list.may_see_details
+    ? [plural(open.length, 'location', 'locations'), supported > 0 && `${supported} supported`].filter(Boolean).join(', ')
+    : `${supported} supported ${supported === 1 ? 'location' : 'locations'}`;
+}

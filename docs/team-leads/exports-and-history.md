@@ -4,8 +4,8 @@ summary: Downloading the roster as a Directory or a Full roster file, what no ex
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-15
-review_by: 2027-12-09
+revised: 2026-12-16
+review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/exports-and-history/
 ---
@@ -73,7 +73,7 @@ The list is newest first, 50 at a time; **Load more** adds older rows. Each row 
 
 When the same person does the same thing several times in one minute, such as adding nine equipment items, the rows fold into one that says "Added 9 equipment items". Click the arrow beside it to see each one.
 
-The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Agencies**, **Settings** and **Imports**, narrow it to one kind of change. They act on the rows already loaded, so click **Load more** to look further back.
+The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Agencies**, **Locations**, **Settings** and **Imports**, narrow it to one kind of change. They act on the rows already loaded, so click **Load more** to look further back.
 
 An export reads as "Exported the roster: full roster, 24 rows" or "directory, 18 rows". It names the kind and how many people were in the file, and never what was in it.
 

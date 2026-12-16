@@ -24,6 +24,8 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
 }) {
   const [draft, setDraft] = useState<AssetDraft>(() => asset ? assetDraftFrom(asset) : emptyAssetDraft(parentId ?? null));
   const [touched, setTouched] = useState(false);
+  // "Other place" is chosen when the item has free text and no location from the list, or the editor picks it.
+  const [otherPlace, setOtherPlace] = useState(() => draft.usual_location_id == null && draft.usual_location !== '');
   const { busy, error, run } = useManagementMutation();
   const details = register.may_see_details;
   const set = <K extends keyof AssetDraft>(key: K, value: AssetDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
@@ -37,6 +39,18 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
   if (asset?.holder && asset.held_by_membership_id != null && !choices.some((p) => p.membership_id === asset.held_by_membership_id)) {
     choices.push(asset.holder);
   }
+
+  // The team's locations that are not archived, with the item's current one kept even when it has been archived.
+  const places = [...(register.location_choices ?? [])];
+  if (asset?.usual_location_id != null && asset.usual_location_name && !places.some((p) => p.id === asset.usual_location_id)) {
+    places.push({ id: asset.usual_location_id, name: `${asset.usual_location_name} (archived)`, location_type: 'other' });
+  }
+  const placeValue = draft.usual_location_id ?? (otherPlace || draft.usual_location ? 'other' : '');
+  const pickPlace = (value: string) => {
+    if (value === '') { setOtherPlace(false); setDraft((d) => ({ ...d, usual_location_id: null, usual_location: '' })); }
+    else if (value === 'other') { setOtherPlace(true); setDraft((d) => ({ ...d, usual_location_id: null })); }
+    else { setOtherPlace(false); setDraft((d) => ({ ...d, usual_location_id: Number(value), usual_location: '' })); }
+  };
 
   const submit = () => {
     setTouched(true);
@@ -89,7 +103,15 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
       <MenuItem value="">Not in a kit</MenuItem>
       {kits.map((kit) => <MenuItem key={kit.id} value={kit.id}>{kit.name}</MenuItem>)}
     </TextField>
-    {field('usual_location', 'Usually kept at', { inputProps: { maxLength: 200 } })}
+    {/* ---------- Usually kept at: a location from the team's list, or another place typed in ---------- */}
+    <TextField select label="Usually kept at" value={placeValue} onChange={(e) => pickPlace(e.target.value)} fullWidth
+      helperText={places.length ? undefined : 'The team has no locations yet. Type the place under Other place.'}>
+      <MenuItem value="">Not recorded</MenuItem>
+      {places.map((place) => <MenuItem key={place.id} value={place.id}>{place.name}</MenuItem>)}
+      <MenuItem value="other">Other place</MenuItem>
+    </TextField>
+    {/* Shows for Other place: anything that is not on the team's list. */}
+    {placeValue === 'other' && field('usual_location', 'Other place', { inputProps: { maxLength: 200 } })}
     {/* Shows when the item is loose: an item in a kit is held with the kit. */}
     {inKit ? <Typography variant="body2" color="text.secondary">An item inside a kit is held with the kit.</Typography> : <>
       <TextField select label="Last known holder" value={draft.held_by_membership_id ?? ''} fullWidth

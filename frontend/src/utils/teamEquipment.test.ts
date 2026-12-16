@@ -7,7 +7,8 @@ import type { TeamAsset } from '../services/api';
 const asset = (extra: Partial<TeamAsset> = {}): TeamAsset => ({
   id: 1, name: 'Go-kit 2', category: 'kit', make: null, model: null, asset_tag: null, legal_owner: null, parent: null,
   content_count: 0, condition: 'unknown', status: 'in_service', retired: false, holder: null, held_with: null,
-  held_by_membership_id: null, held_since: null, usual_location: null, serial_number: null, held_note: null, notes: null,
+  held_by_membership_id: null, held_since: null, usual_location: null, usual_location_id: null,
+  usual_location_name: null, usual_location_archived: false, serial_number: null, held_note: null, notes: null,
   created_at: '2026-12-10T00:00:00+00:00', updated_at: null, version: 1,
   actions: { edit: true, retire: true, restore: false }, ...extra,
 });

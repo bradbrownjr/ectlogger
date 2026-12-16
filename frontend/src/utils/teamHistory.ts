@@ -105,6 +105,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'roster.exported': 'Exported the roster',
   'team.archived': 'Archived the team',
   'team.created': 'Started the team',
+  'team.location_added': 'Added a location',
+  'team.location_archived': 'Archived a location',
+  'team.location_changed': 'Changed a location',
+  'team.location_restored': 'Restored a location',
+  'team.locations_imported': 'Imported a site list',
   'team.grant_given': 'Gave a permission',
   'team.grant_revoked': 'Took back a permission',
   'team.restored': 'Restored the team',
@@ -170,7 +175,9 @@ const FIELD_LABELS: Record<string, string> = {
   sort_order: 'order', body: 'page text', url: 'web address',
   // Equipment fields.
   serial_number: 'serial number', asset_tag: 'asset tag', legal_owner: 'owner', parent_id: 'kit',
-  held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at',
+  held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at', usual_location_id: 'usually kept at',
+  // Location fields.
+  location_type: 'type', is_supported: 'supported', coordinates: 'coordinates', details: 'extra columns',
   // Agency and agency contact fields.
   agreement_review_on: 'agreement review date', contact_role: 'primary or alternate', phone_alt: 'second phone',
   contact_order: 'order of contacts',
@@ -296,6 +303,24 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
         }) : '';
       const result = typeof details.result === 'string' ? testResultLabel(details.result).toLowerCase() : '';
       extra = [typeof details.station === 'string' ? details.station : '', combination, result].filter(Boolean).join(', ');
+      break;
+    }
+    case 'team.location_added':
+    case 'team.location_archived':
+    case 'team.location_restored':
+      extra = typeof details.name === 'string' ? details.name : '';
+      break;
+    case 'team.location_changed': {
+      // The location's name and the fields changed, never an address, a coordinate or a note.
+      const fields = names(details.fields).map(words).join(', ');
+      extra = [typeof details.name === 'string' ? details.name : '', fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
+    case 'team.locations_imported': {
+      // Counts only: the history never holds the names or anything about the rows.
+      const count = (key: string) => (typeof details[key] === 'number' ? details[key] as number : 0);
+      extra = [`${count('added')} added`, `${count('already_on_list')} already on the list`, count('repeated') > 0 && `${count('repeated')} repeated in the file`]
+        .filter(Boolean).join(', ');
       break;
     }
     case 'agency.added':
@@ -457,7 +482,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'locations' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -466,6 +491,7 @@ export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'equipment', label: 'Equipment' },
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
+  { id: 'locations', label: 'Locations' },
   { id: 'settings', label: 'Settings' },
   { id: 'imports', label: 'Imports' },
 ];
@@ -482,6 +508,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('asset.')) return 'equipment';
   if (action.startsWith('library.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
+  if (action.startsWith('team.location')) return 'locations';
   if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';
   // A saved roster view is a roster tool, not a team setting.
   if (action.startsWith('team.view_')) return 'members';
@@ -527,6 +554,8 @@ export function groupHistory<T extends GroupableEntry>(entries: T[]): HistoryGro
 
 // How a run of the same action reads, where "9 times" would be clumsy.
 const GROUP_SENTENCES: Record<string, (n: number) => string> = {
+  'team.location_added': (n) => `Added ${n} locations`,
+  'team.location_changed': (n) => `Changed ${n} locations`,
   'asset.added': (n) => `Added ${n} equipment items`,
   'asset.changed': (n) => `Changed ${n} equipment items`,
   'asset.retired': (n) => `Retired ${n} equipment items`,
