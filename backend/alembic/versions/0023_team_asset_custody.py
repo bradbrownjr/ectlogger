@@ -28,7 +28,7 @@ merges second is rechained there (down_revision only).
 Downgrade is not supported: restore the backup taken before the upgrade.
 
 Revision ID: 0023
-Revises: 0021
+Revises: 0022
 Create Date: 2026-12-16
 """
 from datetime import datetime, timezone

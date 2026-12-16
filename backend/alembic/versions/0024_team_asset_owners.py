@@ -21,7 +21,7 @@ An item or owner already there is skipped, so a database built from the models
 
 Downgrade is not supported: restore the backup taken before the upgrade.
 
-Revision ID: 0024_team_asset_owners
+Revision ID: 0024
 Revises: 0023
 Create Date: 2026-12-16
 """
@@ -35,7 +35,7 @@ import app.types
 
 
 # revision identifiers, used by Alembic.
-revision: str = '0024_team_asset_owners'
+revision: str = '0024'
 down_revision: Union[str, Sequence[str], None] = '0023'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
