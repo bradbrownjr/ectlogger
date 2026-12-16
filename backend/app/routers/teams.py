@@ -13,6 +13,7 @@ from app.routers.teams_library import router as teams_library_router
 from app.routers.teams_attention import router as teams_attention_router
 from app.routers.teams_assets import router as teams_assets_router
 from app.routers.teams_custody import router as teams_custody_router
+from app.routers.teams_maintenance import router as teams_maintenance_router
 from app.routers.teams_ownership import router as teams_ownership_router
 from app.routers.teams_stations import router as teams_stations_router
 from app.routers.teams_saved_views import router as teams_saved_views_router
@@ -39,6 +40,7 @@ router.include_router(teams_history_router, prefix="/teams")
 router.include_router(teams_imports_router, prefix="/teams")
 router.include_router(teams_assets_router, prefix="/teams")
 router.include_router(teams_custody_router, prefix="/teams")
+router.include_router(teams_maintenance_router, prefix="/teams")
 router.include_router(teams_ownership_router, prefix="/teams")
 router.include_router(teams_agencies_router, prefix="/teams")
 router.include_router(teams_locations_router, prefix="/teams")

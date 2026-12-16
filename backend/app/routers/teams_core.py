@@ -29,7 +29,7 @@ from app.teams.members import check_version
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import (
     REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, TRAINING_KEYS,
-    settings_dict,
+    settings_dict, valid_timezone,
 )
 from app.teams.service import create_team
 from app.teams.units import check_unit_archive, get_team_unit, place_unit
@@ -351,6 +351,9 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         ).limit(1)
         if await db.scalar(too_deep) is not None:
             raise HTTPException(409, "Move or archive the units at those levels first.")
+
+    if key == "timezone" and not valid_timezone(value):
+        raise HTTPException(422, "Choose a valid time zone.")
 
     if key == BG.AGENCY_KEY and value is not None and await BG.active_agency(db, team.id, value) is None:
         raise HTTPException(422, "Choose one of the team's agencies.")

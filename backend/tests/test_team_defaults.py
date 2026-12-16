@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from app.models import (
-    TeamGrant, TeamLibraryItem, TeamMemberInvite, TeamMembership, TeamPolicySetting, TeamSectionLink,
+    Team, TeamGrant, TeamLibraryItem, TeamMemberInvite, TeamMembership, TeamPolicySetting, TeamSectionLink,
 )
 from app.teams import access as A
 from app.teams.constants import COUNTRY_CODES, GRANT_ROSTER_MANAGER
@@ -43,6 +43,37 @@ async def test_settings_endpoint_reports_the_teams_own_default(client, db, owner
     rows = (await client.get(f"/api/teams/{section.id}/settings", headers=auth_headers(owner))).json()
     levels = next(r for r in rows if r["key"] == "unit_level_names")
     assert levels["value"] == levels["default"] == ["District", "County"]
+
+
+# ========== TEAM TIME ZONE ==========
+
+async def _zone(db, team):
+    row = await db.scalar(select(TeamPolicySetting).where(
+        TeamPolicySetting.team_id == team.id, TeamPolicySetting.key == "timezone"))
+    return json.loads(row.value), json.loads(row.default_value)
+
+
+async def test_new_team_takes_the_creators_time_zone(client, db, owner):
+    r = await client.post("/api/teams", headers=auth_headers(owner), json={"name": "T", "timezone": "America/New_York"})
+    assert r.status_code in (200, 201), r.text
+    team = await db.get(Team, r.json()["id"])
+    assert await _zone(db, team) == ("America/New_York",) * 2
+    # An unknown name falls back to the creator's profile zone, then UTC.
+    owner.timezone = "America/Chicago"
+    assert await _zone(db, await create_team(db, owner, name="P", timezone="Mars/Base")) == ("America/Chicago",) * 2
+    owner.timezone = None
+    assert await _zone(db, await create_team(db, owner, name="U")) == ("UTC",) * 2
+
+
+async def test_time_zone_setting_takes_only_a_known_zone(client, db, owner):
+    team = await create_team(db, owner, name="T", timezone="America/New_York")
+    await db.commit()
+    url = f"/api/teams/{team.id}/settings/timezone"
+    bad = await client.put(url, headers=auth_headers(owner), json={"version": 1, "value": "Eastern"})
+    assert bad.status_code == 422, bad.text
+    ok = await client.put(url, headers=auth_headers(owner), json={"version": 1, "value": "America/Denver"})
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["value"] == "America/Denver"
 
 
 async def test_existing_team_keeps_its_stored_levels(db, owner):

@@ -49,6 +49,7 @@ from sqlalchemy import func, select
 from app.models import TeamAsset, TeamAssetCustodyEvent, TeamMembership
 from app.teams import assets as R
 from app.teams import locations as LOC
+from app.teams import maintenance as M
 from app.teams.constants import ASSET_KIT_CATEGORY, TEAMMATE_STAGES
 
 PROBLEM = "problem"
@@ -367,6 +368,12 @@ async def apply(db, team_id, user, assets: dict, events: dict, asset, kind: str,
     manifest = manifest_of(assets, events, asset)
     if manifest is not None and manifest_extra:
         manifest.update(manifest_extra)
+    # Return to service: refused while a blocking task's newest result is a
+    # fail. An item that comes back from repair, or has its condition changed,
+    # but stays out of service is only moving, so it is never refused.
+    after = condition if condition is not None else asset.condition
+    if after != "out_of_service" and (kind == "from_repair" or asset.condition == "out_of_service"):
+        await M.check_service(db, team_id, asset.id)
     initial = kind == "initial"
     event = TeamAssetCustodyEvent(
         team_id=team_id, asset_id=asset.id, kind=kind, corrects_event_id=corrects.id if corrects is not None else None,
@@ -388,6 +395,7 @@ async def apply(db, team_id, user, assets: dict, events: dict, asset, kind: str,
     )
     db.add(event)
     await db.flush()
+    await M.custody_triggers(db, team_id, moved, event)
     events[asset.id] = event
     _set_cache(asset, to, happened_at)
     if condition is not None:

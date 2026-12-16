@@ -124,6 +124,7 @@ def _team_library_dir(tmp_path, monkeypatch):
     import app.teams.library as library
     monkeypatch.setattr(library, "LIBRARY_DIR", tmp_path / "team_library")
     monkeypatch.setattr(library, "CERTIFICATE_DIR", tmp_path / "team_certificates")
+    monkeypatch.setattr(library, "MAINTENANCE_DOCUMENT_DIR", tmp_path / "maintenance")
     monkeypatch.setattr(library, "OWNERSHIP_DOCUMENT_DIR", tmp_path / "team_ownership_documents")
 
 

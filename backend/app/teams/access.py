@@ -1418,3 +1418,32 @@ def note_support_read(db: AsyncSession, a: TeamAccess, user, team, what: str, *,
     record_event(db, "team.support_read", user, target_type="team", target_id=team.id,
                  target_label=team.name, details={"what": what})
     return True
+
+
+# Maintenance assignments grant access to one task. A roster grant or a
+# linked section office alone gives no access to work records or evidence.
+def may_read_maintenance_staff(a: TeamAccess) -> bool:
+    return a.is_team_admin or a.is_equipment_manager or a.is_support_admin
+
+
+def maintenance_assignee(a: TeamAccess, version) -> bool:
+    return (version is not None and a.is_teammate and a.membership_id is not None
+            and a.membership_id in (version.responsible_id, version.backup_id))
+
+
+def may_record_maintenance(a: TeamAccess, version) -> bool:
+    return may_edit_equipment(a) or (maintenance_assignee(a, version) and not a.archived)
+
+
+def may_read_maintenance_record(a: TeamAccess, version) -> bool:
+    return may_read_maintenance_staff(a) or maintenance_assignee(a, version)
+
+
+def may_read_maintenance_task(a: TeamAccess, version, holder_id) -> bool:
+    return may_read_maintenance_record(a, version) or is_equipment_holder(a, holder_id)
+
+
+def may_read_maintenance_plan(a: TeamAccess, versions, holder_id) -> bool:
+    """Staff and holders read empty plans too. Assignees read their own tasks."""
+    return (may_read_maintenance_staff(a) or is_equipment_holder(a, holder_id)
+            or any(maintenance_assignee(a, version) for version in versions))

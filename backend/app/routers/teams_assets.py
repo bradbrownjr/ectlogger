@@ -32,6 +32,7 @@ from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import assets as R
 from app.teams import custody as C
+from app.teams import maintenance as M
 from app.teams import locations as LOC
 from app.teams import ownership as O
 from app.teams.constants import ASSET_CATEGORIES, ASSET_KIT_CATEGORY, TEAMMATE_STAGES
@@ -494,6 +495,8 @@ async def update_asset(team_id: int, asset_id: int, data: S.TeamAssetUpdate, db:
         LOC.check_asset_location(await LOC.team_locations(db, team.id), values["usual_location_id"], item.usual_location_id)
     LOC.settle_usual_place(values, item)
 
+    if item.condition == "out_of_service" and values.get("condition", item.condition) != item.condition:
+        await M.check_service(db, team.id, item.id)
     changes = field_changes(item, values, values)
     for field, value in values.items():
         setattr(item, field, value)
