@@ -45,7 +45,7 @@ TEAM_PROFILE_PURPOSE = "ectlogger-teams-profile-v1"
 
 # revision identifiers, used by Alembic.
 revision: str = '0023'
-down_revision: Union[str, Sequence[str], None] = '0021'
+down_revision: Union[str, Sequence[str], None] = '0022'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
