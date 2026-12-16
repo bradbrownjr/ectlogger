@@ -39,3 +39,5 @@ export function agenciesTileText(agencies: readonly Pick<TeamAgency, 'archived' 
   const contacts = open.reduce((total, agency) => total + agency.contacts.length, 0);
   return [plural(open.length, 'agency', 'agencies'), contacts > 0 && plural(contacts, 'contact', 'contacts')].filter(Boolean).join(', ');
 }
+
+export { locationsTileText } from './teamLocations';

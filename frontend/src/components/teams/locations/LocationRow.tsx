@@ -1,0 +1,74 @@
+import { Box, Card, CardActions, CardContent, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
+import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
+import CardActionButton from '../../CardActionButton';
+import Sensitive from '../../shared/Sensitive';
+import type { TeamLocation } from '../../../services/api';
+import { locationTypeLabel } from '../../../utils/teamLocations';
+
+interface Handlers {
+  /** Team administrators: change, archive and restore. */
+  manage: boolean;
+  onEdit: (location: TeamLocation) => void;
+  onArchive: (location: TeamLocation) => void;
+  onRestore: (location: TeamLocation) => void;
+}
+
+// ========== WHAT A LOCATION SHOWS ==========
+// Name and chips, then what the server sent: the address, coordinates, note and extra columns for team staff, and
+// nothing under the name for a member. Shared by the list rows and the cards.
+function LocationFacts({ location, staff }: { location: TeamLocation; staff: boolean }) {
+  const details = Object.entries(location.details ?? {});
+  return <>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <Typography variant="h6" component="h2" sx={{ fontSize: '1rem', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>{location.name}</Typography>
+      <Chip size="small" label={locationTypeLabel(location.location_type)} />
+      {/* Staff see every location, so they need to tell the ones the team staffs from the rest. */}
+      {staff && location.is_supported && <Chip size="small" color="primary" variant="outlined" label="Supported" />}
+      {location.archived && <Chip size="small" variant="outlined" label="Archived" />}
+    </Box>
+    {/* Staff only: the server sends these to team staff alone. */}
+    {location.address && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}><Sensitive kind="address" value={location.address} /></Typography>}
+    {location.coordinates && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{location.coordinates}</Typography>}
+    {location.notes && <Typography variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{location.notes}</Typography>}
+    {details.length > 0 && <Stack component="dl" spacing={0} sx={{ m: 0 }}>
+      {details.map(([label, value]) => <Box key={label} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
+        <Typography component="dt" variant="body2" color="text.secondary">{label}:</Typography>
+        <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
+      </Box>)}
+    </Stack>}
+  </>;
+}
+
+// ========== LOCATION LIST ROW (striped list; the page puts stripedRows on the list) ==========
+export function LocationListRow({ location, staff, manage, onEdit, onArchive, onRestore }: Handlers & { location: TeamLocation; staff: boolean }) {
+  return <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, opacity: location.archived ? 0.75 : 1, py: 0.75 }}>
+    <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}><LocationFacts location={location} staff={staff} /></Stack>
+    {/* Team administrators only. */}
+    {manage && <Box sx={{ display: 'flex', flexShrink: 0 }}>
+      {location.archived
+        ? <Tooltip title="Restore"><IconButton size="small" aria-label={`Restore ${location.name}`} onClick={() => onRestore(location)}><UnarchiveOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        : <>
+          <Tooltip title="Edit"><IconButton size="small" aria-label={`Edit ${location.name}`} onClick={() => onEdit(location)}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title="Archive"><IconButton size="small" aria-label={`Archive ${location.name}`} onClick={() => onArchive(location)}><ArchiveOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        </>}
+    </Box>}
+  </Box>;
+}
+
+// ========== LOCATION CARD (DESIGN.md "Card Grids" and "Card Action Buttons") ==========
+export function LocationCard({ location, staff, manage, onEdit, onArchive, onRestore }: Handlers & { location: TeamLocation; staff: boolean }) {
+  return <Card variant="outlined" sx={{ display: 'flex', flexDirection: 'column', width: '100%', opacity: location.archived ? 0.75 : 1 }}>
+    <CardContent sx={{ flex: '1 1 auto', pb: manage ? 1 : 2 }}><Stack spacing={0.5}><LocationFacts location={location} staff={staff} /></Stack></CardContent>
+    {/* Team administrators only, ordered neutral, destructive, then the main action. */}
+    {manage && <CardActions disableSpacing sx={{ flexWrap: 'wrap', gap: 0.5, pt: 0 }}>
+      {location.archived
+        ? <CardActionButton icon={<UnarchiveOutlinedIcon />} label="Restore" tooltip="Restore the location" color="primary" onClick={() => onRestore(location)} />
+        : <>
+          <CardActionButton icon={<ArchiveOutlinedIcon />} label="Archive" tooltip="Archive the location" color="error" onClick={() => onArchive(location)} />
+          <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip="Edit the location" color="primary" onClick={() => onEdit(location)} />
+        </>}
+    </CardActions>}
+  </Card>;
+}

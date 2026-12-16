@@ -7,6 +7,7 @@ import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import TeamNets from '../../components/teams/TeamNets';
@@ -15,10 +16,10 @@ import GettingStarted from '../../components/teams/GettingStarted';
 import NeedsAttention from '../../components/teams/NeedsAttention';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, type TeamAgency, type TeamAsset, type TeamDetail, type TeamLibraryItem, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
+import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, teamLocationApi, type TeamAgency, type TeamAsset, type TeamDetail, type TeamLibraryItem, type TeamLocationList, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { mayManageTeam } from '../../utils/teams';
-import { agenciesTileText, equipmentTileText, libraryTileText, membersTileText } from '../../utils/teamHome';
+import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, membersTileText } from '../../utils/teamHome';
 import HomeTile from '../../components/teams/HomeTile';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
@@ -52,10 +53,11 @@ export default function TeamHome() {
   const [libraryItems, setLibraryItems] = useState<TeamLibraryItem[]>();
   const [assets, setAssets] = useState<TeamAsset[]>();
   const [agencies, setAgencies] = useState<TeamAgency[]>();
+  const [locations, setLocations] = useState<TeamLocationList>();
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
+    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setLocations(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
     const id = Number(teamId);
     if (!Number.isSafeInteger(id) || id < 1) { setUnavailable(true); setLoading(false); return () => { active = false; }; }
     teamApi.get(id).then(async (response) => {
@@ -72,6 +74,7 @@ export default function TeamHome() {
       requests.push(teamLibraryApi.list(id).then((result) => { if (active) setLibraryItems(result.data.items); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamAssetApi.list(id).then((result) => { if (active) setAssets(result.data.items); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamAgencyApi.list(id).then((result) => { if (active) setAgencies(result.data.agencies); }).catch(() => undefined));
+      if (detail.actions.see_members_view) requests.push(teamLocationApi.list(id).then((result) => { if (active) setLocations(result.data); }).catch(() => undefined));
       const results = await Promise.allSettled(requests);
       if (active && results.some((result) => result.status === 'rejected')) setExtraError('Could not load all team information.');
     }).catch((err) => {
@@ -124,7 +127,7 @@ export default function TeamHome() {
       {/* Section share and section links appear only for eligible viewers. */}
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
-      {/* ========== TILES: Members, Library, Equipment, Agencies (DESIGN.md "Card Grids") ========== */}
+      {/* ========== TILES: Members, Library, Equipment, Agencies, Locations (DESIGN.md "Card Grids") ========== */}
       <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
         {/* Shows for whoever may see the directory; the roster page is its own check. */}
         {team.actions.see_directory && <HomeTile icon={<GroupsIcon />} title="Members" status={membersTileText(team.stats?.member_count)} to={`/teams/${team.id}/roster`} />}
@@ -134,6 +137,8 @@ export default function TeamHome() {
         {team.actions.see_members_view && <HomeTile icon={<Inventory2OutlinedIcon />} title="Equipment" status={equipmentTileText(assets)} to={`/teams/${team.id}/equipment`} />}
         {/* Teammates and staff only, the same people as the members' view (access.may_see_agencies). */}
         {team.actions.see_members_view && <HomeTile icon={<AccountBalanceOutlinedIcon />} title="Agencies" status={agenciesTileText(agencies)} to={`/teams/${team.id}/agencies`} />}
+        {/* Teammates and staff only (access.may_see_locations); the page shows each viewer only what the server sent. */}
+        {team.actions.see_members_view && <HomeTile icon={<PlaceOutlinedIcon />} title="Locations" status={locationsTileText(locations)} to={`/teams/${team.id}/locations`} />}
       </Box>
       <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
     </>}

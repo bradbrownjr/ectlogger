@@ -2315,6 +2315,75 @@ export type TeamLibraryItemCreate = TeamLibraryItemFields & (
 export type TeamLibraryItemUpdate = Partial<TeamLibraryItemFields> & TeamVersion
   & { url?: string; body?: string };
 
+// ========== TEAM LOCATIONS (backend routers/teams_locations.py) ==========
+// The places a team supports or works from. Team staff read every location with its address, coordinates, notes and
+// extra columns; a member reads the supported ones by name and type, and the server sends nothing more.
+export type TeamLocationType = 'eoc' | 'ema_office' | 'shelter' | 'pod' | 'staging' | 'hospital' | 'fire_station'
+  | 'warming_cooling' | 'repeater_site' | 'other';
+export interface TeamLocation extends TeamVersion {
+  id: number;
+  name: string;
+  location_type: TeamLocationType;
+  is_supported: boolean;
+  archived: boolean;
+  /** Staff only; null for a member. */
+  address: string | null;
+  coordinates: string | null;
+  notes: string | null;
+  details: Record<string, string> | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+export interface TeamLocationList {
+  locations: TeamLocation[];
+  may_manage: boolean;
+  may_see_details: boolean;
+  archived_count: number;
+}
+export interface TeamLocationChoice { id: number; name: string; location_type: TeamLocationType }
+export interface TeamLocationFields {
+  name: string;
+  location_type: TeamLocationType;
+  address: string | null;
+  coordinates: string | null;
+  notes: string | null;
+  details: Record<string, string> | null;
+  is_supported: boolean;
+}
+export type TeamLocationImportStatus = 'new' | 'already_on_list' | 'repeated';
+export interface TeamLocationImportPreview {
+  rows: { name: string; status: TeamLocationImportStatus }[];
+  new: number;
+  already_on_list: number;
+  repeated: number;
+}
+export interface TeamLocationImportResult { added: number; already_on_list: number; repeated: number }
+const locationPath = (teamId: number, locationId: number) => `${teamPath(teamId)}/locations/${locationId}`;
+export const teamLocationApi = {
+  list: (teamId: number, includeArchived = false) =>
+    api.get<TeamLocationList>(`${teamPath(teamId)}/locations`, { params: includeArchived ? { include_archived: true } : {} }),
+  add: (teamId: number, data: Partial<TeamLocationFields> & Pick<TeamLocationFields, 'name'>) =>
+    api.post<TeamLocation>(`${teamPath(teamId)}/locations`, data),
+  update: (teamId: number, locationId: number, data: Partial<TeamLocationFields> & TeamVersion) =>
+    api.patch<TeamLocation>(locationPath(teamId, locationId), data),
+  archive: (teamId: number, locationId: number, version: number) =>
+    api.post<TeamLocation>(`${locationPath(teamId, locationId)}/archive`, { version }),
+  restore: (teamId: number, locationId: number, version: number) =>
+    api.post<TeamLocation>(`${locationPath(teamId, locationId)}/restore`, { version }),
+  // An agency's spreadsheet read into rows of text, for the import dialog to map. Nothing is saved.
+  readFile: (teamId: number, file: File, sheet?: string) => {
+    const form = new FormData();
+    form.append('file', file);
+    if (sheet) form.append('sheet', sheet);
+    return api.post<{ sheets: string[]; sheet: string | null; rows: string[][]; truncated: boolean }>(
+      `${teamPath(teamId)}/locations/read-file`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  previewImport: (teamId: number, items: Partial<TeamLocationFields>[]) =>
+    api.post<TeamLocationImportPreview>(`${teamPath(teamId)}/locations/import/preview`, { items }),
+  importLocations: (teamId: number, items: Partial<TeamLocationFields>[]) =>
+    api.post<TeamLocationImportResult>(`${teamPath(teamId)}/locations/import`, { items }),
+};
+
 // ========== TEAM EQUIPMENT (backend routers/teams_assets.py) ==========
 export type TeamAssetCategory = 'radio' | 'antenna' | 'power' | 'kit' | 'computer' | 'cable' | 'other';
 export type TeamAssetCondition = 'good' | 'fair' | 'needs_repair' | 'out_of_service' | 'unknown';
@@ -2338,7 +2407,12 @@ export interface TeamAsset extends TeamVersion {
   held_with: TeamAssetRef | null;
   held_by_membership_id: number | null;
   held_since: string | null;
+  /** Free text; the "Other place" when the item is not kept at a location on the team's list. */
   usual_location: string | null;
+  /** The place picked from the team's locations. The name is sent only to someone who may read that location. */
+  usual_location_id: number | null;
+  usual_location_name: string | null;
+  usual_location_archived: boolean;
   /** Only for staff and equipment managers. */
   serial_number: string | null;
   held_note: string | null;
@@ -2354,6 +2428,8 @@ export interface TeamAssetList {
   may_see_details: boolean;
   holder_choices: TeamLibraryPerson[] | null;
   kits: TeamAssetRef[] | null;
+  /** Editors only: the team's locations that are not archived. */
+  location_choices: TeamLocationChoice[] | null;
 }
 export interface TeamAssetFields {
   name: string;
@@ -2370,6 +2446,7 @@ export interface TeamAssetFields {
   held_since: string | null;
   held_note: string | null;
   usual_location: string | null;
+  usual_location_id: number | null;
   notes: string | null;
 }
 export interface TeamAssetFilters {

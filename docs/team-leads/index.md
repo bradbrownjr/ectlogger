@@ -4,8 +4,8 @@ summary: Keeping a team's roster and library. Records, stages, units, who may do
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-15
-review_by: 2027-12-09
+revised: 2026-12-16
+review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
 ---
@@ -68,6 +68,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
 **[Served agencies](/docs/team-leads/served-agencies/)** — The county EMA and the other agencies the team works for: the agreement and its review date, and the people there members may need to call.
+
+**[Team locations](/docs/team-leads/locations/)** — The shelters, EOCs, PODs and other places the team supports: what a member sees and what stays with the team's staff, importing an agency's site list, and archiving a location.
 
 **[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.
 

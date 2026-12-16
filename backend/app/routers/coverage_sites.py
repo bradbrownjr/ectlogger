@@ -19,9 +19,7 @@ every viewer refetch coverage.
   POST /nets/{id}/coverage-sites/read-file  reads an EMA's .xlsx or .csv
   site list for the import, and saves nothing (net editors)
 """
-import csv
 import datetime as dt
-import io
 import json
 from typing import List, Optional, Set
 
@@ -39,6 +37,7 @@ from app.schemas import (
     CoverageAccessResponse, CoverageAccessSave, CoverageContactResponse, CoverageContactsSave, CoverageSiteItem,
     CoverageSiteResponse, SiteCoverageResponse, SiteFileResponse,
 )
+from app.services.site_file import read_site_upload
 from app.services.site_coverage import coverage_site_in_use, load_site_coverage
 from app.services.station_rows import station_row_ids
 from app.services.log_corrections import lock_sent_log, record_check_in_changes, snapshot_check_in
@@ -46,13 +45,6 @@ from app.services.log_corrections import lock_sent_log, record_check_in_changes,
 router = APIRouter(prefix="/nets", tags=["coverage-sites"])
 
 MAX_SITES = 500
-# The import reads at most this much of a spreadsheet: an EMA's list is a few
-# hundred rows, and the caps keep a malformed or hostile file from costing
-# more than that.
-MAX_FILE_BYTES = 5 * 1024 * 1024
-MAX_FILE_ROWS = 2000
-MAX_FILE_COLUMNS = 40
-
 
 async def _load_net(db: AsyncSession, net_id: int) -> Net:
     net = (await db.execute(
@@ -209,55 +201,6 @@ async def save_coverage_sites(
     return await _site_list(db, net, current_user)
 
 
-def _cell_text(value) -> str:
-    """A spreadsheet cell as text. Whole-number floats lose their ".0" (a
-    capacity of 150 reads as 150), and nothing is ever evaluated."""
-    if value is None:
-        return ''
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
-    if isinstance(value, (dt.datetime, dt.date)):
-        return value.isoformat()
-    return str(value).strip()
-
-
-def _read_xlsx(data: bytes, sheet: Optional[str]):
-    # defusedxml must be importable: openpyxl uses it when present to refuse
-    # the XML entity attacks (billion laughs, quadratic blowup) that it
-    # doesn't guard against on its own. Fail closed rather than parse
-    # without it.
-    import defusedxml  # noqa: F401
-    from openpyxl import load_workbook
-    # data_only reads the value Excel last saved, never the formula.
-    workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-    try:
-        names = workbook.sheetnames
-        chosen = sheet if sheet in names else names[0]
-        rows, truncated = [], False
-        for row in workbook[chosen].iter_rows(values_only=True):
-            if len(rows) >= MAX_FILE_ROWS:
-                truncated = True
-                break
-            rows.append([_cell_text(v) for v in row[:MAX_FILE_COLUMNS]])
-        return names, chosen, rows, truncated
-    finally:
-        workbook.close()
-
-
-def _read_csv(data: bytes):
-    try:
-        text = data.decode('utf-8-sig')
-    except UnicodeDecodeError:
-        text = data.decode('latin-1')
-    rows, truncated = [], False
-    for row in csv.reader(io.StringIO(text)):
-        if len(rows) >= MAX_FILE_ROWS:
-            truncated = True
-            break
-        rows.append([c.strip() for c in row[:MAX_FILE_COLUMNS]])
-    return [], None, rows, truncated
-
-
 @router.post("/{net_id}/coverage-sites/read-file", response_model=SiteFileResponse)
 async def read_site_file(
     net_id: int,
@@ -273,23 +216,7 @@ async def read_site_file(
     net = await _load_net(db, net_id)
     if not may_edit_net(await net_access(db, net, current_user)):
         raise HTTPException(status_code=403, detail="Not authorized to change this net's sites")
-    data = await file.read(MAX_FILE_BYTES + 1)
-    if len(data) > MAX_FILE_BYTES:
-        raise HTTPException(status_code=413, detail="That file is over 5 MB")
-    name = (file.filename or '').lower()
-    try:
-        if name.endswith('.xlsx') or data[:2] == b'PK':
-            sheets, chosen, rows, truncated = _read_xlsx(data, sheet)
-        elif name.endswith('.csv') or name.endswith('.txt'):
-            sheets, chosen, rows, truncated = _read_csv(data)
-        else:
-            raise HTTPException(status_code=400, detail="Choose an Excel workbook (.xlsx) or a CSV file")
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=400, detail="That file couldn't be read as a spreadsheet")
-    rows = [r for r in rows if any(c for c in r)]
-    return SiteFileResponse(sheets=sheets, sheet=chosen, rows=rows, truncated=truncated)
+    return await read_site_upload(file, sheet)
 
 
 @router.get("/{net_id}/coverage-contacts", response_model=List[CoverageContactResponse])

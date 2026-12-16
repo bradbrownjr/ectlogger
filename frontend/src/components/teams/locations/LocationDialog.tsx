@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import { Checkbox, FormControlLabel, FormHelperText, MenuItem, TextField } from '@mui/material';
+import MemberDialog from '../MemberDialog';
+import { SensitiveTextField } from '../../shared/Sensitive';
+import { useManagementMutation } from '../manage/managementRequests';
+import { teamLocationApi, type TeamLocation } from '../../../services/api';
+import { changedFields } from '../../../utils/teamAgencies';
+import {
+  coordinatesHint, emptyLocationDraft, LOCATION_TYPES, LOCATION_TYPE_LABELS, locationDraftFrom, locationFields,
+  locationNameProblem, type LocationDraft,
+} from '../../../utils/teamLocations';
+
+// ========== ADD OR EDIT A LOCATION ==========
+// Team administrators only. The address, coordinates and notes are for team staff: members never receive them, so this
+// form is the only place they are typed. The extra columns of an imported list are kept as they are and not edited here.
+// A 409 (someone saved first) shows the stale message with Reload, as other Teams forms do.
+export default function LocationDialog({ teamId, location, onClose, onSaved }: {
+  teamId: number;
+  /** The location to edit; absent to add one. */
+  location?: TeamLocation;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [draft, setDraft] = useState<LocationDraft>(() => location ? locationDraftFrom(location) : emptyLocationDraft());
+  const [touched, setTouched] = useState(false);
+  const { busy, error, run } = useManagementMutation();
+  const set = <K extends keyof LocationDraft>(key: K, value: LocationDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const problem = locationNameProblem(draft.name);
+
+  const submit = () => {
+    setTouched(true);
+    if (problem) return;
+    void run('save', 'Could not save the location.', async () => {
+      const fields = locationFields(draft);
+      if (location) {
+        await teamLocationApi.update(teamId, location.id, { version: location.version, ...changedFields(locationFields(locationDraftFrom(location)), fields) });
+      } else {
+        await teamLocationApi.add(teamId, fields);
+      }
+      onSaved();
+      onClose();
+    });
+  };
+
+  return <MemberDialog title={location ? `Edit ${location.name}` : 'Add a location'} action={location ? 'Save' : 'Add'} busy={Boolean(busy)}
+    error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
+    <TextField label="Name" value={draft.name} onChange={(e) => set('name', e.target.value)} required autoFocus={!location} fullWidth
+      error={touched && Boolean(problem)} helperText={touched && problem ? problem : 'For example Example County EOC'} inputProps={{ maxLength: 200 }} />
+    <TextField select label="Type" value={draft.location_type} onChange={(e) => set('location_type', e.target.value as LocationDraft['location_type'])} fullWidth
+      helperText={draft.location_type === 'pod' ? 'POD means point of distribution.' : undefined}>
+      {LOCATION_TYPES.map((type) => <MenuItem key={type} value={type}>{LOCATION_TYPE_LABELS[type]}</MenuItem>)}
+    </TextField>
+    {/* The address goes through SensitiveTextField, which hides it in Public mode. */}
+    <SensitiveTextField kind="address" label="Address" value={draft.address} onChange={(e) => set('address', e.target.value)} fullWidth
+      helperText="Only team staff see it" inputProps={{ maxLength: 255 }} />
+    <TextField label="Coordinates or grid square" value={draft.coordinates} onChange={(e) => set('coordinates', e.target.value)} fullWidth
+      helperText={coordinatesHint(draft.coordinates) || 'For example 43.1001, -70.2002 or FN43pc. Only team staff see it.'}
+      FormHelperTextProps={{ sx: coordinatesHint(draft.coordinates) ? { color: 'warning.main' } : undefined }} inputProps={{ maxLength: 100 }} />
+    <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
+      helperText="Power, the best place for a radio, who holds the key. Only team staff see it." inputProps={{ maxLength: 4000 }} />
+    <div>
+      <FormControlLabel control={<Checkbox checked={draft.is_supported} onChange={(e) => set('is_supported', e.target.checked)} />}
+        label="The team supports this location" />
+      <FormHelperText sx={{ mt: -0.5, ml: 4 }}>Members see only the locations you mark supported, by name and type.</FormHelperText>
+    </div>
+  </MemberDialog>;
+}

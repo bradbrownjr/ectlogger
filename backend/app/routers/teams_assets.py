@@ -22,6 +22,7 @@ from app.models import TeamAsset, TeamMemberProfile, TeamMembership, User
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import assets as R
+from app.teams import locations as LOC
 from app.teams.constants import ASSET_CATEGORIES, ASSET_KIT_CATEGORY, TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.members import check_version
@@ -56,9 +57,23 @@ def _ref(asset):
     return S.TeamAssetRef(id=asset.id, name=asset.name) if asset is not None else None
 
 
-async def _responses(db, team_id, access, assets, items, model=S.TeamAssetResponse):
+def _place(item, locations, access):
+    """(id, name, archived) of an item's usual place, naming it only to a
+    viewer who may read that location: team staff any, a member only a
+    supported one that is in use. The free text in usual_location is sent
+    as it always was."""
+    location = locations.get(item.usual_location_id) if item.usual_location_id is not None else None
+    if location is None:
+        return None, None, False
+    named = A.may_see_location_details(access) or LOC.member_can_read(location)
+    return location.id, location.name if named else None, location.archived_at is not None and named
+
+
+async def _responses(db, team_id, access, assets, items, model=S.TeamAssetResponse, locations=None):
     """One response per item, in the order given, with only the fields this
     viewer may read."""
+    if locations is None:
+        locations = await LOC.team_locations(db, team_id)
     details = A.may_see_equipment_details(access)
     show_holder = A.may_see_equipment_holder(access)
     edit = A.may_edit_equipment(access)
@@ -69,6 +84,7 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
         top = tops[item.id]
         inherited = top.id != item.id
         parent = assets.get(item.parent_id) if item.parent_id is not None else None
+        place_id, place_name, place_archived = _place(item, locations, access)
         out.append(model(
             id=item.id, name=item.name, category=item.category, make=item.make, model=item.model,
             asset_tag=item.asset_tag, legal_owner=item.legal_owner, parent=_ref(parent),
@@ -79,6 +95,8 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
             held_by_membership_id=item.held_by_membership_id if show_holder else None,
             held_since=top.held_since if show_holder else None,
             usual_location=item.usual_location,
+            usual_location_id=place_id if place_name is not None else None,
+            usual_location_name=place_name, usual_location_archived=place_archived,
             serial_number=item.serial_number if details else None,
             held_note=item.held_note if details else None,
             notes=item.notes if details else None,
@@ -91,9 +109,10 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
 
 
 async def _detail(db, team_id, access, assets, item) -> S.TeamAssetDetail:
-    detail = (await _responses(db, team_id, access, assets, [item], S.TeamAssetDetail))[0]
+    locations = await LOC.team_locations(db, team_id)
+    detail = (await _responses(db, team_id, access, assets, [item], S.TeamAssetDetail, locations))[0]
     contents = sorted(R.live_contents(assets, item.id), key=_sort_key)
-    detail.contents = await _responses(db, team_id, access, assets, contents)
+    detail.contents = await _responses(db, team_id, access, assets, contents, locations=locations)
     return detail
 
 
@@ -102,8 +121,8 @@ def _sort_key(item):
     return (order.get(item.category, len(order)), item.name.casefold(), item.id)
 
 
-def _matches(item, words, details):
-    fields = [item.name, item.make, item.model, item.asset_tag, item.legal_owner, item.usual_location]
+def _matches(item, words, details, place_name=None):
+    fields = [item.name, item.make, item.model, item.asset_tag, item.legal_owner, item.usual_location, place_name]
     if details:
         fields.append(item.serial_number)
     text = " ".join(filter(None, fields)).casefold()
@@ -154,6 +173,7 @@ async def list_assets(
     team, access = await _team_for(db, team_id, user, A.may_see_equipment)
     assets = await R.team_assets(db, team.id)
     details = A.may_see_equipment_details(access)
+    locations = await LOC.team_locations(db, team.id)
     words = (q or "").casefold().split()
     kept = []
     for item in assets.values():
@@ -168,16 +188,17 @@ async def list_assets(
             continue
         if needs_repair and item.condition not in ("needs_repair", "out_of_service"):
             continue
-        if words and not _matches(item, words, details):
+        if words and not _matches(item, words, details, _place(item, locations, access)[1]):
             continue
         kept.append(item)
     kept.sort(key=_sort_key)
     edit = A.may_edit_equipment(access)
     response = S.TeamAssetList(
-        items=await _responses(db, team.id, access, assets, kept), may_edit=edit, may_see_details=details,
+        items=await _responses(db, team.id, access, assets, kept, locations=locations), may_edit=edit, may_see_details=details,
         holder_choices=await _holder_choices(db, team.id) if edit else None,
         kits=[_ref(a) for a in sorted(assets.values(), key=_sort_key)
               if a.category == ASSET_KIT_CATEGORY and a.archived_at is None] if edit else None,
+        location_choices=LOC.choice_list(locations) if edit else None,
     )
     if A.note_support_read(db, access, user, team, "equipment", rule=A.may_see_equipment):
         await db.commit()
@@ -210,6 +231,8 @@ async def add_asset(team_id: int, data: S.TeamAssetCreate, db: Db, user: Viewer)
     await R.check_new_holder(db, team.id, values["held_by_membership_id"])
     if values["held_by_membership_id"] is None:
         values["held_since"] = values["held_note"] = None
+    LOC.check_asset_location(await LOC.team_locations(db, team.id), values["usual_location_id"])
+    LOC.settle_usual_place(values)
     item = TeamAsset(team_id=team.id, **values, created_by_id=user.id, created_at=datetime.now(timezone.utc))
     db.add(item)
     await db.flush()
@@ -243,6 +266,9 @@ async def update_asset(team_id: int, asset_id: int, data: S.TeamAssetUpdate, db:
         await R.check_new_holder(db, team.id, values["held_by_membership_id"])
     if holder is None:
         values["held_since"] = values["held_note"] = None
+    if "usual_location_id" in values:
+        LOC.check_asset_location(await LOC.team_locations(db, team.id), values["usual_location_id"], item.usual_location_id)
+    LOC.settle_usual_place(values, item)
 
     changes = field_changes(item, values, values)
     for field, value in values.items():

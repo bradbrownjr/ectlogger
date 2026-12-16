@@ -2712,6 +2712,43 @@ class TeamServedAgency(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamLocation(Base):
+    """A named place a team supports or works from: an EOC, a shelter, a
+    point of distribution, a hospital (TEAM-MANAGEMENT-NOTES.md 5.6 "Named
+    locations"; TEAM-ROSTER-DATA-POINTS.md section 5). Owned by one team;
+    the name is unique within it (teams/locations.py checks it with case
+    folded, archived rows included).
+
+    location_type: teams/locations.py LOCATION_TYPES. coordinates is text the
+    check-in map's parser reads ("43.1, -70.7" or a grid square). details is
+    a JSON object of label to value, the other columns of an imported site
+    list. address, coordinates, notes and details are encrypted at rest and
+    go only to team staff; a member reads the name and type of a supported
+    location and nothing else (access.may_see_location_details). is_supported
+    means the team staffs or serves it. archived_at hides the row from the
+    list; it is kept, and an equipment item that points at it keeps the
+    pointer."""
+    __tablename__ = "team_locations"
+    __table_args__ = (UniqueConstraint("team_id", "name", name="uq_team_location_name"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    location_type = Column(String(30), nullable=False)
+    address = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    coordinates = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    notes = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    details = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    is_supported = Column(Boolean, nullable=False, default=False)
+    archived_at = Column(UTCDateTime, nullable=True)
+    archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamAgencyContact(Base):
     """A person at a served agency (TeamServedAgency): the director, the EOC
     duty officer, a shelter manager. Never a team member: not on the roster,
@@ -3134,6 +3171,9 @@ class TeamAsset(Base):
     held_since = Column(Date, nullable=True)
     held_note = Column(String(500), nullable=True)
     usual_location = Column(String(200), nullable=True)
+    # A place on the team's list (TeamLocation), instead of the free text above.
+    # One or the other: teams/locations.py::settle_usual_place keeps them apart.
+    usual_location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"), nullable=True)
     notes = Column(Text, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
