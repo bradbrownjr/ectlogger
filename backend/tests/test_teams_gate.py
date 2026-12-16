@@ -56,7 +56,8 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
            "training-note-b-secret", "TRAINING-CERT-B-SECRET", "training-level-comment-b-secret",
-           "station-test-note-b-secret", "station-test-endpoint-b-secret")
+           "station-test-note-b-secret", "station-test-endpoint-b-secret", "training-certificate-file-bytes",
+           "training-certificate-name-b-secret")
 
 
 
@@ -234,9 +235,17 @@ async def build(db) -> World:
     await db.flush()
     training_req = TeamTrainingRequirement(team_id=b.id, course_id=training_course.id, required=True, created_at=NOW,
                                            version=1)
+    # Its certificate file: the bytes and the file name are for whoever reads the record.
+    cert_stored = "1" * 32 + ".pdf"
+    cert_path = library_files.file_path(b.id, cert_stored, library_files.CERTIFICATE_DIR)
+    cert_path.parent.mkdir(parents=True, exist_ok=True)
+    cert_path.write_bytes(b"%PDF-1.4 training-certificate-file-bytes")
     training_record = TeamTrainingRecord(membership_id=south_rec.id, course_key="is-100", status="reported",
                                          certificate_number="TRAINING-CERT-B-SECRET", note="training-note-b-secret",
-                                         created_at=NOW, version=1)
+                                         created_at=NOW, version=1, certificate_stored_name=cert_stored,
+                                         certificate_file_name="training-certificate-name-b-secret.pdf",
+                                         certificate_content_type="application/pdf", certificate_size=40,
+                                         certificate_uploaded_at=NOW)
     # A Task Book level record on south_rec: its comments are for staff over
     # the record and the member themselves.
     training_level = TeamTrainingLevelRecord(membership_id=south_rec.id, level="Basic", signed_on=date(2026, 3, 4),
@@ -815,6 +824,17 @@ CASES: Dict[tuple, Case] = {
         "b_admin", training_record, member_ver("south_rec")),
     ("DELETE", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}"): Case(
         "b_admin", training_record, member_ver("south_rec")),
+    # Certificates: read by whoever reads the record (its bytes and name are in
+    # SECRETS), written by staff over it; the member's own are in
+    # test_teams_training_certificates.py.
+    ("GET", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}/certificate"): Case(
+        "b_admin", training_record),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}/certificate"): Case(
+        "b_admin", training_record, lambda db, w: _certificate_body(db, w)),
+    ("DELETE", "/api/teams/{team_id}/members/{membership_id}/training/{record_id}/certificate"): Case(
+        "b_admin", training_record, member_ver("south_rec")),
+    ("POST", "/api/teams/{team_id}/members/{membership_id}/training/with-certificate"): Case(
+        "b_admin", rec("south_rec"), lambda db, w: _record_with_certificate_body(db, w)),
     # The Task Book: adding its tasks is a list change; level records are
     # written by staff over the record (south_rec is outside the unit manager's unit).
     ("POST", "/api/teams/{team_id}/training/requirements/task-book-tasks"): Case(
@@ -831,6 +851,17 @@ CASES: Dict[tuple, Case] = {
 
 async def _version_extra(db, model, id_, **extra):
     return {"version": await version(db, model, id_), **extra}
+
+
+async def _certificate_body(db, w):
+    v = await version(db, TeamMembership, w.ids["south_rec"])
+    return Multipart(files={"file": ("cert.pdf", b"%PDF-1.4 new certificate", "application/pdf")}, data={"version": str(v)})
+
+
+async def _record_with_certificate_body(db, w):
+    v = await version(db, TeamMembership, w.ids["south_rec"])
+    return Multipart(files={"file": ("cert.png", b"\x89PNG\r\n\x1a\n gate", "image/png")},
+                     data={"data": json.dumps({"version": v, "course_key": "is-700"})})
 
 
 def _upload():

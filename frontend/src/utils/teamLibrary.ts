@@ -123,10 +123,12 @@ export const FILE_TYPE_REFUSED = 'Upload a PDF, office document, text file or im
 export const FILE_TOO_LARGE = 'The file is larger than 20 MB.';
 export const FILE_EMPTY = 'The file is empty.';
 
-/** Why this file would be refused, or null when it may be sent. */
-export function fileProblem(name: string, size: number): string | null {
+/** Why this file would be refused, or null when it may be sent. extensions and refused narrow the
+ *  list for an upload that takes fewer types (a training certificate: teamTraining.ts). */
+export function fileProblem(name: string, size: number, extensions: readonly string[] = FILE_EXTENSIONS,
+  refused: string = FILE_TYPE_REFUSED): string | null {
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
-  if (!(FILE_EXTENSIONS as readonly string[]).includes(ext)) return FILE_TYPE_REFUSED;
+  if (!extensions.includes(ext)) return refused;
   if (size > MAX_FILE_BYTES) return FILE_TOO_LARGE;
   if (size === 0) return FILE_EMPTY;
   return null;

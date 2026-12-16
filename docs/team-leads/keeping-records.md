@@ -4,7 +4,7 @@ summary: Keeping records current with a review period, reminders and follow-ups;
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-15
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/keeping-records/
@@ -105,7 +105,7 @@ The page says "Applies once a day. Team history is always kept." The check runs 
 
 It removes the record's **email**, **cell phone**, **home phone**, whether it is **okay to text** or **okay to call**, and its **street address**, **town** and **county**. The record's email then reads as a team address with nothing in it, even if it used to follow the person's sign-in address. An invite that was still open is cancelled, and every invite to that record has its email address blanked, so an old link can't be used and the address isn't left on the team's books. This also applies to a record whose only address is the one an invite was sent to.
 
-It keeps the name, callsigns, stage, joined and left dates, unit number, titles, units, the staff note, skills and other memberships, and the person's own sharing choices. It never touches a record that isn't Former, and a record that is already cleared isn't cleared twice. If the person still has an account, nothing happens to the account. Only what the team holds is cleared.
+It keeps the name, callsigns, stage, joined and left dates, unit number, titles, units, the staff note, skills and other memberships, training records and certificate files, and the person's own sharing choices. It never touches a record that isn't Former, and a record that is already cleared isn't cleared twice. If the person still has an account, nothing happens to the account. Only what the team holds is cleared.
 
 Each time, the team history gets a row: "Removed a former member's contact details: retention settings" (or "by staff"). Once a day that anything was deleted, one more row says "Removed records under the retention settings", such as "2 closed applications deleted, contact details removed for 1 former member". The rows name the numbers and never what was removed.
 
@@ -115,7 +115,13 @@ Use this when a person asks you to, or when you don't want to wait for the setti
 
 1. Open the record from the **Roster** and click the **Staff** tab.
 2. Under **Contact details**, click **Remove contact details**. The button appears only on a Former record that still holds a contact detail or an invite's address.
-3. Read the question. It says it clears the person's email, phone numbers and address from the team's record, and that their name, callsign, dates and history stay. Click **Remove**.
+3. Read the question. It says it clears the person's email, phone numbers and address from the team's record, and that their name, callsign, dates and history stay.
+4. If the person asked for their training to be deleted too, tick **Also delete their training records and certificates**. It starts unticked, and shows only when the record holds training. This deletes every training record, level sign-off and certificate file on the record.
+5. Click **Remove**.
+
+Training stays when someone leaves, the way issued items do, and the retention settings never delete it. It goes only when the person asks. The history row says how many records, sign-offs and certificates were deleted, never which.
+
+If the contact details are already gone, for example removed by the retention setting, the **Staff** tab shows **Training records** instead, while the record still holds training. Click **Delete training records**, read the question, and click **Delete**.
 
 Team administrators and roster managers who may change that record can do this. It can't be undone. Add the details again by hand if you were wrong, once the person gives them to you again.
 

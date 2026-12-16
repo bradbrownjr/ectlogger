@@ -4266,6 +4266,13 @@ class TeamVersion(BaseModel):
     version: int = Field(ge=1, strict=True)
 
 
+class TeamClearContact(TeamVersion):
+    """POST .../clear-contact. delete_training (off unless sent): also delete
+    the former member's training records, level sign-offs and certificate
+    files, when the member asks for that."""
+    delete_training: bool = Field(False, strict=True)
+
+
 class TeamUpdate(BaseModel):
     version: int = Field(ge=1, strict=True)
     name: TeamName = Field(default_factory=str)
@@ -5054,6 +5061,10 @@ class TeamMemberActions(BaseModel):
     # Member page only: record tests as reviewed and mark reported ones
     # reviewed (access.may_review_station_tests).
     review_station_tests: bool | None = None
+    # Member page only, and only when true: a Former record still holds
+    # training records or level sign-offs that staff may delete on the
+    # member's request (access.may_delete_former_training).
+    delete_training: bool | None = None
 
 
 class TeamFollowUpCreate(TeamVersion):
@@ -6016,6 +6027,15 @@ class TeamTrainingRecordUpdate(TeamTrainingRecordFields):
     version: int = Field(ge=1, strict=True)
 
 
+class TeamTrainingCertificate(BaseModel):
+    """A record's certificate file. The bytes come only from
+    GET .../training/{record_id}/certificate."""
+    file_name: str
+    content_type: str
+    size: int
+    uploaded_at: datetime | None = None
+
+
 class TeamTrainingRecordResponse(BaseModel):
     id: int
     course_key: str | None = None
@@ -6034,8 +6054,10 @@ class TeamTrainingRecordResponse(BaseModel):
     current: bool
     # Restricted: only to staff over the record (access.may_see_training_notes).
     note: str | None = None
-    # Whether this viewer may change or remove it.
+    # Whether this viewer may change or remove it (and replace or remove its certificate).
     may_change: bool
+    # Its certificate file, or null. Only whoever reads the record gets it.
+    certificate: TeamTrainingCertificate | None = None
     version: int
 
 

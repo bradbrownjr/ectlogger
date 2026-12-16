@@ -24,12 +24,26 @@ access.may_see_training_levels and written through may_manage_training_levels
 (staff over the record: the EC and the EC's designees), only on a list from
 the ARES Task Book; their history names the level and outcome, never the
 comments.
+
+A record may carry one certificate file (a PDF, or a JPG or PNG photo):
+uploaded with a new record (with-certificate, one request, so a refused file
+leaves no record), or attached, replaced and removed on an existing one, and
+downloaded through its own route as an attachment. The checks and storage
+are the team library's (app/teams/library.py: check_upload with
+CERTIFICATE_TYPES, PendingFile, remove_files after the commit). Who may do
+each is access.py (may_attach_training_certificate,
+may_change_training_certificate, may_download_training_certificate). History
+names the course, never the file name.
 """
 import json
 
 from datetime import timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import FileResponse
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app import schemas as S
@@ -37,6 +51,7 @@ from app.models import TeamTrainingCourse, TeamTrainingLevelRecord, TeamTraining
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.routers.teams_members import _member
 from app.teams import access as A
+from app.teams import library as L
 from app.teams import training as T
 from app.teams.history import record_team_history
 from app.teams.members import bump_membership, check_version, require_member_rule
@@ -50,6 +65,8 @@ COURSE_NOT_FOUND = "Course not found."
 RECORD_NOT_FOUND = "Training record not found."
 ARCHIVED_COURSE = "This course is archived. Choose another."
 LEVEL_NOT_FOUND = "Level record not found."
+CERTIFICATE_NOT_FOUND = "Certificate not found."
+CERTIFICATE_FILE = "PDF, JPG or PNG, 20 MB at most"
 NOT_TASK_BOOK = "Level sign-offs are for a training list from the ARES Task Book."
 
 
@@ -418,12 +435,9 @@ async def _result(db, team_id, member, record, access, target):
             "version": member.version}
 
 
-@router.post("/{team_id}/members/{membership_id}/training", response_model=S.TeamTrainingRecordResult, status_code=201)
-async def add_training_record(team_id: int, membership_id: int, data: S.TeamTrainingRecordCreate, db: Db, user: Viewer):
-    """Record a course on a member at the record's version. Staff add it as
-    checked; the member on their own record adds it as reported, and may not
-    write the staff note. A date left out stays unknown."""
-    team, access, member, target = await _member_training(db, team_id, membership_id, user, write=True)
+async def _checked_new_record(db, team, access, member, target, data):
+    """Check a new record's request; returns (staff, values, ref, info).
+    Writes nothing."""
     staff = A.may_manage_training_records(access, target)
     if not staff and not A.may_add_own_training(access, target):
         raise HTTPException(403, "You do not have permission for this member action.")
@@ -435,11 +449,159 @@ async def add_training_record(team_id: int, membership_id: int, data: S.TeamTrai
     if problem:
         raise HTTPException(422, problem)
     ref, info = await _course_ref(db, team.id, data.course_key, data.course_id, open_only=True)
+    return staff, values, ref, info
+
+
+@router.post("/{team_id}/members/{membership_id}/training", response_model=S.TeamTrainingRecordResult, status_code=201)
+async def add_training_record(team_id: int, membership_id: int, data: S.TeamTrainingRecordCreate, db: Db, user: Viewer):
+    """Record a course on a member at the record's version. Staff add it as
+    checked; the member on their own record adds it as reported, and may not
+    write the staff note. A date left out stays unknown."""
+    team, access, member, target = await _member_training(db, team_id, membership_id, user, write=True)
+    staff, values, ref, info = await _checked_new_record(db, team, access, member, target, data)
     record = T.add_record(db, member, ref, values, status="checked" if staff else "reported", actor=user)
     await db.flush()
     record_team_history(db, team.id, "membership.training_added", user, member, T.course_details(info, ref))
     await db.commit()
     return await _result(db, team.id, member, record, access, target)
+
+
+# ========== CERTIFICATES ==========
+
+async def _certificate_upload(file) -> tuple:
+    """(cleaned file name, bytes, extension, content type) of an allowed
+    certificate, else 413 (over 20 MB), 400 (empty) or 415 (not a PDF, JPG
+    or PNG, or content that does not match its extension)."""
+    file_name = L.clean_file_name(file.filename)
+    content = await L.read_upload(file)
+    ext, content_type = L.check_upload(file_name, content, L.CERTIFICATE_TYPES, L.CERTIFICATE_REFUSED)
+    return file_name, content, ext, content_type
+
+
+def _parse_record(data: str) -> S.TeamTrainingRecordCreate:
+    try:
+        return S.TeamTrainingRecordCreate.model_validate_json(data)
+    except ValidationError as exc:
+        raise HTTPException(422, jsonable_encoder(exc.errors(include_url=False, include_context=False)))
+
+
+@router.post("/{team_id}/members/{membership_id}/training/with-certificate",
+             response_model=S.TeamTrainingRecordResult, status_code=201)
+async def add_training_record_with_certificate(
+    team_id: int, membership_id: int, db: Db, user: Viewer,
+    file: Annotated[UploadFile, File(description=CERTIFICATE_FILE)],
+    data: Annotated[str, Form(description="The record's fields as JSON (TeamTrainingRecordCreate)")],
+):
+    """Add a record and its certificate in one request (multipart: `file`
+    and `data`), under the same rules as adding a record. Either both are
+    saved or neither: a refused file (415, 413, 400) adds no record."""
+    team, access, member, target = await _member_training(db, team_id, membership_id, user, write=True)
+    fields = _parse_record(data)
+    staff, values, ref, info = await _checked_new_record(db, team, access, member, target, fields)
+    file_name, content, ext, content_type = await _certificate_upload(file)
+    pending = L.PendingFile(team.id, ext, content, L.CERTIFICATE_DIR)
+    try:
+        record = T.add_record(db, member, ref, values, status="checked" if staff else "reported", actor=user)
+        T.set_certificate(record, team.id, pending, file_name, content_type, user)
+        await db.flush()
+        record_team_history(db, team.id, "membership.training_added", user, member, T.course_details(info, ref))
+        record_team_history(db, team.id, "membership.training_certificate_added", user, member,
+                            T.course_details(info, ref))
+        await db.commit()
+    except BaseException:
+        pending.discard()
+        raise
+    pending.keep()
+    return await _result(db, team.id, member, record, access, target)
+
+
+@router.post("/{team_id}/members/{membership_id}/training/{record_id}/certificate",
+             response_model=S.TeamTrainingRecordResult)
+async def put_training_certificate(
+    team_id: int, membership_id: int, record_id: int, db: Db, user: Viewer,
+    file: Annotated[UploadFile, File(description=CERTIFICATE_FILE)],
+    version: Annotated[int, Form(ge=1, description="The member record's version")],
+):
+    """Attach a certificate to a record, or replace the one it has
+    (multipart: `file` and `version`, the member record's version). Attach:
+    staff over the record, or the member on their own. Replace: staff, or
+    the member on their own record while it is still reported. The record's
+    status does not change. A replaced file is deleted after the commit."""
+    team, access, member, target = await _member_training(db, team_id, membership_id, user, write=True)
+    record = await _record(db, member, record_id)
+    replacing = record.certificate_stored_name is not None
+    allowed = (A.may_change_training_certificate(access, target, record) if replacing
+               else A.may_attach_training_certificate(access, target, record))
+    if not allowed:
+        raise HTTPException(403, "Only team staff change the certificate on a checked record."
+                            if replacing else "You do not have permission for this member action.")
+    check_version(member, version)
+    file_name, content, ext, content_type = await _certificate_upload(file)
+    pending = L.PendingFile(team.id, ext, content, L.CERTIFICATE_DIR)
+    try:
+        old = T.set_certificate(record, team.id, pending, file_name, content_type, user)
+        T.touch(record, user)
+        bump_membership(member, user)
+        infos = T.course_infos(await T.own_courses(db, team.id))
+        ref = T.course_ref(record)
+        action = "membership.training_certificate_replaced" if replacing else "membership.training_certificate_added"
+        record_team_history(db, team.id, action, user, member, T.course_details(infos.get(ref), ref))
+        await db.commit()
+    except BaseException:
+        pending.discard()
+        raise
+    pending.keep()
+    L.remove_files([old] if old is not None else [])
+    return await _result(db, team.id, member, record, access, target)
+
+
+@router.delete("/{team_id}/members/{membership_id}/training/{record_id}/certificate",
+               response_model=S.TeamTrainingRecordResult)
+async def remove_training_certificate(team_id: int, membership_id: int, record_id: int, data: S.TeamVersion,
+                                      db: Db, user: Viewer):
+    """Take a record's certificate off, at the member record's version. Staff,
+    or the member on their own record while it is still reported. The file
+    is deleted from disk after the commit; the record stays."""
+    team, access, member, target = await _member_training(db, team_id, membership_id, user, write=True)
+    record = await _record(db, member, record_id)
+    if not A.may_change_training_certificate(access, target, record):
+        raise HTTPException(403, "Only team staff change the certificate on a checked record.")
+    if record.certificate_stored_name is None:
+        raise HTTPException(404, CERTIFICATE_NOT_FOUND)
+    check_version(member, data.version)
+    old = T.clear_certificate(record, team.id)
+    T.touch(record, user)
+    bump_membership(member, user)
+    infos = T.course_infos(await T.own_courses(db, team.id))
+    ref = T.course_ref(record)
+    record_team_history(db, team.id, "membership.training_certificate_removed", user, member,
+                        T.course_details(infos.get(ref), ref))
+    await db.commit()
+    L.remove_files([old])
+    return await _result(db, team.id, member, record, access, target)
+
+
+@router.get("/{team_id}/members/{membership_id}/training/{record_id}/certificate")
+async def download_training_certificate(team_id: int, membership_id: int, record_id: int, db: Db, user: Viewer):
+    """The certificate's bytes, as an attachment named as uploaded, for
+    whoever reads the record's training (the member and staff over the
+    record; a support administrator's read is logged). Never shown inline
+    or cached; the type is the one stored at upload."""
+    team, access, member, target = await _member_training(db, team_id, membership_id, user)
+    require_member_rule(access, target, A.may_download_training_certificate)
+    record = await _record(db, member, record_id)
+    path = T.certificate_path(team.id, record)
+    if path is None or not path.is_file():
+        raise HTTPException(404, CERTIFICATE_NOT_FOUND)
+    if A.note_support_read(db, access, user, team, "training certificate",
+                           rule=lambda other: A.may_download_training_certificate(other, target)):
+        await db.commit()
+    return FileResponse(path, media_type=record.certificate_content_type, headers={
+        "Content-Disposition": L.content_disposition(record.certificate_file_name),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    })
 
 
 @router.post("/{team_id}/members/{membership_id}/training/check-all", response_model=S.TeamTrainingRecordResult)
@@ -509,7 +671,8 @@ async def check_training_record(team_id: int, membership_id: int, record_id: int
 async def remove_training_record(team_id: int, membership_id: int, record_id: int, data: S.TeamVersion,
                                  db: Db, user: Viewer):
     """Remove a record entered by mistake, at the member record's version.
-    The member may remove their own only while it is reported."""
+    The member may remove their own only while it is reported. Its
+    certificate file is deleted from disk after the removal commits."""
     team, access, member, target = await _member_training(db, team_id, membership_id, user, write=True)
     record = await _record(db, member, record_id)
     if not A.may_change_training_record(access, target, record):
@@ -518,10 +681,13 @@ async def remove_training_record(team_id: int, membership_id: int, record_id: in
     infos = T.course_infos(await T.own_courses(db, team.id))
     ref = T.course_ref(record)
     details = T.course_details(infos.get(ref), ref)
+    # Its certificate goes with it, from disk once the removal has committed.
+    certificate = T.certificate_path(team.id, record)
     await db.delete(record)
     bump_membership(member, user)
     record_team_history(db, team.id, "membership.training_removed", user, member, details)
     await db.commit()
+    L.remove_files([certificate] if certificate is not None else [])
     return {"version": member.version}
 
 

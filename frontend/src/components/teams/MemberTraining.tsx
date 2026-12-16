@@ -2,19 +2,24 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Autocomplete, Box, Button, Chip, FormControlLabel, IconButton, Link, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
+import AttachFileIcon from '@mui/icons-material/AttachFile';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import {
-  teamApi, type TeamMemberTraining, type TeamTrainingCourse, type TeamTrainingLevelOutcome, type TeamTrainingLevelRecord,
-  type TeamTrainingList, type TeamTrainingRecord, type TeamTrainingRequirement,
+  teamApi, type TeamMemberTraining, type TeamTrainingCertificate, type TeamTrainingCourse, type TeamTrainingLevelOutcome,
+  type TeamTrainingLevelRecord, type TeamTrainingList, type TeamTrainingRecord, type TeamTrainingRequirement,
 } from '../../services/api';
+import { blobErrorMessage, saveBlob } from '../../utils/teamExport';
+import { formatFileSize, libraryDownloadName } from '../../utils/teamLibrary';
 import { localDate, memberError } from '../../utils/teams';
 import {
-  checkedText, courseName, courseRef, groupByLevel, isTask, LEVEL_OUTCOME_LABELS, levelProgressSummary,
-  levelProgressText, memberOpenLevels, recordDetail, requiredDoneText, rowRefs, TASK_BOOK_LEVELS,
+  CERTIFICATE_ACCEPT, CERTIFICATE_HINT, certificateProblem, checkedText, courseName, courseRef, groupByLevel, isTask,
+  LEVEL_OUTCOME_LABELS, levelProgressSummary, levelProgressText, memberOpenLevels, recordDetail, requiredDoneText, rowRefs,
+  TASK_BOOK_LEVELS,
 } from '../../utils/teamTraining';
 import FoldingFormSection from '../forms/FoldingFormSection';
+import FilePicker from './library/FilePicker';
 import { stripedRows } from './manage/ManagementControls';
 import MemberDialog from './MemberDialog';
 import { MemberDateField, recordDate } from './MemberFields';
@@ -28,7 +33,13 @@ type Dialog =
   | { kind: 'level'; level: string; record?: TeamTrainingLevelRecord }
   | { kind: 'removeLevel'; record: TeamTrainingLevelRecord };
 
-interface Draft { course: TeamTrainingCourse | null; completed_on: string; certificate_number: string; note: string }
+interface Draft {
+  course: TeamTrainingCourse | null; completed_on: string; certificate_number: string; note: string;
+  /** A certificate file to attach (or to replace the one there) when the dialog is saved. */
+  file: File | null;
+  /** Take the record's certificate off when the dialog is saved. */
+  removeCertificate: boolean;
+}
 
 // ========== COURSE NAME ==========
 // The course's short name, linked to its page when it has one.
@@ -39,9 +50,35 @@ function CourseName({ course }: { course?: TeamTrainingCourse | null }) {
     : <>{name}</>;
 }
 
+// The record's fields saved but its certificate file did not: the message is shown as written.
+class CertificateNotSaved extends Error {}
+
+// ========== CERTIFICATE FILE ==========
+// In the add and edit dialogs: attach a certificate (a PDF or a photo of a paper one), or replace or
+// remove the one there. Nothing is sent until the dialog is saved. The library's file picker, with
+// the certificate's types (backend app/teams/library.py CERTIFICATE_TYPES).
+function CertificateField({ current, file, remove, busy, onPick, onRemove, onKeep }: {
+  current?: TeamTrainingCertificate | null; file: File | null; remove: boolean; busy: boolean;
+  onPick: (file: File | null) => void; onRemove: () => void; onKeep: () => void;
+}) {
+  return <Stack spacing={1} component="section" aria-label="Certificate file">
+    <Typography variant="subtitle2" component="h3">Certificate file</Typography>
+    {/* Shows when Remove certificate was clicked: undone by Keep it, or by choosing a file. */}
+    {remove ? <>
+      <Typography>{current?.file_name} will be removed when you save.</Typography>
+      <Box><Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} onClick={onKeep}>Keep it</Button></Box>
+    </> : <>
+      <FilePicker file={file} current={current} problem={certificateProblem(file)} busy={busy} progress={null} onPick={onPick}
+        accept={CERTIFICATE_ACCEPT} hint={CERTIFICATE_HINT} chooseLabel={current ? 'Replace' : 'Attach certificate'} />
+      {current && !file && <Box><Button variant="outlined" color="error" disabled={busy} sx={{ minHeight: 44 }}
+        onClick={onRemove}>Remove certificate</Button></Box>}
+    </>}
+  </Stack>;
+}
+
 // ========== ADD OR EDIT DIALOG ==========
 // A course from the team's list or the catalog (on add only), the date it was completed (blank when
-// not known), the certificate number, and for staff the note.
+// not known), the certificate number, for staff the note, and the certificate file.
 function RecordDialog({ record, courses, staff, busy, error, onSubmit, onClose, onReload }: {
   record?: TeamTrainingRecord; courses: TeamTrainingCourse[]; staff: boolean; busy: boolean; error: string;
   onSubmit: (draft: Draft) => void; onClose: () => void; onReload: () => void;
@@ -49,11 +86,12 @@ function RecordDialog({ record, courses, staff, busy, error, onSubmit, onClose, 
   const current = record ? courses.find((course) => courseRef(course) === courseRef(record)) ?? null : null;
   const [draft, setDraft] = useState<Draft>({
     course: current, completed_on: record?.completed_on ?? '', certificate_number: record?.certificate_number ?? '',
-    note: record?.note ?? '',
+    note: record?.note ?? '', file: null, removeCertificate: false,
   });
   const future = draft.completed_on > localDate();
+  const badFile = Boolean(certificateProblem(draft.file));
   return <MemberDialog title={record ? `Edit ${current?.title && isTask(current) ? current.title : courseName(current)}` : 'Add training'} action={record ? 'Save' : 'Add'}
-    busy={busy} error={error} onReload={onReload} disabled={!draft.course || future} onClose={onClose} onSubmit={() => onSubmit(draft)}>
+    busy={busy} error={error} onReload={onReload} disabled={!draft.course || future || badFile} onClose={onClose} onSubmit={() => onSubmit(draft)}>
     {!record && <Autocomplete options={courses} value={draft.course} disabled={busy}
       getOptionLabel={(course) => (course.code ? `${course.code} ${course.title}` : course.title)}
       isOptionEqualToValue={(a, b) => courseRef(a) === courseRef(b)}
@@ -67,6 +105,10 @@ function RecordDialog({ record, courses, staff, busy, error, onSubmit, onClose, 
       inputProps={{ maxLength: 60 }} onChange={(event) => setDraft({ ...draft, certificate_number: event.target.value })} />}
     {staff && <TextField label="Note" fullWidth multiline minRows={2} value={draft.note} disabled={busy} inputProps={{ maxLength: 500 }}
       helperText="Only team staff can read this." onChange={(event) => setDraft({ ...draft, note: event.target.value })} />}
+    <CertificateField current={record?.certificate} file={draft.file} remove={draft.removeCertificate} busy={busy}
+      onPick={(file) => setDraft({ ...draft, file, removeCertificate: false })}
+      onRemove={() => setDraft({ ...draft, file: null, removeCertificate: true })}
+      onKeep={() => setDraft({ ...draft, removeCertificate: false })} />
   </MemberDialog>;
 }
 
@@ -150,6 +192,8 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const working = useRef(false);
+  // The record whose certificate is downloading, so its paperclip waits.
+  const [downloading, setDownloading] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -198,10 +242,35 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
       setRevision((value) => value + 1);
       onChanged?.();
     } catch (err) {
-      setError(memberError(err, fallback).message);
+      setError(err instanceof CertificateNotSaved ? err.message : memberError(err, fallback).message);
     } finally {
       working.current = false;
       setBusy(false);
+    }
+  };
+  // Save the dialog's certificate change after the record's own fields. The fields are already saved
+  // if this fails, so the message says so and the page reloads for the record's new version; the
+  // dialog stays open to try again.
+  const certificateStep = async (recordId: number, draft: Draft, version: number) => {
+    if (!draft.file && !draft.removeCertificate) return;
+    try {
+      if (draft.file) await teamApi.putTrainingCertificate(teamId, memberId, recordId, draft.file, version);
+      else await teamApi.removeTrainingCertificate(teamId, memberId, recordId, version);
+    } catch (err) {
+      setRevision((value) => value + 1);
+      throw new CertificateNotSaved(`The training was saved, but not the certificate file. ${memberError(err, 'Could not save the file.').message}`);
+    }
+  };
+  const downloadCertificate = async (record: TeamTrainingRecord) => {
+    if (downloading !== null || !record.certificate) return;
+    setDownloading(record.id); setError('');
+    try {
+      const response = await teamApi.downloadTrainingCertificate(teamId, memberId, record.id);
+      saveBlob(response.data, libraryDownloadName(record.certificate.file_name));
+    } catch (err) {
+      setError(await blobErrorMessage(err, 'Could not download the certificate.'));
+    } finally {
+      setDownloading(null);
     }
   };
   const fields = (draft: Draft) => ({
@@ -214,6 +283,12 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
   const iconAction = (record: TeamTrainingRecord, label: string, icon: JSX.Element, onClick: () => void, color?: 'error' | 'success') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${courseName(courseFor(record))}`} color={color} disabled={busy}
       onClick={onClick} sx={{ minWidth: 44, minHeight: 44 }}>{icon}</IconButton></span></Tooltip>;
+  // Shows only on a record with a certificate: downloads the file, named as uploaded.
+  const certificateAction = (record: TeamTrainingRecord) => record.certificate
+    && <Tooltip title={`Certificate: ${record.certificate.file_name} (${formatFileSize(record.certificate.size)})`}><span>
+      <IconButton aria-label={`Download certificate: ${courseName(courseFor(record))}`} disabled={busy || downloading !== null}
+        onClick={() => void downloadCertificate(record)} sx={{ minWidth: 44, minHeight: 44 }}><AttachFileIcon /></IconButton>
+    </span></Tooltip>;
 
   const progressFor = (level: string) => requiredDoneText(data.levels.find((item) => item.level === level));
   const levelIcon = (record: TeamTrainingLevelRecord, label: string, icon: JSX.Element, onClick: () => void, color?: 'error') =>
@@ -243,6 +318,7 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
       {record.note && <Typography variant="body2" color="text.secondary">{record.note}</Typography>}
     </Box>
     <Stack direction="row" flexShrink={0}>
+      {certificateAction(record)}
       {staff && record.status === 'reported' && iconAction(record, 'Mark checked', <CheckCircleOutlineIcon />,
         () => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version), 'Could not mark it checked.'), 'success')}
       {record.may_change && iconAction(record, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', record }))}
@@ -275,6 +351,7 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
         {record?.note && <Typography variant="body2" color="text.secondary">{record.note}</Typography>}
       </Box>
       <Stack direction="row" alignItems="center" flexShrink={0}>
+        {record && certificateAction(record)}
         {staff && record?.status === 'reported' && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
           aria-label={`Sign off ${title}`}
           onClick={() => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version),
@@ -374,15 +451,21 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
     </Stack>}
     {error && !dialog && <TeamError message={error} onReload={reload} />}
 
+    {/* With a file, the record and its certificate go in one request: a refused file adds no record. */}
     {dialog?.kind === 'add' && <RecordDialog courses={pickable} staff={staff} {...dialogProps}
-      onSubmit={(draft) => void submit(() => teamApi.addTrainingRecord(teamId, memberId, {
-        version: data.version, ...(draft.course?.key ? { course_key: draft.course.key } : { course_id: draft.course?.id ?? undefined }),
-        ...fields(draft),
-      }), 'Could not add the training.')} />}
+      onSubmit={(draft) => {
+        const body = {
+          version: data.version, ...(draft.course?.key ? { course_key: draft.course.key } : { course_id: draft.course?.id ?? undefined }),
+          ...fields(draft),
+        };
+        void submit(() => (draft.file ? teamApi.addTrainingRecordWithCertificate(teamId, memberId, draft.file, body)
+          : teamApi.addTrainingRecord(teamId, memberId, body)), 'Could not add the training.');
+      }} />}
     {dialog?.kind === 'edit' && <RecordDialog record={dialog.record} courses={[...known.values()]} staff={staff} {...dialogProps}
-      onSubmit={(draft) => void submit(() => teamApi.updateTrainingRecord(teamId, memberId, dialog.record.id, {
-        version: data.version, ...fields(draft),
-      }), 'Could not save the training.')} />}
+      onSubmit={(draft) => void submit(async () => {
+        const saved = await teamApi.updateTrainingRecord(teamId, memberId, dialog.record.id, { version: data.version, ...fields(draft) });
+        await certificateStep(dialog.record.id, draft, saved.data.version);
+      }, 'Could not save the training.')} />}
     {dialog?.kind === 'task' && <TaskDialog task={dialog.row.course?.title ?? courseName(dialog.row.course)} staff={staff} {...dialogProps}
       onSubmit={(draft) => void submit(() => teamApi.addTrainingRecord(teamId, memberId, {
         version: data.version, ...(dialog.row.course_key ? { course_key: dialog.row.course_key } : { course_id: dialog.row.course_id ?? undefined }),

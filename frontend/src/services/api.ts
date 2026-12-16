@@ -1271,6 +1271,8 @@ export interface TeamMemberActions {
   issued_items?: boolean;
   /** Member page only: record tests as reviewed and review reported ones (roster staff over the record). */
   review_station_tests?: boolean;
+  /** Member page only, present only when true: a Former record still holds training that staff may delete on request. */
+  delete_training?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -1661,8 +1663,17 @@ export interface TeamTrainingRecord {
   current: boolean;
   /** Staff over the record only. */
   note?: string | null;
+  /** Whether this viewer may change or remove it, and replace or remove its certificate. */
   may_change: boolean;
+  /** Its certificate file, or null. The bytes come from teamApi.downloadTrainingCertificate. */
+  certificate?: TeamTrainingCertificate | null;
   version: number;
+}
+export interface TeamTrainingCertificate {
+  file_name: string;
+  content_type: string;
+  size: number;
+  uploaded_at?: string | null;
 }
 export interface TeamTrainingRecordFields {
   completed_on?: string | null;
@@ -1990,6 +2001,26 @@ export const teamApi = {
     api.post<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/check-all`, { version }),
   removeTrainingRecord: (id: number, memberId: number, recordId: number, version: number) =>
     api.delete<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/${recordId}`, { data: { version } }),
+  /** A new record and its certificate in one request: a refused file adds no record. */
+  addTrainingRecordWithCertificate: (id: number, memberId: number, file: File,
+    data: TeamTrainingRecordFields & TeamVersion & { course_key?: string; course_id?: number }) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('data', JSON.stringify(data));
+    return api.post<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/with-certificate`, form, { headers: multipart });
+  },
+  /** Attach a certificate to a record, or replace the one it has. */
+  putTrainingCertificate: (id: number, memberId: number, recordId: number, file: File, version: number) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('version', String(version));
+    return api.post<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/${recordId}/certificate`, form, { headers: multipart });
+  },
+  removeTrainingCertificate: (id: number, memberId: number, recordId: number, version: number) =>
+    api.delete<TeamTrainingRecordResult>(`${memberPath(id, memberId)}/training/${recordId}/certificate`, { data: { version } }),
+  /** The certificate's bytes as a blob: the route needs the sign-in header, so a plain link cannot be used. */
+  downloadTrainingCertificate: (id: number, memberId: number, recordId: number) =>
+    api.get<Blob>(`${memberPath(id, memberId)}/training/${recordId}/certificate`, { responseType: 'blob' }),
   signTrainingLevel: (id: number, memberId: number, data: Required<Pick<TeamTrainingLevelFields, 'signed_on' | 'outcome'>>
     & TeamTrainingLevelFields & TeamVersion & { level: string }) =>
     api.post<TeamTrainingLevelResult>(`${memberPath(id, memberId)}/training/levels`, data),
@@ -2016,7 +2047,9 @@ export const teamApi = {
   withdrawChange: (id: number, memberId: number, changeId: number) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/withdraw`),
   approveChange: (id: number, memberId: number, changeId: number, data: TeamChangeDecision) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/approve`, data),
   declineChange: (id: number, memberId: number, changeId: number) => api.post<TeamChangeResponse>(`${memberPath(id, memberId)}/change-requests/${changeId}/decline`),
-  clearContact: (id: number, memberId: number, data: TeamVersion) => api.post<TeamMemberResponse>(`${memberPath(id, memberId)}/clear-contact`, data),
+  /** delete_training: also delete the former member's training records, level sign-offs and certificates. */
+  clearContact: (id: number, memberId: number, data: TeamVersion & { delete_training?: boolean }) =>
+    api.post<TeamMemberResponse>(`${memberPath(id, memberId)}/clear-contact`, data),
   history: (id: number, params?: TeamHistoryParams) => api.get<TeamHistoryResponse>(`${teamPath(id)}/history`, { params }),
   confirmMember: (id: number, memberId: number, version: number) => api.post<TeamConfirmResponse>(`${memberPath(id, memberId)}/confirm`, { version }),
   recordFollowUp: (id: number, memberId: number, data: TeamFollowUpCreate) => api.post<TeamFollowUpResult>(`${memberPath(id, memberId)}/follow-ups`, data),

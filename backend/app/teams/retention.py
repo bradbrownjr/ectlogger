@@ -18,6 +18,12 @@ What each rule covers, and nothing else:
 
 A current member's record, the team history, and anything outside Teams are
 never touched. A removed value is never written to the history.
+
+Training records, level sign-offs and certificate files are never removed by
+the job: they stay when a member leaves, as issued items do. Staff delete a
+former member's training only when the member asks, by ticking "Also delete
+their training records and certificates" while removing contact details
+(delete_training; Brad, 2026-12-15).
 """
 import asyncio
 import json
@@ -103,6 +109,41 @@ async def clear_contact_details(db, membership, profile, actor, *, how: str) -> 
     record_team_history(db, membership.team_id, "member.contact_cleared", actor, membership, {"how": how},
                         actor_label=label)
     return True
+
+
+async def holds_training(db, membership_id: int) -> bool:
+    """Whether the record still holds any training record or level sign-off
+    (a certificate is always on a record), so staff can delete them on the
+    member's request (delete_training)."""
+    from app.models import TeamTrainingLevelRecord, TeamTrainingRecord
+    for model in (TeamTrainingRecord, TeamTrainingLevelRecord):
+        if await db.scalar(select(model.id).where(model.membership_id == membership_id).limit(1)) is not None:
+            return True
+    return False
+
+
+async def delete_training(db, membership, actor):
+    """Delete a former member's training records, level sign-offs and the
+    records' certificate files, at the member's request. Adds the deletes and
+    one history row (counts only) to the caller's transaction, and returns
+    (counts, certificate paths): the caller unlinks the paths after the
+    commit (library.remove_files). Nothing to delete writes no history.
+    The caller checks the record is historical and who may do it."""
+    from app.models import TeamTrainingLevelRecord, TeamTrainingRecord
+    from app.teams import training as T
+    records = (await db.scalars(select(TeamTrainingRecord).where(
+        TeamTrainingRecord.membership_id == membership.id))).all()
+    levels = (await db.scalars(select(TeamTrainingLevelRecord.id).where(
+        TeamTrainingLevelRecord.membership_id == membership.id))).all()
+    paths = [p for p in (T.certificate_path(membership.team_id, r) for r in records) if p is not None]
+    counts = {"records": len(records), "levels": len(levels), "certificates": len(paths)}
+    if records:
+        await db.execute(delete(TeamTrainingRecord).where(TeamTrainingRecord.membership_id == membership.id))
+    if levels:
+        await db.execute(delete(TeamTrainingLevelRecord).where(TeamTrainingLevelRecord.membership_id == membership.id))
+    if records or levels:
+        record_team_history(db, membership.team_id, "member.training_deleted", actor, membership, dict(counts))
+    return counts, paths
 
 
 def _days(value) -> Optional[int]:

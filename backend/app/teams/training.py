@@ -30,6 +30,13 @@ Decided rules (Brad, 2026-12-15, and the design notes):
   per-level counts.
 - History rows name the course only, never a certificate number or a note;
   a level record's history names the level and outcome, never comments.
+- A record may carry one certificate file (a PDF or a JPG or PNG photo),
+  checked and stored by app/teams/library.py under CERTIFICATE_DIR. It goes
+  with its record, stays when the member leaves, and is deleted with the
+  member's other training only when staff tick that box while removing a
+  former member's contact details (retention.delete_training). History
+  names the course, never the file name. Attaching does not change the
+  record's status.
 """
 import json
 import calendar
@@ -286,7 +293,57 @@ def record_response(record, info: Optional[CourseInfo], *, notes: bool, today: d
     }
     if notes:
         result["note"] = record.note
+    result["certificate"] = certificate_response(record)
     return result
+
+
+# ========== CERTIFICATES ==========
+
+def certificate_response(record) -> Optional[dict]:
+    """The record's certificate as the app shows it, or None. Never the
+    stored name."""
+    if record.certificate_stored_name is None:
+        return None
+    return {"file_name": record.certificate_file_name, "content_type": record.certificate_content_type,
+            "size": record.certificate_size, "uploaded_at": record.certificate_uploaded_at}
+
+
+def certificate_path(team_id: int, record):
+    """Where the record's certificate is on disk, or None when it has none."""
+    from app.teams import library as L
+    if record.certificate_stored_name is None:
+        return None
+    return L.file_path(team_id, record.certificate_stored_name, L.CERTIFICATE_DIR)
+
+
+def set_certificate(record, team_id: int, pending, file_name: str, content_type: str, actor):
+    """Point the record at an uploaded file (library.PendingFile) and return
+    the path of the one it replaces, or None. The caller commits, keeps the
+    pending file, then removes the old path (library.remove_files)."""
+    old = certificate_path(team_id, record)
+    record.certificate_stored_name = pending.stored_name
+    record.certificate_file_name = file_name
+    record.certificate_content_type = content_type
+    record.certificate_size = pending.size
+    record.certificate_uploaded_at = now()
+    record.certificate_uploaded_by_id = actor.id
+    return old
+
+
+def clear_certificate(record, team_id: int):
+    """Take the certificate off the record; returns its path to remove after
+    the commit."""
+    old = certificate_path(team_id, record)
+    for column in ("stored_name", "file_name", "content_type", "size", "uploaded_at", "uploaded_by_id"):
+        setattr(record, f"certificate_{column}", None)
+    return old
+
+
+def own_certificate(record, info: Optional[CourseInfo]) -> dict:
+    """A certificate in the member's own JSON download: which course, the
+    file's name and size and when it was uploaded, never the bytes."""
+    return {"course": info.label if info else None, "file_name": record.certificate_file_name,
+            "size": record.certificate_size, "uploaded_at": record.certificate_uploaded_at}
 
 
 def export_text(record, renewal_months: Optional[int], today: date) -> str:

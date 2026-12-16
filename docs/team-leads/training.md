@@ -64,7 +64,8 @@ None are set at first. ARRL says EC-001 and EC-016 certificates stay valid after
 1. Open the member's record and click the **Staff** tab.
 2. Under **Training**, click **Add training**.
 3. Pick the **Course**, enter the **Date completed** (leave it blank if you don't know it), and the **Certificate number** if there is one. A **Note** is for team staff only.
-4. Click **Add**.
+4. To attach the certificate, click **Attach certificate** and choose a PDF, or a JPG or PNG photo, up to 20 MB.
+5. Click **Add**. If the file is refused, nothing is added, and the message says why.
 
 Each record is one line, such as "IS-100 · Mar 4, 2026 · Checked by W1PINE, Mar 5, 2026". A course that has to be renewed, such as SKYWARN spotter training (every two years, as the ARES Task Book asks), shows when it runs out: "SKYWARN Basic · expires Apr 2, 2027". When a member has taken a course more than once, the newest date counts.
 
@@ -111,17 +112,26 @@ Once your team has chosen its training:
 
 Required means the items at your list's first level, or items with no level. Due soon uses your team's **Due soon (days ahead)** setting under **Record reviews** on the **Settings** tab. Only trainees, active members and reserves are counted.
 
+## Certificate files
+
+A training record, course or task, can hold one certificate file: a PDF, or a JPG or PNG photo of a paper certificate, up to 20 MB. A file whose contents don't match its type is refused. A paperclip on the record's line downloads it. To attach, replace or remove one, click the edit icon on the line, then **Attach certificate**, **Replace** or **Remove certificate** under **Certificate file**, and click **Save**.
+
+Attaching a file doesn't check the record; mark it checked once you have looked. A member can attach a file to their own record, and replace or remove it while the record is still Reported. You can change any.
+
+A file is deleted when it is replaced or removed, and when its record is removed. It stays when the member leaves the team, like the rest of their training. Delete a former member's training and certificate files only when they ask, with or without their contact details: see [Remove contact details now](/docs/team-leads/keeping-records/#remove-contact-details-now). The retention settings never delete them.
+
 ## Who sees training
 
 - Team administrators, and roster managers over the member's part of the team, see a member's training with its notes, and change it. They sign off tasks and levels.
 - The member sees their own training, without the notes but with level sign-off comments, on the **About** tab of their record. See [Your team record](/docs/operators/your-team-record/#your-training).
 - Every teammate can see the team's list of courses. Other teammates never see anyone's records.
+- Certificate files are downloaded only by those who see the member's training: the member and the leads above. A site administrator helping in admin mode can too, and that is written to the site's activity log. Teammates and the section never can.
 
-The team's [history](/docs/team-leads/exports-and-history/#history) records each change to the list and each record added, changed, checked or removed by the course's name. A level sign-off is recorded by its level and outcome, such as "Signed off Basic: recommended as certified". The history never shows a date, certificate number, note or comments.
+The team's [history](/docs/team-leads/exports-and-history/#history) records each change to the list and each record added, changed, checked or removed by the course's name, and each certificate attached, replaced or removed the same way. A level sign-off is recorded by its level and outcome, such as "Signed off Basic: recommended as certified". The history never shows a date, certificate number, file name, note or comments.
 
 ## Exports and imports
 
-The **Full roster** export offers a column for each course on your list, under **Training**. They start unticked. A cell holds the date of the newest record, such as "2026-03-04", or "date unknown", or "expired 2026-01-02" for a course past its renewal. On an ARES Task Book list there is also **Task Book level**, also unticked. Tasks have no columns. The **Directory** export never has any of them. A member's own download includes their records without the notes, and their level sign-offs with the comments.
+The **Full roster** export offers a column for each course on your list, under **Training**. They start unticked. A cell holds the date of the newest record, such as "2026-03-04", or "date unknown", or "expired 2026-01-02" for a course past its renewal. On an ARES Task Book list there is also **Task Book level**, also unticked. Tasks have no columns. The **Directory** export never has any of them. A member's own download includes their records without the notes, their level sign-offs with the comments, and a list of their certificate files without the files themselves.
 
 An [import](/docs/team-leads/importing-your-roster-spreadsheet/#training) can add the courses your spreadsheet records, one column for each course. Imported records start as Reported. Tasks are never imported.
 

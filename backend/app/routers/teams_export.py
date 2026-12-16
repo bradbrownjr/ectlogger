@@ -284,6 +284,11 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     if own_training:
         infos = T.course_infos(await T.own_courses(db, team.id))
         result["training_records"] = [T.own_download(r, infos.get(T.course_ref(r))) for r in own_training]
+        # Their certificate files, named and sized but never the bytes, when there are any.
+        certificates = [T.own_certificate(r, infos.get(T.course_ref(r)))
+                        for r in own_training if r.certificate_stored_name is not None]
+        if certificates:
+            result["training_certificates"] = certificates
     # Their Task Book level records, comments included (the member reads them), when there are any.
     own_levels = (await T.level_records_for(db, [member.id])).get(member.id, [])
     if own_levels:
