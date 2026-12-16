@@ -3,6 +3,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Paper, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import { teamApi } from '../../services/api';
 import { attentionRows, type AttentionRow } from '../../utils/teams';
@@ -30,9 +31,10 @@ export default function NeedsAttention({ teamId }: { teamId: number }) {
     <Typography id="needs-attention" variant="h6" component="h2" sx={{ mb: 1 }}>Needs attention</Typography>
     <List disablePadding>{rows.map((row, index) => <ListItem key={row.key} disablePadding divider={index < rows.length - 1}>
       <ListItemButton component={RouterLink} to={row.to} sx={{ minHeight: 48, gap: 1 }}>
-        {/* Overdue rows carry the error colour and icon; due-soon rows a clock. */}
-        <ListItemIcon sx={{ minWidth: 0 }}>{row.overdue ? <ErrorOutlineIcon color="error" fontSize="small" /> : <ScheduleIcon color="action" fontSize="small" />}</ListItemIcon>
-        <ListItemText primary={row.text} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} />
+        {/* Overdue rows carry the error colour and icon; due-soon rows a clock; a row with nothing for the viewer to do an hourglass. */}
+        <ListItemIcon sx={{ minWidth: 0 }}>{row.overdue ? <ErrorOutlineIcon color="error" fontSize="small" />
+          : row.quiet ? <HourglassEmptyIcon color="action" fontSize="small" /> : <ScheduleIcon color="action" fontSize="small" />}</ListItemIcon>
+        <ListItemText primary={row.text} primaryTypographyProps={row.quiet ? { color: 'text.secondary' } : undefined} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} />
         <ChevronRightIcon fontSize="small" color="action" />
       </ListItemButton>
     </ListItem>)}</List>

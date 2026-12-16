@@ -32,7 +32,10 @@ TEAMMATE_STAGES = frozenset({"trainee", "active", "reserve"})
 DISPOSITIONS = ("left", "transferred", "silent_key", "other")
 DEPLOYMENT = ("willing", "unable", "not_willing", "conditional", "unknown")
 PARTICIPATION = ("home", "mobile", "field", "remote")
-BACKGROUND_CHECK = ("yes", "no", "unknown")
+# The steps of a member's background check, in the order the app shows them
+# (app/teams/background_check.py). "unknown" is a record nobody has set. There
+# is no "not approved" step: the app never records an outcome that did not clear.
+BACKGROUND_CHECK = ("unknown", "not_started", "sent", "submitted", "approved")
 EMAIL_MODES = ("account", "own")
 SHARE_REASONS = ("member", "member_request")
 

@@ -77,7 +77,7 @@ Each row shows who gave the permission and when. **Remove** takes it back. Two l
 
 ## Settings
 
-Open **Settings** on the **Manage** page, change what you need, and click **Save**. The settings are in four folding sections: **Units**, **Members**, **Record reviews** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
+Open **Settings** on the **Manage** page, change what you need, and click **Save**. The settings are in five folding sections: **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
 
 <div class="table-scroll" markdown="1">
 
@@ -92,6 +92,10 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 | Days between record reviews | Not set | How long a record stays current after it was last confirmed, 30 to 1095 days. Blank: no record is ever due. See [Keep records current](/docs/team-leads/keeping-records/#set-a-review-period). |
 | Due soon (days ahead) | 30 | How early a record review or a library item's review date shows under **Needs attention**, 1 to 365 days. |
 | Email members whose record review is overdue | Off | Sends the reminder email. Needs a review period. See [Reminder emails](/docs/team-leads/keeping-records/#reminder-emails). |
+| Members need a background check | Off | Asks each Active, Reserve and Trainee member to do one, and tells staff who has not. Off: the steps on a record are for information only. See [Background check](/docs/team-leads/the-roster/#background-check). |
+| Agency that runs the check | None chosen | One of the team's [served agencies](/docs/team-leads/served-agencies/). Members are told to send the form to it, and an approved record gets it as **Checked by**. |
+| Blank form in the library | None chosen | A library item that is adopted and visible to members, which members open from **Get the form**. The form itself stays with the agency: ECTLogger never stores a signed copy. |
+| Renew after (months) | Not set | How long an approved check stays good, 1 to 120 months. Blank: it never comes due again. |
 
 </div>
 

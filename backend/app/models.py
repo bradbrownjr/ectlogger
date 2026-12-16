@@ -2243,8 +2243,17 @@ class TeamMemberProfile(Base):
     participation = Column(Text, nullable=False, default="[]")  # JSON list of constants.PARTICIPATION
     skills = Column(Text, nullable=True)
     other_memberships = Column(Text, nullable=True)
-    background_check = Column(String(10), nullable=False, default="unknown")  # yes, no, unknown (information only)
+    # The step of the member's background check (constants.BACKGROUND_CHECK),
+    # each step with its own date; background_check_on is the approved date.
+    # Never the form, the date of birth or any result detail: the agency keeps
+    # those (app/teams/background_check.py).
+    background_check = Column(String(20), nullable=False, default="unknown")
     background_check_on = Column(Date, nullable=True)
+    background_check_sent_on = Column(Date, nullable=True)
+    background_check_submitted_on = Column(Date, nullable=True)
+    # Checked by: one of the team's served agencies (checked on write, since
+    # SQLite enforces no foreign key here).
+    background_check_agency_id = Column(Integer, ForeignKey("team_served_agencies.id", ondelete="SET NULL"), nullable=True)
     share_with_team = Column(Boolean, nullable=False, default=False)
     share_with_section = Column(Boolean, nullable=False, default=False)
     share_changed_at = Column(UTCDateTime, nullable=True)

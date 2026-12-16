@@ -10,6 +10,7 @@ import {
 import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import type { SensitiveKind } from '../../utils/sensitiveFields';
 import { FieldGrid, Full, MemberDateField, MemberFieldValue, MemberSelect, recordDate } from './MemberFields';
+import MemberBackgroundCheck from './MemberBackgroundCheck';
 
 // ========== THE PROFILE FORM ==========
 // The page owns the unsaved changes. value() reads a field with its unsaved change applied,
@@ -85,13 +86,6 @@ function SwitchField({ form, field, label, sharing }: { form: ProfileForm; field
   if (!form.canEdit(field)) return <MemberFieldValue label={label}>{on ? 'Yes' : 'No'}</MemberFieldValue>;
   return <FormControlLabel label={label}
     control={<Switch checked={on} disabled={form.busy || locked} onChange={(event) => form.set(field, event.target.checked)} />} />;
-}
-
-function DateValue({ form, field, label }: { form: ProfileForm; field: ProfileKey; label: string }) {
-  if (form.member[field] === undefined) return null;
-  const text = (form.value(field) as string | null | undefined) ?? '';
-  if (!form.canEdit(field)) return <MemberFieldValue label={label}>{text ? recordDate(text) : 'None'}</MemberFieldValue>;
-  return <MemberDateField label={label} value={text} disabled={form.busy} onChange={(event) => form.set(field, event.target.value)} />;
 }
 
 function ChoiceField({ form, field, label, choices }: {
@@ -205,7 +199,12 @@ function EmailField({ form }: { form: ProfileForm }) {
   </>;
 }
 
-export function ContactTab({ form }: { form: ProfileForm }) {
+export function ContactTab({ form, teamId, onBackgroundSent }: {
+  form: ProfileForm;
+  teamId: number;
+  /** The record after the member's "I sent the form" saved. */
+  onBackgroundSent: (member: TeamMemberResponse) => void;
+}) {
   const { member } = form;
   const sharingShown = member.share_with_team !== undefined || member.share_with_section !== undefined;
   const sharingEditable = form.canEdit('share_with_team') || form.canEdit('share_with_section');
@@ -234,9 +233,7 @@ export function ContactTab({ form }: { form: ProfileForm }) {
       </Typography>}
     </Stack></Full>}
     {/* ========== BACKGROUND CHECK ========== */}
-    <ChoiceField form={form} field="background_check" label="Background check done" choices={{ yes: 'Yes', no: 'No', unknown: 'Unknown' }} />
-    <DateValue form={form} field="background_check_on" label="Background check date" />
-    {member.background_check !== undefined && <Full><Typography variant="body2" color="text.secondary">Background check: for information only.</Typography></Full>}
+    {member.background_check !== undefined && <MemberBackgroundCheck form={form} teamId={teamId} onSent={onBackgroundSent} />}
   </FieldGrid>;
 }
 

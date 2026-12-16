@@ -465,7 +465,7 @@ CONTACT = "contact"          # email, phones, okay to text or call
 ADDRESS = "address"          # address, town, county
 SHARING = "sharing"          # the two sharing choices and who changed them
 SKILLS = "skills"            # skills, other memberships
-BACKGROUND = "background"    # background check (information only)
+BACKGROUND = "background"    # background check step, dates and agency (never the form or a result)
 RESTRICTED = "restricted"    # staff note, historical disposition
 
 INVITE = "invite"            # invite address and status, scoped roster staff only (8)
@@ -651,6 +651,44 @@ def attention_training(a: TeamAccess, t: MemberTarget) -> bool:
     """A member missing a required course or due to renew one: staff over
     the record, who may add and check their records."""
     return may_manage_training_records(a, t)
+
+
+# =============================================================================
+# BACKGROUND CHECK STEPS (app/teams/background_check.py)
+# =============================================================================
+# Staff over a record set any step through the BACKGROUND group (member_write_groups).
+# The member's own change is narrower and is its own rule: "I sent the form".
+# No step blocks a check-in, a deployment, a net role or a callout, so nothing
+# here is read by any other access rule.
+
+# The steps a member may mark submitted from: nobody has recorded that the
+# form went to the agency. Never from "submitted" (already said), and from
+# "approved" only when the check is due again (renewal_due below).
+MEMBER_SUBMIT_FROM = frozenset({"unknown", "not_started", "sent"})
+
+
+def may_mark_background_submitted(a: TeamAccess, t: MemberTarget, current: str, required: bool,
+                                  renewal_due: bool = False) -> bool:
+    """"I sent the form": the member, on their own record, while the team asks
+    for a background check and the record is a teammate's, from a step in
+    MEMBER_SUBMIT_FROM, or from "approved" once the renewal is due
+    (renewal_due: background_check.need() says "renewal"). The only background
+    change a member may make; never "approved". The caller passes the team's
+    background_check.required."""
+    return (required and is_self(a, t) and not a.archived and t.stage in TEAMMATE_STAGES
+            and (current in MEMBER_SUBMIT_FROM or (current == "approved" and renewal_due)))
+
+
+def attention_own_background(a: TeamAccess, t: MemberTarget) -> bool:
+    """The member's own action item: a teammate on their own record."""
+    return is_self(a, t) and not a.archived and t.stage in TEAMMATE_STAGES
+
+
+def attention_background(a: TeamAccess, t: MemberTarget) -> bool:
+    """A teammate whose background check is not done, among roster staff's
+    counts: staff over the record, who may change its step. A unit manager
+    counts only the records in their units."""
+    return may_manage_member(a, t) and t.stage in TEAMMATE_STAGES
 
 
 def attention_library_review(a: TeamAccess, item) -> bool:

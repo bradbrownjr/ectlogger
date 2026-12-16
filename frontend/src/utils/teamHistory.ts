@@ -2,6 +2,7 @@ import type { TeamHistoryEntry } from '../services/api';
 import { parseUtc } from './dateUtils';
 import { issuedKindLabel } from './issuedItems';
 import { combinationText, testResultLabel } from './teamStations';
+import { BACKGROUND_STEP_LABELS } from './teamBackgroundCheck';
 import { FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, memberLabel } from './teams';
 
 // ========== TEAM HISTORY WORDING ==========
@@ -58,6 +59,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.appointment_created': 'Added a title',
   'membership.appointment_declined': 'Declined an imported title',
   'membership.appointment_ended': 'Ended a title',
+  'membership.background_check_changed': 'Changed a background check step',
   'membership.change_decided': 'Decided a change request',
   'membership.change_requested': 'Asked for a change',
   'membership.change_withdrawn': 'Withdrew a change request',
@@ -158,7 +160,9 @@ const FIELD_LABELS: Record<string, string> = {
   ok_to_text: 'okay to text', ok_to_call: 'okay to call', address: 'street address',
   share_with_team: 'sharing with the team', share_with_section: 'sharing with the section',
   other_memberships: 'other memberships', background_check: 'background check',
-  background_check_on: 'background check date', joined_on: 'date joined', historical_on: 'date left',
+  background_check_on: 'background check approved date', background_check_sent_on: 'background check sent date',
+  background_check_submitted_on: 'background check submitted date', background_check_agency_id: 'background check agency',
+  joined_on: 'date joined', historical_on: 'date left',
   historical_disposition: 'why they left', unit_number: 'unit number', staff_note: 'staff note',
   // Library item fields.
   owner_membership_id: 'owner', deputy_membership_id: 'deputy', superseded_by_id: 'superseded by',
@@ -176,8 +180,15 @@ const FIELD_LABELS: Record<string, string> = {
   help: 'help text', exportable: 'export', contact_detail: 'contact detail',
 };
 
+// The background check settings, by their dotted keys. Written as pairs, not as object keys, because
+// backend/tests/test_team_history_labels.py reads every quoted "word.word": line of this file as an action.
+const SETTING_LABELS: Record<string, string> = Object.fromEntries([
+  ['background_check.required', 'background check requirement'], ['background_check.agency_id', 'background check agency'],
+  ['background_check.form_id', 'background check form'], ['background_check.renew_months', 'background check renewal'],
+]);
+
 // A stored field or setting name, as words: "phone_cell" becomes "cell phone".
-const words = (name: string) => FIELD_LABELS[name] ?? name.replace(/[._]+/g, ' ');
+const words = (name: string) => FIELD_LABELS[name] ?? SETTING_LABELS[name] ?? name.replace(/[._]+/g, ' ');
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -385,6 +396,10 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [item, fields && `(${fields})`].filter(Boolean).join(' ');
       break;
     }
+    case 'membership.background_check_changed':
+      // The step only, from the fixed list: never a date, an agency or anything about a result.
+      extra = typeof details.step === 'string' ? BACKGROUND_STEP_LABELS[details.step as keyof typeof BACKGROUND_STEP_LABELS] ?? '' : '';
+      break;
     case 'membership.confirmed':
       if (details.via === 'follow_up') return 'Confirmed a record after a follow-up';
       break;
@@ -529,6 +544,7 @@ const GROUP_SENTENCES: Record<string, (n: number) => string> = {
   'invite.sent': (n) => `Sent ${n} invites`,
   'membership.review_reminded': (n) => `Emailed ${n} review reminders`,
   'membership.confirmed': (n) => `Confirmed ${n} records are still correct`,
+  'membership.background_check_changed': (n) => `Changed ${n} background check steps`,
   'membership.station_added': (n) => `Added ${n} stations`,
 };
 

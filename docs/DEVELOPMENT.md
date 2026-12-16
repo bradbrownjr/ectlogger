@@ -947,6 +947,39 @@ Training certificates (revision `0017`, `routers/teams_training.py`) reuse the s
 
 `app/teams/library_seed.py` adds the shared references ECTLogger ships, at startup. It inserts a `seed_key` that is not in the table and never updates an existing row, so an admin's edit stands and a retired row stays retired. The concept documents chose the entries, and each was opened and read on 2026-12-09 (`CHECKED`): its title, issuer and edition are what the document states, a value it does not state is null, and every entry is seeded as `current` (none is seeded broken). Retiring a seeded entry is permanent, since its `seed_key` stays in the table. Tests: `backend/tests/test_teams_library.py`, and the library cases in `test_teams_gate.py`.
 
+## Teams: background check steps
+
+A record holds a step (`unknown`, `not_started`, `sent`, `submitted`, `approved`), a date for
+each step and the served agency that checked. It never holds the form, a date of birth or a
+result. There is no "not approved" step.
+
+- **One module.** `teams/background_check.py` owns the setting keys, the step and date field
+  names, `need()` (why a record still needs a check, or `renewal`), `fill_step_defaults()` and
+  `detail_for()`. `routers/teams_members.py`, `teams_attention.py` and the roster all call it;
+  never restate the rule in a router.
+- **Setting.** `background_check.required` (off by default) decides whether anything is asked.
+  Off, the steps are information only: no Needs attention row, no roster flag
+  (`background_check_needed` is left out of the roster, as the Training counts are).
+  `.agency_id`, `.form_id` and `.renew_months` are validated in
+  `routers/teams_core.py::set_setting` (an active agency of the team; an adopted library item
+  that is not staff-only; 1 to 120).
+- **Who may write.** Staff over the record write any step through the profile route (the
+  BACKGROUND group). A member's only write is `background_check = "submitted"` from
+  `unknown`, `not_started` or `sent`, or from `approved` once the renewal is due, on their own
+  record, with the setting on (`access.py::may_mark_background_submitted`). It carries no agency.
+  The only date it may carry is `background_check_submitted_on`, the browser's local day, which
+  the server accepts within one day of today's UTC date (else 422) and replaces with today's
+  UTC date when none is sent; the submitted date is always set, so a renewal does not keep the
+  last cycle's. `background_check_on` stays as history until staff approve again.
+- **History** names the step only (`membership.background_check_changed`), never a date or the
+  agency. A step's date or agency edited alone is listed by field name in `profile_updated`.
+- **Import** still reads Yes and No (`LEGACY_ANSWERS`, as `approved` and `not_started`).
+  Checked by is not imported: it is an id of this team's agencies.
+- **Migration 0020** turns stored `yes` into `approved` (date kept) and `no` into
+  `not_started`, and renames the hidden `background_check_required` row.
+- Tests: `backend/tests/test_teams_background_check.py`,
+  `frontend/src/utils/teamBackgroundCheck.test.ts`.
+
 ## Teams: custom fields
 
 A team's own typed fields for local facts the shared record has no column for (door access, an IaR account, shirt issued, apparel size): revision `0011`, `app/teams/custom_fields.py` (kinds, value checks, loading and writing), `routers/teams_custom_fields.py` (definitions), with values on the existing member, export and import routes. `team_custom_fields` holds each definition: a `key` (a slug, unique per team, never changed and never reused, even after removal, which `custom_fields.key_was_used` checks against the `custom_field.removed` history rows), `label`, `help`, `kind` (`text`, `choice`, `yes_no`, `date`, `number`), `choices` (JSON `{code, label}`), `audience`, `editors`, `exportable`, `contact_detail`, `sort_order`, `archived_at` and a version. At most 30 active fields per team. `team_custom_values` holds one canonical string per record and field (choice code, `yes`/`no`, ISO date, plain decimal, or trimmed text up to 500 characters); **no row means unknown**, so a yes/no field is three-state and nothing defaults to no.

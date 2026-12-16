@@ -14,10 +14,11 @@ from app.audit import field_changes, record_event
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.models import (
-    Net, NetTemplate, Team, TeamAppointment, TeamGrant, TeamMemberProfile, TeamMembership,
+    Net, NetTemplate, Team, TeamAppointment, TeamGrant, TeamLibraryItem, TeamMemberProfile, TeamMembership,
     TeamPolicySetting, TeamSectionLink, TeamUnit, User,
 )
 from app.teams import access as A
+from app.teams import background_check as BG
 from app.teams.activity import change_activity_team
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
@@ -38,6 +39,8 @@ Db = Annotated[AsyncSession, Depends(get_db)]
 Viewer = Annotated[User | None, Depends(get_current_user_optional)]
 SignedIn = Annotated[User, Depends(get_current_user)]
 OPEN_LINK_STATUSES = ("pending", "active")
+# Background check settings that hold an id or a number, or null (teams/background_check.py).
+BG_NUMBER_KEYS = (BG.AGENCY_KEY, BG.FORM_KEY, BG.RENEW_KEY)
 
 
 # The team write lock lives in app/teams/locks.py, shared with the retention job.
@@ -320,9 +323,10 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     default = json.loads(row.default_value)
     value = data.value
     valid = type(value) is type(default)
-    if key in ("unit_number_start", "review_period_days") or key in RETENTION_KEYS:
+    if key in ("unit_number_start", "review_period_days", *BG_NUMBER_KEYS) or key in RETENTION_KEYS:
         # null means keep (retention) or not set (unit_number_start, and
-        # review_period_days: records are not reviewed). bool is not a number here.
+        # review_period_days: records are not reviewed; the background check's
+        # agency, form and renewal). bool is not a number here.
         valid = value is None or type(value) is int
     elif isinstance(default, list):
         valid = isinstance(value, list) and all(isinstance(item, str) for item in value)
@@ -332,6 +336,7 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         (key != "needs_attention_days" or 1 <= value <= 365)
         and (key != "unit_number_start" or value is None or value >= 1)
         and (key != "review_period_days" or value is None or REVIEW_PERIOD_MIN <= value <= REVIEW_PERIOD_MAX)
+        and (key != BG.RENEW_KEY or value is None or BG.RENEW_MONTHS_MIN <= value <= BG.RENEW_MONTHS_MAX)
         and (key not in RETENTION_KEYS or value is None or RETENTION_DAYS_MIN <= value <= RETENTION_DAYS_MAX)
         and (key != "unit_level_names" or
              (1 <= len(value) <= 6 and all(name.strip() and len(name) <= 60 for name in value)))
@@ -346,6 +351,14 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         ).limit(1)
         if await db.scalar(too_deep) is not None:
             raise HTTPException(409, "Move or archive the units at those levels first.")
+
+    if key == BG.AGENCY_KEY and value is not None and await BG.active_agency(db, team.id, value) is None:
+        raise HTTPException(422, "Choose one of the team's agencies.")
+    if key == BG.FORM_KEY and value is not None:
+        # Members download it from the library, so it must be one they can read.
+        form = await db.get(TeamLibraryItem, value)
+        if form is None or form.team_id != team.id or form.status != "adopted" or form.visibility == "staff":
+            raise HTTPException(422, "Choose an adopted library item that members can read.")
 
     row.version += 1
     previous = json.loads(row.value)

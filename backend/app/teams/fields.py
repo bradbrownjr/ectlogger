@@ -20,6 +20,8 @@ FIELD_GROUPS = {
     "share_changed_at": A.SHARING, "share_changed_by_id": A.SHARING,
     "share_changed_reason": A.SHARING, "skills": A.SKILLS, "other_memberships": A.SKILLS,
     "background_check": A.BACKGROUND, "background_check_on": A.BACKGROUND,
+    "background_check_sent_on": A.BACKGROUND, "background_check_submitted_on": A.BACKGROUND,
+    "background_check_agency_id": A.BACKGROUND,
     "staff_note": A.RESTRICTED,
 }
 # Invite metadata is response-only. The shared profile editor has no invite field.

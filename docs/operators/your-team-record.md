@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, adding your stations, the equipment they use and their tests, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, your background check, adding your stations, the equipment they use and their tests, your training, what the team issued you, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -37,7 +37,22 @@ Your team may add fields of its own, such as a shirt size. They are under **Team
 
 What the team issued you, such as an ID badge, a uniform shirt or door access, is listed under **Issued items** on the **About** tab, with the dates issued and returned. Team leads record these; ask one if something is wrong. Other teammates don't see them.
 
-Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. **Background check done** is something a team lead records. It is shown to you, and the page says "Background check: for information only."
+Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, so change them on your profile and the team's record follows. Your **Background check** is on the **Contact and sharing** tab: see [Background check](#background-check).
+
+## Background check
+
+Some teams ask every active, reserve and trainee member for a background check. When yours does, the team's home page lists it under **Needs attention**, and your record shows the step on the **Contact and sharing** tab, under **Background check**. If your team does not ask, that section says "Background check: for information only", and nothing is expected of you.
+
+The steps are **Not started**, **Sent**, **Submitted** and **Approved**, each with its date. A step never stops you from checking in, taking a net role, deploying or answering a callout.
+
+1. Under **Needs attention**, click "Background check: download the form, sign it and send it to *the agency*". It opens your record. Click **Get the form** if your team added one to its [library](#find-your-teams-library).
+2. Print the form, sign it and send it to the agency your team names. Your team lead sees the step you are on and keeps no copy of the form.
+3. When you have sent it, click **I sent the form**. The row now reads "Waiting for *the agency* to approve your background check", in lighter type, and there is nothing more to do.
+4. A team lead marks the check **Approved** when the agency says it is done, and the row goes away.
+
+You can click **I sent the form** from Unknown, Not started or Sent. Only a team lead can mark a check Approved or change a date. If your team asks for a new check after a set time, the row comes back with "Background check due again". Click **I sent the form** again then: the record moves to Submitted with today's date, and your earlier approved date stays until a team lead approves the new check.
+
+The form asks for your date of birth, which goes to the agency and nowhere else. ECTLogger never stores the form, a copy of it, your date of birth, or the result: the record holds the step, its dates, and which agency checked.
 
 ## Add your stations
 

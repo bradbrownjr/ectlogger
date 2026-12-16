@@ -10,11 +10,12 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.models import TeamApplication, TeamChangeRequest, TeamIssuedItem, TeamMembership, TeamUnit
+from app.models import TeamApplication, TeamChangeRequest, TeamIssuedItem, TeamMembership, TeamServedAgency, TeamUnit
 from app.routers.teams_applications import _response as application_response
 from app.routers.teams_core import Db, SignedIn, Viewer, _load_team, _team_for
 from app.routers.teams_members import roster_rows
 from app.teams import access as A
+from app.teams import background_check as BG
 from app.teams.constants import STAGES
 from app.teams.custom_fields import column_key, display, load_fields, load_team_values, load_values
 from app.teams.fields import FIELD_GROUPS
@@ -44,7 +45,10 @@ LABELS = {
     "share_with_team": "Share with team", "share_with_section": "Share with section",
     "share_changed_at": "Sharing changed", "share_changed_by_id": "Sharing changed by (account ID)",
     "share_changed_reason": "Reason for sharing change", "skills": "Skills", "other_memberships": "Other memberships",
-    "background_check": "Background check", "background_check_on": "Background check date",
+    # The step, each step's date, and the agency that checked (by name). Never the form or a result.
+    "background_check": "Background check", "background_check_sent_on": "Background check sent",
+    "background_check_submitted_on": "Background check submitted", "background_check_on": "Background check approved",
+    "background_check_agency_id": "Checked by",
 }
 CONTACT_COLUMNS = {"email", "phone_cell", "phone_home"}
 # The column chooser's group for the team's own fields.
@@ -74,7 +78,7 @@ VALUE_LABELS = {
     "deployment": {"willing": "Willing", "unable": "Unable", "not_willing": "Not willing",
                    "conditional": "Conditional", "unknown": "Unknown"},
     "participation": {"home": "Home", "mobile": "Mobile", "field": "Field", "remote": "Remote"},
-    "background_check": {"yes": "Yes", "no": "No", "unknown": "Unknown"},
+    "background_check": BG.STEP_LABELS,
     "email_mode": {"account": "Sign-in address", "own": "Team address"},
     "share_changed_reason": {"member": "Member", "member_request": "At the member's request"},
     "ok_to_call": YES_NO, "ok_to_text": YES_NO, "share_with_team": YES_NO, "share_with_section": YES_NO,
@@ -149,6 +153,10 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
     if "units" in keys:
         unit_names = dict((await db.execute(select(TeamUnit.id, TeamUnit.name).where(TeamUnit.team_id == team.id))).all())
     values = await load_team_values(db, team.id) if custom.keys() & set(keys) else {}
+    agency_names = {}
+    if BG.AGENCY_FIELD in keys:
+        agency_names = dict((await db.execute(select(TeamServedAgency.id, TeamServedAgency.name).where(
+            TeamServedAgency.team_id == team.id))).all())
     if training_columns.keys() & set(keys):
         training_records = await T.records_for(db, (await db.scalars(select(TeamMembership.id).where(
             TeamMembership.team_id == team.id))).all())
@@ -195,6 +203,8 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
             if key == "units":
                 value = [unit_names[a["unit_id"]] for a in record.get("unit_assignments", [])
                          if a["unit_id"] in target.unit_ids and a["unit_id"] in unit_names]
+            if key == BG.AGENCY_FIELD:
+                value = agency_names.get(value)
             if kind == "directory" and key in CONTACT_COLUMNS and A.CONTACT not in directory:
                 value = None
             value = _label(key, value)
@@ -259,11 +269,15 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     ).order_by(TeamChangeRequest.id))
     result = {
         "membership": {k: record[k] for k in membership_fields if k in record},
-        "profile": {k: record[k] for k in LABELS if k in record and k not in membership_fields},
+        "profile": {k: record[k] for k in LABELS if k in record and k not in membership_fields
+                    and k != BG.AGENCY_FIELD},
         "appointments": record.get("appointments", []), "unit_assignments": record.get("unit_assignments", []),
         "applications": [application_response(a) for a in applications],
         "change_requests": [request_response(c) for c in changes],
     }
+    # The agency that checked, by name (its id means nothing outside the team).
+    if record.get("background_check_agency"):
+        result["profile"]["background_check_agency"] = record["background_check_agency"]
     # Every team field whose audience includes the member, archived ones too
     # (access.custom_field_in_own_download). Left out when there are none.
     own = [f for f in await load_fields(db, team.id) if A.custom_field_in_own_download(f)]
