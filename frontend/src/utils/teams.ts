@@ -301,6 +301,13 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
       case 'equipment_to_recover':
         return { key, overdue: false, to: `/teams/${teamId}/equipment?filter=to_recover`,
           text: `${counted(count, 'equipment item', 'equipment items')} to recover from people who left the team` };
+      // ---------- Owners and donations (backend teams/ownership.py): reminders for equipment staff ----------
+      case 'form_8282':
+        return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/equipment/${item.item_id}`,
+          text: `${item.title ?? 'A donated item'}: Form 8282 ${item.status === 'overdue' ? 'was due' : 'due by'} ${reviewDate(item.on)}` };
+      case 'grant_inventory':
+        return { key, overdue: false, to: `/teams/${teamId}/equipment?filter=inventory_due`,
+          text: `${counted(count, 'grant-funded item', 'grant-funded items')} to count: not inventoried in the last two years` };
       case 'library_review':
       default:
         return { key, overdue: item.status === 'overdue',

@@ -47,6 +47,8 @@ import TeamLibrary from './pages/teams/TeamLibrary';
 import TeamLibraryPage from './pages/teams/TeamLibraryPage';
 import TeamEquipment from './pages/teams/TeamEquipment';
 import TeamAssetPage from './pages/teams/TeamAssetPage';
+import TeamDonationLetter from './pages/teams/TeamDonationLetter';
+import TeamOwners from './pages/teams/TeamOwners';
 import TeamAgencies from './pages/teams/TeamAgencies';
 import TeamLocations from './pages/teams/TeamLocations';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
@@ -334,7 +336,9 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/library/:itemId" element={<TeamLibraryPage />} />
           {/* A team's equipment register: teammates read it, editors change it. */}
           <Route path="/teams/:teamId/equipment" element={<TeamEquipment />} />
+          <Route path="/teams/:teamId/equipment/owners" element={<TeamOwners />} />
           <Route path="/teams/:teamId/equipment/:assetId" element={<TeamAssetPage />} />
+          <Route path="/teams/:teamId/equipment/:assetId/ownership/:eventId/letter" element={<TeamDonationLetter />} />
           {/* The agencies a team works for and the people there: teammates read it, agency staff change it. */}
           <Route path="/teams/:teamId/agencies" element={<TeamAgencies />} />
           {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}

@@ -1,5 +1,6 @@
 import type {
-  TeamAsset, TeamAssetCategory, TeamAssetCondition, TeamAssetEditFields, TeamAssetFields, TeamAssetStatus, TeamLibraryPerson,
+  TeamAcquiredHow, TeamAsset, TeamAssetCategory, TeamAssetCondition, TeamAssetEditFields, TeamAssetFields, TeamAssetStatus,
+  TeamLibraryPerson,
 } from '../services/api';
 
 // ========== TEAM EQUIPMENT: LABELS, NESTING, AND THE ITEM FORM ==========
@@ -126,7 +127,10 @@ export interface AssetDraft {
   model: string;
   serial_number: string;
   asset_tag: string;
-  legal_owner: string;
+  /** Adding only: the first owner, and how and when it came in. After that the owner changes by transfer. */
+  owner_id: number | null;
+  acquired_how: TeamAcquiredHow | '';
+  acquired_on: string;
   parent_id: number | null;
   condition: TeamAssetCondition;
   status: TeamAssetStatus;
@@ -141,8 +145,8 @@ export interface AssetDraft {
 
 export function emptyAssetDraft(parentId: number | null = null): AssetDraft {
   return {
-    name: '', category: 'radio', make: '', model: '', serial_number: '', asset_tag: '', legal_owner: '',
-    parent_id: parentId, condition: 'unknown', status: 'in_service', held_by_membership_id: null, held_since: '',
+    name: '', category: 'radio', make: '', model: '', serial_number: '', asset_tag: '', owner_id: null,
+    acquired_how: '', acquired_on: '', parent_id: parentId, condition: 'unknown', status: 'in_service', held_by_membership_id: null, held_since: '',
     held_note: '', usual_location: '', usual_location_id: null, notes: '',
   };
 }
@@ -150,7 +154,8 @@ export function emptyAssetDraft(parentId: number | null = null): AssetDraft {
 export function assetDraftFrom(asset: TeamAsset): AssetDraft {
   return {
     name: asset.name, category: asset.category, make: asset.make ?? '', model: asset.model ?? '',
-    serial_number: asset.serial_number ?? '', asset_tag: asset.asset_tag ?? '', legal_owner: asset.legal_owner ?? '',
+    serial_number: asset.serial_number ?? '', asset_tag: asset.asset_tag ?? '',
+    owner_id: asset.owner?.id ?? null, acquired_how: asset.acquisition?.acquired_how ?? '', acquired_on: asset.acquisition?.acquired_on ?? '',
     parent_id: asset.parent?.id ?? null, condition: asset.condition, status: asset.status,
     held_by_membership_id: asset.held_by_membership_id, held_since: asset.parent ? '' : asset.held_since ?? '',
     held_note: asset.held_note ?? '', usual_location: asset.usual_location ?? '', usual_location_id: asset.usual_location_id,
@@ -170,13 +175,17 @@ export function assetFields(draft: AssetDraft, withDetails = true): TeamAssetFie
   const holder = draft.parent_id == null ? draft.held_by_membership_id : null;
   const fields: TeamAssetFields = {
     name: draft.name.trim(), category: draft.category, make: text(draft.make), model: text(draft.model),
-    serial_number: text(draft.serial_number), asset_tag: text(draft.asset_tag), legal_owner: text(draft.legal_owner),
+    serial_number: text(draft.serial_number), asset_tag: text(draft.asset_tag),
     parent_id: draft.parent_id, condition: draft.condition, status: draft.status, held_by_membership_id: holder,
     held_since: holder == null ? null : draft.held_since || null, held_note: holder == null ? null : text(draft.held_note),
     // A place from the team's list or free text, never both: the server clears the other one too.
     usual_location: draft.usual_location_id == null ? text(draft.usual_location) : null,
     usual_location_id: draft.usual_location_id, notes: text(draft.notes),
   };
+  // The first owner and how it came in are sent only when one is chosen: an item with no owner stays without one.
+  if (draft.owner_id != null) fields.owner_id = draft.owner_id;
+  if (draft.acquired_how) fields.acquired_how = draft.acquired_how;
+  if (draft.acquired_on) fields.acquired_on = draft.acquired_on;
   if (!withDetails) {
     const { serial_number: _s, notes: _n, held_note: _h, ...rest } = fields;
     return rest as TeamAssetFields;
@@ -186,7 +195,9 @@ export function assetFields(draft: AssetDraft, withDetails = true): TeamAssetFie
 
 // Where an item is and who has it change only through custody (Check out, Transfer, Return...), never the edit
 // form: the server refuses these in a PATCH (backend routers/teams_assets.py CUSTODY_FIELDS).
-const CUSTODY_KEYS = ['parent_id', 'status', 'held_by_membership_id', 'held_since', 'held_note'] as const;
+const CUSTODY_KEYS = ['parent_id', 'status', 'held_by_membership_id', 'held_since', 'held_note',
+  // The owner changes by a transfer, and the acquisition facts have their own dialog on the item's page.
+  'owner_id', 'acquired_how', 'acquired_on'] as const;
 
 /** Only the fields that differ from the saved item, so two editors changing different fields don't undo each other.
  * Never the custody fields. */
@@ -207,7 +218,7 @@ export function assetDraftProblem(draft: AssetDraft): string {
 
 // ---------- Filtering the register ----------
 /** The quick filter chips. Retired asks the server for the retired items instead. */
-export type EquipmentChip = 'all' | 'held_by_me' | 'overdue' | 'needs_repair' | 'out_for_repair' | 'missing' | 'to_recover' | 'retired';
+export type EquipmentChip = 'all' | 'held_by_me' | 'overdue' | 'needs_repair' | 'out_for_repair' | 'missing' | 'to_recover' | 'inventory_due' | 'retired';
 export const CHIP_LABELS: Record<EquipmentChip, string> = {
   all: 'All',
   held_by_me: 'Held by me',
@@ -216,14 +227,16 @@ export const CHIP_LABELS: Record<EquipmentChip, string> = {
   out_for_repair: 'Out for repair',
   missing: 'Missing',
   to_recover: 'To recover',
+  inventory_due: 'Inventory due',
   retired: 'Retired',
 };
 /** Shown only when they would match something: a member holding nothing has no "Held by me", and so on. */
-export const OPTIONAL_CHIPS: EquipmentChip[] = ['held_by_me', 'overdue', 'to_recover'];
+export const OPTIONAL_CHIPS: EquipmentChip[] = ['held_by_me', 'overdue', 'to_recover', 'inventory_due'];
 /** What a chip's name means, shown under the row while it is selected. */
 export const CHIP_CAPTIONS: Partial<Record<EquipmentChip, string>> = {
   overdue: 'Past the due or review date of their handoff. Nothing changes until someone records a return or transfer.',
   to_recover: 'With someone who is no longer an active member, reserve or trainee.',
+  inventory_due: 'Grant-funded items not counted in the last two years, or never.',
 };
 
 /** Needs repair covers both conditions that say something is wrong with it. Overdue and To recover are the server's
@@ -234,6 +247,7 @@ export function matchesChip(asset: TeamAsset, chip: EquipmentChip): boolean {
   if (chip === 'held_by_me') return asset.held_by_me;
   if (chip === 'overdue') return Boolean(asset.custody?.overdue_since);
   if (chip === 'to_recover') return asset.holder_left;
+  if (chip === 'inventory_due') return Boolean(asset.acquisition?.inventory_overdue);
   return true;
 }
 
@@ -246,7 +260,7 @@ export function chipFromQuery(value: string | null): EquipmentChip {
 export function matchesSearch(asset: TeamAsset, query: string): boolean {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const haystack = [asset.name, asset.make, asset.model, asset.asset_tag, asset.legal_owner, placeText(asset),
+  const haystack = [asset.name, asset.make, asset.model, asset.asset_tag, asset.owner?.name, placeText(asset),
     asset.serial_number, asset.holder?.name, asset.holder?.callsign, asset.assignment?.member?.name,
     asset.assignment?.member?.callsign].filter(Boolean).join(' ').toLocaleLowerCase();
   return words.every((word) => haystack.includes(word));

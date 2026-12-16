@@ -5,14 +5,14 @@ import {
 import type { TeamAsset } from '../services/api';
 
 const asset = (extra: Partial<TeamAsset> = {}): TeamAsset => ({
-  id: 1, name: 'Go-kit 2', category: 'kit', make: null, model: null, asset_tag: null, legal_owner: null, parent: null,
+  id: 1, name: 'Go-kit 2', category: 'kit', make: null, model: null, asset_tag: null, owner: null, acquisition: null, parent: null,
   content_count: 0, condition: 'unknown', status: 'in_service', retired: false, holder: null, held_with: null,
   held_by_membership_id: null, held_since: null, usual_location: null, usual_location_id: null,
   usual_location_name: null, usual_location_archived: false, serial_number: null, held_note: null, notes: null,
   created_at: '2026-12-10T00:00:00+00:00', updated_at: null, version: 1,
   assignment: null, outer_kit: null, kit_assignment: null, custody: null, held_by_me: false, holder_left: false,
   actions: {
-    edit: true, retire: true, restore: false, checkout: false, transfer: false, return_item: false, to_repair: false,
+    edit: true, retire: true, restore: false, see_ownership: true, manage_ownership: true, checkout: false, transfer: false, return_item: false, to_repair: false,
     from_repair: false, mark_missing: false, found: false, correct: false, acknowledge: false, record_acknowledgment: false,
     report_problem: false, see_custody: false,
   }, ...extra,
@@ -65,9 +65,17 @@ describe('the item form', () => {
   });
 
   it('stores blank text as not recorded', () => {
-    const fields = assetFields({ ...emptyAssetDraft(), name: '  Radio ', legal_owner: '   ' });
+    const fields = assetFields({ ...emptyAssetDraft(), name: '  Radio ', make: '   ' });
     expect(fields.name).toBe('Radio');
-    expect(fields.legal_owner).toBeNull();
+    expect(fields.make).toBeNull();
+    // No owner chosen: none is sent, so the item starts with no ownership history.
+    expect('owner_id' in fields).toBe(false);
+    expect('acquired_how' in fields).toBe(false);
+  });
+
+  it('sends the first owner and how it came in only when chosen', () => {
+    const fields = assetFields({ ...emptyAssetDraft(), name: 'Radio', owner_id: 4, acquired_how: 'purchased', acquired_on: '2026-01-02' });
+    expect(fields).toMatchObject({ owner_id: 4, acquired_how: 'purchased', acquired_on: '2026-01-02' });
   });
 
   it('leaves out fields the viewer was not shown', () => {
@@ -81,6 +89,12 @@ describe('the item form', () => {
     const saved = asset({ category: 'radio', make: 'Yaesu', condition: 'good' });
     const draft = { ...assetDraftFrom(saved), condition: 'needs_repair' as const };
     expect(assetPatch(saved, draft)).toEqual({ condition: 'needs_repair' });
+  });
+
+  it('never patches the owner: that changes by a transfer', () => {
+    const saved = asset({ category: 'radio' });
+    const draft = { ...assetDraftFrom(saved), owner_id: 9, acquired_how: 'donated' as const, name: 'Renamed' };
+    expect(assetPatch(saved, draft)).toEqual({ name: 'Renamed' });
   });
 
   it('never patches where it is or who has it: those change through custody', () => {
@@ -107,6 +121,14 @@ describe('filterEquipment', () => {
   it('searches make, name and holder', () => {
     expect(ids('yaesu')).toEqual([1]);
     expect(ids('w1aw')).toEqual([3]);
+  });
+  it('searches the owner name and matches the inventory chip on what the server sent', () => {
+    const owned = asset({ id: 6, owner: { id: 1, name: 'Example County EMA', kind: 'agency', archived: false },
+      acquisition: { inventory_overdue: true } as never });
+    const pick = (query: string, chip: Parameters<typeof filterEquipment>[1]['chip'] = 'all') =>
+      filterEquipment([...items, owned], { query, category: '', chip }).map((a) => a.id);
+    expect(pick('county ema')).toEqual([6]);
+    expect(pick('', 'inventory_due')).toEqual([6]);
   });
   it('matches the custody chips on what the server sent', () => {
     const mine = asset({ id: 4, held_by_me: true, custody: { overdue_since: '2026-12-01' } as never });

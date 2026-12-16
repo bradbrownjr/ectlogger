@@ -6,6 +6,7 @@ import {
 } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
 import CustodyDialog, { type CustodyMode } from '../../components/teams/equipment/CustodyDialog';
+import OwnershipSection from '../../components/teams/equipment/OwnershipSection';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
 import { useAuth } from '../../contexts/AuthContext';
@@ -18,6 +19,7 @@ import {
 } from '../../utils/teamCustody';
 import { CATEGORY_LABELS, conditionColor, CONDITION_LABELS, makeModelLine } from '../../utils/teamEquipment';
 import { libraryDate } from '../../utils/teamLibrary';
+import { ownerLine } from '../../utils/teamOwnership';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
 
@@ -140,6 +142,10 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
             label={CONDITION_LABELS[asset.condition]} />
           {terms?.overdue_since && <Chip size="small" color="error" label="Overdue" />}
         </Stack>
+        {/* The owner's name: every teammate reads it. The rest is in Ownership and value, for equipment staff. */}
+        <Typography variant="body2" color={asset.owner ? 'text.primary' : 'text.secondary'} sx={{ mt: 0.5 }}>
+          {ownerLine(asset)}
+        </Typography>
         {/* Shows for an item in a kit: the kit it moves with. */}
         {asset.outer_kit && <Typography variant="body2">Moves with{' '}
           <Link component={RouterLink} to={`/teams/${teamId}/equipment/${asset.outer_kit.id}`}>{asset.outer_kit.name}</Link></Typography>}
@@ -165,6 +171,9 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
             disabled={a.mode === 'correct' && !newest} onClick={() => setDialog(a.mode)}>{a.label}</Button>)}
         </Stack>}
       </Paper>
+
+      {/* ========== OWNERSHIP AND VALUE: team administrators and equipment managers ========== */}
+      {asset.actions.see_ownership && <OwnershipSection teamId={teamId} asset={asset} onChanged={load} />}
 
       {/* ========== INSIDE IT (a kit) ========== */}
       {asset.contents.length > 0 && <Paper component="section" aria-label="Inside it" sx={panelPadding}>

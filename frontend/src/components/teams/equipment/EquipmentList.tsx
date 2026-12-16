@@ -10,6 +10,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import type { TeamAsset } from '../../../services/api';
 import { assetAssignmentText, dueText } from '../../../utils/teamCustody';
+import { ownerLine } from '../../../utils/teamOwnership';
 import {
   CATEGORY_LABELS, conditionColor, CONDITION_LABELS, makeModelLine, placeText, statusColor, STATUS_LABELS,
   type FlatEquipmentRow,
@@ -85,7 +86,7 @@ function InsideToggle({ row, onToggleKit }: { row: FlatEquipmentRow; onToggleKit
 // What the row hides until opened: owner, where it is kept, and what only staff are sent.
 function Details({ asset, showDetails }: { asset: TeamAsset; showDetails: boolean }) {
   return <Stack spacing={0.25}>
-    <Typography variant="body2" color={asset.legal_owner ? 'text.primary' : 'text.secondary'}>{asset.legal_owner ? `Owner: ${asset.legal_owner}` : 'Owner not recorded'}</Typography>
+    <Typography variant="body2" color={asset.owner ? 'text.primary' : 'text.secondary'}>{ownerLine(asset)}</Typography>
     {placeText(asset) && <Typography variant="body2">Usually kept at: {placeText(asset)}</Typography>}
     {showDetails && asset.serial_number && <Typography variant="body2" color="text.secondary">Serial number {asset.serial_number}</Typography>}
     {showDetails && asset.notes && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{asset.notes}</Typography>}

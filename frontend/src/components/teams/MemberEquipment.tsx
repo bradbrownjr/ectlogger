@@ -3,8 +3,10 @@ import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, I
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import CardGiftcardOutlinedIcon from '@mui/icons-material/CardGiftcardOutlined';
 import { managementRow, stripedRows } from './manage/ManagementControls';
 import MemberDialog from './MemberDialog';
+import GiveToTeamDialog from './equipment/GiveToTeamDialog';
 import TeamError from './TeamError';
 import { teamApi, type TeamEquipmentResponse } from '../../services/api';
 import { memberError } from '../../utils/teams';
@@ -75,6 +77,7 @@ export default function MemberEquipment({ teamId, member, items, editable, onCha
 }) {
   const [editing, setEditing] = useState<TeamEquipmentResponse | null | 'new'>(null);
   const [removing, setRemoving] = useState<TeamEquipmentResponse | null>(null);
+  const [giving, setGiving] = useState<TeamEquipmentResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -115,6 +118,8 @@ export default function MemberEquipment({ teamId, member, items, editable, onCha
         {editable && <Stack direction="row" alignItems="center" flexShrink={0}>
           <Tooltip title="Edit"><span><IconButton aria-label={`Edit: ${itemLine(item)}`} disabled={busy}
             onClick={() => setEditing(item)} sx={{ minWidth: 44, minHeight: 44 }}><EditOutlinedIcon /></IconButton></span></Tooltip>
+          <Tooltip title="Give to the team"><span><IconButton aria-label={`Give to the team: ${itemLine(item)}`} disabled={busy}
+            onClick={() => setGiving(item)} sx={{ minWidth: 44, minHeight: 44 }}><CardGiftcardOutlinedIcon /></IconButton></span></Tooltip>
           <Tooltip title="Remove"><span><IconButton aria-label={`Remove: ${itemLine(item)}`} color="error" disabled={busy}
             onClick={() => { setError(''); setRemoving(item); }} sx={{ minWidth: 44, minHeight: 44 }}><DeleteOutlineIcon /></IconButton></span></Tooltip>
         </Stack>}
@@ -125,6 +130,8 @@ export default function MemberEquipment({ teamId, member, items, editable, onCha
     {editing && <ItemDialog teamId={teamId} memberId={member.id} item={editing === 'new' ? null : editing}
       onClose={() => setEditing(null)} onReload={() => { setEditing(null); onChanged(); }}
       onSaved={() => { setEditing(null); onChanged(); }} />}
+    {giving && <GiveToTeamDialog teamId={teamId} memberId={member.id} item={giving} onClose={() => setGiving(null)}
+      onReload={() => { setGiving(null); onChanged(); }} onGiven={() => { setGiving(null); onChanged(); }} />}
     {removing && <Dialog open onClose={busy ? undefined : () => setRemoving(null)}>
       <DialogTitle>Remove {removing.make_model}?</DialogTitle>
       <DialogContent>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Chip, CircularProgress, Container, Fab, Link, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Container, Fab, Link, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import BackArrow from '../../components/teams/BackArrow';
@@ -20,7 +20,7 @@ import {
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
-const CHIPS: EquipmentChip[] = ['all', 'held_by_me', 'overdue', 'needs_repair', 'out_for_repair', 'missing', 'to_recover', 'retired'];
+const CHIPS: EquipmentChip[] = ['all', 'held_by_me', 'overdue', 'needs_repair', 'out_for_repair', 'missing', 'to_recover', 'inventory_due', 'retired'];
 
 type Dialog =
   | { type: 'add'; parentId: number | null }
@@ -97,11 +97,15 @@ function EquipmentPage({ teamId }: { teamId: number }) {
 
   return <Stack spacing={2}>
     {/* ========== TITLE ROW: back to the team ========== */}
-    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
-      Equipment
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-    </Typography>
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+        <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+        Equipment
+        {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      </Typography>
+      {/* The team's owners: names and types for every teammate, details and reports for staff. */}
+      <Button component={RouterLink} to={`/teams/${teamId}/equipment/owners`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Owners</Button>
+    </Box>
     {error && <Alert severity="error">{error}</Alert>}
     {/* Restore errors show here; retire errors stay in their dialog. */}
     {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}

@@ -14,12 +14,14 @@ from sqlalchemy import func, select
 
 from app import schemas as S
 from app.models import (
-    TeamApplication, TeamAsset, TeamChangeRequest, TeamLibraryItem, TeamMemberInvite, TeamMembership,
+    TeamApplication, TeamAsset, TeamAssetDonation, TeamChangeRequest, TeamLibraryItem, TeamMemberInvite,
+    TeamMembership,
 )
 from app.routers.teams_core import Db, SignedIn, _team_for
 from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams import custody as C
+from app.teams import ownership as O
 from app.teams import training as T
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.members import load_team_targets
@@ -30,7 +32,7 @@ router = APIRouter()
 # Rows on the same day keep this order.
 KIND_ORDER = ("own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
               "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
-              "equipment_to_recover", "library_review")
+              "equipment_to_recover", "form_8282", "grant_inventory", "library_review")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -197,6 +199,32 @@ async def attention(team_id: int, db: Db, user: SignedIn):
             items.append(S.TeamAttentionItem(kind="equipment_overdue", count=len(late), on=min(late)))
         if leavers:
             items.append(S.TeamAttentionItem(kind="equipment_to_recover", count=leavers))
+
+    # ---------- Form 8282 and grant inventories (teams/ownership.py) ----------
+    # Reminders for the people who keep the register; the app files nothing and changes nothing
+    # when a date passes. Each Form 8282 row clears when staff mark it filed, or when a correction
+    # means no form is due.
+    if A.attention_ownership(access):
+        histories = await O.team_histories(db, team.id)
+        sold = [h for h in histories.values() if O.disposal_of(h) is not None]
+        if sold:
+            names = dict((await db.execute(select(TeamAsset.id, TeamAsset.name).where(
+                TeamAsset.team_id == team.id, TeamAsset.id.in_(list(histories))))).all())
+            donations = (await db.scalars(select(TeamAssetDonation).where(
+                TeamAssetDonation.team_id == team.id, TeamAssetDonation.form_8282_filed_on.is_(None)))).all()
+            for donation in sorted(donations, key=lambda d: d.id):
+                due = O.form_8282_open(donation, O.disposal_of(histories.get(donation.asset_id, [])))
+                if due is not None:
+                    items.append(S.TeamAttentionItem(kind="form_8282", item_id=donation.asset_id,
+                                                     title=names.get(donation.asset_id), on=due,
+                                                     status=OVERDUE if due < today else DUE))
+        grants = (await db.scalars(select(TeamAsset).where(
+            TeamAsset.team_id == team.id, TeamAsset.archived_at.is_(None),
+            TeamAsset.acquired_how == O.GRANT_FUNDED))).all()
+        late = [a for a in grants if O.inventory_overdue(a, today)]
+        if late:
+            dated = [O.add_years(a.last_inventory_on, O.INVENTORY_YEARS) for a in late if a.last_inventory_on]
+            items.append(S.TeamAttentionItem(kind="grant_inventory", count=len(late), on=min(dated) if dated else None))
 
     # Soonest first; overdue rows are the oldest dates, so they lead and none is dropped.
     items.sort(key=lambda row: (row.on is None, row.on or today, KIND_ORDER.index(row.kind), row.item_id or 0))
