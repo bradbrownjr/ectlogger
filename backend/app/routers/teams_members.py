@@ -9,6 +9,7 @@ from app import schemas as S
 from app.models import TeamAppointment, TeamChangeRequest, TeamFollowUp, TeamMembership, TeamUnitAssignment
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
+from app.teams import background_check as BG
 from app.teams.custom_fields import PREFIX, apply_values, load_fields, load_values, parse_value
 from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams.history import record_team_history
@@ -81,6 +82,16 @@ async def roster(team_id: int, db: Db, user: Viewer):
         for record, _ in staff_rows:
             record["training_missing"], record["training_due_soon"] = counts.get(record["id"], (None, None))
             record["training_level"] = levels.get(record["id"])
+    # ---------- Background check (teams/background_check.py): staff only, once the team asks for one ----------
+    # Each row staff manage says why the record still needs a check, or null; a team that does not
+    # ask sends no such key at all, so its roster reads exactly as before.
+    background = await BG.load_settings(db, team.id)
+    if background.required:
+        today = today_utc()
+        for record, target in rows:
+            if A.attention_background(access, target):
+                record["background_check_needed"] = BG.need(
+                    record.get("background_check"), record.get("background_check_on"), target.stage, background, today)
     def same_fields_without_support(other_access):
         return A.may_see_directory(other_access) and all(
             A.member_read_groups(other_access, target) >= A.member_read_groups(access, target) for _, target in rows
@@ -148,6 +159,26 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
         raise HTTPException(403, "You do not have permission for this member action.")
     check_version(profile, data.version)
     values = data.model_dump(exclude_unset=True, exclude={"version", "at_member_request", "custom_fields"})
+    # ---------- Background check: the member's own "I sent the form" ----------
+    # Staff over the record set any step (the BACKGROUND group). A member may send
+    # exactly one background change, step "submitted" (with their own day as the date, if
+    # they send it), from a step access.py names or an approved check that is due again,
+    # while the team asks for a check; any other background field is refused below.
+    background_settings = await BG.load_settings(db, team.id)
+    today = today_utc()
+    sent_fields = set(values) & set(BG.RECORD_FIELDS)
+    if (A.BACKGROUND not in allowed and BG.STEP_FIELD in sent_fields
+            and sent_fields <= {BG.STEP_FIELD, "background_check_submitted_on"} and values[BG.STEP_FIELD] == "submitted"):
+        renewal_due = BG.need(profile.background_check, profile.background_check_on, target.stage,
+                              background_settings, today) == "renewal"
+        if A.may_mark_background_submitted(access, target, profile.background_check, background_settings.required,
+                                           renewal_due):
+            sent_day = values.get("background_check_submitted_on")
+            if sent_day is not None and abs((sent_day - today).days) > BG.SUBMIT_DAY_SLACK_DAYS:
+                raise HTTPException(422, "That date is not today.")
+            # The member's day, or today (UTC). Set always: after a renewal the old date is stale.
+            values["background_check_submitted_on"] = sent_day or today
+            allowed = allowed | {A.BACKGROUND}
     denied = [field for field in values if field not in S.TeamProfileUpdate.model_fields
               or not may_write_field(field, allowed)]
     if member.user_id is not None:
@@ -157,6 +188,14 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
     for field in ("email_mode", "deployment", "participation", "background_check", "share_with_team", "share_with_section"):
         if field in values and values[field] is None:
             raise HTTPException(422, f"{field} cannot be null.")
+    # Checked by: one of this team's agencies; the one already on the record may stay if it was archived since.
+    agency_id = values.get(BG.AGENCY_FIELD)
+    agency_active = await BG.active_agency(db, team.id, background_settings.agency_id) is not None
+    if agency_id is not None and agency_id != profile.background_check_agency_id \
+            and await BG.active_agency(db, team.id, agency_id) is None:
+        raise HTTPException(422, "Choose one of the team's agencies.")
+    # A change of step fills the new step's date as today, and Approved the team's agency, when not given.
+    values.update(BG.fill_step_defaults(profile, values, today, background_settings, agency_active))
     if values.get("email_mode") == "account" and member.user_id is None:
         raise HTTPException(400, "This member has no account.")
     custom = await _custom_changes(db, team, member, access, target, data.custom_fields or {})
@@ -173,13 +212,22 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
         profile.share_changed_by_id = user.id
         profile.share_changed_reason = "member" if A.is_self(access, target) else "member_request"
     write_profile_fields(profile, values, changed, user)
+    # A change of background check step is its own history event, naming the step and nothing
+    # else; its dates and agency are part of that change. A change of dates or agency alone is
+    # listed by field name, like any other field.
+    step_changed = BG.STEP_FIELD in changed
+    if step_changed:
+        record_team_history(db, team.id, "membership.background_check_changed", user, member,
+                            {"step": profile.background_check})
+        changed = [field for field in changed if field not in BG.RECORD_FIELDS]
     details = {"fields": sorted(changed)}
     if custom:
         existing, writes, labels = custom
         await apply_values(db, member.id, existing, writes, user)
         # Labels only, never a value (the history is read by administrators).
         details["custom_fields"] = labels
-    record_team_history(db, team.id, "membership.profile_updated", user, member, details)
+    if changed or custom:
+        record_team_history(db, team.id, "membership.profile_updated", user, member, details)
     await db.flush()
     result = await member_response(db, member, account, profile, target, access, detail=True)
     await db.commit()

@@ -35,6 +35,7 @@ import {
 } from '../../utils/teamSavedViews';
 import { formatTime } from '../../utils/dateUtils';
 import { rosterHasTraining } from '../../utils/teamTraining';
+import { rosterHasBackground } from '../../utils/teamBackgroundCheck';
 import { matchesRosterSearch, matchesRosterView, mayImportRoster, rosterViewFromParam, rosterViews, teamViewKey, type RosterView } from '../../utils/teams';
 
 // ========== ROSTER TABS ==========
@@ -120,9 +121,9 @@ function TeamRosterPage() {
   // Opens a saved view: its built-in chip, and its search filled in and folded open (a view with no
   // search leaves the search folded away). The caller passes what the roster offers, which a load
   // has not put in state yet.
-  const openSaved = useCallback((saved: TeamSavedView, period: number | null | undefined, hasTraining: boolean) => {
+  const openSaved = useCallback((saved: TeamSavedView, period: number | null | undefined, hasTraining: boolean, hasBackground: boolean) => {
     setSavedId(saved.id);
-    setView(viewForSaved(saved, period, hasTraining));
+    setView(viewForSaved(saved, period, hasTraining, hasBackground));
     setSearch(searchFromSaved(saved));
     setSearchOpen(Boolean(saved.search));
   }, []);
@@ -149,7 +150,7 @@ function TeamRosterPage() {
         // (?view=saved-12, opened below once the saved views are read); keep the viewer's own
         // choice on a later reload.
         const named = namedView.current;
-        if (namedView.current) setView(rosterViewFromParam(namedView.current, period, rosterHasTraining(list)));
+        if (namedView.current) setView(rosterViewFromParam(namedView.current, period, rosterHasTraining(list), rosterHasBackground(list)));
         namedView.current = null;
         setTeam(teamResponse.data); setMembers(list); setActions(rosterActions);
         setWholeTeam(whole !== false); setManagesWholeTeam(whole); setManageableUnitIds(unitIds ?? []);
@@ -176,7 +177,7 @@ function TeamRosterPage() {
         setViewsError(viewList.status === 'rejected' ? 'Could not load the saved views.' : '');
         // A deleted or unknown saved view in the link leaves the roster on All, with no error.
         const linked = viewList.status === 'fulfilled' && viewList.value ? savedViewFromParam(named, viewList.value.data.views) : null;
-        if (linked) openSaved(linked, period, rosterHasTraining(list));
+        if (linked) openSaved(linked, period, rosterHasTraining(list), rosterHasBackground(list));
         setRequests(changes.status === 'fulfilled' && changes.value ? changes.value.data : []);
         setUnits(unitList.status === 'fulfilled' && unitList.value ? unitList.value.data : []);
         if (changes.status === 'rejected') setExtraError('Could not load the waiting changes.');
@@ -198,6 +199,8 @@ function TeamRosterPage() {
   const staff = Boolean(actions?.see_full_roster);
   // Staff rows carry training counts once the team has chosen its training: adds Training needed.
   const training = staff && rosterHasTraining(members ?? []);
+  // Staff rows carry background_check_needed once the team asks for a background check: adds Background check needed.
+  const background = staff && rosterHasBackground(members ?? []);
 
   // ---------- Ask the server whose stations meet the search ----------
   const asked = staff ? searchToSend(search) : null;
@@ -301,7 +304,7 @@ function TeamRosterPage() {
     } catch (err) { setViewsError(getErrorMessage(err, 'Could not save the changes.')); void reloadViews(); }
   };
   const pickBuiltIn = (next: RosterView) => { setSavedId(null); setView(next); };
-  const builtinCaption = rosterViews(reviewPeriod, training).find((item) => item.id === view)?.caption ?? '';
+  const builtinCaption = rosterViews(reviewPeriod, training, background).find((item) => item.id === view)?.caption ?? '';
   const loading = !members && !error && !unavailable;
   const profilePath = (member: TeamMemberResponse) => `/teams/${id}/members/${member.id}`;
 
@@ -350,7 +353,7 @@ function TeamRosterPage() {
             {staff && <>
               {/* Roster views: the built-in chips, then the team's saved views, in one row of small chips that scrolls sideways on a narrow screen. */}
               <Stack ref={chipRow} direction="row" spacing={1} aria-label="Roster views" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
-                {rosterViews(reviewPeriod, training).map((item) => (
+                {rosterViews(reviewPeriod, training, background).map((item) => (
                   <Chip key={item.id} clickable size="small" color={view === item.id && !selectedView ? 'primary' : 'default'} variant={view === item.id && !selectedView ? 'filled' : 'outlined'}
                     label={`${item.label} (${members.filter((member) => matchesRosterView(member, item.id)).length})`}
                     onClick={() => pickBuiltIn(item.id)} sx={{ flexShrink: 0 }} />
@@ -359,7 +362,7 @@ function TeamRosterPage() {
                 {savedList.map((item) => (
                   <Chip key={`saved-${item.id}`} data-saved-chip={item.id} clickable size="small" icon={<BookmarkBorderIcon />} color={savedId === item.id ? 'primary' : 'default'}
                     variant={savedId === item.id ? 'filled' : 'outlined'} label={item.name}
-                    onClick={() => openSaved(item, reviewPeriod, training)} sx={{ flexShrink: 0, maxWidth: 240 }} />
+                    onClick={() => openSaved(item, reviewPeriod, training, background)} sx={{ flexShrink: 0, maxWidth: 240 }} />
                 ))}
               </Stack>
               {viewsError && <Alert severity="error" sx={{ mt: 1 }}>{viewsError}</Alert>}
@@ -434,7 +437,7 @@ function TeamRosterPage() {
       {viewDialog === 'save' && <SaveViewDialog mode="save" initialName="" others={savedList} onSubmit={saveView} onClose={() => setViewDialog(null)}
         definition={viewDefinition(builtinCaption, questionToSave(view, search).search)} />}
       {viewDialog === 'rename' && selectedView && <SaveViewDialog mode="rename" initialName={selectedView.name} others={savedList.filter((item) => item.id !== selectedView.id)}
-        definition={viewDefinition(rosterViews(reviewPeriod, training).find((item) => item.id === selectedView.builtin)?.caption ?? '', selectedView.search)}
+        definition={viewDefinition(rosterViews(reviewPeriod, training, background).find((item) => item.id === selectedView.builtin)?.caption ?? '', selectedView.search)}
         onSubmit={renameView} onClose={() => setViewDialog(null)} />}
       {viewDialog === 'delete' && selectedView && <DeleteViewDialog view={selectedView} onConfirm={deleteView} onClose={() => setViewDialog(null)} />}
       {showExport && <RosterExportDialog teamId={id} actions={actions} onClose={() => setShowExport(false)} />}

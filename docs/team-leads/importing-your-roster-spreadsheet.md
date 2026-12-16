@@ -61,8 +61,10 @@ Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M
 | Participation | How the person takes part | Home, Mobile, Field or Remote. More than one is fine, separated by a semicolon, a comma or a slash, such as Home; Mobile |
 | Skills | Skills or background | Text |
 | Other memberships | Other teams or groups the person belongs to | Text |
-| Background check | Whether a background check was done | Yes, No or Unknown |
-| Background check date | When it was done | A date |
+| Background check | Where the member's background check stands | Not started, Sent, Submitted, Approved or Unknown. The older answers still work: Yes is read as Approved and No as Not started |
+| Background check sent | When the team gave the member the form | A date |
+| Background check submitted | When the member returned it to the agency | A date |
+| Background check approved | When the agency approved it (the older heading, Background check date, is read the same way) | A date |
 | Unit | The team unit the person belongs to | The name of one of the team's units, or a path such as District / Town. A unit that doesn't exist is an error, never made for you |
 | Title | A title such as EC or AEC | Up to 60 characters. It waits for a team administrator's review |
 | Staff note | A note only team staff can see | Text |
@@ -108,7 +110,7 @@ Some columns need you to say what their values mean: a status, a yes or no, a ch
 - A **unit** value is matched to one of the team's units by name.
 - A yes or no, a choice or participation value is listed only when ECTLogger doesn't already understand it.
 
-A blank cell is unknown and changes nothing on a record, so blank is never one of the choices. A deployment or background check cell that says "Unknown" is read the same way: it never replaces an answer the record already holds. A value you leave on **Not chosen** doesn't block anything, but each row that has it becomes an error and is not imported. The page shows how many rows that is.
+A blank cell is unknown and changes nothing on a record, so blank is never one of the choices. A deployment or background check cell that says "Unknown" is read the same way: it never replaces an answer the record already holds. The **Checked by** column of a roster export is not imported: set the agency on the record. A value you leave on **Not chosen** doesn't block anything, but each row that has it becomes an error and is not imported. The page shows how many rows that is.
 
 ## Step 3: Review
 

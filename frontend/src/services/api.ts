@@ -1156,6 +1156,20 @@ export interface TeamMemberCreate {
   historical_on?: string | null;
   units?: number[];
 }
+/** A step of a member's background check (backend teams/background_check.py). */
+export type TeamBackgroundCheckStep = 'unknown' | 'not_started' | 'sent' | 'submitted' | 'approved';
+/** What the team's setting asks of one record (backend schemas.py::TeamBackgroundCheckInfo). */
+export interface TeamBackgroundCheckInfo {
+  required: boolean;
+  /** Why the record still needs a check: its step, or "renewal"; null when it does not. */
+  needed?: Exclude<TeamBackgroundCheckStep, 'approved'> | 'renewal' | null;
+  agency?: string | null;
+  form?: { id: number; kind: string; title: string } | null;
+  renew_months?: number | null;
+  renewal_due_on?: string | null;
+  /** The viewer may mark the form sent ("I sent the form"). */
+  may_submit: boolean;
+}
 export interface TeamProfileUpdate {
   version: number;
   at_member_request?: boolean;
@@ -1176,8 +1190,13 @@ export interface TeamProfileUpdate {
   participation?: ('home' | 'mobile' | 'field' | 'remote')[] | null;
   skills?: string | null;
   other_memberships?: string | null;
-  background_check?: 'yes' | 'no' | 'unknown' | null;
+  background_check?: TeamBackgroundCheckStep | null;
+  /** The approved date. Each step keeps its own date (sent, submitted, approved). */
   background_check_on?: string | null;
+  background_check_sent_on?: string | null;
+  background_check_submitted_on?: string | null;
+  /** Checked by: one of the team's served agencies. */
+  background_check_agency_id?: number | null;
   share_with_team?: boolean | null;
   share_with_section?: boolean | null;
   staff_note?: string | null;
@@ -1495,7 +1514,7 @@ export interface TeamStationSearch {
   training: 'recorded' | 'checked' | null;
 }
 export type TeamSavedViewBuiltin = 'all' | 'deployable' | 'unable' | 'reserve' | 'home' | 'trainee' | 'interested' | 'historical'
-  | 'unclassified' | 'review_overdue' | 'review_due' | 'training';
+  | 'unclassified' | 'review_overdue' | 'review_due' | 'training' | 'background';
 export interface TeamSavedView {
   id: number;
   name: string;
@@ -1589,8 +1608,17 @@ export interface TeamMemberResponse {
   issued_items?: TeamIssuedItem[];
   skills?: string | null;
   other_memberships?: string | null;
-  background_check?: string | null;
+  background_check?: TeamBackgroundCheckStep | null;
   background_check_on?: string | null;
+  background_check_sent_on?: string | null;
+  background_check_submitted_on?: string | null;
+  background_check_agency_id?: number | null;
+  /** Member page only: the Checked by agency's name. */
+  background_check_agency?: string | null;
+  /** Member page only, for viewers who read the background check. */
+  background_check_info?: TeamBackgroundCheckInfo | null;
+  /** Roster staff over the record, once the team asks for a check: why it still needs one, or null. Absent while the setting is off. */
+  background_check_needed?: Exclude<TeamBackgroundCheckStep, 'approved'> | 'renewal' | null;
   staff_note?: string | null;
   write_groups?: string[] | null;
   version?: number | null;
@@ -1640,7 +1668,8 @@ export interface TeamFollowUpResult {
 }
 // One Needs attention row (backend/app/schemas.py::TeamAttentionItem); the app words it (utils/teams.ts::attentionRows).
 export interface TeamAttentionItem {
-  kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review';
+  kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review'
+    | 'own_background_check' | 'background_checks';
   on?: string | null;
   count?: number;
   /** training: members missing a required course (due_soon: members with a renewal due soon). */
@@ -1652,6 +1681,11 @@ export interface TeamAttentionItem {
   item_id?: number;
   item_kind?: string;
   title?: string;
+  /** own_background_check: why this member still has a check to do (a step, or "renewal"), and the team's agency. */
+  step?: 'unknown' | 'not_started' | 'sent' | 'submitted' | 'renewal';
+  agency?: string;
+  /** background_checks: members in the viewer's scope by why they still need one. */
+  steps?: Record<string, number>;
 }
 // ========== TRAINING (backend routers/teams_training.py) ==========
 export type TeamTrainingStart = 'ares_task_book' | 'cert' | 'nims' | 'blank';

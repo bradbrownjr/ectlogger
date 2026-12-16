@@ -44,7 +44,7 @@ In the Full roster the dialog groups the other columns under **Identity**, **Mem
 | Address | Street address, Town, County | No |
 | Sharing choices | Share with team, Share with section, Sharing changed, Sharing changed by (account ID), Reason for sharing change | No |
 | Skills | Skills, Other memberships | No |
-| Background check | Background check, Background check date | No |
+| Background check | Background check, Background check sent, Background check submitted, Background check approved, Checked by | No |
 | Team fields | Each of the team's own fields with **Include in exports** ticked. See [Team fields](/docs/team-leads/team-fields/#exports-and-imports) | Only fields everyone on the team can see |
 | Issued items | One column for each kind of item the team has recorded, such as ID badge or Uniform shirt, listing the items still out, like "L, issued 2026-03-04". Never the note. See [Issued items](/docs/team-leads/issued-items/#exports-and-imports) | No |
 | Training | Once the team has chosen its training, one column for each course on its list, headed by the course code. A cell holds the date of the newest record, such as "2026-03-04", or "date unknown", or "expired 2026-01-02" for a course past its renewal. On an ARES Task Book list, **Task Book level** holds the member's level, such as Basic. Tasks have no columns. Never the note or level comments. See [Training](/docs/team-leads/training/#exports-and-imports) | No |
@@ -57,6 +57,7 @@ The file shows the words the app shows, such as Trainee or Willing, and not inte
 
 - A **staff note**, on the record or on a training record or issued item, or the comments on a level sign-off.
 - A former member's reason for leaving (Left, Transferred, Silent key or Other).
+- The background check form, a date of birth, or any result. ECTLogger never holds them. The **Background check** columns hold the step (Not started, Sent, Submitted, Approved or Unknown), the date of each step, and the agency named in **Checked by**.
 - Invites, account links, applications and change requests.
 - Past titles, and who appointed anyone or when. The **Titles** column lists current titles by name only, and leaves out a title an import added that is still waiting for review.
 
@@ -77,6 +78,8 @@ The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Ag
 An export reads as "Exported the roster: full roster, 24 rows" or "directory, 18 rows". It names the kind and how many people were in the file, and never what was in it.
 
 Other rows say things like "Started the team", "Gave a permission: roster manager", "Changed a setting: members see the team directory", "Approved an application", "Saved a roster view: Deployable HF", "Changed a saved roster view: Deployable HF to HF nets", "Deleted a saved roster view: HF nets", "Asked for a change: stage" and "Removed records under the retention settings". When a person's details change, the row names the fields, such as "Changed a member's details: cell phone, email", and never what they were changed from or to. That is deliberate. The history is kept for the life of the team, so it never holds a contact detail that [Keeping records](/docs/team-leads/keeping-records/) would remove.
+
+A change of background check step reads "Changed a background check step: Submitted". It names the step and nothing else, not a date, an agency or an outcome.
 
 The history doesn't show a member viewing a record, or an administrator of the site reading the team. Those reads go in the site's activity log, which only site administrators see.
 

@@ -16,6 +16,7 @@ from app import schemas as S
 from app.models import TeamApplication, TeamChangeRequest, TeamLibraryItem, TeamMemberInvite, TeamMembership
 from app.routers.teams_core import Db, SignedIn, _team_for
 from app.teams import access as A
+from app.teams import background_check as BG
 from app.teams import training as T
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.members import load_team_targets
@@ -24,7 +25,8 @@ from app.teams.review import DUE, OVERDUE, period_days, review_settings, review_
 router = APIRouter()
 
 # Rows on the same day keep this order.
-KIND_ORDER = ("own_review", "reviews", "applications", "change_requests", "claims", "training", "library_review")
+KIND_ORDER = ("own_review", "own_background_check", "reviews", "applications", "change_requests", "claims", "training",
+              "background_checks", "library_review")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -114,6 +116,37 @@ async def attention(team_id: int, db: Db, user: SignedIn):
             if needing:
                 items.append(S.TeamAttentionItem(kind="training", count=needing, missing=missing,
                                                  due_soon=due, on=earliest))
+
+    # ---------- Background check: only once the team asks for one (teams/background_check.py) ----------
+    # The member's own action item, and for staff the count of records in their scope that still
+    # need one, by why. Nothing here blocks anything.
+    background = await BG.load_settings(db, team.id)
+    if background.required:
+        own = targets.get(access.membership_id) if access.membership_id is not None else None
+        if own is not None and A.attention_own_background(access, own[3]):
+            membership, _, profile = own[:3]
+            reason = BG.need(profile.background_check if profile else None, profile.background_check_on if profile else None,
+                             membership.stage, background, today)
+            if reason is not None:
+                agency = await BG.active_agency(db, team.id, background.agency_id)
+                form = await BG.readable_form(db, team.id, background.form_id, access)
+                due = BG.renewal_due_on(profile.background_check, profile.background_check_on, background.renew_months)
+                items.append(S.TeamAttentionItem(
+                    kind="own_background_check", step=reason, membership_id=membership.id, on=due if reason == "renewal" else None,
+                    agency=agency.name if agency is not None else None,
+                    item_id=form.id if form is not None else None, item_kind=form.kind if form is not None else None,
+                    title=form.title if form is not None else None))
+        if access.is_roster_staff:
+            steps = {}
+            for membership, _, profile, member_target, *_r in targets.values():
+                if not A.attention_background(access, member_target):
+                    continue
+                reason = BG.need(profile.background_check if profile else None, profile.background_check_on if profile else None,
+                                 membership.stage, background, today)
+                if reason is not None:
+                    steps[reason] = steps.get(reason, 0) + 1
+            if steps:
+                items.append(S.TeamAttentionItem(kind="background_checks", count=sum(steps.values()), steps=steps))
 
     # ---------- Library items due for review ----------
     library = (await db.scalars(select(TeamLibraryItem).where(

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { TeamActions, TeamAttentionItem, TeamAnswerSection, TeamApplicationApprove, TeamApplicationSummary, TeamChangeResponse, TeamListItem, TeamMemberResponse, TeamProfileUpdate, TeamSettingResponse, TeamUnitResponse } from '../services/api';
 import { getErrorMessage } from './apiErrors';
+import { backgroundActionText, backgroundCountsText } from './teamBackgroundCheck';
 
 // Keep these codes and labels in sync with backend/app/teams/constants.py.
 export const PROGRAMS: Record<string, string> = {
@@ -76,6 +77,9 @@ export const MEMBER_FIELD_GROUPS = {
   other_memberships: 'skills',
   background_check: 'background',
   background_check_on: 'background',
+  background_check_sent_on: 'background',
+  background_check_submitted_on: 'background',
+  background_check_agency_id: 'background',
   staff_note: 'restricted',
 } as const;
 
@@ -144,7 +148,7 @@ export function proposedChangeLabel({ field, proposed }: TeamChangeResponse): st
 
 // ========== SAVED ROSTER VIEWS ==========
 type RosterFields = Pick<TeamMemberResponse, 'stage' | 'deployment' | 'participation' | 'review_status'
-  | 'training_missing' | 'training_due_soon'>;
+  | 'training_missing' | 'training_due_soon' | 'background_check_needed'>;
 
 export const ROSTER_VIEWS = [
   { id: 'all', label: 'All', caption: 'All roster records' },
@@ -161,6 +165,8 @@ export const ROSTER_VIEWS = [
   { id: 'review_due', label: 'Review due soon', caption: 'Records whose review date is coming up' },
   // Offered only once the team has chosen its training (the roster then sends training counts).
   { id: 'training', label: 'Training needed', caption: 'Missing a required course, or a renewal is due soon' },
+  // Offered only once the team asks for a background check (the roster then sends background_check_needed).
+  { id: 'background', label: 'Background check needed', caption: 'Active, reserve and trainee members whose background check is not approved, or is due again' },
 ] as const;
 
 export type RosterView = typeof ROSTER_VIEWS[number]['id'];
@@ -168,16 +174,17 @@ export type RosterView = typeof ROSTER_VIEWS[number]['id'];
 const REVIEW_VIEWS: readonly RosterView[] = ['review_overdue', 'review_due'];
 
 /** The saved views this roster offers: the review filters only when the API sent a review period
- * (TeamRosterResponse.review_period_days, roster staff of a team that set one), and Training needed
- * only when the roster carries training counts (utils/teamTraining.ts::rosterHasTraining). */
-export function rosterViews(reviewPeriodDays: number | null | undefined, training = false) {
+ * (TeamRosterResponse.review_period_days, roster staff of a team that set one), Training needed
+ * only when the roster carries training counts (utils/teamTraining.ts::rosterHasTraining), and
+ * Background check needed only when it carries the background flag (utils/teamBackgroundCheck.ts::rosterHasBackground). */
+export function rosterViews(reviewPeriodDays: number | null | undefined, training = false, background = false) {
   return ROSTER_VIEWS.filter((view) => (reviewPeriodDays != null || !REVIEW_VIEWS.includes(view.id))
-    && (training || view.id !== 'training'));
+    && (training || view.id !== 'training') && (background || view.id !== 'background'));
 }
 
 /** A view named in the page address (?view=review_overdue, from Needs attention), if this roster offers it. */
-export function rosterViewFromParam(value: string | null, reviewPeriodDays: number | null | undefined, training = false): RosterView {
-  return rosterViews(reviewPeriodDays, training).find((view) => view.id === value)?.id ?? 'all';
+export function rosterViewFromParam(value: string | null, reviewPeriodDays: number | null | undefined, training = false, background = false): RosterView {
+  return rosterViews(reviewPeriodDays, training, background).find((view) => view.id === value)?.id ?? 'all';
 }
 
 export function matchesRosterView(member: RosterFields, view: RosterView): boolean {
@@ -192,6 +199,7 @@ export function matchesRosterView(member: RosterFields, view: RosterView): boole
     case 'review_overdue': return member.review_status === 'overdue';
     case 'review_due': return member.review_status === 'due';
     case 'training': return Boolean(member.training_missing || member.training_due_soon);
+    case 'background': return Boolean(member.background_check_needed);
     default: return stage === view;
   }
 }
@@ -232,7 +240,7 @@ export function reviewText(member: Pick<TeamMemberResponse, 'review_status' | 'r
 }
 
 // ========== NEEDS ATTENTION (5.1) ==========
-export interface AttentionRow { key: string; text: string; to: string; overdue: boolean }
+export interface AttentionRow { key: string; text: string; to: string; overdue: boolean; /** Nothing for the viewer to do: shown with less emphasis. */ quiet?: boolean }
 
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -265,6 +273,15 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
         const parts = [missing && `${counted(missing, 'member', 'members')} missing required training`,
           soon && `${counted(soon, 'member', 'members')} with a renewal due soon`].filter(Boolean);
         return { key, overdue: false, to: `/teams/${teamId}/roster?view=training`, text: parts.join(', ') };
+      }
+      case 'background_checks':
+        return { key, overdue: false, to: `/teams/${teamId}/roster?view=background`, text: `Background checks: ${backgroundCountsText(item.steps)}` };
+      case 'own_background_check': {
+        // Opens the member's own record, where "Get the form" (when the team set one) and "I sent the form" are. A
+        // submitted check is waiting on the agency, so there is nothing to do and the row reads quietly.
+        return { key, overdue: false, quiet: item.step === 'submitted', to: `/teams/${teamId}/members/${item.membership_id}?tab=contact`,
+          text: backgroundActionText(item.step, item.agency, item.item_id != null)
+            + (item.step === 'renewal' && item.on ? ` (due ${reviewDate(item.on)})` : '') };
       }
       case 'own_review':
         return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/members/${item.membership_id}`,
@@ -448,7 +465,6 @@ export function mayManageTeam(actions: Partial<Pick<TeamActions, ManagementActio
 const HIDDEN_SETTINGS = new Set([
   'doctrine_profile', // M2: once choosing a profile changes something.
   'unit_number_label', // Once the roster names the unit number with it.
-  'background_check_required', // Once a missing background check holds anything up.
   // Section shares with no data behind them yet (teams_core.py::get_section_share).
   'section_share.deputy_named', // M1B: guided setup records a deputy.
   'section_share.monthly_report', // M4
@@ -478,12 +494,19 @@ export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(se
 // ========== SETTINGS TAB SECTIONS ==========
 // The Settings tab folds its rows into four sections (DESIGN.md "Folding Form Sections"). A key
 // listed nowhere stays outside every section, so a new setting is never hidden.
-export type SettingSectionId = 'units' | 'members' | 'reviews' | 'records';
+export type SettingSectionId = 'units' | 'members' | 'reviews' | 'background' | 'records';
+
+// The team's background check setting (backend teams/background_check.py): off by default.
+export const BACKGROUND_SETTING_KEYS = ['background_check.required', 'background_check.agency_id', 'background_check.form_id', 'background_check.renew_months'];
+// Mirrors RENEW_MONTHS_MIN and RENEW_MONTHS_MAX in backend/app/teams/background_check.py.
+export const RENEW_MONTHS_MIN = 1;
+export const RENEW_MONTHS_MAX = 120;
 
 export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
   { id: 'members', title: 'Members', caption: 'Who sees the directory, and unit numbers.', keys: ['roster_visible_to_members', 'unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
+  { id: 'background', title: 'Background check', caption: 'Whether members need one, who runs it, and the blank form.', keys: BACKGROUND_SETTING_KEYS },
   { id: 'records', title: 'Keeping records', caption: 'How long old records are kept. Team history is always kept.', keys: [] },
 ];
 
@@ -517,6 +540,10 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   needs_attention_days: (v) => `Due soon: ${String(v)} days`,
   review_period_days: (v) => `Review every ${String(v)} days`,
   review_reminders: (v) => (v ? 'Reminders on' : 'Reminders off'),
+  'background_check.required': (v) => (v ? 'Background check needed' : 'Background check not needed'),
+  'background_check.agency_id': () => 'Agency chosen',
+  'background_check.form_id': () => 'Form chosen',
+  'background_check.renew_months': (v) => `Renew every ${String(v)} months`,
   'retention.closed_application_days': () => 'Closed applications',
   'retention.draft_application_days': () => 'Application drafts',
   'retention.former_contact_days': () => 'Former members',

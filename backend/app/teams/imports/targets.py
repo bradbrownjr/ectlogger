@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 
 from app.teams import access as A
+from app.teams.background_check import LEGACY_ANSWERS
 from app.teams.constants import BACKGROUND_CHECK, DEPLOYMENT, DISPOSITIONS, PARTICIPATION, STAGES
 from app.teams.fields import FIELD_GROUPS
 
@@ -40,6 +41,9 @@ class Target:
     # (same order as choices) in place of choice_label.
     field_id: Optional[int] = None
     choice_labels: Tuple[str, ...] = ()
+    # Other words a cell may hold for a choice, as (text, code) pairs: an old
+    # answer that still means something ("Yes" for an approved background check).
+    synonyms: Tuple[Tuple[str, str], ...] = ()
 
     @property
     def group(self) -> Optional[str]:
@@ -56,8 +60,8 @@ class Target:
         return FIELD_GROUPS.get(self.key)
 
 
-def _t(key, label, kind, where, aliases=(), choices=()):
-    return Target(key, label, kind, where, tuple(aliases), tuple(choices))
+def _t(key, label, kind, where, aliases=(), choices=(), synonyms=()):
+    return Target(key, label, kind, where, tuple(aliases), tuple(choices), synonyms=tuple(synonyms))
 
 
 TARGETS: Dict[str, Target] = {t.key: t for t in (
@@ -84,8 +88,14 @@ TARGETS: Dict[str, Target] = {t.key: t for t in (
     _t("participation", "Participation", "participation", "profile", ("Participation",), PARTICIPATION),
     _t("skills", "Skills", "text", "profile", ("Background", "Skills")),
     _t("other_memberships", "Other memberships", "text", "profile", ("Other team memberships", "Other memberships")),
-    _t("background_check", "Background check", "choice", "profile", ("Background check",), BACKGROUND_CHECK),
-    _t("background_check_on", "Background check date", "date", "profile", ("Background check date",)),
+    # The step. The older Yes and No answers still import: Yes is Approved, No is Not started
+    # (the roster's own old export held them). Never the form, a date of birth or a result.
+    _t("background_check", "Background check", "choice", "profile", ("Background check",), BACKGROUND_CHECK,
+       tuple(LEGACY_ANSWERS.items())),
+    _t("background_check_sent_on", "Background check sent", "date", "profile", ("Background check sent",)),
+    _t("background_check_submitted_on", "Background check submitted", "date", "profile", ("Background check submitted",)),
+    _t("background_check_on", "Background check approved", "date", "profile",
+       ("Background check date", "Background check approved")),
     _t("unit", "Unit", "unit", "unit", ("Unit", "Group")),
     _t("title", "Title", "title", "title", ("Title", "Position", "Appointment")),
     _t("staff_note", "Staff note", "text", "profile", ("Staff note",)),

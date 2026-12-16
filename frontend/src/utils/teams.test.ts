@@ -288,7 +288,7 @@ describe('settingsForTab', () => {
   });
 
   it('leaves out settings nothing reads yet', () => {
-    const hidden = ['doctrine_profile', 'unit_number_label', 'background_check_required',
+    const hidden = ['doctrine_profile', 'unit_number_label',
       'section_share.deputy_named', 'section_share.monthly_report', 'section_share.net_participation',
       'section_share.meeting_attendance', 'section_share.capabilities'].map((key) => ({ key }));
     const shown = [{ key: 'unit_number_start' }, { key: 'section_share.leadership' }];
@@ -421,6 +421,22 @@ describe('record review helpers', () => {
     expect(matchesRosterView({ stage: 'active', review_status: 'due' }, 'review_due')).toBe(true);
   });
 
+  it('shows the background check settings, now that something reads them', () => {
+    const keys = ['background_check.required', 'background_check.agency_id', 'background_check.form_id', 'background_check.renew_months'];
+    expect(settingsForTab(keys.map((key) => ({ key })), 'settings').map((s) => s.key)).toEqual(keys);
+  });
+
+  it('offers Background check needed only when the roster carries the flag, and filters on it', () => {
+    expect(rosterViews(null).map((v) => v.id)).not.toContain('background');
+    expect(rosterViews(null, false, true).map((v) => v.id)).toContain('background');
+    expect(rosterViewFromParam('background', null, false, true)).toBe('background');
+    expect(rosterViewFromParam('background', null)).toBe('all');
+    expect(matchesRosterView({ stage: 'active', background_check_needed: 'sent' }, 'background')).toBe(true);
+    expect(matchesRosterView({ stage: 'active', background_check_needed: 'renewal' }, 'background')).toBe(true);
+    expect(matchesRosterView({ stage: 'active', background_check_needed: null }, 'background')).toBe(false);
+    expect(matchesRosterView({ stage: 'active' }, 'background')).toBe(false);
+  });
+
   it('offers Training needed only when the roster carries training counts', () => {
     expect(rosterViews(null).map((v) => v.id)).not.toContain('training');
     expect(rosterViews(null, true).map((v) => v.id)).toContain('training');
@@ -443,6 +459,9 @@ describe('record review helpers', () => {
       { kind: 'library_review', status: 'overdue', on: '2026-01-04', item_id: 10, item_kind: 'file', title: 'MOU' },
       { kind: 'training', count: 3, missing: 2, due_soon: 1, on: '2026-02-01' },
       { kind: 'training', count: 1, missing: 0, due_soon: 1 },
+      { kind: 'own_background_check', step: 'not_started', agency: 'Cumberland County EMA', membership_id: 3, item_id: 9, item_kind: 'file', title: 'Form' },
+      { kind: 'own_background_check', step: 'submitted', agency: 'Cumberland County EMA', membership_id: 3 },
+      { kind: 'background_checks', count: 5, steps: { not_started: 3, submitted: 2 } },
     ]);
     expect(rows.map((r) => [r.text, r.to, r.overdue])).toEqual([
       ['Your team record is overdue for review', '/teams/7/members/3', true],
@@ -455,7 +474,11 @@ describe('record review helpers', () => {
       ['MOU: review overdue since Jan 4, 2026', '/teams/7/library', true],
       ['2 members missing required training, 1 member with a renewal due soon', '/teams/7/roster?view=training', false],
       ['1 member with a renewal due soon', '/teams/7/roster?view=training', false],
+      ['Background check: download the form, sign it and send it to Cumberland County EMA', '/teams/7/members/3?tab=contact', false],
+      ['Waiting for Cumberland County EMA to approve your background check', '/teams/7/members/3?tab=contact', false],
+      ['Background checks: 3 not started, 2 waiting on the agency', '/teams/7/roster?view=background', false],
     ]);
+    expect(rows.filter((r) => r.quiet).map((r) => r.text)).toEqual(['Waiting for Cumberland County EMA to approve your background check']);
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
   });
 });
@@ -467,6 +490,7 @@ describe('settings sections', () => {
     setting('unit_number_start', null, null), setting('needs_attention_days', 30, 30), setting('review_period_days', 365, null),
     setting('review_reminders', false, false), setting('retention.closed_application_days', 365, 365),
     setting('retention.draft_application_days', null, 90), setting('mystery', 1, 1),
+    setting('background_check.required', true, false), setting('background_check.renew_months', 36, null),
   ];
 
   it('opens a section only when a setting in it differs from its default', async () => {
@@ -476,6 +500,8 @@ describe('settings sections', () => {
     expect(settingSectionStartsOpen('reviews', all)).toBe(true);
     expect(settingSectionStartsOpen('records', all)).toBe(true);
     expect(settingSectionStartsOpen('records', all.filter((s) => s.key !== 'retention.draft_application_days'))).toBe(false);
+    expect(settingSectionStartsOpen('background', all)).toBe(true);
+    expect(settingSectionStartsOpen('background', all.filter((s) => !s.key.startsWith('background_check')))).toBe(false);
   });
 
   it('puts retention keys in Keeping records, and leaves an unlisted key ungrouped', async () => {
@@ -485,5 +511,6 @@ describe('settings sections', () => {
     expect(ungroupedSettings(all).map((s) => s.key)).toEqual(['mystery']);
     expect(settingChips('reviews', all)).toEqual(['Review every 365 days']);
     expect(settingChips('members', all)).toEqual(['Directory hidden']);
+    expect(settingChips('background', all)).toEqual(['Background check needed', 'Renew every 36 months']);
   });
 });

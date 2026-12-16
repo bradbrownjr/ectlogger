@@ -72,8 +72,8 @@ export function savedByLine(view: Pick<TeamSavedView, 'saved_by' | 'saved_at'>, 
 
 /** The built-in view a saved one opens on in this roster: its own, or All when this roster does not offer it
  * (a review filter before the team has a review period, Training needed before it chose training). */
-export function viewForSaved(view: Pick<TeamSavedView, 'builtin'>, reviewPeriodDays: number | null | undefined, training: boolean): RosterView {
-  return rosterViews(reviewPeriodDays, training).find((item) => item.id === view.builtin)?.id ?? 'all';
+export function viewForSaved(view: Pick<TeamSavedView, 'builtin'>, reviewPeriodDays: number | null | undefined, training: boolean, background = false): RosterView {
+  return rosterViews(reviewPeriodDays, training, background).find((item) => item.id === view.builtin)?.id ?? 'all';
 }
 
 /** The search box state a saved view fills: its lines, or one empty line when it has none. */

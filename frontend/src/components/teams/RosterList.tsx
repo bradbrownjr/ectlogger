@@ -2,6 +2,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Card, CardContent, Chip, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { TeamMemberResponse } from '../../services/api';
 import { DEPLOYMENT_LABELS, memberLabel } from '../../utils/teams';
+import { backgroundChip } from '../../utils/teamBackgroundCheck';
 import { rosterTrainingChips, rosterTrainingLevel } from '../../utils/teamTraining';
 import Sensitive from '../shared/Sensitive';
 import { MemberBadges, recordDate } from './MemberFields';
@@ -14,14 +15,17 @@ const confirmedCell = (member: TeamMemberResponse) => [recordDate(member.last_co
   member.review_status === 'overdue' ? 'review overdue' : member.review_status === 'due' ? 'review due soon' : ''].filter(Boolean).join(' · ');
 
 // Training chips beside the stage (staff, once the team has chosen its training): the Task Book level
-// ("Basic", when one is signed), "Missing 2", "Due soon".
+// ("Basic", when one is signed), "Missing 2", "Due soon". Once the team asks for a background check, a
+// record that still needs one carries its step ("Background check: Sent").
 function Badges({ member }: { member: TeamMemberResponse }) {
   const chips = rosterTrainingChips(member);
   const level = rosterTrainingLevel(member);
+  const background = backgroundChip(member);
   return <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5}>
     <MemberBadges member={member} />
     {level && <Chip size="small" color="primary" variant="outlined" label={level} aria-label={`Task Book level: ${level}`} />}
     {chips.map((label) => <Chip key={label} size="small" color="warning" variant="outlined" label={label} />)}
+    {background && <Chip size="small" color="warning" variant="outlined" label={background} />}
   </Stack>;
 }
 

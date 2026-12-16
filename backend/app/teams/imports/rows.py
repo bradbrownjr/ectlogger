@@ -233,6 +233,9 @@ def _choice(target, text):
     for code in target.choices:
         if key in (normalize(code), normalize(label_for(target, code))):
             return code
+    for word, code in target.synonyms:
+        if key == normalize(word):
+            return code
     return None
 
 

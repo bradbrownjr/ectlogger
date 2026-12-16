@@ -11,6 +11,7 @@ from app.models import (
     TeamMembership, TeamUnitAssignment, TeamUnitNumber, User,
 )
 from app.teams import access as A
+from app.teams import background_check as BG
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.custom_fields import load_fields, load_values, record_values
@@ -193,6 +194,10 @@ async def member_response(db, membership, user, profile, target, access, *, deta
                             detail=detail, today=now().date(), stations=stations, equipment=equipment,
                             review=review)
     if detail:
+        # ---------- Background check: the agency's name, and what the team's setting asks of this record ----------
+        if A.BACKGROUND in groups:
+            result.update(await BG.detail_for(db, membership.team_id, profile, target, access,
+                                              await BG.load_settings(db, membership.team_id), today_utc()))
         # ---------- Freshness (5.11): who confirmed the record ----------
         # "the member" when the confirming account is the record's own,
         # otherwise the staff member's label (never an address).

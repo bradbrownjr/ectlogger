@@ -4508,8 +4508,14 @@ class TeamProfileUpdate(BaseModel):
     participation: list[Literal["home", "mobile", "field", "remote"]] | None = None
     skills: str | None = None
     other_memberships: str | None = None
-    background_check: Literal["yes", "no", "unknown"] | None = None
+    # The step, and each step's date (background_check_on is the approved
+    # date); Checked by is one of the team's served agencies. Who may set which
+    # is access.py (BACKGROUND, may_mark_background_submitted).
+    background_check: Literal["unknown", "not_started", "sent", "submitted", "approved"] | None = None
     background_check_on: date | None = None
+    background_check_sent_on: date | None = None
+    background_check_submitted_on: date | None = None
+    background_check_agency_id: int | None = None
     share_with_team: bool | None = None
     share_with_section: bool | None = None
     staff_note: str | None = None
@@ -4777,7 +4783,7 @@ class TeamStationSearch(BaseModel):
 # the view on All.
 SavedViewBuiltin = Literal[
     "all", "deployable", "unable", "reserve", "home", "trainee", "interested", "historical", "unclassified",
-    "review_overdue", "review_due", "training",
+    "review_overdue", "review_due", "training", "background",
 ]
 
 
@@ -5291,8 +5297,14 @@ class TeamAttentionItem(BaseModel):
     - own_review: the viewer's own record, status and its review date.
     - library_review: one library item, status and its review date.
     - training: members in the viewer's scope missing a required course or
-      with a renewal due soon (missing, due_soon)."""
-    kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review"]
+      with a renewal due soon (missing, due_soon).
+    - own_background_check: the viewer's own record, its step (or "renewal"),
+      the team's agency name, the blank form's library item (item_id,
+      item_kind, title) when the viewer may read it, and `on` the renewal date.
+    - background_checks: members in the viewer's scope who still need one,
+      counted by why (steps)."""
+    kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
+                  "own_background_check", "background_checks"]
     on: date | None = None
     count: int | None = None
     # training: members missing a required course (missing), members with a
@@ -5306,6 +5318,9 @@ class TeamAttentionItem(BaseModel):
     item_id: int | None = None
     item_kind: str | None = None
     title: str | None = None
+    step: Literal["unknown", "not_started", "sent", "submitted", "renewal"] | None = None
+    agency: str | None = None
+    steps: dict[str, int] | None = None
 
 
 class TeamAttentionResponse(BaseModel):
@@ -5330,6 +5345,32 @@ class TeamMemberInviteLookup(BaseModel):
     status: str
     expires_at: datetime
     email_matches: bool | None = None
+
+
+class TeamBackgroundCheckForm(BaseModel):
+    """The team's blank background check form: a library item this viewer may read."""
+    id: int
+    kind: str
+    title: str
+
+
+class TeamBackgroundCheckInfo(BaseModel):
+    """What the team's background check setting asks of one record, on the
+    member page (teams/background_check.py). required: the team asks for a
+    check (off: the steps are information only). needed: why this record still
+    needs one, null when it does not (see TeamMemberResponse.background_check_needed).
+    agency and form: the team's own, for a teammate's record only; form only
+    when the viewer may read that library item. renewal_due_on: when an
+    approved check is due again, null when the team never renews or the record
+    has no approved date. may_submit: this viewer may mark the form sent
+    ("I sent the form")."""
+    required: bool
+    needed: Literal["unknown", "not_started", "sent", "submitted", "renewal"] | None = None
+    agency: str | None = None
+    form: TeamBackgroundCheckForm | None = None
+    renew_months: int | None = None
+    renewal_due_on: date | None = None
+    may_submit: bool = False
 
 
 class TeamMemberResponse(BaseModel):
@@ -5375,6 +5416,17 @@ class TeamMemberResponse(BaseModel):
     other_memberships: str | None = None
     background_check: str | None = None
     background_check_on: date | None = None
+    background_check_sent_on: date | None = None
+    background_check_submitted_on: date | None = None
+    background_check_agency_id: int | None = None
+    # Member page only: the agency's name (never its notes), and what the
+    # team's setting asks of this record (teams/background_check.py).
+    background_check_agency: str | None = None
+    background_check_info: TeamBackgroundCheckInfo | None = None
+    # Roster staff over the record, once the team asks for a background check:
+    # why the record still needs one (its step, or "renewal"), null when it
+    # does not. Left out entirely while the setting is off.
+    background_check_needed: Literal["unknown", "not_started", "sent", "submitted", "renewal"] | None = None
     staff_note: str | None = None
     stations: list[TeamStationResponse] | None = None
     # Member page only, and only when the member has items: their equipment

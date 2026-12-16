@@ -95,7 +95,7 @@ async def build_team(db, owner):
                   callsign="N1ALXA", email="alex@example.test", phone_cell="207-555-0110", phone_home="207-555-0111",
                   ok_to_text=True, ok_to_call=False, address="1 Elm Street", town="Alfred", county="York",
                   share_with_team=True, share_with_section=True, deployment="willing",
-                  participation='["home", "field"]', background_check="yes", background_check_on=PAST,
+                  participation='["home", "field"]', background_check="approved", background_check_on=PAST,
                   staff_note="Prefers evenings", invite=("alex@example.test", False))
     await _record(db, team, stage="reserve", units=[(south, True, None)], first_name="Blair", callsign="KB1BLRX",
                   email="blair@example.test", share_with_team=True, deployment="conditional",

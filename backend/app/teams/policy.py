@@ -71,8 +71,22 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Name for the unit number"),
     PolicyEntry("unit_number_start", None, GRANT_TEAM_ADMIN, "5.8",
                 "First unit number to issue"),
-    PolicyEntry("background_check_required", False, GRANT_TEAM_ADMIN, "TEAM-ROSTER-DATA-POINTS 4",
-                "Background check required"),
+    # Background check (app/teams/background_check.py). required: off by
+    # default; when on, members at active, reserve and trainee stages are
+    # asked for a check and staff are told who has not done it. agency_id: the
+    # served agency that runs it; form_id: the blank form, a library item
+    # members can read; renew_months: months before an approved check is due
+    # again (null: never). A team made before these keys reads their defaults
+    # until one is saved, so the revision adds no rows (it only renames the
+    # old hidden background_check_required row).
+    PolicyEntry("background_check.required", False, GRANT_TEAM_ADMIN, "TEAM-ROSTER-DATA-POINTS 4",
+                "Members need a background check"),
+    PolicyEntry("background_check.agency_id", None, GRANT_TEAM_ADMIN, "TEAM-ROSTER-DATA-POINTS 4",
+                "Agency that runs the check"),
+    PolicyEntry("background_check.form_id", None, GRANT_TEAM_ADMIN, "TEAM-ROSTER-DATA-POINTS 4",
+                "Blank form in the library"),
+    PolicyEntry("background_check.renew_months", None, GRANT_TEAM_ADMIN, "TEAM-ROSTER-DATA-POINTS 4",
+                "Renew after (months)"),
     PolicyEntry("needs_attention_days", 30, GRANT_TEAM_ADMIN, "5.1",
                 "Due soon (days ahead)"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that

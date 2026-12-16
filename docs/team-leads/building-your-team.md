@@ -135,7 +135,7 @@ A program that fails these may be reported to the state CERT coordinator and rem
 - Recruit a team from people who have just finished Basic Training (p. 17).
 - Meet with local emergency managers before a team takes on a mission (p. 18).
 
-**Left to your state and sponsor.** The Guide says sponsors and state coordinators may require credentialing and background checks under state or local law, and that FEMA sets no uniform standard and does not track local credentials or training certificates (p. 18). Ask your state CERT coordinator and sponsor what applies.
+**Left to your state and sponsor.** The Guide says sponsors and state coordinators may require credentialing and background checks under state or local law, and that FEMA sets no uniform standard and does not track local credentials or training certificates (p. 18). Ask your state CERT coordinator and sponsor what applies. If your sponsor wants a check, the form stays with the agency that runs it: ECTLogger records only the step a member is on (see [Background check](/docs/team-leads/the-roster/#background-check)).
 
 Page numbers in this section are the Guide's printed pages. For a CERT team the [Training](/docs/team-leads/training/) page offers a CERT starting list.
 

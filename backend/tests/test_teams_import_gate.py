@@ -587,7 +587,7 @@ async def full_record(db, team, key):
                          gmrs_callsign="WRAB123", email="ada@example.com", phone_cell="555-0101",
                          phone_home="555-0102", ok_to_text=True, ok_to_call=False, address="1 Elm Street",
                          town="Gorham", county="Cumberland", deployment="willing", participation='["home"]',
-                         skills="First aid", other_memberships="CERT", background_check="yes",
+                         skills="First aid", other_memberships="CERT", background_check="approved",
                          background_check_on=date(2024, 1, 2), staff_note="Note")
     member.joined_on = date(2020, 1, 2)
     member.unit_number = 401
@@ -640,7 +640,7 @@ async def test_a_cell_that_says_unknown_never_erases_a_known_value(client, db):
     update policy it must not replace a known answer."""
     owner = await make_user(db, "owner")
     team = await make_team(db, owner)
-    known = await keyed(db, team, "k", first_name="Kim", deployment="willing", background_check="no")
+    known = await keyed(db, team, "k", first_name="Kim", deployment="willing", background_check="not_started")
     blank = await keyed(db, team, "b", first_name="Bo")
     data = csv_bytes("Key,Deploy,BG", "k,Unknown,unknown", "b,Unknown,Unknown")
     columns = {"Key": "key", "Deploy": "deployment", "BG": "background_check"}
@@ -652,7 +652,7 @@ async def test_a_cell_that_says_unknown_never_erases_a_known_value(client, db):
         await commit(client, team, owner, batch)
     db.expunge_all()
     p = await profile_of(db, known.id)
-    assert (p.deployment, p.background_check, p.version) == ("willing", "no", 1)
+    assert (p.deployment, p.background_check, p.version) == ("willing", "not_started", 1)
     p = await profile_of(db, blank.id)
     assert (p.deployment, p.background_check, p.version) == ("unknown", "unknown", 1)
 

@@ -46,7 +46,9 @@ The team's home page has a **Needs attention** list for whoever has something to
 | Accounts to confirm | Roster staff over the record |
 | Records overdue for review or due soon | Roster staff, counting the records in their units. It opens the roster filtered to them |
 | Members missing required training, or with a renewal due soon | Roster staff, counting the members in their units, once the team has chosen its training. It opens the roster filtered to them. See [Training](/docs/team-leads/training/#who-still-needs-training) |
+| Background checks still to do, such as "3 not started, 2 waiting on the agency" | Roster staff, counting the members in their units, once the team asks for a background check. It opens the roster filtered to them. See [Background check](/docs/team-leads/the-roster/#background-check) |
 | Your team record is due (or overdue) for review | The member, on their own record |
+| Your background check is to do, or waiting on the agency | The member, on their own record, once the team asks for a background check. See [Your team record](/docs/operators/your-team-record/#background-check) |
 | A library item past or near its review date | Team administrators, library editors, and the item's owner and deputy. A replaced item is left out |
 
 </div>

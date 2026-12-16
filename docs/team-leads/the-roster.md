@@ -1,6 +1,6 @@
 ---
 title: The roster
-summary: Finding who can work a band and mode, saving a search as a team view, adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
+summary: Finding who can work a band and mode, saving a search as a team view, adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, background check steps, confirming a record, and reviewing the changes members ask for.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -31,6 +31,8 @@ Open **Teams** in the top bar, open the team, and click **Roster**. As a team ad
 | Deployment unclear | Deployment is conditional or not known, former members left out |
 | Review overdue | Records past their review date. Only once the team has a review period |
 | Review due soon | Records whose review date is coming up. Only once the team has a review period |
+| Training needed | Missing a required course, or a renewal is due soon. Only once the team has chosen its training |
+| Background check needed | Active, reserve and trainee members whose background check is not approved, or is due again. Only once the team asks for a background check |
 
 </div>
 
@@ -194,7 +196,33 @@ The **Contact and sharing** and **Participation** tabs hold what a member keeps 
 
 - **Name, callsign and GMRS callsign** can be typed only on a record with no account. On a record with an account they come from the person's own account.
 - **Sharing** choices, **Share the member’s contact details with the team** and **Share the member’s contact details with the section**, are the member's to make. To change one for them, tick **The member asked for this change** first. The record then says "Last changed" with the date, "at the member’s request".
-- **Background check done** and its date are for information only.
+- **Background check** is a step with a date for each, and who checked. See [Background check](#background-check).
+
+## Background check
+
+A background check has four steps, kept on the member's record under **Contact and sharing**. The step says where it stands, and each step keeps its own date:
+
+- **Not started** - nobody has given the member the form.
+- **Sent** - the team gave the member the form.
+- **Submitted** - the member returned it to the agency.
+- **Approved** - the agency told the team the check is done.
+- **Unknown** - nobody has set it. Every record starts here.
+
+There is no "not approved" step. ECTLogger never records the outcome of a check that did not clear, a date of birth, the form, a scan of it, or any detail of a result. The member sends the signed form to the agency, and the agency keeps it. If a check does not clear, handle the person's membership as you would any other change of stage.
+
+To set a step, open the member's **Contact and sharing** tab, pick the **Step**, and click **Save changes**. The step's date starts as today and can be changed. **Checked by** is one of the team's [served agencies](/docs/team-leads/served-agencies/). Choosing **Approved** fills it in from the agency set under **Settings**, when there is one. A roster manager over units changes only the records in their units.
+
+The member can mark their own record **Submitted** with **I sent the form**, from Unknown, Not started or Sent, or from Approved once the renewal is due. The submitted date is the day they click it. They cannot mark it Approved or change any other date. The approved date stays on the record until you approve the new check.
+
+**Members need a background check** is off on a new team. While it is off, the steps are for information only and nothing is asked of anyone. Turn it on under **Background check** in **Settings** and:
+
+- Each Active, Reserve or Trainee member who is not approved sees a row under **Needs attention** on the team's home page. See [Your team record](/docs/operators/your-team-record/#background-check).
+- Staff see a **Background check needed** view on the roster, and a chip on each record that says why, such as **Background check: Sent**. **Needs attention** shows a row such as "Background checks: 3 not started, 2 waiting on the agency", counting the records in your units.
+- A step never stops anyone from checking in, deploying, holding a net role or answering a callout.
+
+**Renew after (months)** is blank on a new team, which means an approved check never comes due again. Set it and an approved record is due again that many months after its approved date, and appears in the view and the count as **Renewal due**. A record that is Approved with no approved date is never called due: set the date to start the count. To start a renewal, move the member back to **Sent** when you give them a new form.
+
+Settings and the import and export columns are in [Set up a team](/docs/team-leads/setting-up-a-team/#settings), [Exports and history](/docs/team-leads/exports-and-history/) and [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/).
 
 ## Confirm a record
 
