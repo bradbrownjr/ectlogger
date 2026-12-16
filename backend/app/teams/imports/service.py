@@ -335,6 +335,10 @@ async def _refuse_if_newer_import(db, team, batch, actor):
         record.is_not(None))
     overlap = (TeamImportBatch.kind == batch.kind) & TeamImportBatch.id.in_(
         select(TeamImportRow.batch_id).where(TeamImportRow.outcome.in_(APPLIED), record.in_(mine)))
+    if batch.kind == "stations":
+        overlap |= (TeamImportBatch.kind == "capabilities") & TeamImportBatch.id.in_(
+            select(TeamImportRow.batch_id).where(TeamImportRow.outcome.in_(APPLIED),
+                                                TeamImportRow.record_id.in_(mine)))
     if batch.kind == "members":
         # Removing a member also removes their equipment. Let the coordinator
         # reverse the dependent import first, while both batches can still be undone.
@@ -375,8 +379,16 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
         raise HTTPException(409, "This import is too old to reverse.")
     await _refuse_if_newer_import(db, team, batch, actor)
     reversed_rows = kept = 0
-    for row in await batch_rows(db, batch):
+    rows = await batch_rows(db, batch)
+    if batch.kind == "capabilities":
+        rows.reverse()
+    for index, row in enumerate(rows):
         await import_kind(batch.kind).reverse_row(db, team, batch, row, state, actor)
+        if batch.kind == "capabilities" and row.outcome == "reversed":
+            for earlier in rows[index + 1:]:
+                if earlier.record_id == row.record_id and earlier.outcome == "created" and earlier.target_version == row.target_version - 1:
+                    earlier.target_version = state.stations[row.record_id].version
+                    break
         reversed_rows += row.outcome == "reversed"
         kept += row.outcome == "kept"
     counts = {**_loads(batch.counts, {}), "reversal": {"reversed": reversed_rows, "kept": kept}}

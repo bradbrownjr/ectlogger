@@ -160,12 +160,15 @@ async def test_reverse_equipment_before_the_members_it_uses(client, db):
     assert (await reverse(client, team, user, people["id"], people["version"]))["counts"]["reversal"]["reversed"] == 1
 
 
-async def test_blank_reason_does_not_clear_when_status_changes(client, db, roster):
+async def test_status_change_clears_reason_in_preview_and_on_commit(client, db, roster):
     team, user, *_ = roster
     first = await preview(client, team, user, "example-001,radio,Radio,Portable,,Out of service,Needs repair,")
     await commit(client, team, user, first)
     update = await preview(client, team, user, "example-001,radio,,,,In service,,")
-    assert update["counts"] == {"rows": 1, "error": 1}
-    assert (await commit(client, team, user, update))["counts"] == {"rows": 1, "error": 1}
+    assert update["counts"] == {"rows": 1, "update": 1}
+    row = (await rows_of(client, team, user, update["id"]))[0]
+    reason = next(item for item in row["items"] if item["field"] == "out_of_service_reason")
+    assert reason["current"] == "Needs repair" and reason["new"] is None and reason["applied"]
+    assert (await commit(client, team, user, update))["counts"] == {"rows": 1, "updated": 1}
     item = await db.scalar(select(TeamMemberEquipment))
-    assert (item.status, item.out_of_service_reason) == ("out_of_service", "Needs repair")
+    assert (item.status, item.out_of_service_reason) == ("in_service", None)

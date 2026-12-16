@@ -110,10 +110,6 @@ def _evaluate(cells, decision, problem, headers, mapping, state):
             result.record_created_at = item.created_at.isoformat()
             data = S.TeamEquipmentUpdate(version=item.version, **write)
             write = W.update_values(item, data)
-            if (item.out_of_service_reason and "out_of_service_reason" not in values
-                    and write.get("out_of_service_reason", item.out_of_service_reason) is None):
-                return _issue(result, read.columns.get("status", "Status"),
-                              "Clear the out of service reason on the item before changing its status.")
         else:
             data = S.TeamEquipmentCreate(**write)
             write = W.create_values(data)

@@ -1,9 +1,9 @@
 """Each kind loads its targets and records, evaluates rows, and owns its writes and downloads."""
 from fastapi import HTTPException
 
-from app.teams.imports import equipment, members
+from app.teams.imports import capabilities, equipment, members, stations
 
-KINDS = {"members": members, "equipment": equipment}
+KINDS = {"members": members, "equipment": equipment, "stations": stations, "capabilities": capabilities}
 
 
 def import_kind(name):
