@@ -2433,6 +2433,32 @@ class TeamStationTest(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamSavedView(Base):
+    """A team's saved roster view (roadmap M3-5, TM-04): a name, one built-in
+    roster view (`builtin`, the chip id in frontend utils/teams.ts) and,
+    optionally, a station search (`search`, a TeamStationSearch as JSON,
+    validated by the same schema the search endpoint reads). Team-wide, never
+    private. Holds no member data: each run is live and scoped by the runner's
+    own access (teams/saved_views.py, access.may_*_view).
+
+    name_key is the casefolded name, unique per team, so two names that differ
+    only in case cannot both exist."""
+    __tablename__ = "team_saved_views"
+    __table_args__ = (UniqueConstraint('team_id', 'name_key', name='uq_team_saved_view_name'),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(60), nullable=False)
+    name_key = Column(String(180), nullable=False)
+    builtin = Column(String(30), nullable=False, default="all")
+    search = Column(Text, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(UTCDateTime, nullable=True)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamMemberEquipment(Base):
     """One physical item a member owns and offers: a radio, an antenna, a
     battery (TEAM-MANAGEMENT-NOTES.md 5.9 "Personal Equipment and Operating

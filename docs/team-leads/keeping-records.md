@@ -4,7 +4,7 @@ summary: Keeping records current with a review period, reminders and follow-ups;
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-15
+revised: 2026-12-16
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/keeping-records/
@@ -31,7 +31,7 @@ With a period set, a Trainee, Active or Reserve record is reviewed that many day
 
 The days are counted in UTC, the same for everyone whatever their time zone, so a record turns overdue at 7 PM Eastern (8 PM in summer) on its review date.
 
-On the record, the **Record** section says "Review due Mar 4, 2027" or "Review overdue since Mar 4, 2027". On the roster, the **Last confirmed** column adds "review due soon" or "review overdue", and two more saved views, **Review overdue** and **Review due soon**, list those records. They show only once the team has a review period.
+On the record, the **Record** section says "Review due Mar 4, 2027" or "Review overdue since Mar 4, 2027". On the roster, the **Last confirmed** column adds "review due soon" or "review overdue", and two more views, **Review overdue** and **Review due soon**, list those records. They show only once the team has a review period.
 
 ### Needs attention
 

@@ -4770,6 +4770,78 @@ class TeamStationSearch(BaseModel):
         return self
 
 
+# ========== SAVED ROSTER VIEWS ==========
+# The built-in roster views a saved view starts from: the chip ids of
+# frontend/src/utils/teams.ts::ROSTER_VIEWS. The review and training ones are
+# accepted whatever the team has set; a roster that does not offer one opens
+# the view on All.
+SavedViewBuiltin = Literal[
+    "all", "deployable", "unable", "reserve", "home", "trainee", "interested", "historical", "unclassified",
+    "review_overdue", "review_due", "training",
+]
+
+
+def _saved_view_name(value: str) -> str:
+    value = " ".join(value.split())
+    if not value:
+        raise ValueError("Enter a name for the view.")
+    if len(value) > 60:
+        raise ValueError("A view name is at most 60 characters.")
+    if any(ord(char) < 32 for char in value):
+        raise ValueError("A view name is plain text.")
+    return value
+
+
+SavedViewName = Annotated[str, Field(max_length=200), AfterValidator(_saved_view_name)]
+
+
+class TeamSavedViewCreate(BaseModel):
+    """POST /teams/{id}/roster/views. search is a TeamStationSearch, the same
+    schema the station search endpoint reads (never a second validator), or
+    null for a built-in view alone."""
+    model_config = {"extra": "forbid"}
+    name: SavedViewName
+    builtin: SavedViewBuiltin = "all"
+    search: TeamStationSearch | None = None
+
+
+class TeamSavedViewUpdate(TeamVersion):
+    """PATCH: send only what changes. search null clears the search."""
+    model_config = {"extra": "forbid"}
+    name: SavedViewName | None = None
+    builtin: SavedViewBuiltin | None = None
+    search: TeamStationSearch | None = None
+
+    @model_validator(mode="after")
+    def _not_null(self):
+        for field in ("name", "builtin"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be cleared.")
+        return self
+
+
+class TeamSavedViewResponse(BaseModel):
+    """saved_by is the saver's callsign, else name; null once the account is gone.
+    can_change: this viewer saved it, or administers the team."""
+    id: int
+    name: str
+    builtin: SavedViewBuiltin
+    search: TeamStationSearch | None = None
+    # The stored search no longer fits the search options: it is sent as null until Save changes replaces it.
+    needs_update: bool = False
+    saved_by: str | None = None
+    saved_at: datetime
+    updated_at: datetime | None = None
+    version: int
+    can_change: bool
+
+
+class TeamSavedViewList(BaseModel):
+    views: list[TeamSavedViewResponse]
+    may_save: bool
+    limit: int
+
+
 class TeamStationSearchStation(BaseModel):
     id: int
     name: str

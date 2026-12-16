@@ -1494,6 +1494,28 @@ export interface TeamStationSearch {
   include: ('reserve' | 'trainee')[];
   training: 'recorded' | 'checked' | null;
 }
+export type TeamSavedViewBuiltin = 'all' | 'deployable' | 'unable' | 'reserve' | 'home' | 'trainee' | 'interested' | 'historical'
+  | 'unclassified' | 'review_overdue' | 'review_due' | 'training';
+export interface TeamSavedView {
+  id: number;
+  name: string;
+  builtin: TeamSavedViewBuiltin;
+  search: TeamStationSearch | null;
+  /** The stored search no longer fits the search options; search is null until Save changes. */
+  needs_update?: boolean;
+  /** Callsign, else name; null once the account is gone. */
+  saved_by: string | null;
+  saved_at: string;
+  updated_at: string | null;
+  version: number;
+  can_change: boolean;
+}
+export interface TeamSavedViewList { views: TeamSavedView[]; may_save: boolean; limit: number }
+export interface TeamSavedViewFields {
+  name: string;
+  builtin: TeamSavedViewBuiltin;
+  search: TeamStationSearch | null;
+}
 export type TeamStationPart = 'kind' | 'band' | 'mode' | 'function' | 'path' | 'power' | 'watts';
 export interface TeamStationSearchLine {
   result: 'match' | 'confirm' | 'no';
@@ -2101,6 +2123,13 @@ export const teamApi = {
   // The search travels as one JSON parameter: lines of parts are not flat query values.
   stationSearch: (id: number, search: TeamStationSearch) =>
     api.get<TeamStationSearchResponse>(`${teamPath(id)}/roster/station-search`, { params: { q: JSON.stringify(search) } }),
+  // Saved roster views: roster staff only; a view is the team's, run live by whoever opens it.
+  savedViews: (id: number) => api.get<TeamSavedViewList>(`${teamPath(id)}/roster/views`),
+  saveView: (id: number, data: TeamSavedViewFields) => api.post<TeamSavedView>(`${teamPath(id)}/roster/views`, data),
+  changeView: (id: number, viewId: number, data: Partial<TeamSavedViewFields> & TeamVersion) =>
+    api.patch<TeamSavedView>(`${teamPath(id)}/roster/views/${viewId}`, data),
+  deleteView: (id: number, viewId: number, version: number) =>
+    api.delete(`${teamPath(id)}/roster/views/${viewId}`, { data: { version } }),
   updateMembership: (id: number, memberId: number, data: TeamMembershipUpdate) => api.patch<TeamMemberResponse>(`${memberPath(id, memberId)}/membership`, data),
   issueNumber: (id: number, memberId: number, data: TeamNumberUpdate) => api.post<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, data),
   clearNumber: (id: number, memberId: number, data: TeamVersion) => api.delete<TeamNumberResponse>(`${memberPath(id, memberId)}/unit-number`, { data }),

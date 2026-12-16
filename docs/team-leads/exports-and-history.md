@@ -76,7 +76,7 @@ The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Ag
 
 An export reads as "Exported the roster: full roster, 24 rows" or "directory, 18 rows". It names the kind and how many people were in the file, and never what was in it.
 
-Other rows say things like "Started the team", "Gave a permission: roster manager", "Changed a setting: members see the team directory", "Approved an application", "Asked for a change: stage" and "Removed records under the retention settings". When a person's details change, the row names the fields, such as "Changed a member's details: cell phone, email", and never what they were changed from or to. That is deliberate. The history is kept for the life of the team, so it never holds a contact detail that [Keeping records](/docs/team-leads/keeping-records/) would remove.
+Other rows say things like "Started the team", "Gave a permission: roster manager", "Changed a setting: members see the team directory", "Approved an application", "Saved a roster view: Deployable HF", "Changed a saved roster view: Deployable HF to HF nets", "Deleted a saved roster view: HF nets", "Asked for a change: stage" and "Removed records under the retention settings". When a person's details change, the row names the fields, such as "Changed a member's details: cell phone, email", and never what they were changed from or to. That is deliberate. The history is kept for the life of the team, so it never holds a contact detail that [Keeping records](/docs/team-leads/keeping-records/) would remove.
 
 The history doesn't show a member viewing a record, or an administrator of the site reading the team. Those reads go in the site's activity log, which only site administrators see.
 
