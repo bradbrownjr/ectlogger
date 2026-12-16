@@ -7,6 +7,7 @@ import MeaningSelect from './MeaningSelect';
 const rowSx = {
   display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 90px minmax(0, 1.4fr)' },
   gap: { xs: 0.5, md: 2 }, alignItems: 'start', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1,
+  '&:nth-of-type(even)': { bgcolor: 'action.hover' },
 } as const;
 
 // ========== STEP 2: VALUES ==========

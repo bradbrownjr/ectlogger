@@ -65,12 +65,12 @@ function TeamImportsPage() {
 
       {/* ========== UPLOAD ========== */}
       {!team.archived && <ImportUploadCard teamId={id} onUploaded={(batchId) => navigate(`/teams/${id}/roster/import/${batchId}`)} />}
-      {team.archived && <Alert severity="info">This team is archived, so it cannot import a roster file.</Alert>}
+      {team.archived && <Alert severity="info">This team is archived, so it cannot import files.</Alert>}
 
       {/* ========== IMPORTS, NEWEST FIRST ========== */}
       {batches.length === 0 && <Typography color="text.secondary">No imports yet.</Typography>}
       {batches.length > 0 && <Stack spacing={1} component="ul" aria-label="Imports" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-        {batches.map((batch) => <Paper key={batch.id} component="li" variant="outlined" sx={{ p: 2 }}>
+        {batches.map((batch) => <Paper key={batch.id} component="li" variant="outlined" sx={{ p: 2, '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box sx={{ minWidth: 0, flex: '1 1 260px' }}><ImportBatchFacts batch={batch} preferUtc={user?.prefer_utc} showFile /></Box>
             <Button component={RouterLink} to={`/teams/${id}/roster/import/${batch.id}`} variant="outlined" color="inherit" sx={{ minHeight: 44 }}

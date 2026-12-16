@@ -18,20 +18,16 @@ request instead of making the member edit every station first, which would
 be a lot of friction for a radio that moved to another one.
 """
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import select
 
 from app import schemas as S
-from app.models import TeamMemberEquipment, TeamStationConfig, TeamStationEquipment
+from app.models import TeamMemberEquipment
 from app.routers.teams_members import _member
 from app.routers.teams_core import Db, Viewer
 from app.teams import access as A
-from app.teams.equipment import (
-    EQUIPMENT_FIELDS, MAX_EQUIPMENT, changed_equipment_fields, equipment_problem, equipment_response,
-    equipment_values, history_details, load_equipment, used_by_map,
-)
-from app.teams.history import record_team_history
-from app.teams.members import check_version, now, require_member_rule
-from app.teams.review import today_utc
+from app.teams.equipment import MAX_EQUIPMENT, equipment_response
+from app.teams.equipment_writes import add_item, change_item, remove_item, stations_using, update_values
+from app.teams.members import check_version, require_member_rule
 
 router = APIRouter()
 
@@ -53,23 +49,9 @@ async def _item(db, member, item_id):
     return item
 
 
-async def _using(db, item, member):
-    """The member's stations that use the item, in station order."""
-    stations = (await db.scalars(select(TeamStationConfig).where(
-        TeamStationConfig.membership_id == member.id).order_by(TeamStationConfig.id))).all()
-    _, by_station = await load_equipment(db, [member.id])
-    return used_by_map(stations, by_station).get(item.id, []), stations
-
-
 async def _result(db, access, target, member, item):
-    used, _ = await _using(db, item, member)
+    used, _ = await stations_using(db, item, member)
     return equipment_response(item, serial=A.may_see_member_equipment_serials(access, target), used_by=used)
-
-
-def _check(values):
-    problem = equipment_problem(values)
-    if problem:
-        raise HTTPException(422, problem)
 
 
 @router.post("/{team_id}/members/{membership_id}/equipment", status_code=201, **RESPONSE)
@@ -78,19 +60,7 @@ async def add_equipment(team_id: int, membership_id: int, data: S.TeamEquipmentC
     serial, note and a reason (out-of-service items only) are optional. The
     confirmed date is today. At most MAX_EQUIPMENT items per member."""
     team, access, member, target = await _writable(db, team_id, membership_id, user)
-    values = data.model_dump(exclude_unset=True)
-    values.setdefault("status", "in_service")
-    _check(values)
-    count = await db.scalar(select(func.count(TeamMemberEquipment.id)).where(
-        TeamMemberEquipment.membership_id == member.id))
-    if count >= MAX_EQUIPMENT:
-        raise HTTPException(422, f"A list holds up to {MAX_EQUIPMENT} items.")
-    item = TeamMemberEquipment(membership_id=member.id, created_at=now(), created_by_id=user.id,
-                               confirmed_on=today_utc(), version=1,
-                               **{field: values.get(field) for field in EQUIPMENT_FIELDS})
-    db.add(item)
-    await db.flush()
-    record_team_history(db, team.id, "membership.equipment_added", user, member, history_details(item))
+    item = await add_item(db, team, member, data, user, limit=MAX_EQUIPMENT)
     await db.commit()
     return await _result(db, access, target, member, item)
 
@@ -105,25 +75,7 @@ async def change_equipment(team_id: int, membership_id: int, item_id: int, data:
     team, access, member, target = await _writable(db, team_id, membership_id, user)
     item = await _item(db, member, item_id)
     check_version(item, data.version)
-    values = data.model_dump(exclude_unset=True, exclude={"version"})
-    for field in ("category", "make_model", "status"):
-        if field in values and values[field] is None:
-            raise HTTPException(422, f"{field} cannot be null.")
-    after = {**equipment_values(item), **values}
-    # Back in service: the old reason goes with the broken state, unless the
-    # request sends one (which equipment_problem refuses).
-    if after["status"] == "in_service" and "out_of_service_reason" not in values:
-        after["out_of_service_reason"] = values["out_of_service_reason"] = None
-    _check(after)
-    changed = changed_equipment_fields(item, values)
-    if changed:
-        for field in changed:
-            setattr(item, field, values[field])
-        item.version += 1
-        item.confirmed_on = today_utc()
-        item.updated_at, item.updated_by_id = now(), user.id
-        record_team_history(db, team.id, "membership.equipment_changed", user, member,
-                            history_details(item, fields=changed))
+    if change_item(db, team, member, item, update_values(item, data), user):
         await db.commit()
     return await _result(db, access, target, member, item)
 
@@ -138,21 +90,6 @@ async def remove_equipment(team_id: int, membership_id: int, item_id: int, data:
     team, _, member, _ = await _writable(db, team_id, membership_id, user)
     item = await _item(db, member, item_id)
     check_version(item, data.version)
-    used, stations = await _using(db, item, member)
-    if used and not data.unlink_stations:
-        names = ", ".join(station["name"] for station in used)
-        raise HTTPException(409, f"This item is used by {names}. Remove it from those stations first, or confirm "
-                                 "that it can come off them.")
-    details = history_details(item, **({"unlinked_stations": [s["name"] for s in used]} if used else {}))
-    if used:
-        await db.execute(delete(TeamStationEquipment).where(TeamStationEquipment.equipment_id == item.id))
-        for station in stations:
-            if station.id in {s["id"] for s in used}:
-                station.version += 1
-                station.updated_at, station.updated_by_id = now(), user.id
-                record_team_history(db, team.id, "membership.station_updated", user, member,
-                                    {"station_id": station.id, "fields": ["equipment"]})
-    await db.delete(item)
-    record_team_history(db, team.id, "membership.equipment_removed", user, member, details)
+    await remove_item(db, team, member, item, user, unlink_stations=data.unlink_stations)
     await db.commit()
     return {"id": item_id}

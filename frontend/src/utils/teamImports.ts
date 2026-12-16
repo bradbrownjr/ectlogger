@@ -145,10 +145,12 @@ export function outcomeFilters(counts: TeamImportCounts, status: string): Outcom
 
 /** What the Import confirmation says will happen: "Add 12 people, update 30. 3 rows will not be imported."
  * Unchanged rows need nothing, so they are not counted among the rows left out. */
-export function commitSummary(counts: TeamImportCounts): string {
+export function commitSummary(counts: TeamImportCounts, kind: string = 'members'): string {
   const p = importCountParts(counts);
   const left = p.skipped + p.errors + p.review + p.unmapped;
-  const people = (n: number) => `${n} ${plural(n, 'person', 'people')}`;
+  const nouns: Record<string, [string, string]> = { members: ['person', 'people'], equipment: ['item', 'items'], stations: ['station', 'stations'], capabilities: ['station capability', 'station capabilities'] };
+  const [one, many] = nouns[kind] ?? ['record', 'records'];
+  const people = (n: number) => `${n} ${plural(n, one, many)}`;
   let first: string;
   if (p.added > 0 && p.updated > 0) first = `Add ${people(p.added)}, update ${p.updated}.`;
   else if (p.added > 0) first = `Add ${people(p.added)}.`;
@@ -223,6 +225,9 @@ export function previewValueText(field: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return 'Blank';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (Array.isArray(value)) return value.length ? value.map((entry) => previewValueText(field, entry)).join(', ') : 'Blank';
+  if (field === 'combination' && typeof value === 'object' && value !== null) {
+    return Object.values(value as Record<string, unknown>).filter((entry) => entry !== null && entry !== '').join(' · ');
+  }
   if (typeof value === 'string') {
     if (CODE_LABELS[field]) return CODE_LABELS[field][value] ?? choiceLabel(value);
     if (field === 'background_check') return choiceLabel(value);
@@ -461,4 +466,52 @@ export function unitChoices(units: readonly TeamUnitResponse[]): { value: number
   };
   return units.filter((unit) => !unit.archived_at).map((unit) => ({ value: unit.id, label: path(unit) }))
     .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+
+export const IMPORT_KINDS = [
+  { value: 'members', label: 'Members', record: 'member' },
+  { value: 'equipment', label: 'Equipment', record: 'item' },
+  { value: 'stations', label: 'Stations', record: 'station' },
+  { value: 'capabilities', label: 'What works on each station', record: 'station capability' },
+] as const;
+
+export function importKindLabel(kind: string): string {
+  return IMPORT_KINDS.find((entry) => entry.value === kind)?.label ?? kind;
+}
+
+export function dependencyMessage(issue: { key: string; kind: string }): string {
+  switch (issue.kind) {
+    case 'member': return `Member key ${issue.key} was not found. Import the members file first.`;
+    case 'station': return `Station key ${issue.key} was not found. Import the stations file first.`;
+    case 'item': return `Item key ${issue.key} was not found. Import the equipment file first.`;
+    case 'item_other': return `Item key ${issue.key} is not in this member's equipment. Import the equipment file first.`;
+    default: return '';
+  }
+}
+
+export function importRowName(kind: string, row: Pick<TeamImportRow, 'cells' | 'items'>, headers: readonly string[], columns: Record<string, string>): string {
+  if (kind === 'members') return rowDisplayName(row, headers, columns);
+  const fieldNames = kind === 'equipment' ? ['make_model'] : kind === 'stations' ? ['name'] : ['band', 'mode'];
+  return fieldNames.map((field) => {
+    const index = headers.indexOf(headerFor(columns, field) ?? '');
+    const cell = index < 0 ? '' : row.cells?.[index] ?? '';
+    const item = row.items?.find((entry) => entry.field === field)?.new;
+    return cell.trim() || (typeof item === 'string' ? item : '');
+  }).filter(Boolean).join(' · ');
+}
+
+
+export function importPreviewValue(field: string, value: unknown, targets: readonly TeamImportTarget[], fileValue?: string): unknown {
+  if (field === 'combination' && value && typeof value === 'object' && !Array.isArray(value)) {
+    return Object.entries(value).map(([name, entry]) => {
+      const choices = targets.find((target) => target.key === name)?.choices ?? [];
+      return choices.find((choice) => choice.value === entry)?.label ?? entry;
+    }).filter(Boolean).join(' · ');
+  }
+  if (field === 'item_ids' && Array.isArray(value)) {
+    return fileValue || `${value.length} ${value.length === 1 ? 'item' : 'items'}`;
+  }
+  const choices = targets.find((target) => target.key === field)?.choices ?? [];
+  return typeof value === 'string' ? choices.find((choice) => choice.value === value)?.label ?? value : value;
 }
