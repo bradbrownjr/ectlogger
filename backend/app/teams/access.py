@@ -454,6 +454,47 @@ def may_manage_agencies(a: TeamAccess) -> bool:
 
 
 # =============================================================================
+# NAMED LOCATIONS (TEAM-MANAGEMENT-NOTES.md 5.6; TEAM-ROSTER-DATA-POINTS.md 5)
+# =============================================================================
+# The places a team supports or works from: an EOC, a shelter, a point of
+# distribution. A published list of possible shelters sends people to closed
+# ones (Cumberland County EMA, 2026-10-21), so the list is never public and a
+# member reads only what the team has chosen to staff.
+#
+#   the list     every teammate, roster staff, and a site admin in admin
+#                mode (logged). Never section leadership, whatever the
+#                section share says; never an applicant, a former, interested
+#                or external member, a stranger, another team or a signed-out
+#                visitor.
+#   everything   every location (supported or not, archived on request) with
+#                its address, coordinates, notes and details: anyone who holds
+#                a grant on the team (administrator, roster manager over the
+#                whole team or a unit, library editor, equipment manager), and
+#                a support admin reading as support.
+#   a member     only the supported locations, name and type: never an
+#                address, coordinates, notes or details, and never the name
+#                of a location the team does not staff.
+#   changes      team administrators, while the team is not archived. An
+#                equipment manager picks a location on an item through the
+#                equipment rules (may_edit_equipment) and changes nothing here.
+
+def may_see_locations(a: TeamAccess) -> bool:
+    """The location list, in the shape the viewer may read. Equal to the members' view."""
+    return may_see_members_view(a)
+
+
+def may_see_location_details(a: TeamAccess) -> bool:
+    """Every location, and each one's address, coordinates, notes and details."""
+    return (a.is_team_admin or a.is_roster_staff or a.is_library_editor or a.is_equipment_manager
+            or a.is_support_admin)
+
+
+def may_manage_locations(a: TeamAccess) -> bool:
+    """Add, change, archive and restore a location, and import a site list."""
+    return a.is_team_admin and not a.archived
+
+
+# =============================================================================
 # MEMBER RECORDS
 # =============================================================================
 # Field groups. A response includes a group only when member_read_groups

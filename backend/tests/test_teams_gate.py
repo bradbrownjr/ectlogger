@@ -39,7 +39,7 @@ from app.models import (
     LibraryReference, Net, NetRole, Team, TeamAsset, TeamCustomField, TeamCustomValue, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamApplication, TeamAppointment, TeamChangeRequest, TeamGrant, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamPolicySetting, TeamSectionLink, TeamStationCombination, TeamStationConfig,
     TeamStationTest, TeamUnit, TeamUnitAssignment, TeamIssuedItem,
-    TeamMemberEquipment, TeamSavedView, TeamStationEquipment, TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
+    TeamLocation, TeamMemberEquipment, TeamSavedView, TeamStationEquipment, TeamServedAgency, TeamAgencyContact, TeamTrainingCourse, TeamTrainingLevelRecord, TeamTrainingRecord,
     TeamTrainingRequirement,
     TemplateStaff, User, UserRole,
 )
@@ -57,7 +57,9 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
            "training-note-b-secret", "TRAINING-CERT-B-SECRET", "training-level-comment-b-secret",
            "station-test-note-b-secret", "station-test-endpoint-b-secret", "training-certificate-file-bytes",
-           "training-certificate-name-b-secret", "EQUIPMENT-SERIAL-B-SECRET", "equipment-note-b-secret", "saved-view-b-secret")
+           "training-certificate-name-b-secret", "EQUIPMENT-SERIAL-B-SECRET", "equipment-note-b-secret", "saved-view-b-secret",
+           "location-address-b-secret", "LOCATION-COORDS-B-SECRET", "location-note-b-secret", "LOCATION-DETAIL-B-SECRET",
+           "Location Unstaffed B Secret")
 
 
 
@@ -235,6 +237,18 @@ async def build(db) -> World:
     agency_contact = TeamAgencyContact(agency_id=agency.id, name="Dana Director", phone="207-555-0142",
                                        notes="agency-contact-note-b-secret", sort_order=0, created_at=NOW, version=1)
     db.add(agency_contact)
+    # Locations: a supported one and an unstaffed one, each with a private address, coordinates,
+    # notes and an extra column, and an archived one to restore. A member may read the supported
+    # one's name and type, and nothing else, not even the unstaffed one's name.
+    location_values = dict(address="location-address-b-secret", coordinates="LOCATION-COORDS-B-SECRET",
+                           notes="location-note-b-secret", details=json.dumps({"Generator": "LOCATION-DETAIL-B-SECRET"}))
+    location = TeamLocation(team_id=b.id, name="Team B EOC", location_type="eoc", is_supported=True,
+                            created_at=NOW, version=1, **location_values)
+    unstaffed_location = TeamLocation(team_id=b.id, name="Location Unstaffed B Secret", location_type="shelter",
+                                      created_at=NOW, version=1, **location_values)
+    archived_location = TeamLocation(team_id=b.id, name="Team B old armory", location_type="staging", is_supported=True,
+                                     archived_at=NOW, created_at=NOW, version=1, **location_values)
+    db.add_all([location, unstaffed_location, archived_location])
     # A saved roster view, named so the leak check can find it.
     saved_view = TeamSavedView(team_id=b.id, name="saved-view-b-secret", name_key="saved-view-b-secret", builtin="all",
                                created_at=NOW, created_by_id=w.users["b_admin"].id, version=1)
@@ -299,7 +313,7 @@ async def build(db) -> World:
                  combination=combination.id, station_test=station_test.id, equipment=equipment.id,
                  spare_item=spare_item.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
-                 agency=agency.id, saved_view=saved_view.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
+                 agency=agency.id, location=location.id, archived_location=archived_location.id, saved_view=saved_view.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
                  training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
                  training_record=training_record.id, training_level=training_level.id, **imports)
     return w
@@ -387,6 +401,10 @@ def asset_ver(key, **extra):
 
 def agency(name):
     return lambda w: {"team_id": w.B, "agency_id": w.ids[name]}
+
+
+def location(name):
+    return lambda w: {"team_id": w.B, "location_id": w.ids[name]}
 
 
 def saved_view(w):
@@ -825,6 +843,24 @@ CASES: Dict[tuple, Case] = {
         "b_admin", agency_contact, ver(TeamAgencyContact, "agency_contact"), whole_team=True),
     ("PUT", "/api/teams/{team_id}/agencies/{agency_id}/contacts/order"): Case(
         "b_admin", agency("agency"), lambda db, w: _const({"ids": [w.ids["agency_contact"]]}), whole_team=True),
+    # Locations: every teammate reads the list (b_member's read is checked for leaks of the
+    # address, coordinates, notes, extra columns and the unstaffed location's name); only team
+    # administrators write, so a unit manager is refused too. A unit manager holds a grant, so
+    # they read every location like any other staff: the GET case does not probe them.
+    ("GET", "/api/teams/{team_id}/locations"): Case("b_admin", team, query="?include_archived=true"),
+    ("POST", "/api/teams/{team_id}/locations"): Case("b_admin", team, const({"name": "Team B annex"}), whole_team=True),
+    ("PATCH", "/api/teams/{team_id}/locations/{location_id}"): Case(
+        "b_admin", location("location"), ver(TeamLocation, "location"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/locations/{location_id}/archive"): Case(
+        "b_admin", location("location"), ver(TeamLocation, "location"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/locations/{location_id}/restore"): Case(
+        "b_admin", location("archived_location"), ver(TeamLocation, "archived_location"), whole_team=True),
+    ("POST", "/api/teams/{team_id}/locations/import/preview"): Case(
+        "b_admin", team, const({"items": [{"name": "Imported B hall"}]}), whole_team=True),
+    ("POST", "/api/teams/{team_id}/locations/import"): Case(
+        "b_admin", team, const({"items": [{"name": "Imported B hall"}]}), whole_team=True),
+    ("POST", "/api/teams/{team_id}/locations/read-file"): Case(
+        "b_admin", team, const(Multipart(files={"file": ("sites.csv", b"Name\nHall\n", "text/csv")}, data={})), whole_team=True),
     # Training: every teammate reads the list (b_member's read is checked for leaks);
     # team administrators and whole-team roster managers change it, so a unit manager
     # is refused too. Records: staff over the record (south_rec is outside the unit

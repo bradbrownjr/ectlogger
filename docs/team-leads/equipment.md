@@ -4,8 +4,8 @@ summary: Registering a team's radios, kits and other gear, recording who owns ea
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-10
-review_by: 2027-12-09
+revised: 2026-12-16
+review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/equipment/
 ---
@@ -43,11 +43,15 @@ The list shows each kit with an **N inside** button. Click it to open the kit's 
 
 An item inside a kit is held with the kit, so record the holder on the kit. The holder must be a trainee, active member or reserve on the team.
 
-**Usually kept at** says where the item lives when nobody has it out, such as "EMA office, shelf 3".
+**Usually kept at** says where the item lives when nobody has it out. Choose one of the team's [locations](/docs/team-leads/locations/), such as "Example County EOC", or choose **Other place** and type it, such as "EMA office, shelf 3". An item has one or the other: choosing a location clears the typed place, and typing a place clears the location. A team with no locations yet sees only **Other place**.
+
+Locations are listed with the team's own, so the item shows the location's name. A member sees that name only when the location is one the team supports. For a location the team does not support, or has archived, the member sees nothing under **Usually kept at**. Team staff always see it, and an archived location says "(archived)" beside its name and stays on the items that have it.
+
+Items already on the list keep what was typed. Nothing is matched to a location for you.
 
 ## Who sees what
 
-Every teammate can read the list: each item, its owner, what is inside each kit, condition, status and where it is usually kept. The holder's name shows to anyone who can see the team's directory.
+Every teammate can read the list: each item, its owner, what is inside each kit, condition, status and where it is usually kept (a location only by its name, and only when the team supports it). The holder's name shows to anyone who can see the team's directory.
 
 **Serial number**, **Holder note** and **Notes** show only to team administrators, roster managers and equipment managers. Nobody outside the team sees the list.
 

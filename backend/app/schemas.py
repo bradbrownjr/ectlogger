@@ -5817,6 +5817,8 @@ class TeamAssetCreate(BaseModel):
     held_since: date | None = None
     held_note: AssetHeldNote | None = None
     usual_location: AssetText | None = None
+    # A place on the team's list of locations. One or the other of the two (teams/locations.py::settle_usual_place).
+    usual_location_id: int | None = None
     notes: AssetNotes | None = None
 
     @model_validator(mode="after")
@@ -5841,12 +5843,20 @@ class TeamAssetUpdate(TeamVersion):
     held_since: date | None = None
     held_note: AssetHeldNote | None = None
     usual_location: AssetText | None = None
+    usual_location_id: int | None = None
     notes: AssetNotes | None = None
 
     @model_validator(mode="after")
     def tidy(self):
         _no_nulls(self, ("name", "category", "condition", "status"))
         return _blank_to_none(self, ASSET_OPTIONAL_TEXT)
+
+
+class TeamLocationChoice(BaseModel):
+    """A place an equipment item may be kept at: id, name and type only."""
+    id: int
+    name: str
+    location_type: str
 
 
 class TeamAssetRef(BaseModel):
@@ -5881,6 +5891,11 @@ class TeamAssetResponse(BaseModel):
     held_by_membership_id: int | None = None
     held_since: date | None = None
     usual_location: str | None = None
+    # The place picked from the team's locations. The name is sent only to a viewer who may read
+    # that location (access.may_see_location_details, or a supported, unarchived one for a member).
+    usual_location_id: int | None = None
+    usual_location_name: str | None = None
+    usual_location_archived: bool = False
     # Only for viewers who may see the details (access.may_see_equipment_details).
     serial_number: str | None = None
     held_note: str | None = None
@@ -5903,6 +5918,8 @@ class TeamAssetList(BaseModel):
     holder_choices: list[TeamLibraryPerson] | None = None
     # Kits an item may be put in (not retired). Editors only.
     kits: list[TeamAssetRef] | None = None
+    # The team's locations an item may be kept at (not archived). Editors only.
+    location_choices: list[TeamLocationChoice] | None = None
 
 
 # ========== TEAMS SERVED AGENCIES (routers/teams_agencies.py) ==========
@@ -6033,6 +6050,120 @@ class TeamAgencyList(BaseModel):
     may_see_notes: bool
     # Archived agencies, counted even when they are not listed (the Show archived chip).
     archived_count: int
+
+
+# ========== TEAMS LOCATIONS (routers/teams_locations.py) ==========
+# The places a team supports or works from (TEAM-MANAGEMENT-NOTES.md 5.6).
+# Values match app/teams/locations.py; who reads which field is
+# app/teams/access.py (may_see_locations, may_see_location_details).
+
+LocationType = Literal["eoc", "ema_office", "shelter", "pod", "staging", "hospital", "fire_station",
+                       "warming_cooling", "repeater_site", "other"]
+LocationName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a name"))]
+LOCATION_OPTIONAL_TEXT = ("address", "coordinates", "notes")
+MAX_LOCATION_DETAILS = 40
+
+
+def _location_details(value):
+    """The other columns of an imported list: label to value, blanks dropped."""
+    if value is None:
+        return None
+    if len(value) > MAX_LOCATION_DETAILS:
+        raise ValueError(f"At most {MAX_LOCATION_DETAILS} extra columns")
+    cleaned = {}
+    for label, text in value.items():
+        label, text = str(label).strip(), str(text).strip()
+        if len(label) > 100 or len(text) > 1000:
+            raise ValueError("An extra column is too long")
+        if label and text:
+            cleaned[label] = text
+    return cleaned or None
+
+
+LocationDetails = Annotated[dict[str, str], AfterValidator(_location_details)]
+
+
+class TeamLocationCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: LocationName
+    location_type: LocationType = "other"
+    address: str | None = Field(None, max_length=255)
+    # "43.1, -70.7" or a grid square: text the check-in map's parser reads.
+    coordinates: str | None = Field(None, max_length=100)
+    notes: str | None = Field(None, max_length=4000)
+    details: LocationDetails | None = None
+    is_supported: bool = Field(False, strict=True)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        return _blank_to_none(self, LOCATION_OPTIONAL_TEXT)
+
+
+class TeamLocationUpdate(TeamVersion):
+    """Send only the fields to change; null clears an optional one."""
+    model_config = {"extra": "forbid"}
+    name: LocationName | None = None
+    location_type: LocationType | None = None
+    address: str | None = Field(None, max_length=255)
+    coordinates: str | None = Field(None, max_length=100)
+    notes: str | None = Field(None, max_length=4000)
+    details: LocationDetails | None = None
+    is_supported: bool | None = Field(None, strict=True)
+
+    @model_validator(mode="after")
+    def tidy(self):
+        _no_nulls(self, ("name", "location_type", "is_supported"))
+        return _blank_to_none(self, LOCATION_OPTIONAL_TEXT)
+
+
+class TeamLocationResponse(BaseModel):
+    id: int
+    name: str
+    location_type: str
+    is_supported: bool
+    archived: bool
+    # Only for viewers who may see location details (access.may_see_location_details).
+    address: str | None = None
+    coordinates: str | None = None
+    notes: str | None = None
+    details: dict[str, str] | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    version: int
+
+
+class TeamLocationList(BaseModel):
+    locations: list[TeamLocationResponse]
+    may_manage: bool
+    # Whether this viewer reads every location and its details, or only the supported ones by name.
+    may_see_details: bool
+    # Archived locations, counted even when they are not listed. Staff only; 0 for everyone else.
+    archived_count: int
+
+
+class TeamLocationImport(BaseModel):
+    """The rows of an agency's site list, already matched to columns by the app."""
+    model_config = {"extra": "forbid"}
+    items: list[TeamLocationCreate] = Field(max_length=500)
+
+
+class TeamLocationImportRow(BaseModel):
+    name: str
+    # new, already_on_list (a location with that name exists) or repeated (named twice in the file).
+    status: Literal["new", "already_on_list", "repeated"]
+
+
+class TeamLocationImportPreview(BaseModel):
+    rows: list[TeamLocationImportRow]
+    new: int
+    already_on_list: int
+    repeated: int
+
+
+class TeamLocationImportResult(BaseModel):
+    added: int
+    already_on_list: int
+    repeated: int
 
 
 # ========== TEAMS TRAINING (routers/teams_training.py) ==========

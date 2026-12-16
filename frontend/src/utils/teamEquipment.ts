@@ -57,6 +57,13 @@ export function makeModelLine(asset: Pick<TeamAsset, 'make' | 'model' | 'asset_t
   return [makeModel, asset.asset_tag && `Tag ${asset.asset_tag}`].filter(Boolean).join(' · ');
 }
 
+/** Where the item is usually kept: the location picked from the team's list, else the free text. An archived location
+ * says so, so staff see why it is not on the list any more. Empty when neither is recorded or the viewer may not read it. */
+export function placeText(asset: Pick<TeamAsset, 'usual_location' | 'usual_location_name' | 'usual_location_archived'>): string {
+  if (asset.usual_location_name) return asset.usual_location_archived ? `${asset.usual_location_name} (archived)` : asset.usual_location_name;
+  return asset.usual_location ?? '';
+}
+
 export interface EquipmentRow {
   asset: TeamAsset;
   /** The items inside it that are in this list. */
@@ -126,7 +133,9 @@ export interface AssetDraft {
   held_by_membership_id: number | null;
   held_since: string;
   held_note: string;
+  /** The free text, the "Other place". Empty when a location from the list is chosen. */
   usual_location: string;
+  usual_location_id: number | null;
   notes: string;
 }
 
@@ -134,7 +143,7 @@ export function emptyAssetDraft(parentId: number | null = null): AssetDraft {
   return {
     name: '', category: 'radio', make: '', model: '', serial_number: '', asset_tag: '', legal_owner: '',
     parent_id: parentId, condition: 'unknown', status: 'in_service', held_by_membership_id: null, held_since: '',
-    held_note: '', usual_location: '', notes: '',
+    held_note: '', usual_location: '', usual_location_id: null, notes: '',
   };
 }
 
@@ -144,7 +153,8 @@ export function assetDraftFrom(asset: TeamAsset): AssetDraft {
     serial_number: asset.serial_number ?? '', asset_tag: asset.asset_tag ?? '', legal_owner: asset.legal_owner ?? '',
     parent_id: asset.parent?.id ?? null, condition: asset.condition, status: asset.status,
     held_by_membership_id: asset.held_by_membership_id, held_since: asset.parent ? '' : asset.held_since ?? '',
-    held_note: asset.held_note ?? '', usual_location: asset.usual_location ?? '', notes: asset.notes ?? '',
+    held_note: asset.held_note ?? '', usual_location: asset.usual_location ?? '', usual_location_id: asset.usual_location_id,
+    notes: asset.notes ?? '',
   };
 }
 
@@ -163,7 +173,9 @@ export function assetFields(draft: AssetDraft, withDetails = true): TeamAssetFie
     serial_number: text(draft.serial_number), asset_tag: text(draft.asset_tag), legal_owner: text(draft.legal_owner),
     parent_id: draft.parent_id, condition: draft.condition, status: draft.status, held_by_membership_id: holder,
     held_since: holder == null ? null : draft.held_since || null, held_note: holder == null ? null : text(draft.held_note),
-    usual_location: text(draft.usual_location), notes: text(draft.notes),
+    // A place from the team's list or free text, never both: the server clears the other one too.
+    usual_location: draft.usual_location_id == null ? text(draft.usual_location) : null,
+    usual_location_id: draft.usual_location_id, notes: text(draft.notes),
   };
   if (!withDetails) {
     const { serial_number: _s, notes: _n, held_note: _h, ...rest } = fields;
@@ -209,7 +221,7 @@ export function matchesChip(asset: TeamAsset, chip: EquipmentChip): boolean {
 export function matchesSearch(asset: TeamAsset, query: string): boolean {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const haystack = [asset.name, asset.make, asset.model, asset.asset_tag, asset.legal_owner, asset.usual_location,
+  const haystack = [asset.name, asset.make, asset.model, asset.asset_tag, asset.legal_owner, placeText(asset),
     asset.serial_number, asset.holder?.name, asset.holder?.callsign].filter(Boolean).join(' ').toLocaleLowerCase();
   return words.every((word) => haystack.includes(word));
 }

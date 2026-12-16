@@ -10,7 +10,7 @@ import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import type { TeamAsset } from '../../../services/api';
 import { libraryDate } from '../../../utils/teamLibrary';
 import {
-  CATEGORY_LABELS, conditionColor, CONDITION_LABELS, makeModelLine, personLabel, statusColor, STATUS_LABELS,
+  CATEGORY_LABELS, conditionColor, CONDITION_LABELS, makeModelLine, personLabel, placeText, statusColor, STATUS_LABELS,
   type FlatEquipmentRow,
 } from '../../../utils/teamEquipment';
 
@@ -72,7 +72,7 @@ function InsideToggle({ row, onToggleKit }: { row: FlatEquipmentRow; onToggleKit
 function Details({ asset, showDetails }: { asset: TeamAsset; showDetails: boolean }) {
   return <Stack spacing={0.25}>
     <Typography variant="body2" color={asset.legal_owner ? 'text.primary' : 'text.secondary'}>{asset.legal_owner ? `Owner: ${asset.legal_owner}` : 'Owner not recorded'}</Typography>
-    {asset.usual_location && <Typography variant="body2">Usually kept at: {asset.usual_location}</Typography>}
+    {placeText(asset) && <Typography variant="body2">Usually kept at: {placeText(asset)}</Typography>}
     {holderText(asset) && <Typography variant="body2">Last known holder: {holderText(asset)}</Typography>}
     {showDetails && asset.serial_number && <Typography variant="body2" color="text.secondary">Serial number {asset.serial_number}</Typography>}
     {showDetails && asset.held_note && <Typography variant="body2" color="text.secondary">Holder note: {asset.held_note}</Typography>}
@@ -120,7 +120,7 @@ export default function EquipmentList({ rows, showDetails, onToggleKit, ...handl
               <TableCell>{CATEGORY_LABELS[asset.category] ?? asset.category}</TableCell>
               <TableCell><Chips asset={asset} /></TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{holderText(asset)}</TableCell>
-              <TableCell sx={{ overflowWrap: 'anywhere' }}>{asset.usual_location}</TableCell>
+              <TableCell sx={{ overflowWrap: 'anywhere' }}>{placeText(asset)}</TableCell>
               <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                 <Box sx={{ display: 'inline-flex', alignItems: 'center' }}>
                   <Buttons asset={asset} {...handlers} />
