@@ -69,6 +69,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.item_removed': 'Removed an issued item',
   'membership.item_returned': 'Marked an issued item returned',
   'membership.created': 'Added a roster record',
+  'membership.equipment_added': 'Added an equipment item',
+  'membership.equipment_changed': 'Changed an equipment item',
+  'membership.equipment_removed': 'Removed an equipment item',
   'membership.profile_updated': "Changed a member's details",
   'membership.review_reminded': 'Emailed a review reminder',
   'membership.staff_note_updated': 'Changed a staff note',
@@ -362,6 +365,15 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = typeof details.kind === 'string' ? issuedKindLabel(details.kind) : '';
       if (details.how === 'import') extra = [extra, 'by import'].filter(Boolean).join(', ');
       break;
+    case 'membership.equipment_added':
+    case 'membership.equipment_changed':
+    case 'membership.equipment_removed': {
+      // The make and model, and which fields changed; never the serial number, the note or the reason.
+      const item = typeof details.make_model === 'string' ? details.make_model : '';
+      const fields = names(details.fields).map(words).join(', ');
+      extra = [item, fields && `(${fields})`].filter(Boolean).join(' ');
+      break;
+    }
     case 'membership.confirmed':
       if (details.via === 'follow_up') return 'Confirmed a record after a follow-up';
       break;

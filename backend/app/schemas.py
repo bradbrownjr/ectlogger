@@ -4576,6 +4576,10 @@ class TeamStationFields(BaseModel):
     backup_hours: float | None = Field(None, ge=0, le=1000)
     antenna: str | None = Field(None, max_length=1000)
     notes: str | None = Field(None, max_length=2000)
+    # The member's equipment items this station uses, the whole list (an
+    # item left out is no longer used by it). Each must be on the same
+    # member's list (routers/teams_stations.py::_apply_items).
+    item_ids: list[int] | None = Field(None, max_length=60)
 
     @field_validator("name", "antenna", "notes")
     @classmethod
@@ -4620,6 +4624,40 @@ class TeamStationResponse(BaseModel):
     # readiness, and the station's tests newest first.
     combinations: list["TeamStationCombinationResponse"] | None = None
     tests: list["TeamStationTestResponse"] | None = None
+    # Only when the station uses items (left out otherwise, so a member with
+    # none reads exactly what they did): the items, and the derived lines
+    # where it shares them with another station (teams/equipment.py).
+    equipment: list["TeamStationItem"] | None = None
+    shared: "TeamStationShared | None" = None
+
+
+class TeamStationItem(BaseModel):
+    """An item as a station lists it: never the serial or the note."""
+    id: int
+    category: str
+    make_model: str
+    status: str
+    out_of_service_reason: str | None = None
+
+
+class TeamStationSharedLine(BaseModel):
+    station_id: int
+    station: str
+    kind: str
+    items: list[str]  # make and model of each item the two stations share
+
+
+class TeamStationShared(BaseModel):
+    """Derived on read from the shared items, never stored. taken_from: on a
+    portable or deployable station, each home or vehicle station it shares
+    items with. used_by: on a home or vehicle station, each portable or
+    deployable station that shares items with it (the station is without
+    them while that one is out). also_used_by: every other pair that shares
+    items (home and vehicle, kit and kit), on both stations; nothing says
+    either one is without the item."""
+    taken_from: list[TeamStationSharedLine]
+    used_by: list[TeamStationSharedLine]
+    also_used_by: list[TeamStationSharedLine]
 
 
 class TeamStationReadiness(BaseModel):
@@ -4754,7 +4792,8 @@ class TeamStationSearchLine(BaseModel):
     test            not_tested, failed, partial, retest or not_reviewed
     changed         the setup fields changed since the closest
                     combination's newest test (with test failed, partial
-                    or retest)"""
+                    or retest; "equipment" when the items it uses differ)
+    equipment       the out-of-service items the closest station uses"""
     result: str
     stations: list[TeamStationSearchStation]
     missing: list[str]
@@ -4764,6 +4803,9 @@ class TeamStationSearchLine(BaseModel):
     from_lists: bool
     test: str | None = None
     changed: list[str]
+    # Only when a station's out-of-service item is why the line needs
+    # confirming: the make and model of each, in the station's order.
+    equipment: list[str] | None = None
 
 
 class TeamStationSearchTraining(BaseModel):
@@ -4788,6 +4830,80 @@ class TeamStationSearchResponse(BaseModel):
 
 # TeamStationResponse names the combination and test responses, defined below it.
 TeamStationResponse.model_rebuild()
+
+
+# ========== MEMBER EQUIPMENT (teams/equipment.py) ==========
+EquipmentCategory = Literal["radio", "computer", "interface", "antenna", "mast", "feed_line", "battery",
+                            "power_supply", "other"]
+EquipmentStatus = Literal["in_service", "out_of_service"]
+
+
+class TeamEquipmentFields(BaseModel):
+    """What a member or staff may set on an item. A blank text is None. The
+    reason goes only with an out-of-service item (equipment.equipment_problem);
+    an item put back in service loses its reason."""
+    model_config = {"extra": "forbid"}
+    category: EquipmentCategory | None = None
+    make_model: str | None = Field(None, min_length=1, max_length=100)
+    serial: str | None = Field(None, max_length=60)
+    note: str | None = Field(None, max_length=1000)
+    status: EquipmentStatus | None = None
+    out_of_service_reason: str | None = Field(None, max_length=200)
+
+    @field_validator("make_model", "serial", "note", "out_of_service_reason")
+    @classmethod
+    def _strip(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class TeamEquipmentCreate(TeamEquipmentFields):
+    category: EquipmentCategory
+    make_model: str = Field(min_length=1, max_length=100)
+
+    @field_validator("make_model")
+    @classmethod
+    def _named(cls, value):
+        if not value:
+            raise ValueError("Enter the make and model, or a short description.")
+        return value
+
+
+class TeamEquipmentUpdate(TeamEquipmentFields):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamEquipmentRemove(BaseModel):
+    """Remove an item at the version the editor saw. An item a station uses
+    is refused (409, naming the stations) unless unlink_stations is true, which
+    takes it off each of them first."""
+    model_config = {"extra": "forbid"}
+    version: int = Field(ge=1, strict=True)
+    unlink_stations: bool = False
+
+
+class TeamEquipmentStation(BaseModel):
+    id: int
+    name: str
+
+
+class TeamEquipmentResponse(BaseModel):
+    """An item as the member page shows it. serial: left out for anyone who
+    may not read it (access.may_see_member_equipment_serials). used_by: the
+    member's stations that use it."""
+    id: int
+    category: str
+    make_model: str
+    serial: str | None = None
+    note: str | None = None
+    status: str
+    out_of_service_reason: str | None = None
+    confirmed_on: date
+    updated_at: datetime | None = None
+    version: int
+    used_by: list[TeamEquipmentStation]
 
 
 # ========== ISSUED ITEMS (teams/issued_items.py) ==========
@@ -5189,6 +5305,10 @@ class TeamMemberResponse(BaseModel):
     background_check_on: date | None = None
     staff_note: str | None = None
     stations: list[TeamStationResponse] | None = None
+    # Member page only, and only when the member has items: their equipment
+    # list (access.may_see_member_equipment; serial numbers only for those
+    # who may read them).
+    equipment: list[TeamEquipmentResponse] | None = None
     # Member page only: staff over the record and the member on their own
     # record (access.may_see_issued_items), oldest first.
     issued_items: list[TeamIssuedItemResponse] | None = None

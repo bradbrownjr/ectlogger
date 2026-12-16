@@ -4,7 +4,7 @@ summary: The More fields tab. Adding the team's own fields to member records, ch
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-16
 review_by: 2027-12-10
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/team-fields/
@@ -12,7 +12,7 @@ permalink: /docs/team-leads/team-fields/
 
 # Team fields
 
-Built in already: contact details, stations, issued items. Add a field here only for something they don't cover, such as whether someone has an account on another system. A team administrator sets them up. A team can have up to 30 fields in use.
+Built in already: contact details, stations and the equipment they use, issued items. Add a field here only for something they don't cover, such as whether someone has an account on another system. A team administrator sets them up. A team can have up to 30 fields in use.
 
 Open them from the team's page: **Manage**, then the **More fields** tab.
 

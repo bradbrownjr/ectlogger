@@ -19,6 +19,13 @@ missing combination makes a result weaker ("Needs confirmation"), never
 "Does not match". Only a stated station fact rules a station out: its kind,
 a band or mode list that leaves the asked value out, its power sources, or
 its maximum power.
+
+Equipment (teams/equipment.py) is the member's list of physical items, and a
+station lists the ones it uses. A station with no items is read, tested and
+searched exactly as before: every key and snapshot field added here is left
+out when it would be empty. A station using an out-of-service item turns a
+line it would otherwise match into "needs confirmation", never "does not
+match" (the same rule, not a second one).
 """
 import json
 from dataclasses import dataclass
@@ -26,6 +33,8 @@ from datetime import timedelta
 from typing import Optional
 
 from sqlalchemy import select
+
+from app.teams.equipment import out_of_service, shared_lines, station_item
 
 # ========== FIXED LISTS ==========
 # Stored values; the app shows them as written. The order is the order shown.
@@ -60,8 +69,10 @@ TEST_FIELDS = ("tested_on", "result", "path", "endpoint", "notes")
 # means the combination needs a retest. Only what bears on the combination:
 # adding 6m to a station does not ask its 2m FM combination for a retest,
 # removing 2m does. The station's name, kind, notes and backup hours are not
-# part of it either.
+# part of it either. The items the station uses are (EQUIPMENT_KEY): swapping
+# the radio asks for a retest.
 SETUP_STATION_FIELDS = ("max_power_watts", "power_sources", "antenna")
+EQUIPMENT_KEY = "equipment"
 # Snapshot keys for "the combination's band (mode) is on the station's list",
 # reported as a change to the station's bands (modes) when it no longer is.
 LISTED = {"band_listed": "bands", "mode_listed": "modes"}
@@ -114,11 +125,12 @@ def combination_values(row) -> dict:
     return {field: getattr(row, field) for field in COMBINATION_FIELDS}
 
 
-def station_response(station):
+def station_response(station, items=()):
     """The station's own fields. The member page adds its combinations and
     tests (station_detail); the search adds its combinations
-    (station_with_combinations)."""
-    return {
+    (station_with_combinations). items: the equipment rows it uses, listed as
+    `equipment` only when there are any."""
+    base = {
         "id": station.id, "kind": station.kind, "name": station.name,
         "bands": json.loads(station.bands), "modes": json.loads(station.modes),
         "max_power_watts": station.max_power_watts, "power_sources": json.loads(station.power_sources),
@@ -126,6 +138,9 @@ def station_response(station):
         "status": station.status, "updated_at": station.updated_at or station.created_at,
         "version": station.version,
     }
+    if items:
+        base[EQUIPMENT_KEY] = [station_item(item) for item in items]
+    return base
 
 
 def stored_value(field, value):
@@ -158,6 +173,10 @@ def setup_snapshot(station: dict, combination: dict) -> dict:
     """What a test of `combination` on `station` (a station_response dict) is
     done against."""
     snapshot = {field: station[field] for field in SETUP_STATION_FIELDS}
+    # Left out with no items, so a station without them stores what it always did.
+    ids = sorted(item["id"] for item in station.get(EQUIPMENT_KEY, ()))
+    if ids:
+        snapshot[EQUIPMENT_KEY] = ids
     snapshot.update({field: combination[field] for field in COMBINATION_FIELDS})
     snapshot["band_listed"] = combination["band"] in station["bands"]
     snapshot["mode_listed"] = combination["mode"] in station["modes"]
@@ -178,7 +197,8 @@ def setup_changes(stored: str, current: dict) -> list:
     leaving the station's list counts; joining it does not."""
     then = json.loads(stored)
     changed = [LISTED[key] for key in LISTED if then.get(key) and not current.get(key)]
-    changed += [field for field in (*SETUP_STATION_FIELDS, *COMBINATION_FIELDS) if then.get(field) != current.get(field)]
+    changed += [field for field in (*SETUP_STATION_FIELDS, EQUIPMENT_KEY, *COMBINATION_FIELDS)
+                if then.get(field) != current.get(field)]
     return changed
 
 
@@ -295,9 +315,9 @@ async def load_stations(db, membership_ids) -> dict:
     return found
 
 
-def station_with_combinations(station, combos, tests) -> dict:
+def station_with_combinations(station, combos, tests, items=()) -> dict:
     """station_response plus each combination with its readiness."""
-    base = station_response(station)
+    base = station_response(station, items)
     by_combo = {}
     for test in tests:
         by_combo.setdefault(test.combination_id, []).append(test)
@@ -311,13 +331,33 @@ def station_with_combinations(station, combos, tests) -> dict:
     return base
 
 
-def station_detail(station, combos, tests, *, labels, may_change) -> dict:
+def station_detail(station, combos, tests, *, labels, may_change, items=()) -> dict:
     """The member page's station: its fields, its combinations with their
     readiness, and its tests newest first (a removed combination's tests
     included, named by what was tested)."""
-    detail = station_with_combinations(station, combos, tests)
+    detail = station_with_combinations(station, combos, tests, items)
     detail["tests"] = [test_response(t, labels=labels, may_change=may_change) for t in newest_first(tests)]
     return detail
+
+
+def station_details(rows, by_station, *, labels, may_change, only=None) -> list:
+    """The member page's stations (station_detail each, from load_stations
+    rows), with the items each uses and, where stations share items, the
+    derived `shared` lines (equipment.shared_lines). by_station: {station id:
+    [item rows]} from equipment.load_equipment. only: one station's id, when
+    a route returns just that station (its lines still need the others)."""
+    bases = [station_response(station, by_station.get(station.id, [])) for station, _, _ in rows]
+    lines = shared_lines(bases)
+    found = []
+    for station, combos, tests in rows:
+        if only is not None and station.id != only:
+            continue
+        detail = station_detail(station, combos, tests, labels=labels, may_change=may_change,
+                                items=by_station.get(station.id, []))
+        if station.id in lines:
+            detail["shared"] = lines[station.id]
+        found.append(detail)
+    return found
 
 
 # ========== THE LIST RULE ==========
@@ -425,7 +465,8 @@ def _evidence(station, result, *, combos=(), missing=(), unstated=(), no_combina
     return {"result": result, "station": station, "combinations": list(combos),
             "missing": [f for f in FIELD_ORDER if f in missing],
             "unstated": [f for f in FIELD_ORDER if f in unstated], "no_combination": no_combination,
-            "lists_only": lists_only, "from_lists": from_lists, "test": test, "changed": list(changed)}
+            "lists_only": lists_only, "from_lists": from_lists, "test": test, "changed": list(changed),
+            "equipment": []}
 
 
 def _weakness(evidence) -> int:
@@ -434,12 +475,26 @@ def _weakness(evidence) -> int:
     short, is closer than no combination; broad lists showing the pairing
     are closer than nothing."""
     no_combination = 2 if evidence["lists_only"] else 4 if evidence["no_combination"] else 0
-    return len(evidence["unstated"]) * 3 + no_combination + (evidence["test"] is not None)
+    # A known broken item is as far from a match as no combination at all.
+    broken = 4 if evidence["equipment"] else 0
+    return len(evidence["unstated"]) * 3 + no_combination + broken + (evidence["test"] is not None)
 
 
 def evaluate_station(station: dict, req: Requirement, *, tested=False, reviewed=False) -> dict:
     """One station (station_with_combinations) against one line: the
-    result, the combinations that answered it, and the reasons."""
+    result, the combinations that answered it, and the reasons. A station
+    using an out-of-service item can answer a line no better than "needs
+    confirmation" (and `equipment` names the items): the app cannot know
+    whether the broken item is the one the line needs. A line a stated fact
+    already rules out stays "no"."""
+    evidence = _station_evidence(station, req, tested=tested, reviewed=reviewed)
+    broken = out_of_service(station)
+    if broken and evidence["result"] != NO:
+        evidence = {**evidence, "result": CONFIRM, "equipment": broken}
+    return evidence
+
+
+def _station_evidence(station: dict, req: Requirement, *, tested=False, reviewed=False) -> dict:
     tested = tested or reviewed
     if req.kinds and station["kind"] not in req.kinds:
         return _evidence(station, NO, missing=["kind"])
@@ -519,6 +574,8 @@ def _line(result, evidence, reasons=None, *, missing=()):
         "lists_only": reasons.get("lists_only", False), "from_lists": reasons.get("from_lists", False),
         "test": reasons.get("test"),
         "changed": reasons.get("changed", []),
+        # Only when an out-of-service item was the reason, so a search with none is unchanged.
+        **({"equipment": reasons["equipment"]} if reasons.get("equipment") else {}),
     }
 
 

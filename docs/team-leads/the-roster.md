@@ -4,7 +4,7 @@ summary: Finding who can work a band and mode, adding a record for someone with 
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-16
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/the-roster/
@@ -56,7 +56,7 @@ The station search looks at members' stations, the ones they list on the **Stati
 The roster splits into four groups, and each member's line says why they are in it:
 
 - **Matches** - a station on their record does what each line asks: the band and mode are listed together under **What works here**, or the station lists only one band or one mode, so the pairing is clear. With **Tested only**, the newest test of that line worked.
-- **Needs confirmation** - close, but something isn't recorded. The station lists the band and the mode but no line pairs them, a part such as power isn't stated, or the line's last test failed. With **Tested only**, also a line that isn't tested, whose last test partly worked, or that needs a retest, and with **Reviewed only** one whose test isn't reviewed. Ask them, or record a test on their record.
+- **Needs confirmation** - close, but something isn't recorded. The station lists the band and the mode but no line pairs them, a part such as power isn't stated, the line's last test failed, or the station uses an item the member marked out of service (the line says "equipment out of service" and names it). With **Tested only**, also a line that isn't tested, whose last test partly worked, or that needs a retest, and with **Reviewed only** one whose test isn't reviewed. Ask them, or record a test on their record.
 - **Does not match** - their stations say they don't have something you asked for, such as a band their list leaves out. Folded, with its count.
 - **Not stated** - they list no stations. Folded, with its count. They haven't said either way, so ask them rather than ruling them out.
 
@@ -66,7 +66,7 @@ The search works with the search box and saved views: it looks only at the recor
 
 ### Tests and reviews
 
-A member's stations are what they reported. A test, recorded on the record's **Stations** tab with **Record a test**, notes that a line worked, partly worked or failed on a day. A test you record on a member's record counts as reviewed. One the member records shows **Review** in their **Test history** until a team lead reviews it. Each test shows who recorded it and who reviewed it.
+A member's stations are what they reported, and so is the equipment they list for them on the **Stations** tab. A station's out-of-service item only ever makes a line **Needs confirmation**, never **Does not match**: the search can't know whether the broken item was the one the line needs, so ask. A working station of the same member answers the line on its own. The serial numbers on the equipment list are private to the member and to staff over the record; the search never shows them. A test, recorded on the record's **Stations** tab with **Record a test**, notes that a line worked, partly worked or failed on a day. A test you record on a member's record counts as reviewed. One the member records shows **Review** in their **Test history** until a team lead reviews it. Each test shows who recorded it and who reviewed it.
 
 ## Add a record for someone without an account
 
@@ -87,9 +87,9 @@ A record can't be deleted from the app. When someone leaves, move it to **Former
 
 Click a name on the roster. The line under the name shows the callsign, stage, joined date, unit number, current titles, and when the record was last confirmed, with **Confirm record** at the end.
 
-The tabs are **About**, **Contact and sharing**, **Participation** and **Stations**, the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, stage and dates, unit number, titles, units, [issued items](/docs/team-leads/issued-items/), follow-ups and the staff note.
+The tabs are **About**, **Contact and sharing**, **Participation** and **Stations** (their stations in **Home**, **Vehicles** and **Deployable** sections, then their **Equipment**), the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, stage and dates, unit number, titles, units, [issued items](/docs/team-leads/issued-items/), follow-ups and the staff note.
 
-**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next**, **Add title** or **Add an item**, act at once, as do the stations and tests on **Stations**.
+**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next**, **Add title** or **Add an item**, act at once, as do the stations, equipment and tests on **Stations**.
 
 ## Stages
 

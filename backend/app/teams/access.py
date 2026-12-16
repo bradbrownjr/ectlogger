@@ -745,6 +745,38 @@ def may_search_stations(a: TeamAccess) -> bool:
 
 
 # =============================================================================
+# MEMBER EQUIPMENT (5.9 "Personal Equipment"; app/teams/equipment.py)
+# =============================================================================
+# The member's own physical items, and which stations use them. Read and
+# changed like stations, which are mapped onto the record's SKILLS group, so
+# no new access path opens:
+#
+#   the items    whoever reads SKILLS: the member on their own record, roster
+#                staff over it, and a support administrator (whose read is
+#                logged). Never teammates, staff outside the record's units,
+#                section leadership or a section share.
+#   the serial   the member and whoever reads RESTRICTED (roster staff over
+#                the record, a support administrator reading as support), as
+#                issued-item numbers are; encrypted at rest. Left out of the
+#                answer for anyone else, and of every history row.
+#   changes      whoever writes SKILLS (the member, roster staff over the
+#                record). Support access never writes.
+#   ownership    always the member's. Nothing here lends, reserves or moves
+#                an item, and the team's own register (assets.py) is separate.
+
+def may_see_member_equipment(a: TeamAccess, t: MemberTarget) -> bool:
+    return SKILLS in member_read_groups(a, t)
+
+
+def may_see_member_equipment_serials(a: TeamAccess, t: MemberTarget) -> bool:
+    return may_see_member_equipment(a, t) and (RESTRICTED in member_read_groups(a, t) or is_self(a, t))
+
+
+def may_change_member_equipment(a: TeamAccess, t: MemberTarget) -> bool:
+    return SKILLS in member_write_groups(a, t)
+
+
+# =============================================================================
 # TRAINING (TEAM-MANAGEMENT-NOTES.md 5.9, 5.16; app/teams/training.py)
 # =============================================================================
 # The team's course list, its own courses, and each member's records.
