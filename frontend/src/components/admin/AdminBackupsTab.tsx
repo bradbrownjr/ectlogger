@@ -15,6 +15,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { browserTimeZone, allTimeZones } from '../../utils/timeZones';
 import BackupIcon from '@mui/icons-material/Backup';
 import KeyIcon from '@mui/icons-material/Key';
 import ScheduleIcon from '@mui/icons-material/Schedule';
@@ -32,12 +33,6 @@ interface Props {
 
 const INTERVAL_CHOICES = [1, 2, 3, 4, 6, 8, 12, 24];
 const POLL_MS = 3000;
-
-const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-const allTimeZones = (): string[] => {
-  const supported = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
-  return supported?.length ? supported : [browserTimeZone(), 'UTC'];
-};
 
 interface ScheduleForm {
   enabled: boolean;

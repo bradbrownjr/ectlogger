@@ -1439,6 +1439,10 @@ def may_read_maintenance_record(a: TeamAccess, version) -> bool:
     return may_read_maintenance_staff(a) or maintenance_assignee(a, version)
 
 
+def may_read_maintenance_history(a: TeamAccess, versions) -> bool:
+    return may_read_maintenance_staff(a) or any(maintenance_assignee(a, version) for version in versions)
+
+
 def may_read_maintenance_task(a: TeamAccess, version, holder_id) -> bool:
     return may_read_maintenance_record(a, version) or is_equipment_holder(a, holder_id)
 

@@ -5912,7 +5912,15 @@ class TeamAssetRef(BaseModel):
     name: str
 
 
+class TeamAssetMaintenance(BaseModel):
+    state: Literal["not_reviewed", "tasks", "no_scheduled_maintenance"]
+    due: bool
+
+
 class TeamAssetActions(BaseModel):
+    see_maintenance: bool
+    manage_maintenance: bool
+    see_maintenance_history: bool
     edit: bool
     retire: bool
     restore: bool
@@ -6040,6 +6048,7 @@ class TeamAssetResponse(BaseModel):
     created_at: datetime
     updated_at: datetime | None = None
     version: int
+    maintenance: TeamAssetMaintenance | None = None
     actions: TeamAssetActions
 
 
@@ -6048,6 +6057,7 @@ class TeamAssetDetail(TeamAssetResponse):
 
 
 class TeamAssetList(BaseModel):
+    may_see_maintenance: bool
     items: list[TeamAssetResponse]
     may_edit: bool
     may_see_details: bool

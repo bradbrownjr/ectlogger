@@ -24,7 +24,7 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
     setSaving(true);
     setError('');
     try {
-      const response = await teamApi.create({ name: name.trim(), kind, country: countryValue(country), region: region.trim() || null, description: description.trim() || null, programs });
+      const response = await teamApi.create({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, name: name.trim(), kind, country: countryValue(country), region: region.trim() || null, description: description.trim() || null, programs });
       navigate(`/teams/${response.data.id}`);
     } catch (err) {
       setError(getErrorMessage(err, 'Could not start the team.'));

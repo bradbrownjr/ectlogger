@@ -40,7 +40,10 @@ function EquipmentPage({ teamId }: { teamId: number }) {
   const [category, setCategory] = useState('');
   // A Needs attention link opens the list on its chip (?filter=overdue).
   const [searchParams] = useSearchParams();
-  const [chip, setChip] = useState<EquipmentChip>(() => chipFromQuery(searchParams.get('filter')));
+  const [chip, setChip] = useState<EquipmentChip | 'not_reviewed' | 'maintenance_due'>(() => {
+    const filter = searchParams.get('filter');
+    return filter === 'not_reviewed' || filter === 'maintenance_due' ? filter : chipFromQuery(filter);
+  });
   const [dialog, setDialog] = useState<Dialog>();
   const action = useManagementMutation();
   const retiredView = chip === 'retired';
@@ -64,7 +67,15 @@ function EquipmentPage({ teamId }: { teamId: number }) {
   useEffect(() => { load(); }, [load]);
 
   const items = useMemo(() => register?.items ?? [], [register]);
-  const shown = useMemo(() => filterEquipment(items, { query, category, chip }), [items, query, category, chip]);
+  const maintenanceFilter = chip === 'not_reviewed' || chip === 'maintenance_due';
+  const shown = useMemo(() => {
+    if (chip === 'not_reviewed' || chip === 'maintenance_due') {
+      const matches = items.filter(item => chip === 'not_reviewed'
+        ? item.maintenance?.state === 'not_reviewed' : item.maintenance?.due);
+      return filterEquipment(matches, { query, category, chip: 'all' });
+    }
+    return filterEquipment(items, { query, category, chip });
+  }, [items, query, category, chip]);
   const tree = useMemo(() => buildEquipmentTree(shown), [shown]);
   // Kits start folded. While anything is being searched or filtered they open, so a match is never hidden inside one.
   const [openKits, setOpenKits] = useState<Set<number>>(new Set());
@@ -103,8 +114,12 @@ function EquipmentPage({ teamId }: { teamId: number }) {
         Equipment
         {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
       </Typography>
-      {/* The team's owners: names and types for every teammate, details and reports for staff. */}
-      <Button component={RouterLink} to={`/teams/${teamId}/equipment/owners`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Owners</Button>
+      <Stack direction="row" gap={1}>
+        {/* Shows when the server allows the team maintenance queue. */}
+        {register?.may_see_maintenance && <Button component={RouterLink} to={`/teams/${teamId}/equipment/maintenance`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Maintenance</Button>}
+        {/* Every teammate can open the list of owners. */}
+        <Button component={RouterLink} to={`/teams/${teamId}/equipment/owners`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Owners</Button>
+      </Stack>
     </Box>
     {error && <Alert severity="error">{error}</Alert>}
     {/* Restore errors show here; retire errors stay in their dialog. */}
@@ -145,9 +160,14 @@ function EquipmentPage({ teamId }: { teamId: number }) {
           return <Chip key={c} size="small" clickable sx={{ flexShrink: 0 }} color={chip === c ? 'primary' : 'default'} variant={chip === c ? 'filled' : 'outlined'}
             label={n === undefined ? CHIP_LABELS[c] : `${CHIP_LABELS[c]} (${n})`} onClick={() => setChip(c)} aria-pressed={chip === c} />;
         })}
+        {/* Shows the two maintenance filters to equipment staff on the live register. */}
+        {register.may_see_maintenance && !retiredView && (['not_reviewed', 'maintenance_due'] as const).map(key =>
+          <Chip key={key} size="small" clickable sx={{ flexShrink: 0 }} label={key === 'not_reviewed' ? 'Not reviewed' : 'Maintenance due'}
+            color={chip === key ? 'primary' : 'default'} variant={chip === key ? 'filled' : 'outlined'}
+            onClick={() => setChip(key)} aria-pressed={chip === key} />)}
       </Stack>
       {/* Shows under a chip whose name needs saying what it counts. */}
-      {CHIP_CAPTIONS[chip] && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{CHIP_CAPTIONS[chip]}</Typography>}
+      {!maintenanceFilter && CHIP_CAPTIONS[chip] && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{CHIP_CAPTIONS[chip]}</Typography>}
 
       {/* ========== THE REGISTER: kits with their contents nested, then loose items ========== */}
       {tree.length === 0 && <Typography color="text.secondary">

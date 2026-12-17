@@ -1038,6 +1038,12 @@ Owners, how an item came in, ownership history, donations and the paperwork arou
 
 Tests: `backend/tests/test_teams_ownership.py`, the owner routes in `test_teams_gate.py`, `frontend/src/utils/teamOwnership.test.ts`.
 
+## Team equipment maintenance
+
+Revision `0025` adds the team maintenance plan exemptions, templates, tasks, versions, custody triggers, records, deferrals and evidence documents. The queue, readiness and attention reads share `teams/maintenance.py`. Fixed intervals advance one slot from the satisfied due date. Completion-based intervals advance from the work date. The team policy register's `timezone` sets the date boundary. Checkout reminders have no due date. Custody opens them when equipment comes back into stock. A qualifying work record closes them.
+
+The equipment register returns maintenance read and management permissions. Staff also receive each item’s plan state and due flag from a batch lookup. The item screen reads readiness, then the plan and work history when its action flags allow them. Each work record carries the task name from its original edition. Tasks and records carry the viewer’s record and correction permissions. The queue and Letter work list use the team maintenance routes with the same filters. Documents use the authenticated evidence routes. Corrections append to the original item's history. The access rules live in `teams/access.py`. The API checks the assignment again on every write and download.
+
 ## Teams: member equipment
 
 A member's own physical items (TEAM-MANAGEMENT-NOTES.md 5.9, roadmap M3-3), shared between their stations: revision `0018`, `app/teams/equipment.py` (lists, rules, loaders, the derived lines), `routers/teams_equipment.py` (add, change, remove) and the station routes' `item_ids`. Not the team's own register (`teams/assets.py`, `TeamEquipment`): that is team-owned gear with custody; these are member-owned and nothing here lends, reserves or moves one.

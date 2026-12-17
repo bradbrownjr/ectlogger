@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Box, Checkbox, CircularProgress, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Checkbox, CircularProgress, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
+import { allTimeZones } from '../../../utils/timeZones';
 import { teamAgencyApi, teamApi, teamLibraryApi, type TeamSettingResponse } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import {
@@ -95,6 +96,12 @@ function SettingField({ setting, input, busy, options, onChange }: {
   const caption = defaultText(setting, settingValue(setting, input));
   const picker = PICKER_SETTINGS[setting.key];
 
+  if (setting.key === 'timezone') {
+    const zone = String(input);
+    return <Autocomplete options={Array.from(new Set([zone, 'UTC', ...allTimeZones()]))} value={zone}
+      onChange={(_, value) => onChange(value)} disableClearable disabled={busy} readOnly={readOnly}
+      renderInput={(params) => <TextField {...params} label={setting.label} helperText={caption} />} />;
+  }
   if (typeof input === 'boolean') {
     return <SettingSwitch setting={setting} checked={input} disabled={busy || readOnly} onChange={onChange} />;
   }

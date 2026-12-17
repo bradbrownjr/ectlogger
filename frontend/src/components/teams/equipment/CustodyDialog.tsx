@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Checkbox, FormControlLabel, FormGroup, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
+import { ServiceReminder } from '../maintenance/MaintenanceSection';
 import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
 import {
@@ -197,6 +198,9 @@ export default function CustodyDialog({ teamId, asset, register, items, mode, co
   return <MemberDialog title={`${TITLES[mode]}: ${asset.name}`} action={BUTTONS[mode]} busy={Boolean(busy)}
     color={mode === 'missing' ? 'warning' : 'primary'} error={error || (touched && problem) || undefined}
     onClose={onClose} onSubmit={submit} onReload={() => { onReload(); onClose(); }} maxWidth="sm">
+    {mode === 'checkout' && <ServiceReminder team={teamId} asset={asset.id} checkout />}
+    {(mode === 'from_repair' || asset.condition === 'out_of_service') && (condition || asset.condition) !== 'out_of_service'
+      && <ServiceReminder team={teamId} asset={asset.id} />}
     {/* ---------- Who or where ---------- */}
     {mode === 'checkout' && <MemberSelect label="Member" value={memberId} onChange={setMemberId} register={register}
       helperText={asset.category === 'kit' && contents.length ? `Everything inside goes with it (${contents.length} ${contents.length === 1 ? 'item' : 'items'}).` : undefined} />}

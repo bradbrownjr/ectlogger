@@ -5,6 +5,7 @@ import {
   Alert, Box, Button, Chip, CircularProgress, Container, Link, Paper, Stack, Typography,
 } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
+import MaintenanceSection from '../../components/teams/maintenance/MaintenanceSection';
 import CustodyDialog, { type CustodyMode } from '../../components/teams/equipment/CustodyDialog';
 import OwnershipSection from '../../components/teams/equipment/OwnershipSection';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
@@ -171,6 +172,10 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
             disabled={a.mode === 'correct' && !newest} onClick={() => setDialog(a.mode)}>{a.label}</Button>)}
         </Stack>}
       </Paper>
+
+      {/* ========== MAINTENANCE ========== */}
+      {/* Shows when the viewer can read the plan or history, or when equipment needs attention. */}
+      {register && <MaintenanceSection team={teamId} asset={asset} register={register} />}
 
       {/* ========== OWNERSHIP AND VALUE: team administrators and equipment managers ========== */}
       {asset.actions.see_ownership && <OwnershipSection teamId={teamId} asset={asset} onChanged={load} />}

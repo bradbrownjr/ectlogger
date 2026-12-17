@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app import schemas as S
 from app.models import (TeamLibraryItem, TeamMaintenanceDeferral, TeamMaintenanceDocument, TeamMaintenancePlan,
                         TeamMaintenanceRecord, TeamMaintenanceTask, TeamMaintenanceTemplate, TeamMaintenanceVersion)
-from app.routers.teams_assets import _about, _team_asset
+from app.routers.teams_assets import _about, _people, _team_asset, person_label
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A, assets as R, custody as C, library as L, maintenance as M
 from app.teams.history import record_team_history
@@ -81,6 +81,14 @@ async def readiness(team_id: int, asset_id: int, db: Db, user: Viewer):
                             for a in components if a.id in needs or a.id in before])
 
 
+async def assignment_names(db, team_id, rows):
+    """Name only the assignments visible in this response, in one roster lookup."""
+    people = await _people(db, team_id, (row[key] for row in rows for key in ("responsible_id", "backup_id")))
+    for row in rows:
+        row["responsible_name"] = person_label(people.get(row["responsible_id"]))
+        row["backup_name"] = person_label(people.get(row["backup_id"]))
+
+
 @router.get(ITEM)
 async def plan(team_id: int, asset_id: int, db: Db, user: Viewer):
     """Plan, current tasks, last attempts and return-to-service warnings."""
@@ -95,7 +103,9 @@ async def plan(team_id: int, asset_id: int, db: Db, user: Viewer):
     for s in states:
         if A.may_read_maintenance_task(access, s.version, holder):
             tasks.append({**fields(s.version, S.MaintenanceTaskInput.model_fields), **s.summary(), "version_id": s.version.id,
+                          "may_record": A.may_record_maintenance(access, s.version),
                           "deferral_reason": s.deferral.reason if s.deferral else None})
+    await assignment_names(db, team_id, tasks)
     await _support_read(db, access, user, team, "maintenance plan", A.may_read_maintenance_staff
                         if A.may_read_maintenance_staff(access) else can_read)
     return dict(state="tasks" if states else "no_scheduled_maintenance" if waiver else "not_reviewed",
@@ -373,22 +383,33 @@ async def correct_work(team_id: int, asset_id: int, record_id: int, data: S.Main
 @router.get(ITEM + "/records")
 async def work_history(team_id: int, asset_id: int, db: Db, user: Viewer):
     """Dated work and its evidence, including superseded rows, scoped to the reader's tasks."""
-    team, access, _, _ = await item_for(db, team_id, asset_id, user)
+    team, access, _, item = await item_for(db, team_id, asset_id, user)
     states = await M.states(db, team_id, [asset_id], archived=True)
     visible = [i for i, s in states.items() if A.may_read_maintenance_record(access, s.version)]
     staff = A.may_read_maintenance_staff(access)
-    allow(staff or visible)
-    query = select(TeamMaintenanceRecord).where(TeamMaintenanceRecord.asset_id == asset_id)
+    allow(A.may_read_maintenance_history(access, (state.version for state in states.values())))
+    query = select(TeamMaintenanceRecord, TeamMaintenanceVersion.name).outerjoin(
+        TeamMaintenanceVersion, TeamMaintenanceVersion.id == TeamMaintenanceRecord.version_id).where(TeamMaintenanceRecord.asset_id == asset_id)
     if not staff:
         query = query.where(TeamMaintenanceRecord.task_id.in_(visible))
-    rows = (await db.scalars(query.order_by(TeamMaintenanceRecord.done_on.desc(), TeamMaintenanceRecord.id.desc()))).all()
+    rows = (await db.execute(query.order_by(TeamMaintenanceRecord.done_on.desc(), TeamMaintenanceRecord.id.desc()))).all()
     docs = {}
     for doc in await db.scalars(select(TeamMaintenanceDocument).where(
-            TeamMaintenanceDocument.record_id.in_([r.id for r in rows])).order_by(TeamMaintenanceDocument.id)):
+            TeamMaintenanceDocument.record_id.in_([record.id for record, _ in rows])).order_by(TeamMaintenanceDocument.id)):
         docs.setdefault(doc.record_id, []).append(fields(doc, ("id", "file_name", "content_type", "size")))
     await _support_read(db, access, user, team, "maintenance work history", A.may_read_maintenance_staff)
-    return [dict(**fields(r, S.MaintenanceWork.model_fields), **fields(r, ("id", "corrects_id",
-                 "recorded_by_id", "recorded_at")), documents=docs.get(r.id, [])) for r in rows]
+    people = await _people(db, team_id, (record.performer_id for record, _ in rows))
+    corrected = {record.corrects_id for record, _ in rows}
+    result = []
+    for record, task_name in rows:
+        state = states.get(record.task_id)
+        may_correct = (item.archived_at is None and record.id not in corrected
+                       and A.may_record_maintenance(access, state.version if state else None))
+        result.append(dict(**fields(record, S.MaintenanceWork.model_fields), task_name=task_name,
+                           performer_label=person_label(people.get(record.performer_id)) or record.performer_name,
+                           **fields(record, ("id", "corrects_id", "recorded_by_id", "recorded_at")),
+                           documents=docs.get(record.id, []), may_correct=may_correct))
+    return result
 
 
 @router.post(ITEM + "/records/{record_id}/documents", status_code=201)
@@ -464,5 +485,6 @@ async def queue(team_id: int, db: Db, user: Viewer, asset_id: int | None = None,
         rows.append(dict(**s.summary(), asset_name=item.name, procedure=s.version.procedure,
                          acceptance=s.version.acceptance, responsible_id=s.version.responsible_id,
                          backup_id=s.version.backup_id, location_id=place.location_id, holder_id=outer.held_by_membership_id))
+    await assignment_names(db, team_id, rows)
     await _support_read(db, access, user, team, "maintenance work list", A.may_read_maintenance_staff)
     return sorted(rows, key=lambda r: (r["target_on"] or r["due_on"] or date.max, r["asset_name"], r["name"]))

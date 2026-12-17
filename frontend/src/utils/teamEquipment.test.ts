@@ -11,7 +11,9 @@ const asset = (extra: Partial<TeamAsset> = {}): TeamAsset => ({
   usual_location_name: null, usual_location_archived: false, serial_number: null, held_note: null, notes: null,
   created_at: '2026-12-10T00:00:00+00:00', updated_at: null, version: 1,
   assignment: null, outer_kit: null, kit_assignment: null, custody: null, held_by_me: false, holder_left: false,
+  maintenance: { state: 'not_reviewed', due: false },
   actions: {
+    see_maintenance: true, manage_maintenance: true, see_maintenance_history: true,
     edit: true, retire: true, restore: false, see_ownership: true, manage_ownership: true, checkout: false, transfer: false, return_item: false, to_repair: false,
     from_repair: false, mark_missing: false, found: false, correct: false, acknowledge: false, record_acknowledgment: false,
     report_problem: false, see_custody: false,

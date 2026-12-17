@@ -247,7 +247,7 @@ const counted = (count: number, one: string, many: string) => `${count} ${count 
 /** Words and a link for each row the API sent, in the API's order (soonest first). */
 export function attentionRows(teamId: number, items: readonly TeamAttentionItem[]): AttentionRow[] {
   return items.map((item, index) => {
-    const key = `${item.kind}:${item.item_id ?? item.membership_id ?? index}`;
+    const key = `${item.kind}:${item.task_id ?? item.item_id ?? item.membership_id ?? index}`;
     const count = item.count ?? 0;
     switch (item.kind) {
       case 'applications':
@@ -305,6 +305,15 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
       case 'form_8282':
         return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/equipment/${item.item_id}`,
           text: `${item.title ?? 'A donated item'}: Form 8282 ${item.status === 'overdue' ? 'was due' : 'due by'} ${reviewDate(item.on)}` };
+      case 'own_maintenance':
+        return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/equipment/${item.item_id}#maintenance`,
+          text: `${item.title}: ${item.status === 'overdue' ? 'overdue since' : 'due'} ${reviewDate(item.on)}` };
+      case 'maintenance_overdue':
+      case 'maintenance_failed_blocking': {
+        const failed = item.kind === 'maintenance_failed_blocking';
+        return { key, overdue: true, to: `/teams/${teamId}/equipment/maintenance?status=${failed ? 'failed_blocking' : 'overdue'}`,
+          text: `${counted(count, 'maintenance task', 'maintenance tasks')} ${failed ? 'blocking return to service' : 'overdue'}` };
+      }
       case 'grant_inventory':
         return { key, overdue: false, to: `/teams/${teamId}/equipment?filter=inventory_due`,
           text: `${counted(count, 'grant-funded item', 'grant-funded items')} to count: not inventoried in the last two years` };
@@ -516,7 +525,7 @@ export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(se
 // ========== SETTINGS TAB SECTIONS ==========
 // The Settings tab folds its rows into four sections (DESIGN.md "Folding Form Sections"). A key
 // listed nowhere stays outside every section, so a new setting is never hidden.
-export type SettingSectionId = 'units' | 'members' | 'reviews' | 'background' | 'records';
+export type SettingSectionId = 'calendar' | 'units' | 'members' | 'reviews' | 'background' | 'records';
 
 // The team's background check setting (backend teams/background_check.py): off by default.
 export const BACKGROUND_SETTING_KEYS = ['background_check.required', 'background_check.agency_id', 'background_check.form_id', 'background_check.renew_months'];
@@ -525,6 +534,7 @@ export const RENEW_MONTHS_MIN = 1;
 export const RENEW_MONTHS_MAX = 120;
 
 export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
+  { id: 'calendar', title: 'Team calendar', caption: 'The time zone used for maintenance dates.', keys: ['timezone'] },
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
   { id: 'members', title: 'Members', caption: 'Who sees the directory, and unit numbers.', keys: ['roster_visible_to_members', 'unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
@@ -556,6 +566,7 @@ export function settingSectionStartsOpen(id: SettingSectionId, settings: readonl
 }
 
 const CHIP_TEXT: Record<string, (value: unknown) => string> = {
+  timezone: String,
   unit_level_names: () => 'Custom unit levels',
   roster_visible_to_members: (v) => (v === false ? 'Directory hidden' : 'Directory shown'),
   unit_number_start: (v) => `Unit numbers start at ${String(v)}`,

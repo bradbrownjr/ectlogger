@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from sqlalchemy import func, select, text
 
-from app.models import (AuditEvent, TeamAsset, TeamHistory, TeamMaintenanceTrigger, TeamMaintenanceVersion,
+from app.models import (AuditEvent, TeamAsset, TeamHistory, TeamMaintenanceRecord, TeamMaintenanceTrigger, TeamMaintenanceVersion,
                         TeamSectionLink)
 from app.teams import maintenance as M
 from tests import test_teams_custody as custody
@@ -87,6 +87,9 @@ async def test_maintenance_history_and_service(client, db):
     assert correction["version_id"] == edition
     rows = await call("GET", base + "/records")
     assert rows[0]["corrects_id"] == attempt["record_id"] and rows[1]["result"] == "fail"
+    assert all(row["performer_label"] == "Alex" for row in rows)
+    assert [row["task_name"] for row in rows] == [task["name"], task["name"]]
+    assert [row["may_correct"] for row in rows] == [True, False]
     new = (await call("GET", base))["tasks"][0]
     assert new["last_passed"] == today.isoformat() and new["status"] != "deferred" and new["due_on"] > due
     await call("POST", base + "/records", {**work, "due_on": new["due_on"], "result": "inconclusive"}, expected=201)
@@ -187,12 +190,29 @@ async def test_every_route_access(client, db, role):
         ids[name], members[name] = user.id, member.id
         if name == "equipment":
             gate._grant(db, member, "equipment_manager")
+    original = await db.get(TeamMaintenanceRecord, w.ids["record_id"])
+    original.performer_id = members["backup"]
+    original.performer_name = None
     link = await db.get(TeamSectionLink, w.ids["link"])
     link.status = "active"
     edition = await db.scalar(select(TeamMaintenanceVersion).where(TeamMaintenanceVersion.task_id == w.ids["task_id"]))
     edition.responsible_id, edition.backup_id = members["responsible"], members["backup"]
     (await db.get(TeamAsset, w.ids["owned"])).held_by_membership_id = members["holder"]
     await db.commit()
+
+    # Compare the actual buttons in the register, plan and work history with their routes.
+    flags = {}
+    register = await gate._call(client, "GET", f"/api/teams/{w.B}/assets", ids[role], None)
+    if register.is_success:
+        listing = register.json()
+        item = next(row for row in listing["items"] if row["id"] == w.ids["owned"])
+        staff = listing["may_see_maintenance"]
+        assert item["maintenance"] == ({"state": "tasks", "due": True} if staff else None)
+        for resource in ("queue", "templates", "work-list"):
+            flags["GET", gate.MT + "/" + resource] = staff
+        flags["GET", gate.MI] = item["actions"]["see_maintenance"]
+        flags["GET", gate.MI + "/records"] = item["actions"]["see_maintenance_history"]
+        flags["POST", gate.MI + "/tasks"] = item["actions"]["manage_maintenance"]
 
     # Read before writes. Change editions and archive last, so each route is
     # probed while the original fixture is still eligible for that operation.
@@ -206,6 +226,15 @@ async def test_every_route_access(client, db, role):
             data = {**data, "version": 2}
         url = gate._url(path, case.params(w), case.query)
         r = await gate._call(client, method, url, ids[role], data)
+        if path == gate.MI and method == "GET" and r.is_success:
+            assert r.json()["tasks"][0]["responsible_name"] == "N1RES11"
+            assert r.json()["tasks"][0]["backup_name"] == "N1BAC6"
+            flags["POST", gate.MI + "/records"] = r.json()["tasks"][0]["may_record"]
+        if path == gate.MI + "/records" and method == "GET" and r.is_success:
+            assert r.json()[0]["performer_label"] == "N1BAC6"
+            flags["POST", gate.MI + "/records/{record_id}/corrections"] = r.json()[0]["may_correct"]
+        if (method, path) in flags:
+            assert r.is_success if flags[method, path] else r.status_code == 403, (role, path, r.text)
         expected = role in ("admin", "equipment") or (role == "support" and method == "GET")
         if path.endswith("/readiness"):
             expected = role not in ("stranger", "section")

@@ -238,6 +238,12 @@ The **Agencies** tile on the team's page opens the agencies your team serves, su
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 
+## Record a maintenance task
+
+When you are the responsible member or backup for a team equipment task, **Needs attention** on the team's page links to it as its due date approaches. Open the item and choose **Record work** beside your task. Enter who did the work, when, what they found and the result. Include units with measurements. If you are entering an older paper record, select **Entered from a past record** and name the source.
+
+A pass completes the check. Failed and inconclusive attempts stay in the item's history and leave the due date in place. A holder can read an item's tasks and status. Other teammates can see whether it or its kit components need attention. See [Maintenance](/docs/team-leads/maintenance/) for how the team chooses intervals and handles a failed check.
+
 ## Next
 
 [Joining a team](/docs/operators/joining-a-team/) covers applying. If you keep a team's roster, start at [Team leads](/docs/team-leads/).
