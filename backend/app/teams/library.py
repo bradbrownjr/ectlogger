@@ -52,7 +52,7 @@ OWNERSHIP_DOCUMENT_DIR = paths.DATA_DIR / "team_ownership_documents"
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 UPLOAD_REFUSED = "Upload a PDF, office document, text file or image."
-_STORED_NAME = re.compile(r"^[0-9a-f]{32}\.[a-z]{2,4}$")
+_STORED_NAME = re.compile(r"^[0-9a-f]{32}\.(?:[a-z]{2,4}|s[12]p)$")
 
 
 # ========== WHAT MAY BE UPLOADED ==========
@@ -80,7 +80,7 @@ _STORED_NAME = re.compile(r"^[0-9a-f]{32}\.[a-z]{2,4}$")
 _OOXML_PART = {"docx": "word/document.xml", "xlsx": "xl/workbook.xml", "pptx": "ppt/presentation.xml"}
 _MARKUP = (b"<!doctype", b"<html", b"<head", b"<body", b"<svg", b"<?xml", b"<script", b"<iframe", b"<object")
 
-ALLOWED_TYPES = {
+LIBRARY_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -95,6 +95,13 @@ ALLOWED_TYPES = {
     "jpg": "image/jpeg",
     "jpeg": "image/jpeg",
 }
+
+# IBIS Touchstone 2.1, pp. 3-4, syntax rules 2 and 4:
+# https://ibis.org/touchstone_ver2.1/touchstone_ver2_1.pdf
+# ASCII network data traditionally uses .sNp, with N the port count.
+# Accept one- and two-port exports as text evidence; do not parse measurements.
+ALLOWED_TYPES = {**LIBRARY_TYPES, "s1p": "text/plain", "s2p": "text/plain"}
+SWEEP_TYPES = {ext: ALLOWED_TYPES[ext] for ext in ("pdf", "png", "jpg", "jpeg", "csv", "txt", "s1p", "s2p")}
 
 # A training certificate: a PDF, or a photo of a paper one (Brad, 2026-12-15).
 CERTIFICATE_TYPES = {ext: ALLOWED_TYPES[ext] for ext in ("pdf", "jpg", "jpeg", "png")}
@@ -131,7 +138,7 @@ def _content_matches(ext: str, data: bytes) -> bool:
             return False
         # Read only a member this small; never unpack anything else.
         return info.file_size <= 100 and package.read(info).strip() == ALLOWED_TYPES[ext].encode()
-    if ext in ("txt", "csv", "md"):
+    if ext in ("txt", "csv", "md", "s1p", "s2p"):
         if b"\x00" in data:
             return False
         head = data.lstrip(b"\xef\xbb\xbf \t\r\n").lower()
@@ -156,7 +163,7 @@ def check_upload(file_name: str, data: bytes, allowed: Optional[dict] = None,
     allowed: {extension: content type}, a subset of ALLOWED_TYPES (their
     content checks are the ones above); the library's whole list when None.
     refused: the 415 message naming what may be uploaded."""
-    allowed = ALLOWED_TYPES if allowed is None else allowed
+    allowed = LIBRARY_TYPES if allowed is None else allowed
     if len(data) > MAX_FILE_BYTES:
         raise HTTPException(413, "The file is larger than 20 MB.")
     if not data:

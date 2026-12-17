@@ -54,6 +54,12 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'asset.maintenance_template_archived': 'Archived a maintenance template',
   'asset.maintenance_template_changed': 'Changed a maintenance template',
   'asset.maintenance_work_corrected': 'Corrected a maintenance record',
+  'asset.antenna_system_added': 'Added an antenna system',
+  'asset.antenna_system_changed': 'Changed an antenna system',
+  'asset.antenna_system_archived': 'Archived an antenna system',
+  'asset.sweep_recorded': 'Recorded an antenna sweep',
+  'asset.sweep_corrected': 'Corrected an antenna sweep',
+  'asset.sweep_reviewed': 'Reviewed an antenna sweep',
   'asset.maintenance_work_recorded': 'Recorded maintenance work',
   'asset.custody_transfer': 'Transferred an equipment item',
   'asset.restored': 'Restored an equipment item',
@@ -313,6 +319,14 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'asset.retired':
     case 'asset.restored':
       extra = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
+      break;
+    case 'asset.antenna_system_added':
+    case 'asset.antenna_system_changed':
+    case 'asset.antenna_system_archived':
+    case 'asset.sweep_recorded':
+    case 'asset.sweep_corrected':
+    case 'asset.sweep_reviewed':
+      extra = [details.name, details.version && `version ${details.version}`, details.result].filter(Boolean).join(', ');
       break;
     case 'asset.ownership_acquired':
     case 'asset.ownership_transferred':

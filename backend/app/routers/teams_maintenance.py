@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from app import schemas as S
-from app.models import (TeamLibraryItem, TeamMaintenanceDeferral, TeamMaintenanceDocument, TeamMaintenancePlan,
+from app.models import (TeamAntennaSweep, TeamLibraryItem, TeamMaintenanceDeferral, TeamMaintenanceDocument, TeamMaintenancePlan,
                         TeamMaintenanceRecord, TeamMaintenanceTask, TeamMaintenanceTemplate, TeamMaintenanceVersion)
 from app.routers.teams_assets import _about, _people, _team_asset, person_label
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
@@ -314,53 +314,10 @@ async def record_access(db, team_id, asset_id, task_id, access, *, write, archiv
 async def save_work(db, team_id, user, access, item, data, original=None):
     task_id = original.task_id if original else data.task_id
     s = await record_access(db, team_id, item.id, task_id, access, write=True, archived=original is not None)
-    if original and data.task_id != task_id:
-        raise HTTPException(422, "Keep the task on the record being corrected.")
-    version = s.version if s else None
-    if original and original.version_id:
-        version = await db.get(TeamMaintenanceVersion, original.version_id)
-    if data.version_id is not None and (version is None or data.version_id != version.id):
-        if not data.past_record or original or s is None:
-            raise HTTPException(409, "Check the task version before recording work.")
-        version = await db.get(TeamMaintenanceVersion, data.version_id)
-        if version is None or version.task_id != s.task.id:
-            raise HTTPException(422, "Choose a version of this task.")
-    await M.check_member(db, team_id, data.performer_id)
-    if data.done_on > await M.team_day(db, team_id):
-        raise HTTPException(422, "Work cannot be dated in the future.")
-    if original:
-        if await db.scalar(select(TeamMaintenanceRecord.id).where(TeamMaintenanceRecord.corrects_id == original.id)):
-            raise HTTPException(409, "Correct the newest correction to this record.")
-        calendar, trigger_id, due = original.calendar_due_on, original.trigger_id, original.due_on
-    else:
-        due = s.due if s else None
-        # A trigger before a later calendar date does not consume that slot.
-        # An earlier calendar completion can also close an already open trigger.
-        calendar = s.calendar if s and s.calendar == due else None
-        # Pre-checkout jobs opened on or before the work date close with it too.
-        trigger_id = max((t.id for t in s.open_triggers if t.opened_on <= data.done_on), default=None) if s else None
-        if data.past_record and s and (data.due_on != due or version.id != s.version.id):
-            # Imported history can name an earlier edition or a completed
-            # slot. It changes the calendar only when it satisfies that slot.
-            due = data.due_on
-            calendar = due if version and version.first_due_on else None
-            trigger_id = None
-        elif s and due is not None and calendar is None and trigger_id is None:
-            raise HTTPException(422, "The work date is before the handoff that opened this task.")
-    if data.due_on != due:
-        raise HTTPException(409, "The due date has changed. Check the task before recording work.")
-    if calendar and data.result == "pass" and version.interval_count:
-        M.next_due(calendar, data.done_on, version.interval_count, version.interval_unit, version.mode)
-    record = TeamMaintenanceRecord(asset_id=item.id, version_id=version.id if version else None,
-                                   corrects_id=original.id if original else None,
-                                   calendar_due_on=calendar, trigger_id=trigger_id, recorded_by_id=user.id,
-                                   recorded_at=now(), **data.model_dump(exclude={"version_id"}))
-    db.add(record)
-    if original:
-        action = "asset.maintenance_work_corrected"
-    else:
-        action = "asset.maintenance_work_recorded"
-    log(db, team_id, user, action, item, s.version if s else None)
+    # The sweep and its maintenance attempt must always be corrected together.
+    if original and await db.scalar(select(TeamAntennaSweep.id).where(TeamAntennaSweep.record_id == original.id)):
+        raise HTTPException(409, "Correct this work record from its antenna sweep.")
+    record = await M.append_work(db, team_id, user, item, s, data, original)
     await db.commit()
     return {"record_id": record.id, "version_id": record.version_id}
 
@@ -400,10 +357,12 @@ async def work_history(team_id: int, asset_id: int, db: Db, user: Viewer):
     await _support_read(db, access, user, team, "maintenance work history", A.may_read_maintenance_staff)
     people = await _people(db, team_id, (record.performer_id for record, _ in rows))
     corrected = {record.corrects_id for record, _ in rows}
+    linked = set(await db.scalars(select(TeamAntennaSweep.record_id).where(
+        TeamAntennaSweep.record_id.in_([record.id for record, _ in rows]))))
     result = []
     for record, task_name in rows:
         state = states.get(record.task_id)
-        may_correct = (item.archived_at is None and record.id not in corrected
+        may_correct = (item.archived_at is None and record.id not in corrected and record.id not in linked
                        and A.may_record_maintenance(access, state.version if state else None))
         result.append(dict(**fields(record, S.MaintenanceWork.model_fields), task_name=task_name,
                            performer_label=person_label(people.get(record.performer_id)) or record.performer_name,

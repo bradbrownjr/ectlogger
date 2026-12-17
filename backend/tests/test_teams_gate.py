@@ -33,6 +33,7 @@ from typing import Awaitable, Callable, Dict, Optional
 import pytest
 from sqlalchemy import delete, func, select
 
+from tests import sweep_gate_cases
 from app.database import Base
 from app.main import app
 from app.models import (
@@ -66,7 +67,7 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "acquired-from-b-secret", "funding-source-b-secret", "ownership-note-b-secret", "donor-name-b-secret",
            "donor-address-b-secret", "ownership-document-bytes", "ownership-document-name-b-secret",
            "disposal-note-b-secret", "maintenance-procedure-b-secret", "maintenance-finding-b-secret",
-           "maintenance-evidence-b-secret")
+           "maintenance-evidence-b-secret", "sweep-summary-b-secret", "sweep-setup-b-secret")
 
 
 
@@ -786,7 +787,11 @@ MAINTENANCE_CASES = {
 }
 
 
+SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
+
+
 CASES: Dict[tuple, Case] = {
+    **SWEEP_CASES,
     **MAINTENANCE_CASES,
     # Teams
     ("GET", "/api/teams"): Case("stranger", lambda w: {}, public=True, staff=False),
@@ -1325,6 +1330,8 @@ async def test_gate(client, db, route):
     method, path = route
     case = CASES[route]
     w = await build(db)
+    if route in SWEEP_CASES:
+        await sweep_gate_cases.seed(client, db, w)
     if route in MAINTENANCE_CASES:
         await seed_maintenance(db, w)
     params = case.params(w)

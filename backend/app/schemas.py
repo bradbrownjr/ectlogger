@@ -5324,7 +5324,7 @@ class TeamAttentionItem(BaseModel):
     kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
                   "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
                   "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory",
-                  "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking"]
+                  "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review"]
     on: date | None = None
     count: int | None = None
     # training: members missing a required course (missing), members with a
@@ -7272,3 +7272,76 @@ class MaintenanceDeferralInput(BaseModel):
 class MaintenanceApply(BaseModel):
     template_id: int
     first_due_on: date | None = None
+
+
+class AntennaSetup(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    name: MaintenanceName
+    kit_id: int | None = None
+    component_ids: list[int] = Field(min_length=1)
+    location_id: int | None = None
+    place: MaintenanceName | None = None
+    installation: MaintenanceText = ""
+    notes: MaintenanceText = ""
+
+    @model_validator(mode="after")
+    def check_setup(self):
+        if len(set(self.component_ids)) != len(self.component_ids):
+            raise ValueError("List each component once.")
+        if self.location_id is not None and self.place:
+            raise ValueError("Choose a team location or enter a place.")
+        return self
+
+
+class SweepReading(BaseModel):
+    model_config = {"extra": "forbid", "allow_inf_nan": False}
+    frequency_mhz: float = Field(gt=0)
+    swr: float = Field(ge=1)
+    upper_limit: float | None = Field(None, ge=1)
+
+
+class AntennaSweepInput(BaseModel):
+    model_config = {"extra": "forbid", "allow_inf_nan": False, "str_strip_whitespace": True}
+    tested_on: date
+    operator_id: int | None = None
+    operator_name: MaintenanceName | None = None
+    purpose: Literal["baseline", "periodic", "after_repair", "changed_setup"]
+    instrument: MaintenanceName
+    calibration: MaintenanceText = ""
+    measurement_point: MaintenanceName
+    start_mhz: float = Field(gt=0)
+    end_mhz: float = Field(gt=0)
+    sample_spacing_khz: float | None = Field(None, gt=0)
+    antenna_position_height: MaintenanceText = ""
+    feed_line_arrangement: MaintenanceText = ""
+    tuner_state: MaintenanceText = ""
+    weather_surroundings: MaintenanceText = ""
+    readings: list[SweepReading]
+    limit_from: MaintenanceName | None = None
+    limit_library_item_id: int | None = None
+    result: Literal["pass", "fail", "inconclusive"]
+    summary: Annotated[str, Field(max_length=9800)] = ""
+    outcome_note: MaintenanceText | None = None
+    past_record: bool = False
+    source: MaintenanceName | None = None
+    task_id: int | None = None
+
+    @model_validator(mode="after")
+    def check_evidence(self):
+        if (self.operator_id is None) == (self.operator_name is None):
+            raise ValueError("Choose a member or enter the operator's name.")
+        if self.past_record and not self.source:
+            raise ValueError("Name the past record.")
+        if self.limit_from and self.limit_library_item_id is not None:
+            raise ValueError("Choose a library item or enter the limit source.")
+        if self.start_mhz > self.end_mhz:
+            raise ValueError("Check the frequency range.")
+        if len({row.frequency_mhz for row in self.readings}) != len(self.readings):
+            raise ValueError("List each frequency once.")
+        if any(not self.start_mhz <= row.frequency_mhz <= self.end_mhz for row in self.readings):
+            raise ValueError("Keep readings within the sweep range.")
+        return self
+
+
+class SweepReview(BaseModel):
+    outcome_note: Annotated[str, Field(min_length=1, max_length=10000, pattern=r"\S")]

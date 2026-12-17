@@ -3623,3 +3623,65 @@ class TeamMaintenanceDocument(Base):
     sha256 = Column(String(64), nullable=False)
     recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     recorded_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamAntennaSystem(Base):
+    """Named setup. Only custody owns the component and kit assignments."""
+    __tablename__ = "team_antenna_systems"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    notes = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    kit_id = Column(Integer, ForeignKey("team_assets.id"), nullable=True)
+    version = Column(Integer, nullable=False)
+    archived_at = Column(UTCDateTime, nullable=True)
+
+
+class TeamAntennaSystemVersion(Base):
+    __tablename__ = "team_antenna_system_versions"
+    __table_args__ = (UniqueConstraint("system_id", "number"),)
+
+    id = Column(Integer, primary_key=True)
+    system_id = Column(Integer, ForeignKey("team_antenna_systems.id", ondelete="CASCADE"), nullable=False, index=True)
+    number = Column(Integer, nullable=False)
+    snapshot = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    changed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    changed_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamAntennaSweep(Base):
+    """Immutable test context and readings. Review is filled in once."""
+    __tablename__ = "team_antenna_sweeps"
+    __table_args__ = (UniqueConstraint("corrects_id"), UniqueConstraint("record_id"))
+
+    id = Column(Integer, primary_key=True)
+    system_id = Column(Integer, ForeignKey("team_antenna_systems.id", ondelete="CASCADE"), nullable=False, index=True)
+    version_id = Column(Integer, ForeignKey("team_antenna_system_versions.id"), nullable=False)
+    tested_on = Column(Date, nullable=False)
+    purpose = Column(String(16), nullable=False)
+    result = Column(String(16), nullable=False)
+    evidence = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    operator_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    task_id = Column(Integer, ForeignKey("team_maintenance_tasks.id"), nullable=True)
+    record_id = Column(Integer, ForeignKey("team_maintenance_records.id"), nullable=True)
+    corrects_id = Column(Integer, ForeignKey("team_antenna_sweeps.id"), nullable=True)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)
+    reviewed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = Column(UTCDateTime, nullable=True)
+    outcome_note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+
+
+class TeamAntennaSweepDocument(Base):
+    __tablename__ = "team_antenna_sweep_documents"
+
+    id = Column(Integer, primary_key=True)
+    sweep_id = Column(Integer, ForeignKey("team_antenna_sweeps.id", ondelete="CASCADE"), nullable=False, index=True)
+    stored_name = Column(String(80), nullable=False)
+    file_name = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    content_type = Column(String(100), nullable=False)
+    size = Column(Integer, nullable=False)
+    sha256 = Column(String(64), nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)

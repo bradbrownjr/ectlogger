@@ -1451,3 +1451,75 @@ def may_read_maintenance_plan(a: TeamAccess, versions, holder_id) -> bool:
     """Staff and holders read empty plans too. Assignees read their own tasks."""
     return (may_read_maintenance_staff(a) or is_equipment_holder(a, holder_id)
             or any(maintenance_assignee(a, version) for version in versions))
+
+
+# ---------- Antenna systems and private sweep evidence ----------
+def may_read_antenna_setup(a, holders):
+    return may_read_maintenance_staff(a) or any(is_equipment_holder(a, h) for h in holders)
+
+
+def may_manage_antenna_system(a, system):
+    return may_edit_equipment(a) and system.archived_at is None
+
+
+def may_record_sweep(a, system, holders, task_version=None):
+    """A sweep naming a task also writes that task's work record, so it needs
+    the maintenance rule too: a holder who is not the task's responsible
+    member or backup records the sweep without the task (M3A-4 review)."""
+    if task_version is not None and not may_record_maintenance(a, task_version):
+        return False
+    return (not a.archived and system.archived_at is None
+            and (may_edit_equipment(a) or any(is_equipment_holder(a, h) for h in holders)
+                 or maintenance_assignee(a, task_version)))
+
+
+def may_read_sweep(a, holders, sweep, task_version):
+    return (may_read_antenna_setup(a, holders) or maintenance_assignee(a, task_version)
+            or (a.is_teammate and sweep.recorded_by_id == a.user_id))
+
+
+def _may_change_sweep(a, system, sweep, superseded):
+    if a.archived or system.archived_at or superseded:
+        return False
+    return (may_edit_equipment(a) or
+            (a.is_teammate and a.user_id == sweep.recorded_by_id and sweep.reviewed_at is None))
+
+
+def may_correct_sweep(a, system, sweep, superseded, task_version=None):
+    """Correcting a sweep that counted as maintenance corrects its work record,
+    so it also needs the maintenance rule on that task."""
+    return (_may_change_sweep(a, system, sweep, superseded)
+            and (sweep.task_id is None or may_record_maintenance(a, task_version)))
+
+
+def may_review_sweep(a, system, sweep, superseded):
+    return may_manage_antenna_system(a, system) and sweep.reviewed_at is None and not superseded
+
+
+def may_attach_sweep(a, system, sweep, superseded):
+    # Evidence can be attached immediately after recording, including a staff entry.
+    return _may_change_sweep(a, system, sweep, superseded)
+
+
+def antenna_system_actions(a, state):
+    """A task assignment grants its record form without opening the private setup."""
+    full = may_read_antenna_setup(a, state.holders)
+    manage = may_manage_antenna_system(a, state.system)
+    record = may_record_sweep(a, state.system, state.holders)
+    with_task = record or any(may_record_sweep(a, state.system, state.holders, t) for t in state.eligible_tasks())
+    see_list = full or with_task or any(may_read_sweep(a, state.holders, r, state.task_version(r)) for r in state.sweeps)
+    return dict(read_setup=full, edit=manage, archive=manage, versions=full, list_sweeps=see_list,
+                record_sweep=with_task, record_without_task=record)
+
+
+def may_compare_sweep(sweep_id, readable_effective_ids):
+    """At least one distinct, readable partner remains after removing superseded evidence."""
+    return sweep_id in readable_effective_ids and len(readable_effective_ids) > 1
+
+
+def sweep_actions(a, state, row, superseded, readable_effective_ids):
+    read = may_read_sweep(a, state.holders, row, state.task_version(row))
+    return dict(read=read, download=read, compare=may_compare_sweep(row.id, readable_effective_ids),
+                correct=may_correct_sweep(a, state.system, row, superseded, state.task_version(row)),
+                review=may_review_sweep(a, state.system, row, superseded),
+                upload=may_attach_sweep(a, state.system, row, superseded))

@@ -22,6 +22,7 @@ from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams import custody as C
 from app.teams import maintenance as M
+from app.teams import sweeps as W
 from app.teams import ownership as O
 from app.teams import training as T
 from app.teams.constants import TEAMMATE_STAGES
@@ -34,7 +35,7 @@ router = APIRouter()
 KIND_ORDER = ("own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
               "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
               "equipment_to_recover", "form_8282", "grant_inventory", "library_review",
-              "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking")
+              "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -241,6 +242,19 @@ async def attention(team_id: int, db: Db, user: SignedIn):
             items.append(S.TeamAttentionItem(kind="maintenance_overdue", count=overdue))
         if custodian and failed:
             items.append(S.TeamAttentionItem(kind="maintenance_failed_blocking", count=failed))
+
+    if A.may_edit_equipment(access):
+        changed = unreviewed = 0
+        for system in (await W.load_systems(db, team_id)).values():
+            effective = W.effective_sweeps(system.sweeps)
+            latest = effective[0] if effective else None
+            reasons = W.sweep_needed(system.current.id, latest, system.missing)
+            changed += any(reason != "Not swept" for reason in reasons)
+            unreviewed += sum(row.reviewed_at is None for row in effective)
+        if changed:
+            items.append(S.TeamAttentionItem(kind="antenna_sweep_needed", count=changed))
+        if unreviewed:
+            items.append(S.TeamAttentionItem(kind="antenna_sweep_review", count=unreviewed))
 
     # Soonest first; overdue rows are the oldest dates, so they lead and none is dropped.
     items.sort(key=lambda row: (row.on is None, row.on or today, KIND_ORDER.index(row.kind), row.item_id or 0))

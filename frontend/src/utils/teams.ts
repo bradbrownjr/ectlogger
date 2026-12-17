@@ -308,6 +308,12 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
       case 'own_maintenance':
         return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/equipment/${item.item_id}#maintenance`,
           text: `${item.title}: ${item.status === 'overdue' ? 'overdue since' : 'due'} ${reviewDate(item.on)}` };
+      case 'antenna_sweep_needed':
+        return { key, overdue: false, to: `/teams/${teamId}/equipment`,
+          text: `${counted(count, 'antenna system needs', 'antenna systems need')} a new sweep` };
+      case 'antenna_sweep_review':
+        return { key, overdue: false, to: `/teams/${teamId}/equipment`,
+          text: `${counted(count, 'antenna sweep', 'antenna sweeps')} awaiting review` };
       case 'maintenance_overdue':
       case 'maintenance_failed_blocking': {
         const failed = item.kind === 'maintenance_failed_blocking';
