@@ -421,6 +421,7 @@ async def record(db, team_id, user, assets, owners, asset, values: dict, *, corr
     stamp = now()
     if ends_disposed and asset.archived_at is None:
         asset.archived_at, asset.archived_by_id = stamp, user.id if user is not None else None
+        R.touch_kits(assets, asset, user.id if user is not None else None, stamp)
     if touch:
         asset.version += 1
         asset.updated_at, asset.updated_by_id = stamp, user.id if user is not None else None

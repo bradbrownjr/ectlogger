@@ -55,7 +55,7 @@ Open the item from the list. The top of its page says where it is now, since whe
 
 Each step asks **When it happened**, so a handoff entered the next morning keeps the right time. It can't be more than a few minutes in the future, or earlier than the step before it.
 
-An item inside a kit moves with the kit. Its own page says "Moves with *the kit*", and it has no **Check out** of its own until it is taken out.
+An item inside a kit moves with the kit. Its own page says "Moves with *the kit*", and it has no **Check out** of its own until it is taken out. Nothing can be put into or taken out of a kit that is missing or out for repair: record the kit back first, or correct the record if it was wrong.
 
 If someone else changed the item, or the kit it is in, while your dialog was open, the dialog says so and offers **Reload**. Nothing is recorded twice when you click a button twice or the connection drops: the step is sent with a key, and a repeat returns the first result.
 
@@ -94,6 +94,8 @@ Every teammate can read the list: each item, its owner, what is inside each kit,
 **Retire** takes an item off the list and keeps it with its history. Choose **Retired** above the list to see retired items, and **Restore** to bring one back.
 
 Disposing of an item (**Record disposal** on its page) retires it too, and a disposed item can't be restored from here. A kit with items still inside can't be retired. Move or retire its contents first. Retiring a kit never retires what is in it.
+
+An item that is checked out (on its own or in a kit) or out for repair can't be retired: record it back first. A missing item can be retired when the team gives up looking. A retired item stays in its kit, so it can be restored only while that kit is back on hand.
 
 ## Give someone the Equipment manager permission
 

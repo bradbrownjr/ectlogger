@@ -255,10 +255,54 @@ async def _teammate(db, team_id, membership_id, what):
         raise HTTPException(400, f"Choose a trainee, active member or reserve as the {what}.")
 
 
+def kit_away(assets: dict, asset) -> Optional[tuple]:
+    """The outermost kit an item sits in, and how it is away when it is not
+    at a place: "missing" or "out_for_repair". None when the item is in no
+    kit, or its kit is on hand or with a member."""
+    if asset.parent_id is None:
+        return None
+    top = R.outermost(assets, asset)
+    return (top, top.status) if top.status in ("missing", "out_for_repair") else None
+
+
+AWAY_WORDS = {"missing": "missing", "out_for_repair": "out for repair"}
+
+
+def _check_kit_on_hand(assets, asset, to: Assignment, current: Assignment, loose: bool):
+    """M3A-G (c): a handoff cannot move an item into a kit that is missing
+    or out for repair, nor take one out of such a kit: nobody has the kit to
+    put it in or take it from. A correction (loose) may say either, since it
+    fixes the record of what happened."""
+    if loose:
+        return
+    if to.kind == "in_kit" and to.kit_id in assets:
+        kit = assets[to.kit_id]
+        top = R.outermost(assets, kit)
+        if top.status in AWAY_WORDS:
+            raise HTTPException(400, f"{top.name} is {AWAY_WORDS[top.status]}. Record it back before putting items in it.")
+    if current.kind == "in_kit" and to.kind in PLACES:
+        away = kit_away(assets, asset)
+        if away is not None:
+            top, status = away
+            raise HTTPException(400, f"This item is recorded inside {top.name}, which is {AWAY_WORDS[status]}. "
+                                     f"Record {top.name} back first, or correct the record.")
+
+
+def _check_expected_kit(assets, asset, to: Assignment, current: Assignment):
+    """The kit an item out for repair or missing is expected back in. The
+    handoff routes name the kit the item was in, which stays allowed. Any
+    other kit (a correction can name one) follows the rules for putting the
+    item in it. M3A-G attack: a correction to missing named another team's
+    kit, or the item itself, and was recorded."""
+    if to.kit_id is not None and to.kit_id != current.kit_id:
+        R.check_parent(assets, asset.id, to.kit_id)
+
+
 async def check_target(db, team_id, assets, locations, asset, to: Assignment, current: Assignment, *, loose: bool):
     """The destination is real and on this team. loose (a correction, or the
     register's own reading) allows a place or a repair or missing record
     with details still to find out; a handoff names them."""
+    _check_kit_on_hand(assets, asset, to, current, loose)
     if to.kind == "member":
         if to.membership_id is None:
             raise HTTPException(400, "Choose the member.")
@@ -279,6 +323,7 @@ async def check_target(db, team_id, assets, locations, asset, to: Assignment, cu
             raise HTTPException(400, "Choose the kit.")
         R.check_parent(assets, asset.id, to.kit_id)
     elif to.kind == "out_for_repair":
+        _check_expected_kit(assets, asset, to, current)
         if not loose and not to.place:
             raise HTTPException(400, "Enter where it was sent for repair.")
         if to.membership_id is not None:
@@ -286,6 +331,7 @@ async def check_target(db, team_id, assets, locations, asset, to: Assignment, cu
         elif not loose:
             raise HTTPException(400, "Choose the team liaison for the repair.")
     elif to.kind == "missing":
+        _check_expected_kit(assets, asset, to, current)
         if to.membership_id is not None:
             await _teammate(db, team_id, to.membership_id, "person following it up")
         elif not loose:
@@ -308,6 +354,45 @@ def check_move(kind, asset, current: Assignment, to: Assignment):
         # 5.13 "Damage, Out of Service, and Swaps": while out of service it is not
         # checked out, except to send it for repair.
         raise HTTPException(400, "This item is out of service. Send it for repair or record its condition first.")
+
+
+def check_retire_custody(assets: dict, asset):
+    """M3A-G (a), design 5.13 step 5 "outstanding custody/contents must be
+    resolved explicitly": an item with a member (itself or in a kit they
+    hold) or out for repair is not retired; record it back first. A missing
+    item may be retired (writing it off is the explicit resolution; it stays
+    recorded as missing). A disposal (teams/ownership.py) is its own explicit
+    resolution and is not refused here: a repair shop may scrap an item."""
+    top = R.outermost(assets, asset)
+    if top.held_by_membership_id is not None:
+        where = "This item is" if top.id == asset.id else f"This item is inside {top.name}, which is"
+        raise HTTPException(400, f"{where} checked out. Record its return before retiring it.")
+    if top.status == "out_for_repair":
+        where = "This item is" if top.id == asset.id else f"This item is inside {top.name}, which is"
+        raise HTTPException(400, f"{where} out for repair. Record it back first, or record its disposal.")
+
+
+def check_restore_custody(assets: dict, asset):
+    """M3A-G (b): a retired item keeps its place in its kit. Restoring it
+    while that kit is with a member, missing or out for repair would put it
+    with whoever has the kit, who never received it. It is restored once the
+    kit is back, when the receiver can check it in."""
+    if asset.parent_id is None:
+        return
+    top = R.outermost(assets, asset)
+    if top.held_by_membership_id is not None or top.status in AWAY_WORDS:
+        state = "checked out" if top.held_by_membership_id is not None else AWAY_WORDS[top.status]
+        raise HTTPException(400, f"This item is inside {top.name}, which is {state}. Restore it once {top.name} is back.")
+
+
+def check_correctable(corrects: TeamAssetCustodyEvent, events: dict):
+    """A correction names the item's current row (its newest other than a
+    problem note), the one the app offers. M3A-G attack: a correction naming
+    an earlier row, after a transfer, became the current assignment and
+    silently undid the transfer that followed it."""
+    current = events.get(corrects.asset_id)
+    if current is None or current.id != corrects.id:
+        raise HTTPException(409, "A later handoff of this item has been recorded. Reload and correct the newest one.")
 
 
 def check_time(kind, happened_at: datetime, previous: Optional[datetime]):
@@ -372,7 +457,10 @@ async def apply(db, team_id, user, assets: dict, events: dict, asset, kind: str,
     # fail. An item that comes back from repair, or has its condition changed,
     # but stays out of service is only moving, so it is never refused.
     after = condition if condition is not None else asset.condition
-    if after != "out_of_service" and (kind == "from_repair" or asset.condition == "out_of_service"):
+    # Back from repair is a state change, not a route: a correction from out
+    # for repair to a place asks the same (M3A-G (d)).
+    back_from_repair = current.kind == "out_for_repair" and to.kind in PLACES
+    if after != "out_of_service" and (back_from_repair or asset.condition == "out_of_service"):
         await M.check_service(db, team_id, asset.id)
     initial = kind == "initial"
     event = TeamAssetCustodyEvent(

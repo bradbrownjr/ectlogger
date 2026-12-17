@@ -321,6 +321,9 @@ async def test_kit_with_contents_is_not_retired_or_recategorized(client, db):
     w = await build(db)
     kit = await add(client, w, name="Kit", category="kit")
     radio = await add(client, w, name="Radio", parent_id=kit["id"])
+    # Registering, retiring or restoring an item inside a kit changes the kit's contents, so its version.
+    kit_url = f"/api/teams/{w.T}/assets/{kit['id']}"
+    kit = (await client.get(kit_url, headers=headers(w.u["admin"]))).json()
     r = await client.post(f"/api/teams/{w.T}/assets/{kit['id']}/retire", json={"version": kit["version"]},
                           headers=headers(w.u["admin"]))
     assert r.status_code == 400
@@ -329,6 +332,7 @@ async def test_kit_with_contents_is_not_retired_or_recategorized(client, db):
     # Retire the radio, then the kit; the radio can't come back while its kit is retired.
     radio = (await client.post(f"/api/teams/{w.T}/assets/{radio['id']}/retire", json={"version": radio["version"]},
                                headers=headers(w.u["admin"]))).json()
+    kit = (await client.get(kit_url, headers=headers(w.u["admin"]))).json()
     r = await client.post(f"/api/teams/{w.T}/assets/{kit['id']}/retire", json={"version": kit["version"]},
                           headers=headers(w.u["admin"]))
     assert r.status_code == 200
