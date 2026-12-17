@@ -272,19 +272,30 @@ async def return_item(team_id: int, asset_id: int, data: S.TeamCustodyReturn, db
         raise HTTPException(400, f"Items are missing from {item.name}, so it cannot be recorded as good.")
     # The current check before anything is written, so a refusal writes nothing.
     C.check_move("return", item, returning, to)
+    locations = await LOC.team_locations(db, team.id)
+    # The destination too, while the contents are still inside the kit.
+    # M3A-G attack: a return into the kit's own pouch, with the pouch left out
+    # of came_back. Recording the pouch missing took it out of the kit first,
+    # so the later check saw no loop and the kit went inside its missing pouch.
+    await C.check_target(db, team.id, assets, locations, item, to, returning, loose=False)
     investigator = data.investigator_membership_id or access.membership_id
     touched = set()
     holder = await _holder_label(db, team.id, returning)
     for one in not_back:
         lost = C.Assignment("missing", membership_id=investigator, kit_id=one.parent_id)
         current = C.assignment_of(one, events)
-        await C.check_target(db, team.id, assets, await LOC.team_locations(db, team.id), one, lost, current, loose=True)
+        await C.check_target(db, team.id, assets, locations, one, lost, current, loose=True)
         await C.apply(db, team.id, user, assets, events, one, "missing", lost, happened_at=data.happened_at or C.now(),
                       note=None, touched=touched)
         missing_action = "asset.custody_missing"
         _history(db, team, user, missing_action, one, holder)
     for one_id in damaged:
-        assets[one_id].condition = "needs_repair"
+        # M3A-G attack: an item already out of service, its blocking test
+        # failed, came back marked damaged and became needs_repair, which may
+        # be checked out, without the passing test M.check_service asks for.
+        # Damaged never improves a condition.
+        if assets[one_id].condition != "out_of_service":
+            assets[one_id].condition = "needs_repair"
         touched.add(one_id)
     extra = {"came_back": sorted(came_back), "not_back": [one.id for one in not_back], "damaged": sorted(damaged)}
     first = await _handoff(db, team, user, assets, item, "return", to, data, events=events, touched=touched,
@@ -340,8 +351,8 @@ async def mark_missing(team_id: int, asset_id: int, data: S.TeamCustodyMissing, 
 @router.post("/{team_id}/assets/{asset_id}/correction", response_model=S.TeamCustodyResult, status_code=201)
 async def correct(team_id: int, asset_id: int, data: S.TeamCustodyCorrection, db: Db, user: Viewer,
                   response: Response):
-    """Fix the record: a new row naming the one it corrects and saying what
-    the assignment should be. Nothing is edited or deleted. A correction
+    """Fix the record: a new row naming the one it corrects (the item's
+    newest; an earlier one is 409) and saying what the assignment should be. Nothing is edited or deleted. A correction
     hands nothing over, so it asks no acknowledgment."""
     team, access, assets, item, first = await _begin(db, team_id, asset_id, user, data, "correction")
     if first is not None:
@@ -359,6 +370,7 @@ async def correct(team_id: int, asset_id: int, data: S.TeamCustodyCorrection, db
                       place=target.place if target.kind in ("location", "out_for_repair") else None,
                       kit_id=target.kit_id if target.kind in ("in_kit", "missing", "out_for_repair") else None)
     events = await C.current_events(db, team.id)
+    C.check_correctable(corrects, events)
     current = C.assignment_of(item, events)
     C.check_move("correction", item, current, to)
     await C.check_target(db, team.id, assets, await LOC.team_locations(db, team.id), item, to, current, loose=True)

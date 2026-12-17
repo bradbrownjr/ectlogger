@@ -26,12 +26,16 @@ PRE_CHECKOUT = "before_checkout"
 
 def opened_by(event) -> set:
     """Triggers a custody event opens. A pre-checkout check opens when the
-    item comes back into stock, so it is done before the next checkout."""
-    if event.kind == "return":
-        return {"after_return", PRE_CHECKOUT}
-    if event.kind == "from_repair":
+    item comes back into stock, so it is done before the next checkout.
+    Read from where the item went from and to, not the route that recorded
+    it (M3A-G (d), (e)): a transfer from a member to a shelf is a return, and
+    a correction from out for repair to a place is back from repair."""
+    back = event.to_kind in ("location", "member", "in_kit")
+    if event.from_kind == "out_for_repair" and back:
         return {"after_repair", PRE_CHECKOUT}
-    if event.kind == "found" or (event.kind == "transfer" and event.from_kind == "member" and event.to_kind != "member"):
+    if event.from_kind == "member" and event.to_kind in ("location", "in_kit"):
+        return {"after_return", PRE_CHECKOUT}
+    if event.from_kind == "missing" and back:
         return {PRE_CHECKOUT}
     return set()
 

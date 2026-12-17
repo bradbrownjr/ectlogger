@@ -42,6 +42,23 @@ def outermost(assets: dict[int, TeamAsset], asset: TeamAsset) -> TeamAsset:
     return current
 
 
+def touch_kits(assets: dict[int, TeamAsset], asset: TeamAsset, user_id, at):
+    """Raise the version of every kit an item sits in, when the item is
+    registered into it, retired or restored: the kit's contents changed, as
+    when a handoff moves an item in or out (custody.apply). M3A-G attack: a
+    component restored inside a checked-out kit left the kit's version alone,
+    so a return form read before the restore went through and recorded the
+    component missing, last confirmed with a holder who never had it."""
+    seen = {asset.id}
+    current = asset
+    while current.parent_id is not None and current.parent_id in assets and current.parent_id not in seen:
+        current = assets[current.parent_id]
+        seen.add(current.id)
+        current.version += 1
+        current.updated_at = at
+        current.updated_by_id = user_id
+
+
 def check_parent(assets: dict[int, TeamAsset], asset_id: int | None, parent_id: int | None):
     """Refuse a parent that is another team's (or missing), not a kit,
     retired, the item itself, or inside the item."""

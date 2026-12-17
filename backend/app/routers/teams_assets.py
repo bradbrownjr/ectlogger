@@ -475,6 +475,7 @@ async def add_asset(team_id: int, data: S.TeamAssetCreate, db: Db, user: Viewer)
     happened = C.day_start(values["held_since"]) if to.kind == "member" and values["held_since"] else stamp
     await C.apply(db, team.id, user, assets, {}, item, "initial", to, happened_at=happened,
                   note=held_note if to.kind == "member" else None)
+    R.touch_kits(assets, item, user.id, stamp)
     record_team_history(db, team.id, "asset.added", user, details=_about(item))
     if owner_id is not None:
         # Its first ownership row. A new item stays at version 1, as it always did.
@@ -553,12 +554,14 @@ async def retire_asset(team_id: int, asset_id: int, data: S.TeamVersion, db: Db,
     check_version(item, data.version)
     if item.archived_at is None:
         R.check_retire(assets, item)
+        C.check_retire_custody(assets, item)
         now = datetime.now(timezone.utc)
         item.archived_at = now
         item.archived_by_id = user.id
         item.updated_at = now
         item.updated_by_id = user.id
         item.version += 1
+        R.touch_kits(assets, item, user.id, now)
         record_team_history(db, team.id, "asset.retired", user, details=_about(item))
         await db.commit()
     return await _detail(db, team.id, access, assets, item)
@@ -577,11 +580,13 @@ async def restore_asset(team_id: int, asset_id: int, data: S.TeamVersion, db: Db
         if blocked:
             raise HTTPException(400, blocked)
         R.check_restore(assets, item)
+        C.check_restore_custody(assets, item)
         item.archived_at = None
         item.archived_by_id = None
         item.updated_at = datetime.now(timezone.utc)
         item.updated_by_id = user.id
         item.version += 1
+        R.touch_kits(assets, item, user.id, item.updated_at)
         record_team_history(db, team.id, "asset.restored", user, details=_about(item))
         await db.commit()
     return await _detail(db, team.id, access, assets, item)
