@@ -19,6 +19,7 @@ only to those who may see ownership records. The add form may name the owner
 (its first ownership row) and set the acquisition fields; the edit form sets
 the acquisition fields and refuses owner_id (it changes by Transfer ownership).
 """
+from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Annotated
 
@@ -27,11 +28,12 @@ from sqlalchemy import select
 
 from app import schemas as S
 from app.audit import field_changes
-from app.models import TeamAsset, TeamAssetDonation, TeamMemberProfile, TeamMembership, User
+from app.models import TeamAsset, TeamAssetDonation, TeamMaintenancePlan, TeamMemberProfile, TeamMembership, User
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import assets as R
 from app.teams import custody as C
+from app.teams import maintenance as M
 from app.teams import locations as LOC
 from app.teams import ownership as O
 from app.teams.constants import ASSET_CATEGORIES, ASSET_KIT_CATEGORY, TEAMMATE_STAGES
@@ -142,7 +144,7 @@ def _custody_people(items, tops, events, assets):
     return ids
 
 
-def _actions(access, item, assignment, own_event, holder_id):
+def _actions(access, item, assignment, own_event, holder_id, all_tasks, live_tasks):
     """What this viewer may do to this item now: the access rule and the move
     (teams/custody.py MOVES) together."""
     edit = A.may_edit_equipment(access)
@@ -151,6 +153,9 @@ def _actions(access, item, assignment, own_event, holder_id):
     kind = assignment.kind
     pending = C.needs_acknowledgment(own_event)
     return S.TeamAssetActions(
+        see_maintenance=A.may_read_maintenance_plan(access, (task.version for task in live_tasks), holder_id),
+        manage_maintenance=edit and live,
+        see_maintenance_history=A.may_read_maintenance_history(access, (task.version for task in all_tasks)),
         edit=edit and live, retire=edit and live, restore=edit and not live,
         see_ownership=A.may_see_ownership_records(access), manage_ownership=A.may_manage_ownership(access),
         checkout=record and kind in C.MOVES["checkout"][0],
@@ -231,8 +236,25 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
             stages = dict((await db.execute(select(TeamMembership.id, TeamMembership.stage).where(
                 TeamMembership.team_id == team_id, TeamMembership.id.in_(held)))).all())
             left = {mid for mid in held if stages.get(mid) not in TEAMMATE_STAGES}
+    # Batch all editions needed for permissions, including assignments on archived tasks.
+    tasks_by_item = defaultdict(list)
+    item_ids = [item.id for item in items]
+    if item_ids:
+        for state in (await M.states(db, team_id, item_ids, archived=True)).values():
+            tasks_by_item[state.task.asset_id].append(state)
+    maintenance_staff = A.may_read_maintenance_staff(access)
+    exemptions = set(await db.scalars(select(TeamMaintenancePlan.asset_id).where(
+        TeamMaintenancePlan.asset_id.in_(item_ids)))) if maintenance_staff and item_ids else set()
     out = []
     for item in items:
+        all_tasks = tasks_by_item[item.id]
+        live_tasks = [task for task in all_tasks if item.archived_at is None and not task.task.archived]
+        maintenance = None
+        if maintenance_staff:
+            maintenance = S.TeamAssetMaintenance(
+                state="tasks" if live_tasks else "no_scheduled_maintenance" if item.id in exemptions else "not_reviewed",
+                due=any(task.status in ("due_soon", "overdue", "before_checkout") for task in live_tasks),
+            )
         top = tops[item.id]
         inherited = top.id != item.id
         holder_id = top.held_by_membership_id
@@ -270,7 +292,8 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
             held_note=_handoff_note(events.get(item.id)) if details else None,
             notes=item.notes if details else None,
             created_at=item.created_at, updated_at=item.updated_at, version=item.version,
-            actions=_actions(access, item, assignment, events.get(item.id), holder_id),
+            maintenance=maintenance,
+            actions=_actions(access, item, assignment, events.get(item.id), holder_id, all_tasks, live_tasks),
         ))
     return out
 
@@ -383,6 +406,7 @@ async def list_assets(
     edit = A.may_edit_equipment(access)
     response = S.TeamAssetList(
         items=await _responses(db, team.id, access, assets, kept, locations=locations, events=events, owners=owners),
+        may_see_maintenance=A.may_read_maintenance_staff(access),
         may_edit=edit,
         may_see_details=details,
         holder_choices=await _holder_choices(db, team.id) if edit else None,
@@ -390,7 +414,9 @@ async def list_assets(
               if a.category == ASSET_KIT_CATEGORY and a.archived_at is None] if edit else None,
         location_choices=LOC.choice_list(locations) if edit else None,
     )
-    if A.note_support_read(db, access, user, team, "equipment", rule=A.may_see_equipment):
+    # The maintenance summary is a staff read even when the account is also a teammate.
+    read_rule = A.may_read_maintenance_staff if response.may_see_maintenance else A.may_see_equipment
+    if A.note_support_read(db, access, user, team, "equipment", rule=read_rule):
         await db.commit()
     return response
 
@@ -402,7 +428,8 @@ async def get_asset(team_id: int, asset_id: int, db: Db, user: Viewer):
     assets = await R.team_assets(db, team.id)
     item = await _team_asset(assets, asset_id)
     detail = await _detail(db, team.id, access, assets, item)
-    if A.note_support_read(db, access, user, team, "equipment item", rule=A.may_see_equipment):
+    read_rule = A.may_read_maintenance_staff if detail.maintenance is not None else A.may_see_equipment
+    if A.note_support_read(db, access, user, team, "equipment item", rule=read_rule):
         await db.commit()
     return detail
 
@@ -494,6 +521,8 @@ async def update_asset(team_id: int, asset_id: int, data: S.TeamAssetUpdate, db:
         LOC.check_asset_location(await LOC.team_locations(db, team.id), values["usual_location_id"], item.usual_location_id)
     LOC.settle_usual_place(values, item)
 
+    if item.condition == "out_of_service" and values.get("condition", item.condition) != item.condition:
+        await M.check_service(db, team.id, item.id)
     changes = field_changes(item, values, values)
     for field, value in values.items():
         setattr(item, field, value)

@@ -47,6 +47,7 @@ CERTIFICATE_DIR = paths.DATA_DIR / "team_certificates"
 # Documents on an equipment item's ownership history (a transfer memo, a bill
 # of sale; app/teams/ownership.py): the same checks and storage again, a
 # folder of its own, also under DATA_DIR so it is backed up with everything else.
+MAINTENANCE_DOCUMENT_DIR = paths.DATA_DIR / "team_maintenance_documents"
 OWNERSHIP_DOCUMENT_DIR = paths.DATA_DIR / "team_ownership_documents"
 
 MAX_FILE_BYTES = 20 * 1024 * 1024

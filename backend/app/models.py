@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
+from sqlalchemy import BigInteger, JSON, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
 from sqlalchemy.orm import relationship, validates, column_property
 from sqlalchemy import select, text
 from sqlalchemy.sql import func
@@ -3487,3 +3487,139 @@ class EmailBlock(Base):
     blocked_at = Column(DateTime(timezone=True), nullable=False)
     skipped_count = Column(Integer, nullable=False, default=0)
     last_skipped_at = Column(DateTime(timezone=True), nullable=True)
+
+
+# Team asset maintenance (TEAM-ASSETS-CUSTODY.md 5.13).
+
+
+class TeamMaintenancePlan(Base):
+    """An explicit exemption. Absence means tasks or not reviewed."""
+    __tablename__ = "team_maintenance_plans"
+    __table_args__ = (UniqueConstraint('asset_id'),)
+
+    id = Column(Integer, primary_key=True)
+    asset_id = Column(Integer, ForeignKey("team_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    reason = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    review_on = Column(Date, nullable=False)
+
+
+class TeamMaintenanceTemplate(Base):
+    __tablename__ = "team_maintenance_templates"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    category = Column(String(20), nullable=False)
+    name = Column(String(200), nullable=False)
+    procedure = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    acceptance = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    impact = Column(String(12), nullable=False)
+    interval_count = Column(Integer, nullable=True)
+    interval_unit = Column(String(8), nullable=True)
+    mode = Column(String(20), nullable=False)
+    triggers = Column(JSON, nullable=False)
+    reminder_days = Column(Integer, nullable=False)
+    version = Column(Integer, nullable=False)
+    archived = Column(Boolean, nullable=False)
+
+
+class TeamMaintenanceTask(Base):
+    __tablename__ = "team_maintenance_tasks"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    asset_id = Column(Integer, ForeignKey("team_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    version = Column(Integer, nullable=False)
+    archived = Column(Boolean, nullable=False)
+
+
+class TeamMaintenanceVersion(Base):
+    """The numbered instructions and schedule in force when work was entered."""
+    __tablename__ = "team_maintenance_versions"
+    __table_args__ = (UniqueConstraint('task_id', 'number'),)
+
+    id = Column(Integer, primary_key=True)
+    task_id = Column(Integer, ForeignKey("team_maintenance_tasks.id", ondelete="CASCADE"), nullable=False, index=True)
+    number = Column(Integer, nullable=False)
+    name = Column(String(200), nullable=False)
+    procedure = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    acceptance = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    impact = Column(String(12), nullable=False)
+    interval_count = Column(Integer, nullable=True)
+    interval_unit = Column(String(8), nullable=True)
+    mode = Column(String(20), nullable=False)
+    triggers = Column(JSON, nullable=False)
+    reminder_days = Column(Integer, nullable=False)
+    first_due_on = Column(Date, nullable=True)
+    library_item_id = Column(Integer, ForeignKey("team_library_items.id", ondelete="SET NULL"), nullable=True)
+    responsible_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    backup_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamMaintenanceTrigger(Base):
+    """One open job a custody event (or adding the task) started. kind:
+    after_return and after_repair are due on opened_on; before_checkout has
+    no due date: it is due before the item next goes out, and never overdue.
+    event_id is null when adding the task opened it."""
+    __tablename__ = "team_maintenance_triggers"
+    __table_args__ = (UniqueConstraint('task_id', 'event_id', 'kind'),)
+
+    id = Column(Integer, primary_key=True)
+    task_id = Column(Integer, ForeignKey("team_maintenance_tasks.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("team_asset_custody_events.id", ondelete="CASCADE"), nullable=True)
+    kind = Column(String(20), nullable=False)
+    opened_on = Column(Date, nullable=False)
+
+
+class TeamMaintenanceRecord(Base):
+    __tablename__ = "team_maintenance_records"
+    __table_args__ = (UniqueConstraint('corrects_id'),)
+
+    id = Column(Integer, primary_key=True)
+    asset_id = Column(Integer, ForeignKey("team_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    task_id = Column(Integer, ForeignKey("team_maintenance_tasks.id", ondelete="CASCADE"), nullable=True, index=True)
+    version_id = Column(Integer, ForeignKey("team_maintenance_versions.id", ondelete="CASCADE"), nullable=True)
+    corrects_id = Column(Integer, ForeignKey("team_maintenance_records.id", ondelete="CASCADE"), nullable=True)
+    due_on = Column(Date, nullable=True)
+    calendar_due_on = Column(Date, nullable=True)
+    trigger_id = Column(Integer, ForeignKey("team_maintenance_triggers.id", ondelete="CASCADE"), nullable=True)
+    done_on = Column(Date, nullable=False)
+    performer_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
+    performer_name = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    work = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    findings = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    parts = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    next_action = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    result = Column(String(16), nullable=False)
+    past_record = Column(Boolean, nullable=False)
+    source = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamMaintenanceDeferral(Base):
+    __tablename__ = "team_maintenance_deferrals"
+
+    id = Column(Integer, primary_key=True)
+    task_id = Column(Integer, ForeignKey("team_maintenance_tasks.id", ondelete="CASCADE"), nullable=False, index=True)
+    due_on = Column(Date, nullable=False)
+    target_on = Column(Date, nullable=False)
+    trigger_id = Column(Integer, ForeignKey("team_maintenance_triggers.id", ondelete="CASCADE"), nullable=True)
+    reason = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamMaintenanceDocument(Base):
+    __tablename__ = "team_maintenance_documents"
+
+    id = Column(Integer, primary_key=True)
+    record_id = Column(Integer, ForeignKey("team_maintenance_records.id", ondelete="CASCADE"), nullable=False, index=True)
+    stored_name = Column(String(80), nullable=False)
+    file_name = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    content_type = Column(String(100), nullable=False)
+    size = Column(Integer, nullable=False)
+    sha256 = Column(String(64), nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recorded_at = Column(UTCDateTime, nullable=False)

@@ -67,6 +67,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
+**[Maintenance](/docs/team-leads/maintenance/)** covers inspections, repairs, due dates and the printable work list.
+
 **[Owners, donations and value](/docs/team-leads/owners-donations-and-value/)** — Who owns each item, how it came in and what it is worth, transferring and disposing of it, donations with an acknowledgment letter, the Form 8282 reminder, grant-funded equipment, giving a member's gear to the team, and the two reports.
 
 **[Served agencies](/docs/team-leads/served-agencies/)** — The county EMA and the other agencies the team works for: the agreement and its review date, and the people there members may need to call.

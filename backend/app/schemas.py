@@ -4250,6 +4250,9 @@ class TeamCreate(BaseModel):
     region: TeamRegion | None = None
     country: TeamCountry | None = None
     programs: TeamPrograms = Field(default_factory=list)
+    # The creator's browser time zone (IANA). Unknown names are ignored, not
+    # refused: the team falls back to the creator's profile zone, then UTC.
+    timezone: str | None = Field(None, max_length=64)
 
 
 class TeamGettingStartedStep(BaseModel):
@@ -5320,7 +5323,8 @@ class TeamAttentionItem(BaseModel):
       one fell due, none when every one has no date)."""
     kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
                   "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
-                  "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory"]
+                  "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory",
+                  "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking"]
     on: date | None = None
     count: int | None = None
     # training: members missing a required course (missing), members with a
@@ -5333,6 +5337,7 @@ class TeamAttentionItem(BaseModel):
     membership_id: int | None = None
     item_id: int | None = None
     item_kind: str | None = None
+    task_id: int | None = None
     title: str | None = None
     step: Literal["unknown", "not_started", "sent", "submitted", "renewal"] | None = None
     agency: str | None = None
@@ -5907,7 +5912,15 @@ class TeamAssetRef(BaseModel):
     name: str
 
 
+class TeamAssetMaintenance(BaseModel):
+    state: Literal["not_reviewed", "tasks", "no_scheduled_maintenance"]
+    due: bool
+
+
 class TeamAssetActions(BaseModel):
+    see_maintenance: bool
+    manage_maintenance: bool
+    see_maintenance_history: bool
     edit: bool
     retire: bool
     restore: bool
@@ -6035,6 +6048,7 @@ class TeamAssetResponse(BaseModel):
     created_at: datetime
     updated_at: datetime | None = None
     version: int
+    maintenance: TeamAssetMaintenance | None = None
     actions: TeamAssetActions
 
 
@@ -6043,6 +6057,7 @@ class TeamAssetDetail(TeamAssetResponse):
 
 
 class TeamAssetList(BaseModel):
+    may_see_maintenance: bool
     items: list[TeamAssetResponse]
     may_edit: bool
     may_see_details: bool
@@ -7165,3 +7180,95 @@ class EmailBlockList(BaseModel):
 class EmailTestResult(BaseModel):
     delivered: bool
     message: str
+
+
+# ========== TEAM EQUIPMENT MAINTENANCE ==========
+MaintenanceText = Annotated[str, Field(max_length=10000)]
+MaintenanceName = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
+MaintenanceTrigger = Literal["after_return", "after_repair", "before_checkout"]
+
+
+class MaintenanceDefinition(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    name: MaintenanceName
+    procedure: MaintenanceText = ""
+    acceptance: MaintenanceText = ""
+    impact: Literal["advisory", "review", "blocking"] = "advisory"
+    interval_count: int | None = Field(None, gt=0, le=3650)
+    interval_unit: Literal["days", "weeks", "months", "years"] | None = None
+    mode: Literal["fixed", "after_completion"] = "fixed"
+    triggers: list[MaintenanceTrigger] = Field(default_factory=list, max_length=3)
+    reminder_days: int = Field(14, ge=0, le=3650)
+
+    @model_validator(mode="after")
+    def interval_pair(self):
+        if (self.interval_count is None) != (self.interval_unit is None):
+            raise ValueError("Give both the interval and its unit.")
+        if len(set(self.triggers)) != len(self.triggers):
+            raise ValueError("Choose each trigger once.")
+        return self
+
+
+class MaintenanceTemplateInput(MaintenanceDefinition):
+    category: Literal["radio", "antenna", "power", "kit", "computer", "cable", "other"]
+
+
+class MaintenanceTaskInput(MaintenanceDefinition):
+    first_due_on: date | None = None
+    responsible_id: int | None = None
+    backup_id: int | None = None
+    library_item_id: int | None = None
+
+    @model_validator(mode="after")
+    def calendar_start(self):
+        if self.interval_count and self.first_due_on is None:
+            raise ValueError("Give the first due date for this interval.")
+        return self
+
+
+class MaintenancePlanInput(BaseModel):
+    state: Literal["not_reviewed", "no_scheduled_maintenance"]
+    reason: MaintenanceName | None = None
+    review_on: date | None = None
+
+    @model_validator(mode="after")
+    def review(self):
+        if self.state == "no_scheduled_maintenance" and not (self.reason and self.review_on):
+            raise ValueError("Give the reason and review date.")
+        return self
+
+
+class MaintenanceWork(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    task_id: int | None = None
+    version_id: int | None = None
+    due_on: date | None = None
+    done_on: date
+    performer_id: int | None = None
+    performer_name: MaintenanceName | None = None
+    work: Annotated[str, Field(min_length=1, max_length=10000)]
+    findings: MaintenanceText = ""
+    parts: MaintenanceText = ""
+    next_action: MaintenanceText = ""
+    result: Literal["pass", "fail", "inconclusive"]
+    past_record: bool = False
+    source: MaintenanceName | None = None
+
+    @model_validator(mode="after")
+    def attribution(self):
+        if (self.performer_id is None) == (self.performer_name is None):
+            raise ValueError("Choose a member or enter the performer's name.")
+        if self.past_record and not self.source:
+            raise ValueError("Name the past record.")
+        return self
+
+
+class MaintenanceDeferralInput(BaseModel):
+    due_on: date
+    target_on: date
+    reason: MaintenanceName
+
+
+class MaintenanceApply(BaseModel):
+    template_id: int
+    first_due_on: date | None = None

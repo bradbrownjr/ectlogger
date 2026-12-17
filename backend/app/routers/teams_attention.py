@@ -21,6 +21,7 @@ from app.routers.teams_core import Db, SignedIn, _team_for
 from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams import custody as C
+from app.teams import maintenance as M
 from app.teams import ownership as O
 from app.teams import training as T
 from app.teams.constants import TEAMMATE_STAGES
@@ -32,7 +33,8 @@ router = APIRouter()
 # Rows on the same day keep this order.
 KIND_ORDER = ("own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
               "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
-              "equipment_to_recover", "form_8282", "grant_inventory", "library_review")
+              "equipment_to_recover", "form_8282", "grant_inventory", "library_review",
+              "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -225,6 +227,20 @@ async def attention(team_id: int, db: Db, user: SignedIn):
         if late:
             dated = [O.add_years(a.last_inventory_on, O.INVENTORY_YEARS) for a in late if a.last_inventory_on]
             items.append(S.TeamAttentionItem(kind="grant_inventory", count=len(late), on=min(dated) if dated else None))
+
+    if mine is not None or custodian:
+        overdue = failed = 0
+        for state in (await M.states(db, team_id)).values():
+            if A.maintenance_assignee(access, state.version) and state.status in ("due_soon", "overdue"):
+                items.append(S.TeamAttentionItem(kind="own_maintenance", on=state.deferral.target_on if state.deferral
+                                                 else state.due, title=state.version.name, item_id=state.task.asset_id,
+                                                 task_id=state.task.id, status="due" if state.status == "due_soon" else "overdue"))
+            overdue += state.status == "overdue"
+            failed += state.version.impact == "blocking" and state.failed
+        if custodian and overdue:
+            items.append(S.TeamAttentionItem(kind="maintenance_overdue", count=overdue))
+        if custodian and failed:
+            items.append(S.TeamAttentionItem(kind="maintenance_failed_blocking", count=failed))
 
     # Soonest first; overdue rows are the oldest dates, so they lead and none is dropped.
     items.sort(key=lambda row: (row.on is None, row.on or today, KIND_ORDER.index(row.kind), row.item_id or 0))

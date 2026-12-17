@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { ServiceReminder } from '../maintenance/MaintenanceSection';
 import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
 import { teamAssetApi, teamOwnerApi, type TeamAsset, type TeamAssetList, type TeamAssetOwner } from '../../../services/api';
@@ -83,6 +84,7 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
 
   return <MemberDialog title={asset ? `Edit ${asset.name}` : 'Add equipment'} action={asset ? 'Save' : 'Add'} busy={Boolean(busy)}
     error={error} onClose={onClose} onSubmit={submit} onReload={() => { onSaved(); onClose(); }} maxWidth="sm">
+    {asset?.condition === 'out_of_service' && draft.condition !== 'out_of_service' && <ServiceReminder team={teamId} asset={asset.id} />}
     {/* ---------- What it is ---------- */}
     {field('name', 'Name', { required: true, autoFocus: !asset, error: touched && Boolean(problem), helperText: touched && problem ? problem : 'For example Go-kit 2 or FT-891 #1', inputProps: { maxLength: 200 } })}
     <TextField select label="Category" value={draft.category} onChange={(e) => set('category', e.target.value as AssetDraft['category'])} fullWidth>

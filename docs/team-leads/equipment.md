@@ -20,6 +20,8 @@ On a wide screen the list is a table: name, category, condition and status, **As
 
 Click an item's name to open its page. That is where it is checked out, transferred and returned, and where its custody history is. Team administrators and equipment managers also see **Ownership and value** there: how the item came in, what it cost and is worth, and who has owned it. See [Owners, donations and value](/docs/team-leads/owners-donations-and-value/).
 
+For inspections, repairs, due dates and the printable work list, see [Maintenance](/docs/team-leads/maintenance/).
+
 ## Add an item
 
 1. Click the **+** button at the bottom right.

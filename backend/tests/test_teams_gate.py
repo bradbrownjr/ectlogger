@@ -65,7 +65,8 @@ SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-ope
            "00-0000042", "owner-address-b-secret", "owner-note-b-secret", "insured-note-b-secret",
            "acquired-from-b-secret", "funding-source-b-secret", "ownership-note-b-secret", "donor-name-b-secret",
            "donor-address-b-secret", "ownership-document-bytes", "ownership-document-name-b-secret",
-           "disposal-note-b-secret")
+           "disposal-note-b-secret", "maintenance-procedure-b-secret", "maintenance-finding-b-secret",
+           "maintenance-evidence-b-secret")
 
 
 
@@ -707,7 +708,86 @@ async def _owner_restore_body(db, w):
     return {"version": await version(db, TeamAssetOwner, w.ids["owner_ema"])}
 
 
+# Maintenance gate fixtures are needed only for the maintenance routes.
+async def seed_maintenance(db, w):
+    from app.models import (TeamMaintenanceTask, TeamMaintenanceVersion, TeamMaintenanceRecord,
+                            TeamMaintenanceTemplate, TeamMaintenanceDocument)
+    from app.schemas import MaintenanceDefinition
+    definition = MaintenanceDefinition(name="Inspect connectors", procedure="maintenance-procedure-b-secret").model_dump()
+    task = TeamMaintenanceTask(team_id=w.B, asset_id=w.ids["owned"], version=1, archived=False)
+    template = TeamMaintenanceTemplate(team_id=w.B, category="radio", version=1, archived=False, **definition)
+    db.add_all([task, template])
+    await db.flush()
+    edition = TeamMaintenanceVersion(task_id=task.id, number=1, first_due_on=NOW.date(), recorded_at=NOW, **definition)
+    db.add(edition)
+    await db.flush()
+    record = TeamMaintenanceRecord(asset_id=task.asset_id, task_id=task.id, version_id=edition.id,
+                                   due_on=NOW.date(), calendar_due_on=NOW.date(), done_on=NOW.date(),
+                                   performer_name="Casey", work="Inspect connectors", findings="maintenance-finding-b-secret",
+                                   result="fail", next_action="", parts="", past_record=False, recorded_at=NOW)
+    db.add(record)
+    await db.flush()
+    stored = "3" * 32 + ".pdf"
+    path = library_files.file_path(w.B, stored, library_files.MAINTENANCE_DOCUMENT_DIR)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    content = b"%PDF-1.4 maintenance-evidence-b-secret"
+    path.write_bytes(content)
+    doc = TeamMaintenanceDocument(record_id=record.id, recorded_at=NOW, stored_name=stored, size=len(content),
+                                  file_name="Inspection.pdf", content_type="application/pdf",
+                                  sha256=__import__("hashlib").sha256(content).hexdigest())
+    db.add(doc)
+    await db.commit()
+    w.ids.update(task_id=task.id, record_id=record.id, document_id=doc.id, template_id=template.id)
+
+
+def maintenance_params(*keys, item=True):
+    def params(w):
+        return {**(asset("owned")(w) if item else team(w)), **{k: w.ids[k] for k in keys}}
+    return params
+
+
+MI = "/api/teams/{team_id}/assets/{asset_id}/maintenance"
+MT = "/api/teams/{team_id}/maintenance"
+WORK = {"done_on": NOW.date().isoformat(), "due_on": NOW.date().isoformat(),
+        "performer_name": "Casey", "work": "Checked connections", "result": "fail"}
+
+
+async def maintenance_work(db, w):
+    return {**WORK, "task_id": w.ids["task_id"]}
+
+
+MAINTENANCE_CASES = {
+    ("GET", MI): Case("b_admin", asset("owned")),
+    ("GET", MI + "/readiness"): Case("b_admin", asset("owned")),
+    ("PUT", MI): Case("b_admin", asset("owned2"), const({"state": "no_scheduled_maintenance",
+                      "reason": "Spare case", "review_on": NOW.date().isoformat()})),
+    ("POST", MI + "/tasks"): Case("b_admin", asset("owned"), const({"name": "Battery check"})),
+    ("POST", MI + "/apply-template"): Case("b_admin", asset("owned"), const({"template_id": -2})),
+    ("GET", MI + "/tasks/{task_id}/versions"): Case("b_admin", maintenance_params("task_id")),
+    ("PUT", MI + "/tasks/{task_id}"): Case("b_admin", maintenance_params("task_id"),
+                                          const({"name": "Connector check"}), query="?version=1"),
+    ("POST", MI + "/tasks/{task_id}/archive"): Case("b_admin", maintenance_params("task_id"), const({"version": 1})),
+    ("POST", MI + "/tasks/{task_id}/deferrals"): Case("b_admin", maintenance_params("task_id"),
+           const({"due_on": NOW.date().isoformat(), "target_on": (NOW.date()+timedelta(days=1)).isoformat(),
+                  "reason": "Waiting for parts"})),
+    ("GET", MI + "/records"): Case("b_admin", asset("owned")),
+    ("POST", MI + "/records"): Case("b_admin", asset("owned"), maintenance_work),
+    ("POST", MI + "/records/{record_id}/corrections"): Case("b_admin", maintenance_params("record_id"), maintenance_work),
+    ("POST", MI + "/records/{record_id}/documents"): Case("b_admin", maintenance_params("record_id"), _document_body),
+    ("GET", MI + "/records/{record_id}/documents/{document_id}"): Case("b_admin", maintenance_params("record_id", "document_id")),
+    ("GET", MT + "/templates"): Case("b_admin", team),
+    ("POST", MT + "/templates"): Case("b_admin", team, const({"category": "radio", "name": "Radio check"})),
+    ("PUT", MT + "/templates/{template_id}"): Case("b_admin", maintenance_params("template_id", item=False),
+                                                  const({"category": "radio", "name": "Check"}), query="?version=1"),
+    ("POST", MT + "/templates/{template_id}/archive"): Case("b_admin", maintenance_params("template_id", item=False),
+                                                           const({"version": 1})),
+    ("GET", MT + "/queue"): Case("b_admin", team),
+    ("GET", MT + "/work-list"): Case("b_admin", team),
+}
+
+
 CASES: Dict[tuple, Case] = {
+    **MAINTENANCE_CASES,
     # Teams
     ("GET", "/api/teams"): Case("stranger", lambda w: {}, public=True, staff=False),
     ("POST", "/api/teams"): Case("stranger", lambda w: {}, const({"name": "Another team"}), public=True, staff=False),
@@ -1245,6 +1325,8 @@ async def test_gate(client, db, route):
     method, path = route
     case = CASES[route]
     w = await build(db)
+    if route in MAINTENANCE_CASES:
+        await seed_maintenance(db, w)
     params = case.params(w)
 
     async def body():

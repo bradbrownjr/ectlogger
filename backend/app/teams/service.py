@@ -2,14 +2,14 @@
 must start with its whole policy register (5.20) and a team administrator,
 or it has undisclosed defaults and nobody who can change them."""
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timezone as dt_timezone
 from typing import Iterable, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Team
 from app.teams.constants import GRANT_TEAM_ADMIN, PROGRAMS, TEAM_KINDS
-from app.teams.policy import seed_policy_settings
+from app.teams.policy import seed_policy_settings, valid_timezone
 
 
 async def create_team(
@@ -22,6 +22,7 @@ async def create_team(
     country: Optional[str] = None,
     region: Optional[str] = None,
     programs: Iterable[str] = (),
+    timezone: Optional[str] = None,
 ):
     """Add a team, its policy register, and the creator as an active member
     holding the team administrator grant. Does not commit, so the caller's
@@ -36,12 +37,15 @@ async def create_team(
     if unknown:
         raise ValueError(f"Unknown programs: {', '.join(unknown)}")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(dt_timezone.utc)
     team = Team(name=name.strip(), kind=kind, description=description, country=country, region=region,
                 programs=json.dumps(programs), discoverable=False, created_by_id=creator.id, created_at=now)
     db.add(team)
     await db.flush()
-    db.add_all(seed_policy_settings(team.id, kind))
+    # The team's time zone: the one the creator's browser sent, else the
+    # creator's profile zone, else UTC until a team admin chooses.
+    zone = next((z for z in (timezone, getattr(creator, "timezone", None)) if valid_timezone(z)), "UTC")
+    db.add_all(seed_policy_settings(team.id, kind, zone))
 
     membership = TeamMembership(team_id=team.id, user_id=creator.id, stage="active", stage_changed_at=now,
                                 joined_on=now.date(), created_by_id=creator.id, created_at=now)

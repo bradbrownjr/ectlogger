@@ -89,6 +89,13 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Renew after (months)"),
     PolicyEntry("needs_attention_days", 30, GRANT_TEAM_ADMIN, "5.1",
                 "Due soon (days ahead)"),
+    # The team's IANA time zone: the day every team date falls on (maintenance
+    # due dates, app/teams/maintenance.py::team_day). A new team takes the
+    # zone its creator's browser sends (service.py::create_team), and that is
+    # the team's own default. "UTC" here is only for a team made before the
+    # key, until a team admin chooses.
+    PolicyEntry("timezone", "UTC", GRANT_TEAM_ADMIN, "5.13",
+                "Time zone"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
     # marks a record stale: Unset; staleness shown but unjudged"). Null: no
     # record is ever called due or overdue, and no reminder is sent
@@ -150,15 +157,29 @@ RETENTION_DAYS_MIN, RETENTION_DAYS_MAX = 30, 3650
 REVIEW_PERIOD_MIN, REVIEW_PERIOD_MAX = 30, 1095
 
 
-def seed_policy_settings(team_id: int, kind: str = "team") -> list:
+def valid_timezone(name) -> bool:
+    """An IANA zone name the server can load."""
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    if not isinstance(name, str) or not name:
+        return False
+    try:
+        ZoneInfo(name)
+    except (ValueError, ZoneInfoNotFoundError):
+        return False
+    return True
+
+
+def seed_policy_settings(team_id: int, kind: str = "team", timezone: str = "UTC") -> list:
     """The rows a new team starts with: one per register key, value equal
     to its default. The caller adds them in the team's own transaction.
-    The unit level names depend on the team's kind (DEFAULT_UNIT_LEVELS); the
-    row records that as the team's own default, which Settings shows."""
+    The unit level names depend on the team's kind (DEFAULT_UNIT_LEVELS), and
+    the time zone is the creator's; each row records that as the team's own
+    default, which Settings shows."""
     from app.models import TeamPolicySetting
     rows = []
     for e in REGISTER.values():
-        default = default_unit_levels(kind) if e.key == "unit_level_names" else e.default
+        default = (default_unit_levels(kind) if e.key == "unit_level_names"
+                   else timezone if e.key == "timezone" else e.default)
         rows.append(TeamPolicySetting(team_id=team_id, key=e.key, value=json.dumps(default),
                                       default_value=json.dumps(default)))
     return rows

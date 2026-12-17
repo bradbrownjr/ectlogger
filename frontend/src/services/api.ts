@@ -991,6 +991,7 @@ export interface TeamActions {
   manage_training?: boolean;
 }
 export interface TeamCreate {
+  timezone?: string;
   name: string;
   kind?: 'team' | 'section';
   description?: string | null;
@@ -1670,7 +1671,8 @@ export interface TeamFollowUpResult {
 export interface TeamAttentionItem {
   kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review'
     | 'own_background_check' | 'background_checks' | 'equipment_acknowledge' | 'own_equipment_overdue'
-    | 'equipment_overdue' | 'equipment_to_recover' | 'form_8282' | 'grant_inventory';
+    | 'equipment_overdue' | 'equipment_to_recover' | 'form_8282' | 'grant_inventory' | 'own_maintenance' | 'maintenance_overdue' | 'maintenance_failed_blocking';
+  task_id?: number;
   on?: string | null;
   count?: number;
   /** training: members missing a required course (due_soon: members with a renewal due soon). */
@@ -2424,6 +2426,9 @@ export interface TeamAssetCustodyTerms {
   from_register: boolean;
 }
 export interface TeamAssetActions {
+  see_maintenance: boolean;
+  manage_maintenance: boolean;
+  see_maintenance_history: boolean;
   edit: boolean;
   retire: boolean;
   restore: boolean;
@@ -2504,6 +2509,7 @@ export interface TeamCustodyTerms {
   review_on?: string | null;
 }
 export interface TeamAsset extends TeamVersion {
+  maintenance: { state: 'tasks' | 'not_reviewed' | 'no_scheduled_maintenance'; due: boolean } | null;
   id: number;
   name: string;
   category: TeamAssetCategory;
@@ -2549,6 +2555,7 @@ export interface TeamAsset extends TeamVersion {
 }
 export interface TeamAssetDetail extends TeamAsset { contents: TeamAsset[] }
 export interface TeamAssetList {
+  may_see_maintenance: boolean;
   items: TeamAsset[];
   may_edit: boolean;
   may_see_details: boolean;
