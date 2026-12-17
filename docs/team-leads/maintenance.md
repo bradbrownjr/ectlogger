@@ -4,7 +4,7 @@ summary: Set service intervals, record inspections and repairs, and print the te
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-17
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/maintenance/
@@ -22,7 +22,7 @@ Open **Equipment** and choose an item. Under **Maintenance**, choose **Add task*
 4. For recurring work, set an interval and first due date. Count from **Scheduled due date** for a fixed schedule or **Completion date** to allow a full interval after the work. For a monthly task due April 15 and passed April 20, the next date is May 15 on a fixed schedule or May 20 from completion. A shorter month uses its last day.
 5. Enter the number of days of advance notice. Team administrators can change **Time zone** under **Manage > Settings > Team calendar**. A new team starts in its creator's browser time zone.
 
-Choose **After return** or **After repair** to open a check on that handoff. If an after-return check is still open, returning the item again does not add a second check. **Before checkout** opens when you add the check and when equipment comes back into stock. It has no deadline. The checkout dialog lists outstanding checks for the item and its contents. You can still check it out.
+Choose **After return** or **After repair** to open a check on that handoff. An item counts as returned when it moves from a member to a place or a kit, whether by return, transfer, or a correction. It counts as back from repair when it moves out of repair to a place, a member, or a kit, including by a correction. If an after-return check is still open, returning the item again does not add a second check. **Before checkout** opens when you add the check and when equipment comes back into stock. It has no deadline. The checkout dialog lists outstanding checks for the item and its contents. You can still check it out.
 
 Use **Apply a template** to copy a category template onto an item. Manage the team's templates under **Equipment > Maintenance > Templates**. The starter names have no interval. Editing a copy affects only that item. Earlier work keeps the instructions it was recorded under.
 
