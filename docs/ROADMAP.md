@@ -138,6 +138,7 @@ A package that cannot be briefed this way is too large. Split it.
 | M1-5 | Teams navigation, discovery and privacy settings, roster, member detail, manager-created records | Sonnet | think | 5.1, 5.7, 5.8 |
 | M1-6 | Audited record claims, concurrency checks, core export and retention controls | Sonnet | think hard | 5.3, 8 |
 | M1-G | **Gate:** the permission helper, probed directly through the API with revoked grants and altered team identifiers | Opus | ultrathink | 7, 8, release checklist |
+| M1-7 | Delete a team (Brad, 2026-12-18; after v2): for a team someone tried out and doesn't want, or wants to start over. Team admins only, confirmed by typing the team's name; held for a grace period in which it can be restored, then purged; what to purge derived from the models' foreign keys like `purge_net`, never a hand list; linked nets and schedules are unlinked and kept; uploaded files removed after commit; logged in the activity log | Opus | think hard | 5.20, 8 |
 
 **M1A — Tag Board and Presence Accountability.** Depends on M1 alone and is the shortest path from a roster to something usable on activation day.
 
