@@ -4,8 +4,8 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-16
-review_by: 2027-12-09
+revised: 2026-12-17
+review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
 ---
@@ -243,6 +243,8 @@ Former members can still use it, as long as they can open their record. A site a
 When you are the responsible member or backup for a team equipment task, **Needs attention** on the team's page links to it as its due date approaches. Open the item and choose **Record work** beside your task. Enter who did the work, when, what they found and the result. Include units with measurements. If you are entering an older paper record, select **Entered from a past record** and name the source.
 
 A pass completes the check. Failed and inconclusive attempts stay in the item's history and leave the due date in place. A holder can read an item's tasks and status. Other teammates can see whether it or its kit components need attention. See [Maintenance](/docs/team-leads/maintenance/) for how the team chooses intervals and handles a failed check.
+
+If you hold a kit or component, you can [record an antenna sweep](/docs/team-leads/antenna-sweeps/) under **Antenna systems**. Choose a task only if the sweep counts toward your assigned work.
 
 ## Next
 

@@ -229,7 +229,9 @@ async def append_sweep(db, state, user, access, data, original=None):
             raise HTTPException(422, "Choose a task on the kit or a component.")
         task = (await M.states(db, state.system.team_id, [task.asset_id], archived=original is not None))[task.task_id]
         previous = await db.get(TeamMaintenanceRecord, original.record_id) if original else None
-        findings = f"Antenna sweep {data.tested_on}, {len(data.readings)} readings"
+        # The work line already says "Antenna sweep" and the record carries the date.
+        count = len(data.readings)
+        findings = f"{count} SWR reading{'' if count == 1 else 's'}"
         work = S.MaintenanceWork(task_id=data.task_id, done_on=data.tested_on,
                                  due_on=previous.due_on if previous else task.due,
                                  performer_id=data.operator_id, performer_name=data.operator_name, work="Antenna sweep",

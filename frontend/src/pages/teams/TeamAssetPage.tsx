@@ -4,6 +4,7 @@ import axios from 'axios';
 import {
   Alert, Box, Button, Chip, CircularProgress, Container, Link, Paper, Stack, Typography,
 } from '@mui/material';
+import AntennaSection from '../../components/teams/sweeps/AntennaSection';
 import BackArrow from '../../components/teams/BackArrow';
 import MaintenanceSection from '../../components/teams/maintenance/MaintenanceSection';
 import CustodyDialog, { type CustodyMode } from '../../components/teams/equipment/CustodyDialog';
@@ -172,6 +173,9 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
             disabled={a.mode === 'correct' && !newest} onClick={() => setDialog(a.mode)}>{a.label}</Button>)}
         </Stack>}
       </Paper>
+
+      {/* ========== ANTENNA SYSTEMS ========== */}
+      {register && <AntennaSection team={teamId} asset={asset} register={register} />}
 
       {/* ========== MAINTENANCE ========== */}
       {/* Shows when the viewer can read the plan or history, or when equipment needs attention. */}

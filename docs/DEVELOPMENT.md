@@ -1048,6 +1048,12 @@ Revision `0025` adds the team maintenance plan exemptions, templates, tasks, ver
 
 The equipment register returns maintenance read and management permissions. Staff also receive each item’s plan state and due flag from a batch lookup. The item screen reads readiness, then the plan and work history when its action flags allow them. Each work record carries the task name from its original edition. Tasks and records carry the viewer’s record and correction permissions. The queue and Letter work list use the team maintenance routes with the same filters. Documents use the authenticated evidence routes. Corrections append to the original item's history. The access rules live in `teams/access.py`. The API checks the assignment again on every write and download.
 
+## Team antenna sweeps
+
+Revision `0026` adds antenna systems, setup versions and sweep evidence. `teams/sweeps.py` derives sweep reminders from the latest effective sweep and custody moves. Corrections retain the setup version and replace the original only in effective history. The comparison route aligns exact frequencies and returns differences and per-reading limit flags. The operator supplies the result.
+
+`services/teamSweeps.ts` reads the team or kit directory and the system history in batches. Use each response’s actions and eligible tasks. A task assignment can allow recording without disclosing the setup. Holding a component alone does not grant permission to write task records. The sweep route checks maintenance access for linked work and corrections, then calls `append_work` in the same transaction. Attachments use the saved sweep’s upload and download actions.
+
 ## Teams: member equipment
 
 A member's own physical items (TEAM-MANAGEMENT-NOTES.md 5.9, roadmap M3-3), shared between their stations: revision `0018`, `app/teams/equipment.py` (lists, rules, loaders, the derived lines), `routers/teams_equipment.py` (add, change, remove) and the station routes' `item_ids`. Not the team's own register (`teams/assets.py`, `TeamEquipment`): that is team-owned gear with custody; these are member-owned and nothing here lends, reserves or moves one.

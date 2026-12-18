@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, stages, units, who may do
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-17
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -68,6 +68,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
 **[Maintenance](/docs/team-leads/maintenance/)** covers inspections, repairs, due dates and the printable work list.
+
+**[Antenna sweeps](/docs/team-leads/antenna-sweeps/)** explains how to record SWR readings, compare setups and count a sweep as maintenance.
 
 **[Owners, donations and value](/docs/team-leads/owners-donations-and-value/)** — Who owns each item, how it came in and what it is worth, transferring and disposing of it, donations with an acknowledgment letter, the Form 8282 reminder, grant-funded equipment, giving a member's gear to the team, and the two reports.
 

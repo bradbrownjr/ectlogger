@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Alert, Box, Button, Chip, CircularProgress, Container, Fab, Link, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
+import AntennaSection from '../../components/teams/sweeps/AntennaSection';
 import BackArrow from '../../components/teams/BackArrow';
 import AssetDialog from '../../components/teams/equipment/AssetDialog';
 import EquipmentList from '../../components/teams/equipment/EquipmentList';
@@ -180,6 +181,9 @@ function EquipmentPage({ teamId }: { teamId: number }) {
         onRetire={(asset) => { action.clearError(); setDialog({ type: 'retire', asset }); }}
         onRestore={restore} />
     </Paper>}
+
+    {/* ========== ANTENNA SYSTEMS: independent of the equipment filters ========== */}
+    {register && !retiredView && <AntennaSection team={teamId} register={register} />}
 
     {/* ========== FLOATING ACTION BUTTON: editors register an item ========== */}
     {mayEdit && <Tooltip title="Add equipment"><Fab color="primary" aria-label="Add equipment" sx={{ position: 'fixed', bottom: 16, right: 16 }}

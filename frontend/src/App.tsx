@@ -47,6 +47,7 @@ import TeamLibrary from './pages/teams/TeamLibrary';
 import TeamLibraryPage from './pages/teams/TeamLibraryPage';
 import TeamEquipment from './pages/teams/TeamEquipment';
 import TeamMaintenance from './pages/teams/TeamMaintenance';
+import AntennaPage from './pages/teams/AntennaPage';
 import TeamAssetPage from './pages/teams/TeamAssetPage';
 import TeamDonationLetter from './pages/teams/TeamDonationLetter';
 import TeamOwners from './pages/teams/TeamOwners';
@@ -339,6 +340,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/equipment" element={<TeamEquipment />} />
           <Route path="/teams/:teamId/equipment/owners" element={<TeamOwners />} />
           <Route path="/teams/:teamId/equipment/maintenance" element={<TeamMaintenance />} />
+          <Route path="/teams/:teamId/equipment/antenna-systems/:systemId" element={<AntennaPage />} />
           <Route path="/teams/:teamId/equipment/:assetId" element={<TeamAssetPage />} />
           <Route path="/teams/:teamId/equipment/:assetId/ownership/:eventId/letter" element={<TeamDonationLetter />} />
           {/* The agencies a team works for and the people there: teammates read it, agency staff change it. */}

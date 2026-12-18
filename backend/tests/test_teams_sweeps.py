@@ -120,7 +120,7 @@ async def test_sweep_lifecycle(client, db):
     assert (await call("GET", asset + "/maintenance"))["tasks"][0]["due_on"] == task["first_due_on"]
     await call("PATCH", asset, {"version": (await C.get(client, w, item))["version"], "condition": "good"}, status=409)
     work = (await call("GET", asset + "/maintenance/records"))[0]
-    assert work["findings"] == "Antenna sweep 2024-01-10, 1 readings\nsweep-summary-b-secret"
+    assert work["findings"] == "1 SWR reading\nsweep-summary-b-secret"
     assert work["past_record"] and work["source"] == data["source"] and work["performer_name"] == data["operator_name"]
     assert not work["may_correct"]
     paired = await call("GET", path + "/compare")
