@@ -71,6 +71,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Antenna sweeps](/docs/team-leads/antenna-sweeps/)** explains how to record SWR readings, compare setups and count a sweep as maintenance.
 
+**[Kit guides](/docs/team-leads/kit-guides/)** covers instructions for relief operators, measured runtime and printed field copies.
+
 **[Owners, donations and value](/docs/team-leads/owners-donations-and-value/)** — Who owns each item, how it came in and what it is worth, transferring and disposing of it, donations with an acknowledgment letter, the Form 8282 reminder, grant-funded equipment, giving a member's gear to the team, and the two reports.
 
 **[Served agencies](/docs/team-leads/served-agencies/)** — The county EMA and the other agencies the team works for: the agreement and its review date, and the people there members may need to call.

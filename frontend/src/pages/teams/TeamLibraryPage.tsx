@@ -8,6 +8,7 @@ import {
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import BackArrow from '../../components/teams/BackArrow';
+import GuideKits from '../../components/teams/library/GuideKits';
 import LibraryItemDialog from '../../components/teams/library/LibraryItemDialog';
 import { taskListSx } from '../../components/teams/library/pageStyles';
 import MarkdownRender from '../../components/shared/MarkdownRender';
@@ -110,6 +111,7 @@ function PageView({ teamId, itemId }: { teamId: number; itemId: number }) {
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {!item && !error && <CircularProgress aria-label="Loading the page" />}
+    <GuideKits team={teamId} kits={item?.guide_kits} />
     {item && item.kind !== 'page' && <Alert severity="info">This item is not a page. <Link component={RouterLink} to={`/teams/${teamId}/library`}>Back to the library</Link></Alert>}
     {item && item.kind === 'page' && <>
       <Paper component="article" sx={{ p: { xs: 2, sm: 3 } }}>

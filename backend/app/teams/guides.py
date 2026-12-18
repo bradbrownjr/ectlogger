@@ -203,7 +203,7 @@ async def print_data(db, kit, state, access):
     runtime = {key: printable(value) for key, value in runtime_data(guide).items()}
     result = dict(kit_name=printable(kit.name), title=printable(item.title), kind=item.kind, reviewed_on=guide.reviewed_on,
                   reviewer_callsign=state.reviewer_callsign, needs_review=bool(state.reasons),
-                  contents=contents, runtime=runtime)
+                  reasons=[printable(reason) for reason in state.reasons], contents=contents, runtime=runtime)
     if item.kind == "page":
         # Library version ids are global. Count only the revisions of this page.
         version = TeamLibraryPageVersion

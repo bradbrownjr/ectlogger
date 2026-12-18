@@ -8,6 +8,7 @@ import { MemberDateField } from '../MemberFields';
 import { useManagementMutation } from '../manage/managementRequests';
 import FilePicker from './FilePicker';
 import { taskListSx } from './pageStyles';
+import GuideKits from './GuideKits';
 import useLibraryDownload from './useLibraryDownload';
 import {
   teamApi, teamLibraryApi, type LibraryReference, type TeamLibraryItem, type TeamLibraryItemDetail, type TeamLibraryItemKind,
@@ -194,6 +195,7 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
 
       {/* ---------- File history, for library editors ---------- */}
       {item && itemKind === 'file' && <Stack spacing={1}>
+        <GuideKits team={teamId} kits={detail?.guide_kits} />
         <Typography variant="subtitle2" component="h3">Earlier files</Typography>
         {files.error && <Alert severity="error">{files.error}</Alert>}
         {earlierFiles.length ? earlierFiles.map((row) => <Box key={row.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>

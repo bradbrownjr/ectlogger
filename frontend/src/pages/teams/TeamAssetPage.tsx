@@ -4,6 +4,7 @@ import axios from 'axios';
 import {
   Alert, Box, Button, Chip, CircularProgress, Container, Link, Paper, Stack, Typography,
 } from '@mui/material';
+import GuideSection from '../../components/teams/guides/GuideSection';
 import AntennaSection from '../../components/teams/sweeps/AntennaSection';
 import BackArrow from '../../components/teams/BackArrow';
 import MaintenanceSection from '../../components/teams/maintenance/MaintenanceSection';
@@ -176,6 +177,9 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
 
       {/* ========== ANTENNA SYSTEMS ========== */}
       {register && <AntennaSection team={teamId} asset={asset} register={register} />}
+
+      {/* ========== OPERATING GUIDES: only kits have guide links ========== */}
+      {asset.category === 'kit' && <GuideSection team={teamId} kit={asset.id} />}
 
       {/* ========== MAINTENANCE ========== */}
       {/* Shows when the viewer can read the plan or history, or when equipment needs attention. */}

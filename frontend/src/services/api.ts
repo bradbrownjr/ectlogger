@@ -2291,6 +2291,7 @@ export interface TeamLibraryPageVersion extends TeamLibraryPageVersionSummary {
   body: string;
 }
 export interface TeamLibraryItemDetail extends TeamLibraryItem {
+  guide_kits?: TeamAssetRef[] | null;
   body: string | null;
   /** History, for library editors only, newest first. */
   page_versions: TeamLibraryPageVersionSummary[] | null;

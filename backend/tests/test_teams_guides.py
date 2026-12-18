@@ -111,7 +111,7 @@ async def test_swap_review_print_and_history(client, db):
     assert printed["needs_review"] and "Connect the antenna." in printed["body"]
     assert printed["contents"][0] == dict(name="Coax", category="cable", make="Brand", model="Type", asset_tag="TAG")
     assert set(printed) == {"kit_name", "title", "kind", "reviewed_on", "reviewer_callsign", "needs_review",
-                            "contents", "runtime", "page_version", "saved_at", "body"}
+                            "reasons", "contents", "runtime", "page_version", "saved_at", "body"}
     for secret in ("9876", "Hidden", "Private address", "Kit notes", "Secret serial", "Missing adapter", "N1OTHE",
                    "N1HOLD", "serial_number", "holder", "location", "notes", "membership_id"):
         assert secret not in json.dumps(printed)

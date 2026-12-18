@@ -246,6 +246,8 @@ A pass completes the check. Failed and inconclusive attempts stay in the item's 
 
 If you hold a kit or component, you can [record an antenna sweep](/docs/team-leads/antenna-sweeps/) under **Antenna systems**. Choose a task only if the sweep counts toward your assigned work.
 
+If a [kit guide](/docs/team-leads/kit-guides/) misses a step or names the wrong part, open the kit and choose **Report a problem** under **Operating guides**.
+
 ## Next
 
 [Joining a team](/docs/operators/joining-a-team/) covers applying. If you keep a team's roster, start at [Team leads](/docs/team-leads/).

@@ -1054,6 +1054,12 @@ Revision `0026` adds antenna systems, setup versions and sweep evidence. `teams/
 
 `services/teamSweeps.ts` reads the team or kit directory and the system history in batches. Use each response’s actions and eligible tasks. A task assignment can allow recording without disclosing the setup. Holding a component alone does not grant permission to write task records. The sweep route checks maintenance access for linked work and corrections, then calls `append_work` in the same transaction. Attachments use the saved sweep’s upload and download actions.
 
+## Team kit guides
+
+Revision `0027` links a kit to a library page or file. The library owns visibility and revisions. The link stores the kit review snapshot and runtime. `teams/guides.py` compares that snapshot with the custody manifest. The list returns library data, review reasons, warning labels, open counts and actions together. `GuideSection` loads the reports for a selected guide on demand. Library item details include visible kits in `guide_kits`.
+
+Use the write action for creating and linking a draft. It checks both equipment and library permissions. The guide PDF uses only the print route response. `GuidePaper` renders that response off screen through the Letter report exporter. Keep the full library body and asset details out of the print path. A file guide prints a cover only.
+
 ## Teams: member equipment
 
 A member's own physical items (TEAM-MANAGEMENT-NOTES.md 5.9, roadmap M3-3), shared between their stations: revision `0018`, `app/teams/equipment.py` (lists, rules, loaders, the derived lines), `routers/teams_equipment.py` (add, change, remove) and the station routes' `item_ids`. Not the team's own register (`teams/assets.py`, `TeamEquipment`): that is team-owned gear with custody; these are member-owned and nothing here lends, reserves or moves one.
