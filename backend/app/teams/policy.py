@@ -96,6 +96,15 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     # key, until a team admin chooses.
     PolicyEntry("timezone", "UTC", GRANT_TEAM_ADMIN, "5.13",
                 "Time zone"),
+    # The July 2025 ARRL ARES Plan leaves record keeping to the local SOP
+    # (TEAM-ACTIVATION-CALLOUTS.md 5.19). Older teams read these defaults
+    # through settings_dict until first save, as for timezone.
+    PolicyEntry("tag_board.who_may_open", "members", GRANT_TEAM_ADMIN, "5.19",
+                "Who may open a tag board"),
+    PolicyEntry("tag_board.en_route", True, GRANT_TEAM_ADMIN, "5.19",
+                "Show En route on the tag board"),
+    PolicyEntry("retention.tag_whereabouts_days", 90, GRANT_TEAM_ADMIN, "5.19, 8",
+                "Remove places, tasks and notes this many days after a board closes"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
     # marks a record stale: Unset; staleness shown but unjudged"). Null: no
     # record is ever called due or overdue, and no reminder is sent

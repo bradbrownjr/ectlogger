@@ -4212,6 +4212,7 @@ class TeamActions(BaseModel):
     apply: bool
     # Team pages only (teams_core.py::_overview), so the roster's actions read as before.
     manage_training: bool = False
+    see_tag_boards: bool = False
 
 
 def _team_name(value: str) -> str:
@@ -7382,3 +7383,182 @@ class KitGuideProblem(BaseModel):
 class KitGuideResolution(BaseModel):
     model_config = {"extra": "forbid", "str_strip_whitespace": True}
     resolution: GuideNote
+
+
+# ========== TAG BOARD (5.19) ==========
+TagChannel = Literal["self", "radio", "phone", "in_person", "paper"]
+TagLabel = Annotated[str, Field(min_length=1, max_length=200)]
+TravelMinutes = Annotated[int, Field(strict=True, ge=0, le=2147483647)]
+
+
+class TagBoardInput(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+
+
+class TeamTagBoardOpen(TagBoardInput):
+    name: TagLabel
+    authorized_by_name: TagLabel | None = None
+    authorized_by_role: TagLabel | None = None
+    authorized_by_agency: TagLabel | None = None
+    net_id: int | None = None
+    incident_label: TagLabel | None = None
+
+
+class TeamTagBoardClose(TagBoardInput):
+    acknowledged_membership_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(default_factory=list)
+
+
+class TeamTagBoardHandover(TagBoardInput):
+    membership_id: int
+    briefing: str = Field(min_length=1, max_length=2000)
+    effective_at: AwareDatetime | None = None
+
+
+class TeamTagGuest(TagBoardInput):
+    name: str = Field(min_length=1, max_length=100)
+    agency: TagLabel | None = None
+    title: TagLabel | None = None
+    phone: str | None = Field(None, max_length=40)
+    email: EmailStr | None = Field(None, max_length=255)
+    unit_id: int | None = None
+
+
+class TeamTagPlace(TagBoardInput):
+    location_id: int | None = None
+    place_text: TagLabel | None = None
+    mobile: bool = Field(False, strict=True)
+
+    @model_validator(mode="after")
+    def one_place(self):
+        if sum((self.location_id is not None, self.place_text is not None, self.mobile)) != 1:
+            raise ValueError("Choose a team location, type a place or choose Mobile.")
+        return self
+
+
+class TeamTagFields(TagBoardInput):
+    channel: TagChannel
+    note: str | None = Field(None, max_length=2000)
+    place: TeamTagPlace | None = None
+    task_label: TagLabel | None = None
+    expected_out_at: AwareDatetime | None = None
+    travel_minutes: TravelMinutes | None = None
+
+
+class TeamMemberTagChange(TeamTagFields):
+    membership_id: int
+    kind: Literal["en_route", "in", "moved", "out"]
+    at: AwareDatetime | None = None
+    # Only a new visit omits the id and version. Never apply a stale
+    # departure to a later visit by the same person.
+    member_tag_id: int | None = None
+    version: int | None = Field(None, ge=1, strict=True)
+
+    @model_validator(mode="after")
+    def check_transition(self):
+        if (self.member_tag_id is None) != (self.version is None):
+            raise ValueError("Send the tag ID and version together.")
+        if self.kind in ("out", "moved") and self.member_tag_id is None:
+            raise ValueError("Choose the tag to change.")
+        if (self.member_tag_id is None or self.kind == "moved") and self.place is None:
+            raise ValueError("Choose a place.")
+        if self.kind == "out" and self.model_fields_set & {"place", "task_label", "expected_out_at"}:
+            raise ValueError("Only travel minutes and a note can be added at tag out.")
+        return self
+
+
+class TeamMemberTagEdit(TeamTagFields):
+    version: int = Field(ge=1, strict=True)
+    en_route_at: AwareDatetime | None = None
+    in_at: AwareDatetime | None = None
+    out_at: AwareDatetime | None = None
+
+
+class TeamMemberTagVoid(TagBoardInput):
+    version: int = Field(ge=1, strict=True)
+    reason: str = Field(min_length=1, max_length=2000)
+    channel: TagChannel
+
+
+class TeamTagPerson(BaseModel):
+    membership_id: int
+    name: str | None
+    callsign: str | None
+
+
+class TeamTagEventResponse(BaseModel):
+    id: int
+    kind: str
+    at: datetime
+    recorded_at: datetime
+    recorded_by_id: int | None
+    recorded_by: str | None
+    channel: TagChannel
+    note: str | None
+    travel_minutes: int | None
+    from_keeper_id: int | None
+    to_keeper_id: int | None
+
+
+class TeamMemberTagResponse(TeamTagPerson):
+    id: int
+    board_id: int
+    ordinal: int
+    version: int
+    state: Literal["en_route", "in", "out"]
+    place: str | None
+    location_id: int | None
+    place_text: str | None
+    mobile: bool
+    task_label: str | None
+    en_route_at: datetime | None
+    in_at: datetime | None
+    out_at: datetime | None
+    expected_out_at: datetime | None
+    travel_minutes: int | None
+    presence_minutes: int | None
+    overdue: bool
+    voided_at: datetime | None
+    open_at_close: bool
+    events: list[TeamTagEventResponse]
+    held_equipment: list[str]
+    actions: dict[str, bool]
+
+
+class TeamTagBoardHeader(BaseModel):
+    id: int
+    team_id: int
+    name: str
+    opened_by_id: int | None
+    opened_by: str | None
+    keeper_id: int | None
+    keeper: str | None
+    opened_at: datetime
+    date: date
+    timezone: str
+    closed_at: datetime | None
+    in_count: int
+    my_membership_id: int
+    actions: dict[str, bool]
+    # Omitted entirely on the limited header.
+    en_route_count: int | None = None
+    overdue_count: int | None = None
+    closed_with_open_tags: bool | None = None
+    closed_by_id: int | None = None
+    authorized_by_name: str | None = None
+    authorized_by_agency: str | None = None
+    authorized_by_role: str | None = None
+    net_id: int | None = None
+    incident_label: str | None = None
+
+
+class TeamTagBoardList(BaseModel):
+    boards: list[TeamTagBoardHeader]
+    actions: dict[str, bool]
+
+
+class TeamTagBoardResponse(TeamTagBoardHeader):
+    tags: list[TeamMemberTagResponse]
+    handovers: list[TeamTagEventResponse]
+    tag_choices: list[TeamTagPerson]
+    keeper_choices: list[TeamTagPerson]
+    guest_unit_ids: list[int]

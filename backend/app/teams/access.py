@@ -67,6 +67,9 @@ class TeamAccess:
     is_library_editor: bool = False
     # Whole-team equipment_manager grant. Also not part of is_roster_staff.
     is_equipment_manager: bool = False
+    tag_board_who_may_open: str = "members"
+    tag_board_en_route: bool = True
+    team_timezone: str = "UTC"
 
     @property
     def is_teammate(self) -> bool:
@@ -1373,6 +1376,9 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
         discoverable=bool(team.discoverable),
         archived=team.archived_at is not None,
         is_section_team=team.kind == "section",
+        tag_board_who_may_open=settings["tag_board.who_may_open"],
+        tag_board_en_route=settings["tag_board.en_route"],
+        team_timezone=settings["timezone"],
         roster_visible_to_members=bool(settings.get("roster_visible_to_members", True)),
     )
     if user is None:
@@ -1589,3 +1595,90 @@ def may_see_guide_warning(a, item):
 
 def may_receive_guide_attention(a):
     return a.is_teammate and not a.archived
+
+
+# ========== TAG BOARD (TEAM-ACTIVATION-CALLOUTS.md 5.19, hub 7 and 8) ==========
+# A title, section link or support session never grants live presence access.
+# Losing teammate status also ends keeper and participant access.
+def may_see_tag_boards(a: TeamAccess) -> bool:
+    return a.is_teammate and a.user_id is not None and a.membership_id is not None
+
+
+def may_open_tag_board(a: TeamAccess) -> bool:
+    return (may_see_tag_boards(a) and not a.archived
+            and (a.tag_board_who_may_open == "members" or a.is_roster_staff))
+
+
+def may_see_tag_people(a: TeamAccess, board, participating: bool) -> bool:
+    return (may_see_tag_boards(a) and board.team_id == a.team_id
+            and (a.is_roster_staff or board.keeper_id == a.user_id or participating))
+
+
+def may_close_tag_board(a: TeamAccess, board) -> bool:
+    return (may_see_tag_boards(a) and not a.archived and board.team_id == a.team_id
+            and board.closed_at is None and (board.keeper_id == a.user_id or a.is_team_admin or a.roster_whole_team))
+
+
+def may_hand_over_tag_board(a: TeamAccess, board) -> bool:
+    return may_close_tag_board(a, board)
+
+
+def may_receive_tag_board(board, member) -> bool:
+    return (member.team_id == board.team_id and member.stage in TEAMMATE_STAGES
+            and member.user_id is not None and member.user_id != board.keeper_id)
+
+
+def may_assist_tags(a: TeamAccess, board, target: MemberTarget | None = None) -> bool:
+    """With no target, whether the viewer gets an assisted picker. With a
+    target, whether it belongs in that picker. A keeper covers the board."""
+    if not may_see_tag_boards(a) or a.archived or board.team_id != a.team_id:
+        return False
+    return board.keeper_id == a.user_id or (a.is_roster_staff if target is None else may_manage_member(a, target))
+
+
+def may_offer_assisted_tag(a: TeamAccess, board, kind: str) -> bool:
+    return (board.closed_at is None and may_assist_tags(a, board)
+            and (kind == "in" or (kind == "en_route" and a.tag_board_en_route)))
+
+
+def may_add_tag_guest(a: TeamAccess, board, target: MemberTarget | None = None) -> bool:
+    if board.closed_at is not None or not may_assist_tags(a, board, target):
+        return False
+    # Only roster staff can assign a unit, including when the keeper is a member.
+    return target is None or not target.unit_ids or may_manage_member(a, target)
+
+
+def may_see_tag_equipment(a: TeamAccess, board, membership_id: int) -> bool:
+    # Keep the register's holder privacy when the directory is switched off.
+    return (may_see_equipment_holder(a) or is_equipment_holder(a, membership_id)
+            or a.user_id == board.keeper_id)
+
+
+def may_change_tag(a: TeamAccess, board, target: MemberTarget, channel: str, kind: str) -> bool:
+    """The only write after close is assisted departure. A recorder cannot
+    attribute a change to someone else by choosing the self channel."""
+    if not may_see_tag_boards(a) or a.archived or board.team_id != a.team_id:
+        return False
+    # Only the linked person can report their own arrival or departure.
+    if channel == "self":
+        return (target.membership_id == a.membership_id and board.closed_at is None
+                and kind in ("en_route", "in", "moved", "out"))
+    return (board.closed_at is None or kind == "out") and may_assist_tags(a, board, target)
+
+
+def may_start_member_tag(a: TeamAccess, board, target: MemberTarget, channel: str, kind: str) -> bool:
+    return (target.stage in TEAMMATE_STAGES | {"external"} and kind in ("in", "en_route")
+            and (kind != "en_route" or a.tag_board_en_route)
+            and may_change_tag(a, board, target, channel, kind))
+
+
+def may_transition_tag(a: TeamAccess, board, target: MemberTarget, visit, channel: str, kind: str) -> bool:
+    # Always bind the authority check to the actual visit.
+    if (visit.board_id != board.id or visit.membership_id != target.membership_id
+            or visit.voided_at is not None or not may_change_tag(a, board, target, channel, kind)):
+        return False
+    # Corrections keep the visit's state. Departing en route never implies arrival.
+    return (kind in ("edited", "voided")
+            or (kind == "out" and visit.state in ("in", "en_route"))
+            or (kind == "in" and visit.state == "en_route")
+            or (kind == "moved" and visit.state == "in"))

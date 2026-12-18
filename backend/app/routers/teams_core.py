@@ -79,7 +79,8 @@ def _overview(team, access):
         id=team.id, name=team.name, kind=team.kind, region=team.region,
         country=team.country, programs=json.loads(team.programs), discoverable=team.discoverable,
         archived=team.archived_at is not None,
-        actions={**A.team_actions(access, access.stage), "manage_training": A.may_manage_training(access)},
+        actions={**A.team_actions(access, access.stage), "manage_training": A.may_manage_training(access),
+                 "see_tag_boards": A.may_see_tag_boards(access)},
     )
 
 
@@ -338,6 +339,7 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         raise HTTPException(422, "Use the same value type as the setting's default.")
     in_range = (
         (key != "needs_attention_days" or 1 <= value <= 365)
+        and (key != "tag_board.who_may_open" or value in ("members", "staff"))
         and (key != "unit_number_start" or value is None or value >= 1)
         and (key != "review_period_days" or value is None or REVIEW_PERIOD_MIN <= value <= REVIEW_PERIOD_MAX)
         and (key != BG.RENEW_KEY or value is None or BG.RENEW_MONTHS_MIN <= value <= BG.RENEW_MONTHS_MAX)
