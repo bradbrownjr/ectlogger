@@ -205,7 +205,7 @@ A package that cannot be briefed this way is too large. Split it.
 | M3B-2 | Agency records, alert stages, approved PACE and rendezvous cards, manual callout and response recording | Sonnet | think | 5.14 |
 | M3B-3 | PACE-aware frequency ordering in team-linked net creation and editing | Sonnet | think | 5.4 (PACE) |
 | M3B-4 | SMS consent model, the check at send time, suppression scope, delivery separated from acknowledgment | Opus | ultrathink | 5.15 (consent) |
-| M3B-5 | Queued individual sends, recipient previews, budget and expiry controls, simulated-provider pilot with synthetic recipients | Sonnet | think hard | 5.15 (workflow) |
+| M3B-5 | Queued individual sends, recipient previews, budget and expiry controls, simulated-provider pilot with synthetic recipients; the Tag Board overdue digest (M1A) as a second delivery channel, since internet is not a guarantee during an event | Sonnet | think hard | 5.15 (workflow) |
 | M3B-6 | Signed status and reply callbacks: signature validation, replays, out-of-order events, recycled numbers | Opus | ultrathink | 5.15 |
 | M3B-7 | Channel and PACE-entry CSV templates, imported plans staying drafts | Haiku | none | 5.11 |
 | M3B-G | **Gate:** the webhook handler and the consent check at the queue/send boundary | Opus | ultrathink | ACT validation focus |
