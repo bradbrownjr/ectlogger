@@ -15,6 +15,8 @@ What each rule covers, and nothing else:
   cells and applied changes (imports/service.py::purge_imports). Its counts
   and row outcomes stay. An import left as a draft is deleted after 14 days
   whatever the setting.
+- retention.tag_whereabouts_days: after a board closes, remove location
+  references, place text, tasks and all event notes. Keep participation.
 
 A current member's record, the team history, and anything outside Teams are
 never touched. A removed value is never written to the history.
@@ -30,10 +32,11 @@ import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, Optional
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select, update
 
 from app.models import (
-    Team, TeamApplication, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamPolicySetting,
+    Team, TeamApplication, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamMemberTag,
+    TeamMemberTagEvent, TeamPolicySetting, TeamTagBoard,
 )
 from app.teams.custom_fields import clear_contact_values, has_contact_values
 from app.teams.history import record_team_history
@@ -171,6 +174,28 @@ async def _team_settings(db, team_id: int) -> Dict[str, object]:
     return {key: json.loads(value) for key, value in rows}
 
 
+async def _clear_tag_whereabouts(db, team_id, cutoff, counts):
+    """Section 8: the clock starts at board close, even for a visit still
+    open. Check for non-null fields so subsequent passes only count new
+    material, e.g. a note on a late assisted departure."""
+    boards = select(TeamTagBoard.id).where(
+        TeamTagBoard.team_id == team_id, TeamTagBoard.closed_at <= cutoff)
+    cleared = await db.execute(update(TeamMemberTag).where(
+        TeamMemberTag.board_id.in_(boards),
+        or_(TeamMemberTag.place_text.is_not(None), TeamMemberTag.location_id.is_not(None),
+            TeamMemberTag.task_label.is_not(None)),
+    ).values(place_text=None, location_id=None, task_label=None))
+    # A handover belongs directly to the board. Joining through a visit
+    # would leave its briefing behind.
+    notes = await db.execute(update(TeamMemberTagEvent).where(
+        TeamMemberTagEvent.board_id.in_(boards), TeamMemberTagEvent.note.is_not(None)
+    ).values(note=None))
+    if cleared.rowcount:
+        counts["tag_whereabouts_cleared"] = cleared.rowcount
+    if notes.rowcount:
+        counts["tag_notes_cleared"] = notes.rowcount
+
+
 async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: datetime) -> Dict[str, int]:
     def days(key):
         return _days(settings[key] if key in settings else REGISTER[key].default)
@@ -213,6 +238,10 @@ async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: dat
 
     from app.teams.imports.service import purge_imports
     counts["imports_purged"] = await purge_imports(db, team_id, days("retention.import_source_days"), now)
+
+    whereabouts = days("retention.tag_whereabouts_days")
+    if whereabouts is not None:
+        await _clear_tag_whereabouts(db, team_id, now - timedelta(days=whereabouts), counts)
 
     if any(counts.values()):
         record_team_history(db, team_id, "retention.applied", None, None, dict(counts), actor_label=RETENTION_ACTOR)

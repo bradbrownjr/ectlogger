@@ -2391,7 +2391,16 @@ live WebSocket connections (`ConnectionManager.get_online_users`), not from `las
 
 ## WebSocket
 
-Endpoint: `WS /api/ws/nets/{net_id}?token=<jwt>`
+The net endpoint is `WS /api/ws/nets/{net_id}?token=<jwt>`.
+
+The Tag Board endpoint is `WS /api/ws/teams/tag-boards/{board_id}?token=<jwt>`.
+It uses a separate `tag_board_manager` keyed by board ID. Each connection and
+reconnect requires an active account with `may_see_tag_people`. The server
+ignores client messages. A teammate who can only read the header polls
+`GET /api/teams/{team_id}/tag-boards/{board_id}/header` with
+`X-Background-Request: 1`. Board updates use `only_for_user_ids` so each
+viewer receives their own actions and only the equipment they may see.
+The net socket never receives a board update, even for a linked net.
 
 `ConnectionManager` in `main.py` tracks connections per net and broadcasts to every
 socket on that net. Every message has the shape `type` / `data` / `timestamp`, plus a
@@ -2421,8 +2430,10 @@ write. These are the authoritative events:
 | `off_net_log_changed` | `routers/off_net_log.py` — an off-net log entry was added, changed, reviewed or deleted. Carries only `net_id`, never entry content, so it is safe for guest connections; `OffNetLogDialog.tsx` refetches what the viewer may see |
 | `net_deleted` | `services/net_purge.py::purge_net` (and `purge_template`, once per net): the net and everything in it was deleted: `DELETE /nets/{id}`, Close and delete on a demo net, or the scheduler's demo-net expiry. `data` is `net_id` and `template_id` (null for a net with no schedule); a viewer leaves the net's page |
 | `ping` | `main.py` keepalive |
+| `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover or close. Board socket only. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker and close changes. |
+| `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit or void. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
 
-**Client-originated (relayed)** — the socket handler in `main.py` sanitizes whatever a
+**Client-originated (relayed, net socket only)** — the socket handler in `main.py` sanitizes whatever a
 client sends and rebroadcasts it verbatim to the net, defaulting the type to `message`.
 The server does not generate or validate these; they are peer-to-peer nudges telling
 other clients to refetch:
@@ -2438,7 +2449,7 @@ offline mid-action) leaves other clients stale until their next poll or refetch.
 treat them as guaranteed delivery of a state change — the REST write is the source of
 truth, and the relay is only a hint to go read it.
 
-`useNetWebSocket.ts` is the single frontend consumer and handles both sets.
+`useNetWebSocket.ts` handles both sets of net messages.
 
 **Guest connections and PII.** The WS endpoint accepts connections with no `token`
 (`user_id` becomes the guest sentinel `0`) so an anonymous viewer gets live updates on a

@@ -1,5 +1,7 @@
 """Private team Tag Board REST endpoints. Team history and each change
 commit together. Only the people route returns names of participants."""
+from datetime import datetime, timezone
+
 from fastapi import APIRouter
 
 from app import schemas as S
@@ -13,6 +15,21 @@ router = APIRouter(prefix="/{team_id}/tag-boards")
 async def _board_for(db, team_id, board_id, user, *, write=False):
     team, access = await _team_for(db, team_id, user, A.may_see_tag_boards, write=write)
     return access, await boards.get_board(db, team.id, board_id)
+
+
+async def _commit_and_broadcast(db, board, **change):
+    """Use ConnectionManager's targeted delivery, as for restricted net chat.
+    Prepare under the team lock. No socket I/O until the lock is released."""
+    from app.main import tag_board_manager
+
+    board_id = board.id
+    audience = tag_board_manager.get_online_users(board_id)
+    updates = await boards.live_updates(db, board, audience, **change) if audience else {}
+    await db.commit()
+    timestamp = datetime.now(timezone.utc).isoformat()
+    for user_id, payload in updates.items():
+        await tag_board_manager.broadcast(
+            dict(payload, timestamp=timestamp), board_id, only_for_user_ids={user_id})
 
 
 # ========== BOARD READS ==========
@@ -46,7 +63,7 @@ async def open_board(team_id: int, data: S.TeamTagBoardOpen, db: Db, user: Viewe
     _, access = await _team_for(db, team_id, user, A.may_open_tag_board, write=True)
     board = await boards.open_board(db, access, user, data)
     result = await boards.header(db, access, board)
-    await db.commit()
+    await _commit_and_broadcast(db, board)
     return result
 
 
@@ -54,9 +71,9 @@ async def open_board(team_id: int, data: S.TeamTagBoardOpen, db: Db, user: Viewe
 async def handover(team_id: int, board_id: int, data: S.TeamTagBoardHandover, db: Db, user: Viewer):
     """Record the next keeper and briefing. Return the outgoing viewer's header."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
-    await boards.handover(db, access, board, user, data)
+    transfer = await boards.handover(db, access, board, user, data)
     result = await boards.header(db, access, board)
-    await db.commit()
+    await _commit_and_broadcast(db, board, handover=transfer)
     return result
 
 
@@ -66,7 +83,7 @@ async def close_board(team_id: int, board_id: int, data: S.TeamTagBoardClose, db
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     await boards.close_board(db, access, board, user, data)
     result = await boards.header(db, access, board)
-    await db.commit()
+    await _commit_and_broadcast(db, board)
     return result
 
 
@@ -75,7 +92,7 @@ async def add_guest(team_id: int, board_id: int, data: S.TeamTagGuest, db: Db, u
     """Create an external membership and return its identity for assisted tagging."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await boards.add_guest(db, access, board, user, data)
-    await db.commit()
+    await _commit_and_broadcast(db, board)
     return result
 
 
@@ -86,7 +103,7 @@ async def change_tag(team_id: int, board_id: int, data: S.TeamMemberTagChange, d
     """Record En route, Tag in, a move or Tag out and return the visit."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await boards.change_tag(db, access, board, user, data)
-    await db.commit()
+    await _commit_and_broadcast(db, board, row=result)
     return result
 
 
@@ -95,7 +112,7 @@ async def edit_tag(team_id: int, board_id: int, member_tag_id: int, data: S.Team
     """Correct reported fields at this version and return the visit."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await boards.correct_tag(db, access, board, user, member_tag_id, data)
-    await db.commit()
+    await _commit_and_broadcast(db, board, row=result)
     return result
 
 
@@ -104,5 +121,5 @@ async def void_tag(team_id: int, board_id: int, member_tag_id: int, data: S.Team
     """Strike an incorrect visit with a reason and return the retained row."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await boards.correct_tag(db, access, board, user, member_tag_id, data, void=True)
-    await db.commit()
+    await _commit_and_broadcast(db, board, row=result)
     return result

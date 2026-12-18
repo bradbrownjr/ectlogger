@@ -7521,6 +7521,7 @@ class TeamMemberTagResponse(TeamTagPerson):
     open_at_close: bool
     events: list[TeamTagEventResponse]
     held_equipment: list[str]
+    equipment_note: str | None
     actions: dict[str, bool]
 
 

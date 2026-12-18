@@ -1323,14 +1323,18 @@ async def activity_team_identities(db, user, *, team_ids=None):
     return identities
 
 
-async def _expand_units(db: AsyncSession, team_id: int, roots: Iterable[int], descend: Set[int]) -> FrozenSet[int]:
-    """The units a set of unit grants covers: each root, plus its descendants
-    for the roots in `descend`. Walks the team's own units only, and stops on
-    a cycle rather than looping."""
+async def _unit_tree(db, team_id):
     from app.models import TeamUnit
-    rows = (await db.execute(
+    return (await db.execute(
         select(TeamUnit.id, TeamUnit.parent_id).where(TeamUnit.team_id == team_id, TeamUnit.archived_at.is_(None))
     )).all()
+
+
+async def _expand_units(db, team_id, roots: Iterable[int], descend: Set[int], *, rows=None) -> FrozenSet[int]:
+    """Each unit grant covers its root and, when requested, its descendants.
+    Walk only this team's active units and stop on cycles."""
+    if rows is None:
+        rows = await _unit_tree(db, team_id)
     children: Dict[int, list] = {}
     team_units = set()
     for unit_id, parent_id in rows:
@@ -1390,43 +1394,45 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
             select(TeamMembership).where(TeamMembership.team_id == team.id, TeamMembership.user_id == user.id)
         )).scalar_one_or_none()
 
-    is_team_admin = roster_whole = is_library_editor = is_equipment_manager = False
-    roster_units: FrozenSet[int] = frozenset()
+    grants = []
     if membership is not None and membership.stage in TEAMMATE_STAGES:
         grants = (await db.execute(
             select(TeamGrant).where(TeamGrant.membership_id == membership.id, TeamGrant.revoked_at.is_(None))
         )).scalars().all()
-        unit_roots, descend = set(), set()
-        for g in grants:
-            if g.kind == GRANT_TEAM_ADMIN and g.unit_id is None:
-                is_team_admin = True
-            elif g.kind == GRANT_LIBRARY_EDITOR and g.unit_id is None:
-                is_library_editor = True
-            elif g.kind == GRANT_EQUIPMENT_MANAGER and g.unit_id is None:
-                is_equipment_manager = True
-            elif g.kind == GRANT_ROSTER_MANAGER:
-                if g.unit_id is None:
-                    roster_whole = True
-                else:
-                    unit_roots.add(g.unit_id)
-                    if g.include_descendants:
-                        descend.add(g.unit_id)
-        if unit_roots:
-            roster_units = await _expand_units(db, team.id, unit_roots, descend)
-
     return TeamAccess(
         signed_in=True,
         user_id=user.id,
         membership_id=membership.id if membership else None,
         stage=membership.stage if membership else None,
-        is_team_admin=is_team_admin,
-        roster_whole_team=roster_whole,
-        roster_units=roster_units,
         is_section_leader=await _section_leader_of(db, team.id, user.id),
         is_support_admin=support,
-        is_library_editor=is_library_editor,
-        is_equipment_manager=is_equipment_manager,
+        **await _grant_access(db, team.id, grants),
         **base,
+    )
+
+
+async def _grant_access(db, team_id, grants, units=None):
+    """The same current grants for a single request and a board's connected viewers."""
+    is_team_admin = roster_whole = is_library_editor = is_equipment_manager = False
+    unit_roots, descend = set(), set()
+    for g in grants:
+        if g.kind == GRANT_TEAM_ADMIN and g.unit_id is None:
+            is_team_admin = True
+        elif g.kind == GRANT_LIBRARY_EDITOR and g.unit_id is None:
+            is_library_editor = True
+        elif g.kind == GRANT_EQUIPMENT_MANAGER and g.unit_id is None:
+            is_equipment_manager = True
+        elif g.kind == GRANT_ROSTER_MANAGER:
+            if g.unit_id is None:
+                roster_whole = True
+            else:
+                unit_roots.add(g.unit_id)
+                if g.include_descendants:
+                    descend.add(g.unit_id)
+    return dict(
+        is_team_admin=is_team_admin, roster_whole_team=roster_whole,
+        roster_units=await _expand_units(db, team_id, unit_roots, descend, rows=units) if unit_roots else frozenset(),
+        is_library_editor=is_library_editor, is_equipment_manager=is_equipment_manager,
     )
 
 
@@ -1682,3 +1688,36 @@ def may_transition_tag(a: TeamAccess, board, target: MemberTarget, visit, channe
             or (kind == "out" and visit.state in ("in", "en_route"))
             or (kind == "in" and visit.state == "en_route")
             or (kind == "moved" and visit.state == "in"))
+
+
+async def tag_board_viewers(db, board, user_ids):
+    """Eligible socket viewers and their open visits, in a fixed number of
+    queries. Section and site privileges never confer live board access."""
+    from app.models import Team, TeamGrant, TeamMembership, TeamMemberTag, User
+
+    team = await db.get(Team, board.team_id)
+    if team is None:
+        return {}
+    base = await load_team_access(db, team, None)
+    members = (await db.scalars(select(TeamMembership).join(User, User.id == TeamMembership.user_id).where(
+        TeamMembership.team_id == team.id, TeamMembership.user_id.in_(user_ids),
+        TeamMembership.stage.in_(TEAMMATE_STAGES), User.is_active.is_(True)))).all()
+    ids = [m.id for m in members]
+    grants = {}
+    for grant in await db.scalars(select(TeamGrant).where(
+            TeamGrant.membership_id.in_(ids), TeamGrant.revoked_at.is_(None))):
+        grants.setdefault(grant.membership_id, []).append(grant)
+    units = await _unit_tree(db, team.id)
+    # A departure preserves participation. A voided visit cannot grant access.
+    visits = {}
+    for mid, state in await db.execute(select(TeamMemberTag.membership_id, TeamMemberTag.state).where(
+            TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id.in_(ids),
+            TeamMemberTag.voided_at.is_(None))):
+        visits[mid] = visits.get(mid, False) or state in ("in", "en_route")
+    viewers = {}
+    for member in members:
+        viewer = replace(base, signed_in=True, user_id=member.user_id, membership_id=member.id, stage=member.stage,
+                         **await _grant_access(db, team.id, grants.get(member.id, []), units))
+        if may_see_tag_people(viewer, board, member.id in visits):
+            viewers[member.user_id] = (viewer, visits.get(member.id, False))
+    return viewers

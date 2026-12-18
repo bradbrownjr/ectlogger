@@ -13,6 +13,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import load_only
 
+from app import schemas as S
 from app.models import (
     Net, TeamAsset, TeamLocation, TeamMemberProfile, TeamMembership, TeamMemberTag, TeamMemberTagEvent,
     TeamTagBoard, TeamUnitAssignment, User,
@@ -93,6 +94,20 @@ def presence_minutes(visit):
     return int((visit.out_at - visit.in_at).total_seconds() // 60)
 
 
+def _board_actions(access, board, people, active):
+    me = A.MemberTarget(access.membership_id, access.stage)
+    return dict(
+        see_people=people, close=A.may_close_tag_board(access, board),
+        handover=A.may_hand_over_tag_board(access, board),
+        add_guest=A.may_add_tag_guest(access, board),
+        tag_others=A.may_offer_assisted_tag(access, board, "in"),
+        assisted_en_route=A.may_offer_assisted_tag(access, board, "en_route"),
+        add_guest_without_unit=A.may_add_tag_guest(access, board, A.MemberTarget(0, "external")),
+        tag_in=not active and A.may_start_member_tag(access, board, me, "self", "in"),
+        en_route=not active and A.may_start_member_tag(access, board, me, "self", "en_route"),
+    )
+
+
 async def headers(db, access, boards):
     """List and poll share one projection. Even a long list never loads
     places, event notes or the team's roster."""
@@ -108,21 +123,11 @@ async def headers(db, access, boards):
     ).where(visit.board_id.in_(ids), visit.voided_at.is_(None)).group_by(visit.board_id))
     by_board = {row[0]: row[1:] for row in counts}
     zone = ZoneInfo(access.team_timezone)
-    me = A.MemberTarget(access.membership_id, access.stage)
     results = []
     for board in boards:
         inside, travelling, late, participated, active = by_board.get(board.id, (0, 0, 0, 0, 0))
         people = A.may_see_tag_people(access, board, bool(participated))
-        actions = dict(
-            see_people=people, close=A.may_close_tag_board(access, board),
-            handover=A.may_hand_over_tag_board(access, board),
-            add_guest=A.may_add_tag_guest(access, board),
-            tag_others=A.may_offer_assisted_tag(access, board, "in"),
-            assisted_en_route=A.may_offer_assisted_tag(access, board, "en_route"),
-            add_guest_without_unit=A.may_add_tag_guest(access, board, A.MemberTarget(0, "external")),
-            tag_in=not active and A.may_start_member_tag(access, board, me, "self", "in"),
-            en_route=not active and A.may_start_member_tag(access, board, me, "self", "en_route"),
-        )
+        actions = _board_actions(access, board, people, active)
         result = dict(
             id=board.id, team_id=board.team_id, name=board.name, opened_by_id=board.opened_by_id,
             opened_by=labels.get(board.opened_by_id), keeper_id=board.keeper_id, keeper=labels.get(board.keeper_id),
@@ -184,6 +189,23 @@ def _tag_actions(access, board, target, visit):
                 assisted_out=allowed("radio", "out"), edit=allowed("radio", "edited"), void=allowed("radio", "voided"))
 
 
+def _equipment_fields(access, board, visit, held):
+    # Section 5.19: a departure never returns a kit. Even the warning would
+    # disclose custody to someone who cannot see this person's equipment.
+    visible = held if A.may_see_tag_equipment(access, board, visit.membership_id) else []
+    warn = visible and visit.state == "out" and visit.voided_at is None
+    return dict(held_equipment=visible, equipment_note="Tagging out does not return equipment." if warn else None)
+
+
+def _event_response(event, recorder, zone):
+    """Use the same event ID and team-local times in a live handover and a later read."""
+    return dict(
+        id=event.id, kind=event.kind, at=event.at.astimezone(zone), recorded_at=event.recorded_at.astimezone(zone),
+        recorded_by_id=event.recorded_by_id, recorded_by=recorder, channel=event.channel,
+        note=event.note, travel_minutes=event.travel_minutes, from_keeper_id=event.from_keeper_id,
+        to_keeper_id=event.to_keeper_id)
+
+
 async def _rows(db, access, board, visits, people, *, single=False):
     """Fetch histories, place names and equipment in batches for all visits."""
     query = select(TeamMemberTagEvent).where(TeamMemberTagEvent.board_id == board.id)
@@ -195,11 +217,7 @@ async def _rows(db, access, board, visits, people, *, single=False):
     zone = ZoneInfo(access.team_timezone)
     by_visit = defaultdict(list)
     for event in events:
-        by_visit[event.member_tag_id].append(dict(
-            id=event.id, kind=event.kind, at=event.at.astimezone(zone), recorded_at=event.recorded_at.astimezone(zone),
-            recorded_by_id=event.recorded_by_id, recorded_by=labels.get(event.recorded_by_id), channel=event.channel,
-            note=event.note, travel_minutes=event.travel_minutes, from_keeper_id=event.from_keeper_id,
-            to_keeper_id=event.to_keeper_id))
+        by_visit[event.member_tag_id].append(_event_response(event, labels.get(event.recorded_by_id), zone))
     places = await _places(db, access.team_id)
     held = await held_equipment(db, access.team_id)
     rows = []
@@ -214,7 +232,7 @@ async def _rows(db, access, board, visits, people, *, single=False):
             mobile=visit.mobile, task_label=visit.task_label, travel_minutes=visit.travel_minutes,
             presence_minutes=presence_minutes(visit), overdue=overdue(visit, instant), open_at_close=visit.open_at_close,
             events=by_visit[visit.id],
-            held_equipment=held[visit.membership_id] if A.may_see_tag_equipment(access, board, visit.membership_id) else [],
+            **_equipment_fields(access, board, visit, held[visit.membership_id]),
             actions=_tag_actions(access, board, target, visit)))
     return rows, by_visit[None]
 
@@ -241,6 +259,44 @@ async def board_detail(db, access, board):
                    if A.may_add_tag_guest(access, board, A.MemberTarget(0, "external", frozenset({unit_id})))]
     return dict(**result, tags=rows, handovers=handovers, tag_choices=choices, keeper_choices=keepers,
                 guest_unit_ids=guest_units)
+
+
+# ========== LIVE UPDATES ==========
+
+async def live_updates(db, board, user_ids, *, row=None, handover=None):
+    """Prepare each viewer's data from the same snapshot as the write.
+    The route sends it only after commit. No query per viewer or socket."""
+    viewers = await A.tag_board_viewers(db, board, user_ids)
+    if not viewers:
+        return {}
+    first, _ = next(iter(viewers.values()))
+    common = await header(db, first, board)
+    if row is not None:
+        visit = await _existing(db, board, row["id"])
+        _, target, _ = await _person(db, first, visit.membership_id)
+        # The writer's row is already filtered to what the writer may see.
+        # Start from the register so each viewer gets their own REST answer.
+        held = (await held_equipment(db, board.team_id))[visit.membership_id]
+    # Match the REST schemas, including date and time formatting.
+    if handover is not None:
+        handover = S.TeamTagEventResponse(**handover).model_dump(mode="json")
+    messages = {}
+    for user_id, (viewer, active) in viewers.items():
+        # The writer's membership, actions and equipment visibility never
+        # determine the receiving viewer's buttons or warning.
+        current = dict(common, my_membership_id=viewer.membership_id,
+                       actions=_board_actions(viewer, board, True, active))
+        current = S.TeamTagBoardHeader(**current).model_dump(mode="json")
+        if row is not None:
+            data = dict(row, actions=_tag_actions(viewer, board, target, visit),
+                        **_equipment_fields(viewer, board, visit, held))
+            messages[user_id] = dict(type="member_tag_changed", header=current,
+                                     data=S.TeamMemberTagResponse(**data).model_dump(mode="json"))
+        else:
+            messages[user_id] = dict(type="tag_board_changed", data=current)
+            if handover:
+                messages[user_id]["handover"] = handover
+    return messages
 
 
 # ========== BOARD WRITES ==========
@@ -291,12 +347,15 @@ async def handover(db, access, board, user, data):
         raise HTTPException(422, "Choose a time between the start of this keeper's shift and now.")
     old = board.keeper_id
     board.keeper_id = member.user_id
-    db.add(TeamMemberTagEvent(board_id=board.id, kind="handover", at=effective, recorded_at=recorded,
-                              recorded_by_id=user.id, channel="in_person", note=data.briefing,
-                              from_keeper_id=old, to_keeper_id=board.keeper_id))
+    transfer = TeamMemberTagEvent(
+        board_id=board.id, kind="handover", at=effective, recorded_at=recorded,
+        recorded_by_id=user.id, channel="in_person", note=data.briefing,
+        from_keeper_id=old, to_keeper_id=board.keeper_id)
+    db.add(transfer)
     record_team_history(db, board.team_id, "team.tag_board_handover", user, details={
         "board_id": board.id, "from_keeper_id": old, "to_keeper_id": board.keeper_id, "effective_at": effective})
     await db.flush()
+    return _event_response(transfer, account_label(user), ZoneInfo(access.team_timezone))
 
 
 async def add_guest(db, access, board, user, data):
