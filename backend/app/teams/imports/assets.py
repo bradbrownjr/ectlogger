@@ -27,6 +27,7 @@ from app.teams.review import today_utc
 
 record_column = TeamImportRow.record_id
 KEY_KIND = "asset"
+CONFLICT_SUBJECT = "equipment register"
 MONEY = ("cost_cents", "replacement_value_cents")
 OWNERSHIP = {"owner", *O.ACQUISITION_FIELDS}
 OBSERVATION = {"in_kit", "held_by", "held_since", "location", "status", "owner"}
@@ -387,7 +388,18 @@ async def update_record(db, team, batch, result, state, actor):
     return None, item.version, None, {"applied": applied, "created_at": item.created_at.isoformat()}
 
 
+def final_version(row, state):
+    # Adding contents can raise the version after the kit's own row ran.
+    return state.items[row.record_id].version
+
+
 # ========== REVERSAL ==========
+
+def reversal_details(rows, state):
+    # Field restorations have asset.changed entries. Keep removal ids after source retention.
+    return {"removed_asset_ids": [r.record_id for r in rows
+                                  if r.outcome == "reversed" and r.record_id not in state.items]}
+
 
 async def reversal_order(db, team, rows, state):
     """Freeze versions before removing contents, since removal itself touches the kits."""

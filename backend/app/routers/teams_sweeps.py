@@ -235,11 +235,7 @@ async def read_sweep(team_id: int, system_id: int, sweep_id: int, db: Db, user: 
 async def record(team_id: int, system_id: int, data: S.AntennaSweepInput, db: Db, user: Viewer):
     """Record a sweep on the current setup and optionally satisfy a component or kit task."""
     _, access, state = await context(db, team_id, user, system_id, write=True)
-    task = state.tasks.get(data.task_id)
-    allow(A.may_record_sweep(access, state.system, state.holders, task))
-    row = await W.append_sweep(db, state, user, access, data)
-    action = "asset.sweep_recorded"
-    history(db, user, state.system, action, result=row.result, sweep_id=row.id)
+    row = await W.record_sweep(db, state, user, access, data)
     await db.commit()
     return dict(id=row.id, version_id=row.version_id, record_id=row.record_id)
 

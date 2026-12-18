@@ -288,7 +288,7 @@ async def test_kind_gates_cover_the_whole_batch(client, db, world):
     people = await upload(client, w.team, roster, csv_bytes("Member key,First name", "001,Alex"))
     assert people.status_code == 201
     personal = ["members", "equipment", "stations", "capabilities"]
-    for user, allowed, blocked in ((roster, personal, draft), (equip, ["assets"], people.json())):
+    for user, allowed, blocked in ((roster, personal, draft), (equip, ["assets", "sweeps"], people.json())):
         assert (await call(client, "GET", f"/{w.T}", user)).json()["may_import_kinds"] == allowed
         assert all(b["kind"] in allowed for b in (await call(client, "GET", path, user)).json())
         for kind in [*personal, "assets"]:

@@ -50,12 +50,15 @@ def local_day(instant, zone):
     return instant.astimezone(ZoneInfo(zone)).date()
 
 
-async def team_day(db, team_id, instant=None):
+async def team_zone(db, team_id):
     # The team's own time zone setting (policy.py "timezone").
     saved = await db.scalar(select(TeamPolicySetting.value).where(
         TeamPolicySetting.team_id == team_id, TeamPolicySetting.key == "timezone"))
-    zone = json.loads(saved) if saved is not None else REGISTER["timezone"].default
-    return local_day(instant or datetime.now(timezone.utc), zone)
+    return json.loads(saved) if saved is not None else REGISTER["timezone"].default
+
+
+async def team_day(db, team_id, instant=None):
+    return local_day(instant or datetime.now(timezone.utc), await team_zone(db, team_id))
 
 
 def next_due(due, done, count, unit, mode):

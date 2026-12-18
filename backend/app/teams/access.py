@@ -209,7 +209,7 @@ def may_import(a: TeamAccess) -> bool:
 
 def may_import_kind(a: TeamAccess, kind: str) -> bool:
     """Personal equipment belongs to the roster. Team equipment has its own managers."""
-    if kind == "assets":
+    if kind in ("assets", "sweeps"):
         return may_edit_equipment(a)
     return may_import(a)
 

@@ -264,7 +264,7 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
     final = []
     kind = import_kind(batch.kind)
     # The preview stays in file order, but kits must exist before their contents.
-    pairs = kind.commit_order(rows, results) if batch.kind == "assets" else zip(rows, results)
+    pairs = getattr(kind, "commit_order", zip)(rows, results)
     for row, result in pairs:
         outcome, membership_id, record_id, version_seen, profile_version_seen = stored[row.id]
         messages = json.loads(row.messages)
@@ -292,7 +292,7 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
                    result.target_profile_version, result.record_created_at)
         if result.outcome == "error" or current != preview:
             row.outcome = "conflict"
-            subject = "equipment register" if batch.kind == "assets" else "roster"
+            subject = getattr(kind, "CONFLICT_SUBJECT", "roster")
             row.messages = json.dumps(messages if result.outcome == "error" else [
                 {"column": "", "text": f"The {subject} changed after the preview, so this row was not applied."}])
             final.append("conflict")
@@ -315,12 +315,12 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
         row.changes = json.dumps(changes, default=str)
         row.outcome = ("created" if outcome == "create" else "updated" if changes["applied"] else "unchanged")
         final.append(row.outcome)
+    final_version = getattr(kind, "final_version", None)
     for row in rows:
         if row.outcome not in ("created", "updated", "unchanged"):
             row.changes = None  # nothing was applied; the cells stay in raw until retention
-        elif batch.kind == "assets":
-            # Adding contents can raise the version after the kit's own row ran.
-            row.target_version = state.items[row.record_id].version
+        elif final_version:
+            row.target_version = final_version(row, state)
     counts = R.counts(final)
     batch.counts = json.dumps(counts)
     batch.status = "committed"
@@ -397,12 +397,14 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
     await _refuse_if_newer_import(db, team, batch, actor)
     reversed_rows = kept = 0
     rows = await batch_rows(db, batch)
+    kind = import_kind(batch.kind)
+    reversal_order = getattr(kind, "reversal_order", None)
     if batch.kind == "capabilities":
         rows.reverse()
-    elif batch.kind == "assets":
-        rows = await import_kind(batch.kind).reversal_order(db, team, rows, state)
+    elif reversal_order:
+        rows = await reversal_order(db, team, rows, state)
     for index, row in enumerate(rows):
-        await import_kind(batch.kind).reverse_row(db, team, batch, row, state, actor)
+        await kind.reverse_row(db, team, batch, row, state, actor)
         if batch.kind == "capabilities" and row.outcome == "reversed":
             for earlier in rows[index + 1:]:
                 if earlier.record_id == row.record_id and earlier.outcome == "created" and earlier.target_version == row.target_version - 1:
@@ -416,12 +418,9 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
     batch.reversed_at, batch.reversed_by_id = now(), actor.id
     batch.version += 1
     details = {"batch_id": batch.id, "restored": reversed_rows, "conflicts": kept}
-    if batch.kind == "assets":
-        # Field restorations have their own asset.changed entry. Record removals
-        # with the batch so they remain identifiable after source retention.
-        details["kind"] = batch.kind
-        details["removed_asset_ids"] = [r.record_id for r in rows
-                                        if r.outcome == "reversed" and r.record_id not in state.items]
+    reversal_details = getattr(kind, "reversal_details", None)
+    if reversal_details:
+        details.update(kind=batch.kind, **reversal_details(rows, state))
     record_team_history(db, team.id, "import.reversed", actor, None, details)
     return counts
 
