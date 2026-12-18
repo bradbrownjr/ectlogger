@@ -10,10 +10,10 @@ from sqlalchemy.orm import defer
 from app import schemas as S
 from app.models import (TeamAntennaSweep, TeamAntennaSystem, TeamAntennaSystemVersion,
                         TeamAsset, TeamAssetCustodyEvent, TeamLibraryItem, TeamMaintenanceRecord, TeamMaintenanceTask,
-                        TeamMaintenanceVersion, TeamPolicySetting)
+                        TeamMaintenanceVersion)
 from app.teams import access as A, assets as R, custody as C, locations, maintenance as M
+from app.teams.history import record_team_history
 from app.teams.members import now
-from app.teams.policy import REGISTER
 
 
 def setup_snapshot(data, assets, places):
@@ -185,9 +185,7 @@ async def load_systems(db, team_id, *, system_id=None, kit_id=None, archived=Fal
         moves = (await db.execute(select(event.asset_id, event.from_kit_id, event.from_kind, event.happened_at)
                                  .where(event.team_id == team_id, event.to_kind.is_not(None))
                                  .order_by(event.id.desc()))).all()
-        zone = await db.scalar(select(TeamPolicySetting.value).where(
-            TeamPolicySetting.team_id == team_id, TeamPolicySetting.key == "timezone"))
-        zone = json.loads(zone) if zone else REGISTER["timezone"].default
+        zone = await M.team_zone(db, team_id)
     for s in states.values():
         kit = assets.get(s.system.kit_id)
         s.kit_name = kit.name if kit else None
@@ -206,8 +204,22 @@ async def load_systems(db, team_id, *, system_id=None, kit_id=None, archived=Fal
     return states
 
 
-async def append_sweep(db, state, user, access, data, original=None):
+async def record_sweep(db, state, user, access, data, *, setup=None):
+    """The same permission, append and history entry for hand and imported tests."""
+    if not A.may_record_sweep(access, state.system, state.holders, state.tasks.get(data.task_id)):
+        raise HTTPException(403, "You do not have permission for this antenna system action.")
+    row = await append_sweep(db, state, user, access, data, setup=setup)
+    record_team_history(db, state.system.team_id, "asset.sweep_recorded", user,
+                        details=dict(system_id=state.system.id, name=state.system.name, result=row.result, sweep_id=row.id))
+    return row
+
+
+async def append_sweep(db, state, user, access, data, original=None, *, setup=None):
     """Append the sweep, and its optional maintenance attempt, under the team write lock."""
+    # Corrections stay on the original edition. Imports can supply a dated edition of this system.
+    if setup is not None and setup not in state.versions:
+        raise HTTPException(422, "Choose a setup from this antenna system.")
+    version_id = original.version_id if original else (setup or state.current).id
     staff = A.may_edit_equipment(access)
     if data.outcome_note is not None and not staff:
         raise HTTPException(403, "Equipment staff enter the review outcome.")
@@ -246,7 +258,7 @@ async def append_sweep(db, state, user, access, data, original=None):
         # A deleted library item may release its numeric id on SQLite.
         evidence["limit_item_created_at"] = source_item.created_at.isoformat()
     stamp = now()
-    row = TeamAntennaSweep(system_id=state.system.id, version_id=original.version_id if original else state.current.id,
+    row = TeamAntennaSweep(system_id=state.system.id, version_id=version_id,
                            corrects_id=original.id if original else None, record_id=record_id,
                            evidence=json.dumps(evidence), recorded_by_id=user.id, recorded_at=stamp,
                            reviewed_at=stamp if staff else None, reviewed_by_id=user.id if staff else None,

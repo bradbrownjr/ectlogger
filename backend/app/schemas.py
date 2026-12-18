@@ -4343,6 +4343,7 @@ class TeamOwnSectionLink(BaseModel):
 
 
 class TeamDetail(TeamOverview):
+    may_import_kinds: list[str] = Field(default_factory=list)
     description: str | None
     stats: TeamStats | None = None
     section: TeamIdentity | None = None

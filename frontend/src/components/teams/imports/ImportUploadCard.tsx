@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button, CircularProgress, LinearProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import TemplateButtons from './TemplateButtons';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { teamImportApi, type TeamImportKind } from '../../../services/api';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
@@ -10,12 +11,14 @@ import TeamError from '../TeamError';
 
 const SOURCE_NAME_MAX = 100;
 
-// ========== UPLOAD A ROSTER FILE ==========
+// ========== UPLOAD A TEAM FILE ==========
 // Choose a CSV, name its source, and start a draft import. The server checks the file (2 MB, 2,000 rows,
 // CSV UTF-8) and its words are shown as sent; the size check here only spares a wait. The file's rows are
 // never kept in the browser beyond the request: the next page loads them from the draft.
-export default function ImportUploadCard({ teamId, onUploaded }: { teamId: number; onUploaded: (batchId: number) => void }) {
-  const [kind, setKind] = useState<TeamImportKind>('members');
+export default function ImportUploadCard({ teamId, allowed, onUploaded }: { allowed: TeamImportKind[]; teamId: number; onUploaded: (batchId: number) => void }) {
+  // Templates and reference keys follow the same server permissions as uploads.
+  const kinds = IMPORT_KINDS.filter((entry) => allowed.includes(entry.value));
+  const [kind, setKind] = useState<TeamImportKind>(kinds[0].value);
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState(IMPORT_DEFAULT_SOURCE);
   const [problem, setProblem] = useState<string | null>(null);
@@ -59,7 +62,7 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
     }
   };
 
-  // The blank template, or the example file with three made-up people; both go through the signed-in API.
+  // The blank template, or the example file with sample rows; both go through the signed-in API.
   const downloadTemplate = async (downloadKind: TeamImportKind, example: boolean) => {
     if (templateBusy) return;
     setTemplateBusy(true); setTemplateError('');
@@ -77,9 +80,13 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
   return <Paper variant="outlined" component="section" aria-label="Upload an import file" sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack spacing={2}>
       <Typography variant="h6" component="h2">Import a file</Typography>
-      <Typography variant="body2" color="text.secondary">Import members first, then equipment, then stations, then what works on each station.</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {kind === 'assets' ? 'Give each new item a key and say where it is.'
+          : kind === 'sweeps' ? 'Add the antenna system first. Import past tests only.'
+          : 'Import members first, then equipment, then stations, then what works on each station.'}
+      </Typography>
       <TextField select label="File kind" size="small" value={kind} disabled={busy} onChange={(event) => setKind(event.target.value as TeamImportKind)} fullWidth sx={{ maxWidth: 420, '& .MuiInputBase-root': { minHeight: 44 } }}>
-        {IMPORT_KINDS.map((entry) => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}
+        {kinds.map((entry) => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}
       </TextField>
       {error && <TeamError message={error} />}
 
@@ -118,14 +125,11 @@ export default function ImportUploadCard({ teamId, onUploaded }: { teamId: numbe
       <Box component="section" aria-label="Templates and keys">
         <Typography variant="h6" component="h3">Templates and keys</Typography>
         <Typography variant="body2" color="text.secondary">Keys for records in this source connect your files.</Typography>
-        {IMPORT_KINDS.map((entry) => <Box key={entry.value} sx={{ py: 1, borderBottom: 1, borderColor: 'divider',
+        {kinds.map((entry) => <Box key={entry.value} sx={{ py: 1, borderBottom: 1, borderColor: 'divider',
           '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
           <Typography>{entry.label}</Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(entry.value, false)}
-              aria-label={`${entry.label} blank template`} sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Blank template</Button>
-            <Button variant="text" disabled={templateBusy || busy} onClick={() => void downloadTemplate(entry.value, true)}
-              aria-label={`${entry.label} example file`} sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Example file</Button>
+            <TemplateButtons label={entry.label} disabled={templateBusy || busy} onDownload={(example) => downloadTemplate(entry.value, example)} />
             <Button variant="text" disabled={keysBusy || busy} onClick={() => void downloadKeys(entry.value)}
               aria-label={`${entry.label} reference keys`} sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Reference keys</Button>
           </Stack>

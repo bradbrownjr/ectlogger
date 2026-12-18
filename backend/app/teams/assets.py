@@ -98,6 +98,11 @@ async def check_new_holder(db, team_id, membership_id):
         return
     stage = await db.scalar(select(TeamMembership.stage).where(
         TeamMembership.id == membership_id, TeamMembership.team_id == team_id))
+    check_holder_stage(stage)
+
+
+def check_holder_stage(stage):
+    """Also used by previews, which load the team's stages together."""
     if stage is None:
         raise HTTPException(400, "Choose a member of this team as the holder.")
     if stage not in TEAMMATE_STAGES:

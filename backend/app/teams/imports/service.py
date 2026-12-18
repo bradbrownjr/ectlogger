@@ -1,6 +1,6 @@
 """Import batches: upload, mapping, decisions, commit, reverse, downloads
 and retention. The router (routers/teams_imports.py) checks who may act
-(access.may_import) and holds the team write lock; everything here runs
+(access.may_import_kind) and holds the team write lock; everything here runs
 inside that lock and adds to the caller's transaction.
 
 Each kind supplies the writes for its records. Each accepted row runs in
@@ -262,7 +262,10 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
     stored_dependencies = {row.id: _raw(row).get("dependency_errors") for row in rows}
     results = await recompute(db, batch, state, rows=rows)
     final = []
-    for row, result in zip(rows, results):
+    kind = import_kind(batch.kind)
+    # The preview stays in file order, but kits must exist before their contents.
+    pairs = getattr(kind, "commit_order", zip)(rows, results)
+    for row, result in pairs:
         outcome, membership_id, record_id, version_seen, profile_version_seen = stored[row.id]
         messages = json.loads(row.messages)
         if outcome == "error":
@@ -289,13 +292,13 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
                    result.target_profile_version, result.record_created_at)
         if result.outcome == "error" or current != preview:
             row.outcome = "conflict"
+            subject = getattr(kind, "CONFLICT_SUBJECT", "roster")
             row.messages = json.dumps(messages if result.outcome == "error" else [
-                {"column": "", "text": "The roster changed after the preview, so this row was not applied."}])
+                {"column": "", "text": f"The {subject} changed after the preview, so this row was not applied."}])
             final.append("conflict")
             continue
         try:
             async with db.begin_nested():
-                kind = import_kind(batch.kind)
                 write = kind.create_record if outcome == "create" else kind.update_record
                 member_id, version_after, profile_version, changes = await write(db, team, batch, result, state, actor)
         except HTTPException as exc:
@@ -312,9 +315,12 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
         row.changes = json.dumps(changes, default=str)
         row.outcome = ("created" if outcome == "create" else "updated" if changes["applied"] else "unchanged")
         final.append(row.outcome)
+    final_version = getattr(kind, "final_version", None)
     for row in rows:
         if row.outcome not in ("created", "updated", "unchanged"):
             row.changes = None  # nothing was applied; the cells stay in raw until retention
+        elif final_version:
+            row.target_version = final_version(row, state)
     counts = R.counts(final)
     batch.counts = json.dumps(counts)
     batch.status = "committed"
@@ -391,10 +397,14 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
     await _refuse_if_newer_import(db, team, batch, actor)
     reversed_rows = kept = 0
     rows = await batch_rows(db, batch)
+    kind = import_kind(batch.kind)
+    reversal_order = getattr(kind, "reversal_order", None)
     if batch.kind == "capabilities":
         rows.reverse()
+    elif reversal_order:
+        rows = await reversal_order(db, team, rows, state)
     for index, row in enumerate(rows):
-        await import_kind(batch.kind).reverse_row(db, team, batch, row, state, actor)
+        await kind.reverse_row(db, team, batch, row, state, actor)
         if batch.kind == "capabilities" and row.outcome == "reversed":
             for earlier in rows[index + 1:]:
                 if earlier.record_id == row.record_id and earlier.outcome == "created" and earlier.target_version == row.target_version - 1:
@@ -407,8 +417,11 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
     batch.status = "reversed"
     batch.reversed_at, batch.reversed_by_id = now(), actor.id
     batch.version += 1
-    record_team_history(db, team.id, "import.reversed", actor, None,
-                        {"batch_id": batch.id, "restored": reversed_rows, "conflicts": kept})
+    details = {"batch_id": batch.id, "restored": reversed_rows, "conflicts": kept}
+    reversal_details = getattr(kind, "reversal_details", None)
+    if reversal_details:
+        details.update(kind=batch.kind, **reversal_details(rows, state))
+    record_team_history(db, team.id, "import.reversed", actor, None, details)
     return counts
 
 

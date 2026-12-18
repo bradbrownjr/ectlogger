@@ -329,7 +329,7 @@ def source_cell(cell: str) -> str:
     return unprotect_cell(cell).strip()
 
 
-def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
+def read_row(cells, headers, mapping: Mapping, state: TeamState, *, keep_unknown=False) -> ReadRow:
     read = ReadRow()
     maps = {target: {value_key(k): v for k, v in m.items()} for target, m in mapping.value_maps.items()}
     stage_extra = {}
@@ -425,7 +425,7 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState) -> ReadRow:
                 _error(read, header, "Choose what this value means.")
                 continue
             value = mapped
-        if target.kind == "choice" and value in BLANK_VALUES:
+        if target.kind == "choice" and value in BLANK_VALUES and not keep_unknown:
             # "Unknown" (deployment, background check) is what a record holds
             # when nothing is known: like a blank cell, it sets and clears
             # nothing, so it never replaces a known answer.

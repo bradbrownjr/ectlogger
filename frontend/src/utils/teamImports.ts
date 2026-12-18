@@ -155,7 +155,7 @@ export function outcomeFilters(counts: TeamImportCounts, status: string): Outcom
 export function commitSummary(counts: TeamImportCounts, kind: string = 'members'): string {
   const p = importCountParts(counts);
   const left = p.skipped + p.errors + p.review + p.unmapped;
-  const nouns: Record<string, [string, string]> = { members: ['person', 'people'], equipment: ['item', 'items'], stations: ['station', 'stations'], capabilities: ['station capability', 'station capabilities'] };
+  const nouns: Record<string, [string, string]> = { members: ['person', 'people'], equipment: ['item', 'items'], assets: ['item', 'items'], sweeps: ['sweep', 'sweeps'], stations: ['station', 'stations'], capabilities: ['station capability', 'station capabilities'] };
   const [one, many] = nouns[kind] ?? ['record', 'records'];
   const people = (n: number) => `${n} ${plural(n, one, many)}`;
   let first: string;
@@ -481,6 +481,8 @@ export const IMPORT_KINDS = [
   { value: 'equipment', label: 'Equipment', record: 'item' },
   { value: 'stations', label: 'Stations', record: 'station' },
   { value: 'capabilities', label: 'What works on each station', record: 'station capability' },
+  { value: 'assets', label: 'Team equipment and kits', record: 'item' },
+  { value: 'sweeps', label: 'Antenna sweeps', record: 'sweep' },
 ] as const;
 
 export function importKindLabel(kind: string): string {
@@ -499,7 +501,8 @@ export function dependencyMessage(issue: { key: string; kind: string }): string 
 
 export function importRowName(kind: string, row: Pick<TeamImportRow, 'cells' | 'items'>, headers: readonly string[], columns: Record<string, string>): string {
   if (kind === 'members') return rowDisplayName(row, headers, columns);
-  const fieldNames = kind === 'equipment' ? ['make_model'] : kind === 'stations' ? ['name'] : ['band', 'mode'];
+  const fieldNames = kind === 'equipment' ? ['make_model'] : kind === 'sweeps' ? ['system', 'tested_on']
+    : kind === 'capabilities' ? ['band', 'mode'] : ['name'];
   return fieldNames.map((field) => {
     const index = headers.indexOf(headerFor(columns, field) ?? '');
     const cell = index < 0 ? '' : row.cells?.[index] ?? '';

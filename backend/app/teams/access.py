@@ -207,6 +207,22 @@ def may_import(a: TeamAccess) -> bool:
     return (a.is_team_admin or a.roster_whole_team) and not a.archived
 
 
+def may_import_kind(a: TeamAccess, kind: str) -> bool:
+    """Personal equipment belongs to the roster. Team equipment has its own managers."""
+    if kind in ("assets", "sweeps"):
+        return may_edit_equipment(a)
+    return may_import(a)
+
+
+def may_import_any(a: TeamAccess) -> bool:
+    return may_import(a) or may_edit_equipment(a)
+
+
+def may_list_imports(a: TeamAccess, kind: str | None = None) -> bool:
+    """Support sees summaries only. Managers see the kinds they can open."""
+    return a.is_support_admin or (may_import_any(a) if kind is None else may_import_kind(a, kind))
+
+
 def may_review_appointment(a: TeamAccess) -> bool:
     """Approve or decline a title a roster import added (5.11: imported staff
     appointments are "pending authorized review"; M2: "verify that imported

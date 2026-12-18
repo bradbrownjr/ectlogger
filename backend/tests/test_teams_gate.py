@@ -1112,6 +1112,7 @@ CASES: Dict[tuple, Case] = {
         "b_admin", team, const({"items": [{"name": "Imported B hall"}]}), whole_team=True),
     ("POST", "/api/teams/{team_id}/locations/import"): Case(
         "b_admin", team, const({"items": [{"name": "Imported B hall"}]}), whole_team=True),
+    ("GET", "/api/teams/{team_id}/locations/template.csv"): Case("b_admin", team, query="?example=true", whole_team=True),
     ("POST", "/api/teams/{team_id}/locations/read-file"): Case(
         "b_admin", team, const(Multipart(files={"file": ("sites.csv", b"Name\nHall\n", "text/csv")}, data={})), whole_team=True),
     # Training: every teammate reads the list (b_member's read is checked for leaks);

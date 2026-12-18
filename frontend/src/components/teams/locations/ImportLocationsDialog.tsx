@@ -4,6 +4,8 @@ import {
   Select, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
+import TemplateButtons from '../imports/TemplateButtons';
+import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
 import Sensitive from '../../shared/Sensitive';
 import { teamLocationApi, type TeamLocationImportPreview, type TeamLocationImportResult, type TeamLocationImportStatus, type TeamLocationType } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
@@ -40,6 +42,21 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
   const [type, setType] = useState<TeamLocationType>('shelter');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+  const downloadTemplate = async (example: boolean) => {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const response = await teamLocationApi.template(teamId, example);
+      saveBlob(response.data, filenameFromDisposition(response.headers['content-disposition'],
+        example ? 'locations-example.csv' : 'locations-template.csv'));
+    } catch (err) {
+      setDownloadError(await blobErrorMessage(err, 'Could not download the file.'));
+    } finally {
+      setDownloading(false);
+    }
+  };
   const [error, setError] = useState('');
   const [preview, setPreview] = useState<TeamLocationImportPreview>();
 
@@ -128,6 +145,10 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
         <Button variant="outlined" startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }} onClick={() => fileInput.current?.click()} disabled={loading || saving}>Choose file</Button>
         <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{loading ? 'Reading…' : file ? file.name : 'No file chosen'}</Typography>
       </Box>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+        <TemplateButtons label="Locations" disabled={downloading || saving} onDownload={downloadTemplate} />
+      </Box>
+      {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{downloadError}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       {/* Shows once the file has been read. */}

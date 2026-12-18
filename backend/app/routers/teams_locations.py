@@ -20,16 +20,18 @@ import writes one row with counts.
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
 from sqlalchemy import select
 
 from app import schemas as S
 from app.models import TeamLocation
 from app.routers.teams_core import Db, Viewer, _team_for
+from app.routers.teams_export import download_headers
 from app.services.site_file import read_site_upload
 from app.teams import access as A
 from app.teams import locations as R
 from app.teams.history import record_team_history
+from app.teams.imports.equipment import _csv
 from app.teams.members import check_version
 
 router = APIRouter()
@@ -163,6 +165,20 @@ async def restore_location(team_id: int, location_id: int, data: S.TeamVersion, 
 
 
 # ========== IMPORT ==========
+
+@router.get("/{team_id}/locations/template.csv")
+async def location_template(team_id: int, db: Db, user: Viewer, example: bool = False):
+    """Blank or example CSV with the headings siteImport and teamLocationImport recognize."""
+    team, _ = await _team_for(db, team_id, user, A.may_manage_locations)
+    rows = [["Name", "Address", "Town", "State", "Latitude", "Longitude", "Notes", "Supported"]]
+    if example:
+        rows.extend([
+            ["Example Shelter", "10 Example Road", "Example Town", "ME", 44.123, -69.456, "East door", "Yes"],
+            ["Sample Hall", "22 Sample Street", "Example Town", "ME", "", "", "", "No"],
+        ])
+    suffix = "locations-example.csv" if example else "locations-template.csv"
+    return Response(_csv(rows), media_type="text/csv", headers=download_headers(team, suffix))
+
 
 @router.post("/{team_id}/locations/read-file", response_model=S.SiteFileResponse)
 async def read_location_file(team_id: int, db: Db, user: Viewer, file: UploadFile = File(...),

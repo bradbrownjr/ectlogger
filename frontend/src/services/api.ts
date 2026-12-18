@@ -1050,6 +1050,7 @@ export interface TeamOwnSectionLink extends TeamVersion {
   accepted_at: string | null;
 }
 export interface TeamDetail extends TeamOverview {
+  may_import_kinds?: TeamImportKind[];
   description: string | null;
   stats?: TeamStats | null;
   /** The team's own pending or active link, for whoever may manage it. */
@@ -2364,6 +2365,8 @@ export interface TeamLocationImportPreview {
 export interface TeamLocationImportResult { added: number; already_on_list: number; repeated: number }
 const locationPath = (teamId: number, locationId: number) => `${teamPath(teamId)}/locations/${locationId}`;
 export const teamLocationApi = {
+  template: (teamId: number, example: boolean) =>
+    api.get<Blob>(`${teamPath(teamId)}/locations/template.csv`, { params: { example }, responseType: 'blob' }),
   list: (teamId: number, includeArchived = false) =>
     api.get<TeamLocationList>(`${teamPath(teamId)}/locations`, { params: includeArchived ? { include_archived: true } : {} }),
   add: (teamId: number, data: Partial<TeamLocationFields> & Pick<TeamLocationFields, 'name'>) =>
@@ -2959,7 +2962,7 @@ export interface TeamImportCounts {
   reversal?: { reversed: number; kept: number };
 }
 export type TeamImportStatus = 'draft' | 'committed' | 'reversed';
-export type TeamImportKind = 'members' | 'equipment' | 'stations' | 'capabilities';
+export type TeamImportKind = 'members' | 'equipment' | 'stations' | 'capabilities' | 'assets' | 'sweeps';
 export interface TeamImportSummary {
   id: number;
   kind: TeamImportKind;

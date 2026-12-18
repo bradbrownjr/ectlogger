@@ -10,7 +10,7 @@ import { teamApi, teamImportApi, type TeamDetail, type TeamImportSummary } from 
 import { getErrorMessage } from '../../utils/apiErrors';
 import { teamViewKey } from '../../utils/teams';
 
-// ========== ROSTER IMPORTS: UPLOAD AND LIST ==========
+// ========== TEAM IMPORTS: UPLOAD AND LIST ==========
 // Remounted (key) for each team, account and admin mode, like the roster, so a list loaded for one viewer
 // is never shown to the next. The list holds counts and names of files, never a value from a file.
 export default function TeamImports() {
@@ -59,12 +59,14 @@ function TeamImportsPage() {
     {batches && team && <>
       {/* ========== PAGE HEADER ========== */}
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
-        <BackArrow to={`/teams/${id}/roster`} label="Back to the roster" />Imports
+        {team.may_import_kinds?.includes('members')
+          ? <BackArrow to={`/teams/${id}/roster`} label="Back to the roster" />
+          : <BackArrow to={`/teams/${id}/equipment`} label="Back to equipment" />}Imports
         <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
       </Typography>
 
       {/* ========== UPLOAD ========== */}
-      {!team.archived && <ImportUploadCard teamId={id} onUploaded={(batchId) => navigate(`/teams/${id}/roster/import/${batchId}`)} />}
+      {!team.archived && !!team.may_import_kinds?.length && <ImportUploadCard allowed={team.may_import_kinds} teamId={id} onUploaded={(batchId) => navigate(`/teams/${id}/roster/import/${batchId}`)} />}
       {team.archived && <Alert severity="info">This team is archived, so it cannot import files.</Alert>}
 
       {/* ========== IMPORTS, NEWEST FIRST ========== */}

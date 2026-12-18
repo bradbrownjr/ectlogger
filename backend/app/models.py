@@ -3007,7 +3007,8 @@ class TeamExternalKey(Base):
     """A source system's key for a team record, so a re-import finds the same
     record (5.11). Keys are text, compared exactly after trimming, leading
     zeros kept. record_id names a row of the table `kind` stands for
-    (member: team_memberships, equipment: team_member_equipment). Deleting a
+    (member: team_memberships, equipment: team_member_equipment,
+    asset: team_assets, station: team_station_configs, sweep: team_antenna_sweeps). Deleting a
     record removes its keys explicitly because the target table varies."""
     __tablename__ = "team_external_keys"
     __table_args__ = (UniqueConstraint("team_id", "namespace", "kind", "key", name="uq_team_external_key"),)
@@ -3015,7 +3016,7 @@ class TeamExternalKey(Base):
     id = Column(Integer, primary_key=True, index=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
     namespace = Column(String(100), nullable=False)
-    kind = Column(String(20), nullable=False)  # member or equipment
+    kind = Column(String(20), nullable=False)  # member, equipment, station, asset or sweep
     key = Column(String(200), nullable=False)
     record_id = Column(Integer, nullable=False, index=True)
     batch_id = Column(Integer, ForeignKey("team_import_batches.id", ondelete="SET NULL"), nullable=True, index=True)
