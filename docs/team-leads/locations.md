@@ -4,8 +4,8 @@ summary: Listing the shelters, EOCs, points of distribution and other places a t
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-16
-review_by: 2027-12-16
+revised: 2026-12-18
+review_by: 2027-12-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/locations/
 ---
@@ -45,7 +45,7 @@ Addresses are hidden while Public mode is on, like a member's contact details. T
 
 ## Import an agency's list
 
-An EMA often sends its shelter or POD list as a spreadsheet. Import it once instead of typing it.
+An EMA often sends its shelter or POD list as a spreadsheet. Import it once instead of typing it. If you are starting a list, open the import dialog and choose **Blank template** for a CSV with just the headings or **Example file** to see sample rows. Replace the examples with your own locations before importing.
 
 1. Click the import icon at the top of the page and choose the file, an Excel workbook (.xlsx) or a CSV file. Choose the **Sheet** if the workbook has more than one.
 2. Check **Headings are on** and match the **Columns**. The page guesses from the headings, so most lists need no changes. Choose the column that holds each location's **Name**.

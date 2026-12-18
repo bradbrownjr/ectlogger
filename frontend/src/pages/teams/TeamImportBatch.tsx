@@ -271,10 +271,12 @@ function ImportBatchPage() {
         onClose={() => setConfirm(null)} onSubmit={confirmed}>
         <Typography>{commitSummary(detail.counts, detail.kind)}</Typography>
         <Typography>
-          {detail.kind === 'capabilities' ? 'Each new combination is added to its station.' : detail.mapping?.update_policy === 'update'
+          {detail.kind === 'sweeps' ? 'This import records past tests only. It never completes a maintenance task.'
+            : detail.kind === 'capabilities' ? 'Each new combination is added to its station.' : detail.mapping?.update_policy === 'update'
             ? 'Values that differ from what is on a record are replaced.'
             : 'A value already on a record is never changed.'}
         </Typography>
+        {detail.kind === 'assets' && <Typography>Existing items keep their kit, holder, location, status and owner.</Typography>}
         {detail.kind === 'members' && <Typography>The import does not invite anyone, send email, link accounts or give permissions.</Typography>}
         {busy && <Typography color="text.secondary" aria-live="polite">Importing. Stay on this page until it finishes.</Typography>}
       </MemberDialog>}

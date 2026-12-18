@@ -224,3 +224,16 @@ def test_the_guide_names_every_accepted_value():
     for target in TARGETS.values():
         for code in target.choices:
             assert label_for(target, code) in text, f"{target.label}: the guide lacks {label_for(target, code)}"
+
+
+@pytest.mark.parametrize("kind, heading", [("assets", "Team equipment and kits"), ("sweeps", "Antenna sweeps")])
+async def test_equipment_guide_columns(kind, heading):
+    from app.teams.imports import assets, sweeps
+
+    guide = GUIDE.with_name("importing-equipment-and-stations.md")
+    section = guide.read_text().split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+    table = section.split("### Columns", 1)[1].split("\n### ", 1)[0]
+    rows = [line for line in table.splitlines() if line.startswith("|")]
+    labels = {re.sub(r"[*`]", "", line.split("|")[1]).strip() for line in rows[2:]}
+    targets = {"assets": assets, "sweeps": sweeps}[kind].TARGETS
+    assert labels == {target.label for target in targets.values() if target.kind != "ignore"}

@@ -104,6 +104,12 @@ describe('outcomeFilters', () => {
 });
 
 describe('commitSummary', () => {
+  it('names team items and antenna sweeps in the preview and confirmation', () => {
+    expect(importKindLabel('assets')).toBe('Team equipment and kits');
+    expect(importKindLabel('sweeps')).toBe('Antenna sweeps');
+    expect(commitSummary({ create: 1, update: 2 }, 'assets')).toBe('Add 1 item, update 2.');
+    expect(commitSummary({ create: 2 }, 'sweeps')).toBe('Add 2 sweeps.');
+  });
   it('says what will be added, updated and left out', () => {
     expect(commitSummary({ rows: 45, create: 12, update: 30, skip: 1, error: 1, review: 1 }))
       .toBe('Add 12 people, update 30. 3 rows will not be imported.');

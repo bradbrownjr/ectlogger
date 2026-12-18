@@ -115,7 +115,10 @@ function EquipmentPage({ teamId }: { teamId: number }) {
         Equipment
         {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
       </Typography>
-      <Stack direction="row" gap={1}>
+      <Stack direction="row" gap={1} flexWrap="wrap">
+        {/* Only offer imports the team response allows. */}
+        {team?.may_import_kinds?.some((kind) => kind === 'assets' || kind === 'sweeps') &&
+          <Button component={RouterLink} to={`/teams/${teamId}/roster/import`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Imports</Button>}
         {/* Shows when the server allows the team maintenance queue. */}
         {register?.may_see_maintenance && <Button component={RouterLink} to={`/teams/${teamId}/equipment/maintenance`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Maintenance</Button>}
         {/* Every teammate can open the list of owners. */}
