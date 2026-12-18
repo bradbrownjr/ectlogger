@@ -21,6 +21,7 @@ from app.routers.teams_core import Db, SignedIn, _team_for
 from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams import custody as C
+from app.teams import guides as G
 from app.teams import maintenance as M
 from app.teams import sweeps as W
 from app.teams import ownership as O
@@ -35,7 +36,8 @@ router = APIRouter()
 KIND_ORDER = ("own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
               "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
               "equipment_to_recover", "form_8282", "grant_inventory", "library_review",
-              "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review")
+              "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
+              "kit_guide_review", "kit_guide_problems")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -255,6 +257,10 @@ async def attention(team_id: int, db: Db, user: SignedIn):
             items.append(S.TeamAttentionItem(kind="antenna_sweep_needed", count=changed))
         if unreviewed:
             items.append(S.TeamAttentionItem(kind="antenna_sweep_review", count=unreviewed))
+
+    # A library owner may have reports even without equipment management rights.
+    if A.may_receive_guide_attention(access):
+        items.extend(S.TeamAttentionItem(**row) for row in await G.attention(db, team_id, access))
 
     # Soonest first; overdue rows are the oldest dates, so they lead and none is dropped.
     items.sort(key=lambda row: (row.on is None, row.on or today, KIND_ORDER.index(row.kind), row.item_id or 0))

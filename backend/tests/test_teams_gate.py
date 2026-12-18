@@ -33,7 +33,7 @@ from typing import Awaitable, Callable, Dict, Optional
 import pytest
 from sqlalchemy import delete, func, select
 
-from tests import sweep_gate_cases
+from tests import guide_gate_cases, sweep_gate_cases
 from app.database import Base
 from app.main import app
 from app.models import (
@@ -53,7 +53,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = ("b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = ("guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -787,10 +787,12 @@ MAINTENANCE_CASES = {
 }
 
 
+GUIDE_CASES = guide_gate_cases.cases(Case, maintenance_params, const)
 SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
 
 
 CASES: Dict[tuple, Case] = {
+    **GUIDE_CASES,
     **SWEEP_CASES,
     **MAINTENANCE_CASES,
     # Teams
@@ -1330,6 +1332,8 @@ async def test_gate(client, db, route):
     method, path = route
     case = CASES[route]
     w = await build(db)
+    if route in GUIDE_CASES:
+        await guide_gate_cases.seed(db, w, NOW)
     if route in SWEEP_CASES:
         await sweep_gate_cases.seed(client, db, w)
     if route in MAINTENANCE_CASES:

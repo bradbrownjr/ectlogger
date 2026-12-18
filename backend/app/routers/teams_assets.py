@@ -28,7 +28,7 @@ from sqlalchemy import select
 
 from app import schemas as S
 from app.audit import field_changes
-from app.models import TeamAsset, TeamAssetDonation, TeamMaintenancePlan, TeamMemberProfile, TeamMembership, User
+from app.models import TeamAsset, TeamAssetDonation, TeamKitGuide, TeamMaintenancePlan, TeamMemberProfile, TeamMembership, User
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import assets as R
@@ -518,6 +518,11 @@ async def update_asset(team_id: int, asset_id: int, data: S.TeamAssetUpdate, db:
             raise HTTPException(400, "This item has a donation record. Its acquisition stays Donated.")
     if "category" in values:
         R.check_still_a_kit(assets, item, values["category"])
+        # Reclassifying an empty kit must not strand an active guide.
+        if item.category == ASSET_KIT_CATEGORY and values["category"] != ASSET_KIT_CATEGORY:
+            if await db.scalar(select(TeamKitGuide.id).where(
+                    TeamKitGuide.kit_id == item.id, TeamKitGuide.item_id.is_not(None))):
+                raise HTTPException(409, "Unlink this kit's guides before changing its category.")
     if "usual_location_id" in values:
         LOC.check_asset_location(await LOC.team_locations(db, team.id), values["usual_location_id"], item.usual_location_id)
     LOC.settle_usual_place(values, item)

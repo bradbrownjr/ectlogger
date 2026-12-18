@@ -25,9 +25,9 @@ from sqlalchemy.exc import IntegrityError
 from app import schemas as S
 from app.audit import field_changes, record_event
 from app.models import (
-    LibraryReference, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamMemberProfile, TeamMembership, User,
+    LibraryReference, TeamAsset, TeamKitGuide, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamMemberProfile, TeamMembership, User,
 )
-from app.routers.teams_core import Db, SignedIn, Viewer, _team_for
+from app.routers.teams_core import Db, SignedIn, Viewer, _support_read, _team_for
 from app.teams import access as A
 from app.teams import library as L
 from app.teams.constants import LIBRARY_CATEGORIES, REFERENCE_CATEGORIES
@@ -204,6 +204,9 @@ async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemRes
     if A.may_see_library_people(access):
         people = await _people(db, team_id, [i.owner_membership_id for i in items] + [i.deputy_membership_id for i in items])
 
+    linked = set()
+    if ids and A.may_edit_library(access):
+        linked = set(await db.scalars(select(TeamKitGuide.item_id).where(TeamKitGuide.item_id.in_(ids))))
     responses = []
     for item in items:
         ref = refs.get(item.reference_id)
@@ -216,7 +219,7 @@ async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemRes
             status=item.status, superseded_by_id=item.superseded_by_id, visibility=item.visibility,
             sort_order=item.sort_order, file=_file_summary(file) if file is not None else None,
             created_at=item.created_at, updated_at=item.updated_at, version=item.version,
-            actions=A.library_item_actions(access, item),
+            actions=A.library_item_actions(access, item, linked=item.id in linked),
         ))
     return responses
 
@@ -227,6 +230,11 @@ def _saved_by(user) -> Optional[str]:
 
 async def _item_detail(db, team_id, access, item) -> S.TeamLibraryItemDetail:
     detail = (await _item_responses(db, team_id, access, [item], S.TeamLibraryItemDetail))[0]
+    if A.may_read_kit_guide(access, item):
+        kits = await db.execute(select(TeamAsset.id, TeamAsset.name).join(TeamKitGuide, TeamKitGuide.kit_id == TeamAsset.id)
+                                .where(TeamAsset.team_id == team_id, TeamKitGuide.item_id == item.id)
+                                .order_by(TeamAsset.name, TeamAsset.id))
+        detail.guide_kits = [S.TeamAssetRef(id=key, name=name) for key, name in kits]
     if item.kind == "page":
         detail.body = item.body
     if A.may_see_library_history(access):
@@ -312,7 +320,10 @@ async def team_library_item(team_id: int, item_id: int, db: Db, user: Viewer):
     team, access = await _team_for(db, team_id, user)
     item = await _readable_item(db, team, access, item_id)
     detail = await _item_detail(db, team.id, access, item)
-    if A.note_library_support_read(db, access, user, team, [item], "library item"):
+    # Public pages can still carry a private kit list for a support reader.
+    if detail.guide_kits:
+        await _support_read(db, access, user, team, "library item and kits", lambda a: A.may_read_kit_guide(a, item))
+    elif A.note_library_support_read(db, access, user, team, [item], "library item"):
         await db.commit()
     return detail
 
@@ -371,11 +382,10 @@ def _parse_file_item(data: str) -> S.TeamLibraryFileItemCreate:
         raise HTTPException(422, jsonable_encoder(exc.errors(include_url=False, include_context=False)))
 
 
-@router.post("/{team_id}/library", response_model=S.TeamLibraryItemDetail, status_code=201)
-async def add_library_item(team_id: int, data: S.TeamLibraryItemCreate, db: Db, user: Viewer):
-    """Add a link, page or pinned shared reference. Team administrators and
-    library editors. A team pins a reference once (409 the second time)."""
-    team, access = await _team_for(db, team_id, user, A.may_edit_library, write=True)
+async def create_library_item(db, team, access, user, data: S.TeamLibraryItemCreate):
+    """Write an item, first page version and history in the caller's team transaction."""
+    if not A.may_edit_library(access):
+        raise HTTPException(403, "You do not have permission to edit this library.")
     values = data.model_dump()
     await L.check_item_links(db, team.id, values)
     now = datetime.now(timezone.utc)
@@ -385,6 +395,15 @@ async def add_library_item(team_id: int, data: S.TeamLibraryItemCreate, db: Db, 
     if item.kind == "page":
         _page_version(db, item, user)
     record_team_history(db, team.id, "library.item_added", user, details=_about(item))
+    return item
+
+
+@router.post("/{team_id}/library", response_model=S.TeamLibraryItemDetail, status_code=201)
+async def add_library_item(team_id: int, data: S.TeamLibraryItemCreate, db: Db, user: Viewer):
+    """Add a link, page or pinned shared reference. Team administrators and
+    library editors. A team pins a reference once (409 the second time)."""
+    team, access = await _team_for(db, team_id, user, A.may_edit_library, write=True)
+    item = await create_library_item(db, team, access, user, data)
     await _commit_item(db)
     return await _item_detail(db, team.id, access, item)
 
@@ -489,9 +508,12 @@ async def delete_library_item(team_id: int, item_id: int, data: S.TeamVersion, d
     """Remove an item, its files and its page versions (`version` in the
     body, as other Teams deletes take it). The files are deleted from disk
     only after the removal commits."""
-    team, _ = await _team_for(db, team_id, user, A.may_edit_library, write=True)
+    team, access = await _team_for(db, team_id, user, A.may_edit_library, write=True)
     item = await _team_item(db, team.id, item_id)
     check_version(item, data.version)
+    linked = await db.scalar(select(TeamKitGuide.id).where(TeamKitGuide.item_id == item.id))
+    if not A.may_remove_library_item(access, linked is not None):
+        raise HTTPException(409, "Unlink this guide from its kits before deleting it.")
     stored = (await db.scalars(select(TeamLibraryFile.stored_name).where(TeamLibraryFile.item_id == item.id))).all()
     paths = [L.file_path(team.id, name) for name in stored]
 

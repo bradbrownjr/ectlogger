@@ -5324,7 +5324,8 @@ class TeamAttentionItem(BaseModel):
     kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
                   "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
                   "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory",
-                  "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review"]
+                  "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
+                  "kit_guide_review", "kit_guide_problems"]
     on: date | None = None
     count: int | None = None
     # training: members missing a required course (missing), members with a
@@ -5783,6 +5784,7 @@ class TeamLibraryPageVersionSummary(BaseModel):
 
 
 class TeamLibraryItemDetail(TeamLibraryItemResponse):
+    guide_kits: list["TeamAssetRef"] | None = None
     body: str | None = None
     # History, sent only to those who may edit the library: every saved page
     # body (without the text) and every file ever uploaded, newest first.
@@ -7345,3 +7347,37 @@ class AntennaSweepInput(BaseModel):
 
 class SweepReview(BaseModel):
     outcome_note: Annotated[str, Field(min_length=1, max_length=10000, pattern=r"\S")]
+
+
+# ========== KIT OPERATING GUIDES ==========
+class KitGuideLink(BaseModel):
+    model_config = {"extra": "forbid"}
+    item_id: int
+
+
+class KitGuideDraft(BaseModel):
+    model_config = {"extra": "forbid"}
+    title: LibraryTitle
+
+
+class KitGuideRuntime(TeamVersion):
+    model_config = {"extra": "forbid", "allow_inf_nan": False, "str_strip_whitespace": True}
+    hours: float | None = Field(None, ge=0)
+    measured_on: date | None = None
+    battery: AssetText | None = None
+    transmit_share: AssetText | None = None
+    power_level: AssetText | None = None
+    temperature: AssetText | None = None
+
+
+GuideNote = Annotated[str, Field(min_length=1, max_length=10000, pattern=r"\S")]
+
+
+class KitGuideProblem(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    problem: GuideNote
+
+
+class KitGuideResolution(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    resolution: GuideNote

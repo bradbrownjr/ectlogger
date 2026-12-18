@@ -348,12 +348,17 @@ def may_see_library_people(a: TeamAccess) -> bool:
     return may_see_directory(a)
 
 
-def library_item_actions(a: TeamAccess, item) -> Dict[str, bool]:
+def may_remove_library_item(a, linked):
+    # A library edit cannot implicitly unlink a guide from an equipment record.
+    return may_edit_library(a) and not linked
+
+
+def library_item_actions(a: TeamAccess, item, *, linked=False) -> Dict[str, bool]:
     """The buttons for one item, from the same rules the endpoints use."""
     edit = may_edit_library(a)
     return {
         "edit": edit,
-        "delete": edit,
+        "delete": may_remove_library_item(a, linked),
         "replace_file": edit and item.kind == "file",
         "see_history": may_see_library_history(a) and item.kind in ("file", "page"),
     }
@@ -1523,3 +1528,48 @@ def sweep_actions(a, state, row, superseded, readable_effective_ids):
                 correct=may_correct_sweep(a, state.system, row, superseded, state.task_version(row)),
                 review=may_review_sweep(a, state.system, row, superseded),
                 upload=may_attach_sweep(a, state.system, row, superseded))
+
+
+# ========== KIT OPERATING GUIDES ==========
+def may_read_kit_guide(a, item):
+    """Even a public guide belongs to a kit in the members' register."""
+    return may_see_equipment(a) and may_read_library_item(a, item)
+
+
+def may_link_kit_guide(a, kit, item=None):
+    return (may_edit_equipment(a) and kit.archived_at is None
+            and (item is None or may_read_kit_guide(a, item)))
+
+
+def may_write_kit_guide(a, kit):
+    # Creating a draft writes to both the library and the equipment register.
+    return may_link_kit_guide(a, kit) and may_edit_library(a)
+
+
+def may_report_kit_guide(a, kit, item):
+    return a.is_teammate and not a.archived and kit.archived_at is None and may_read_kit_guide(a, item)
+
+
+def may_resolve_kit_guide(a, kit, item, report):
+    return may_link_kit_guide(a, kit, item) and report.resolved_at is None
+
+
+def kit_guide_actions(a, kit, item):
+    read = may_read_kit_guide(a, item)
+    manage = may_link_kit_guide(a, kit, item)
+    return dict(open=read, print=read, list_reports=read, report=may_report_kit_guide(a, kit, item),
+                review=manage, runtime=manage, unlink=manage, resolve=manage)
+
+
+def attention_kit_guide(a, item):
+    """An owner sees their own open reports while they can still read the guide."""
+    return (not a.archived and may_read_kit_guide(a, item)
+            and (may_edit_equipment(a) or (a.is_teammate and a.membership_id == item.owner_membership_id)))
+
+
+def may_see_guide_warning(a, item):
+    return item.kind == "page" and may_read_kit_guide(a, item) and (may_edit_equipment(a) or may_edit_library(a))
+
+
+def may_receive_guide_attention(a):
+    return a.is_teammate and not a.archived

@@ -3685,3 +3685,32 @@ class TeamAntennaSweepDocument(Base):
     sha256 = Column(String(64), nullable=False)
     recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     recorded_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamKitGuide(Base):
+    """An association with a library item. Unlinking preserves its review and reports."""
+    __tablename__ = "team_kit_guides"
+    __table_args__ = (UniqueConstraint("kit_id", "item_id"),)
+
+    id = Column(Integer, primary_key=True)
+    kit_id = Column(Integer, ForeignKey("team_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    item_id = Column(Integer, ForeignKey("team_library_items.id"), nullable=True, index=True)
+    reviewed_on = Column(Date, nullable=True)
+    reviewed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    contents = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    runtime = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamKitGuideReport(Base):
+    """A relief operator's discrepancy and the equipment staff's resolution."""
+    __tablename__ = "team_kit_guide_reports"
+
+    id = Column(Integer, primary_key=True)
+    guide_id = Column(Integer, ForeignKey("team_kit_guides.id", ondelete="CASCADE"), nullable=False, index=True)
+    problem = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    reported_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reported_at = Column(UTCDateTime, nullable=False)
+    resolution = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    resolved_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    resolved_at = Column(UTCDateTime, nullable=True)

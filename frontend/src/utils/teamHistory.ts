@@ -57,6 +57,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'asset.antenna_system_added': 'Added an antenna system',
   'asset.antenna_system_changed': 'Changed an antenna system',
   'asset.antenna_system_archived': 'Archived an antenna system',
+  'asset.guide_linked': 'Linked a kit guide',
+  'asset.guide_unlinked': 'Unlinked a kit guide',
+  'asset.guide_reviewed': 'Reviewed a kit guide',
+  'asset.guide_report_added': 'Reported a kit guide problem',
+  'asset.guide_report_resolved': 'Resolved a kit guide problem',
   'asset.sweep_recorded': 'Recorded an antenna sweep',
   'asset.sweep_corrected': 'Corrected an antenna sweep',
   'asset.sweep_reviewed': 'Reviewed an antenna sweep',
@@ -320,6 +325,11 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'asset.restored':
       extra = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       break;
+    case 'asset.guide_linked':
+    case 'asset.guide_unlinked':
+    case 'asset.guide_reviewed':
+    case 'asset.guide_report_added':
+    case 'asset.guide_report_resolved':
     case 'asset.antenna_system_added':
     case 'asset.antenna_system_changed':
     case 'asset.antenna_system_archived':

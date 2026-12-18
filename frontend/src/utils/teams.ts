@@ -308,6 +308,12 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
       case 'own_maintenance':
         return { key, overdue: item.status === 'overdue', to: `/teams/${teamId}/equipment/${item.item_id}#maintenance`,
           text: `${item.title}: ${item.status === 'overdue' ? 'overdue since' : 'due'} ${reviewDate(item.on)}` };
+      case 'kit_guide_review':
+        return { key, overdue: false, to: `/teams/${teamId}/equipment`,
+          text: `${counted(count, 'kit guide needs', 'kit guides need')} review` };
+      case 'kit_guide_problems':
+        return { key, overdue: false, to: item.item_id ? `/teams/${teamId}/equipment/${item.item_id}` : `/teams/${teamId}/equipment`,
+          text: counted(count, 'open kit guide problem', 'open kit guide problems') };
       case 'antenna_sweep_needed':
         return { key, overdue: false, to: `/teams/${teamId}/equipment`,
           text: `${counted(count, 'antenna system needs', 'antenna systems need')} a new sweep` };
