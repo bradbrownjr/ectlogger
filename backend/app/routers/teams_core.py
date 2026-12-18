@@ -24,6 +24,7 @@ from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 from app.teams.getting_started import getting_started_steps
 from app.teams.history import record_team_history
+from app.teams.imports.kinds import KINDS
 from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
 from app.teams.people import account_label, display_callsign, display_name
@@ -93,6 +94,9 @@ async def _member_counts(db, team_ids):
 async def _detail(db, team, access, user):
     fields = _overview(team, access)
     fields["description"] = team.description
+    # Import choices belong only on a manager's team page.
+    if A.may_import_any(access):
+        fields["may_import_kinds"] = [kind for kind in KINDS if A.may_import_kind(access, kind)]
     if A.may_see_members_view(access):
         counts = await _member_counts(db, [team.id])
         # M4: Populate hours from recorded team participation.

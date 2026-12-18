@@ -3,8 +3,7 @@ and reverse (TEAM-MANAGEMENT-NOTES.md 5.11). The rules are in
 app/teams/imports/; this file checks who may act and holds the team write
 lock around every write.
 
-Who: access.may_import (a team administrator, or a roster manager over the
-whole team, on a team that is not archived). Support access (a site
+Who: access.may_import_kind, using the stored kind for a batch. Support access (a site
 administrator in admin mode) is refused on every route except the list of
 imports, which it reads like other support reads, with no values.
 
@@ -39,20 +38,20 @@ def _no_store(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
 
 
-def _may_list(a):
-    return A.may_import(a) or a.is_support_admin
+async def _importer(db, team_id, user, kind, *, write=False):
+    return await _team_for(db, team_id, user, lambda a: A.may_import_kind(a, kind), write=write)
 
 
-async def _importer(db, team_id, user, *, write=False):
-    return await _team_for(db, team_id, user, A.may_import, write=write)
-
-
-async def _batch(db, team, batch_id):
+async def _batch(db, team_id, user, batch_id, *, write=False):
+    """Check the stored kind before returning any source values or allowing a write."""
+    team, access = await _team_for(db, team_id, user, A.may_import_any, write=write)
     batch = await db.scalar(select(TeamImportBatch).where(
         TeamImportBatch.id == batch_id, TeamImportBatch.team_id == team.id))
     if batch is None:
         raise HTTPException(404, "Import not found.")
-    return batch
+    if not A.may_import_kind(access, batch.kind):
+        raise HTTPException(403, "You do not have permission for this kind of import.")
+    return team, access, batch
 
 
 async def _labels(db, batches):
@@ -112,12 +111,13 @@ async def list_imports(team_id: int, db: Db, user: Viewer):
     [{id, kind, status, source_name, namespace, template_version,
     created_at, created_by, committed_at, committed_by, reversed_at,
     reversed_by, purged, source_purge_after, counts, reconciled, version}]."""
-    team, access = await _team_for(db, team_id, user, _may_list)
+    team, access = await _team_for(db, team_id, user, A.may_list_imports)
     batches = (await db.scalars(select(TeamImportBatch).where(TeamImportBatch.team_id == team.id)
                                 .order_by(TeamImportBatch.created_at.desc(), TeamImportBatch.id.desc()))).all()
+    batches = [b for b in batches if A.may_list_imports(access, b.kind)]
     labels = await _labels(db, batches)
     days = await _purge_days(db, team)
-    await _support_read(db, access, user, team, "imports", A.may_import)
+    await _support_read(db, access, user, team, "imports", A.may_import_any)
     return [_summary(b, labels, days) for b in batches]
 
 
@@ -128,7 +128,7 @@ async def upload_import(team_id: int, db: Db, user: Viewer, file: UploadFile = F
     default "Roster spreadsheet"). Limits: 2 MB (413), 2,000 data rows, 60
     columns, 2,000 characters a cell (422). Returns the batch detail (see
     get_import) with every row "unmapped" and a suggested mapping."""
-    team, access = await _importer(db, team_id, user, write=True)
+    team, access = await _importer(db, team_id, user, kind, write=True)
     data = await file.read(MAX_BYTES + 1)
     batch = await I.create_batch(db, team, user, filename=file.filename, data=data, kind=kind, namespace=namespace)
     result = await _detail(db, team, batch, access)
@@ -139,10 +139,9 @@ async def upload_import(team_id: int, db: Db, user: Viewer, file: UploadFile = F
 @router.get("/{team_id}/imports/reference-keys.csv")
 async def reference_keys(team_id: int, db: Db, user: Viewer, namespace: str = Query(..., min_length=1, max_length=100),
                          kind: str = "members"):
-    """Every record with its key in `namespace` (blank if none), first name,
-    last name, callsign and unit number: what a coordinator fills keys from.
-    Recorded in the team history."""
-    team, access = await _importer(db, team_id, user)
+    """Records of this kind with their keys in `namespace` (blank if none)
+    and identifying fields. Recorded in the team history."""
+    team, access = await _importer(db, team_id, user, kind)
     handler = import_kind(kind)
     state = await handler.load_state(db, team.id, namespace.strip(), access)
     body, count = handler.reference_keys_csv(state)
@@ -156,7 +155,7 @@ async def reference_keys(team_id: int, db: Db, user: Viewer, namespace: str = Qu
 @router.get("/{team_id}/imports/template.csv")
 async def import_template(team_id: int, db: Db, user: Viewer, example: bool = Query(False), kind: str = "members"):
     """Download the selected kind's blank template or synthetic example in UTF-8."""
-    team, access = await _importer(db, team_id, user)
+    team, access = await _importer(db, team_id, user, kind)
     handler = import_kind(kind)
     state = await handler.load_state(db, team.id, I.DEFAULT_NAMESPACE, access)
     suffix = f"{kind}-example.csv" if example else f"{kind}-template.csv"
@@ -173,16 +172,15 @@ async def get_import(team_id: int, batch_id: int, db: Db, user: Viewer):
     first 5, as uploaded; none once purged); targets [{key, label, kind,
     group, choices}], including the team's active fields as "custom:<key>"
     (group "team_fields")."""
-    team, access = await _importer(db, team_id, user)
-    return await _detail(db, team, await _batch(db, team, batch_id), access)
+    team, access, batch = await _batch(db, team_id, user, batch_id)
+    return await _detail(db, team, batch, access)
 
 
 @router.delete("/{team_id}/imports/{batch_id}")
 async def delete_import(team_id: int, batch_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Delete a draft import, its rows and their cells. A committed import
     stays as the record of what it did."""
-    team, _ = await _importer(db, team_id, user, write=True)
-    batch = await _batch(db, team, batch_id)
+    team, _, batch = await _batch(db, team_id, user, batch_id, write=True)
     I.check_draft(batch, data.version)
     for row in await I.batch_rows(db, batch):
         await db.delete(row)
@@ -200,8 +198,7 @@ async def save_mapping(team_id: int, batch_id: int, data: S.TeamImportMapping, d
     yes/no means true or false; a choice means one of the target's choices;
     participation a list; unit a unit id; null means blank. Clears earlier
     row decisions. Returns the batch detail."""
-    team, access = await _importer(db, team_id, user, write=True)
-    batch = await _batch(db, team, batch_id)
+    team, access, batch = await _batch(db, team_id, user, batch_id, write=True)
     state = await import_kind(batch.kind).load_state(db, team.id, batch.namespace, access)
     await I.set_mapping(db, batch, data, state)
     await db.flush()
@@ -221,8 +218,7 @@ async def list_rows(team_id: int, batch_id: int, db: Db, user: Viewer, outcome: 
     new, action (set|change|same|account), applied, note?}], suggestions
     [{membership_id, name, callsign, by}], not_imported [header]; once
     committed: applied {field: [old, new]}}]}."""
-    team, _ = await _importer(db, team_id, user)
-    batch = await _batch(db, team, batch_id)
+    team, _, batch = await _batch(db, team_id, user, batch_id)
     query = select(TeamImportRow).where(TeamImportRow.batch_id == batch.id)
     if outcome:
         query = query.where(TeamImportRow.outcome == outcome)
@@ -235,8 +231,7 @@ async def decide_row(team_id: int, batch_id: int, row_id: int, data: S.TeamImpor
     """Accept or skip one row. accept with match_membership_id updates that
     record; with null it makes a new one. A row whose key already names a
     record can only be accepted for that record. Returns {version, row}."""
-    team, access = await _importer(db, team_id, user, write=True)
-    batch = await _batch(db, team, batch_id)
+    team, access, batch = await _batch(db, team_id, user, batch_id, write=True)
     row = await db.scalar(select(TeamImportRow).where(TeamImportRow.id == row_id, TeamImportRow.batch_id == batch.id))
     if row is None:
         raise HTTPException(404, "Row not found.")
@@ -250,8 +245,7 @@ async def decide_row(team_id: int, batch_id: int, row_id: int, data: S.TeamImpor
 async def accept_suggested(team_id: int, batch_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Accept every review row whose only suggestion matched on callsign or
     email. Returns {accepted, version, counts}."""
-    team, access = await _importer(db, team_id, user, write=True)
-    batch = await _batch(db, team, batch_id)
+    team, access, batch = await _batch(db, team_id, user, batch_id, write=True)
     state = await import_kind(batch.kind).load_state(db, team.id, batch.namespace, access)
     accepted = await I.accept_suggested(db, batch, data.version, state)
     await db.commit()
@@ -266,8 +260,7 @@ async def commit_import(team_id: int, batch_id: int, data: S.TeamVersion, db: Db
     skipped, review, error, conflict}; reconciled says they add up to rows.
     A committed import cannot be committed again (409). Returns the batch
     summary."""
-    team, access = await _importer(db, team_id, user, write=True)
-    batch = await _batch(db, team, batch_id)
+    team, access, batch = await _batch(db, team_id, user, batch_id, write=True)
     state = await import_kind(batch.kind).load_state(db, team.id, batch.namespace, access)
     await I.commit_batch(db, team, batch, data.version, state, user)
     await db.commit()
@@ -280,8 +273,7 @@ async def reverse_import(team_id: int, batch_id: int, data: S.TeamVersion, db: D
     reversal: {reversed, kept}; rows left as they are carry outcome "kept"
     and messages naming the fields. 409 when already reversed, not
     committed, or too old to reverse."""
-    team, access = await _importer(db, team_id, user, write=True)
-    batch = await _batch(db, team, batch_id)
+    team, access, batch = await _batch(db, team_id, user, batch_id, write=True)
     state = await import_kind(batch.kind).load_state(db, team.id, batch.namespace, access)
     await I.reverse_batch(db, team, batch, data.version, state, user)
     await db.commit()
@@ -292,8 +284,7 @@ async def reverse_import(team_id: int, batch_id: int, data: S.TeamVersion, db: D
 async def corrections(team_id: int, batch_id: int, db: Db, user: Viewer):
     """The rows with errors or conflicts as they were in the file, with a
     first column "Problem". The importer's own data, so no history row."""
-    team, _ = await _importer(db, team_id, user)
-    batch = await _batch(db, team, batch_id)
+    team, _, batch = await _batch(db, team_id, user, batch_id)
     if batch.purged_at is not None:
         raise HTTPException(409, "This import's original rows were deleted under the retention settings.")
     body = I.corrections_csv(batch, await I.batch_rows(db, batch))
