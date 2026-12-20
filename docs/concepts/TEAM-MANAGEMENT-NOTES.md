@@ -948,7 +948,7 @@ A title grants nothing (section 5.20): access follows the link and the section t
 | Nets: band, how often, repeater or frequency | Schedules linked to a team carry all three | Not shown to the section; a net not run in ECTLogger needs a typed line | M1C-1 |
 | Team and club meetings, place, online link; website; supported events | Not built | New fields. An online link goes to the section's leaders and never on a public page | M1C-1 |
 | A tab per county with callsigns and repeaters, readable without ICS forms | Not built | The directory, the printed sheet and the workbook | M1C-2 |
-| What each EOC has: DMR, C4FM, GMRS, packet, SHARES | Members' stations have bands, modes, combinations and dated tests; locations have a type | A station can't belong to a location | M1C-3 |
+| What each EOC has: DMR, C4FM, GMRS, packet, SHARES | Members' stations have bands, modes, combinations and dated tests; locations have a type | A location can't record what works from it. He asked for capabilities, not an inventory: the equipment register stays in the team (Brad, 2026-12-20) | M1C-3 |
 | Who can help whom | Roster search inside one team | Nothing across teams | M1C-4 |
 | A calendar of meetings, nets and exercises | Schedules have a calendar, and each person has a calendar feed of the schedules they subscribe to | No calendar for a section | M1C-5 |
 | A simple opening message: operational period, team status, capabilities, in plain language | Custom check-in fields can carry a version of it | No board by county, and no record of who hasn't reported | M1C-6 |
@@ -969,11 +969,12 @@ A title grants nothing (section 5.20): access follows the link and the section t
 
 **Groups.io stays.** It is the section's mailing list, and ECTLogger does not replace it. A section can post the directory, calendar and report links there.
 
-**It must not matter if the internet is down.** The SEC's background is continuity of operations. Every section page that would be used in an activation prints, and the printed copy carries the date it was made.
+**It must not matter if the internet is down.** The SEC's background is continuity of operations. An EOC's capabilities are shared with the section by default, and its equipment never is (Brad, 2026-12-20).
+
+Every section page that would be used in an activation prints, and the printed copy carries the date it was made.
 
 **Open questions.**
 
-- May a county's EMA object to sharing its EOC's radio equipment with the section? Until Brad confirms with one, the EOC share is off by default.
 - Does the section want SEC-set goals to show on each team's page, or only on the section's?
 - What is on the SEC's own check sheet, and does MEMA want to read the status board? MEMA's access would go through agency liaison access on the roadmap, never a section grant.
 - Would the 2023 to 2026 section history (past hours) need importing?
