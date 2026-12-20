@@ -17,7 +17,7 @@ The Team Management concept is four interlinked documents, split once it outgrew
 
 | Document | Owns | Teams phases |
 |---|---|---|
-| [Hub — Team Management](TEAM-MANAGEMENT-NOTES.md) (this file) | 1–4, 5.1–5.11, 5.16, 5.20–5.22, 6–9, execution-plan overview, 11, 12 | M0, M1, M1B, M2, M3, M4 |
+| [Hub — Team Management](TEAM-MANAGEMENT-NOTES.md) (this file) | 1–4, 5.1–5.11, 5.16, 5.20–5.23, 6–9, execution-plan overview, 11, 12 | M0, M1, M1B, M1C, M2, M3, M4 |
 | [Assets, Kits, and Custody](TEAM-ASSETS-CUSTODY.md) | 5.13 | M3A |
 | [Activation, Tag Board, and Callouts](TEAM-ACTIVATION-CALLOUTS.md) | 5.14, 5.15, 5.18, 5.19 | M1A, M3B |
 | [Incident and Drill Planner](TEAM-INCIDENT-PLANNER.md) | 5.12, 5.17 | M5, M6 |
@@ -930,9 +930,53 @@ A title grants nothing (section 5.20): access follows the link and the section t
 
 **The section's home page** (section 5.1, members' view) lists each linked team: last month's report submitted or not, hours, meeting attendance, deputy named, and section net participation. Its Needs attention panel shows teams with no report, no one at the meeting, or no deputy.
 
-**Today.** The Maine Emergency Communications Net is not on ECTLogger, and the SEC has no account (production checked 2026-12-08). If the net ran here, its check-in log and statistics would answer the net-participation item now, by callsign; attributing a check-in to a team waits for M4.
+**Today.** The Maine Emergency Communications Net is not on ECTLogger, and the SEC has no account (production checked 2026-12-08, and again 2026-12-20). If the net ran here, its check-in log and statistics would answer the net-participation item now, by callsign; attributing a check-in to a team waits for M4.
 
-**Phase.** The link and the share settings are part of M1's privacy boundary (Opus, review gate). The monthly report share follows M4, and the capabilities summary follows M3.
+**Phase.** The link and the share settings are part of M1's privacy boundary (Opus, review gate). The rest of this table, and what the December 2026 section meeting added to it, is phase M1C (section 5.23).
+
+### 5.23 What a Section Emergency Coordinator Needs
+
+**Sources.** The Maine SEC's "EC County Information Form" and the recap of the section's 2026-12-17 EC meeting, both supplied by Brad on 2026-12-20. The recap was written by Zoom's AI and not corrected, so confirm any figure with the SEC before building to it. Also ARRL's [Form 4 instructions](https://ares.arrl.org/aresform4instructions.pdf) (revision of 11-13-2024, read 2026-12-20), and the SEC's [2023 storm activation notice](https://nediv.arrl.org/2023/09/15/maine-emergency-communications-net-activation-for-hurricane-tropical-storm-lee-september-15-2023/).
+
+**The problem in his terms.** The same facts about each county are about to be collected four times: a form, a spreadsheet with a tab per county, a second list of what radios each EOC has, and a monthly hours report. Each copy goes out of date separately. Here the EC keeps the team's record, and the section's sheets are read from it.
+
+| What he asked for | In Teams | Gap | Package |
+|---|---|---|---|
+| EC and assistant: name, callsign, license class, email, phone, Winlink | Titles, contact details and the leadership share are built | License class and Winlink account are not fields | M1C-1 |
+| His background question on training (AUXCOMM, COMT, COML, ICS, EC-001 and EC-016, SKYWARN) | The training catalog has the ICS, ARRL, AUXCOMM, COMT, COML and basic and advanced SKYWARN courses | No entries for MetEd/COMET or the winter and tropical SKYWARN classes. Not shared with the section. His form says it is background, not a requirement; share it per person, by that person's choice | M1C-1 |
+| Supported agencies | Built, team only | Names may be shared; agency contacts, phone numbers and notes stay in the team | M1C-1 |
+| Nets: band, how often, repeater or frequency | Schedules linked to a team carry all three | Not shown to the section; a net not run in ECTLogger needs a typed line | M1C-1 |
+| Team and club meetings, place, online link; website; supported events | Not built | New fields. An online link goes to the section's leaders and never on a public page | M1C-1 |
+| A tab per county with callsigns and repeaters, readable without ICS forms | Not built | The directory, the printed sheet and the workbook | M1C-2 |
+| What each EOC has: DMR, C4FM, GMRS, packet, SHARES | Members' stations have bands, modes, combinations and dated tests; locations have a type | A station can't belong to a location | M1C-3 |
+| Who can help whom | Roster search inside one team | Nothing across teams | M1C-4 |
+| A calendar of meetings, nets and exercises | Schedules have a calendar, and each person has a calendar feed of the schedules they subscribe to | No calendar for a section | M1C-5 |
+| A simple opening message: operational period, team status, capabilities, in plain language | Custom check-in fields can carry a version of it | No board by county, and no record of who hasn't reported | M1C-6 |
+| About four state exercises a year, Field Day counted, monthly local ones, and a minimum per person | Drill plans hold one net's scenario, objectives and prepared messages | No year plan, no count per person or county | M1C-7 |
+| A second person named, and attendance at the monthly meeting | Designed (5.19, 5.20, 5.22) | Not built | M1B-1, M1C-8 |
+| Service hours each month | Form 2 designed (5.5) | No roll-up to Form 4 | M4-3, M1C-9 |
+| A roster of members and their capabilities, kept by each EC | Built | None | |
+
+**A section works before every county does.** Some counties will have no EC, and some ECs will never sign up. If the section's pages only show linked teams, the SEC keeps his spreadsheet. So a section keeps a list of the counties it covers, and for a county with no linked team it fills in the same sheet itself. When that county's team links, the team's sheet takes its place and the section's version stays in history. A county with no EC is shown as vacant. The section's entry is never merged into a team's records.
+
+**The opening status report is a check sheet, not a form.** At the meeting a county EMA asked for operational status without message formatting, and the SEC agreed to a check sheet. His 2023 notice already opens a net this way: ARES/RACES group representatives and supported agencies first, then other stations. A starting list to test with him, not a standard: county, EOC open or not, team activated or not, operational period, operators available, how to reach us, commercial or backup power, what we need. It is spoken in one breath, printable, and the same list on paper and on screen. A county that has not reported shows as "Not heard", which is never read as "OK".
+
+**Form 4 is a sum of Form 2s.** ARRL's instructions say most of Form 4's figures come from the EC reports received that month: filled EC and DEC positions, ARES members, net sessions, sessions with an NTS liaison, net participants, the event categories with person-hours, how many ECs and DECs reported, and their callsigns. So the roll-up adds submitted figures only, names the counties missing from the total, and never estimates them. It inherits the NTS liaison gap in section 5.5. Form 4's instructions send special training nets to item 11 where Form 2's send them to item 9; the numbering in the Form 4 text looks like a leftover, so ask the SEC which row he uses.
+
+**Goals are shown, not enforced.** A minimum number of exercises a year is the section's own expectation. A person or team below it sees the count and nothing else changes: no stage, permission or deployment status reads it.
+
+**SHARES.** CISA's [FAQ](https://www.cisa.gov/resources-tools/programs/shared-resources-shares-high-frequency-hf-radio-program) says the channel list, net list and station directory are For Official Use Only and need a non-disclosure agreement. Store whether an EOC takes part, and nothing else, until the section's SHARES adviser says otherwise.
+
+**Groups.io stays.** It is the section's mailing list, and ECTLogger does not replace it. A section can post the directory, calendar and report links there.
+
+**It must not matter if the internet is down.** The SEC's background is continuity of operations. Every section page that would be used in an activation prints, and the printed copy carries the date it was made.
+
+**Open questions.**
+
+- May a county's EMA object to sharing its EOC's radio equipment with the section? Until Brad confirms with one, the EOC share is off by default.
+- Does the section want SEC-set goals to show on each team's page, or only on the section's?
+- What is on the SEC's own check sheet, and does MEMA want to read the status board? MEMA's access would go through agency liaison access on the roadmap, never a section grant.
+- Would the 2023 to 2026 section history (past hours) need importing?
 
 ## 6. Data Model Draft
 
@@ -1134,6 +1178,7 @@ Concretely, the expensive judgment in this module is concentrated in a small num
 | M1 | Team/unit records, membership lifecycle, scoped grants, manager-created records, audited claims, **and the section 5.20 policy register with its defaults** | Alembic (done 2026-12-06); UTC hardening | **Opus** for the schema, the team/unit privacy boundary, the permission helper, and the register (every setting it names is already being defaulted by the code that creates a team, so it is schema, not configuration UI). **Sonnet** for navigation, roster, detail views, and CRUD against that helper. **Opus review gate before merge** |
 | M1A | Tag board: presence occasions, tag in/out, places, live view, guarded close, participation export | M1 only. Not M2, M3, M3A, M3B, Events, or the planner | **Opus** for the presence state model and its relationship to the canonical actual-time sources — the tag/check-in/shift triple-count is a reporting landmine that costs nothing now and is expensive to unpick after M4. **Sonnet** for the board UI, tagging actions, live updates, roster picker, and exports |
 | M1B | Guided team setup, the doctrine hint catalog, policy decisions with rationale, and the SOP-draft export | M1 for the register. Not M1A, M2, or anything after | **Sonnet** throughout: a stepper over an existing settings table, a read-only catalog, and a decision log are patterns this codebase has. **Haiku** for additional hint entries once the first few are written and their four-strength shape is verified — this is the module's clearest example of repeated instances of a settled pattern. **Opus** only if the SOP export grows disclosure rules, which is a privacy decision rather than a form |
+| M1C | Section coordinator tools (5.23): county information sheets, section directory, EOC stations, section calendar, opening status report, exercise year, Form 4 roll-up | M1 for the sheets and directory; M3 for capabilities; M1A and M1B for meetings; M4 for exercises and the roll-up | **Opus** for the share boundary, EOC stations and roll-up; **Sonnet** for the rest; **Opus review gate** on section reads |
 | M2 | Intake, progressive profile, assisted maintenance, CSV import catalog, freshness/reminders | M1 | **Opus** for the import engine: identity matching, idempotent re-import, blank-means-unknown, reversal semantics. **Sonnet** for intake forms, profile editing, reminder wiring, batch history UI. **Haiku** for blank/example CSV files and field guides once columns are settled. **Opus review gate on the commit path** |
 | M3 | Training catalog and review, task books, station configurations and capabilities, station tests, roster search | M1, M2 | **Opus** for the capability/configuration data model and AND/OR match semantics — this is the piece most likely to be built as unrelated checkboxes and then be wrong forever. **Sonnet** for catalog CRUD, training calendar, saved views, filters, exports. **Haiku** for additional saved-view definitions once the filter engine works |
 | M3A | Asset register, kit manifests, custody, maintenance schedules, SWR sweeps, operating guides | M1, M3 equipment records; named locations pulled forward from M4 | **Opus** for containment, custody state, and the checkout/transfer transaction (concurrent checkout of one kit is a correctness problem, not a UI one). **Sonnet** for registration, manifests, maintenance tasks, sweep metadata, queues, guides. **Opus review gate on the handoff transaction** |
@@ -1236,6 +1281,12 @@ Depends on M1 alone, and delivers the shortest path from "we have a roster" to "
 - Offer the span-of-control suggestion when a unit exceeds the NIMS guideline, once, as a suggestion. Never a validation error.
 
 **Exit:** TM-43 through TM-46 pass. A team created without ever opening setup behaves identically to one that completed it, with the same defaults, and the register shows every value either way. A hint whose source delegates the decision renders visibly differently from one whose source requires it, and no hint of any strength can be made to block a save, disable a field, or change a permission outcome — verified by attempting each. A team on the `none` profile sees no ARES hints anywhere in the product. Changing a setting a year later produces the same decision record as choosing it during setup, and the previous value is retained with its attribution. The SOP export names its sources and their editions, and claims compliance with none of them.
+
+### M1C — Section Coordinator Tools
+
+Section 5.23. Packages are in the roadmap's Build Plan and can ship one at a time; each names what it waits for.
+
+**Exit:** with three linked counties, one county the section keeps itself, and one vacant county, the directory and workbook show all five and say which is which. Every field on the SEC's December 2026 form is on the sheet or recorded as left out on purpose. Turning a share off removes it from the page, the workbook and the calendar feed. A month with one county missing produces a Form 4 total that names the missing county. A county that has not reported on the opening status board shows "Not heard".
 
 ### M2 — Onboarding, Spreadsheet Import, and Freshness Pilot
 

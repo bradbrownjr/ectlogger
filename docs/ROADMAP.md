@@ -4,7 +4,7 @@ summary: What is planned, what is being considered, and what was found along the
 kind: Explanation
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-05
+revised: 2026-12-20
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/ROADMAP/
@@ -12,7 +12,7 @@ permalink: /docs/ROADMAP/
 
 # Roadmap
 
-*Last updated: 2026-12-05*  
+*Last updated: 2026-12-20*  
 *Compiled from user feedback: AA1GM, KC1UIX, W1BKW, W1MTW, N1GSK, N1KWG, NA1T, KC1JMH*
 
 ## At a glance
@@ -21,7 +21,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
-| [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, callouts, and incident planning for an ARES or SKYWARN team, with nets and activities counted toward the team's ARES reporting. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
+| [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, callouts, and incident planning for an ARES or SKYWARN team, with nets and activities counted toward the team's ARES reporting. A Section Emergency Coordinator sees every county's sheet, calendar and monthly report in one place. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
 | [Check-ins without a connection](#check-ins-without-a-connection) | Keep logging check-ins when your connection drops. They wait on your device and send when it comes back. | Designing | — |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
@@ -76,7 +76,7 @@ The concept has since grown well past a roster. It now also covers station capab
 
 Also carries the Teams-dependent half of "can hear" station-to-station coverage logging (shipped 2026-08-02, see `CHANGELOG.md`) — named team locations (shelters, EOCs), location-to-location coverage, and Coverage Assessment reporting for team managers. See `TEAM-MANAGEMENT-NOTES.md` section 5.6; the per-net capture it builds on has already shipped and is not blocked by this module.
 
-**Phases and model assignment.** The concept's section 10 is authoritative and carries the exit criteria; this is the index. Phase labels are **M0-M6 (plus M1A, M1B, M3A, M3B), phases of this module** — not roadmap tiers. "Teams phase M3" is unambiguous; "Milestone 3" is not, since this whole module is one item on this page.
+**Phases and model assignment.** The concept's section 10 is authoritative and carries the exit criteria; this is the index. Phase labels are **M0-M6 (plus M1A, M1B, M1C, M3A, M3B), phases of this module** — not roadmap tiers. "Teams phase M3" is unambiguous; "Milestone 3" is not, since this whole module is one item on this page.
 
 One tier for a module this size is wrong in both directions: it overpays for the mechanical parts and underinvests in the six places where a silent bug is expensive. The split follows **Opus writes the schema and the invariants, Sonnet builds against them, Haiku fills in repeated instances of an established pattern.**
 
@@ -86,6 +86,7 @@ One tier for a module this size is wrong in both directions: it overpays for the
 | M1 | Team/unit records, membership lifecycle, scoped grants, audited claims, the policy register and its defaults | **Opus** schema, permission helper, and register; **Sonnet** UI/CRUD; **Opus review gate** |
 | M1A | Tag board: presence occasions, tag in/out, places, live view, guarded close | **Opus** presence state model and its relation to the canonical hours sources; **Sonnet** board UI, tagging, live updates, exports; **Opus review gate on the presence model**. Depends on M1 alone |
 | M1B | Guided team setup, doctrine hint catalog, policy decisions, SOP-draft export | **Sonnet** throughout — a stepper over an existing settings table, a read-only catalog, and a decision log are established patterns here; **Haiku** for further hint entries once the four-strength shape is verified. Depends on M1 alone |
+| M1C | Section coordinator tools: one information sheet per county, a section directory, EOC radio capabilities, a section calendar, the opening status report, the exercise year, and the monthly roll-up for ARRL Form 4 | **Opus** for what crosses from a team to its section, EOC stations, and the roll-up; **Sonnet** for the sheets, directory, calendar, status board, and exercise year; **Opus review gate on the section's read access**. The first two packages depend on M1 alone; each later one names what it waits for |
 | M2 | Intake, assisted maintenance, CSV import catalog, freshness/reminders | **Opus** import/identity engine; **Sonnet** forms and batch UI; **Haiku** template and field-guide files; **Opus review gate on commit path** |
 | M3 | Training, task books, station configurations and capabilities, roster search | **Opus** capability model and match semantics; **Sonnet** catalogs, views, exports; **Haiku** additional saved views |
 | M3A | Asset register, kits, custody, maintenance schedules, SWR sweeps | **Opus** containment and the checkout transaction; **Sonnet** registration, manifests, queues; **Opus review gate on handoff** |
@@ -167,6 +168,21 @@ A package that cannot be briefed this way is too large. Split it.
 | M1B-4 | Quick-Start scaffold against the 5.14 agency and PACE records, and the draft SOP export | Sonnet | think | 5.20, 5.14, 5.18 |
 | M1B-5 | Remaining hint entries and the 5.16 training catalog seed, with the IS-200/IS-800 edition conflict left visible | Haiku | none | 5.20 (catalog), 5.16 |
 | M1B-6 | **Adversarial check:** attempt to make a hint of each strength block a save, disable a field, or change a permission outcome, and report what was attempted | Sonnet | think hard | M1B exit criteria |
+
+**M1C — Section Coordinator Tools.** What Maine's Section Emergency Coordinator asked the county ECs for in December 2026, matched to what Teams has in hub section 5.23. Section links and the shares for leadership and the member list are built; nothing below is. After v2. Build M1C-1 and M1C-2 first: they replace the form each EC is being asked to fill in and the spreadsheet it would be typed into.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M1C-1 | County information sheet, one per team, filled from records the team already keeps: EC and assistant (callsign, license class, Winlink), supported agencies by name, nets with their schedule and frequency from linked schedules, website, team and club meetings with an online link, supported events. Adds the fields that don't exist yet. A section can keep a sheet itself for a county with no EC or no team here; when that county's team links, the team's sheet takes over | Opus | think hard | 5.22, 5.23 |
+| M1C-2 | Section directory: a row per county with its EC, alternate, repeaters and nets, what is missing, and when the sheet was last confirmed; a printable sheet per county; one workbook with a tab per county. "Not stated" is shown as that, never as "no" | Sonnet | think | 5.22, 5.23 |
+| M1C-3 | EOC and site stations: the stations, bands, modes and dated tests a member can record, on a team location (HF, DMR, System Fusion, GMRS, packet, Winlink, SHARES yes or no). SHARES channels, nets and directory details are never stored. Shared with the section for EOCs only, when the team turns it on | Opus | think hard | 5.6, 5.9, 5.22, 5.23 |
+| M1C-4 | Capability summary for the section: counts per county and a search across counties ("HF Winlink on backup power"), showing reported and tested separately. No member names; the request for help goes to that county's EC | Sonnet | think hard | 5.10, 5.22, 5.23 |
+| M1C-5 | Section calendar: the linked teams' nets, meetings, exercises and supported events on one page, with a calendar feed and a file download, reusing `services/schedule_occurrences.py` and `services/ical_feed.py`. Groups.io's manuals describe subscribing to its calendar and no way to bring an outside feed into it, so a Groups.io calendar gets the link or the file | Sonnet | think | 5.1, 5.23 |
+| M1C-6 | Opening status report: on a section net, a board with a line per county and a short plain-language check sheet for the operational period. Counties are called first. Net control fills it in by voice, or the county's own station does; earlier reports are kept; prints as a blank sheet. The questions are the section's to set. Settle the default list after the SEC publishes his | Opus | think hard | 5.14, 5.23, [incident planner](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
+| M1C-7 | Exercise year: the section's and each team's planned exercises with type and scope (tabletop, on the air from home, deployed), who took part, messages passed against the goal, and what to fix. Field Day can count. Yearly goals per person and per team are shown as progress and block nothing. Built on drill plans. Waits for M1A and M4-1 | Sonnet | think hard | 5.5, 5.16, 5.23 |
+| M1C-8 | Section meetings: attendance by county from a meeting board, the EC or the named alternate counted as the county present. Waits for M1A-9 and the deputy record in M1B-1 | Sonnet | think | 5.19, 5.22 |
+| M1C-9 | Monthly roll-up for the section: which teams have submitted, their Form 2 figures added into ARRL Form 4's items with the ECs reporting listed by callsign, and an open month marked as incomplete. Figures are typed into ARRL's site by the SEC. A county that reports on ARRL's site or on paper can be entered by the section. Waits for M4-3 | Opus | ultrathink | 5.5, 5.22, 5.23 |
+| M1C-G | **Gate:** what a section leader can read, probed through the API: another section, an ended link, each share turned off, a member who did not agree, EMA site lists, and the workbook and calendar feed as well as the pages | Opus | ultrathink | 5.22, 7, 8 |
 
 **M2 — Onboarding, Import, and Freshness.**
 
