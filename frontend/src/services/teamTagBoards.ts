@@ -1,0 +1,116 @@
+import api, { BACKGROUND_REQUEST_CONFIG } from './api';
+
+export interface Person {
+  membership_id: number;
+  name: string | null;
+  callsign: string | null;
+}
+export type Channel = 'self' | 'radio' | 'phone' | 'in_person' | 'paper';
+export interface Entry {
+  id: number;
+  kind: string;
+  at: string;
+  recorded_at: string;
+  recorded_by: string | null;
+  channel: Channel;
+  note: string | null;
+  travel_minutes: number | null;
+}
+export interface Visit extends Person {
+  id: number;
+  version: number;
+  state: 'in' | 'out' | 'en_route';
+  place: string | null;
+  location_id: number | null;
+  place_text: string | null;
+  mobile: boolean;
+  task_label: string | null;
+  expected_out_at: string | null;
+  en_route_at: string | null;
+  in_at: string | null;
+  out_at: string | null;
+  voided_at: string | null;
+  open_at_close: boolean;
+  overdue: boolean;
+  travel_minutes: number | null;
+  held_equipment: string[];
+  equipment_note: string | null;
+  events: Entry[];
+  actions: Record<'tag_in' | 'move' | 'tag_out' | 'assisted_in' | 'assisted_move' | 'assisted_out' | 'edit' | 'void', boolean>;
+}
+export interface Opening {
+  name: string;
+  net_id?: number | null;
+  incident_label?: string | null;
+  authorized_by_name?: string | null;
+  authorized_by_role?: string | null;
+  authorized_by_agency?: string | null;
+}
+export interface Header extends Opening {
+  id: number;
+  opened_by: string | null;
+  keeper: string | null;
+  opened_at: string;
+  closed_at: string | null;
+  timezone: string;
+  in_count: number;
+  en_route_count?: number;
+  overdue_count?: number;
+  my_membership_id: number;
+  actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
+    'add_guest' | 'add_guest_without_unit' | 'handover' | 'close', boolean>;
+}
+export interface Board extends Header {
+  tags: Visit[];
+  handovers: Entry[];
+  tag_choices: Person[];
+  keeper_choices: Person[];
+  guest_unit_ids: number[];
+}
+export type Update =
+  | { type: 'tag_board_changed'; data: Header; handover?: Entry }
+  | { type: 'member_tag_changed'; data: Visit; header: Header };
+
+export interface Fields {
+  channel: Channel;
+  note?: string | null;
+  place?: { mobile: true } | { location_id: number } | { place_text: string };
+  task_label?: string | null;
+  expected_out_at?: string | null;
+  travel_minutes?: number | null;
+}
+interface Change extends Fields {
+  kind: Visit['state'] | 'moved';
+  membership_id: number;
+  at: string | null;
+  member_tag_id?: number;
+  version?: number;
+}
+interface Guest {
+  name: string;
+  agency: string | null;
+  title: string | null;
+  phone: string | null;
+  email: string | null;
+  unit_id: number | null;
+}
+
+// ========== TAG BOARD REST CALLS ==========
+export function tagBoards(team: number) {
+  const root = `/teams/${team}/tag-boards`;
+  return {
+    list: () => api.get<{ boards: Header[]; actions: { open: boolean } }>(root),
+    header: (id: number) => api.get<Header>(`${root}/${id}/header`, BACKGROUND_REQUEST_CONFIG),
+    read: (id: number, background = false) => api.get<Board>(`${root}/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
+    open: (data: Opening) => api.post<Header>(root, data),
+    close: (id: number, ids: number[]) => api.post<Header>(`${root}/${id}/close`, { acknowledged_membership_ids: ids }),
+    guest: (id: number, data: Guest) => api.post<Person>(`${root}/${id}/guests`, data),
+    handover: (id: number, data: { membership_id: number; briefing: string; effective_at: string | null }) =>
+      api.post<Header>(`${root}/${id}/handover`, data),
+    change: (id: number, data: Change) => api.post<Visit>(`${root}/${id}/tags`, data),
+    edit: (id: number, row: number, data: Fields & { version: number; in_at?: string; out_at?: string; en_route_at?: string }) =>
+      api.patch<Visit>(`${root}/${id}/tags/${row}`, data),
+    void: (id: number, row: number, data: { version: number; channel: Channel; reason: string }) =>
+      api.post<Visit>(`${root}/${id}/tags/${row}/void`, data),
+  };
+}

@@ -96,6 +96,13 @@ function SettingField({ setting, input, busy, options, onChange }: {
   const caption = defaultText(setting, settingValue(setting, input));
   const picker = PICKER_SETTINGS[setting.key];
 
+  if (setting.key === 'tag_board.who_may_open') {
+    return <TextField select label={setting.label} value={input} disabled={busy || readOnly}
+      onChange={event => onChange(event.target.value)} helperText="Staff includes team administrators and roster managers.">
+      <MenuItem value="members">Members</MenuItem>
+      <MenuItem value="staff">Staff</MenuItem>
+    </TextField>;
+  }
   if (setting.key === 'timezone') {
     const zone = String(input);
     return <Autocomplete options={Array.from(new Set([zone, 'UTC', ...allTimeZones()]))} value={zone}

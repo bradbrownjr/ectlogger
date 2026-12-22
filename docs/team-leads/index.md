@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, stages, units, who may do
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-17
+revised: 2026-12-18
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -51,6 +51,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 ## The pages
 
+**[Tag Board](/docs/team-leads/tag-board/)** covers arrivals, places, departures and handing over to the next keeper.
+
 **[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the permissions, the settings, and linking to a section team.
 
 **[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
@@ -91,4 +93,4 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 ## Not here
 
-What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). The library's files, links and pages are in [The team library](/docs/team-leads/library/). Anything about the tag board, training records, checking equipment out and back in, or callouts is not built yet, and nothing here covers it.
+What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). The library's files, links and pages are in [The team library](/docs/team-leads/library/). Callouts are not built yet, and nothing here covers them.

@@ -1,0 +1,200 @@
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Alert, Autocomplete, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
+import MemberDialog from '../MemberDialog';
+import { teamApi, type TeamIdentity } from '../../../services/api';
+import { tagBoards, type Board, type Channel, type Fields, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
+import { getErrorMessage } from '../../../utils/apiErrors';
+import { instant, isOpen, personLabel } from '../../../utils/tagBoard';
+
+export const channels = { self: 'Self', radio: 'Radio', phone: 'Phone', in_person: 'In person', paper: 'Paper' };
+const titles = {
+  open: 'Open board', guest: 'Add guest', handover: 'Hand over', close: 'Close board',
+  in: 'Tag in', en_route: 'En route', moved: 'Move', out: 'Tag out', edit: 'Edit', void: 'Void',
+};
+export interface Command {
+  kind: keyof typeof titles;
+  self?: boolean;
+  row?: Visit;
+}
+interface Props {
+  team: number;
+  board?: Header | Board;
+  locations?: TeamIdentity[];
+  command: Command;
+  dismiss: () => void;
+  done: (result: Header | Visit | Person) => void;
+  reload: () => void;
+}
+
+export default function BoardDialog({ team, board, locations, command, dismiss, done, reload }: Props) {
+  const { kind, self, row } = command;
+  const detail = board && 'tags' in board ? board : undefined;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [choices, setChoices] = useState<TeamIdentity[]>([]);
+  const [member, setMember] = useState<Person | null>(null);
+  const [checked, setChecked] = useState<number[]>([]);
+  const [values, setValues] = useState<Record<string, string>>({
+    channel: self ? 'self' : 'radio', task: row?.task_label ?? '', travel: row?.travel_minutes?.toString() ?? '',
+    expected: row?.expected_out_at?.slice(0, 16) ?? '', place: row?.place_text ?? '',
+    site: row?.mobile ? 'mobile' : row?.location_id?.toString() ?? 'text',
+    in_at: row?.in_at?.slice(0, 16) ?? '', out_at: row?.out_at?.slice(0, 16) ?? '',
+    en_route_at: row?.en_route_at?.slice(0, 16) ?? '',
+  });
+  const api = tagBoards(team);
+  const id = board?.id ?? 0;
+  const zone = board?.timezone ?? 'UTC';
+  const transition = kind === 'in' || kind === 'out' || kind === 'en_route' || kind === 'moved';
+  const picker = kind === 'handover' || (transition && !row && !self);
+  const options = (kind === 'handover' ? detail?.keeper_choices : detail?.tag_choices) ?? [];
+  const pending = detail?.tags.filter(isOpen) ?? [];
+  const needsUnit = !!detail?.guest_unit_ids.length;
+  useEffect(() => {
+    // Load a single list for the optional linked net or the unit names.
+    if (kind !== 'open' && !(kind === 'guest' && needsUnit)) return;
+    const request = kind === 'open' ? teamApi.linked(team).then(res => res.data.nets) : teamApi.units(team).then(res => res.data);
+    request.then(setChoices).catch(err => setError(getErrorMessage(err, 'Could not load choices.')));
+  }, [team, kind, needsUnit]);
+
+  const field = (key: string) => ({
+    value: values[key] ?? '',
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => setValues({ ...values, [key]: event.target.value }),
+  });
+  const time = (key: string, label: string) => <TextField {...field(key)} label={label} type="datetime-local"
+    InputLabelProps={{ shrink: true }} required={key.endsWith('_at')} />;
+  const channel = values.channel as Channel;
+  const title = titles[kind];
+  const selected = member?.membership_id;
+  const stale = row && detail?.tags.find(item => item.id === row.id)?.version !== row.version;
+  const disabled = stale || (picker && !options.some(person => person.membership_id === selected)) ||
+    (kind === 'close' && pending.some(person => !checked.includes(person.id)));
+
+  // ========== BOARD AND VISIT WRITES ==========
+  const submit = async () => {
+    setBusy(true);
+    setError('');
+    const text = (key: string) => values[key]?.trim() || null;
+    try {
+      if (kind === 'open') {
+        done((await api.open({ name: values.name, net_id: Number(values.net) || null, incident_label: text('reference'),
+          authorized_by_name: text('authority'), authorized_by_role: text('role'), authorized_by_agency: text('agency') })).data);
+      } else if (kind === 'guest') {
+        done((await api.guest(id, { name: values.name, agency: text('agency'), title: text('title'),
+          phone: text('phone'), email: text('email'), unit_id: Number(values.unit) || null })).data);
+      } else if (kind === 'handover') {
+        done((await api.handover(id, { membership_id: selected!, briefing: values.note, effective_at: instant(values.at, zone) })).data);
+      } else if (kind === 'close') {
+        done((await api.close(id, pending.map(person => person.membership_id))).data);
+      } else if (kind === 'void') {
+        done((await api.void(id, row!.id, { version: row!.version, reason: values.note, channel })).data);
+      } else {
+        const fields: Fields = { channel, note: text('note') };
+        // Preserve seconds on existing times and leave an archived place alone unless changed.
+        if (values.travel !== (row?.travel_minutes?.toString() ?? '')) fields.travel_minutes = text('travel') ? Number(values.travel) : null;
+        if (kind !== 'out') {
+          if (values.task !== (row?.task_label ?? '')) fields.task_label = text('task');
+          if (values.expected !== (row?.expected_out_at?.slice(0, 16) ?? '')) fields.expected_out_at = instant(values.expected, zone);
+          if (!row || kind === 'moved' || values.site !== (row.mobile ? 'mobile' : row.location_id?.toString() ?? 'text')
+            || values.place !== (row.place_text ?? '')) {
+            fields.place = values.site === 'mobile' ? { mobile: true } : values.site === 'text'
+              ? { place_text: values.place } : { location_id: Number(values.site) };
+          }
+        }
+        if (kind === 'edit') {
+          const changes = { ...fields, version: row!.version } as Fields & { version: number; in_at?: string; out_at?: string; en_route_at?: string };
+          for (const key of ['en_route_at', 'in_at', 'out_at'] as const) {
+            if (row![key] && values[key] !== row![key]?.slice(0, 16)) changes[key] = instant(values[key], zone)!;
+          }
+          done((await api.edit(id, row!.id, changes)).data);
+        } else {
+          done((await api.change(id, { ...fields, kind, membership_id: row?.membership_id ?? selected ?? board!.my_membership_id,
+            at: instant(values.at, zone), member_tag_id: row?.id, version: row?.version })).data);
+        }
+      }
+    } catch (err) {
+      const conflict = axios.isAxiosError(err) && err.response?.status === 409 && err.response.data.detail;
+      // Someone opened a board first, or the set still present changed.
+      if (conflict?.board_id || conflict?.open_tags) {
+        reload();
+        return;
+      }
+      setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save the change.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'edit' ? 'Save' : title}
+    color={kind === 'void' || kind === 'close' ? 'error' : 'primary'} busy={busy} error={error} disabled={disabled}
+    onClose={dismiss} onSubmit={submit} onReload={reload}>
+    {stale && <Alert severity="warning">This visit changed. Cancel and open the latest row.</Alert>}
+    {/* ========== OPENING AND GUEST DETAILS ========== */}
+    {(kind === 'open' || kind === 'guest') && <TextField required label={kind === 'open' ? 'Board name' : 'Name'} {...field('name')} />}
+    {kind === 'open' && <>
+      <TextField select label="Linked net" {...field('net')}>
+        <MenuItem value="">None</MenuItem>
+        {choices.map(net => <MenuItem key={net.id} value={net.id}>{net.name} (#{net.id})</MenuItem>)}
+      </TextField>
+      <TextField label="Incident reference" {...field('reference')} />
+      <TextField label="Authorized by" {...field('authority')} />
+      <TextField label="Role" {...field('role')} />
+      <TextField label="Agency" {...field('agency')} />
+    </>}
+    {kind === 'guest' && <>
+      <TextField label="Agency" {...field('agency')} />
+      <TextField label="Title" {...field('title')} />
+      <TextField label="Phone" type="tel" {...field('phone')} />
+      <TextField label="Email" type="email" {...field('email')} />
+      {needsUnit && <TextField select required={!board?.actions.add_guest_without_unit} label="Unit" {...field('unit')}>
+        {board?.actions.add_guest_without_unit && <MenuItem value="">None</MenuItem>}
+        {detail?.guest_unit_ids.map(unit => <MenuItem key={unit} value={unit}>{choices.find(item => item.id === unit)?.name ?? `Unit #${unit}`}</MenuItem>)}
+      </TextField>}
+    </>}
+    {/* ========== KEEPER AND ASSISTED PICKERS ========== */}
+    {picker && <Autocomplete options={options} value={member} onChange={(_, value) => setMember(value)}
+      getOptionLabel={personLabel} getOptionKey={person => person.membership_id}
+      isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
+      renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'New keeper' : 'Person'} />} />}
+    {(transition || kind === 'handover' || kind === 'edit') && <Typography variant="body2">
+      Times in {zone}.{kind !== 'edit' && ' Leave the time blank to use the current time.'}
+    </Typography>}
+    {!self && (transition || kind === 'edit' || kind === 'void') &&
+      <TextField select label="Channel" {...field('channel')}>
+        {Object.entries(channels).filter(([key]) => key !== 'self').map(([key, name]) => <MenuItem value={key} key={key}>{name}</MenuItem>)}
+      </TextField>}
+    {(transition || kind === 'handover') && time('at', kind === 'handover' ? 'Effective time' : 'Time')}
+    {kind === 'edit' && <>
+      {row?.en_route_at && time('en_route_at', 'En route')}
+      {row?.in_at && time('in_at', 'Tagged in')}
+      {row?.out_at && time('out_at', 'Tagged out')}
+    </>}
+    {/* ========== PLACE AND TRAVEL ========== */}
+    {(transition || kind === 'edit') && <>
+      {kind !== 'out' && <>
+        <TextField select label="Place" {...field('site')}>
+          <MenuItem value="text">Enter a place</MenuItem>
+          <MenuItem value="mobile">Mobile</MenuItem>
+          {locations?.map(place => <MenuItem key={place.id} value={String(place.id)}>{place.name}</MenuItem>)}
+          {row?.location_id && !locations?.some(place => place.id === row.location_id) &&
+            <MenuItem disabled value={String(row.location_id)}>{row.place}</MenuItem>}
+        </TextField>
+        {values.site === 'text' && <TextField required label="Place name" {...field('place')} />}
+        <TextField label="Task" {...field('task')} />
+        {time('expected', 'Expected out')}
+      </>}
+      <TextField type="number" label="Round trip travel (minutes)" inputProps={{ min: 0, step: 1 }} {...field('travel')} />
+    </>}
+    {(transition || kind === 'void' || kind === 'handover' || kind === 'edit') &&
+      <TextField multiline minRows={2} required={kind === 'void' || kind === 'handover'} {...field('note')}
+        label={kind === 'void' ? 'Reason' : kind === 'handover' ? 'Briefing' : 'Note'} />}
+    {/* Each open visit needs its own acknowledgment, including people en route. */}
+    {kind === 'close' && <>
+      <Alert severity="warning">Closing leaves open tags in place. Confirm each person still in or en route.</Alert>
+      {pending.map(person => <FormControlLabel key={person.id}
+        label={[personLabel(person), person.state === 'in' ? 'In' : 'En route', person.place].filter(Boolean).join(' · ')}
+        control={<Checkbox checked={checked.includes(person.id)} onChange={(_, on) =>
+          setChecked(on ? [...checked, person.id] : checked.filter(id => id !== person.id))} />} />)}
+    </>}
+  </MemberDialog>;
+}

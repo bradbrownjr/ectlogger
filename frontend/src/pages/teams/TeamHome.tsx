@@ -10,6 +10,8 @@ import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlin
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
+import TeamTabs from '../../components/teams/TeamTabs';
+import TagBoard from '../../components/teams/boards/TagBoard';
 import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
 import GettingStarted from '../../components/teams/GettingStarted';
@@ -40,6 +42,7 @@ function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
 
 // ========== TEAM HOME ==========
 export default function TeamHome() {
+  const [tab, setTab] = useState('overview');
   const { teamId } = useParams();
   const { user, isAuthenticated, adminModeOpen } = useAuth();
   const [team, setTeam] = useState<TeamDetail | null>(null);
@@ -88,29 +91,7 @@ export default function TeamHome() {
 
   const mayManage = Boolean(team && mayManageTeam(team.actions));
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    {/* No back link: the top bar's Teams goes to the list, as Schedule and Nets do. */}
-    {/* A 404 covers both hidden and missing teams. */}
-    {unavailable && <Paper sx={panelPadding}><Typography variant="h5" component="h1">Team unavailable</Typography></Paper>}
-    {error && <Alert severity="error">{error}</Alert>}
-    {loading && <CircularProgress aria-label="Loading team" />}
-    {team && <>
-      {/* ========== TEAM IDENTITY AND LINKS ========== */}
-      <Paper component="header" sx={{ p: { xs: 2, sm: 4 } }}><Stack spacing={1.5}>
-        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}><GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary', flexShrink: 0 }} />{team.name}</Typography>
-        {team.description && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{team.description}</Typography>}
-        <Stack spacing={0.75}>
-          {(team.region || team.country) && <Typography variant="body2" color="text.secondary">{[team.region, team.country].filter(Boolean).join(', ')}</Typography>}
-          {team.section && <Typography variant="body2" color="text.secondary">Reports to: <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link></Typography>}
-        </Stack>
-        <ProgramChips programs={team.programs} />
-        {(team.actions.see_directory || mayManage || team.actions.apply) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          {team.actions.see_directory && <Button component={RouterLink} to={`/teams/${team.id}/roster`} variant="contained" startIcon={<GroupsIcon />} sx={{ minHeight: 44 }}>Roster</Button>}
-          {/* Management opens only when at least one management tab is available. */}
-          {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" startIcon={<SettingsIcon />} sx={{ minHeight: 44 }}>Manage</Button>}
-          {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
-        </Stack></>}
-      </Stack></Paper>
+  const overview = team && <Stack spacing={2}>
       {/* ========== HOURS ========== */}
       {/* The member count is on the Members tile below. */}
       {team.stats && [team.stats.hours_this_month, team.stats.hours_this_year].some((hours) => hours != null) && <Box component="section" aria-label="Team hours" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
@@ -141,6 +122,38 @@ export default function TeamHome() {
         {team.actions.see_members_view && <HomeTile icon={<PlaceOutlinedIcon />} title="Locations" status={locationsTileText(locations)} to={`/teams/${team.id}/locations`} />}
       </Box>
       <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
+  </Stack>;
+
+  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+    {/* No back link: the top bar's Teams goes to the list, as Schedule and Nets do. */}
+    {/* A 404 covers both hidden and missing teams. */}
+    {unavailable && <Paper sx={panelPadding}><Typography variant="h5" component="h1">Team unavailable</Typography></Paper>}
+    {error && <Alert severity="error">{error}</Alert>}
+    {loading && <CircularProgress aria-label="Loading team" />}
+    {team && <>
+      {/* ========== TEAM IDENTITY AND LINKS ========== */}
+      <Paper component="header" sx={{ p: { xs: 2, sm: 4 } }}><Stack spacing={1.5}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}><GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary', flexShrink: 0 }} />{team.name}</Typography>
+        {team.description && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{team.description}</Typography>}
+        <Stack spacing={0.75}>
+          {(team.region || team.country) && <Typography variant="body2" color="text.secondary">{[team.region, team.country].filter(Boolean).join(', ')}</Typography>}
+          {team.section && <Typography variant="body2" color="text.secondary">Reports to: <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link></Typography>}
+        </Stack>
+        <ProgramChips programs={team.programs} />
+        {(team.actions.see_directory || mayManage || team.actions.apply) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+          {team.actions.see_directory && <Button component={RouterLink} to={`/teams/${team.id}/roster`} variant="contained" startIcon={<GroupsIcon />} sx={{ minHeight: 44 }}>Roster</Button>}
+          {/* Management opens only when at least one management tab is available. */}
+          {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" startIcon={<SettingsIcon />} sx={{ minHeight: 44 }}>Manage</Button>}
+          {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
+        </Stack></>}
+      </Stack></Paper>
+      {/* Public visitors keep the existing overview without a private tab. */}
+      {team.actions.see_tag_boards
+        ? <TeamTabs label="Team" tabs={[{ id: 'overview', label: 'Overview' }, { id: 'board', label: 'Tag Board' }]}
+            value={tab} onChange={setTab}>
+            {tab === 'board' ? <TagBoard key={`${team.id}:${user?.id}`} team={team.id} locations={locations?.locations ?? []} /> : overview}
+          </TeamTabs>
+        : overview}
     </>}
   </Stack></Container>;
 }
