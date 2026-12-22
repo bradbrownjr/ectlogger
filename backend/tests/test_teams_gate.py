@@ -827,6 +827,7 @@ def visit_params(w):
 BOARD_CASES = {
     # Read with a seeded board, so a leaked place or task would show.
     ("GET", "/api/teams/{team_id}/hours"): Case("b_admin", team),
+    ("GET", "/api/teams/{team_id}/hours.csv"): Case("b_admin", team),
     ("GET", BOARD_LIST): Case("b_member", team),
     ("POST", BOARD_LIST): Case("b_member", team, const({"name": "Drill"}), staff=False),
     ("GET", BOARD + "/header"): Case("b_member", board_params),

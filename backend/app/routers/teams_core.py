@@ -84,7 +84,7 @@ def _overview(team, access):
         country=team.country, programs=json.loads(team.programs), discoverable=team.discoverable,
         archived=team.archived_at is not None,
         actions={**A.team_actions(access, access.stage), "manage_training": A.may_manage_training(access),
-                 "see_tag_boards": A.may_see_tag_boards(access)},
+                 "see_tag_boards": A.may_see_tag_boards(access), "see_hours": A.may_see_hours(access)},
     )
 
 

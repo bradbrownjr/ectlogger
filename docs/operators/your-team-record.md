@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, your background check, adding your stations, the equipment they use and their tests, your training, what the team issued you, team equipment you hold, what waits for the team's review, who sees your contact details, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, your background check, adding your stations, the equipment they use and their tests, your training, what the team issued you, team equipment you hold, what waits for the team's review, who sees your contact details, your hours, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -231,6 +231,10 @@ The keeper, roster staff and other teammates with a visit on this board can see 
 Your row shows when you were last heard from. Checking in or chatting on the board's linked net from your own account counts. If the team hasn't heard from you for a while, or you're past your expected departure, you show as **Overdue** and stay tagged in. If the board has closed, tell the keeper when you left.
 
 Tagging out does not return equipment. A net check-in is separate. See [Tag Board](/docs/team-leads/tag-board/) if you're keeping the board.
+
+## Your hours
+
+On the team's page, open the **Hours** tile to see the team's totals and your own time on its nets and tag boards. See [Team hours](/docs/team-leads/hours/#what-counts) for what counts.
 
 ## Find your team's library
 

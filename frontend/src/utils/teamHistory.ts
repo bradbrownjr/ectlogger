@@ -142,6 +142,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.updated': "Changed a member's stage or dates",
   'retention.applied': 'Removed records under the retention settings',
   'roster.exported': 'Exported the roster',
+  'roster.hours_exported': 'Downloaded the hours report',
   'team.archived': 'Archived the team',
   'team.asset_owner_added': 'Added an equipment owner',
   'team.asset_owner_archived': 'Archived an equipment owner',
@@ -372,6 +373,9 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [typeof details.name === 'string' ? details.name : '', fields && `(${fields})`].filter(Boolean).join(' ');
       break;
     }
+    case 'roster.hours_exported':
+      extra = typeof details.period === 'string' ? details.period : '';
+      break;
     case 'team.asset_report_exported':
       extra = details.report === 'donations' ? 'donations' : 'equipment by owner';
       break;

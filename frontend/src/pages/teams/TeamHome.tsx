@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, CardActionArea, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
@@ -10,6 +10,7 @@ import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlin
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 import TeamTabs from '../../components/teams/TeamTabs';
 import TagBoard from '../../components/teams/boards/TagBoard';
 import TeamNets from '../../components/teams/TeamNets';
@@ -21,6 +22,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, teamLocationApi, type TeamAgency, type TeamAsset, type TeamDetail, type TeamLibraryItem, type TeamLocationList, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { mayManageTeam } from '../../utils/teams';
+import { formatStatHours, hoursTileText } from '../../utils/teamHours';
 import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, membersTileText } from '../../utils/teamHome';
 import HomeTile from '../../components/teams/HomeTile';
 
@@ -42,7 +44,9 @@ function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
 
 // ========== TEAM HOME ==========
 export default function TeamHome() {
-  const [tab, setTab] = useState('overview');
+  // The Hours page links to the board as ?tab=board.
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => params.get('tab') === 'board' ? 'board' : 'overview');
   const { teamId } = useParams();
   const { user, isAuthenticated, adminModeOpen } = useAuth();
   const [team, setTeam] = useState<TeamDetail | null>(null);
@@ -95,7 +99,15 @@ export default function TeamHome() {
       {/* ========== HOURS ========== */}
       {/* The member count is on the Members tile below. */}
       {team.stats && [team.stats.hours_this_month, team.stats.hours_this_year].some((hours) => hours != null) && <Box component="section" aria-label="Team hours" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
-        {[{ label: 'Hours this month', value: team.stats.hours_this_month }, { label: 'Hours this year', value: team.stats.hours_this_year }].filter((stat) => stat.value != null).map((stat) => <Paper key={stat.label} sx={{ p: { xs: 1, sm: 2 }, textAlign: 'center' }}><Typography variant="h5" component="div">{stat.value}</Typography><Typography variant="body2" color="text.secondary">{stat.label}</Typography></Paper>)}
+        {[{ label: 'Hours this month', value: team.stats.hours_this_month, period: '' }, { label: 'Hours this year', value: team.stats.hours_this_year, period: '?period=this-year' }].map(({ label, value, period }) => {
+          if (value == null) return null;
+          const figure = <><Typography variant="h5" component="div">{formatStatHours(value)}</Typography><Typography variant="body2" color="text.secondary">{label}</Typography></>;
+          const padding = { p: { xs: 1, sm: 2 }, textAlign: 'center' };
+          // A link only for those the API lets onto the Hours page.
+          return <Paper key={label}>{team.actions.see_hours
+            ? <CardActionArea component={RouterLink} to={`/teams/${team.id}/hours${period}`} sx={padding}>{figure}</CardActionArea>
+            : <Box sx={padding}>{figure}</Box>}</Paper>;
+        })}
       </Box>}
       {/* ========== GETTING STARTED ========== */}
       {/* Team administrators of an open team only (the server applies the same rule: manage_grants). */}
@@ -108,10 +120,12 @@ export default function TeamHome() {
       {/* Section share and section links appear only for eligible viewers. */}
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
-      {/* ========== TILES: Members, Library, Equipment, Agencies, Locations (DESIGN.md "Card Grids") ========== */}
+      {/* ========== TILES: Members, Hours, Library, Equipment, Agencies, Locations (DESIGN.md "Card Grids") ========== */}
       <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
         {/* Shows for whoever may see the directory; the roster page is its own check. */}
         {team.actions.see_directory && <HomeTile icon={<GroupsIcon />} title="Members" status={membersTileText(team.stats?.member_count)} to={`/teams/${team.id}/roster`} />}
+        {/* Teammates and staff (access.may_see_hours), whether or not any time is recorded yet. */}
+        {team.actions.see_hours && <HomeTile icon={<ScheduleIcon />} title="Hours" status={hoursTileText(team.stats)} to={`/teams/${team.id}/hours`} />}
         {/* What the viewer may read is the server's call, on the library page. */}
         <HomeTile icon={<LibraryBooksIcon />} title="Library" status={libraryTileText(libraryItems)} to={`/teams/${team.id}/library`} />
         {/* Teammates and staff only: the register is never public. */}

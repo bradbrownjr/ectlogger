@@ -4230,6 +4230,7 @@ class TeamActions(BaseModel):
     # Team pages only (teams_core.py::_overview), so the roster's actions read as before.
     manage_training: bool = False
     see_tag_boards: bool = False
+    see_hours: bool = False
 
 
 def _team_name(value: str) -> str:
@@ -7661,6 +7662,9 @@ class TeamHoursResponse(BaseModel):
     timezone: str
     as_of: datetime
     whole_team: bool
+    team_name: str
+    # export_csv: GET .../hours.csv (access.may_see_team_hours).
+    actions: dict[str, bool]
     totals: TeamHoursTeamTotals
     people: list[TeamHoursPerson]
     activities: list[TeamHoursActivity]
