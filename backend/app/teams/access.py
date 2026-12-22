@@ -253,6 +253,18 @@ def may_export_staff_roster(a: TeamAccess) -> bool:
     return a.is_roster_staff and not a.is_support_admin
 
 
+def may_see_team_hours(a: TeamAccess) -> bool:
+    """Everyone's hours (teams/hours.py). The people who may export the staff
+    roster, so not a support session: the list of who has no departure time
+    is live presence, which support access never sees (8)."""
+    return may_export_staff_roster(a)
+
+
+def may_see_hours(a: TeamAccess) -> bool:
+    """The hours page at all. A teammate reads their own row and the team totals."""
+    return may_see_team_hours(a) or a.is_teammate
+
+
 def may_link_section(a: TeamAccess) -> bool:
     """Ask a section team to accept this team, or end the link."""
     return a.is_team_admin and not a.archived and not a.is_section_team
