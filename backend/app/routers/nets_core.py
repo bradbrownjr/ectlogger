@@ -57,6 +57,7 @@ from app.services.demo_nets import DELETE_DEMO_ONLY
 from app.services.net_closure import close_net_and_notify, compute_auto_close_at, schedule_net_log
 from app.services.net_purge import purge_net
 from app.teams.activity import change_activity_team, visible_activity_team
+from app.services.team_nets import check_team_only, may_take_part, net_outsiders, on_net_list
 from app.utils import NET_LOGO_DIR, display_callsign, save_resized_logo
 from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
@@ -152,6 +153,7 @@ async def create_net(
         poll_question=net_data.poll_question,
         authenticated=net_data.authenticated or False,
         participants_only=net_data.participants_only or False,
+        team_only=net_data.team_only or False,
         distribution_list=net_data.distribution_list,
         scheduled_start_time=net_data.scheduled_start_time,
     )
@@ -160,6 +162,7 @@ async def create_net(
     if net_data.team_id is not None:
         # The creator owns the new net.
         await change_activity_team(db, net, net_data.team_id, current_user)
+    check_team_only(net)
     record_distribution_list_change(db, current_user, net, None, net.distribution_list)
     
     # Add frequencies using the association table directly to avoid lazy loading
@@ -208,7 +211,11 @@ async def list_nets(
 ):
     """List nets with optional status filter (repeatable, e.g. ?status=archived&status=cancelled),
     excludes archived/cancelled by default (no auth required for guest access).
-    ?template_id= narrows it to one schedule's nets (the schedule home page)."""
+    ?template_id= narrows it to one schedule's nets (the schedule home page).
+
+    A team only net is left off for anyone outside its team
+    (services/team_nets.py), except with ?template_id=: the schedule's own
+    page lists every net from it."""
     query = select(Net).options(
         selectinload(Net.frequencies),
         selectinload(Net.owner),
@@ -223,6 +230,10 @@ async def list_nets(
         query = query.where(Net.status.notin_([NetStatus.ARCHIVED, NetStatus.CANCELLED]))
     if template_id is not None:
         query = query.where(Net.template_id == template_id)
+    else:
+        team_only_rule = on_net_list(current_user)
+        if team_only_rule is not None:
+            query = query.where(team_only_rule)
 
     query = query.offset(skip).limit(limit).order_by(Net.created_at.desc())
     
@@ -256,6 +267,8 @@ async def list_nets(
 
     # Per-action permissions for every card, in a fixed number of queries.
     access_by_net = await load_net_access(db, current_user, nets) if current_user else {}
+    # Team only nets the viewer can see here but not join (a schedule's page).
+    outsider_net_ids = await net_outsiders(db, nets, current_user, access_by_net)
 
     # For archived net requests, compute personal attendance flags
     user_attended_net_ids: set = set()
@@ -317,6 +330,7 @@ async def list_nets(
             user_attended=user_attended,
             user_ran=user_ran,
             template_schedule_type=net.template.schedule_type if net.template else None,
+            may_take_part=net.id not in outsider_net_ids,
         ))
 
     return responses
@@ -428,6 +442,7 @@ async def get_net(
         template_schedule_type=net.template.schedule_type if net.template else None,
         auto_close_at=auto_close_at,
         has_drill_plan=has_drill_plan,
+        may_take_part=await may_take_part(db, net, current_user),
         team=await visible_activity_team(db, net, current_user),
     )
 
@@ -530,6 +545,8 @@ async def update_net(
     for field, value in update_data.items():
         if field == 'ics205_enabled' and value is None:
             continue  # NOT NULL; null means "leave it"
+        if field == 'team_only' and value is None:
+            continue
 
         # Both of these travel the API as real JSON (dict / list of form_type
         # codes) but live in TEXT columns -- see schemas._parse_traffic_form_types
@@ -546,6 +563,8 @@ async def update_net(
     
     if "team_id" in net_update.model_fields_set:
         await change_activity_team(db, net, net_update.team_id, current_user)
+    # The switch and the team are both settled by now, whichever was sent.
+    check_team_only(net)
 
     # Update frequencies if provided
     if net_update.frequency_ids is not None:

@@ -4,7 +4,7 @@ summary: Starting a team, the Getting started list, listing it so people can app
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-18
+revised: 2026-12-22
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -131,6 +131,8 @@ To stop counting an item while your team is active:
 2. Click **Unlink** beside its name, then **Unlink** to confirm.
 
 You need the team administrator permission. You can unlink a net owned by someone else. Unlinking a schedule clears the team for future nets. Nets it already created keep their own links.
+
+A net or schedule labeled **Team only** can't be unlinked here, since that would open it to everyone. Ask its manager to turn **Team only** off first. See [Keep a net to its team](/docs/net-managers/creating-a-net/#keep-a-net-to-its-team).
 
 ## Next
 

@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.teams.activity import change_activity_team, visible_activity_team
+from app.services.team_nets import is_team_only
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.audit import record_net_event
@@ -870,6 +871,8 @@ async def clone_net(
         # Clone copies only the frequencies and check-in fields, not the
         # net's other settings, so it starts with no ICS-205 plan.
         channel_plan_entries=[],
+        # Goes with the team link below, so a copy is never opened to everyone.
+        team_only=is_team_only(original_net),
         # A copy of a demo net is a demo net too (services/demo_nets.py).
         is_demo=bool(original_net.is_demo),
         delete_after=delete_after_from() if original_net.is_demo else None,

@@ -59,7 +59,7 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
         helperText="Optional description of the net schedule"
       />
 
-      <ActivityTeamSelect kind="schedule" {...teamField} />
+      <ActivityTeamSelect kind="schedule" current={teamField.current} choice={teamField.choice} onChange={teamField.onChange} />
 
       <TextField
         fullWidth
@@ -98,7 +98,7 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
       {/* ========== FEATURES ========== */}
       {/* Shared with the net form. Lobby, auto-close and chat grace are on
           the Schedule tab, where they depend on the schedule type. */}
-      <NetFeaturesPanel scope="schedule" fields={ctx} sections={featureSections} />
+      <NetFeaturesPanel scope="schedule" fields={ctx} teamField={teamField} sections={featureSections} />
 
       {/* Owner selector is in the Net Staff tab alongside the rotation. */}
     </>

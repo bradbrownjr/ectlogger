@@ -12,7 +12,7 @@ import enum
 from dataclasses import dataclass
 from typing import Dict, FrozenSet, Iterable, List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin_mode import admin_mode_open
@@ -253,6 +253,33 @@ class NetAccess:
 def _manager(a: NetAccess) -> bool:
     # The schedule's manager manages every net from it (is_schedule_manager).
     return a.is_owner or a.is_admin or a.is_template_owner
+
+
+def runs_net(a: NetAccess) -> bool:
+    """The people running a net: its managers, anyone holding an active role
+    on it (Relay included), and its schedule's net staff, who can take NCS or
+    Logger by checking in. A team only net never shuts them out
+    (services/team_nets.py). runs_net_filter is the same rule for a query."""
+    return (
+        _manager(a)
+        or bool(a.active_roles)
+        or (a.has_template and (a.is_template_staff or a.is_template_co_manager))
+    )
+
+
+def runs_net_filter(user_id: int):
+    """runs_net as a WHERE condition on Net, for a list that has to apply it
+    before its limit. Leaves out the admin half: the caller asks is_admin."""
+    return or_(
+        Net.owner_id == user_id,
+        Net.id.in_(select(NetRole.net_id).where(
+            NetRole.user_id == user_id, NetRole.is_active == True)),  # noqa: E712
+        Net.template_id.in_(select(NetTemplate.id).where(NetTemplate.owner_id == user_id)),
+        Net.template_id.in_(select(TemplateStaff.template_id).where(
+            TemplateStaff.user_id == user_id, TemplateStaff.is_active == True)),  # noqa: E712
+        Net.template_id.in_(select(NCSRotationMember.template_id).where(
+            NCSRotationMember.user_id == user_id, NCSRotationMember.is_active == True)),  # noqa: E712
+    )
 
 
 def may_edit_net(a: NetAccess) -> bool:

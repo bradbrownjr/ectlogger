@@ -30,6 +30,7 @@ import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import EmailIcon from '@mui/icons-material/Email';
 import ParticipantsOnlyChip from '../netview/ParticipantsOnlyChip';
+import TeamOnlyChip from '../netview/TeamOnlyChip';
 import DemoChip from '../DemoChip';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { demoDeleteLine, isDemoNet } from '../../utils/demoNet';
@@ -75,6 +76,7 @@ export interface Net {
   poll_enabled?: boolean;
   poll_question?: string | null;
   participants_only?: boolean;
+  team_only?: boolean;
   is_demo?: boolean;
   delete_after?: string | null;
   frequencies: any[];
@@ -195,13 +197,14 @@ const NetCard: React.FC<NetCardProps> = ({
           </Box>
         </Box>
 
-        {/* ---- Participants only label ---- */}
+        {/* ---- Participants only and Team only labels ---- */}
         {/* Own line rather than beside the status chip: the title row keeps
             its chips at full width, so a second one there squeezes the
             net's name on a narrow card. */}
-        {net.participants_only && (
-          <Box sx={{ mb: 0.75 }}>
-            <ParticipantsOnlyChip />
+        {(net.participants_only || net.team_only) && (
+          <Box sx={{ mb: 0.75, display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+            {net.participants_only && <ParticipantsOnlyChip />}
+            {net.team_only && <TeamOnlyChip />}
           </Box>
         )}
 

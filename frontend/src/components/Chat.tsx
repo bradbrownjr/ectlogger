@@ -43,6 +43,7 @@ import { formatTimeWithDate } from '../utils/dateUtils';
 import { sneakInFade, SNEAK_IN_HIGHLIGHT_MS } from './netview/sneakInHighlight';
 import UserAvatar from './UserAvatar';
 import ImageLightbox from './ImageLightbox';
+import { TEAM_ONLY_NO_CHAT } from './netview/TeamOnlyChip';
 
 interface ChatProps {
   netId: number;
@@ -56,6 +57,9 @@ interface ChatProps {
   canManageCheckIns?: boolean;
   chatGracePeriodMinutes?: number;
   closedAt?: string;
+  // NetResponse.may_take_part: false outside a team only net's team, where
+  // the chat can be read but the server refuses messages and reactions.
+  mayTakePart?: boolean;
   onlineUserIds?: number[];
   onProfileClick?: (userId: number) => void;
   onNewMessage?: (message: ChatMessage) => void;
@@ -96,7 +100,7 @@ const CHAT_IMAGE_PREFIX = '__CHAT_IMAGE__';
 const MENTION_TOKEN_AT_END = /(^|\s)@([A-Za-z0-9/_-]*)$/;
 const MAX_MENTION_SUGGESTIONS = 6;
 
-const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery, canManageCheckIns, chatGracePeriodMinutes, closedAt, onlineUserIds = [], onProfileClick, onNewMessage, onDetach, onPopOut, minimized, onMinimize, onRestore, topicOfWeekEnabled, topicOfWeekPrompt, pollEnabled, pollQuestion, checkIns = [] }) => {
+const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery, canManageCheckIns, chatGracePeriodMinutes, closedAt, mayTakePart = true, onlineUserIds = [], onProfileClick, onNewMessage, onDetach, onPopOut, minimized, onMinimize, onRestore, topicOfWeekEnabled, topicOfWeekPrompt, pollEnabled, pollQuestion, checkIns = [] }) => {
   const { user } = useAuth();
   const theme = useTheme();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -351,6 +355,8 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
   // Filter messages: Chat always shows only non-system messages
   // Chat input is disabled when the net is closed/archived, unless still within the grace period
   const netClosed = (netStatus === 'closed' && !isGracePeriodActive) || netStatus === 'archived';
+  // Reacting, replying and editing go away with the message box
+  const canPost = !netClosed && mayTakePart;
 
   const filteredMessages = messages.filter(m => {
       if (m.is_system) return false;
@@ -1013,7 +1019,7 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                                 >
                                   <Box
                                     component="span"
-                                    onClick={!netClosed ? () => handleReaction(message.id, emoji) : undefined}
+                                    onClick={canPost ? () => handleReaction(message.id, emoji) : undefined}
                                     sx={{
                                       display: 'inline-flex',
                                       alignItems: 'center',
@@ -1022,12 +1028,12 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                                       py: 0.25,
                                       borderRadius: 3,
                                       fontSize: '0.75rem',
-                                      cursor: user && !netClosed ? 'pointer' : 'default',
+                                      cursor: user && canPost ? 'pointer' : 'default',
                                       border: 1,
                                       borderColor: userIds.includes(user?.id ?? -1) ? 'primary.main' : 'divider',
                                       backgroundColor: userIds.includes(user?.id ?? -1) ? 'primary.light' : 'action.hover',
                                       opacity: userIds.includes(user?.id ?? -1) ? 1 : 0.85,
-                                      '&:hover': user && !netClosed ? { borderColor: 'primary.main', opacity: 1 } : {},
+                                      '&:hover': user && canPost ? { borderColor: 'primary.main', opacity: 1 } : {},
                                     }}
                                   >
                                     {emoji} {userIds.length}
@@ -1065,7 +1071,7 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                         zIndex: 1,
                       }}
                     >
-                      {message.user_id !== user.id && REACTION_EMOJIS.map((emoji) => (
+                      {canPost && message.user_id !== user.id && REACTION_EMOJIS.map((emoji) => (
                         <Tooltip key={emoji} title={emoji}>
                           <IconButton
                             size="small"
@@ -1082,11 +1088,13 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                           </IconButton>
                         </Tooltip>
                       ))}
-                      <Tooltip title="Reply">
-                        <IconButton size="small" onClick={() => startReply(message)} sx={{ p: 0.25 }}>
-                          <ReplyIcon sx={{ fontSize: '1rem' }} />
-                        </IconButton>
-                      </Tooltip>
+                      {canPost && (
+                        <Tooltip title="Reply">
+                          <IconButton size="small" onClick={() => startReply(message)} sx={{ p: 0.25 }}>
+                            <ReplyIcon sx={{ fontSize: '1rem' }} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
                       {message.user_id !== user.id && message.user_id != null && (
                         <Tooltip title={canManageCheckIns ? 'Mute this station (only for you) — Shift+click to mute for everyone' : 'Mute this station (only for you)'}>
                           <IconButton
@@ -1104,7 +1112,7 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
                           </IconButton>
                         </Tooltip>
                       )}
-                      {message.user_id === user.id && !parseChatImage(message.message) && (
+                      {canPost && message.user_id === user.id && !parseChatImage(message.message) && (
                         <Tooltip title="Edit">
                           <IconButton size="small" onClick={() => startEdit(message)} sx={{ p: 0.25 }}>
                             <EditIcon sx={{ fontSize: '1rem' }} />
@@ -1122,7 +1130,14 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
         <div ref={messagesEndRef} />
       </List>
 
-      {!netClosed && (
+      {/* Outside a team only net's team: why there is no message box */}
+      {!netClosed && !mayTakePart && (
+        <Typography variant="body2" color="text.secondary" sx={{ p: 1, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
+          {TEAM_ONLY_NO_CHAT}
+        </Typography>
+      )}
+
+      {canPost && (
         <Box ref={composerRef} sx={{ p: 1, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
           {/* Reply target bar — shown while the composer is answering a
               message, dismissible with the X or Escape */}

@@ -272,6 +272,10 @@ class Net(Base):
     # "Participants only" chip and the check-in form says so, and net control
     # removes anyone else with NetBlock. Not enforcement on its own.
     participants_only = Column(Boolean, default=False, nullable=False)
+    # Only the team's members (Net.team_id) and the people running the net see
+    # it on the Nets page, check in or chat. Means nothing without a team; see
+    # services/team_nets.py. Unlike participants_only, the server enforces it.
+    team_only = Column(Boolean, default=False, nullable=False, server_default="0")
 
     # One group address, such as a groups.io list, that gets the reminder the
     # day before (list_reminder_sent_at makes that a single send) and the
@@ -410,6 +414,7 @@ class NetTemplate(Base):
     self_checkin_enabled = Column(Boolean, default=True, nullable=False)  # If False, nets from this schedule accept only NCS/logger-entered check-ins
     authenticated = Column(Boolean, default=False, nullable=False)  # Seeds Net.authenticated for nets created from this template
     participants_only = Column(Boolean, default=False, nullable=False)  # Seeds Net.participants_only
+    team_only = Column(Boolean, default=False, nullable=False, server_default="0")  # Seeds Net.team_only, with team_id
     distribution_list = Column(String(254), nullable=True)  # Seeds Net.distribution_list
     # Default auto-open-lobby offset for nets created from this schedule, in
     # minutes before the scheduled start. Null = disabled (the default).

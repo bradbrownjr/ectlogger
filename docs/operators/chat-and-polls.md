@@ -4,7 +4,7 @@ summary: Talking alongside the net without talking over it: replying, editing, m
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-22
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/chat-and-polls/
@@ -14,7 +14,7 @@ permalink: /docs/operators/chat-and-polls/
 
 Every net has a text chat alongside it. It's a second channel, not a transcript of the net, and suits a side comment, a link, a question you don't want to key up to ask, or following along if you're listening.
 
-You need to be [signed in](/docs/operators/signing-in/) to send a message. Signed-out visitors can still read chat on a net they're viewing.
+You need to be [signed in](/docs/operators/signing-in/) to send a message. Signed-out visitors can still read chat on a net they're viewing. On a **Team only** net, only the team's members and the people running it can send messages, images and reactions.
 
 ## Sending a message
 

@@ -42,6 +42,7 @@ from app.schemas import (
 )
 from app.teams.access import activity_team_identities
 from app.teams.activity import change_activity_team, visible_activity_team
+from app.services.team_nets import check_team_only
 from app.utils import NET_LOGO_DIR, save_resized_logo, user_callsigns
 from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
@@ -339,6 +340,7 @@ async def create_template(
         poll_question=template_data.poll_question,
         authenticated=template_data.authenticated or False,
         participants_only=template_data.participants_only or False,
+        team_only=template_data.team_only or False,
         distribution_list=template_data.distribution_list,
     )
     db.add(template)
@@ -348,6 +350,7 @@ async def create_template(
         if not await check_template_permission(db, template, current_user):
             raise HTTPException(403, "Not authorized to update this template")
         await change_activity_team(db, template, template_data.team_id, current_user)
+    check_team_only(template)
     record_distribution_list_change(db, current_user, template, None, template.distribution_list)
     
     # Add frequencies
@@ -633,6 +636,10 @@ async def update_template(
         template.authenticated = template_data.authenticated
     if template_data.participants_only is not None:
         template.participants_only = template_data.participants_only
+    if template_data.team_only is not None:
+        template.team_only = template_data.team_only
+    # The switch and the team are both settled by now, whichever was sent.
+    check_team_only(template)
     if template_data.ics205_enabled is not None:
         template.ics205_enabled = template_data.ics205_enabled
     if 'ics205_special_instructions' in template_data.model_fields_set:

@@ -4,7 +4,7 @@ summary: The net form field by field: frequencies and the ICS-205 channel plan, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-22
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/creating-a-net/
@@ -38,7 +38,7 @@ The audio stream URL is a link where people can listen to the net live, such as 
 
 Below that the switches come in four groups. Most are off by default; a net from a schedule starts with the schedule's settings. **General Net Features** is always shown. The other three fold away when nothing in them is on: a folded group shows how many options it holds and a small label for each one that is on. Click **Show options** to open one. A group with something on starts open, both when you create the net and when you edit it.
 
-- **General Net Features**: prioritize mobile stations in the check-in list, [keep chat open](/docs/operators/chat-and-polls/#chat-after-the-net-closes) for 15 to 60 minutes after closing, allow or block **self check-in** (turn this off if you want every check-in to come in over the air and be logged by staff instead), **Participants only** (below), a **Distribution list** address that gets the net's reminder and log ([Send the reminder and log to a group](/docs/net-managers/distribution-list/)), the [auto-lobby and auto-close](/docs/net-managers/lobby-and-auto-close/) settings, and **Enable Assisted Traffic Handling**. Traffic handling adds a Traffic panel for net control, and **Traffic this net takes** narrows the form types staff are offered; see the traffic pages in [Net control](/docs/net-control/) for what staff do with it.
+- **General Net Features**: prioritize mobile stations in the check-in list, [keep chat open](/docs/operators/chat-and-polls/#chat-after-the-net-closes) for 15 to 60 minutes after closing, allow or block **self check-in** (turn this off if you want every check-in to come in over the air and be logged by staff instead), **Participants only** (below), [**Team only**](#keep-a-net-to-its-team) on a net with a team, a **Distribution list** address that gets the net's reminder and log ([Send the reminder and log to a group](/docs/net-managers/distribution-list/)), the [auto-lobby and auto-close](/docs/net-managers/lobby-and-auto-close/) settings, and **Enable Assisted Traffic Handling**. Traffic handling adds a Traffic panel for net control, and **Traffic this net takes** narrows the form types staff are offered; see the traffic pages in [Net control](/docs/net-control/) for what staff do with it.
 - **Participants only** marks a net that is for the stations taking part in an event or incident, such as a drill's deployed teams, and not for everyone listening. It doesn't turn off self check-in, so you can leave that open when you won't know until the day who volunteers. The net gets a red **Participants only** label, beside its status in the net and under its name on its card in the lists of nets, and the check-in form tells stations that the net is for those taking part and asks anyone else to listen without checking in. If someone checks in anyway, net control can [remove and block](/docs/net-control/logging-check-ins/#removing-and-blocking-a-station) them.
 - **Community Net Features**: **Topic of the Week** asks participants a free-text question at check-in; **Participant Poll** asks a short question with autocompleted answers so the results stay countable. Turning either on adds a locked, always-enabled row for it on the Check-In Fields tab.
 - **ARES & EmComm Features**: the ICS-309 Communications Log format for the closing email, station-to-station coverage logging ("can hear" reports, with a second switch, **Allow stations to self-report**, that decides whether stations can record their own or only net control can; see [Station coverage](/docs/net-control/station-coverage/)), the net's [Sites](/docs/net-managers/sites/), and **Authenticated Net**, which lets Net Control or the Logger compare a checked-in station's live authenticator code against the one ECTLogger computes for their account. A station with no two-factor authentication set up shows as unverified; the check-in goes through. Once the net exists, its [drill plan](/docs/net-managers/drill-plans/) opens from here too.
@@ -51,6 +51,33 @@ Once the net exists, a **Net Logo** uploader appears here too. It's shown on net
 **Team**, below the description, counts the net or schedule toward a team's reports. It appears when you're a team administrator, or when the net or schedule already has a team. To choose a team you need both the right to edit the net or schedule and the team administrator permission on that team, and the team can't be archived. The link gives nobody access to the net, the schedule or the team, and adds nobody to the staff or the NCS rotation.
 
 Each net made from a schedule starts with the schedule's team, whether you click **Create Net** or the net is created automatically. Changing a schedule's team changes only the nets it makes after that. To stop one net counting, open **Edit Net**, choose **None** and save. Anyone who can edit the net or schedule can clear its team.
+
+### Keep a net to its team
+
+When a net or schedule has a **Team**, a **Team only** switch appears under **Participants only**. Turn it on for a net that is for the team's own members. For anyone outside the team:
+
+- the net is left off the Nets page, including its list of archived nets;
+- the server refuses their check-ins, chat messages, images and reactions.
+
+The team here means its trainees, active members and reserves with a linked account. A person listed as Interested, External or Former is outside it. The people running the net are never shut out, whether or not they're on the team: its manager, the schedule's manager, co-managers, staff and rotation, and anyone holding NCS, Logger or Relay on it.
+
+Net control can still log any station it hears, members or not. The net carries a red **Team only** label beside its status and on its card.
+
+**Team only** doesn't make a net private. Anyone with the link can still read it. The schedule's page, the calendar, feeds and emails list it as before, and it counts in statistics and reports. Don't put anything in it that the public shouldn't read.
+
+<div class="table-scroll" markdown="1">
+
+| | Participants only | Team only |
+|---|---|---|
+| Who it's for | Whoever is taking part, on a team or not | One team's members |
+| On the Nets page | For everyone | For the team and the people running the net |
+| Someone else checks in or chats | They're asked not to; net control can remove and block them | The server refuses it |
+
+</div>
+
+Nets made from a schedule start with its team and its **Team only** setting. Changing the schedule changes only the nets it makes after that.
+
+**Team only** needs a team. To take the team off, turn **Team only** off in the same save. If you choose another team instead, the net becomes that team's. The old team's administrators can't unlink the net from their team page while the switch is on, since that would open it to everyone.
 
 ### Using a logo that's already here
 

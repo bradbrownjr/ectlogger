@@ -3,10 +3,11 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText,
   DialogTitle, Link, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { teamApi, type TeamIdentity, type TeamLinkedActivity } from '../../services/api';
+import TeamOnlyChip from '../netview/TeamOnlyChip';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { formatDateTime } from '../../utils/dateUtils';
 
-type Activity = TeamIdentity & { kind: 'net' | 'schedule' };
+type Activity = TeamIdentity & { kind: 'net' | 'schedule'; team_only: boolean };
 
 export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; preferUtc?: boolean }) {
   const [linked, setLinked] = useState<TeamLinkedActivity | null>(null);
@@ -50,6 +51,7 @@ export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; pref
           {activity.name}
         </Link>}
         secondary={date && formatDateTime(date, preferUtc)} />
+      {activity.team_only && <TeamOnlyChip />}
       {label && <Chip label={label} size="small" variant="outlined" />}
       {linked?.may_unlink && <Button variant="text" sx={{ minHeight: 44 }} onClick={() => {
         setError(''); setSelected(activity);
@@ -79,15 +81,18 @@ export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; pref
     {/* ========== CONFIRM UNLINK ========== */}
     <Dialog open={!!selected} onClose={() => { if (!saving) setSelected(null); }}
       aria-labelledby="team-unlink-title" aria-describedby="team-unlink-description">
-      <DialogTitle id="team-unlink-title" sx={{ overflowWrap: 'anywhere' }}>Unlink {selected?.name}?</DialogTitle>
+      <DialogTitle id="team-unlink-title" sx={{ overflowWrap: 'anywhere' }}>{selected?.team_only ? `Can't unlink ${selected.name}` : `Unlink ${selected?.name}?`}</DialogTitle>
       <DialogContent>
-        <DialogContentText id="team-unlink-description">It stops counting toward {team.name}. Nothing else about it changes.</DialogContentText>
+        <DialogContentText id="team-unlink-description">{selected?.team_only
+          ? `This ${selected.kind} is team only, and unlinking it would open it to everyone. Ask its manager to turn Team only off first.`
+          : `It stops counting toward ${team.name}. Nothing else about it changes.`}</DialogContentText>
         {error && <Alert severity="error">{error}</Alert>}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap' }}>
-        <Button variant="outlined" color="inherit" disabled={saving} sx={{ minHeight: 44 }} onClick={() => setSelected(null)}>Cancel</Button>
-        <Button variant="contained" color="error" disabled={saving} sx={{ minHeight: 44 }}
-          startIcon={saving ? <CircularProgress size={20} /> : undefined} onClick={unlink}>Unlink</Button>
+        <Button variant="outlined" color="inherit" disabled={saving} sx={{ minHeight: 44 }} onClick={() => setSelected(null)}>{selected?.team_only ? 'Close' : 'Cancel'}</Button>
+        {/* The server refuses a team only one (backend teams/activity.py) */}
+        {!selected?.team_only && <Button variant="contained" color="error" disabled={saving} sx={{ minHeight: 44 }}
+          startIcon={saving ? <CircularProgress size={20} /> : undefined} onClick={unlink}>Unlink</Button>}
       </DialogActions>
     </Dialog>
   </Paper>;

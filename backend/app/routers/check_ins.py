@@ -21,6 +21,7 @@ from app.permissions import (
 from app.auth import decrypt_mfa_secret, current_totp_codes
 from app.services.live_location import live_location_for_check_in
 from app.services.net_blocks import blocked_on_net
+from app.services.team_nets import TEAM_ONLY_CHECK_IN_REFUSED, may_take_part
 from app.services.station_place import TRAVELING, is_home_position, keeps_saved_location, place_key, place_label
 from app.services.log_corrections import check_ins_at_revision, lock_sent_log, record_check_in_changes, snapshot_check_in
 
@@ -317,6 +318,12 @@ async def create_check_in(
         or (linked_user_id is not None and linked_user_id in blocked_users)
     ) and not await check_net_permission(db, net, current_user, ["NCS", "LOGGER"]):
         raise HTTPException(status_code=403, detail="Net control has removed this station from this net.")
+
+    # A team only net takes check-ins from its team's accounts and from the
+    # people running it, who may log any station they hear. Judged by the
+    # signed-in account: typing a member's callsign gets nobody in.
+    if not await may_take_part(db, net, current_user):
+        raise HTTPException(status_code=403, detail=TEAM_ONLY_CHECK_IN_REFUSED)
 
     # ========== CHECK IN AS PARTICIPANT: STEP DOWN FIRST ==========
     # 'participant' (Check In as Participant) on someone's own check-in steps

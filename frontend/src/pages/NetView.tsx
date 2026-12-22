@@ -97,6 +97,7 @@ import FloatingWindow from '../components/FloatingWindow';
 import UserProfileDialog from '../components/UserProfileDialog';
 import NetInfoDialog from '../components/netview/NetInfoDialog';
 import { PARTICIPANTS_ONLY_HINT } from '../components/netview/ParticipantsOnlyChip';
+import { TEAM_ONLY_NO_CHECK_IN } from '../components/netview/TeamOnlyChip';
 import IdentityVerifyDialog from '../components/netview/IdentityVerifyDialog';
 import CanHearDialog from '../components/netview/CanHearDialog';
 import { useSiteCoverage } from '../hooks/useSiteCoverage';
@@ -756,6 +757,8 @@ const NetView: React.FC = () => {
   useEffect(() => {
     if (!net || !isAuthenticated || checkInPromptShownRef.current) return;
     if (net.status !== 'active' && net.status !== 'lobby') return;
+    // Team only, and this viewer is outside the team: nothing to offer.
+    if (net.may_take_part === false) return;
     // Self check-in may be disabled for this net — staff still check in via manage forms.
     // Duplicates the canManageCheckIns test (declared later, post-null-check) since this
     // effect runs before that guard and must stay null-safe.
@@ -1748,6 +1751,12 @@ const NetView: React.FC = () => {
 
   // Open the check-in dialog, pre-filled with the user's profile data
   const handleOpenCheckIn = () => {
+    // Outside a team only net's team, say why instead of opening a form the
+    // server would refuse
+    if (net?.may_take_part === false) {
+      setToastMessage(TEAM_ONLY_NO_CHECK_IN);
+      return;
+    }
     if (user) {
       setCheckInForm({
         callsign: getAppropriateCallsign(),

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import {
+  Alert,
   Autocomplete,
   Box,
   FormControlLabel,
@@ -9,6 +10,7 @@ import {
 } from '@mui/material';
 import FoldingFormSection from './FoldingFormSection';
 import DistributionListField from './DistributionListField';
+import type { ActivityTeamField } from './ActivityTeamSelect';
 import { StripSettings, TrafficHandlingSettings, TrafficSettingsFields } from './TrafficSettingsPanel';
 import { useFormDefinitions } from '../../hooks/useFormDefinitions';
 import {
@@ -73,11 +75,13 @@ const ALL_FOLDED: FeatureSectionExpansion = { community: false, ares: false, sky
 const COPY = {
   schedule: {
     general: 'Check-in and traffic settings for any net.',
+    teamOnly: "Nets made from this schedule are left off the Nets page for anyone outside the team, and only the team's members can check in and chat. Net control can still log any station heard on the air. Anyone with a net's link can still read it, and it still counts in statistics.",
     topic: 'Adds a topic response field to check-ins, for icebreaker questions.',
     poll: 'Adds a poll question to check-ins with auto-complete for consistent answers.',
   },
   net: {
     general: 'Check-in, chat, lobby, and traffic settings for any net.',
+    teamOnly: "Left off the Nets page for anyone outside the team, and only the team's members can check in and chat. Net control can still log any station heard on the air. Anyone with the link can still read the net, and it still counts in statistics.",
     topic: 'Ask participants a question during check-in. Responses are collected and can be exported for club newsletters or blogs.',
     poll: 'Run a quick poll during the net. Answers autocomplete so they stay consistent, and results are shown as a chart.',
   },
@@ -111,6 +115,8 @@ export const FeatureSwitch: React.FC<FeatureSwitchProps> = ({ label, caption, ch
 interface NetFeaturesPanelProps {
   scope: 'net' | 'schedule';
   fields: NetFeatureFields;
+  // The team chosen in the form's Team field, for the Team only switch
+  teamField: ActivityTeamField;
   sections: FeatureSectionsState;
   // Net only: earlier topics from the net's schedule, offered in the topic box
   topicHistory?: string[];
@@ -125,6 +131,7 @@ interface NetFeaturesPanelProps {
 const NetFeaturesPanel: React.FC<NetFeaturesPanelProps> = ({
   scope,
   fields,
+  teamField,
   sections,
   topicHistory = [],
   generalExtra,
@@ -183,6 +190,21 @@ const NetFeaturesPanel: React.FC<NetFeaturesPanelProps> = ({
         checked={fields.participantsOnly}
         onChange={fields.setParticipantsOnly}
       />
+      {/* Team only: shows when the net or schedule has a team, and stays while
+          it is on, so clearing the team can't open the net without saying so.
+          The server enforces it (backend services/team_nets.py). */}
+      {(teamField.hasTeam || teamField.teamOnly) && (
+        <FeatureSwitch
+          label="Team only"
+          caption={copy.teamOnly}
+          checked={teamField.teamOnly}
+          onChange={teamField.onTeamOnlyChange}
+        >
+          {!teamField.hasTeam && (
+            <Alert severity="warning" sx={{ ml: 4.5 }}>Team only needs a team. Choose a team above, or turn this off.</Alert>
+          )}
+        </FeatureSwitch>
+      )}
 
       {/* One group address for the reminder and the log (models.Net.distribution_list) */}
       <DistributionListField

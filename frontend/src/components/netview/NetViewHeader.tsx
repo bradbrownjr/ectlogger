@@ -70,6 +70,7 @@ import CellTowerIcon from '@mui/icons-material/CellTower';
 import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
 import PlaceIcon from '@mui/icons-material/Place';
 import ParticipantsOnlyChip from './ParticipantsOnlyChip';
+import TeamOnlyChip, { TEAM_ONLY_NO_CHECK_IN } from './TeamOnlyChip';
 import DemoChip from '../DemoChip';
 import { isDemoNet } from '../../utils/demoNet';
 import type { UseDialogResult } from '../../hooks/useDialog';
@@ -420,6 +421,8 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
   const theme = useTheme();
+  // False only outside the team of a team only net (NetResponse.may_take_part)
+  const mayTakePart = net.may_take_part !== false;
   const isDarkMode = theme.palette.mode === 'dark';
   const [descriptionAnchorEl, setDescriptionAnchorEl] = useState<HTMLElement | null>(null);
   const descriptionExpanded = !!descriptionAnchorEl;
@@ -761,10 +764,13 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
       key: 'check-in', group: 'management', priority: 4,
       visible: isAuthenticated && isActiveOrLobby && !userActiveCheckIn
         && !!(net.self_checkin_enabled !== false || canManageCheckIns),
-      Icon: LoginIcon, color: theme.palette.primary.main, label: 'Check in',
-      tooltip: 'Check into net', onClick: onOpenCheckIn,
-      active: true, activeTone: 'success',
-      extraSx: highlightCheckIn ? { animation: `${pulseAnimationGreen} 1s infinite` } : undefined,
+      // Outside a team only net's team the button stays, grayed, and pressing
+      // it says why (NetView's handleOpenCheckIn): a disabled one explains
+      // nothing on a phone.
+      Icon: LoginIcon, color: mayTakePart ? theme.palette.primary.main : theme.palette.text.disabled, label: 'Check in',
+      tooltip: mayTakePart ? 'Check into net' : TEAM_ONLY_NO_CHECK_IN, onClick: onOpenCheckIn,
+      active: mayTakePart, activeTone: 'success',
+      extraSx: !mayTakePart ? { color: 'text.disabled' } : highlightCheckIn ? { animation: `${pulseAnimationGreen} 1s infinite` } : undefined,
     },
     {
       // Takes Check in's place once you're checked in: reopens the check-in
@@ -1040,6 +1046,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
         <Box sx={{ flex: '0 1 auto', display: 'flex', gap: 0.75, alignItems: 'center', flexWrap: 'wrap', ml: 'auto' }}>
           {isDemoNet(net) && <DemoChip net={net} preferUtc={user?.prefer_utc} />}
           {net.participants_only && <ParticipantsOnlyChip />}
+          {net.team_only && <TeamOnlyChip />}
           {(net.log_revision || 0) > 0 && <Chip label={`Revision ${net.log_revision}`} size="small" variant="outlined" />}
           <Chip label={net.status === 'lobby' ? 'LOBBY' : net.status} size="small" color={net.status === 'active' ? 'success' : net.status === 'lobby' ? 'warning' : 'default'} />
           {countdownTime && (
