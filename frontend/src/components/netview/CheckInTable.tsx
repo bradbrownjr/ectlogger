@@ -49,6 +49,7 @@ import { checkInTimeText, isLogOpen } from '../../utils/netLog';
 import { StationRow } from '../../utils/stationRows';
 import StationChannels from './StationChannels';
 import StationTimeline from './StationTimeline';
+import StayNotConfirmed from './StayNotConfirmed';
 
 // ========== CHECK-IN LIST TABLE 1: Desktop Inline (attached) ==========
 // The full-featured desktop check-in table: sticky header, inline click-to-edit
@@ -131,6 +132,10 @@ interface CheckInTableProps {
   // Authenticated nets (net.authenticated): opens IdentityVerifyDialog for a
   // row's padlock icon. Optional so existing callers aren't forced to wire it.
   onOpenIdentityVerify?: (checkIn: any) => void;
+  // Check-ins that read "Not confirmed" (hooks/useLongStays.ts), and what a
+  // click on the mark opens.
+  unconfirmedCheckInIds?: Set<number>;
+  onFixCheckOuts?: () => void;
   // The net's sites. On a net with any, a Site column sits ahead of
   // Location, editable in place like the other cells (SiteField), so a site
   // picked by mistake is fixed without re-entering the check-in.
@@ -185,6 +190,8 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
   onEditOwnCheckIn,
   highlightedCheckInIds,
   onOpenIdentityVerify,
+  unconfirmedCheckInIds,
+  onFixCheckOuts,
   sites = [],
   onInlineValuesChange,
 }) => {
@@ -655,7 +662,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               }}
                               sx={{ fontWeight: 500, cursor: !canManageCheckIns ? 'pointer' : 'default' }}
                             >
-                              <RevisionOriginal row={checkIn} path={['callsign']} enabled={showRevision} />{checkIn.callsign}<EarlierCorrections group={group} enabled={showRevision} site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={(id) => { const item = net.frequencies?.find((f: any) => f.id === id); return item ? formatFrequencyDisplay(item) : String(id); }} />
+                              <RevisionOriginal row={checkIn} path={['callsign']} enabled={showRevision} />{checkIn.callsign}<EarlierCorrections group={group} preferUtc={user?.prefer_utc || false} enabled={showRevision} site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={(id) => { const item = net.frequencies?.find((f: any) => f.id === id); return item ? formatFrequencyDisplay(item) : String(id); }} />
                             </Box>
                             {checkIn.relayed_by && (
                               <Tooltip title={`Relayed by ${checkIn.relayed_by}`} arrow>
@@ -708,6 +715,8 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                             )}
                           </Box>
                         )}
+                        {/* Shows to people who can fix it, on a long stay nobody answered for */}
+                        {group.rows.some((r) => unconfirmedCheckInIds?.has(r.id)) && <StayNotConfirmed onOpen={onFixCheckOuts} />}
                       </TableCell>
                       {/* Name cell - inline editable */}
                       {net?.field_config?.name?.enabled && (
@@ -1035,6 +1044,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                               getStatusLabel={getStatusLabel}
                               preferUtc={user?.prefer_utc || false}
                               netStartedAt={net?.started_at}
+                              unconfirmedCheckInIds={unconfirmedCheckInIds}
                               onDelete={canManage && !checkIn.deleted ? (id) => handleDeleteCheckIn(id) : undefined}
                             />
                           </Box>

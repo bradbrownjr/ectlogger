@@ -13,7 +13,7 @@ by itself at Net.log_hold_send_at (send_due_held_logs), with "NCS: Not
 recorded" if nobody answered.
 """
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import Iterable, List, Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,21 +46,29 @@ async def log_hold_recipients(db: AsyncSession, net: Net) -> List[User]:
     """The net's managers: its own manager, its schedule's manager and
     co-managers, and whoever closed it. Accounts with email turned off are
     left out; the net page still shows the waiting log."""
-    user_ids = {net.owner_id, net.log_held_by_user_id}
+    return await managers_to_email(db, net, (net.log_held_by_user_id,))
+
+
+async def managers_to_email(db: AsyncSession, net: Net, also: Iterable[Optional[int]] = (),
+                            co_managers: bool = True) -> List[User]:
+    """The net's manager, its schedule's manager, with co_managers its
+    schedule's co-managers, and the accounts in *also*: each once, less any
+    with email turned off or no address."""
+    user_ids = {net.owner_id, *also}
     if net.template_id:
         template_owner = (await db.execute(
             select(NetTemplate.owner_id).where(NetTemplate.id == net.template_id)
         )).scalar_one_or_none()
         user_ids.add(template_owner)
-        co_managers = (await db.execute(
+        co_manager_ids = (await db.execute(
             select(TemplateStaff.user_id).where(
                 TemplateStaff.template_id == net.template_id,
                 TemplateStaff.is_co_manager == True,  # noqa: E712
                 TemplateStaff.is_active == True,  # noqa: E712
                 TemplateStaff.user_id.isnot(None),
             )
-        )).scalars().all()
-        user_ids.update(co_managers)
+        )).scalars().all() if co_managers else ()
+        user_ids.update(co_manager_ids)
     user_ids.discard(None)
     if not user_ids:
         return []

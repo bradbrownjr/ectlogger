@@ -44,6 +44,7 @@ from app.email.net_lifecycle import (
     send_net_invitation,
     send_net_notification,
 )
+from app.email.long_stays import send_long_stays_question
 from app.email.net_log_hold import send_log_hold_reminder
 from app.email.net_logs import send_ics309_log, send_net_log
 from app.email.reminders import (
@@ -90,6 +91,7 @@ class EmailService:
     send_net_log = staticmethod(send_net_log)
     send_ics309_log = staticmethod(send_ics309_log)
     send_log_hold_reminder = staticmethod(send_log_hold_reminder)
+    send_long_stays_question = staticmethod(send_long_stays_question)
     send_feedback_email = staticmethod(send_feedback_email)
     send_whats_new_email = staticmethod(send_whats_new_email)
     send_early_access_request = staticmethod(send_early_access_request)

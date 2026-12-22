@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from typing import List, Optional
@@ -54,6 +55,10 @@ from app.schemas import (
     public_display_name,
 )
 from app.services.demo_nets import DELETE_DEMO_ONLY
+from app.services.log_corrections import lock_sent_log, record_check_in_changes
+from app.services.long_stays import (
+    ENDED, RowChanges, as_utc, ask_about_long_stays, load_rows, move_check_outs_to_end, settle_at_close,
+)
 from app.services.net_closure import close_net_and_notify, compute_auto_close_at, schedule_net_log
 from app.services.net_purge import purge_net
 from app.utils import NET_LOGO_DIR, display_callsign, save_resized_logo
@@ -67,6 +72,8 @@ from app.services.ncs_attribution import load_ncs_attribution, net_ncs_attributi
 NET_LOGO_MAX_BYTES = 2 * 1024 * 1024  # 2 MB
 NET_LOGO_MAX_DIM = 256
 NET_LOGO_ALLOWED_MIME = {"image/png", "image/jpeg", "image/webp"}
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -520,6 +527,13 @@ async def update_net(
     # Update fields
     import json
     update_data = net_update.dict(exclude_unset=True, exclude={'frequency_ids', 'channel_plan'})
+    # A net that ended earlier than recorded: no check-out stays later than it
+    new_end = update_data.get('closed_at')
+    if new_end is not None and net.status in ENDED and net.closed_at and as_utc(new_end) < as_utc(net.closed_at):
+        await lock_sent_log(db, net)
+        moved = RowChanges()
+        move_check_outs_to_end(await load_rows(db, net_id), new_end, moved)
+        await record_check_in_changes(db, net, current_user, moved.as_list())
     if 'distribution_list' in update_data:
         record_distribution_list_change(db, current_user, net, net.distribution_list, update_data['distribution_list'])
     for field, value in update_data.items():
@@ -1068,6 +1082,11 @@ async def close_net(
     Refused with NCS_NEEDED_DETAIL until ncs_check_in_id says who ran it, when
     nobody would otherwise be credited as NCS (GET /nets/{id}/ncs-needed).
 
+    long_stays and ended_at are the Close window's answers about stations
+    nobody checked out (GET /nets/{id}/long-stays). They are never required:
+    whatever is left unanswered is emailed about once, after the close
+    (services/long_stays.py::ask_about_long_stays).
+
     With delete_demo, on a demo net only (400 otherwise): close it with no
     email at all, then delete it and everything in it
     (services/net_purge.py), broadcast net_deleted, and answer 204."""
@@ -1129,8 +1148,18 @@ async def close_net(
     # path can reuse them verbatim instead of growing a second copy.
     record_net_event(db, "net.closed", current_user, net,
                      details={"log_held": True} if hold_log else None)
-    await close_net_and_notify(db, net, current_user, hold_log=hold_log,
+    # Saved with the close itself, so a refused close changes no check-out
+    ended_at = None
+    if body and (body.ended_at is not None or body.long_stays):
+        ended_at = await settle_at_close(db, net, current_user, body.long_stays, body.ended_at)
+    await close_net_and_notify(db, net, current_user, hold_log=hold_log, ended_at=ended_at,
                                background_tasks=background_tasks)
+    try:
+        await ask_about_long_stays(db, [net], closer=current_user, background_tasks=background_tasks)
+    except Exception:
+        # The net has closed and its log is on its way; the list still opens
+        # from the net's page.
+        logger.exception("Asking about long stays on net %s failed", net_id)
 
     return NetResponse.from_orm(net, signed_in=True)
 

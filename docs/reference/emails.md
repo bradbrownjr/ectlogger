@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-08
+revised: 2026-12-22
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -48,6 +48,7 @@ Only sign-in links, address confirmations, and a test you request are sent to a 
 | Net log, sent again | Net control chooses **Email log again** on a closed net | The person who chose it, or everyone who gets the closure log, or the net's distribution list, as they picked | Nothing to turn off. **Me** is sent even with "Net close notifications (with log)" off, since you asked for it |
 | Net log waiting to be sent | Once a day while a net closed with **Finish the log later** still hasn't sent its log | The net's manager, the schedule's manager and co-managers, and whoever closed it | Send the log. The master switch also stops it |
 | Who ran this net? | Auto-close closed a net with nobody recorded as NCS, and held its log | The same people as the reminder above, once | Send the log and choose who ran it. If nobody does within 24 hours, the log goes out with NCS: Not recorded |
+| Check-out times to confirm | A net closed with a station that has more than 12 hours and [no recorded check-out](/docs/net-control/closing-the-net/#check-out-times), and nobody answered for it. Sent once for each net, never for a demo net | Whoever closed the net, the net's manager, and the schedule's manager | Answer for every station listed when you close the net. The master switch also stops it |
 | Duty reminder (NCS) | 24 hours and 1 hour before your scheduled rotation slot | The rotation member on duty for that occurrence | The master switch only; there is no separate toggle |
 | Duty reminder (staff) | 1 hour before a net from a schedule you're active staff on, whether or not you've separately subscribed. Names the NCS on duty (see below) | Every active staff member for that schedule, skipped if you already got the NCS or subscriber reminder for the same net | The master switch only, same reasoning as the NCS reminder |
 | Subscriber reminder | 1 hour before a net you've subscribed to, if you opted into reminders specifically. Names the NCS on duty (see below) | Subscribers with the reminder preference on | Profile setting "Net reminder (1 hour before)" (off by default; subscribing to a schedule does not turn it on), and the master switch |
@@ -69,6 +70,7 @@ The closure log arrives as a full ICS-309 form if the net itself has ICS-309 ena
 | Net closure log | Net Log: *net* - Thu, Dec 3, or ICS-309 Communications Log: *net* - Thu, Dec 3 |
 | Net log waiting to be sent | Net log waiting to be sent: *net* - Thu, Dec 3 |
 | Who ran this net? | Who ran *net* - Thu, Dec 3? |
+| Check-out times to confirm | Check-out times to confirm: *net* - Thu, Dec 3 |
 | Duty reminder (NCS) | NCS Reminder: *net* - Thursday, December 03, 2026 |
 | Duty reminder (staff) | NCS Reminder: *net* starts in 1 hour - Thu, Dec 3 at 07:00 PM |
 | Subscriber reminder | Reminder: *net* starting soon - Thu, Dec 3 at 07:00 PM |

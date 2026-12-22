@@ -94,6 +94,7 @@ export const ACTION_LABELS: Record<string, string> = {
 
   'net.closed': 'Net closed',
   'net.log_sent': 'Net log sent',
+  'net.check_out_times_fixed': 'Check-out times fixed',
   'net.log_resent': 'Net log sent again',
   'net.distribution_list_changed': 'Distribution list changed',
   'net.auto_closed': 'Net closed automatically',

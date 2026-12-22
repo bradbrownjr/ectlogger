@@ -1481,6 +1481,47 @@ as current values. `GET /nets/{id}/revisions` returns the revision dates,
 actor callsigns, actions and field names, never raw snapshots. CSV export
 keeps its importable body and appends `-revN` to a sent log's filename.
 
+## Long stays nobody ended
+
+`services/long_stays.py` finds check-ins of more than `LONG_STAY` (12 hours,
+this project's choice) whose end nobody stated, and asks net control about
+them when the net closes. `load_row_states(db, net)` gives each row's state for
+any other feature that adds up hours:
+
+| State | Meaning |
+|---|---|
+| `stated` | The row has its own check-out. Trusted at any length |
+| `assumed` | Never checked out, or a check-out copied from another row of the callsign |
+| `confirmed` | Net control answered: `CheckIn.stay_confirmed_at`, `stay_confirmed_by_id` |
+
+- **A copied check-out is worked out, not stored.** It is a copy when a later
+  row of the callsign has the same time, or was checked in within 5 seconds of
+  it (a move). NetView's **Check out** button acts on the station's *oldest*
+  open row and `update_check_in` copies it to the newer ones, so a flag set on
+  the row that was clicked would trust Saturday's row over Sunday's.
+  A copy is still trusted when the station's check-ins between the two rows are
+  never 6 hours apart: a long shift with rechecks and one check-out is one visit.
+- A person's rows are split into visits at a check-out of their own or 6 quiet
+  hours (`QUIET_GAP`, also this project's choice). That affects grouping and
+  the suggested time.
+- **An ordinary net pays one small query at close** (`_could_have_long_stay`).
+  `test_ordinary_close_is_byte_identical` holds its emails and exports to the
+  same bytes. Keep both.
+- `settle_at_close` saves answers sent with `POST /nets/{id}/close`
+  (`long_stays`, `ended_at`) before the log is built. `GET` and
+  `POST /nets/{id}/long-stays` list and save on any closed or archived net
+  (`may_confirm_stays`; moving the end also needs `may_edit_net`). One request
+  is one log correction and never emails the log.
+- `ask_about_long_stays(db, nets)` is the only sender. It takes one or several
+  nets, claims `Net.long_stays_asked_at` on each so nobody is asked twice, and
+  sends each person one email covering all of theirs. Nets closed before this
+  shipped and imported logs keep it null: no email and no "Not confirmed" mark.
+- An earlier end (`ended_at`, Edit Net's **Save times**, an import that
+  corrects the times) moves later check-outs back to it
+  (`move_check_outs_to_end`).
+- Setting a station back on the air clears its answer, so it is asked about
+  again. The columns are revision `0004_long_stays`.
+
 ## Database Migrations
 
 Since 2026-12-06 the schema is changed by **Alembic** revisions in

@@ -22,6 +22,7 @@ export interface NetActions {
   block_station: boolean;     // Remove and block a station from the net
   prepare_ics214: boolean;    // ICS-214: open, edit and download (closed nets)
   see_watchers: boolean;      // Online chip: who is watching without checking in
+  confirm_stays: boolean;     // Check-out times: answer for long stays nobody ended
   delete_demo: boolean;       // Demo nets: close and delete now, or delete a closed one now
 }
 
@@ -41,6 +42,7 @@ const NO_ACTIONS: NetActions = {
   block_station: false,
   prepare_ics214: false,
   see_watchers: false,
+  confirm_stays: false,
   delete_demo: false,
 };
 

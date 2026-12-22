@@ -37,6 +37,7 @@ import { checkInTimeText, isLogOpen } from '../../utils/netLog';
 import { StationRow } from '../../utils/stationRows';
 import StationChannels from './StationChannels';
 import StationTimeline from './StationTimeline';
+import StayNotConfirmed from './StayNotConfirmed';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 
@@ -96,6 +97,10 @@ interface CheckInMobileListProps {
   // Authenticated nets (net.authenticated): opens IdentityVerifyDialog for a
   // row's padlock icon. Optional so existing callers aren't forced to wire it.
   onOpenIdentityVerify?: (checkIn: any) => void;
+  // Check-ins that read "Not confirmed" (hooks/useLongStays.ts), and what a
+  // click on the mark opens.
+  unconfirmedCheckInIds?: Set<number>;
+  onFixCheckOuts?: () => void;
 }
 
 const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
@@ -129,6 +134,8 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
   onOpenCanHearDialog,
   highlightedCheckInIds,
   onOpenIdentityVerify,
+  unconfirmedCheckInIds,
+  onFixCheckOuts,
   sites = [],
 }) => {
   const theme = useTheme();
@@ -401,7 +408,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                       }}
                       sx={{ cursor: !canManageCheckIns ? 'pointer' : 'default' }}
                     >
-                      <RevisionOriginal row={checkIn} path={['callsign']} enabled={showRevision} />{checkIn.callsign}<EarlierCorrections group={group} enabled={showRevision} site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={(id) => { const item = net.frequencies?.find((f: any) => f.id === id); return item ? formatFrequencyDisplay(item) : String(id); }} />
+                      <RevisionOriginal row={checkIn} path={['callsign']} enabled={showRevision} />{checkIn.callsign}<EarlierCorrections group={group} preferUtc={user?.prefer_utc || false} enabled={showRevision} site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={(id) => { const item = net.frequencies?.find((f: any) => f.id === id); return item ? formatFrequencyDisplay(item) : String(id); }} />
                     </Box>
                     {checkIn.relayed_by && (
                       <Tooltip title={`Relayed by ${checkIn.relayed_by}`} arrow>
@@ -444,6 +451,8 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                       )
                     )}
                   </Box>
+                  {/* Shows to people who can fix it, on a long stay nobody answered for */}
+                  {group.rows.some((r) => unconfirmedCheckInIds?.has(r.id)) && <StayNotConfirmed onOpen={onFixCheckOuts} />}
                 </TableCell>
                 {net?.field_config?.name?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['name']} enabled={showRevision} />{checkIn.name}</TableCell>}
                 {net?.field_config?.location?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}><RevisionOriginal row={checkIn} path={['location']} enabled={showRevision} /><RevisionOriginal row={checkIn} path={['grid_square']} enabled={showRevision} /><CheckInLocation location={checkIn.location} gridSquare={checkIn.grid_square} /></TableCell>}
@@ -519,6 +528,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                           getStatusLabel={getStatusLabel}
                           preferUtc={user?.prefer_utc || false}
                           netStartedAt={net?.started_at}
+                          unconfirmedCheckInIds={unconfirmedCheckInIds}
                           onDelete={canManage && !checkIn.deleted ? (id) => onDeleteCheckIn(id) : undefined}
                         />
                       )}

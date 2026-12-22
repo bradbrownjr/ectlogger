@@ -32,6 +32,8 @@ import CheckInTable from '../components/netview/CheckInTable';
 import CanHearDialog from '../components/netview/CanHearDialog';
 import EditOwnCheckInDialog from '../components/netview/EditOwnCheckInDialog';
 import CompactDetailFields from '../components/netview/CompactDetailFields';
+import { useUnconfirmedStays } from '../hooks/useLongStays';
+import { unconfirmedIds } from '../utils/longStays';
 import { useSiteCoverage } from '../hooks/useSiteCoverage';
 import SiteField, { netHasSites } from '../components/netview/SiteField';
 import IdentityVerifyDialog from '../components/netview/IdentityVerifyDialog';
@@ -136,6 +138,9 @@ const NetPaneWindow: React.FC = () => {
   } = useNetData(netId);
   // Delete confirmation, with Remove and block for net control.
   const deletePrompt = useDeleteCheckInPrompt(getNetActions(net).block_station);
+  // "Not confirmed" marks, as on the net page (plain text here)
+  const { people: unconfirmedPeople } = useUnconfirmedStays(net, checkIns);
+  const unconfirmedCheckInIds = net?.long_stays_asked ? unconfirmedIds(unconfirmedPeople) : undefined;
   const siteCoverage = useSiteCoverage(netId ? Number(netId) : null, !!net?.propagation_logging_enabled);
 
   // Which check-ins are currently mid-flash for having self-checked-in
@@ -505,6 +510,7 @@ const NetPaneWindow: React.FC = () => {
         sites={siteCoverage.sites}
         onInlineValuesChange={setInlineEditValues}
         onOpenIdentityVerify={setIdentityVerifyCheckIn}
+        unconfirmedCheckInIds={unconfirmedCheckInIds}
         highlightedCheckInIds={sneakInHighlightIds}
       />
 
