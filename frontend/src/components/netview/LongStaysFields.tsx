@@ -55,7 +55,8 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
   return (
     <Box sx={{ mt: 2 }} data-testid="long-stays">
       <Alert severity="warning">
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>Check-out times</Typography>
+        {/* The Check-out times window already says this in its title */}
+        {closing && <Typography variant="body2" sx={{ fontWeight: 600 }}>Check-out times</Typography>}
         <Typography variant="body2">
           {people.length === 0
             ? `With that end time, no station is over ${data.long_stay_hours} hours.`
