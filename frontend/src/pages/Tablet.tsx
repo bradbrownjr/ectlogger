@@ -291,7 +291,8 @@ function Search({ tabletKeyValue, offline, onFailure }: {
     <TextField label="Your name or callsign" value={text} onChange={event => { setText(event.target.value); setProblem(''); }} fullWidth
       autoComplete="off" disabled={offline} InputLabelProps={{ sx: { fontSize: 22 } }}
       inputProps={{ maxLength: 100, autoCorrect: 'off', autoCapitalize: 'words', spellCheck: false, style: { fontSize: 28 } }}
-      InputProps={{ endAdornment: text ? <InputAdornment position="end">
+      // The gap in the outline is sized from this; without it the line runs through the bigger label.
+      InputProps={{ sx: { fontSize: 22 }, endAdornment: text ? <InputAdornment position="end">
         <IconButton onClick={clear} aria-label="Clear" sx={{ width: 48, height: 48 }}><ClearIcon /></IconButton>
       </InputAdornment> : undefined }} />
     {problem && <Alert severity="warning" sx={{ fontSize: 18 }}>{problem}</Alert>}

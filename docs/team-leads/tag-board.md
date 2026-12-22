@@ -135,7 +135,7 @@ A tablet by the door lets people tag themselves in and out of a meeting without 
 
 When a meeting is open, the tablet shows its name, its place and its QR code. People type at least two letters of their name or callsign, tap their name and confirm. It clears what was typed after 20 seconds.
 
-- **Who it finds.** Trainees, active members and reserves, by name and callsign, eight at a time. A guest is found once they're on the board. It never shows who is there. Anyone it can't find is told to see the keeper.
+- **Who it finds.** Trainees, active members and reserves, by name and callsign, eight at a time. A guest is found once they're on the board. It has no list of who is there, but a name somebody searches for says **Tag out** if that person is tagged in. Anyone it can't find is told to see the keeper.
 - **What it records.** Arrival or departure at that moment. **History** on the row says "Recorded at" and the tablet's name. Use **Edit** or **Void** if somebody tapped the wrong name.
 - **Other boards.** It shows nothing about a board that isn't a meeting, or that one is open.
 - **When the directory is off.** If **Members see the team directory** is off in [Settings](/docs/team-leads/setting-up-a-team/#settings), the tablet shows only the QR code.
