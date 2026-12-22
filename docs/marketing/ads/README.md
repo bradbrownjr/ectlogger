@@ -55,6 +55,11 @@ a dusk window. Generated as `12ba38d7-9661-4e32-a232-e8bc6ff268dd`. Then:
    was repainted by hand to 3.940 LSB, where Maine ARES runs its nets.
 5. The clock had no hour hand and a curved second hand. Its hands were repainted by
    hand to 4:30, when the Maine Emergency Communications Net (MECN) meets on Sundays.
+6. The mic cord went behind the radio and nothing was plugged in. An edit
+   (`c6d081cf-f2b0-44ee-b1c1-0f38f5b64c4a`) ran the cord along the desk behind the
+   clipboard; only the cord was pasted back. The plug in the MIC jack was cut from a
+   photo of a real FT-991A and MD-100, scaled and toned to match. That photo is not
+   kept here.
 
 ## Radio gear in an ad
 
@@ -67,6 +72,10 @@ using a new photo, zoom in on every piece of gear:
 - A frequency on a display must be one the net would use: 2 m, 40 m or 75 m, in a
   General-class segment, with the right sideband (LSB below 10 MHz).
 - No readable wrong model numbers, and a clock with real hands showing a real time.
+- Cables go somewhere real. On the FT-991A the mic plugs into the rectangular RJ-45
+  jack labelled MIC at the bottom of the left column, below KEY and PHONES, and the
+  plug's boot hangs straight down. Image models draw a round 8-pin plug and put it
+  in the headphone jack.
 
 Fix a problem by editing that spot and pasting the patch onto the original, not by
 generating the whole photo again. Small text on a display is more reliable painted by
