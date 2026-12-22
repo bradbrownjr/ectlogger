@@ -59,6 +59,7 @@ MISSING = {
     "net_open": "The net has not closed.",
     "no_close_time": "The net has no recorded close time.",
     "no_check_out_time": "Checked out with no time recorded.",
+    "long_net": "Never checked out of a net that ran over 12 hours. Add a check-out time, or correct when the net ended.",
     "time_not_recorded": "Checked in with no time recorded.",
     "end_before_start": "The end time is before the start time.",
 }
@@ -69,7 +70,6 @@ UNRESOLVED = {
     "entered_by_other": "Checked in by an account that was not net control.",
     "other_callsign": "Logged under a callsign other than their primary one.",
     "shared_callsign": "More than one record on the team has this callsign.",
-    "no_account_on_row": "Logged by callsign, not linked to their account.",
     "account_not_linked": "The check-in belongs to an account that is not linked to their record.",
 }
 # not_counted: they were there and were not a teammate or a guest.
@@ -327,8 +327,7 @@ class Roster:
         if len(sharing) != 1:
             return [(mid, "shared_callsign") for mid in sharing]
         only, = sharing
-        if self.members[only].user_id is not None:
-            return [(only, "no_account_on_row")]
+        # Often a member net control logged before they had an account.
         if not by_control:
             return [(only, "entered_by_other")]
         return [(only, None if callsign == self.primary[only] else "other_callsign")]
@@ -455,6 +454,14 @@ async def _overlapping(db, team_id, first, last):
 
 # ========== ONE ROW TO AN INTERVAL ==========
 
+# Someone who never checks out is taken to have stayed to the close. That is
+# fair for an evening net and wrong for one nobody remembered to close: on real
+# data, nets left open for days gave each station up to 170 hours. Past this
+# the stay is listed instead. 12 hours is this project's choice, not a rule from
+# ARRL or FEMA; a longer real stay counts once its check-out is recorded.
+LONGEST_ASSUMED_STAY = timedelta(hours=12)
+
+
 def check_in_span(row, net):
     """((start, end), None), or (None, a MISSING key)."""
     start, out, closed = _utc(row.checked_in_at), _utc(row.checked_out_at), _utc(net.closed_at)
@@ -470,7 +477,16 @@ def check_in_span(row, net):
         return None, "no_close_time"
     # A station checked out while its log was corrected later left at the close.
     end = min(at for at in (out, closed) if at is not None)
-    return ((start, end), None) if start <= end else (None, "end_before_start")
+    if start > end:
+        return None, "end_before_start"
+    # Waiting in the lobby isn't time on the net, and a lobby can be open for
+    # days. A net closed from its lobby may carry a start after its close.
+    began = _utc(net.started_at)
+    if began is not None and (closed is None or began <= closed):
+        start = max(start, began)
+    if (out is None or (closed is not None and out > closed)) and end - start > LONGEST_ASSUMED_STAY:
+        return None, "long_net"
+    return (start, max(start, end)), None
 
 
 def visit_span(visit):

@@ -212,8 +212,8 @@ async def test_overlap_across_a_period_boundary_counts_once(w):
 async def test_an_earlier_net_in_another_period_is_read_whole(w):
     # Net 1 is December's: 18:00 to 19:30, then again 19:30 to 00:30, one stay
     # from 18:00. Net 2 is January's by its own start, though the check-in in its
-    # lobby was at 23:50 in December. Net 1 started first and keeps the overlap,
-    # 23:50 to 00:30, so net 2 has 00:30 to 01:00 = 30.
+    # lobby was at 23:50 in December; its time begins at 00:00. Net 1 started first
+    # and keeps the overlap, 00:00 to 00:30, so net 2 has 00:30 to 01:00 = 30.
     a = await w.person("KC1AAAA")
     one, two = await w.net("2025-12-31 18:00", "01-01 00:30"), await w.net("01-01 00:00", "01-01 01:00")
     await w.check_in(one, a, "2025-12-31 18:00", "2025-12-31 19:30")
@@ -221,7 +221,7 @@ async def test_an_earlier_net_in_another_period_is_read_whole(w):
     await w.check_in(two, a, "2025-12-31 23:50")
     december, = await w.load("2025-12")
     january, = await w.load("2026-01")
-    assert minutes(december, a)[0] == 390 and minutes(january, a) == (30, 0, 30, 0, 40)
+    assert minutes(december, a)[0] == 390 and minutes(january, a) == (30, 0, 30, 0, 30)
 
 
 async def test_a_sheet_typed_in_later_belongs_to_the_day_it_happened(w):
@@ -459,11 +459,54 @@ async def test_who_entered_the_check_in(w):
     await w.check_in(net, people["unlinked"], at, user_id=None)
     activity, = await w.load()
     assert {row.person["membership_id"] for row in activity.people} == {
-        people[name].id for name in ("own", "logger", "stepped", "template")}
+        people[name].id for name in ("own", "logger", "stepped", "template", "unlinked")}
     assert {name: reasons(activity.unresolved, person) for name, person in people.items()
             if reasons(activity.unresolved, person)} == {
-        "typed": ["entered_by_other"], "relay": ["entered_by_other"], "extra": ["other_callsign"],
-        "unlinked": ["no_account_on_row"]}
+        "typed": ["entered_by_other"], "relay": ["entered_by_other"], "extra": ["other_callsign"]}
+
+
+async def test_time_before_the_net_started_is_not_counted(w):
+    # Net 19:00-20:00. Days early in the lobby: 60. 18:50-19:30: 30. In and out before it began: 0.
+    days, early, gone = [await w.person(f"KC1EE{letter}Z") for letter in "ABC"]
+    net = await w.net("03-10 19:00", "03-10 20:00")
+    await w.check_in(net, days, "03-08 09:00")
+    await w.check_in(net, early, "03-10 18:50", "03-10 19:30")
+    await w.check_in(net, gone, "03-10 18:40", "03-10 18:50")
+    # Closed from its lobby, with its later scheduled time as the start: 18:30-18:45 is 15.
+    lobby = await w.net("03-11 19:00", "03-11 18:45")
+    await w.check_in(lobby, days, "03-11 18:30")
+    first, second = await w.load()
+    minutes = {row.person["membership_id"]: row.minutes for row in first.people}
+    assert (minutes[days.id], minutes[early.id], minutes.get(gone.id, 0)) == (60, 30, 0)
+    assert [row.minutes for row in second.people] == [15]
+    assert not (first.missing or first.unresolved or second.missing or second.unresolved)
+
+
+async def test_a_net_left_open_gives_nobody_its_hours(w):
+    # Open 03-10 08:00 to 03-12 08:00. 12 hours to the close counts and a minute more is listed;
+    # a recorded check-out counts at any length: 08:00 to 22:00 is 840.
+    left_open, limit, recorded, after = [await w.person(f"KC1LL{letter}Z") for letter in "ABCD"]
+    net = await w.net("03-10 08:00", "03-12 08:00")
+    await w.check_in(net, left_open, "03-11 19:59")
+    await w.check_in(net, limit, "03-11 20:00")
+    await w.check_in(net, recorded, "03-10 08:00", "03-10 22:00")
+    await w.check_in(net, after, "03-10 08:00", "03-12 09:00")  # while correcting the log
+    activity, = await w.load()
+    assert {row.person["membership_id"]: row.minutes for row in activity.people} == {limit.id: 720, recorded.id: 840}
+    assert reasons(activity.missing, left_open) == reasons(activity.missing, after) == ["long_net"]
+
+
+async def test_logged_by_callsign_before_they_had_an_account(w):
+    # 60 minutes entered by net control; the same row from anyone else is listed.
+    member = await w.person("KC1NNNN")
+    stranger = await w.person("KC1SSSS")
+    first = await w.net("03-10 19:00", "03-10 20:00")
+    await w.check_in(first, member, "03-10 19:00", user_id=None)
+    second = await w.net("03-11 19:00", "03-11 20:00")
+    await w.check_in(second, member, "03-11 19:00", user_id=None, by=stranger.user.id)
+    counted, refused = await w.load()
+    assert [(row.person["membership_id"], row.minutes) for row in counted.people] == [(member.id, 60)]
+    assert not refused.people and reasons(refused.unresolved, member) == ["entered_by_other"]
 
 
 async def test_no_account_and_shared_callsigns(w):
