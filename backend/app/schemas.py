@@ -2597,7 +2597,8 @@ class TopOperatorEntry(BaseModel):
 
 
 class GlobalStatsResponse(BaseModel):
-    """Global platform statistics. `total_*`, `active_nets`,
+    """Global platform statistics. `total_*`, `active_nets`, `scheduled_nets`,
+    `ad_hoc_nets`, `first_net_at`,
     `avg_check_ins_per_net`, and `traffic_handled`/`traffic_by_action` are
     lifetime/current-moment figures and are not affected by the `days`
     window on GET /statistics/global; `window_*`, `top_nets`,
@@ -2608,6 +2609,9 @@ class GlobalStatsResponse(BaseModel):
     total_users: int
     unique_operators: int
     active_nets: int
+    scheduled_nets: int = 0
+    ad_hoc_nets: int = 0
+    first_net_at: Optional[datetime] = None
 
     # Windowed activity
     window_nets: int

@@ -4,7 +4,7 @@ summary: What ECTLogger counts for you, where to see it, and how the leaderboard
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-22
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/your-statistics/
@@ -48,10 +48,12 @@ You can narrow any of them to the last 30 days, 90 days, a year, or all time.
   <figcaption>The check-in leaderboard for a recurring net, filtered to the last 90 days.</figcaption>
 </figure>
 
-The top-level `/statistics` page is instance-wide rather than per-net or per-schedule. It has three parts:
+The main **Statistics** page (`/statistics`) covers the whole site.
 
-- **All-time totals** - the cards across the top: nets held, check-ins, registered users, distinct callsigns, average check-ins per net, traffic handled, and nets running. These never change with the period buttons.
+- **All-time totals** shows two rows of cards. The first row has **Total Nets** (nets held), **Scheduled Nets** and **Ad-hoc Nets** (distinct nets from active schedules), and **Active Now** (nets in progress). The second row has **Total Check-ins**, **Avg Check-ins** per net, **Unique Operators** by distinct callsign, **Registered Users**, and **Traffic Handled**. **On the air since** gives the date of the first net. The period buttons leave these figures as they are.
 - **The selected period** - pick **Week**, **Month**, **6 Months**, **Year**, or **All Time** at the top of the page, and the heading below the totals names the period you chose. Under it are that period's figures (nets, check-ins, operators, new operators, average check-ins per net, and traffic handled), a chart with **Nets**, **Check-ins**, **Operators**, and **Traffic** tabs, and two scoreboards: **Most-Attended Nets** and **Most-Active Operators**. Click a net to open its schedule's statistics, or a callsign to open that operator's profile. An operator's count is the number of nets they checked into, so checking in twice to the same net counts once. Month means the last 30 days, not the calendar month.
 - **Check-in map** - roughly where the selected period's check-ins came from, by state or province.
+
+Choose **PNG** beside **PDF** to save the figures image with all-time counts, a bar showing the split between scheduled and ad-hoc nets, and the **Nets** chart for your selected period. A second image shows that period's check-in map when it has locations.
 
 Both views read the same check-in history: your Activity tab is the personal cut, and the leaderboards and instance-wide charts are the comparative ones.

@@ -6,8 +6,9 @@ operators scoreboard.
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import null
 
-from app.models import CheckIn, Contact, Net, NetStatus
+from app.models import CheckIn, Contact, Net, NetStatus, NetTemplate
 
 
 def _net(owner, status, started_days_ago=None, name="Net"):
@@ -43,6 +44,45 @@ async def test_total_nets_counts_only_held_nets(client, db, owner):
     data = (await client.get("/api/statistics/global?days=0")).json()
     assert data["total_nets"] == 3
     assert data["window_nets"] == 3
+
+
+@pytest.mark.asyncio
+async def test_distinct_nets_count_active_non_demo_templates(client, db, owner):
+    db.add_all([
+        NetTemplate(name=schedule_type, owner_id=owner.id, schedule_type=schedule_type)
+        for schedule_type in ("weekly", "monthly", "one_time", "daily", "ad_hoc", "demo")
+    ])
+    db.add_all([
+        NetTemplate(name="Legacy", owner_id=owner.id, schedule_type=null()),
+        NetTemplate(name="Inactive weekly", owner_id=owner.id, schedule_type="weekly", is_active=False),
+        NetTemplate(name="Inactive ad hoc", owner_id=owner.id, schedule_type="ad_hoc", is_active=False),
+    ])
+    await db.commit()
+
+    for days in (0, 7):
+        data = (await client.get(f"/api/statistics/global?days={days}")).json()
+        assert data["scheduled_nets"] == 4
+        assert data["ad_hoc_nets"] == 2
+        assert data["total_nets"] == 0
+
+
+@pytest.mark.asyncio
+async def test_first_net_at_uses_earliest_real_start_across_windows(client, db, owner):
+    demo = _net(owner, NetStatus.CLOSED, 180)
+    demo.is_demo = True
+    never_started = _net(owner, NetStatus.DRAFT)
+    db.add_all([demo, never_started])
+    await db.commit()
+
+    data = (await client.get("/api/statistics/global?days=7")).json()
+    assert data["first_net_at"] is None
+
+    first = _net(owner, NetStatus.ARCHIVED, 90)
+    db.add_all([first, _net(owner, NetStatus.CLOSED, 5)])
+    await db.commit()
+
+    data = (await client.get("/api/statistics/global?days=7")).json()
+    assert datetime.fromisoformat(data["first_net_at"]).replace(tzinfo=timezone.utc) == first.started_at
 
 
 @pytest.mark.asyncio

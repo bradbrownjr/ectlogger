@@ -12,6 +12,7 @@ import { useReportAccent } from './ReportAccent';
 
 interface ReportMastheadProps {
   logoUrl?: string | null;
+  logo?: React.ReactNode;
   /** Small label above the title, e.g. "Net Report" or "Schedule Report · Last 90 days". */
   eyebrow: string;
   title: string;
@@ -27,7 +28,7 @@ interface ReportMastheadProps {
   draftNotice?: string;
 }
 
-const ReportMasthead: React.FC<ReportMastheadProps> = ({ logoUrl, eyebrow, title, when, whenDetail, compact, draftNotice }) => {
+const ReportMasthead: React.FC<ReportMastheadProps> = ({ logoUrl, logo, eyebrow, title, when, whenDetail, compact, draftNotice }) => {
   const { accent, flag } = useReportAccent();
   const logoSize = compact ? 84 : { xs: 84, sm: 148 };
   return (
@@ -36,20 +37,20 @@ const ReportMasthead: React.FC<ReportMastheadProps> = ({ logoUrl, eyebrow, title
         sx={{
           display: 'grid',
           // With no logo the title takes the full width; no placeholder image.
-          gridTemplateColumns: logoUrl ? (compact ? '84px 1fr' : { xs: '84px 1fr', sm: '148px 1fr' }) : '1fr',
+          gridTemplateColumns: logo || logoUrl ? (compact ? '84px 1fr' : { xs: '84px 1fr', sm: '148px 1fr' }) : '1fr',
           gap: compact ? 2.75 : { xs: 2, sm: 3.5 },
           alignItems: 'center',
           pb: compact ? 2.25 : 2.5,
         }}
       >
-        {logoUrl && (
+        {logo ?? (logoUrl && (
           <Box
             component="img"
             src={logoUrl}
             alt=""
             sx={{ width: logoSize, height: logoSize, objectFit: 'contain' }}
           />
-        )}
+        ))}
         <Box sx={{ minWidth: 0 }}>
           <Box sx={{ fontSize: compact ? 14 : 12, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: accent }}>
             {eyebrow}

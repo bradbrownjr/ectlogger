@@ -2,13 +2,13 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import and_, distinct, func, select
+from sqlalchemy import and_, case, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.dependencies import get_current_user_optional
 from app.models import CheckIn, Contact, Net, NetStatus, NetTemplate, TrafficLogEntry, User
-from app.services.demo_nets import not_on_demo_net, real_nets, real_traffic_log_entries
+from app.services.demo_nets import DEMO_SCHEDULE_TYPE, not_on_demo_net, real_nets, real_traffic_log_entries
 from app.schemas import (
     GlobalStatsResponse,
     TimeSeriesDataPoint,
@@ -38,7 +38,8 @@ async def get_global_statistics(
     """
     Get global platform statistics - available to all users (including unauthenticated).
 
-    `total_*`, `active_nets`, and `traffic_handled` are lifetime/current-moment
+    `total_*`, `active_nets`, `scheduled_nets`, `ad_hoc_nets`, `first_net_at`,
+    and `traffic_handled` are lifetime/current-moment
     figures and are not affected by `days`. `window_*`, `top_nets`, and the
     three `*_over_time` series are all scoped to the requested window, with
     the time-series bucketed at a granularity chosen from the window size
@@ -55,6 +56,17 @@ async def get_global_statistics(
         select(func.count(Net.id)).where(Net.status.in_(_HELD_NET_STATUSES), real_nets())
     )
     total_nets = total_nets_result.scalar() or 0
+
+    # Count distinct nets from the Scheduler's active templates. Legacy
+    # templates without a schedule type use the ad hoc default.
+    schedule_type = func.coalesce(NetTemplate.schedule_type, "ad_hoc")
+    schedule_counts = await db.execute(
+        select(
+            func.count(case((schedule_type != "ad_hoc", NetTemplate.id))),
+            func.count(case((schedule_type == "ad_hoc", NetTemplate.id))),
+        ).where(NetTemplate.is_active == True, schedule_type != DEMO_SCHEDULE_TYPE)
+    )
+    scheduled_nets, ad_hoc_nets = schedule_counts.one()
 
     total_check_ins_result = await db.execute(select(func.count(CheckIn.id)).where(_REAL_CHECK_INS))
     total_check_ins = total_check_ins_result.scalar() or 0
@@ -145,6 +157,9 @@ async def get_global_statistics(
 
     return GlobalStatsResponse(
         total_nets=total_nets,
+        scheduled_nets=scheduled_nets,
+        ad_hoc_nets=ad_hoc_nets,
+        first_net_at=earliest_started,
         total_check_ins=total_check_ins,
         total_users=total_users,
         unique_operators=unique_operators,
