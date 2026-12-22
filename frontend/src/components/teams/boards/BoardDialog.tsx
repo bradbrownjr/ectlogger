@@ -11,6 +11,7 @@ export const channels = { self: 'Self', radio: 'Radio', phone: 'Phone', in_perso
 const titles = {
   open: 'Open board', guest: 'Add guest', handover: 'Hand over', close: 'Close board',
   in: 'Tag in', en_route: 'En route', moved: 'Move', out: 'Tag out', edit: 'Edit', void: 'Void', heard: 'Heard from',
+  attendee_out: 'Tag out', everyone_out: 'Tag everyone out', claim: 'I was there',
 };
 export interface Command {
   kind: keyof typeof titles;
@@ -24,12 +25,14 @@ interface Props {
   /** The team's check interval, for a new board. */
   checkMinutes?: number;
   command: Command;
+  /** Board or meeting, above a new board's fields. */
+  children?: React.ReactNode;
   dismiss: () => void;
   done: (result: Header | Visit | Person) => void;
   reload: () => void;
 }
 
-export default function BoardDialog({ team, board, locations, checkMinutes, command, dismiss, done, reload }: Props) {
+export default function BoardDialog({ team, board, locations, checkMinutes, command, children, dismiss, done, reload }: Props) {
   const { kind, self, row } = command;
   const detail = board && 'tags' in board ? board : undefined;
   const [busy, setBusy] = useState(false);
@@ -38,10 +41,12 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
   const [member, setMember] = useState<Person | null>(null);
   const [checked, setChecked] = useState<number[]>([]);
   const [values, setValues] = useState<Record<string, string>>({
-    channel: self ? 'self' : 'radio', task: row?.task_label ?? '', travel: row?.travel_minutes?.toString() ?? '',
+    channel: self ? 'self' : board?.is_meeting ? 'in_person' : 'radio', task: row?.task_label ?? '', travel: row?.travel_minutes?.toString() ?? '',
     expected: row?.expected_out_at?.slice(0, 16) ?? '', place: row?.place_text ?? '',
-    site: row?.mobile ? 'mobile' : row?.location_id?.toString() ?? 'text',
-    in_at: row?.in_at?.slice(0, 16) ?? '', out_at: row?.out_at?.slice(0, 16) ?? '',
+    // Someone new to a meeting is at its place unless changed here.
+    site: row?.mobile ? 'mobile' : row?.location_id?.toString() ?? (board?.is_meeting && !row ? 'board' : 'text'),
+    in_at: (kind === 'claim' && board?.is_meeting ? board.opened_at : row?.in_at)?.slice(0, 16) ?? '',
+    out_at: (kind === 'claim' && board?.is_meeting ? board.closed_at : row?.out_at)?.slice(0, 16) ?? '',
     en_route_at: row?.en_route_at?.slice(0, 16) ?? '', check: checkMinutes?.toString() ?? '',
   });
   const api = tagBoards(team);
@@ -66,7 +71,8 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
   const time = (key: string, label: string) => <TextField {...field(key)} label={label} type="datetime-local"
     InputLabelProps={{ shrink: true }} required={key.endsWith('_at')} />;
   const channel = values.channel as Channel;
-  const title = titles[kind];
+  const title = kind === 'void' && row?.pending ? 'Decline' : titles[kind];
+  const inside = detail?.tags.filter(person => !person.voided_at && person.state === 'in').length ?? 0;
   const selected = member?.membership_id;
   // Hearing from someone doesn't depend on the visit's other details.
   const stale = row && kind !== 'heard' && detail?.tags.find(item => item.id === row.id)?.version !== row.version;
@@ -91,6 +97,13 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         done((await api.close(id, pending.map(person => person.membership_id))).data);
       } else if (kind === 'heard') {
         done((await api.heard(id, row!.id, { channel, at: instant(values.at, zone), note: text('note') })).data);
+      } else if (kind === 'attendee_out') {
+        done((await api.attendeeOut(id, row!.id, row!.version)).data);
+      } else if (kind === 'everyone_out') {
+        done((await api.everyoneOut(id, instant(values.at, zone))).data);
+      } else if (kind === 'claim') {
+        done((await api.claim(id, { in_at: instant(values.in_at, zone)!, out_at: instant(values.out_at, zone)!,
+          travel_minutes: text('travel') ? Number(values.travel) : null, note: text('note') })).data);
       } else if (kind === 'void') {
         done((await api.void(id, row!.id, { version: row!.version, reason: values.note, channel })).data);
       } else {
@@ -100,8 +113,8 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         if (kind !== 'out') {
           if (values.task !== (row?.task_label ?? '')) fields.task_label = text('task');
           if (values.expected !== (row?.expected_out_at?.slice(0, 16) ?? '')) fields.expected_out_at = instant(values.expected, zone);
-          if (!row || kind === 'moved' || values.site !== (row.mobile ? 'mobile' : row.location_id?.toString() ?? 'text')
-            || values.place !== (row.place_text ?? '')) {
+          if (values.site !== 'board' && (!row || kind === 'moved' || values.site !== (row.mobile ? 'mobile' : row.location_id?.toString() ?? 'text')
+            || values.place !== (row.place_text ?? ''))) {
             fields.place = values.site === 'mobile' ? { mobile: true } : values.site === 'text'
               ? { place_text: values.place } : { location_id: Number(values.site) };
           }
@@ -130,9 +143,10 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     }
   };
 
-  return <MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'edit' || kind === 'heard' ? 'Save' : title}
+  return <MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'edit' || kind === 'heard' ? 'Save' : kind === 'claim' ? 'Send' : title}
     color={kind === 'void' || kind === 'close' ? 'error' : 'primary'} busy={busy} error={error} disabled={disabled}
     onClose={dismiss} onSubmit={submit} onReload={reload}>
+    {children}
     {stale && <Alert severity="warning">This visit changed. Cancel and open the latest row.</Alert>}
     {/* ========== OPENING AND GUEST DETAILS ========== */}
     {(kind === 'open' || kind === 'guest') && <TextField required label={kind === 'open' ? 'Board name' : 'Name'} {...field('name')} />}
@@ -163,14 +177,24 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
       getOptionLabel={personLabel} getOptionKey={person => person.membership_id}
       isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
       renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'New keeper' : 'Person'} />} />}
-    {(transition || kind === 'handover' || kind === 'edit' || kind === 'heard') && <Typography variant="body2">
-      Times are in {zoneName(zone)}.{kind !== 'edit' && ' Leave the time blank to use the current time.'}
+    {/* ========== MEETINGS ========== */}
+    {kind === 'attendee_out' && <Typography>This records that they left now, in person, entered by you.</Typography>}
+    {kind === 'everyone_out' && <Typography>
+      This tags out {inside === 1 ? 'the 1 person' : `the ${inside} people`} who {inside === 1 ? 'is' : 'are'} in. People en route stay on the board.
+    </Typography>}
+    {kind === 'claim' && <Typography>{board?.keeper ? `${board.keeper} or a team lead` : 'A team lead'} confirms your entry before it counts.</Typography>}
+    {(transition || kind === 'handover' || kind === 'edit' || kind === 'heard' || kind === 'everyone_out' || kind === 'claim') && <Typography variant="body2">
+      Times are in {zoneName(zone)}.{kind !== 'edit' && kind !== 'claim' && ' Leave the time blank to use the current time.'}
     </Typography>}
     {!self && (transition || kind === 'edit' || kind === 'void' || kind === 'heard') &&
       <TextField select label="Channel" {...field('channel')}>
         {Object.entries(channels).filter(([key]) => key !== 'self' && !(kind === 'heard' && key === 'paper')).map(([key, name]) => <MenuItem value={key} key={key}>{name}</MenuItem>)}
       </TextField>}
-    {(transition || kind === 'handover' || kind === 'heard') && time('at', kind === 'handover' ? 'Effective time' : 'Time')}
+    {(transition || kind === 'handover' || kind === 'heard' || kind === 'everyone_out') && time('at', kind === 'handover' ? 'Effective time' : 'Time')}
+    {kind === 'claim' && <>
+      {time('in_at', 'Time in')}
+      {time('out_at', 'Time out')}
+    </>}
     {kind === 'edit' && <>
       {row?.en_route_at && time('en_route_at', 'En route')}
       {row?.in_at && time('in_at', 'Tagged in')}
@@ -180,6 +204,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     {(transition || kind === 'edit') && <>
       {kind !== 'out' && <>
         <TextField select label="Place" {...field('site')}>
+          {board?.is_meeting && !row && <MenuItem value="board">{board.place ? `Meeting place (${board.place})` : 'Meeting place'}</MenuItem>}
           <MenuItem value="text">Enter a place</MenuItem>
           <MenuItem value="mobile">Mobile</MenuItem>
           {locations?.map(place => <MenuItem key={place.id} value={String(place.id)}>{place.name}</MenuItem>)}
@@ -190,9 +215,10 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         <TextField label="Task" {...field('task')} />
         {time('expected', 'Expected out')}
       </>}
-      <TextField type="number" label="Round trip travel (minutes)" inputProps={{ min: 0, step: 1 }} {...field('travel')} />
     </>}
-    {(transition || kind === 'void' || kind === 'handover' || kind === 'edit' || kind === 'heard') &&
+    {(transition || kind === 'edit' || kind === 'claim') &&
+      <TextField type="number" label="Round trip travel (minutes)" inputProps={{ min: 0, step: 1 }} {...field('travel')} />}
+    {(transition || kind === 'claim' || kind === 'void' || kind === 'handover' || kind === 'edit' || kind === 'heard') &&
       <TextField multiline minRows={2} required={kind === 'void' || kind === 'handover'} {...field('note')}
         label={kind === 'void' ? 'Reason' : kind === 'handover' ? 'Briefing' : 'Note'} />}
     {/* Each open visit needs its own acknowledgment, including people en route. */}

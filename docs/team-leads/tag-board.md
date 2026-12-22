@@ -1,6 +1,6 @@
 ---
 title: Tag Board
-summary: Open a board, record arrivals and departures, find anyone overdue, call the roll, hand over, close the board, and send attendance to a served agency.
+summary: Open a board, record arrivals and departures, find anyone overdue, call the roll, hand over, close the board, run or log a meeting, and send attendance to a served agency.
 kind: How-to
 audience: Board keepers, team administrators and roster managers
 owner: KC1JMH
@@ -12,7 +12,7 @@ permalink: /docs/team-leads/tag-board/
 
 # Tag Board
 
-Use **Tag Board** to keep track of who's on the way, who's at each place and who's left. You can also use it for a meeting or work session.
+Use **Tag Board** to keep track of who's on the way, who's at each place and who's left. For a meeting or work session, see [Run a meeting](#run-a-meeting) and [Log a meeting afterward](#log-a-meeting-afterward).
 
 The keeper, team administrators, roster managers and teammates with a visit on the board can see the people and places. Other teammates see the board name, who opened it, the keeper, the opening time and how many people are in. They can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
 
@@ -20,7 +20,7 @@ The keeper, team administrators, roster managers and teammates with a visit on t
 
 1. Open **Teams** and choose your team.
 2. Choose **Tag Board**. If someone has already opened a board, you'll see it here. The team can have one open board at a time.
-3. Click **Open board** (the plus at the bottom right).
+3. Click **Open board** (the plus at the bottom right). Leave **Tag board** chosen.
 4. Enter a name such as “Saturday shelter drill”.
 5. Choose a linked net if you need a reference to it.
 6. Check the **Check interval**, in minutes. Someone tagged in and not heard from for that long is overdue. Use a shorter one for people in the field. Enter 0 to turn it off. It can't be changed after the board opens.
@@ -106,9 +106,44 @@ Someone who tags in after the roll call starts isn't on its list. Anyone unanswe
 3. Tick each person you're leaving on the board.
 4. Click **Close board**.
 
-When there's no open board, choose the board under **Past boards**. The keeper or roster staff can still record a departure with **Tag out**. Edits and voids stop at close.
+To see a past board, choose it in the list. If another board is open, the arrow beside its name goes to the list. The keeper or roster staff can still record a departure with **Tag out**. Edits and voids stop at close, except on a [logged meeting](#log-a-meeting-afterward).
 
 Tagging out does not return equipment. Record a return in [Equipment](/docs/team-leads/equipment/). A linked net keeps its own check-ins. Closing either leaves the other open.
+
+## Run a meeting
+
+1. Click **Open board** and choose **Meeting**. The name, place and purposes come from the last meeting. Change what's different.
+2. Click **Open meeting**. The check interval starts at 0, so nobody at the meeting is marked overdue for not being heard from.
+3. Show the QR code on the board. Tap it to make it larger. People scan it, sign in, and tap **Tag me in**. The code only opens the board, so it never tags anyone in by itself.
+4. Use **Tag in** for anyone without a phone or an account, and **Add guest** for visitors. Their place is the meeting's place unless you change it.
+5. At the end, choose **Tag everyone out**. Enter the time the meeting ended, or leave it blank for now. Anyone still en route stays on the board.
+6. Choose **Close**.
+
+Anyone tagged in at a meeting can tag another attendee out when they leave. It's recorded as in person, at that moment, with the name of the person who did it. They can't change anything else, and it isn't offered on other boards.
+
+**Purpose and notes** can be changed during the meeting or after it closes, by the keeper, team administrators and whole-team roster managers. The people who were there can read them.
+
+## Log a meeting afterward
+
+Use this to type in a paper sign-in sheet, or a meeting you didn't run on the board. It doesn't affect a board that's open. Anyone who may open a board can log a meeting.
+
+1. On the **Tag Board** tab, choose **Log a meeting**. If a board is open, choose the arrow beside its name first.
+2. Enter the date, start and end. An end earlier than the start is the next day. Check the name, place and purposes, which come from the last meeting.
+3. Choose **Everyone who came last time**, then remove anyone who didn't come. Add others by name or callsign.
+4. Enter times for anyone who came late or left early, and round trip travel if they gave it. A blank time uses the meeting's.
+5. Choose **Add guest** for visitors.
+6. Choose where the list came from under **Recorded from**, add notes, and click **Save meeting**.
+
+You're the keeper of the meeting you log. Each person's **History** shows that you recorded it, how and when. To fix a mistake, use **Edit** or **Void** on the row. **Add attendees** adds anyone you missed.
+
+## Confirm "I was there"
+
+A teammate who isn't on a closed board can send their own times with **I was there**. The list of boards shows how many are waiting, and the board lists them under **To confirm**.
+
+1. Check the times and travel. Use **Edit** if they need correcting.
+2. Choose **Confirm**, or **Decline** with a reason.
+
+The keeper, team administrators and roster managers for that person can answer. Until someone confirms it, the entry isn't in the attendance, the team's hours, the CSV or the sign-in sheet, and it doesn't let the sender see who else was there.
 
 ## Send attendance to the agency
 
@@ -117,7 +152,7 @@ The keeper, team administrators and whole-team roster managers can download a bo
 1. Open the board. For a closed one, choose it under **Past boards**.
 2. Choose **Export CSV**.
 
-There is one row for each visit that wasn't voided, with these columns: Row ID, Export number, Occasion, Date, Name, Callsign, Title, Agency, Phone, Email, Time in, Time out, Presence minutes, Travel minutes round trip, Recorded by and Channel.
+There is one row for each visit that wasn't voided or waiting to be confirmed, with these columns: Row ID, Export number, Occasion, Date, Name, Callsign, Title, Agency, Phone, Email, Time in, Time out, Presence minutes, Travel minutes round trip, Recorded by and Channel.
 
 - Someone still on the board has an empty **Time out**. Someone who reported en route and hasn't arrived has an empty **Time in**.
 - Travel is in its own column and isn't part of **Presence minutes**.
@@ -128,18 +163,18 @@ A visit keeps its **Row ID** in every export. If you export the same board again
 
 ## Print a sign-in sheet
 
-1. On a board, choose **Sign-in sheet**. Before any board is open, team administrators and whole-team roster managers have the same button on the **Tag Board** tab.
+1. On a board, choose **Sign-in sheet**. In the list of boards, team administrators and whole-team roster managers have the same button on the **Tag Board** tab.
 2. Choose **Filled in from this board** or **Blank, with expected people**. Without a board the sheet is blank, so enter the meeting or event name and date.
 3. For a blank sheet, check **Expected people**. It starts with everyone on the last board of the same name. Add or remove anyone.
 4. Choose a **Layout** and click **Download PDF**.
 
-The sheet prints on Letter paper, landscape, with columns for name, title, agency, phone, email, round trip travel, time in and time out. A blank or open board's sheet has empty lines for walk-ins. Enter what people write on it under [Record a visit](#record-a-visit), with the channel **Paper**. It is not ICS-211.
+The sheet prints on Letter paper, landscape, with columns for name, title, agency, phone, email, round trip travel, time in and time out. A blank or open board's sheet has empty lines for walk-ins. Enter what people write on it under [Record a visit](#record-a-visit), with the channel **Paper**, or with [Log a meeting](#log-a-meeting-afterward) once it's over. It is not ICS-211.
 
 ## Use an agency's layout
 
 A layout carries an agency's own title, column headings and footer text. Team administrators set them up.
 
-1. On the **Tag Board** tab, with no board open, choose **Sheet layouts**, then **Add layout**.
+1. In the list of boards, choose **Sheet layouts**, then **Add layout**.
 2. Enter the sheet title and choose the agency, or **Whole team**.
 3. Copy the footer text exactly as the agency wrote it. It prints as entered.
 4. Enter the source (who gave you the form, or the document it came from) and its revision date.

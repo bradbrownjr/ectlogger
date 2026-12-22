@@ -2480,6 +2480,23 @@ mapping or report category is claimed; that is M4.
 Tests: `backend/tests/test_teams_tag_exports.py`,
 `frontend/src/utils/signInSheet.test.ts`.
 
+**Meetings.** `teams/meetings.py` (revision 0032). A meeting is a
+`TeamTagBoard` with `is_meeting`: its check interval starts at 0, it lends its
+place to a new visit that names none, any attendee who is in may tag another
+out (`attendee-out`, which takes only a version), and `everyone-out` writes one
+ordinary departure per person. Each of those rules answers no on any other
+board. `GET /{board_id}/code` returns the board's address and its QR code from
+`utils.qr_data_uri`, which two-factor setup also uses. A meeting logged
+afterward is a board created closed, with `logged_at` set and the meeting's own
+times in `opened_at` and `closed_at`, so it never meets the one-open-board
+index. Only that kind takes edits, voids and new people after it closes.
+"I was there" (`POST /{board_id}/claims`, any closed board) is a
+`TeamMemberTag` with `pending`. **Any new read of visits that counts, exports
+or grants something must use `tag_boards.COUNTED`**, which leaves out voided
+and pending visits. A pending visit is shown only to its author and whoever may
+confirm it, and never makes its author a participant.
+Tests: `backend/tests/test_teams_meetings.py`, `frontend/src/utils/meeting.test.ts`.
+
 `ConnectionManager` in `main.py` tracks connections per net and broadcasts to every
 socket on that net. Every message has the shape `type` / `data` / `timestamp`, plus a
 `user_id` on relayed messages.
@@ -2508,8 +2525,8 @@ write. These are the authoritative events:
 | `off_net_log_changed` | `routers/off_net_log.py` — an off-net log entry was added, changed, reviewed or deleted. Carries only `net_id`, never entry content, so it is safe for guest connections; `OffNetLogDialog.tsx` refetches what the viewer may see |
 | `net_deleted` | `services/net_purge.py::purge_net` (and `purge_template`, once per net): the net and everything in it was deleted: `DELETE /nets/{id}`, Close and delete on a demo net, or the scheduler's demo-net expiry. `data` is `net_id` and `template_id` (null for a net with no schedule); a viewer leaves the net's page |
 | `ping` | `main.py` keepalive |
-| `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover, a roll call starting or ending, or close. Board socket only. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker, roll call and close changes. |
-| `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void or heard entry. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
+| `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover, a roll call starting or ending, a change to a meeting, or close. Board socket only. Also sent in place of `member_tag_changed` to a viewer who may not see that visit. `reload: true` means many rows changed. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker, roll call and close changes. |
+| `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void, heard entry, or an "I was there" sent or confirmed. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
 
 **Client-originated (relayed, net socket only)** — the socket handler in `main.py` sanitizes whatever a
 client sends and rebroadcasts it verbatim to the net, defaulting the type to `message`.

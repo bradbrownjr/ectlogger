@@ -1,8 +1,5 @@
-import base64
-import io
 import json
 
-import qrcode
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -43,7 +40,7 @@ from app.services.account_email import (
     create_email_change_token, email_in_use, find_user_by_email, make_backup_primary, read_backup_email_token,
     read_email_change_token,
 )
-from app.utils import mask_email
+from app.utils import mask_email, qr_data_uri
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import secrets
@@ -232,13 +229,6 @@ def _require_non_admin_mfa_self_service(user: User):
             detail="Admin MFA can't be self-managed this way. Ask another admin to reset it, "
                    "or use the server-side recovery script if none is available."
         )
-
-
-def _mfa_qr_data_uri(otpauth_url: str) -> str:
-    img = qrcode.make(otpauth_url)
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 async def _send_magic_link(db: AsyncSession, email: str, client_ip: str, redirect: Optional[str] = None) -> dict:
@@ -731,7 +721,7 @@ async def mfa_setup_start(
     await db.commit()
 
     otpauth_url = totp_provisioning_uri(secret, current_user.callsign or current_user.email)
-    return MfaSetupStartResult(secret=secret, otpauth_url=otpauth_url, qr_code_data_uri=_mfa_qr_data_uri(otpauth_url))
+    return MfaSetupStartResult(secret=secret, otpauth_url=otpauth_url, qr_code_data_uri=qr_data_uri(otpauth_url))
 
 
 @router.post("/mfa/setup/confirm", response_model=MfaSetupConfirmResult)
@@ -777,7 +767,7 @@ async def mfa_replace_start(
     await db.commit()
 
     otpauth_url = totp_provisioning_uri(secret, current_user.callsign or current_user.email)
-    return MfaSetupStartResult(secret=secret, otpauth_url=otpauth_url, qr_code_data_uri=_mfa_qr_data_uri(otpauth_url))
+    return MfaSetupStartResult(secret=secret, otpauth_url=otpauth_url, qr_code_data_uri=qr_data_uri(otpauth_url))
 
 
 @router.post("/mfa/replace/confirm", response_model=MfaSetupConfirmResult)

@@ -1,0 +1,266 @@
+"""Meetings on the Tag Board (M1A-9 and M1A part 5, TEAM-ACTIVATION-CALLOUTS.md
+5.19 "Logging a meeting or work session").
+
+A meeting is a board, so attendance is the same visits and events as on any
+other. It is run live, or logged afterward as a board that is already closed.
+A logged board keeps the meeting's own times and its opener is whoever typed
+it in; logged_at says when.
+
+"I was there" is a member's own entry on a closed board. It is pending, and
+left out by tag_boards.COUNTED, until the keeper confirms it.
+
+All writes run under the team lock in teams_core._team_for. The caller commits.
+"""
+from datetime import timezone
+from types import SimpleNamespace
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+
+from app.config import settings
+from app.models import TeamMemberTag, TeamMemberTagEvent, TeamTagBoard
+from app.teams import access as A
+from app.teams import tag_boards as boards
+from app.teams.history import record_team_history
+from app.teams.maintenance import local_day
+from app.teams.members import check_version, now
+from app.utils import qr_data_uri
+
+
+# ========== QR CODE ==========
+
+def board_code(access, board):
+    """The address opens the board and nothing more: a tag always takes a tap."""
+    if not A.may_show_tag_board_code(access, board):
+        raise HTTPException(403, boards.DENIED)
+    url = f"{settings.frontend_url.rstrip('/')}/teams/{board.team_id}?tab=board&board={board.id}"
+    return dict(url=url, image=qr_data_uri(url))
+
+
+# ========== STARTING POINT FOR A NEW MEETING ==========
+
+async def _last_board(db, access, name):
+    """The newest board of this name whose people the viewer may see, or None."""
+    wanted = name.strip().casefold()
+    mine = set(await db.scalars(select(TeamMemberTag.board_id).where(
+        TeamMemberTag.membership_id == access.membership_id, *boards.COUNTED)))
+    for board in await db.scalars(select(TeamTagBoard).where(
+            TeamTagBoard.team_id == access.team_id).order_by(TeamTagBoard.opened_at.desc(), TeamTagBoard.id.desc())):
+        if board.name.strip().casefold() == wanted and A.may_see_tag_people(access, board, board.id in mine):
+            return board
+    return None
+
+
+async def options(db, access, name):
+    if name is None:
+        # Most meetings are the same one again.
+        name = await db.scalar(select(TeamTagBoard.name).where(
+            TeamTagBoard.team_id == access.team_id, TeamTagBoard.is_meeting.is_(True)
+        ).order_by(TeamTagBoard.opened_at.desc(), TeamTagBoard.id.desc()).limit(1)) or ""
+    people = await boards._people(db, access)
+    listed = {mid: identity for mid, (_, target, identity) in people.items() if A.may_be_attendee(target)}
+    board = await _last_board(db, access, name) if name.strip() else None
+    last = None
+    if board is not None:
+        came = set(await db.scalars(select(TeamMemberTag.membership_id).where(
+            TeamMemberTag.board_id == board.id, TeamMemberTag.in_at.is_not(None), *boards.COUNTED)))
+        last = dict(date=local_day(board.opened_at, access.team_timezone), ids=sorted(came & set(listed)),
+                    location_id=board.location_id, place_text=board.place_text, purposes=board.purposes or [])
+    return dict(name=name, timezone=access.team_timezone, last=last, people=sorted(
+        listed.values(), key=lambda p: ((p["name"] or p["callsign"] or "").casefold(), p["membership_id"])))
+
+
+# ========== VISITS TYPED IN AFTERWARD ==========
+
+def _whole_visit(board, start, end, recorded):
+    """Both times in UTC. They must touch the board's own, or the visit would
+    move the activity to another day (hours.py)."""
+    start, end = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+    if not start < end <= recorded:
+        raise HTTPException(422, "The time out must be after the time in, and not in the future.")
+    if start >= board.closed_at or end <= board.opened_at:
+        raise HTTPException(422, "Enter times that overlap the board's own.")
+    return start, end
+
+
+async def _add_visits(db, board, user, entries, channel, recorded, *, pending=False, note=None):
+    """One arrival and one departure event for each entry of
+    (membership id, time in, time out, travel minutes)."""
+    last = dict((await db.execute(select(TeamMemberTag.membership_id, func.max(TeamMemberTag.ordinal)).where(
+        TeamMemberTag.board_id == board.id).group_by(TeamMemberTag.membership_id))).all())
+    visits = []
+    for membership_id, start, end, travel in entries:
+        start, end = _whole_visit(board, start, end, recorded)
+        visits.append(TeamMemberTag(
+            board_id=board.id, membership_id=membership_id, ordinal=last.get(membership_id, 0) + 1, state="out",
+            in_at=start, out_at=end, travel_minutes=travel, location_id=board.location_id,
+            place_text=board.place_text, pending=pending))
+    db.add_all(visits)
+    await db.flush()
+    for visit in visits:
+        for kind, at in (("in", visit.in_at), ("out", visit.out_at)):
+            arrived = kind == "in"
+            db.add(TeamMemberTagEvent(
+                board_id=board.id, member_tag_id=visit.id, kind=kind, at=at, recorded_at=recorded,
+                recorded_by_id=user.id, channel=channel, note=note if arrived else None,
+                travel_minutes=visit.travel_minutes if arrived else None))
+    await db.flush()
+    return visits
+
+
+async def _add_people(db, access, board, user, data, recorded):
+    """The attendees and guests of a logged meeting. Times left out are the meeting's."""
+    ids = [row.membership_id for row in data.attendees]
+    people = await boards._people(db, access, ids)
+    if set(ids) - people.keys() or not all(A.may_be_attendee(target) for _, target, _ in people.values()):
+        raise HTTPException(422, "Choose teammates or guests on this team.")
+    already = set(await db.scalars(select(TeamMemberTag.membership_id).where(
+        TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id.in_(ids),
+        TeamMemberTag.voided_at.is_(None))))
+    if already:
+        names = ", ".join(_label(people[mid][2]) for mid in sorted(already))
+        raise HTTPException(409, f"Already on this board: {names}.")
+
+    def entry(membership_id, row):
+        return membership_id, row.in_at or board.opened_at, row.out_at or board.closed_at, row.travel_minutes
+
+    entries = [entry(row.membership_id, row) for row in data.attendees]
+    for row in data.guests:
+        entries.append(entry((await boards.new_guest(db, board, user, row)).id, row))
+    await _add_visits(db, board, user, entries, data.channel, recorded)
+    return len(entries)
+
+
+def _label(identity):
+    return identity["name"] or identity["callsign"] or f"Member #{identity['membership_id']}"
+
+
+# ========== LOG A MEETING ==========
+
+async def log_meeting(db, access, user, data):
+    """A board already closed, so it never meets the one-open-board rule."""
+    if not A.may_log_meeting(access):
+        raise HTTPException(403, boards.DENIED)
+    recorded = now()
+    start, end = data.starts_at.astimezone(timezone.utc), data.ends_at.astimezone(timezone.utc)
+    if not start < end <= recorded:
+        raise HTTPException(422, "The meeting must end after it starts, and not in the future.")
+    board = TeamTagBoard(
+        team_id=access.team_id, name=data.name, opened_at=start, closed_at=end, logged_at=recorded,
+        opened_by_id=user.id, keeper_id=user.id, closed_by_id=user.id, is_meeting=True, check_minutes=0,
+        **await boards.meeting_fields(db, access.team_id, data))
+    db.add(board)
+    await db.flush()
+    count = await _add_people(db, access, board, user, data, recorded)
+    record_team_history(db, board.team_id, "team.meeting_logged", user, details={
+        "board_id": board.id, "people": count})
+    return board
+
+
+async def add_attendees(db, access, board, user, data):
+    if not A.may_add_attendees(access, board):
+        raise HTTPException(403, boards.DENIED)
+    if not data.attendees and not data.guests:
+        raise HTTPException(422, "Choose at least one person.")
+    count = await _add_people(db, access, board, user, data, now())
+    record_team_history(db, board.team_id, "team.meeting_attendees_added", user, details={
+        "board_id": board.id, "people": count})
+    await db.flush()
+
+
+async def edit_meeting(db, access, board, user, data):
+    if not A.may_edit_meeting(access, board):
+        raise HTTPException(403, boards.DENIED)
+    board.purposes, board.notes = data.purposes, data.notes or None
+    record_team_history(db, board.team_id, "team.meeting_details_changed", user, details={"board_id": board.id})
+    await db.flush()
+
+
+# ========== LEAVING A MEETING ==========
+
+def _leave(visit, at):
+    visit.state = "out"
+    visit.out_at = at
+    visit.version += 1
+
+
+async def tag_out_attendee(db, access, board, user, member_tag_id, data):
+    """Now, in person, recorded as the viewer's. There is nothing else to send."""
+    own = await boards.own_tag(db, access, board)
+    if not A.may_tag_out_attendees(access, board, own):
+        raise HTTPException(403, boards.DENIED)
+    visit = await boards._existing(db, board, member_tag_id)
+    person = await boards._person(db, access, visit.membership_id)
+    if visit.voided_at is not None or visit.state != "in":
+        raise HTTPException(409, "This tag cannot make that change.")
+    if not A.may_tag_out_attendee(access, board, person[1], visit, own):
+        raise HTTPException(403, boards.DENIED)
+    check_version(visit, data.version)
+    recorded = now()
+    _leave(visit, recorded)
+    return await boards._record(db, access, board, person, visit, user, SimpleNamespace(channel="in_person"),
+                                "out", recorded, recorded, None)
+
+
+async def everyone_out(db, access, board, user, data):
+    """One ordinary departure for each person who is in. Someone en route never
+    arrived, so they stay for the close to list."""
+    if not A.may_tag_everyone_out(access, board):
+        raise HTTPException(403, boards.DENIED)
+    recorded = now()
+    at = (data.at or recorded).astimezone(timezone.utc)
+    if at > recorded:
+        raise HTTPException(422, "Enter times in order, up to now.")
+    visits = (await db.scalars(select(TeamMemberTag).where(
+        TeamMemberTag.board_id == board.id, TeamMemberTag.state == "in",
+        TeamMemberTag.voided_at.is_(None)).order_by(TeamMemberTag.id))).all()
+    if not visits:
+        raise HTTPException(409, "No one is tagged in.")
+    late = [visit.membership_id for visit in visits if visit.in_at > at]
+    if late:
+        people = await boards._people(db, access, late)
+        names = ", ".join(_label(people[mid][2]) for mid in late)
+        raise HTTPException(422, f"Tagged in after that time: {names}.")
+    for visit in visits:
+        _leave(visit, at)
+        db.add(TeamMemberTagEvent(board_id=board.id, member_tag_id=visit.id, kind="out", at=at, recorded_at=recorded,
+                                  recorded_by_id=user.id, channel="in_person"))
+    record_team_history(db, board.team_id, "team.meeting_everyone_out", user, details={
+        "board_id": board.id, "people": len(visits)})
+    await db.flush()
+
+
+# ========== "I WAS THERE" ==========
+
+async def claim(db, access, board, user, data):
+    own = await boards.own_tag(db, access, board)
+    if not A.may_claim_attendance(access, board, own):
+        if own.listed:
+            raise HTTPException(409, "You're already on this board.")
+        raise HTTPException(403, boards.DENIED)
+    visit, = await _add_visits(db, board, user, [(access.membership_id, data.in_at, data.out_at, data.travel_minutes)],
+                               "self", now(), pending=True, note=data.note)
+    person = await boards._person(db, access, access.membership_id)
+    rows, _ = await boards._rows(db, access, board, [visit], {access.membership_id: person}, single=True)
+    return rows[0]
+
+
+async def confirm(db, access, board, user, member_tag_id, data):
+    # Refuse before looking up any people's records for a header-only viewer.
+    if not A.may_assist_tags(access, board):
+        raise HTTPException(403, boards.DENIED)
+    visit = await boards._existing(db, board, member_tag_id)
+    person = await boards._person(db, access, visit.membership_id)
+    if not A.may_assist_tags(access, board, person[1]):
+        raise HTTPException(403, boards.DENIED)
+    if not A.may_confirm_attendance(access, board, person[1], visit):
+        raise HTTPException(409, "This entry is not waiting to be confirmed.")
+    check_version(visit, data.version)
+    visit.pending = False
+    visit.version += 1
+    recorded = now()
+    record_team_history(db, board.team_id, "team.attendance_confirmed", user, person[0], {
+        "board_id": board.id, "member_tag_id": visit.id})
+    # Written by the board: confirming a record is not contact with the person.
+    return await boards._record(db, access, board, person, visit, user, SimpleNamespace(channel="board"),
+                                "confirmed", recorded, recorded, None)

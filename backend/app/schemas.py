@@ -7414,15 +7414,111 @@ class TagBoardInput(BaseModel):
     model_config = {"extra": "forbid", "str_strip_whitespace": True}
 
 
-class TeamTagBoardOpen(TagBoardInput):
+# 5.19 "Logging a meeting or work session". Which ARRL Form 2 row each counts in is M4 work.
+MeetingPurpose = Literal["business_meeting", "training", "exercise", "equipment_maintenance", "public_service",
+                         "community_service", "emergency", "skywarn", "other"]
+MeetingNotes = Annotated[str, Field(max_length=10000)]
+
+
+class MeetingPlace(TagBoardInput):
+    location_id: int | None = None
+    place_text: TagLabel | None = None
+
+    @model_validator(mode="after")
+    def one_place(self):
+        if (self.location_id is None) == (self.place_text is None):
+            raise ValueError("Choose a team location or type a place.")
+        return self
+
+
+class MeetingFields(TagBoardInput):
+    purposes: list[MeetingPurpose] = Field(default_factory=list, max_length=9)
+    notes: MeetingNotes | None = None
+
+    @field_validator("purposes")
+    @classmethod
+    def each_purpose_once(cls, value):
+        return list(dict.fromkeys(value))
+
+
+class TeamTagBoardOpen(MeetingFields):
     name: TagLabel
+    is_meeting: bool = Field(False, strict=True)
+    place: MeetingPlace | None = None
     authorized_by_name: TagLabel | None = None
     authorized_by_role: TagLabel | None = None
     authorized_by_agency: TagLabel | None = None
     net_id: int | None = None
     incident_label: TagLabel | None = None
-    # Left out: the team's setting. 0 turns the timer off for this board.
+    # Left out: the team's setting, or 0 for a meeting. 0 turns the timer off for this board.
     check_minutes: Annotated[int, Field(strict=True, ge=0, le=1440)] | None = None
+
+    @model_validator(mode="after")
+    def meeting_fields(self):
+        if self.is_meeting and self.place is None:
+            raise ValueError("Choose the meeting's place.")
+        if not self.is_meeting and (self.place or self.purposes or self.notes):
+            raise ValueError("Only a meeting has a place, purposes and notes.")
+        return self
+
+
+class TeamMeetingDetails(MeetingFields):
+    """Replaces both."""
+
+
+class AttendanceTimes(TagBoardInput):
+    """A person's own times. Left out: the meeting's."""
+    in_at: AwareDatetime | None = None
+    out_at: AwareDatetime | None = None
+    travel_minutes: TravelMinutes | None = None
+
+
+class MeetingAttendee(AttendanceTimes):
+    membership_id: int
+
+
+class MeetingGuest(AttendanceTimes):
+    name: str = Field(min_length=1, max_length=100)
+    agency: TagLabel | None = None
+    title: TagLabel | None = None
+    phone: str | None = Field(None, max_length=40)
+    email: EmailStr | None = Field(None, max_length=255)
+
+
+class TeamMeetingAttendees(TagBoardInput):
+    channel: Literal["paper", "in_person"]
+    attendees: list[MeetingAttendee] = Field(default_factory=list, max_length=500)
+    guests: list[MeetingGuest] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def each_person_once(self):
+        ids = [person.membership_id for person in self.attendees]
+        if len(ids) != len(set(ids)):
+            raise ValueError("List each person once.")
+        return self
+
+
+class TeamMeetingLog(TeamMeetingAttendees, MeetingFields):
+    name: TagLabel
+    place: MeetingPlace
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+
+
+class TeamTagClaimRequest(TagBoardInput):
+    in_at: AwareDatetime
+    out_at: AwareDatetime
+    travel_minutes: TravelMinutes | None = None
+    note: str | None = Field(None, max_length=2000)
+
+
+class TeamTagVersion(TagBoardInput):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamTagEveryoneOut(TagBoardInput):
+    # Left out: now.
+    at: AwareDatetime | None = None
 
 
 class TeamTagBoardClose(TagBoardInput):
@@ -7480,7 +7576,8 @@ class TeamMemberTagChange(TeamTagFields):
             raise ValueError("Send the tag ID and version together.")
         if self.kind in ("out", "moved") and self.member_tag_id is None:
             raise ValueError("Choose the tag to change.")
-        if (self.member_tag_id is None or self.kind == "moved") and self.place is None:
+        # A new visit to a meeting may leave the place out (tag_boards.change_tag).
+        if self.kind == "moved" and self.place is None:
             raise ValueError("Choose a place.")
         if self.kind == "out" and self.model_fields_set & {"place", "task_label", "expected_out_at"}:
             raise ValueError("Only travel minutes and a note can be added at tag out.")
@@ -7561,10 +7658,20 @@ class TeamMemberTagResponse(TeamTagPerson):
     unanswered: bool
     voided_at: datetime | None
     open_at_close: bool
+    # The person's own "I was there", not confirmed.
+    pending: bool
     events: list[TeamTagEventResponse]
     held_equipment: list[str]
     equipment_note: str | None
     actions: dict[str, bool]
+
+
+class TeamTagClaim(BaseModel):
+    """The viewer's own "I was there" on this board."""
+    status: Literal["waiting", "declined"]
+    in_at: datetime
+    out_at: datetime
+    travel_minutes: int | None
 
 
 class TeamTagBoardHeader(BaseModel):
@@ -7582,7 +7689,17 @@ class TeamTagBoardHeader(BaseModel):
     in_count: int
     my_membership_id: int
     actions: dict[str, bool]
+    is_meeting: bool
+    # Typed in afterward.
+    logged: bool
+    my_claim: TeamTagClaim | None = None
     # Omitted entirely on the limited header.
+    attended_count: int | None = None
+    # Entries waiting, for someone who may confirm all of them.
+    pending_count: int | None = None
+    purposes: list[str] | None = None
+    place: str | None = None
+    notes: str | None = None
     en_route_count: int | None = None
     overdue_count: int | None = None
     check_minutes: int | None = None
@@ -7673,6 +7790,27 @@ class TeamTagBoardList(BaseModel):
     # What a new board starts with (tag_board.check_minutes).
     check_minutes: int
     actions: dict[str, bool]
+
+
+class TeamTagBoardCode(BaseModel):
+    url: str
+    image: str
+
+
+class TeamMeetingLast(BaseModel):
+    """What the newest board of the same name can lend a new one."""
+    date: date
+    ids: list[int]
+    location_id: int | None
+    place_text: str | None
+    purposes: list[str]
+
+
+class TeamMeetingOptions(BaseModel):
+    name: str
+    timezone: str
+    people: list[TeamTagPerson]
+    last: TeamMeetingLast | None
 
 
 class TeamTagBoardResponse(TeamTagBoardHeader):

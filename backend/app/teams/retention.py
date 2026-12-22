@@ -185,6 +185,12 @@ async def _clear_tag_whereabouts(db, team_id, cutoff, counts):
         or_(TeamMemberTag.place_text.is_not(None), TeamMemberTag.location_id.is_not(None),
             TeamMemberTag.task_label.is_not(None)),
     ).values(place_text=None, location_id=None, task_label=None))
+    # A meeting's own place says where its attendees were. Its notes are the
+    # meeting's record and stay.
+    await db.execute(update(TeamTagBoard).where(
+        TeamTagBoard.id.in_(boards),
+        or_(TeamTagBoard.place_text.is_not(None), TeamTagBoard.location_id.is_not(None)),
+    ).values(place_text=None, location_id=None))
     # A handover belongs directly to the board. Joining through a visit
     # would leave its briefing behind.
     notes = await db.execute(update(TeamMemberTagEvent).where(

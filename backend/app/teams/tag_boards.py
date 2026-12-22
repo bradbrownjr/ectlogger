@@ -9,7 +9,7 @@ from datetime import timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import case, func, select
+from sqlalchemy import case, distinct, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import load_only
 
@@ -29,6 +29,9 @@ from app.teams.units import get_team_unit
 DENIED = "You do not have permission for this tag board action."
 ALREADY_ON = "This person already has an open tag."
 OPEN_STATES = ("en_route", "in")
+# The visits anything may count: not struck, and not somebody's own
+# "I was there" (teams/meetings.py) that nobody has confirmed.
+COUNTED = (TeamMemberTag.voided_at.is_(None), TeamMemberTag.pending.is_(False))
 
 
 # ========== TEAM-SCOPED READS ==========
@@ -94,8 +97,9 @@ def presence_minutes(visit):
     return int((visit.out_at - visit.in_at).total_seconds() // 60)
 
 
-def _board_actions(access, board, people, active):
+def _board_actions(access, board, people, own):
     me = A.MemberTarget(access.membership_id, access.stage)
+    active = own.open
     return dict(
         see_people=people, close=A.may_close_tag_board(access, board),
         handover=A.may_hand_over_tag_board(access, board),
@@ -107,6 +111,10 @@ def _board_actions(access, board, people, active):
         en_route=not active and A.may_start_member_tag(access, board, me, "self", "en_route"),
         start_roll_call=A.may_start_roll_call(access, board), end_roll_call=A.may_end_roll_call(access, board),
         export=A.may_export_tag_board(access, board),
+        code=A.may_show_tag_board_code(access, board),
+        tag_out_attendees=A.may_tag_out_attendees(access, board, own),
+        everyone_out=A.may_tag_everyone_out(access, board), edit_meeting=A.may_edit_meeting(access, board),
+        add_attendees=A.may_add_attendees(access, board), claim=A.may_claim_attendance(access, board, own),
     )
 
 
@@ -118,6 +126,36 @@ async def open_visits(db, board, instant):
     return visits, await accountability.load_status(db, board, visits, instant)
 
 
+async def own_tag(db, access, board):
+    """The viewer's own visits on this board."""
+    states = set(await db.scalars(select(TeamMemberTag.state).where(
+        TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id == access.membership_id,
+        TeamMemberTag.voided_at.is_(None))))
+    return A.OwnTag(bool(states & set(OPEN_STATES)), "in" in states, bool(states))
+
+
+async def _claims(db, boards, membership_ids, zone):
+    """{(board id, membership id): the newest "I was there" not confirmed}."""
+    closed = [board.id for board in boards if board.closed_at is not None]
+    if not closed:
+        return {}
+    # Named columns only, so no place is decrypted.
+    visit = TeamMemberTag
+    rows = await db.execute(
+        select(visit.board_id, visit.membership_id, visit.in_at, visit.out_at, visit.travel_minutes, visit.voided_at)
+        .where(visit.board_id.in_(closed), visit.membership_id.in_(membership_ids), visit.pending.is_(True))
+        .order_by(visit.id))
+    return {(row.board_id, row.membership_id): dict(
+        status="declined" if row.voided_at else "waiting", in_at=row.in_at.astimezone(zone),
+        out_at=row.out_at.astimezone(zone), travel_minutes=row.travel_minutes) for row in rows}
+
+
+def _own_claim(claims, board, access, own):
+    claim = claims.get((board.id, access.membership_id))
+    # The keeper may have entered the person after declining their own entry.
+    return None if claim and claim["status"] == "declined" and own.listed else claim
+
+
 async def headers(db, access, boards):
     """List and poll share one projection. Even a long list never loads
     places, event notes or the team's roster."""
@@ -127,24 +165,33 @@ async def headers(db, access, boards):
     visit = TeamMemberTag
     mine = visit.membership_id == access.membership_id
     present = visit.state == "in"
+    confirmed = visit.pending.is_(False)
     counts = await db.execute(select(
         visit.board_id, func.count(case((present, 1))), func.count(case((visit.state == "en_route", 1))),
         func.count(case((present & (visit.expected_out_at < instant), 1))),
-        func.count(case((mine, 1))), func.count(case((mine & visit.state.in_(OPEN_STATES), 1))),
+        func.count(case((mine & confirmed, 1))), func.count(case((mine & visit.state.in_(OPEN_STATES), 1))),
+        func.count(case((mine & present, 1))), func.count(case((mine, 1))), func.count(case((~confirmed, 1))),
+        func.count(distinct(case((confirmed & visit.in_at.is_not(None), visit.membership_id)))),
     ).where(visit.board_id.in_(ids), visit.voided_at.is_(None)).group_by(visit.board_id))
     by_board = {row[0]: row[1:] for row in counts}
     zone = ZoneInfo(access.team_timezone)
+    claims = await _claims(db, boards, [access.membership_id], zone)
+    places = await _places(db, access.team_id) if any(board.location_id for board in boards) else {}
     results = []
     for board in boards:
-        inside, travelling, late, participated, active = by_board.get(board.id, (0, 0, 0, 0, 0))
+        inside, travelling, late, participated, active, here, listed, pending, attended = by_board.get(
+            board.id, (0,) * 9)
         people = A.may_see_tag_people(access, board, bool(participated))
-        actions = _board_actions(access, board, people, active)
+        own = A.OwnTag(bool(active), bool(here), bool(listed))
+        actions = _board_actions(access, board, people, own)
         result = dict(
             id=board.id, team_id=board.team_id, name=board.name, opened_by_id=board.opened_by_id,
             opened_by=labels.get(board.opened_by_id), keeper_id=board.keeper_id, keeper=labels.get(board.keeper_id),
             opened_at=board.opened_at.astimezone(zone), date=local_day(board.opened_at, access.team_timezone),
             timezone=access.team_timezone, closed_at=board.closed_at.astimezone(zone) if board.closed_at else None,
             in_count=inside, my_membership_id=access.membership_id, actions=actions,
+            is_meeting=board.is_meeting, logged=board.logged_at is not None,
+            my_claim=_own_claim(claims, board, access, own),
         )
         # A teammate without a tag receives no operational details, even in the past list.
         if people:
@@ -160,16 +207,25 @@ async def headers(db, access, boards):
                           roll_call_started_at=started.astimezone(zone) if started else None,
                           closed_with_open_tags=board.closed_with_open_tags, net_id=board.net_id,
                           incident_label=board.incident_label, authorized_by_name=board.authorized_by_name,
-                          authorized_by_role=board.authorized_by_role, authorized_by_agency=board.authorized_by_agency)
+                          authorized_by_role=board.authorized_by_role, authorized_by_agency=board.authorized_by_agency,
+                          attended_count=attended, pending_count=_pending_count(access, board, pending),
+                          purposes=board.purposes or [], place=board.place_text or places.get(board.location_id),
+                          notes=board.notes)
         results.append(result)
     return results
+
+
+def _pending_count(access, board, pending):
+    # A unit's manager confirms only their own people, whose rows say so.
+    return pending if board.closed_at is not None and A.may_export_tag_board(access, board) else None
 
 
 async def list_boards(db, access):
     boards = (await db.scalars(select(TeamTagBoard).where(
         TeamTagBoard.team_id == access.team_id).order_by(TeamTagBoard.id.desc()))).all()
     return dict(boards=await headers(db, access, boards), check_minutes=access.tag_board_check_minutes,
-                actions={"open": A.may_open_tag_board(access), "sheet": A.may_print_blank_tag_sheet(access),
+                actions={"open": A.may_open_tag_board(access), "log_meeting": A.may_log_meeting(access),
+                         "sheet": A.may_print_blank_tag_sheet(access),
                          "manage_templates": A.may_manage_roster_templates(access)})
 
 
@@ -202,7 +258,7 @@ def _place(visit, places):
     return "Mobile" if visit.mobile else visit.place_text or places.get(visit.location_id)
 
 
-def _tag_actions(access, board, target, visit, unanswered):
+def _tag_actions(access, board, target, visit, unanswered, own):
     def allowed(channel, kind):
         return A.may_transition_tag(access, board, target, visit, channel, kind)
 
@@ -210,12 +266,17 @@ def _tag_actions(access, board, target, visit, unanswered):
                 assisted_in=allowed("radio", "in"), assisted_move=allowed("radio", "moved"),
                 assisted_out=allowed("radio", "out"), edit=allowed("radio", "edited"), void=allowed("radio", "voided"),
                 im_ok=unanswered and A.may_mark_heard(access, board, target, visit, "self"),
-                heard=A.may_mark_heard(access, board, target, visit, "radio"))
+                heard=A.may_mark_heard(access, board, target, visit, "radio"),
+                attendee_out=A.may_tag_out_attendee(access, board, target, visit, own),
+                confirm=A.may_confirm_attendance(access, board, target, visit))
 
 
 def _equipment_fields(access, board, visit, held):
     # Section 5.19: a departure never returns a kit. Even the warning would
     # disclose custody to someone who cannot see this person's equipment.
+    # What someone holds today has no bearing on a visit typed in afterward.
+    if visit.pending or board.logged_at is not None:
+        return dict(held_equipment=[], equipment_note=None)
     visible = held if A.may_see_tag_equipment(access, board, visit.membership_id) else []
     warn = visible and visit.state == "out" and visit.voided_at is None
     return dict(held_equipment=visible, equipment_note="Tagging out does not return equipment." if warn else None)
@@ -247,6 +308,8 @@ async def _rows(db, access, board, visits, people, *, single=False):
     rows = []
     instant = now()
     status = await accountability.load_status(db, board, visits, instant)
+    # Only a running meeting asks whether the viewer is tagged in.
+    own = await own_tag(db, access, board) if board.is_meeting and board.closed_at is None else A.OwnTag()
     for visit in visits:
         contact = status.get(visit.id, accountability.NO_STATUS)
         _, target, identity = people[visit.membership_id]
@@ -257,12 +320,13 @@ async def _rows(db, access, board, visits, people, *, single=False):
             state=visit.state, place=_place(visit, places), location_id=visit.location_id, place_text=visit.place_text,
             mobile=visit.mobile, task_label=visit.task_label, travel_minutes=visit.travel_minutes,
             presence_minutes=presence_minutes(visit), overdue=overdue(visit, instant), open_at_close=visit.open_at_close,
+            pending=visit.pending,
             last_heard_at=contact.heard.at.astimezone(zone) if contact.heard else None,
             last_heard_source=contact.heard.source if contact.heard else None,
             not_heard=contact.not_heard, unanswered=contact.unanswered,
             events=by_visit[visit.id],
             **_equipment_fields(access, board, visit, held[visit.membership_id]),
-            actions=_tag_actions(access, board, target, visit, contact.unanswered)))
+            actions=_tag_actions(access, board, target, visit, contact.unanswered, own)))
     return rows, [event for event in by_visit[None] if event["kind"] == "handover"]
 
 
@@ -274,6 +338,7 @@ async def board_detail(db, access, board):
         TeamMemberTag.board_id == board.id).order_by(TeamMemberTag.id))).all()
     picker = result["actions"]["tag_others"]
     people = await _people(db, access, None if picker else {visit.membership_id for visit in visits})
+    visits = [visit for visit in visits if A.may_see_tag_visit(access, board, people[visit.membership_id][1], visit)]
     rows, handovers = await _rows(db, access, board, visits, people)
     active = {visit.membership_id for visit in visits if not visit.voided_at and visit.state in OPEN_STATES}
     choices, keepers = [], []
@@ -292,14 +357,19 @@ async def board_detail(db, access, board):
 
 # ========== LIVE UPDATES ==========
 
-async def live_updates(db, board, user_ids, *, row=None, handover=None):
+async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=False):
     """Prepare each viewer's data from the same snapshot as the write.
-    The route sends it only after commit. No query per viewer or socket."""
+    The route sends it only after commit. No query per viewer or socket.
+    reload tells the app that many rows changed at once."""
     viewers = await A.tag_board_viewers(db, board, user_ids)
     if not viewers:
         return {}
     first, _ = next(iter(viewers.values()))
     common = await header(db, first, board)
+    claims = await _claims(db, [board], [viewer.membership_id for viewer, _ in viewers.values()],
+                           ZoneInfo(first.team_timezone))
+    pending = await db.scalar(select(func.count()).select_from(TeamMemberTag).where(
+        TeamMemberTag.board_id == board.id, TeamMemberTag.voided_at.is_(None), TeamMemberTag.pending.is_(True)))
     if row is not None:
         visit = await _existing(db, board, row["id"])
         _, target, _ = await _person(db, first, visit.membership_id)
@@ -310,14 +380,15 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None):
     if handover is not None:
         handover = S.TeamTagEventResponse(**handover).model_dump(mode="json")
     messages = {}
-    for user_id, (viewer, active) in viewers.items():
+    for user_id, (viewer, own) in viewers.items():
         # The writer's membership, actions and equipment visibility never
         # determine the receiving viewer's buttons or warning.
         current = dict(common, my_membership_id=viewer.membership_id,
-                       actions=_board_actions(viewer, board, True, active))
+                       actions=_board_actions(viewer, board, True, own), my_claim=_own_claim(claims, board, viewer, own),
+                       pending_count=_pending_count(viewer, board, pending))
         current = S.TeamTagBoardHeader(**current).model_dump(mode="json")
-        if row is not None:
-            data = dict(row, actions=_tag_actions(viewer, board, target, visit, row["unanswered"]),
+        if row is not None and A.may_see_tag_visit(viewer, board, target, visit):
+            data = dict(row, actions=_tag_actions(viewer, board, target, visit, row["unanswered"], own),
                         **_equipment_fields(viewer, board, visit, held))
             messages[user_id] = dict(type="member_tag_changed", header=current,
                                      data=S.TeamMemberTagResponse(**data).model_dump(mode="json"))
@@ -325,6 +396,8 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None):
             messages[user_id] = dict(type="tag_board_changed", data=current)
             if handover:
                 messages[user_id]["handover"] = handover
+            if reload:
+                messages[user_id]["reload"] = True
     return messages
 
 
@@ -338,9 +411,12 @@ async def open_board(db, access, user, data):
         linked = await db.scalar(select(Net.id).where(Net.id == data.net_id, Net.team_id == access.team_id))
         if linked is None:
             raise HTTPException(422, "Choose a net linked to this team.")
-    fields = data.model_dump()
+    fields = data.model_dump(exclude={"place", "purposes", "notes"})
     if data.check_minutes is None:
-        fields["check_minutes"] = access.tag_board_check_minutes
+        # People sitting in a room are never overdue.
+        fields["check_minutes"] = 0 if data.is_meeting else access.tag_board_check_minutes
+    if data.is_meeting:
+        fields.update(await meeting_fields(db, access.team_id, data))
     board = TeamTagBoard(team_id=access.team_id, opened_at=now(), opened_by_id=user.id, keeper_id=user.id,
                          **fields)
     existing = select(TeamTagBoard.id).where(TeamTagBoard.team_id == access.team_id, TeamTagBoard.closed_at.is_(None))
@@ -361,6 +437,14 @@ async def open_board(db, access, user, data):
         raise HTTPException(409, {"board_id": current}) from None
     record_team_history(db, access.team_id, "team.tag_board_opened", user, details={"board_id": board.id})
     return board
+
+
+async def meeting_fields(db, team_id, data):
+    """A meeting's place, purposes and notes as columns."""
+    if data.place.location_id is not None:
+        await _check_location(db, team_id, data.place.location_id)
+    return dict(location_id=data.place.location_id, place_text=data.place.place_text,
+                purposes=data.purposes, notes=data.notes or None)
 
 
 async def handover(db, access, board, user, data):
@@ -401,12 +485,17 @@ async def add_guest(db, access, board, user, data):
         unit = await get_team_unit(db, board.team_id, data.unit_id)
         if unit.archived_at:
             raise HTTPException(422, "Choose a unit that is in use.")
+    member = await new_guest(db, board, user, data, units)
+    return dict(membership_id=member.id, name=data.name, callsign=None)
+
+
+async def new_guest(db, board, user, data, units=()):
     member, _ = await new_member_record(db, board.team_id, user, stage="external", unit_ids=units,
                                         profile_fields=dict(first_name=data.name, guest_agency=data.agency,
                                                             guest_title=data.title, phone_cell=data.phone,
                                                             email=data.email))
     record_team_history(db, board.team_id, "team.tag_guest_added", user, member, {"board_id": board.id})
-    return dict(membership_id=member.id, name=data.name, callsign=None)
+    return member
 
 
 async def close_board(db, access, board, user, data):
@@ -482,16 +571,19 @@ async def end_roll_call(db, access, board, user):
 
 # ========== VISITS AND EVENTS ==========
 
+async def _check_location(db, team_id, location_id):
+    # Only query identity. No address or access notes enter the board.
+    found = await db.scalar(select(TeamLocation.id).where(
+        TeamLocation.team_id == team_id, TeamLocation.id == location_id, TeamLocation.archived_at.is_(None)))
+    if found is None:
+        raise HTTPException(422, "Choose a current location on this team.")
+
+
 async def _set_place(db, board, visit, place):
     if place is None:
         raise HTTPException(422, "Choose a place.")
     if place.location_id is not None:
-        # Only query identity. No address or access notes enter the board.
-        found = await db.scalar(select(TeamLocation.id).where(
-            TeamLocation.team_id == board.team_id, TeamLocation.id == place.location_id,
-            TeamLocation.archived_at.is_(None)))
-        if found is None:
-            raise HTTPException(422, "Choose a current location on this team.")
+        await _check_location(db, board.team_id, place.location_id)
     visit.location_id = place.location_id
     visit.place_text = place.place_text
     visit.mobile = place.mobile
@@ -523,8 +615,8 @@ async def _existing(db, board, member_tag_id):
     return visit
 
 
-async def _apply_fields(db, board, visit, data):
-    if "place" in data.model_fields_set:
+async def _apply_fields(db, board, visit, data, *, skip_place=False):
+    if "place" in data.model_fields_set and not skip_place:
         await _set_place(db, board, visit, data.place)
     for field in ("task_label", "travel_minutes", "expected_out_at"):
         if field in data.model_fields_set:
@@ -564,7 +656,12 @@ async def change_tag(db, access, board, user, data):
         if not A.may_transition_tag(access, board, target, visit, data.channel, data.kind):
             raise HTTPException(409, "This tag cannot make that change.")
         visit.version += 1
-    await _apply_fields(db, board, visit, data)
+    if data.member_tag_id is None and data.place is None:
+        # Everyone at a meeting is at its place unless they say otherwise.
+        if not board.is_meeting:
+            raise HTTPException(422, "Choose a place.")
+        visit.location_id, visit.place_text = board.location_id, board.place_text
+    await _apply_fields(db, board, visit, data, skip_place=data.member_tag_id is None and data.place is None)
     # A move leaves arrival and duration intact.
     if data.kind == "moved":
         if not visit.in_at <= at <= recorded:

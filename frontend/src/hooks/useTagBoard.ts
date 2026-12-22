@@ -19,6 +19,9 @@ export function useTagBoard(team: number, initial: Header) {
   // A roll call starting or ending changes every row, not only the header.
   const rollCall = useRef(view.roll_call_started_at);
   rollCall.current = view.roll_call_started_at;
+  // At a meeting, tagging in or out changes what the viewer may do on every row.
+  const attending = useRef(view.actions.tag_out_attendees);
+  attending.current = view.actions.tag_out_attendees;
   const refresh = useCallback(async (background = true, checkHeader = false) => {
     const next = ++request.current;
     const updates: Update[] = [];
@@ -73,13 +76,16 @@ export function useTagBoard(team: number, initial: Header) {
         if (message.type !== 'tag_board_changed' && message.type !== 'member_tag_changed') return;
         pending.current?.push(message);
         if (message.type === 'member_tag_changed' && changesPicker(message.data)) pickerDirty.current = true;
+        const attended = message.type === 'member_tag_changed'
+          && message.header.actions.tag_out_attendees !== attending.current;
         const called = message.type === 'tag_board_changed'
           && (message.data.roll_call_started_at ?? null) !== (rollCall.current ?? null);
         setView(current => 'tags' in current ? applyUpdate(current, message) : current);
         // Guest additions, keeper transfers and closing can replace pickers
         // or permissions on every row. A visit message carries its own row.
+        if (attended) void refresh();
         if (message.type === 'tag_board_changed' &&
-          (called || message.data.closed_at || message.handover || message.data.actions.tag_others)) void refresh();
+          (called || message.reload || message.data.closed_at || message.handover || message.data.actions.tag_others)) void refresh();
       };
       socket.onclose = () => {
         if (stopped) return;

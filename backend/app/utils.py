@@ -1,5 +1,6 @@
 """Shared utility helpers used across the backend."""
 
+import base64
 import hashlib
 import json
 import re
@@ -9,6 +10,7 @@ from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import qrcode
 from PIL import Image, ImageOps
 
 # Single source of truth for where uploaded avatar files live on disk.
@@ -106,6 +108,13 @@ def normalize_email(email: str) -> str:
     email must call this rather than comparing/storing it raw.
     """
     return email.strip().lower()
+
+
+def qr_data_uri(text: str) -> str:
+    """A QR code as a PNG data URI, drawn here so the text goes to no other service."""
+    buf = BytesIO()
+    qrcode.make(text).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 def safe_redirect_path(path: Optional[str]) -> Optional[str]:

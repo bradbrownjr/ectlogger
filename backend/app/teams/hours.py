@@ -20,6 +20,7 @@ nothing of purposes, Form 2 rows or export rounding.
 - Across activities a minute counts once: a board beats a net, and between
   two of the same kind the one that started earlier keeps it.
 - Travel is carried beside the hours and is never part of them.
+- A member's own "I was there" counts once the board's keeper confirms it.
 
 Everything is worked out in whole seconds and UTC. Each person's figure for an
 activity is then cut to whole minutes, and every total is a sum of those, so
@@ -374,7 +375,7 @@ async def _load_headers(db, team_id, zone):
             Net.status.in_(ENDED_NET) & or_(Net.started_at.is_not(None), Net.closed_at.is_not(None)))))).all()}
     # A sheet typed in later has arrivals from before its board was opened.
     arrivals = (select(TeamMemberTag.board_id, func.min(TeamMemberTag.in_at).label("first"))
-                .where(TeamMemberTag.voided_at.is_(None)).group_by(TeamMemberTag.board_id).subquery())
+                .where(TeamMemberTag.voided_at.is_(None), TeamMemberTag.pending.is_(False)).group_by(TeamMemberTag.board_id).subquery())
     boards = (await db.execute(
         select(TeamTagBoard.id, TeamTagBoard.name, TeamTagBoard.net_id, TeamTagBoard.opened_at,
                TeamTagBoard.closed_at, arrivals.c.first)
@@ -419,7 +420,7 @@ async def _load_rows(db, activities):
     visits = (await db.execute(
         select(TeamMemberTag.board_id, TeamMemberTag.membership_id, TeamMemberTag.en_route_at, TeamMemberTag.in_at,
                TeamMemberTag.out_at, TeamMemberTag.travel_minutes)
-        .where(TeamMemberTag.board_id.in_(board_ids), TeamMemberTag.voided_at.is_(None))
+        .where(TeamMemberTag.board_id.in_(board_ids), TeamMemberTag.voided_at.is_(None), TeamMemberTag.pending.is_(False))
         .order_by(TeamMemberTag.id))).all()
     # Net control: an NCS or Logger, and the managers who may keep any net's
     # log (permissions.py::_manager), other than a site administrator.
@@ -447,7 +448,7 @@ async def _overlapping(db, team_id, first, last):
             func.coalesce(CheckIn.checked_out_at, Net.closed_at) > first).distinct())
     board_ids = await db.scalars(
         select(TeamMemberTag.board_id).join(TeamTagBoard, TeamTagBoard.id == TeamMemberTag.board_id).where(
-            TeamTagBoard.team_id == team_id, TeamMemberTag.voided_at.is_(None),
+            TeamTagBoard.team_id == team_id, TeamMemberTag.voided_at.is_(None), TeamMemberTag.pending.is_(False),
             TeamMemberTag.in_at < last, TeamMemberTag.out_at > first).distinct())
     return set(net_ids), set(board_ids)
 

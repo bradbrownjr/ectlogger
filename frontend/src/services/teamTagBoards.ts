@@ -33,6 +33,8 @@ export interface Visit extends Person {
   out_at: string | null;
   voided_at: string | null;
   open_at_close: boolean;
+  /** The person's own "I was there", not confirmed. It counts for nothing yet. */
+  pending: boolean;
   /** Past the expected departure. */
   overdue: boolean;
   last_heard_at: string | null;
@@ -45,8 +47,46 @@ export interface Visit extends Person {
   held_equipment: string[];
   equipment_note: string | null;
   events: Entry[];
-  actions: Record<'tag_in' | 'move' | 'tag_out' | 'assisted_in' | 'assisted_move' | 'assisted_out' | 'edit' | 'void' | 'im_ok' | 'heard', boolean>;
+  actions: Record<'tag_in' | 'move' | 'tag_out' | 'assisted_in' | 'assisted_move' | 'assisted_out' | 'edit' | 'void' | 'im_ok' | 'heard' |
+    'attendee_out' | 'confirm', boolean>;
 }
+// ========== MEETINGS ==========
+export type Purpose = 'business_meeting' | 'training' | 'exercise' | 'equipment_maintenance' | 'public_service' |
+  'community_service' | 'emergency' | 'skywarn' | 'other';
+export type MeetingPlace = { location_id: number } | { place_text: string };
+/** The viewer's own "I was there". */
+export interface Claim {
+  status: 'waiting' | 'declined';
+  in_at: string;
+  out_at: string;
+  travel_minutes: number | null;
+}
+export interface MeetingOptions {
+  name: string;
+  timezone: string;
+  people: Person[];
+  last: { date: string; ids: number[]; location_id: number | null; place_text: string | null; purposes: Purpose[] } | null;
+}
+/** Times left out are the meeting's own. */
+interface AttendanceTimes {
+  in_at: string | null;
+  out_at: string | null;
+  travel_minutes: number | null;
+}
+export interface MeetingAttendees {
+  channel: 'paper' | 'in_person';
+  attendees: (AttendanceTimes & { membership_id: number })[];
+  guests: (AttendanceTimes & Omit<Guest, 'unit_id'>)[];
+}
+export interface MeetingLog extends MeetingAttendees {
+  name: string;
+  place: MeetingPlace;
+  purposes: Purpose[];
+  notes: string | null;
+  starts_at: string;
+  ends_at: string;
+}
+
 export interface Opening {
   name: string;
   net_id?: number | null;
@@ -56,6 +96,11 @@ export interface Opening {
   authorized_by_agency?: string | null;
   /** Minutes without contact before someone is overdue; 0 is off. */
   check_minutes?: number;
+}
+export interface MeetingOpening extends Opening {
+  is_meeting: true;
+  place: MeetingPlace;
+  purposes: Purpose[];
 }
 export interface Header extends Opening {
   id: number;
@@ -70,9 +115,20 @@ export interface Header extends Opening {
   roll_call_started_at?: string | null;
   unanswered_count?: number;
   my_membership_id: number;
+  is_meeting: boolean;
+  /** Typed in afterward. */
+  logged: boolean;
+  my_claim?: Claim | null;
+  attended_count?: number | null;
+  /** Entries waiting, for someone who may confirm all of them. */
+  pending_count?: number | null;
+  purposes?: Purpose[] | null;
+  place?: string | null;
+  notes?: string | null;
   actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
     'add_guest' | 'add_guest_without_unit' | 'handover' | 'close' |
-    'start_roll_call' | 'end_roll_call' | 'export', boolean>;
+    'start_roll_call' | 'end_roll_call' | 'export' | 'code' | 'tag_out_attendees' | 'everyone_out' |
+    'edit_meeting' | 'add_attendees' | 'claim', boolean>;
 }
 export interface Board extends Header {
   tags: Visit[];
@@ -82,7 +138,8 @@ export interface Board extends Header {
   guest_unit_ids: number[];
 }
 export type Update =
-  | { type: 'tag_board_changed'; data: Header; handover?: Entry }
+  /** reload: many rows changed at once, so read the board again. */
+  | { type: 'tag_board_changed'; data: Header; handover?: Entry; reload?: boolean }
   | { type: 'member_tag_changed'; data: Visit; header: Header };
 
 export interface Fields {
@@ -185,7 +242,7 @@ export function tagBoards(team: number) {
   const root = `/teams/${team}/tag-boards`;
   return {
     list: () => api.get<{ boards: Header[]; check_minutes: number;
-      actions: { open: boolean; sheet: boolean; manage_templates: boolean } }>(root),
+      actions: { open: boolean; log_meeting: boolean; sheet: boolean; manage_templates: boolean } }>(root),
     // A POST: the server records each export.
     exportCsv: (id: number) => api.post<Blob>(`${root}/${id}/export`, undefined, { responseType: 'blob' }),
     sheetOptions: (board_id?: number, name?: string) =>
@@ -193,7 +250,17 @@ export function tagBoards(team: number) {
     sheet: (data: SheetRequest) => api.post<Sheet>(`${root}/sheet`, data),
     header: (id: number) => api.get<Header>(`${root}/${id}/header`, BACKGROUND_REQUEST_CONFIG),
     read: (id: number, background = false) => api.get<Board>(`${root}/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
-    open: (data: Opening) => api.post<Header>(root, data),
+    open: (data: Opening | MeetingOpening) => api.post<Header>(root, data),
+    meetingOptions: (name?: string) => api.get<MeetingOptions>(`${root}/meeting-options`, { params: { name } }),
+    logMeeting: (data: MeetingLog) => api.post<Header>(`${root}/meetings`, data),
+    addAttendees: (id: number, data: MeetingAttendees) => api.post<Header>(`${root}/${id}/attendees`, data),
+    editMeeting: (id: number, data: { purposes: Purpose[]; notes: string | null }) => api.put<Header>(`${root}/${id}/meeting`, data),
+    code: (id: number) => api.get<{ url: string; image: string }>(`${root}/${id}/code`),
+    everyoneOut: (id: number, at: string | null) => api.post<Header>(`${root}/${id}/everyone-out`, { at }),
+    attendeeOut: (id: number, row: number, version: number) => api.post<Visit>(`${root}/${id}/tags/${row}/attendee-out`, { version }),
+    claim: (id: number, data: { in_at: string; out_at: string; travel_minutes: number | null; note: string | null }) =>
+      api.post<Header>(`${root}/${id}/claims`, data),
+    confirm: (id: number, row: number, version: number) => api.post<Visit>(`${root}/${id}/tags/${row}/confirm`, { version }),
     close: (id: number, ids: number[]) => api.post<Header>(`${root}/${id}/close`, { acknowledged_membership_ids: ids }),
     startRollCall: (id: number) => api.post<Header>(`${root}/${id}/roll-call`),
     endRollCall: (id: number) => api.post<Header>(`${root}/${id}/roll-call/end`),

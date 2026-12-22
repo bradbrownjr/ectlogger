@@ -230,6 +230,21 @@ The keeper, roster staff and other teammates with a visit on this board can see 
 
 Your row shows when you were last heard from. Checking in or chatting on the board's linked net from your own account counts. If the team hasn't heard from you for a while, or you're past your expected departure, you show as **Overdue** and stay tagged in. If the board has closed, tell the keeper when you left.
 
+### At a meeting
+
+1. Scan the QR code the keeper shows. If you're asked to sign in, you come back to the board afterward. Scanning doesn't tag you in.
+2. Tap **Tag me in**.
+3. Tap **Tag me out** on your row when you leave. Enter your round trip travel minutes there.
+
+While you're tagged in, you can tap **Tag out** on another attendee's row if they left without doing it. It's recorded with your name.
+
+### If you forgot to tag in
+
+1. Open the closed board under **Tag Board** and choose **I was there**.
+2. Enter your times and round trip travel, then click **Send**.
+
+It counts once the keeper or a team lead confirms it. The board shows you if it's waiting or was declined. If it was declined, you can send it again.
+
 Tagging out does not return equipment. A net check-in is separate. See [Tag Board](/docs/team-leads/tag-board/) if you're keeping the board.
 
 ## Find your team's library

@@ -1644,9 +1644,13 @@ def may_see_tag_people(a: TeamAccess, board, participating: bool) -> bool:
             and (a.is_roster_staff or board.keeper_id == a.user_id or participating))
 
 
-def may_close_tag_board(a: TeamAccess, board) -> bool:
+def _answers_for_tag_board(a: TeamAccess, board) -> bool:
     return (may_see_tag_boards(a) and not a.archived and board.team_id == a.team_id
-            and board.closed_at is None and (board.keeper_id == a.user_id or a.is_team_admin or a.roster_whole_team))
+            and (board.keeper_id == a.user_id or a.is_team_admin or a.roster_whole_team))
+
+
+def may_close_tag_board(a: TeamAccess, board) -> bool:
+    return board.closed_at is None and _answers_for_tag_board(a, board)
 
 
 def may_hand_over_tag_board(a: TeamAccess, board) -> bool:
@@ -1726,8 +1730,12 @@ def may_start_member_tag(a: TeamAccess, board, target: MemberTarget, channel: st
 
 def may_transition_tag(a: TeamAccess, board, target: MemberTarget, visit, channel: str, kind: str) -> bool:
     # Always bind the authority check to the actual visit.
-    if (visit.board_id != board.id or visit.membership_id != target.membership_id
-            or visit.voided_at is not None or not may_change_tag(a, board, target, channel, kind)):
+    if visit.board_id != board.id or visit.membership_id != target.membership_id or visit.voided_at is not None:
+        return False
+    # Corrections stop at close, except on a record that was only ever typed in
+    # afterward: a logged meeting, or an "I was there" not yet confirmed.
+    typed_in = kind in ("edited", "voided") and channel != "self" and (visit.pending or board.logged_at is not None)
+    if not (may_assist_tags(a, board, target) if typed_in else may_change_tag(a, board, target, channel, kind)):
         return False
     # Corrections keep the visit's state. Departing en route never implies arrival.
     return (kind in ("edited", "voided")
@@ -1756,9 +1764,77 @@ def may_mark_heard(a: TeamAccess, board, target: MemberTarget, visit, channel: s
     return channel in ("radio", "phone", "in_person") and may_assist_tags(a, board, target)
 
 
+# ---------- Meetings (M1A-9). Every rule here answers no on any other board. ----------
+
+@dataclass(frozen=True)
+class OwnTag:
+    """The viewer's own visits on one board, voided ones left out."""
+    open: bool = False  # en route or in
+    present: bool = False  # in
+    listed: bool = False  # any visit, including one waiting to be confirmed
+
+
+def may_show_tag_board_code(a: TeamAccess, board) -> bool:
+    """The code holds only the board's address, so any teammate may hold it up."""
+    return (may_see_tag_boards(a) and not a.archived and board.team_id == a.team_id
+            and board.is_meeting and board.closed_at is None)
+
+
+def may_tag_out_attendees(a: TeamAccess, board, own: OwnTag) -> bool:
+    return (may_see_tag_boards(a) and not a.archived and board.team_id == a.team_id
+            and board.is_meeting and board.closed_at is None and own.present)
+
+
+def may_tag_out_attendee(a: TeamAccess, board, target: MemberTarget, visit, own: OwnTag) -> bool:
+    """Someone in the room may record that another attendee left. Nothing else."""
+    return (may_tag_out_attendees(a, board, own) and target.membership_id != a.membership_id
+            and visit.board_id == board.id and visit.membership_id == target.membership_id
+            and visit.voided_at is None and visit.state == "in")
+
+
+def may_tag_everyone_out(a: TeamAccess, board) -> bool:
+    return board.is_meeting and may_close_tag_board(a, board)
+
+
+def may_edit_meeting(a: TeamAccess, board) -> bool:
+    """The purposes and notes, often written up after the meeting ends."""
+    return board.is_meeting and _answers_for_tag_board(a, board)
+
+
+def may_log_meeting(a: TeamAccess) -> bool:
+    """A logged meeting is a board, so the same people may make one."""
+    return may_open_tag_board(a)
+
+
+def may_add_attendees(a: TeamAccess, board) -> bool:
+    return board.logged_at is not None and _answers_for_tag_board(a, board)
+
+
+def may_be_attendee(target: MemberTarget) -> bool:
+    return target.stage in TEAMMATE_STAGES | {"external"}
+
+
+# ---------- "I was there", on any closed board ----------
+
+def may_claim_attendance(a: TeamAccess, board, own: OwnTag) -> bool:
+    return (may_see_tag_boards(a) and not a.archived and board.team_id == a.team_id
+            and board.closed_at is not None and not own.listed)
+
+
+def may_confirm_attendance(a: TeamAccess, board, target: MemberTarget, visit) -> bool:
+    return (visit.pending and visit.voided_at is None and visit.board_id == board.id
+            and visit.membership_id == target.membership_id and may_assist_tags(a, board, target))
+
+
+def may_see_tag_visit(a: TeamAccess, board, target: MemberTarget, visit) -> bool:
+    """For someone who may already see the board's people. An unconfirmed
+    entry, declined or not, is between its author and whoever can confirm it."""
+    return not visit.pending or visit.membership_id == a.membership_id or may_assist_tags(a, board, target)
+
+
 async def tag_board_viewers(db, board, user_ids):
-    """Eligible socket viewers and their open visits, in a fixed number of
-    queries. Section and site privileges never confer live board access."""
+    """Eligible socket viewers and their own visits (OwnTag), in a fixed number
+    of queries. Section and site privileges never confer live board access."""
     from app.models import Team, TeamGrant, TeamMembership, TeamMemberTag, User
 
     team = await db.get(Team, board.team_id)
@@ -1774,16 +1850,21 @@ async def tag_board_viewers(db, board, user_ids):
             TeamGrant.membership_id.in_(ids), TeamGrant.revoked_at.is_(None))):
         grants.setdefault(grant.membership_id, []).append(grant)
     units = await _unit_tree(db, team.id)
-    # A departure preserves participation. A voided visit cannot grant access.
-    visits = {}
-    for mid, state in await db.execute(select(TeamMemberTag.membership_id, TeamMemberTag.state).where(
+    # A departure preserves participation. A voided visit cannot grant access,
+    # and neither can an "I was there" nobody has confirmed.
+    states, participants = {}, set()
+    for mid, state, pending in await db.execute(select(
+            TeamMemberTag.membership_id, TeamMemberTag.state, TeamMemberTag.pending).where(
             TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id.in_(ids),
             TeamMemberTag.voided_at.is_(None))):
-        visits[mid] = visits.get(mid, False) or state in ("in", "en_route")
+        states.setdefault(mid, set()).add(state)
+        if not pending:
+            participants.add(mid)
     viewers = {}
     for member in members:
         viewer = replace(base, signed_in=True, user_id=member.user_id, membership_id=member.id, stage=member.stage,
                          **await _grant_access(db, team.id, grants.get(member.id, []), units))
-        if may_see_tag_people(viewer, board, member.id in visits):
-            viewers[member.user_id] = (viewer, visits.get(member.id, False))
+        if may_see_tag_people(viewer, board, member.id in participants):
+            own = states.get(member.id, set())
+            viewers[member.user_id] = (viewer, OwnTag(bool(own & {"in", "en_route"}), "in" in own, bool(own)))
     return viewers

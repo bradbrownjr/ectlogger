@@ -9,6 +9,11 @@ export function isOpen(row: Visit) {
   return !row.voided_at && row.state !== 'out';
 }
 
+/** The person's own "I was there" that nobody has confirmed or declined. */
+export function isWaiting(row: Visit) {
+  return row.pending && !row.voided_at;
+}
+
 /** Overdue either way: past the expected departure, or not heard from within the check interval. */
 export function isOverdue(row: Visit) {
   return isOpen(row) && Boolean(row.overdue || row.not_heard);
@@ -74,6 +79,13 @@ export function teamTime(value: string | null, timeZone: string, now = new Date(
   const time = new Date(value);
   const day = (date: Date) => date.toLocaleDateString('en-CA', { timeZone });
   return time.toLocaleString(undefined, { dateStyle: day(time) === day(now) ? undefined : 'medium', timeStyle: 'short', timeZone });
+}
+
+/** "Jan 8, 2026, 7:00 PM to 9:00 PM", with the second date only when the day changes. */
+export function span(from: string, to: string | null, timeZone: string, now = new Date()) {
+  const day = (value: string) => new Date(value).toLocaleDateString('en-CA', { timeZone });
+  // teamTime leaves the date off a time on the day given as "now".
+  return `${teamTime(from, timeZone, now)} to ${teamTime(to, timeZone, to && day(to) === day(from) ? new Date(to) : now)}`;
 }
 
 /** The zone in plain words, "Eastern time" for America/New_York. Intl's "longGeneric" name is the CLDR

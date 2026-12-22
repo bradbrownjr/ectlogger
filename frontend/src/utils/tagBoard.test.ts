@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Entry, Header, Visit } from '../services/teamTagBoards';
-import { applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, teamTime, zoneName } from './tagBoard';
+import { applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, span, teamTime, zoneName } from './tagBoard';
 
 const first = { id: 1, version: 2, place: 'Gym', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
 const next = { id: 2, version: 1, place: 'Mobile', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
@@ -21,6 +21,13 @@ describe('Tag Board', () => {
       ['Gym', [first, back]], ['Mobile', [next]], ['No place recorded', [cleared]],
     ]);
     expect(byPlace([])).toEqual([]);
+  });
+  it('writes the date of a meeting once', () => {
+    const now = new Date('2026-03-01T12:00:00Z');
+    const zone = 'America/New_York';
+    const plain = (from: string, to: string) => span(from, to, zone, now).replace(/\u202f/g, ' ');
+    expect(plain('2026-01-09T00:00:00Z', '2026-01-09T02:00:00Z')).toBe('Jan 8, 2026, 7:00 PM to 9:00 PM');
+    expect(plain('2026-01-09T03:00:00Z', '2026-01-09T07:00:00Z')).toBe('Jan 8, 2026, 10:00 PM to Jan 9, 2026, 2:00 AM');
   });
   it('lists overdue people first and never lists someone who left at a place', () => {
     const late = { ...first, id: 6, overdue: true };

@@ -3763,6 +3763,16 @@ class TeamTagBoard(Base):
     # The keeper's last overdue email (app/teams/tag_digest.py). Kept here so
     # a restart never sends early; cleared once nobody is overdue.
     digest_sent_at = Column(UTCDateTime)
+    # Meetings (app/teams/meetings.py). A meeting's place is where its
+    # attendees are unless their own tag says otherwise.
+    is_meeting = Column(Boolean, nullable=False, default=False, server_default="0")
+    purposes = Column(JSON)  # schemas.MeetingPurpose
+    location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
+    place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    notes = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    # Set when the board was typed in afterward. opened_at and closed_at are
+    # then the meeting's own start and end.
+    logged_at = Column(UTCDateTime)
 
 
 class TeamMemberTag(Base):
@@ -3794,6 +3804,9 @@ class TeamMemberTag(Base):
     travel_minutes = Column(Integer)
     voided_at = Column(UTCDateTime)
     open_at_close = Column(Boolean, nullable=False, default=False)
+    # The person's own "I was there", waiting for the keeper. It counts for
+    # nothing (hours, exports, counts, access) until confirmed.
+    pending = Column(Boolean, nullable=False, default=False, server_default="0")
     version = Column(Integer, nullable=False, default=1)
 
 

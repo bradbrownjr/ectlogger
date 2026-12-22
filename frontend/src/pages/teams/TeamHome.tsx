@@ -22,6 +22,7 @@ import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, teamLocationApi, 
 import { getErrorMessage } from '../../utils/apiErrors';
 import { mayManageTeam } from '../../utils/teams';
 import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, membersTileText } from '../../utils/teamHome';
+import { boardPath } from '../../utils/meeting';
 import HomeTile from '../../components/teams/HomeTile';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
@@ -141,7 +142,7 @@ export default function TeamHome() {
     {/* A signed-out visitor who followed a link to the board, to a public or a hidden team. */}
     {tab === 'board' && !isAuthenticated && !loading && <Alert severity="info"
       action={<Button color="inherit" component={RouterLink} sx={{ minHeight: 44 }}
-        to={`/login?redirect=${encodeURIComponent(`/teams/${teamId}?tab=board`)}`}>Sign in</Button>}>
+        to={`/login?redirect=${encodeURIComponent(boardPath(teamId, params.get('board')))}`}>Sign in</Button>}>
       Sign in to see the tag board.
     </Alert>}
     {team && <>

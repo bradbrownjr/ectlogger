@@ -93,10 +93,10 @@ async def _people(db, team, access, membership_ids, day):
 # ========== THE BOARD'S ROWS ==========
 
 async def _board_rows(db, team, access, board):
-    """One row per visit that was not voided, in order of arrival. A visit
-    still open has no time out: nothing fills one in."""
+    """One row per visit that counts (tag_boards.COUNTED), in order of
+    arrival. A visit still open has no time out: nothing fills one in."""
     visits = (await db.scalars(select(TeamMemberTag).where(
-        TeamMemberTag.board_id == board.id, TeamMemberTag.voided_at.is_(None)))).all()
+        TeamMemberTag.board_id == board.id, *boards.COUNTED))).all()
     # Named columns only, so no note is decrypted.
     event = TeamMemberTagEvent
     arrivals = {}
@@ -192,7 +192,7 @@ async def _last_attendees(db, team_id, name, exclude_id):
             TeamTagBoard.team_id == team_id).order_by(TeamTagBoard.opened_at.desc(), TeamTagBoard.id.desc())):
         if row.id != exclude_id and row.name.strip().casefold() == wanted:
             ids = set(await db.scalars(select(TeamMemberTag.membership_id).where(
-                TeamMemberTag.board_id == row.id, TeamMemberTag.voided_at.is_(None))))
+                TeamMemberTag.board_id == row.id, *boards.COUNTED)))
             return row.opened_at, ids
     return None, set()
 

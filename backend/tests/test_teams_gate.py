@@ -849,6 +849,54 @@ BOARD_CASES = {
 }
 
 
+# ---------- Meetings, and "I was there" ----------
+CLOSED = {"closed_at": NOW}
+LOGGED = {"closed_at": NOW, "logged_at": NOW}
+MEETING_TIMES = {"in_at": (NOW - timedelta(hours=1)).isoformat(), "out_at": NOW.isoformat()}
+
+
+async def seed_meeting(db, w, route):
+    """Turn the seeded board into a meeting in the state the route needs, so
+    a refusal is for who asked."""
+    from app.models import TeamMemberTag, TeamTagBoard
+
+    board = await db.get(TeamTagBoard, w.ids["board_id"])
+    visit = await db.get(TeamMemberTag, w.ids["member_tag_id"])
+    board.is_meeting = True
+    board.opened_at = NOW - timedelta(hours=1)
+    for field, value in MEETING_STATES.get(route, {}).items():
+        setattr(board, field, value)
+    if route == ("POST", VISIT + "/confirm"):
+        visit.pending, visit.state, visit.in_at, visit.out_at = True, "out", NOW - timedelta(hours=1), NOW
+    if route == ("POST", VISIT + "/attendee-out"):
+        # Only someone who is in at the meeting may do this.
+        db.add(TeamMemberTag(board_id=board.id, membership_id=w.ids["member"], ordinal=1, state="in", in_at=NOW))
+    await db.commit()
+
+
+MEETING_STATES = {
+    ("POST", BOARD + "/attendees"): LOGGED,
+    ("POST", BOARD + "/claims"): CLOSED,
+    ("POST", VISIT + "/confirm"): CLOSED,
+}
+MEETING_CASES = {
+    ("GET", BOARD_LIST + "/meeting-options"): Case("b_member", team, query="?name=Drill"),
+    ("POST", BOARD_LIST + "/meetings"): Case("b_member", team, lambda db, w: _const({
+        "name": "Monthly", "place": {"place_text": "Station"}, "channel": "paper",
+        "starts_at": MEETING_TIMES["in_at"], "ends_at": MEETING_TIMES["out_at"],
+        "attendees": [{"membership_id": w.ids["member"]}]}), staff=False),
+    ("GET", BOARD + "/code"): Case("b_member", board_params),
+    ("PUT", BOARD + "/meeting"): Case("b_admin", board_params, const(
+        {"purposes": ["training"], "notes": "Went well"}), whole_team=True),
+    ("POST", BOARD + "/everyone-out"): Case("b_admin", board_params, const({}), whole_team=True),
+    ("POST", BOARD + "/attendees"): Case("b_admin", board_params, lambda db, w: _const(
+        {"channel": "paper", "attendees": [{"membership_id": w.ids["open_rec"]}]}), whole_team=True),
+    ("POST", BOARD + "/claims"): Case("b_member", board_params, const(MEETING_TIMES), staff=False),
+    ("POST", VISIT + "/confirm"): Case("b_admin", visit_params, const({"version": 1}), whole_team=True),
+    ("POST", VISIT + "/attendee-out"): Case("b_member", visit_params, const({"version": 1}), staff=False),
+}
+
+
 # ---------- Tag board exports, sign-in sheet and its layouts ----------
 TEMPLATE_LIST = "/api/teams/{team_id}/roster-templates"
 TEMPLATE = TEMPLATE_LIST + "/{template_id}"
@@ -884,6 +932,7 @@ SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_
 
 CASES: Dict[tuple, Case] = {
     **BOARD_CASES,
+    **MEETING_CASES,
     **EXPORT_CASES,
     **GUIDE_CASES,
     **SWEEP_CASES,
@@ -1427,8 +1476,10 @@ async def test_gate(client, db, route):
     method, path = route
     case = CASES[route]
     w = await build(db)
-    if (route in BOARD_CASES and route != ("POST", BOARD_LIST)) or route in EXPORT_CASES:
+    if (route in BOARD_CASES and route != ("POST", BOARD_LIST)) or route in EXPORT_CASES or route in MEETING_CASES:
         await seed_tag_board(db, w)
+    if route in MEETING_CASES:
+        await seed_meeting(db, w, route)
     if route in EXPORT_CASES:
         await seed_roster_template(db, w)
     if route in GUIDE_CASES:

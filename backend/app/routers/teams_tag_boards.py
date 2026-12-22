@@ -2,11 +2,12 @@
 commit together. Only the people route returns names of participants."""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app import schemas as S
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
+from app.teams import meetings
 from app.teams import tag_boards as boards
 
 router = APIRouter(prefix="/{team_id}/tag-boards")
@@ -39,6 +40,20 @@ async def list_boards(team_id: int, db: Db, user: Viewer):
     """Board headers, newest first, and whether this viewer may open one."""
     _, access = await _team_for(db, team_id, user, A.may_see_tag_boards)
     return await boards.list_boards(db, access)
+
+
+@router.get("/meeting-options", response_model=S.TeamMeetingOptions)
+async def meeting_options(team_id: int, db: Db, user: Viewer, name: str | None = Query(None, max_length=200)):
+    """Who can be listed at a meeting, and what the last one of this name can lend it."""
+    _, access = await _team_for(db, team_id, user, A.may_log_meeting)
+    return await meetings.options(db, access, name)
+
+
+@router.get("/{board_id}/code", response_model=S.TeamTagBoardCode)
+async def board_code(team_id: int, board_id: int, db: Db, user: Viewer):
+    """A meeting's address and its QR code. Reading either tags nobody."""
+    access, board = await _board_for(db, team_id, board_id, user)
+    return meetings.board_code(access, board)
 
 
 @router.get("/{board_id}/header", response_model=S.TeamTagBoardHeader, response_model_exclude_unset=True)
@@ -113,6 +128,79 @@ async def add_guest(team_id: int, board_id: int, data: S.TeamTagGuest, db: Db, u
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await boards.add_guest(db, access, board, user, data)
     await _commit_and_broadcast(db, board)
+    return result
+
+
+# ========== MEETINGS ==========
+
+@router.post("/meetings", response_model=S.TeamTagBoardHeader, status_code=201)
+async def log_meeting(team_id: int, data: S.TeamMeetingLog, db: Db, user: Viewer):
+    """Record a meeting that is over. An open board is not affected."""
+    _, access = await _team_for(db, team_id, user, A.may_log_meeting, write=True)
+    board = await meetings.log_meeting(db, access, user, data)
+    result = await boards.header(db, access, board)
+    await db.commit()
+    return result
+
+
+async def _meeting_changed(db, access, board):
+    """Several rows changed, or none: watchers read the board again."""
+    result = await boards.header(db, access, board)
+    await _commit_and_broadcast(db, board, reload=True)
+    return result
+
+
+@router.put("/{board_id}/meeting", response_model=S.TeamTagBoardHeader)
+async def edit_meeting(team_id: int, board_id: int, data: S.TeamMeetingDetails, db: Db, user: Viewer):
+    """Replace a meeting's purposes and notes, before or after it closes."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await meetings.edit_meeting(db, access, board, user, data)
+    return await _meeting_changed(db, access, board)
+
+
+@router.post("/{board_id}/everyone-out", response_model=S.TeamTagBoardHeader)
+async def everyone_out(team_id: int, board_id: int, data: S.TeamTagEveryoneOut, db: Db, user: Viewer):
+    """Tag out everyone who is in at a meeting. The board stays open."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await meetings.everyone_out(db, access, board, user, data)
+    return await _meeting_changed(db, access, board)
+
+
+@router.post("/{board_id}/attendees", response_model=S.TeamTagBoardHeader)
+async def add_attendees(team_id: int, board_id: int, data: S.TeamMeetingAttendees, db: Db, user: Viewer):
+    """Add people left out when the meeting was logged."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await meetings.add_attendees(db, access, board, user, data)
+    return await _meeting_changed(db, access, board)
+
+
+@router.post("/{board_id}/claims", response_model=S.TeamTagBoardHeader, status_code=201)
+async def claim_attendance(team_id: int, board_id: int, data: S.TeamTagClaimRequest, db: Db, user: Viewer):
+    """Record the viewer's own "I was there" for the keeper to confirm."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    row = await meetings.claim(db, access, board, user, data)
+    result = await boards.header(db, access, board)
+    await _commit_and_broadcast(db, board, row=row)
+    return result
+
+
+@router.post("/{board_id}/tags/{member_tag_id}/confirm", response_model=S.TeamMemberTagResponse)
+async def confirm_attendance(team_id: int, board_id: int, member_tag_id: int, data: S.TeamTagVersion, db: Db,
+                             user: Viewer):
+    """Accept an "I was there". From now on it counts like any other visit."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    result = await meetings.confirm(db, access, board, user, member_tag_id, data)
+    await _commit_and_broadcast(db, board, row=result)
+    return result
+
+
+@router.post("/{board_id}/tags/{member_tag_id}/attendee-out", response_model=S.TeamMemberTagResponse)
+async def tag_out_attendee(team_id: int, board_id: int, member_tag_id: int, data: S.TeamTagVersion, db: Db,
+                           user: Viewer):
+    """One attendee records that another has just left. It takes no other detail."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    result = await meetings.tag_out_attendee(db, access, board, user, member_tag_id, data)
+    await _commit_and_broadcast(db, board, row=result)
     return result
 
 
