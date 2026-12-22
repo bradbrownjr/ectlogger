@@ -1281,6 +1281,16 @@ async def _section_leader_of(db: AsyncSession, team_id: int, user_id: int) -> bo
     return await db.scalar(_led_team_ids(user_id).where(TeamSectionLink.team_id == team_id).limit(1)) is not None
 
 
+def teammate_team_ids(user_id: int):
+    """A query for the ids of every team this account is a teammate on (a
+    linked membership at a teammate stage, TeamAccess.is_teammate). Interested,
+    external and former memberships are left out. Who a team only net is for
+    (services/team_nets.py)."""
+    from app.models import TeamMembership
+    return select(TeamMembership.team_id).where(
+        TeamMembership.user_id == user_id, TeamMembership.stage.in_(TEAMMATE_STAGES))
+
+
 async def activity_team_identities(db, user, *, team_ids=None):
     """Visible linked team names, or the viewer's picker choices when no ids are supplied.
 

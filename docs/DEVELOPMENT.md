@@ -1107,6 +1107,36 @@ in the delete prompt (`hooks/useDeleteCheckInPrompt.tsx`, awaited by
 `checkInActions.ts::handleDeleteCheckIn`), and lists blocks with Unblock on
 the Net info card. Tests: `backend/tests/test_net_blocks.py`.
 
+## Team only nets
+
+`Net.team_only` and `NetTemplate.team_only` (revision 0029) keep a net linked
+to a team to that team. Unlike `participants_only` the server enforces it.
+`services/team_nets.py` holds the rule:
+
+- In the team is a linked membership at a teammate stage
+  (`teams/access.py::teammate_team_ids`). `permissions.runs_net` is everyone
+  running the net, who always see it and take part: managers, any active
+  `NetRole`, the schedule's staff and rotation, and `is_admin`.
+- **Nets page**: `list_nets` adds `on_net_list(user)` to its query, so
+  `limit` counts only nets the viewer gets. With `?template_id=` (the
+  schedule's page) it is left out.
+- **Taking part**: `may_take_part` guards `create_check_in`, and sending,
+  editing, reacting and image upload through `chat.py::_require_chat_open`.
+  It goes by the signed-in account, never a typed callsign. The app reads the
+  same answer as `NetResponse.may_take_part`; never work it out in the browser.
+- **Nothing else changes.** Direct links, schedule pages, the calendar, feeds,
+  emails, reports and statistics treat it as any other net. It is not a
+  privacy setting: never describe it as one.
+- **The switch needs a team.** `check_team_only` refuses a save that ends with
+  the switch on and no team (422), so clearing the team takes turning it off
+  in the same request. Moving to another team keeps it on for the new team. A
+  team administrator's unlink is a 409 while it is on, and a clone by someone
+  who can't keep the team link is a 403. A row with the switch and no team
+  reads as an ordinary net.
+
+`runs_net_filter` is `runs_net` as SQL: change them together. Tests:
+`backend/tests/test_team_only_nets.py` asks every rule for every kind of viewer.
+
 ## Demo nets and deleting a net
 
 People tried the app out with throwaway nets named "z..." (11 on production in

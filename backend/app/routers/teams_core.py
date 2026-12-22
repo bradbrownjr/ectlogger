@@ -184,11 +184,11 @@ async def linked_activity(team_id: int, db: Db, user: Viewer):
     """Return the team's schedules, twenty most recent nets, and unlink permission."""
     team, access = await _team_for(db, team_id, user)
     schedules = await db.execute(
-        select(NetTemplate.id, NetTemplate.name, NetTemplate.is_active)
+        select(NetTemplate.id, NetTemplate.name, NetTemplate.is_active, NetTemplate.team_only)
         .where(NetTemplate.team_id == team_id).order_by(func.lower(NetTemplate.name), NetTemplate.id)
     )
     nets = await db.execute(
-        select(Net.id, Net.name, Net.status, Net.scheduled_start_time, Net.started_at)
+        select(Net.id, Net.name, Net.status, Net.scheduled_start_time, Net.started_at, Net.team_only)
         .where(Net.team_id == team_id)
         .order_by(func.coalesce(Net.started_at, Net.scheduled_start_time, Net.created_at).desc(), Net.id.desc())
         .limit(20)
@@ -200,7 +200,7 @@ async def linked_activity(team_id: int, db: Db, user: Viewer):
 
 @router.delete("/{team_id}/linked/{kind}/{id}", status_code=204)
 async def unlink_activity(team_id: int, kind: Literal["net", "schedule"], id: int, db: Db, user: Viewer):
-    """Clear only this team's link to the named net or schedule."""
+    """Clear only this team's link to the named net or schedule. 409 while it is team only."""
     await _team_for(db, team_id, user, A.may_link_activity, write=True)
     model = Net if kind == "net" else NetTemplate
     activity = await db.scalar(select(model).where(model.id == id, model.team_id == team_id)

@@ -10,3 +10,14 @@ export function activityTeamPayload(
 ): { team_id?: number | null } {
   return choice === undefined || choice === (currentId ?? null) ? {} : { team_id: choice };
 }
+
+// Whether the net or schedule will have a team once saved, which Team only
+// needs. A team only net always has one, so when the read shows no team the
+// viewer just may not see its name.
+export function activityHasTeam(
+  currentId: number | null | undefined,
+  choice: number | null | undefined,
+  loadedTeamOnly: boolean,
+): boolean {
+  return choice === undefined ? currentId != null || loadedTeamOnly : choice !== null;
+}

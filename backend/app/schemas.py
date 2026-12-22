@@ -759,6 +759,8 @@ class NetBase(BaseModel):
     authenticated: Optional[bool] = False
     # For the stations taking part only (models.Net.participants_only)
     participants_only: Optional[bool] = False
+    # The team's members and the people running it only (services/team_nets.py)
+    team_only: Optional[bool] = False
     # One group address for the reminder and the log (models.Net.distribution_list)
     distribution_list: DistributionList = None
     # Scheduled start time for countdown display
@@ -815,6 +817,7 @@ class NetUpdate(BaseModel):
     poll_question: Optional[str] = Field(None, max_length=500)
     authenticated: Optional[bool] = None
     participants_only: Optional[bool] = None
+    team_only: Optional[bool] = None  # Needs a team; null leaves it
     # An explicit null or "" clears it; left out keeps it
     distribution_list: DistributionList = None
     # Scheduled start time for countdown display
@@ -970,6 +973,11 @@ class NetResponse(NetBase):
     # ongoing schedule" without a second request — see NetViewHeader.tsx's
     # edit-net visibility and the post-close subscribe prompt in NetView.tsx.
     template_schedule_type: Optional[str] = None
+    # False when the net is team only and the viewer is outside the team: the
+    # server refuses their check-ins and chat (services/team_nets.py), and the
+    # app says why. get_net and the net list compute it; the other responses
+    # go to people running the net, who may always take part.
+    may_take_part: bool = True
     # When this net will close itself if nothing resets the inactivity clock
     # first (routers/nets_core.py::get_net computes this via
     # services/net_closure.py::compute_auto_close_at). None whenever
@@ -986,7 +994,7 @@ class NetResponse(NetBase):
     delete_after: Optional[datetime] = None
 
     @classmethod
-    def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False, team: TeamIdentity | None = None):
+    def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False, team: TeamIdentity | None = None, may_take_part: bool = True):
         import json
         data = {
             'id': net.id,
@@ -1035,6 +1043,7 @@ class NetResponse(NetBase):
             'poll_question': net.poll_question,
             'authenticated': net.authenticated or False,
             'participants_only': net.participants_only or False,
+            'team_only': bool(net.team_only) and net.team_id is not None,
             # A group's address is for the people who can edit the net, not
             # every viewer (it would hand anyone a way to mail the group).
             'distribution_list': net.distribution_list if (actions or {}).get('edit') else None,
@@ -1064,6 +1073,7 @@ class NetResponse(NetBase):
             'user_attended': user_attended,
             'user_ran': user_ran,
             'template_schedule_type': template_schedule_type,
+            'may_take_part': may_take_part,
             'auto_close_at': auto_close_at,
             'has_drill_plan': has_drill_plan,
             'is_demo': bool(getattr(net, 'is_demo', False)),
@@ -1121,6 +1131,7 @@ class NetTemplateBase(BaseModel):
     poll_question: Optional[str] = Field(None, max_length=500)
     authenticated: Optional[bool] = False
     participants_only: Optional[bool] = False
+    team_only: Optional[bool] = False  # Seeds Net.team_only; needs a team
     distribution_list: DistributionList = None  # Seeds Net.distribution_list
 
 
@@ -1174,6 +1185,7 @@ class NetTemplateUpdate(BaseModel):
     poll_question: Optional[str] = Field(None, max_length=500)
     authenticated: Optional[bool] = None
     participants_only: Optional[bool] = None
+    team_only: Optional[bool] = None  # Needs a team; null leaves it
     distribution_list: DistributionList = None
     # What a skipped date does to the NCS rotation (services/skip_dates.py)
     rotation_skip_mode: Optional[Literal['sit_out', 'wait']] = None
@@ -1258,6 +1270,7 @@ class NetTemplateResponse(NetTemplateBase):
             'poll_question': template.poll_question,
             'authenticated': template.authenticated or False,
             'participants_only': template.participants_only or False,
+            'team_only': bool(template.team_only) and template.team_id is not None,
             # Only for the people who can edit the schedule (see NetResponse)
             'distribution_list': template.distribution_list if can_manage else None,
             'is_active': template.is_active,
@@ -4293,9 +4306,11 @@ class TeamUpdate(BaseModel):
 
 class LinkedSchedule(TeamIdentity):
     is_active: bool
+    team_only: bool
 
 
 class LinkedNet(TeamIdentity):
+    team_only: bool
     status: NetStatus
     scheduled_start_time: datetime | None
     started_at: datetime | None

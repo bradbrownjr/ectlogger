@@ -64,6 +64,7 @@ def _compare_template_fields(target: NetTemplate, source: NetTemplate) -> list:
         ("poll_question", "Poll question"),
         ("authenticated", "Authenticated net enabled"),
         ("participants_only", "Participants only"),
+        ("team_only", "Team only"),
         ("script", "Net script"),
         ("info_url", "Info URL"),
     ]

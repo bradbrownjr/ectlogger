@@ -4,7 +4,7 @@ summary: Words this site uses in a particular way, including a few that mean som
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-22
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/glossary/
@@ -127,6 +127,9 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 
 **Team**
 : A roster of people, such as an ARES, RACES, CERT or SKYWARN team, kept under **Teams** in the top bar. A team isn't a schedule's staff or its NCS rotation, which belong to a [schedule](#schedule), and a person can be on both. See [Team leads](/docs/team-leads/).
+
+**Team only**
+: A net linked to a [team](#team) that only the team's members, and the people running it, can check into and chat on. It's left off the Nets page for everyone else, though anyone with the link can read it. See [Keep a net to its team](/docs/net-managers/creating-a-net/#keep-a-net-to-its-team).
 
 **Team administrator**
 : A permission on a [team](#team) that manages the whole team: its details, units, settings, permissions, section link, history, applications and every record. A team always keeps at least one.

@@ -6,9 +6,13 @@ export interface ActivityTeamField {
   current: TeamIdentity | null;
   choice: number | null | undefined;
   onChange: (id: number | null) => void;
+  // The Team only switch, drawn in NetFeaturesPanel (hooks/useActivityTeam.ts)
+  teamOnly: boolean;
+  onTeamOnlyChange: (teamOnly: boolean) => void;
+  hasTeam: boolean;
 }
 
-export default function ActivityTeamSelect({ current, choice, onChange, kind }: ActivityTeamField & { kind: 'net' | 'schedule' }) {
+export default function ActivityTeamSelect({ current, choice, onChange, kind }: Pick<ActivityTeamField, 'current' | 'choice' | 'onChange'> & { kind: 'net' | 'schedule' }) {
   const [teams, setTeams] = useState<TeamIdentity[]>([]);
   const [error, setError] = useState(false);
 

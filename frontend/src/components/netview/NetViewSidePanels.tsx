@@ -279,6 +279,7 @@ const NetViewSidePanels: React.FC<NetViewSidePanelsProps> = ({
             <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
               <Chat netId={Number(netId)} netStartedAt={net?.started_at} netStatus={net?.status} searchQuery={searchQuery} canManageCheckIns={canManageCheckIns} onDetach={handleDetachChat} onPopOut={handlePopOutChat}
                 chatGracePeriodMinutes={chatGraceMinutes(net)} closedAt={net?.closed_at}
+                mayTakePart={net?.may_take_part}
                 onlineUserIds={onlineUserIds} onProfileClick={(id) => setProfileUserId(id)}
                 checkIns={filteredCheckIns}
                 topicOfWeekEnabled={net?.topic_of_week_enabled} topicOfWeekPrompt={net?.topic_of_week_prompt}
@@ -463,6 +464,7 @@ const NetViewSidePanels: React.FC<NetViewSidePanelsProps> = ({
         >
           <Chat netId={Number(netId)} netStartedAt={net?.started_at} netStatus={net?.status} searchQuery={searchQuery} canManageCheckIns={canManageCheckIns}
             chatGracePeriodMinutes={chatGraceMinutes(net)} closedAt={net?.closed_at}
+            mayTakePart={net?.may_take_part}
             onlineUserIds={onlineUserIds} onProfileClick={(id) => setProfileUserId(id)}
             checkIns={filteredCheckIns}
             topicOfWeekEnabled={net?.topic_of_week_enabled} topicOfWeekPrompt={net?.topic_of_week_prompt}

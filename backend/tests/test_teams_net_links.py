@@ -202,7 +202,7 @@ async def test_picker_and_linked_activity(client, db, owner, other, admin):
     assert result.status_code == 200, result.text
     body = result.json()
     assert not body["may_unlink"]
-    assert body["schedules"] == [{"id": schedule.id, "name": schedule.name, "is_active": False}]
+    assert body["schedules"] == [{"id": schedule.id, "name": schedule.name, "is_active": False, "team_only": False}]
     assert [n["name"] for n in body["nets"]] == ["Cancelled", "Started", *map(str, range(21, 3, -1))]
     assert body["nets"][0]["status"] == "cancelled"
     audit = (await db.scalars(select(AuditEvent).where(AuditEvent.action == "team.support_read"))).one()

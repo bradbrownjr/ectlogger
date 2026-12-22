@@ -1014,8 +1014,8 @@ export interface TeamIdentity {
   name: string;
 }
 export interface TeamLinkedActivity {
-  schedules: (TeamIdentity & { is_active: boolean })[];
-  nets: (TeamIdentity & { status: string; scheduled_start_time: string | null; started_at: string | null })[];
+  schedules: (TeamIdentity & { is_active: boolean; team_only: boolean })[];
+  nets: (TeamIdentity & { team_only: boolean; status: string; scheduled_start_time: string | null; started_at: string | null })[];
   may_unlink: boolean;
 }
 export interface TeamOverview extends TeamIdentity {

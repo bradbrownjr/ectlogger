@@ -173,7 +173,7 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
         placeholder="Describe the purpose and scope of this net..."
       />
 
-      <ActivityTeamSelect kind="net" {...teamField} />
+      <ActivityTeamSelect kind="net" current={teamField.current} choice={teamField.choice} onChange={teamField.onChange} />
 
       <TextField
         fullWidth label="Info URL" value={infoUrl}
@@ -247,6 +247,7 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
       <NetFeaturesPanel
         scope="net"
         fields={ctx}
+        teamField={teamField}
         sections={featureSections}
         topicHistory={topicHistory}
         generalExtra={<NetTimingSwitches />}

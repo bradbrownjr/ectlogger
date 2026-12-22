@@ -269,7 +269,7 @@ const CreateSchedule: React.FC = () => {
       const response = await templateApi.get(Number(scheduleId));
       const schedule = response.data;
       setName(schedule.name);
-      activityTeam.load(schedule.team ?? null);
+      activityTeam.load(schedule.team ?? null, schedule.team_only || false);
       setDescription(schedule.description || '');
       setInfoUrl(schedule.info_url || '');
       setStreamUrl(schedule.stream_url || '');

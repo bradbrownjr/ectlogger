@@ -31,6 +31,7 @@ from app.schemas import (
 )
 from app.dependencies import get_current_user, get_current_user_optional
 from app.permissions import check_net_permission, is_admin
+from app.services.team_nets import TEAM_ONLY_CHAT_REFUSED, may_take_part
 from app.utils import CHAT_IMAGE_PREFIX, chat_image_marker, chat_image_payload, guest_chat_text
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -220,8 +221,10 @@ def chat_is_open(net: Net, now: Optional[datetime] = None) -> bool:
     return (now or datetime.now(UTC)) < closed_at + timedelta(minutes=net.chat_grace_period_minutes)
 
 
-async def _require_chat_open(db: AsyncSession, net_id: int) -> Net:
-    """The net, or 404; 403 once its chat has closed (see chat_is_open).
+async def _require_chat_open(db: AsyncSession, net_id: int, user: User) -> Net:
+    """The net, or 404; 403 once its chat has closed (see chat_is_open), or
+    when the net is team only and this account is outside the team
+    (services/team_nets.py).
     Sending, editing, reacting and uploading images all go through this.
     Deleting doesn't, so staff can still remove spam after the net."""
     net = (await db.execute(select(Net).where(Net.id == net_id))).scalar_one_or_none()
@@ -229,6 +232,8 @@ async def _require_chat_open(db: AsyncSession, net_id: int) -> Net:
         raise HTTPException(status_code=404, detail="Net not found")
     if not chat_is_open(net):
         raise HTTPException(status_code=403, detail="Chat is closed for this net")
+    if not await may_take_part(db, net, user):
+        raise HTTPException(status_code=403, detail=TEAM_ONLY_CHAT_REFUSED)
     return net
 
 
@@ -244,7 +249,7 @@ async def create_message(
     Body: `message` (required), `reply_to_message_id` (optional, must be
     another message in this same net). Returns the created ChatMessageResponse
     and broadcasts it as `chat_message`."""
-    await _require_chat_open(db, net_id)
+    await _require_chat_open(db, net_id, current_user)
 
     # A reply may only quote a message from the same net, or one net's chat
     # could quote another's into its log.
@@ -317,7 +322,7 @@ async def edit_message(
     rewriting someone else's words would leave that station credited in the net
     log with wording they never sent. Removing a message doesn't misattribute
     anything; changing one does."""
-    await _require_chat_open(db, net_id)
+    await _require_chat_open(db, net_id, current_user)
     result = await db.execute(
         select(ChatMessage).where(
             ChatMessage.id == message_id,
@@ -445,7 +450,7 @@ async def add_reaction(
     emoji = body.get('emoji', '')
     if emoji not in ALLOWED_EMOJIS:
         raise HTTPException(status_code=400, detail="Emoji not allowed")
-    await _require_chat_open(db, net_id)
+    await _require_chat_open(db, net_id, current_user)
 
     # Verify message belongs to net
     result = await db.execute(
@@ -495,7 +500,7 @@ async def upload_chat_image(
     db: AsyncSession = Depends(get_db)
 ):
     """Upload a pasted chat image, generate thumbnail, and return marker payload."""
-    await _require_chat_open(db, net_id)
+    await _require_chat_open(db, net_id, current_user)
 
     if image.content_type not in ALLOWED_IMAGE_MIME:
         raise HTTPException(status_code=400, detail="Unsupported image type")

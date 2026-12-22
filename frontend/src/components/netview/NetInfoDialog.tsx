@@ -22,6 +22,7 @@ import { formatDateTime } from '../../utils/dateUtils';
 import { formatFrequencyChip } from '../../utils/frequencyList';
 import { scheduleHomePath, subscribePath } from '../../utils/scheduleLinks';
 import ParticipantsOnlyChip from './ParticipantsOnlyChip';
+import TeamOnlyChip from './TeamOnlyChip';
 import DemoChip from '../DemoChip';
 import { isDemoNet } from '../../utils/demoNet';
 
@@ -132,6 +133,7 @@ const NetInfoDialog: React.FC<NetInfoDialogProps> = ({ open, onClose, net, canEd
             <Box sx={{ display: 'flex', gap: 0.75, mt: 0.5, flexWrap: 'wrap' }}>
               {isDemoNet(net) && <DemoChip net={net} preferUtc={preferUtc} />}
               {net.participants_only && <ParticipantsOnlyChip />}
+              {net.team_only && <TeamOnlyChip />}
               <Chip size="small" label={String(net.status).toUpperCase()} />
               {/* The schedule's name, unless the net is simply named after it */}
               {schedule?.name && schedule.name !== net.name && <Chip size="small" variant="outlined" label={schedule.name} />}

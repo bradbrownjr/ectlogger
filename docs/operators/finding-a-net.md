@@ -4,7 +4,7 @@ summary: The dashboard, what each net status means, a schedule's own page, the S
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-06
+revised: 2026-12-22
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/finding-a-net/
@@ -12,7 +12,7 @@ permalink: /docs/operators/finding-a-net/
 
 # Finding a net
 
-The dashboard is the front door. It lists every net on the instance, and you don't need to sign in to look. An account is only required once you want to act (check in, chat, file traffic).
+The dashboard is the front door. It lists the nets on the instance, and you don't need to sign in to look. A [team only](/docs/net-managers/creating-a-net/#keep-a-net-to-its-team) net is listed only for its team's members, once they sign in, and the people running it. An account is only required once you want to act (check in, chat, file traffic).
 
 ## Reading the dashboard
 

@@ -229,6 +229,7 @@ const NetPaneWindow: React.FC = () => {
           canManageCheckIns={paneCanManage || paneIsNCSOrLogger}
           chatGracePeriodMinutes={chatGraceMinutes(net)}
           closedAt={net.closed_at}
+          mayTakePart={net.may_take_part}
           onlineUserIds={onlineUserIds}
           checkIns={checkIns}
           topicOfWeekEnabled={net.topic_of_week_enabled}

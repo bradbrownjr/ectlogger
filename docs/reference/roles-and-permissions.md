@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-22
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -141,7 +141,10 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Review applications | Team administrators and roster managers over the whole team |
 | Change team details, list or archive, restore | Team administrators |
 | Change settings, units and permissions | Team administrators, while the team isn't archived |
-| Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page |
+| Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page, unless it is **Team only** |
+| Turn **Team only** on or off for a net or schedule | Anyone who can edit the net or schedule, while it has a team |
+| See a **Team only** net on the Nets page, check in, and chat | Teammates, and the people running the net: its manager, the schedule's manager, co-managers, staff and rotation, anyone with an active NCS, Logger or Relay role on it, and admins in admin mode. They may log any station heard on the air |
+| Open a **Team only** net from its link, its schedule's page, reports or statistics | Anyone, as for any other net |
 | Read the team's history | Team administrators; admins in admin mode |
 | Read the team's library | **Public** items: anyone who can see the team's page. **Members** items: teammates, team administrators, roster managers, library editors, and admins in admin mode. **Staff** items: team administrators, roster managers and library editors. Drafts: team administrators and library editors |
 | Add, change, replace the file of or remove a library item | Team administrators and library editors, while the team isn't archived |
@@ -210,7 +213,7 @@ Read this as: given the row's action, which of the columns can do it. "Net manag
 
 </div>
 
-1. Only when the net allows self check-in. When a net has self check-in turned off, adding any check-in (your own or another callsign's) requires an active NCS or Logger role, the net's manager, an admin, or an explicit, eligible self-grant request (the row above).
+1. Only when the net allows self check-in. When a net has self check-in turned off, adding any check-in (your own or another callsign's) requires an active NCS or Logger role, the net's manager, an admin, or an explicit, eligible self-grant request (the row above). A [**Team only**](/docs/net-managers/creating-a-net/#keep-a-net-to-its-team) net also refuses anyone who is neither on its team nor running the net.
 2. The schedule's manager can, since they count as its net staff. Someone who is a net's manager only because they created it by hand, and who is not on that schedule's staff, cannot; they can still become NCS the ordinary way (an existing NCS/Logger assigns them the role, or Claim NCS if none exists).
 3. Active net staff on that net's schedule specifically, even with no per-net role assigned yet, and equally anyone in that schedule's NCS rotation. Start gets you as far as the lobby; taking the net from lobby to active needs NCS, so whoever starts it usually checks themselves in as NCS next.
 4. Archiving, deleting, cancelling, and restoring a net need an active NCS role on this specific net, or being the schedule's manager or an active co-manager for a net created from a schedule. A Logger cannot do any of these four.

@@ -236,7 +236,7 @@ const CreateNet: React.FC = () => {
       const net = response.data;
       setNetStatus(net.status);
       setName(net.name);
-      activityTeam.load(net.team ?? null);
+      activityTeam.load(net.team ?? null, net.team_only || false);
       setDescription(net.description || '');
       setInfoUrl(net.info_url || '');
       setStreamUrl(net.stream_url || '');
@@ -412,7 +412,8 @@ const CreateNet: React.FC = () => {
   // Save to Schedule never sends it: until 2026-11-08 it did, the schedule's
   // default became that night's question, and every later net started with
   // last week's topic (ME Dirigo Net, net 157). A schedule's standing
-  // default is set in the schedule's own editor.
+  // default is set in the schedule's own editor. The team and Team only are
+  // this net's too: the schedule's team is set on the schedule.
   const buildNetPayload = () => ({
     ...activityTeam.payload,
     ...buildSharedSettings(),
