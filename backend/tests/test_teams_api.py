@@ -114,6 +114,7 @@ async def test_team_writes_require_a_live_grant(client, db, teams, other, admin,
         }
 
 
+@pytest.mark.usefixtures("owner_may_create")
 async def test_discovery_create_edit_and_archive(client, db, owner, other):
     assert (await _request(client, "POST", "", None, {"name": "County"})).status_code == 401
     for invalid in ({"name": " "}, {"name": "a" * 201}, {"country": "us"}, {"programs": ["invented"]}):

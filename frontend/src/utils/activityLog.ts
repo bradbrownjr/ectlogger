@@ -85,8 +85,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'user.unbanned': 'Unbanned',
   'user.password_reset_by_admin': 'Password reset by an admin',
   'user.mfa_reset_by_admin': 'Two-factor reset by an admin',
-  'user.early_access_granted': 'Early schedule access granted',
-  'user.early_access_revoked': 'Early schedule access revoked',
+  'user.early_access_granted': 'Early schedule and team access granted',
+  'user.early_access_revoked': 'Early schedule and team access revoked',
   'user.callsign_claim_reverted': 'Callsign takeover reverted',
   'user.deleted': 'Account deleted',
 

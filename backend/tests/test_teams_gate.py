@@ -89,7 +89,9 @@ class World:
 
 async def _user(db, key, role=UserRole.USER, **extra):
     user = User(email=f"{key}@example.com", callsign=f"N1{key[:3].upper()}{len(key)}", name=key.replace("_", " ").title(),
-                role=role, is_active=True, **extra)
+                role=role, is_active=True, schedule_age_bypass=True, **extra)
+    # Early access, so the POST /api/teams probes reach the route instead of
+    # the new-account limits (tests/test_team_creation_limits.py covers those).
     db.add(user)
     await db.flush()
     return user
@@ -868,6 +870,7 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lambda w: {"team_id": w.B, "grant_id": w.ids["grant"]},
         lambda db, w: _version_body(db, TeamGrant, w.ids["grant"])),
     ("GET", "/api/teams/linkable"): Case("b_admin", lambda w: {}, public=True, staff=False),
+    ("GET", "/api/teams/eligibility"): Case("stranger", lambda w: {}, public=True, staff=False),
     ("GET", "/api/teams/{team_id}/linked"): Case("stranger", team, public=True, staff=False),
     ("DELETE", "/api/teams/{team_id}/linked/{kind}/{id}"): Case(
         "b_admin", lambda w: {"team_id": w.B, "kind": "net", "id": w.ids["net"]}),

@@ -160,7 +160,7 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
     setScheduleSettingsSaving(true);
     try {
       await api.put('/settings', scheduleSettings);
-      showSnackbar('Schedule creation settings saved', 'success');
+      showSnackbar('Schedule and team creation settings saved', 'success');
     } catch (error: any) {
       const message = getErrorMessage(error, 'Failed to save settings');
       showSnackbar(message, 'error');
@@ -475,15 +475,15 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
             </CardContent>
           </Card>
 
-          {/* Schedule Creation Limits Card */}
+          {/* Schedule and Team Creation Limits Card */}
           <Card variant="outlined">
             <CardContent>
               <Typography variant="h6" gutterBottom>
                 <ShieldIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                Schedule Creation Limits
+                Schedule and Team Creation Limits
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Configure requirements for non-admin users to create schedules. Admins bypass all restrictions.
+                Configure requirements for non-admin users to create schedules and teams. Admins bypass all restrictions.
               </Typography>
 
               {scheduleSettingsLoading ? (
@@ -501,7 +501,7 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       schedule_min_account_age_days: parseInt(e.target.value) || 0
                     })}
                     inputProps={{ min: 0, max: 365 }}
-                    helperText="New accounts must wait this many days before creating schedules. Set to 0 to disable."
+                    helperText="New accounts must wait this many days before creating schedules or teams. Set to 0 to disable."
                     fullWidth
                   />
                   <TextField
@@ -513,11 +513,11 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       schedule_min_net_participations: parseInt(e.target.value) || 0
                     })}
                     inputProps={{ min: 0, max: 100 }}
-                    helperText="Users must have checked in to this many nets before creating schedules. Set to 0 to disable."
+                    helperText="Users must have checked in to this many nets before creating schedules or teams. Set to 0 to disable."
                     fullWidth
                   />
                   <TextField
-                    label="Maximum Schedules Per Day"
+                    label="Maximum Schedules or Teams Per Day"
                     type="number"
                     value={scheduleSettings.schedule_max_per_day}
                     onChange={(e) => setScheduleSettings({
@@ -525,7 +525,7 @@ const AdminSecurityTab: React.FC<Props> = ({ showSnackbar }) => {
                       schedule_max_per_day: parseInt(e.target.value) || 0
                     })}
                     inputProps={{ min: 0, max: 100 }}
-                    helperText="Maximum schedules a user can create in one day. Set to 0 for unlimited."
+                    helperText="Schedules and teams are counted separately: a user can create this many of each in one day. Set to 0 for unlimited."
                     fullWidth
                   />
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>

@@ -12,7 +12,7 @@ permalink: /docs/team-leads/setting-up-a-team/
 
 # Setting up a team
 
-Anyone signed in can start a team. Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager or a member has no **Manage** button.
+Anyone signed in can start a team, once their account meets [the limits below](#limits-on-starting-a-team). Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager or a member has no **Manage** button.
 
 ## Start a team
 
@@ -23,6 +23,12 @@ Anyone signed in can start a team. Whoever starts it is its first team administr
 5. Click **Save**.
 
 The team opens with you on its roster as an active member and a team administrator. It is hidden: nobody else can find it until you list it.
+
+### Limits on starting a team
+
+Starting a team has the same anti-spam limits as [creating a schedule](/docs/net-managers/recurring-schedules/#a-brand-new-account-may-have-to-wait): by default your account must be 7 days old and have checked into 1 net, and you can start 5 teams a day. Your instance's admins may have changed these numbers or turned them off. Teams and schedules are counted separately for the daily limit, and section teams count as teams. An archived team still counts on the day you started it.
+
+If you can't start a team yet, you are told when you click **+**. For the account age or net requirement, the message offers **Request early access**, which emails the admins. One grant covers both schedules and teams.
 
 ## Getting started
 
