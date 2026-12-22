@@ -525,6 +525,9 @@ export const RETENTION_PREFIX = 'retention.';
 export const RETENTION_DAYS_MIN = 30;
 export const RETENTION_DAYS_MAX = 3650;
 
+// Mirrors CHECK_MINUTES_MAX in backend/app/teams/policy.py.
+export const CHECK_MINUTES_MAX = 1440;
+
 export function settingsForTab<T extends Pick<TeamSettingResponse, 'key'>>(settings: readonly T[], tab: 'settings' | 'section'): T[] {
   return settings.filter(({ key }) => !HIDDEN_SETTINGS.has(key) && !key.startsWith(RETENTION_PREFIX)
     && key.startsWith('section_share.') === (tab === 'section'));
@@ -547,7 +550,7 @@ export const RENEW_MONTHS_MAX = 120;
 
 export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
   { id: 'calendar', title: 'Team calendar', caption: 'The time zone for the Tag Board and maintenance dates.', keys: ['timezone'] },
-  { id: 'board', title: 'Tag Board', caption: 'Who can open a board and how to report travel.', keys: ['tag_board.who_may_open', 'tag_board.en_route'] },
+  { id: 'board', title: 'Tag Board', caption: 'Who can open a board, how to report travel and when someone is overdue.', keys: ['tag_board.who_may_open', 'tag_board.en_route', 'tag_board.check_minutes'] },
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
   { id: 'members', title: 'Members', caption: 'Who sees the directory, and unit numbers.', keys: ['roster_visible_to_members', 'unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
@@ -582,6 +585,7 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   timezone: String,
   'tag_board.who_may_open': v => v === 'staff' ? 'Staff only' : 'Members',
   'tag_board.en_route': v => v ? 'En route on' : 'En route off',
+  'tag_board.check_minutes': v => v ? `Overdue after ${String(v)} min` : 'Check interval off',
   unit_level_names: () => 'Custom unit levels',
   roster_visible_to_members: (v) => (v === false ? 'Directory hidden' : 'Directory shown'),
   unit_number_start: (v) => `Unit numbers start at ${String(v)}`,

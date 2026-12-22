@@ -32,7 +32,7 @@ from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import (
-    REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, TRAINING_KEYS,
+    CHECK_MINUTES_MAX, REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, TRAINING_KEYS,
     settings_dict, valid_timezone,
 )
 from app.teams.service import create_team
@@ -353,6 +353,7 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     in_range = (
         (key != "needs_attention_days" or 1 <= value <= 365)
         and (key != "tag_board.who_may_open" or value in ("members", "staff"))
+        and (key != "tag_board.check_minutes" or 0 <= value <= CHECK_MINUTES_MAX)
         and (key != "unit_number_start" or value is None or value >= 1)
         and (key != "review_period_days" or value is None or REVIEW_PERIOD_MIN <= value <= REVIEW_PERIOD_MAX)
         and (key != BG.RENEW_KEY or value is None or BG.RENEW_MONTHS_MIN <= value <= BG.RENEW_MONTHS_MAX)

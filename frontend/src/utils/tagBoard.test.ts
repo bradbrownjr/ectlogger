@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Entry, Header, Visit } from '../services/teamTagBoards';
-import { applyUpdate, byPlace, changesPicker, instant, personLabel, teamTime } from './tagBoard';
+import { applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, teamTime } from './tagBoard';
 
-const first = { id: 1, version: 2, place: 'Gym', state: 'in', overdue: false } as Visit;
-const next = { id: 2, version: 1, place: 'Mobile', state: 'in', overdue: false } as Visit;
+const first = { id: 1, version: 2, place: 'Gym', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
+const next = { id: 2, version: 1, place: 'Mobile', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
 const board = { id: 4, tags: [first, next], handovers: [], in_count: 2, keeper: 'Alex' } as unknown as Board;
 const header = { id: 4, in_count: 1, keeper: 'Pat', actions: { close: false } } as Header;
 
@@ -27,6 +27,39 @@ describe('Tag Board', () => {
     const left = { ...first, id: 7, state: 'out' as const };
     const voided = { ...first, id: 8, voided_at: '2026-03-01T02:00:00Z' };
     expect(byPlace([first, left, voided, late])).toEqual([['Gym', [late, first]]]);
+  });
+  it('sorts someone not heard from with the overdue, inside their own place', () => {
+    const silent = { ...first, id: 9, not_heard: true };
+    const late = { ...next, id: 10, overdue: true };
+    expect(byPlace([first, next, silent, late])).toEqual([['Gym', [silent, first]], ['Mobile', [late, next]]]);
+    expect(isOverdue({ ...silent, state: 'out' })).toBe(false);
+  });
+  it('reports each person once as they become overdue', () => {
+    const silent = { ...first, not_heard: true };
+    const ids = (seen: number[] | undefined, rows: Visit[]) => newlyOverdue(seen && new Set(seen), rows).map(row => row.id);
+    expect(ids(undefined, [silent])).toEqual([]);
+    expect(ids([], [silent, next])).toEqual([1]);
+    expect(ids([1], [{ ...silent, overdue: true }, next])).toEqual([]);
+    expect(ids([1], [silent, { ...next, overdue: true }])).toEqual([2]);
+    expect(ids([], [silent])).toEqual([1]);
+  });
+  it('runs the timer only when time can change an open board', () => {
+    const quiet = { ...board, check_minutes: 0 };
+    expect(hasTimer(quiet)).toBe(false);
+    expect(hasTimer({ ...quiet, check_minutes: 20 })).toBe(true);
+    expect(hasTimer({ ...quiet, roll_call_started_at: '2026-03-01T02:00:00Z' })).toBe(true);
+    expect(hasTimer({ ...quiet, net_id: 3 })).toBe(true);
+    expect(hasTimer({ ...quiet, tags: [{ ...first, expected_out_at: '2026-03-01T02:00:00Z' }] })).toBe(true);
+    expect(hasTimer({ ...quiet, check_minutes: 20, closed_at: '2026-03-01T02:00:00Z' })).toBe(false);
+    expect(hasTimer({ ...quiet, check_minutes: 20, tags: [{ ...first, state: 'out' }] })).toBe(false);
+  });
+  it('keeps the row with more entries when versions match', () => {
+    const entry = { kind: 'in' } as Entry;
+    const older = { ...first, events: [entry] };
+    const newer = { ...first, events: [entry, { ...entry, kind: 'heard' }] };
+    const withRow = (row: Visit) => ({ ...board, tags: [row] });
+    expect(applyUpdate(withRow(newer), { type: 'member_tag_changed', data: older, header }).tags).toEqual([newer]);
+    expect(applyUpdate(withRow(older), { type: 'member_tag_changed', data: newer, header }).tags).toEqual([newer]);
   });
   it('only invalidates the assisted picker for a new, departed or voided visit', () => {
     const entry = { kind: 'en_route' } as Entry;

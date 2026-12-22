@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Alert, Box, Chip, CircularProgress, Fab, IconButton, Link, ListItemButton, ListItemText,
@@ -8,18 +8,24 @@ import AddIcon from '@mui/icons-material/Add';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import History from '@mui/icons-material/History';
 import SortByAlpha from '@mui/icons-material/SortByAlpha';
+import VolumeOff from '@mui/icons-material/VolumeOff';
+import VolumeUp from '@mui/icons-material/VolumeUp';
 import { ManagementButton as Button, ManagementList, stripedRows } from '../manage/ManagementControls';
+import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useTagBoard } from '../../../hooks/useTagBoard';
 import type { TeamIdentity } from '../../../services/api';
 import { tagBoards, type Header, type Visit } from '../../../services/teamTagBoards';
+import { playAlertTone, readyAlertTone } from '../../../utils/alertTone';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { byPlace, isOpen, personLabel, teamTime } from '../../../utils/tagBoard';
+import { STORAGE_KEYS } from '../../../utils/localStorageKeys';
+import { byPlace, heardSources, isOpen, isOverdue, newlyOverdue, personLabel, teamTime } from '../../../utils/tagBoard';
 import BoardDialog, { channels, type Command } from './BoardDialog';
 
 type Props = { team: number; locations: TeamIdentity[] };
 const states = { in: 'In', out: 'Out', en_route: 'En route' };
 const events: Record<string, string> = {
   ...states, moved: 'Moved', edited: 'Edited', voided: 'Voided', expected_out_changed: 'Expected out changed',
+  heard: 'Heard from', roll_call_unanswered: 'No answer to roll call',
 };
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
 
@@ -27,6 +33,7 @@ const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }
 export default function TagBoard({ team, locations }: Props) {
   const [list, setList] = useState<Header[]>();
   const [mayOpen, setMayOpen] = useState(false);
+  const [checkMinutes, setCheckMinutes] = useState<number>();
   const [selected, select] = useState<Header>();
   const [opening, setOpening] = useState(false);
   const [sort, setSort] = useState('recent');
@@ -38,6 +45,7 @@ export default function TagBoard({ team, locations }: Props) {
       if (!active) return;
       setList(data.boards);
       setMayOpen(data.actions.open);
+      setCheckMinutes(data.check_minutes);
       select(data.boards.find(item => !item.closed_at));
       setError('');
     }).catch(err => {
@@ -71,7 +79,7 @@ export default function TagBoard({ team, locations }: Props) {
     {/* The list grants opening even when there are no past boards. */}
     {mayOpen && <Tooltip title="Open board"><Fab color="primary" aria-label="Open board"
       sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={() => setOpening(true)}><AddIcon /></Fab></Tooltip>}
-    {opening && <BoardDialog team={team} command={{ kind: 'open' }} dismiss={() => setOpening(false)} reload={reload}
+    {opening && <BoardDialog team={team} checkMinutes={checkMinutes} command={{ kind: 'open' }} dismiss={() => setOpening(false)} reload={reload}
       done={result => { setOpening(false); if ('opened_at' in result) select(result); }} />}
   </Stack>;
 }
@@ -81,9 +89,43 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
   const { view, offline, error, refresh, saved, pickerDirty, guestAdded } = useTagBoard(team, initial);
   const [command, setCommand] = useState<Command>();
   const [notice, setNotice] = useState('');
+  const [acting, setActing] = useState(false);
+  const [failure, setFailure] = useState('');
+  const [sound, setSound] = useLocalStorage(STORAGE_KEYS.TAG_BOARD_SOUND, true);
   const detail = 'tags' in view ? view : undefined;
   const actions = view.actions;
   const departed = detail?.tags.filter(row => !isOpen(row)) ?? [];
+  const late = detail?.tags.filter(isOverdue) ?? [];
+  const unanswered = detail?.tags.filter(row => row.unanswered) ?? [];
+
+  // ========== OVERDUE SOUND ==========
+  // One tone when someone becomes overdue. Whoever was already overdue when the
+  // board loaded is listed on the page and makes no sound.
+  const seenLate = useRef<Set<number>>();
+  const tags = detail?.tags;
+  const closed = Boolean(view.closed_at);
+  useEffect(() => {
+    if (!tags) return;
+    if (sound && !closed && newlyOverdue(seenLate.current, tags).length) playAlertTone();
+    seenLate.current = new Set(tags.filter(isOverdue).map(row => row.id));
+  }, [tags, closed, sound]);
+  useEffect(() => sound && !closed ? readyAlertTone() : undefined, [sound, closed]);
+
+  // Roll call and "I'm OK" need no form.
+  const act = async (send: () => Promise<{ data: Header | Visit }>) => {
+    setActing(true);
+    setFailure('');
+    try {
+      saved((await send()).data);
+    } catch (err) {
+      setFailure(getErrorMessage(err, 'Could not save the change.'));
+      void refresh(false, true);
+    } finally {
+      setActing(false);
+    }
+  };
+  const api = tagBoards(team);
+  const imOk = (row: Visit) => act(() => api.heard(view.id, row.id, { channel: 'self' }));
   const when = (value: string | null) => teamTime(value, view.timezone);
   const authority = [view.authorized_by_name, view.authorized_by_role, view.authorized_by_agency].filter(Boolean).join(' · ');
   const dismiss = () => setCommand(undefined);
@@ -119,12 +161,45 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
         {actions.see_people && <>
           <Chip label={`${view.en_route_count} en route`} />
           <Chip label={`${view.overdue_count} overdue`} color={view.overdue_count ? 'warning' : 'default'} />
+          {!closed && <Typography variant="body2" color="text.secondary">
+            {view.check_minutes ? `Check interval ${view.check_minutes} min` : 'Check interval off'}
+          </Typography>}
         </>}
+        {/* An open board can sound when someone becomes overdue. */}
+        {detail && !closed && <Tooltip title={sound ? 'Turn overdue sound off' : 'Turn overdue sound on'}>
+          <IconButton aria-label="Overdue sound" aria-pressed={sound} sx={{ minWidth: 44, minHeight: 44 }}
+            onClick={() => { if (!sound) playAlertTone(); setSound(!sound); }}>
+            {sound ? <VolumeUp /> : <VolumeOff />}
+          </IconButton>
+        </Tooltip>}
       </Box>
     </Stack>
     {notice && <Alert onClose={() => setNotice('')} severity="info">{notice}</Alert>}
     {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
     {error && <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert>}
+    {failure && <Alert severity="error" onClose={() => setFailure('')}>{failure}</Alert>}
+    {/* ========== ROLL CALL ========== */}
+    {/* Shows while a roll call is open, above everything else on the board. */}
+    {detail && view.roll_call_started_at && <Box component="section" aria-label="Roll call"
+      sx={{ border: 1, borderColor: 'warning.main', borderRadius: 1, p: 1.5 }}>
+      <Box sx={{ ...wrap, justifyContent: 'space-between' }}>
+        <Typography component="h3" variant="h6">Roll call · {unanswered.length} not answered</Typography>
+        {actions.end_roll_call && <Button variant="outlined" busy={acting} onClick={() => act(() => api.endRollCall(view.id))}>End roll call</Button>}
+      </Box>
+      <Typography variant="body2" color="text.secondary">Started {when(view.roll_call_started_at)}</Typography>
+      {!unanswered.length && <Typography>Everyone has answered.</Typography>}
+      <Stack component="ul" sx={stripedRows}>
+        {unanswered.map(row => <Box component="li" key={row.id} sx={{ ...wrap, justifyContent: 'space-between' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography>{personLabel(row)}{row.place && ` · ${row.place}`}</Typography>
+            <LastHeard row={row} when={when} />
+          </Box>
+          <HeardButtons row={row} acting={acting} imOk={imOk} run={setCommand} />
+        </Box>)}
+      </Stack>
+    </Box>}
+    {/* Shows while anyone is overdue on an open board. */}
+    {!closed && !!late.length && <Alert severity="warning">Overdue: {late.map(personLabel).join(', ')}</Alert>}
     {/* Each action is independent, including the two ways to record a visit. */}
     <Box sx={wrap}>
       {actions.tag_in && <Button variant="contained" onClick={() => setCommand({ kind: 'in', self: true })}>Tag me in</Button>}
@@ -133,6 +208,7 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
         {actions.tag_others && <Button variant="contained" onClick={() => assist('in')}>Tag in</Button>}
         {actions.assisted_en_route && <Button variant="outlined" onClick={() => assist('en_route')}>Tag someone en route</Button>}
         {actions.add_guest && <Button onClick={() => setCommand({ kind: 'guest' })}>Add guest</Button>}
+        {actions.start_roll_call && <Button busy={acting} onClick={() => act(() => api.startRollCall(view.id))}>Start roll call</Button>}
         {actions.handover && <Button onClick={() => setCommand({ kind: 'handover' })}>Hand over</Button>}
         {actions.close && <Button color="error" onClick={() => setCommand({ kind: 'close' })}>Close</Button>}
       </>}
@@ -146,14 +222,14 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
       {byPlace(detail.tags).map(([place, rows]) => <Box component="section" key={place}>
         <Typography component="h3" variant="h6" gutterBottom>{place}</Typography>
         <Stack component="ul" sx={stripedRows}>
-          {rows.map(row => <VisitRow key={row.id} row={row} when={when} run={setCommand} />)}
+          {rows.map(row => <VisitRow key={row.id} row={row} when={when} run={setCommand} acting={acting} imOk={imOk} />)}
         </Stack>
       </Box>)}
       {/* Shows once anyone has left or a visit was voided; open on a closed board, where it is the record. */}
       {!!departed.length && <Box component="details" open={Boolean(view.closed_at)}>
         <Typography component="summary" variant="h6" sx={{ cursor: 'pointer', py: 1 }}>Left ({departed.length})</Typography>
         <Stack component="ul" sx={stripedRows}>
-          {departed.map(row => <VisitRow key={row.id} row={row} when={when} run={setCommand} showPlace />)}
+          {departed.map(row => <VisitRow key={row.id} row={row} when={when} run={setCommand} acting={acting} imOk={imOk} showPlace />)}
         </Stack>
       </Box>}
     </>}
@@ -169,11 +245,33 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
   </Stack>;
 }
 
+// ========== LAST HEARD ==========
+function LastHeard({ row, when }: { row: Visit; when: (time: string | null) => string }) {
+  if (!row.last_heard_at) return null;
+  return <Typography variant="body2" color="text.secondary">
+    Last heard {when(row.last_heard_at)}{row.last_heard_source && ` · ${heardSources[row.last_heard_source]}`}
+  </Typography>;
+}
+
+interface RowActions {
+  row: Visit;
+  acting: boolean;
+  imOk: (row: Visit) => void;
+  run: (command: Command) => void;
+}
+function HeardButtons({ row, acting, imOk, run }: RowActions) {
+  return <>
+    {row.actions.im_ok && <Button variant="contained" busy={acting} onClick={() => imOk(row)}>I'm OK</Button>}
+    {row.actions.heard && !row.actions.im_ok && <Button onClick={() => run({ row, kind: 'heard' })}>Heard</Button>}
+  </>;
+}
+
 // ========== VISIT AND RECORDER HISTORY ==========
-function VisitRow({ row, when, run, showPlace }: {
-  row: Visit; when: (time: string | null) => string; run: (command: Command) => void; showPlace?: boolean;
+function VisitRow({ row, when, run, acting, imOk, showPlace }: RowActions & {
+  when: (time: string | null) => string; showPlace?: boolean;
 }) {
-  const latest = row.events[row.events.length - 1];
+  // The board's own entries have no channel to show.
+  const latest = [...row.events].reverse().find(item => item.channel !== 'board');
   const a = row.actions;
   return <Stack component="li" spacing={0.75}>
     <Box sx={wrap}>
@@ -181,7 +279,8 @@ function VisitRow({ row, when, run, showPlace }: {
         {personLabel(row)}
       </Typography>
       <Chip size="small" label={row.voided_at ? 'Void' : states[row.state]} />
-      {row.overdue && <Chip size="small" color="warning" label="Overdue" />}
+      {isOverdue(row) && <Chip size="small" color="warning" label={row.not_heard ? 'Overdue: not heard from' : 'Overdue'} />}
+      {row.unanswered && <Chip size="small" variant="outlined" color="warning" label="Not answered" />}
       {row.open_at_close && <Chip size="small" variant="outlined" label="Open at close" />}
     </Box>
     <Typography variant="body2">
@@ -189,21 +288,23 @@ function VisitRow({ row, when, run, showPlace }: {
       {row.expected_out_at && ` · Expected out ${when(row.expected_out_at)}`}
       {row.travel_minutes != null && ` · Round trip ${row.travel_minutes} min`}
     </Typography>
+    <LastHeard row={row} when={when} />
     {/* The server supplies both the list and the warning independently. */}
     {!!row.held_equipment.length && <Typography variant="body2">Holding · {row.held_equipment.join(', ')}</Typography>}
     {row.equipment_note && <Alert severity="warning">{row.equipment_note}</Alert>}
     {latest && <Box component="details">
       <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary' }}>
-        {latest.recorded_by} · {channels[latest.channel]} · History ({row.events.length})
+        {latest.recorded_by} · {latest.channel !== 'board' && `${channels[latest.channel]} · `}History ({row.events.length})
       </Typography>
       {row.events.map(item => <Box key={item.id} sx={{ my: 1 }}>
-        <Typography variant="body2">{events[item.kind]} · {when(item.at)} · {channels[item.channel]}</Typography>
+        <Typography variant="body2">{events[item.kind]} · {when(item.at)}{item.channel !== 'board' && ` · ${channels[item.channel]}`}</Typography>
         <Typography variant="caption">Recorded by {item.recorded_by} · {when(item.recorded_at)}</Typography>
         {item.note && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>}
       </Box>)}
     </Box>}
     {/* On your own row the self button stands in for the assisted one, so each action appears once. */}
     <Box sx={wrap}>
+      <HeardButtons row={row} acting={acting} imOk={imOk} run={run} />
       {a.tag_in && <Button variant="contained" onClick={() => run({ row, kind: 'in', self: true })}>Tag me in</Button>}
       {a.move && <Button onClick={() => run({ row, kind: 'moved', self: true })}>Move me</Button>}
       {a.tag_out && <Button variant="contained" onClick={() => run({ row, kind: 'out', self: true })}>Tag me out</Button>}

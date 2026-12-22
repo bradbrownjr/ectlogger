@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-18
+revised: 2026-12-22
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -226,7 +226,9 @@ Opening the email's link changes nothing until you click. Nobody can link themse
 7. Use **Move me** if you change places.
 8. Choose **Tag me out** when you leave. Enter your round trip travel minutes if known and click **Tag out**.
 
-The keeper, roster staff and other teammates with a visit on this board can see where you are. **Overdue** leaves you tagged in. If the board has closed, tell the keeper when you left.
+The keeper, roster staff and other teammates with a visit on this board can see where you are. If the keeper calls the roll, choose **I'm OK** on your row or at the top of the board. The button shows only during a roll call.
+
+Your row shows when you were last heard from. Checking in or chatting on the board's linked net from your own account counts. If the team hasn't heard from you for a while, or you're past your expected departure, you show as **Overdue** and stay tagged in. If the board has closed, tell the keeper when you left.
 
 Tagging out does not return equipment. A net check-in is separate. See [Tag Board](/docs/team-leads/tag-board/) if you're keeping the board.
 

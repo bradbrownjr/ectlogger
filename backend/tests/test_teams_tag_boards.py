@@ -56,7 +56,7 @@ async def setting(client, team, user, key, value, status=200):
 
 async def test_policy_defaults_old_team_and_grants(client, db, owner):
     team, target, users, _ = await build(db, owner)
-    keys = {"tag_board.en_route": True, "tag_board.who_may_open": "members", "retention.tag_whereabouts_days": 90}
+    keys = {"tag_board.check_minutes": 60, "tag_board.en_route": True, "tag_board.who_may_open": "members", "retention.tag_whereabouts_days": 90}
     scope = (TeamPolicySetting.team_id == team.id, TeamPolicySetting.key.in_(keys))
     assert {r.key: json.loads(r.value) for r in await db.scalars(select(TeamPolicySetting).where(*scope))} == keys
     # Simulate a team made before these settings. An appointment grants nothing.
@@ -67,6 +67,8 @@ async def test_policy_defaults_old_team_and_grants(client, db, owner):
     assert {r["key"]: r["value"] for r in settings if r["key"] in keys} == keys
     await setting(client, team, owner, "tag_board.who_may_open", "everyone", 422)
     await setting(client, team, owner, "tag_board.en_route", 0, 422)
+    for bad in (-1, 1441, True, None, "60"):
+        await setting(client, team, owner, "tag_board.check_minutes", bad, 422)
     await setting(client, team, owner, "retention.tag_whereabouts_days", -1, 422)
     await setting(client, team, owner, "tag_board.who_may_open", "staff")
     await setting(client, team, owner, "tag_board.en_route", False)
@@ -247,7 +249,7 @@ async def test_midnight_overdue_and_close_exact_set(client, db, owner, other, mo
     clock += timedelta(hours=4)
     detail = await request(client, "GET", path, owner)
     assert detail["in_count"] == detail["en_route_count"] == detail["overdue_count"] == 1
-    assert detail["tags"][0] == {**first, "overdue": True}
+    assert detail["tags"][0] == {**first, "overdue": True, "not_heard": True}
     assert await db.scalar(select(func.count()).select_from(TeamMemberTagEvent)) == 2
     assert (await db.get(TeamMemberTag, first["id"])).in_at.hour == 2
     for stale in ([], [member.id], [member.id, offline.id, 9999]):

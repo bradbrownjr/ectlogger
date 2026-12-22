@@ -7421,6 +7421,8 @@ class TeamTagBoardOpen(TagBoardInput):
     authorized_by_agency: TagLabel | None = None
     net_id: int | None = None
     incident_label: TagLabel | None = None
+    # Left out: the team's setting. 0 turns the timer off for this board.
+    check_minutes: Annotated[int, Field(strict=True, ge=0, le=1440)] | None = None
 
 
 class TeamTagBoardClose(TagBoardInput):
@@ -7498,6 +7500,19 @@ class TeamMemberTagVoid(TagBoardInput):
     channel: TagChannel
 
 
+class TeamMemberTagHeard(TagBoardInput):
+    channel: Literal["self", "radio", "phone", "in_person"]
+    # A relayed report can be older than the moment it is recorded.
+    at: AwareDatetime | None = None
+    note: str | None = Field(None, max_length=2000)
+
+    @model_validator(mode="after")
+    def self_answers_now(self):
+        if self.channel == "self" and self.model_fields_set & {"at", "note"}:
+            raise ValueError("Your own answer is recorded at the current time.")
+        return self
+
+
 class TeamTagPerson(BaseModel):
     membership_id: int
     name: str | None
@@ -7511,7 +7526,8 @@ class TeamTagEventResponse(BaseModel):
     recorded_at: datetime
     recorded_by_id: int | None
     recorded_by: str | None
-    channel: TagChannel
+    # "board": written by the board itself, not a contact with the person.
+    channel: TagChannel | Literal["board"]
     note: str | None
     travel_minutes: int | None
     from_keeper_id: int | None
@@ -7535,7 +7551,14 @@ class TeamMemberTagResponse(TeamTagPerson):
     expected_out_at: datetime | None
     travel_minutes: int | None
     presence_minutes: int | None
+    # Past the expected departure. not_heard is the check interval's own overdue.
     overdue: bool
+    last_heard_at: datetime | None
+    # A tag channel, or net_check_in, net_recheck or net_chat.
+    last_heard_source: str | None
+    not_heard: bool
+    # Has not answered the open roll call.
+    unanswered: bool
     voided_at: datetime | None
     open_at_close: bool
     events: list[TeamTagEventResponse]
@@ -7562,6 +7585,9 @@ class TeamTagBoardHeader(BaseModel):
     # Omitted entirely on the limited header.
     en_route_count: int | None = None
     overdue_count: int | None = None
+    check_minutes: int | None = None
+    roll_call_started_at: datetime | None = None
+    unanswered_count: int | None = None
     closed_with_open_tags: bool | None = None
     closed_by_id: int | None = None
     authorized_by_name: str | None = None
@@ -7573,6 +7599,8 @@ class TeamTagBoardHeader(BaseModel):
 
 class TeamTagBoardList(BaseModel):
     boards: list[TeamTagBoardHeader]
+    # What a new board starts with (tag_board.check_minutes).
+    check_minutes: int
     actions: dict[str, bool]
 
 

@@ -4,7 +4,7 @@ summary: Keeping records current with a review period, reminders and follow-ups;
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-18
+revised: 2026-12-22
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/keeping-records/
@@ -97,7 +97,7 @@ On **Manage**, open **Settings**, and open the **Keeping records** section. Each
 | Delete declined and withdrawn applications after this many days | 365 | An application that was declined, or that the applicant withdrew. Counted from the day it was declined or withdrawn. An approved application and one still waiting for review are never deleted |
 | Delete unsent application drafts after this many days | 90 | An application a person started and never sent. Counted from its last change |
 | Remove a former member's contact details after this many days | 730 | The contact details on a Former record. Counted from its **Date left**, or from the day its stage changed when no date was given |
-| Remove places, tasks and notes this many days after a board closes | 90 | Place names, location links, tasks and all notes on the [Tag Board](/docs/team-leads/tag-board/), including handover briefings and reasons for voiding a visit. People, times, travel minutes, who recorded each change and the channel stay. |
+| Remove places, tasks and notes this many days after a board closes | 90 | Place names, location links, tasks and all notes on the [Tag Board](/docs/team-leads/tag-board/), including handover briefings, notes on hearing from someone and reasons for voiding a visit. People, times, travel minutes, who recorded each change and the channel stay. |
 | Delete imported files' original rows after this many days | 90 | What an imported roster file said, row by row, and what the import changed. Counted from the day it was imported. The import's totals and each row's outcome stay, and the people it added stay on the roster. Once this is gone the import can't be reversed. An import that was never finished is deleted after 14 days whatever this says. See [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/) |
 
 </div>

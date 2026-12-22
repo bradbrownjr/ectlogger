@@ -2438,6 +2438,19 @@ ignores client messages. A teammate who can only read the header polls
 viewer receives their own actions and only the equipment they may see.
 The net socket never receives a board update, even for a linked net.
 
+**Last heard, roll call and the overdue digest.** `teams/accountability.py`
+works out last contact at read time, in a fixed number of queries per board.
+It reads the linked net and never writes to it, and the net code never calls
+the board, so an open board refetches every 60 s while time can change it.
+Never trust `CheckIn.user_id` as proof of who checked in: it is looked up from
+the typed callsign. `checked_in_by_id` is the account that made the row. A
+row counts when that is the person's own account, or an account with an active
+NCS or Logger role given before the row's time. `teams/tag_digest.py` runs once
+a minute and emails the keeper; `TeamTagBoard.digest_sent_at` holds the last
+send across restarts. `collect_overdue` makes the list and `deliver` sends it,
+so another channel only needs a second `deliver`. Neither ever changes a tag.
+Tests: `backend/tests/test_teams_tag_board_accountability.py`.
+
 `ConnectionManager` in `main.py` tracks connections per net and broadcasts to every
 socket on that net. Every message has the shape `type` / `data` / `timestamp`, plus a
 `user_id` on relayed messages.
@@ -2466,8 +2479,8 @@ write. These are the authoritative events:
 | `off_net_log_changed` | `routers/off_net_log.py` — an off-net log entry was added, changed, reviewed or deleted. Carries only `net_id`, never entry content, so it is safe for guest connections; `OffNetLogDialog.tsx` refetches what the viewer may see |
 | `net_deleted` | `services/net_purge.py::purge_net` (and `purge_template`, once per net): the net and everything in it was deleted: `DELETE /nets/{id}`, Close and delete on a demo net, or the scheduler's demo-net expiry. `data` is `net_id` and `template_id` (null for a net with no schedule); a viewer leaves the net's page |
 | `ping` | `main.py` keepalive |
-| `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover or close. Board socket only. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker and close changes. |
-| `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit or void. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
+| `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover, a roll call starting or ending, or close. Board socket only. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker, roll call and close changes. |
+| `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void or heard entry. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
 
 **Client-originated (relayed, net socket only)** — the socket handler in `main.py` sanitizes whatever a
 client sends and rebroadcasts it verbatim to the net, defaulting the type to `message`.

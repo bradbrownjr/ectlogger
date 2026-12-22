@@ -10,7 +10,7 @@ import { instant, isOpen, personLabel } from '../../../utils/tagBoard';
 export const channels = { self: 'Self', radio: 'Radio', phone: 'Phone', in_person: 'In person', paper: 'Paper' };
 const titles = {
   open: 'Open board', guest: 'Add guest', handover: 'Hand over', close: 'Close board',
-  in: 'Tag in', en_route: 'En route', moved: 'Move', out: 'Tag out', edit: 'Edit', void: 'Void',
+  in: 'Tag in', en_route: 'En route', moved: 'Move', out: 'Tag out', edit: 'Edit', void: 'Void', heard: 'Heard from',
 };
 export interface Command {
   kind: keyof typeof titles;
@@ -21,13 +21,15 @@ interface Props {
   team: number;
   board?: Header | Board;
   locations?: TeamIdentity[];
+  /** The team's check interval, for a new board. */
+  checkMinutes?: number;
   command: Command;
   dismiss: () => void;
   done: (result: Header | Visit | Person) => void;
   reload: () => void;
 }
 
-export default function BoardDialog({ team, board, locations, command, dismiss, done, reload }: Props) {
+export default function BoardDialog({ team, board, locations, checkMinutes, command, dismiss, done, reload }: Props) {
   const { kind, self, row } = command;
   const detail = board && 'tags' in board ? board : undefined;
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export default function BoardDialog({ team, board, locations, command, dismiss, 
     expected: row?.expected_out_at?.slice(0, 16) ?? '', place: row?.place_text ?? '',
     site: row?.mobile ? 'mobile' : row?.location_id?.toString() ?? 'text',
     in_at: row?.in_at?.slice(0, 16) ?? '', out_at: row?.out_at?.slice(0, 16) ?? '',
-    en_route_at: row?.en_route_at?.slice(0, 16) ?? '',
+    en_route_at: row?.en_route_at?.slice(0, 16) ?? '', check: checkMinutes?.toString() ?? '',
   });
   const api = tagBoards(team);
   const id = board?.id ?? 0;
@@ -66,7 +68,8 @@ export default function BoardDialog({ team, board, locations, command, dismiss, 
   const channel = values.channel as Channel;
   const title = titles[kind];
   const selected = member?.membership_id;
-  const stale = row && detail?.tags.find(item => item.id === row.id)?.version !== row.version;
+  // Hearing from someone doesn't depend on the visit's other details.
+  const stale = row && kind !== 'heard' && detail?.tags.find(item => item.id === row.id)?.version !== row.version;
   const disabled = stale || (picker && !options.some(person => person.membership_id === selected)) ||
     (kind === 'close' && pending.some(person => !checked.includes(person.id)));
 
@@ -77,7 +80,7 @@ export default function BoardDialog({ team, board, locations, command, dismiss, 
     const text = (key: string) => values[key]?.trim() || null;
     try {
       if (kind === 'open') {
-        done((await api.open({ name: values.name, net_id: Number(values.net) || null, incident_label: text('reference'),
+        done((await api.open({ name: values.name, check_minutes: values.check === '' ? undefined : Number(values.check), net_id: Number(values.net) || null, incident_label: text('reference'),
           authorized_by_name: text('authority'), authorized_by_role: text('role'), authorized_by_agency: text('agency') })).data);
       } else if (kind === 'guest') {
         done((await api.guest(id, { name: values.name, agency: text('agency'), title: text('title'),
@@ -86,6 +89,8 @@ export default function BoardDialog({ team, board, locations, command, dismiss, 
         done((await api.handover(id, { membership_id: selected!, briefing: values.note, effective_at: instant(values.at, zone) })).data);
       } else if (kind === 'close') {
         done((await api.close(id, pending.map(person => person.membership_id))).data);
+      } else if (kind === 'heard') {
+        done((await api.heard(id, row!.id, { channel, at: instant(values.at, zone), note: text('note') })).data);
       } else if (kind === 'void') {
         done((await api.void(id, row!.id, { version: row!.version, reason: values.note, channel })).data);
       } else {
@@ -136,6 +141,8 @@ export default function BoardDialog({ team, board, locations, command, dismiss, 
         <MenuItem value="">None</MenuItem>
         {choices.map(net => <MenuItem key={net.id} value={net.id}>{net.name} (#{net.id})</MenuItem>)}
       </TextField>
+      <TextField type="number" label="Check interval (minutes)" inputProps={{ min: 0, max: 1440, step: 1 }} {...field('check')}
+        helperText="Someone not heard from for this long is overdue. 0 turns this off." />
       <TextField label="Incident reference" {...field('reference')} />
       <TextField label="Authorized by" {...field('authority')} />
       <TextField label="Role" {...field('role')} />
@@ -156,14 +163,14 @@ export default function BoardDialog({ team, board, locations, command, dismiss, 
       getOptionLabel={personLabel} getOptionKey={person => person.membership_id}
       isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
       renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'New keeper' : 'Person'} />} />}
-    {(transition || kind === 'handover' || kind === 'edit') && <Typography variant="body2">
+    {(transition || kind === 'handover' || kind === 'edit' || kind === 'heard') && <Typography variant="body2">
       Times in {zone}.{kind !== 'edit' && ' Leave the time blank to use the current time.'}
     </Typography>}
-    {!self && (transition || kind === 'edit' || kind === 'void') &&
+    {!self && (transition || kind === 'edit' || kind === 'void' || kind === 'heard') &&
       <TextField select label="Channel" {...field('channel')}>
-        {Object.entries(channels).filter(([key]) => key !== 'self').map(([key, name]) => <MenuItem value={key} key={key}>{name}</MenuItem>)}
+        {Object.entries(channels).filter(([key]) => key !== 'self' && !(kind === 'heard' && key === 'paper')).map(([key, name]) => <MenuItem value={key} key={key}>{name}</MenuItem>)}
       </TextField>}
-    {(transition || kind === 'handover') && time('at', kind === 'handover' ? 'Effective time' : 'Time')}
+    {(transition || kind === 'handover' || kind === 'heard') && time('at', kind === 'handover' ? 'Effective time' : 'Time')}
     {kind === 'edit' && <>
       {row?.en_route_at && time('en_route_at', 'En route')}
       {row?.in_at && time('in_at', 'Tagged in')}
@@ -185,7 +192,7 @@ export default function BoardDialog({ team, board, locations, command, dismiss, 
       </>}
       <TextField type="number" label="Round trip travel (minutes)" inputProps={{ min: 0, step: 1 }} {...field('travel')} />
     </>}
-    {(transition || kind === 'void' || kind === 'handover' || kind === 'edit') &&
+    {(transition || kind === 'void' || kind === 'handover' || kind === 'edit' || kind === 'heard') &&
       <TextField multiline minRows={2} required={kind === 'void' || kind === 'handover'} {...field('note')}
         label={kind === 'void' ? 'Reason' : kind === 'handover' ? 'Briefing' : 'Note'} />}
     {/* Each open visit needs its own acknowledgment, including people en route. */}

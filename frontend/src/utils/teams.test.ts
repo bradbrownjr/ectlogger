@@ -529,8 +529,10 @@ describe('settings sections', () => {
   it('groups board controls and keeps the cleanup period with retention', async () => {
     const { settingChips } = await import('./teams');
     const rows = [setting('tag_board.who_may_open', 'staff', 'members'), setting('tag_board.en_route', false, true),
+      setting('tag_board.check_minutes', 20, 60),
       setting('retention.tag_whereabouts_days', 120, 90)];
-    expect(settingChips('board', rows)).toEqual(['Staff only', 'En route off']);
+    expect(settingChips('board', rows)).toEqual(['Staff only', 'En route off', 'Overdue after 20 min']);
+    expect(settingChips('board', [setting('tag_board.check_minutes', 0, 60)])).toEqual(['Check interval off']);
     expect(settingChips('records', rows)).toEqual(['Tag board places, tasks and notes']);
   });
 
