@@ -19,7 +19,8 @@ export default function EarlierCorrections({ group, enabled, preferUtc = false, 
   const text = (path: string[], value: any): string => {
     if (value == null || value === '') return ' ';
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-    if (path[0] === 'checked_in_at' || path[0] === 'checked_out_at') return formatTimeWithDate(value, preferUtc);
+    // Dated when it isn't the day the station first checked in
+    if (path[0] === 'checked_in_at' || path[0] === 'checked_out_at') return formatTimeWithDate(value, preferUtc, group.rows[0].checked_in_at);
     if (site && path[0] === 'coverage_site_id') return site(value);
     if (frequency && path[0] === 'frequency_id') return frequency(value);
     if (frequency && path[0] === 'available_frequencies') return value.map(frequency).join(', ');
