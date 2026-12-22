@@ -791,7 +791,7 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
       >
         {filteredMessages.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: 4 }}>
-            No messages yet. Start the conversation!
+            No messages yet.{canPost && ' Start the conversation!'}
           </Typography>
         ) : (
           filteredMessages.map((message, index) => (
