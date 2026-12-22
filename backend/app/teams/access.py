@@ -69,6 +69,7 @@ class TeamAccess:
     is_equipment_manager: bool = False
     tag_board_who_may_open: str = "members"
     tag_board_en_route: bool = True
+    tag_board_check_minutes: int = 0
     team_timezone: str = "UTC"
 
     @property
@@ -1404,6 +1405,7 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
         is_section_team=team.kind == "section",
         tag_board_who_may_open=settings["tag_board.who_may_open"],
         tag_board_en_route=settings["tag_board.en_route"],
+        tag_board_check_minutes=settings["tag_board.check_minutes"],
         team_timezone=settings["timezone"],
         roster_visible_to_members=bool(settings.get("roster_visible_to_members", True)),
     )
@@ -1710,6 +1712,26 @@ def may_transition_tag(a: TeamAccess, board, target: MemberTarget, visit, channe
             or (kind == "out" and visit.state in ("in", "en_route"))
             or (kind == "in" and visit.state == "en_route")
             or (kind == "moved" and visit.state == "in"))
+
+
+def may_start_roll_call(a: TeamAccess, board) -> bool:
+    return may_close_tag_board(a, board) and board.roll_call_started_at is None
+
+
+def may_end_roll_call(a: TeamAccess, board) -> bool:
+    return may_close_tag_board(a, board) and board.roll_call_started_at is not None
+
+
+def may_mark_heard(a: TeamAccess, board, target: MemberTarget, visit, channel: str) -> bool:
+    """"I'm OK" is the person's own answer to an open roll call. Anyone else
+    records how they heard from the person, at any time while the board is open."""
+    if (not may_see_tag_boards(a) or a.archived or board.team_id != a.team_id or board.closed_at is not None
+            or visit.board_id != board.id or visit.membership_id != target.membership_id
+            or visit.voided_at is not None or visit.state not in ("en_route", "in")):
+        return False
+    if channel == "self":
+        return target.membership_id == a.membership_id and board.roll_call_started_at is not None
+    return channel in ("radio", "phone", "in_person") and may_assist_tags(a, board, target)
 
 
 async def tag_board_viewers(db, board, user_ids):

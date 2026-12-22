@@ -12,7 +12,7 @@ permalink: /docs/team-leads/setting-up-a-team/
 
 # Setting up a team
 
-Anyone signed in can start a team. Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager or a member has no **Manage** button.
+Anyone signed in can start a team, once their account meets [the limits below](#limits-on-starting-a-team). Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager or a member has no **Manage** button.
 
 ## Start a team
 
@@ -23,6 +23,12 @@ Anyone signed in can start a team. Whoever starts it is its first team administr
 5. Click **Save**.
 
 The team opens with you on its roster as an active member and a team administrator. It is hidden: nobody else can find it until you list it.
+
+### Limits on starting a team
+
+Starting a team has the same anti-spam limits as [creating a schedule](/docs/net-managers/recurring-schedules/#a-brand-new-account-may-have-to-wait): by default your account must be 7 days old and have checked into 1 net, and you can start 5 teams a day. Your instance's admins may have changed these numbers or turned them off. Teams and schedules are counted separately for the daily limit, and section teams count as teams. An archived team still counts on the day you started it.
+
+If you can't start a team yet, you are told when you click **+**. For the account age or net requirement, the message offers **Request early access**, which emails the admins. One grant covers both schedules and teams.
 
 ## Getting started
 
@@ -85,6 +91,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 |---|---|---|
 | Who may open a tag board | Members | Choose **Staff** to limit opening a board to team administrators and roster managers. |
 | Show En route on the tag board | On | Lets people report that they are on the way before they arrive. |
+| Minutes without contact before someone is overdue | 60 | The check interval a new [Tag Board](/docs/team-leads/tag-board/#find-anyone-overdue) starts with, 0 to 1440. 0 turns it off. The person opening a board can change it for that board. |
 | Remove places, tasks and notes this many days after a board closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits and travel minutes stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |

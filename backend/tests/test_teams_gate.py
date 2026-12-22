@@ -89,7 +89,9 @@ class World:
 
 async def _user(db, key, role=UserRole.USER, **extra):
     user = User(email=f"{key}@example.com", callsign=f"N1{key[:3].upper()}{len(key)}", name=key.replace("_", " ").title(),
-                role=role, is_active=True, **extra)
+                role=role, is_active=True, schedule_age_bypass=True, **extra)
+    # Early access, so the POST /api/teams probes reach the route instead of
+    # the new-account limits (tests/test_team_creation_limits.py covers those).
     db.add(user)
     await db.flush()
     return user
@@ -807,6 +809,13 @@ async def seed_tag_board(db, w):
     w.ids.update(board_id=board.id, member_tag_id=visit.id)
 
 
+async def _open_roll_call(client, db, w):
+    from app.models import TeamTagBoard
+
+    (await db.get(TeamTagBoard, w.ids["board_id"])).roll_call_started_at = NOW
+    await db.commit()
+
+
 def board_params(w):
     return {**team(w), "board_id": w.ids["board_id"]}
 
@@ -827,6 +836,9 @@ BOARD_CASES = {
         {"membership_id": w.ids["member"], "briefing": "All clear"}), whole_team=True),
     ("POST", BOARD + "/close"): Case("b_admin", board_params, lambda db, w: _const(
         {"acknowledged_membership_ids": [w.ids["south_rec"]]}), whole_team=True),
+    ("POST", BOARD + "/roll-call"): Case("b_admin", board_params, whole_team=True),
+    ("POST", BOARD + "/roll-call/end"): Case("b_admin", board_params, prepare=_open_roll_call, whole_team=True),
+    ("POST", VISIT + "/heard"): Case("b_admin", visit_params, const({"channel": "phone"}), whole_team=True),
     ("POST", BOARD + "/tags"): Case("b_admin", board_params, lambda db, w: _const(
         {"membership_id": w.ids["open_rec"], "kind": "in", "channel": "radio", "place": {"mobile": True}}),
         whole_team=True),
@@ -870,6 +882,7 @@ CASES: Dict[tuple, Case] = {
         "b_admin", lambda w: {"team_id": w.B, "grant_id": w.ids["grant"]},
         lambda db, w: _version_body(db, TeamGrant, w.ids["grant"])),
     ("GET", "/api/teams/linkable"): Case("b_admin", lambda w: {}, public=True, staff=False),
+    ("GET", "/api/teams/eligibility"): Case("stranger", lambda w: {}, public=True, staff=False),
     ("GET", "/api/teams/{team_id}/linked"): Case("stranger", team, public=True, staff=False),
     ("DELETE", "/api/teams/{team_id}/linked/{kind}/{id}"): Case(
         "b_admin", lambda w: {"team_id": w.B, "kind": "net", "id": w.ids["net"]}),

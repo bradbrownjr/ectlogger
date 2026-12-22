@@ -157,6 +157,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.tag_board_opened': 'Opened a tag board',
   'team.tag_board_closed': 'Closed a tag board',
   'team.tag_board_handover': 'Handed over a tag board',
+  'team.tag_roll_call_started': 'Started a roll call',
+  'team.tag_roll_call_ended': 'Ended a roll call',
+  'team.tag_overdue_digest': 'Emailed the keeper about overdue people',
   'team.tag_guest_added': 'Added a guest to a tag board',
   'team.member_tag_voided': 'Struck a tag',
   'team.grant_given': 'Gave a permission',
@@ -556,6 +559,15 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       ].filter(Boolean).join(', ');
       break;
     }
+    case 'team.tag_roll_call_started':
+      extra = plural(count(details.called), 'person called', 'people called');
+      break;
+    case 'team.tag_roll_call_ended':
+      extra = `${count(details.unanswered)} not answered`;
+      break;
+    case 'team.tag_overdue_digest':
+      extra = plural(count(details.overdue), 'person', 'people');
+      break;
     case 'import.reversed':
       extra = [
         count(details.restored) > 0 && `${count(details.restored)} undone`,

@@ -192,7 +192,7 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
 
 // ========== NET CREATION LIMITS ==========
 // The anti-spam rule a new account must clear before the + button will create a
-// net or a schedule (templates_core.py::check_schedule_creation_eligibility).
+// net, a schedule or a team (services/creation_limits.py).
 // 0 turns either half off. Admins, and accounts given early access, are exempt,
 // which the caller decides.
 export interface NetCreationLimits {
@@ -208,13 +208,13 @@ const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' 
  */
 export const netCreationLimitsText = (limits: NetCreationLimits | null): string => {
   if (!limits) {
-    return 'A new account may need to be a few days old and to have checked into a net before it can create one.';
+    return 'A new account may need to be a few days old and to have checked into a net before it can create a net or a team.';
   }
   const parts: string[] = [];
   if (limits.minAccountAgeDays > 0) parts.push(`is at least ${plural(limits.minAccountAgeDays, 'day')} old`);
   if (limits.minNetsCheckedInto > 0) parts.push(`has checked into at least ${plural(limits.minNetsCheckedInto, 'net')}`);
   if (parts.length === 0) return '';
-  return `A new account can create a net once it ${parts.join(' and ')}. An admin can give you early access.`;
+  return `A new account can create a net or a team once it ${parts.join(' and ')}. An admin can give you early access.`;
 };
 
 export const WALKTHROUGH_STEPS: Record<WalkthroughPath, WalkthroughStep[]> = {

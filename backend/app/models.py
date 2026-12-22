@@ -173,7 +173,7 @@ class User(Base):
     live_location_town = Column(String(100))  # "Town, ST" reverse-geocoded from the same GPS fix as live_location
     prefer_utc = Column(Boolean, default=False)  # Display times in UTC instead of local time
     last_active = Column(DateTime(timezone=True), index=True)  # Last API request timestamp for online tracking
-    schedule_age_bypass = Column(Boolean, default=False)  # Admin-granted early access to schedule creation
+    schedule_age_bypass = Column(Boolean, default=False)  # Admin-granted early access to creating schedules and teams
     walkthrough_seen = Column(Boolean, default=False, nullable=False)  # Set true after user dismisses the onboarding walkthrough
     avatar_url = Column(String(500), nullable=True)  # Custom profile image URL; overrides Gravatar when set
     website_url = Column(String(500), nullable=True)  # Personal website / YouTube channel link, shown on profile popup
@@ -3755,6 +3755,14 @@ class TeamTagBoard(Base):
     closed_at = Column(UTCDateTime)
     closed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     closed_with_open_tags = Column(Boolean, nullable=False, default=False)
+    # Accountability (app/teams/accountability.py). Minutes without contact
+    # before someone tagged in is overdue; 0 is off.
+    check_minutes = Column(Integer, nullable=False, default=0, server_default="0")
+    # Set while a roll call is open. Its answers are events on each tag.
+    roll_call_started_at = Column(UTCDateTime)
+    # The keeper's last overdue email (app/teams/tag_digest.py). Kept here so
+    # a restart never sends early; cleared once nobody is overdue.
+    digest_sent_at = Column(UTCDateTime)
 
 
 class TeamMemberTag(Base):

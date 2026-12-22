@@ -607,14 +607,24 @@ export const ics214Api = {
   deleteEntry: (netId: number, entryId: number) => api.delete(`/nets/${netId}/ics214/entries/${entryId}`),
 };
 
+// Whether a schedule or a team may be created right now. code is
+// 'schedule_requirements_not_met' when early access would lift the refusal
+// (services/creation_limits.py), null for the daily limit.
+export interface CreationEligibility {
+  eligible: boolean;
+  message: string;
+  code: string | null;
+}
+
 // Template API
 export const templateApi = {
   create: (data: any) => api.post('/templates/', data),
-  // Emails the admins asking for early access to schedule creation
-  // (templates_core.py::request_early_access). 400 if not needed, 429 after 3/day.
   // Whether the signed-in user may create a schedule: { eligible, message, code }
-  scheduleEligibility: () => api.get('/templates/eligibility'),
-  requestEarlyAccess: (note?: string) => api.post('/templates/early-access-request', { note }),
+  scheduleEligibility: () => api.get<CreationEligibility>('/templates/eligibility'),
+  // Emails the admins asking for early access to creating schedules and teams
+  // (templates_core.py::request_early_access). 400 if not needed, 429 after 3/day.
+  requestEarlyAccess: (note?: string, creating: 'schedules' | 'teams' = 'schedules') =>
+    api.post('/templates/early-access-request', { note, creating }),
   list: (params?: { my_templates?: boolean; include_inactive?: boolean }) => 
     api.get('/templates/', { params }),
   get: (id: number) => api.get(`/templates/${id}`),
@@ -2013,6 +2023,7 @@ export const teamApi = {
     api.delete(`${teamPath(teamId)}/linked/${kind}/${id}`),
   list: () => api.get<TeamList>('/teams'),
   create: (data: TeamCreate) => api.post<TeamDetail>('/teams', data),
+  creationEligibility: () => api.get<CreationEligibility>('/teams/eligibility'),
   get: (id: number) => api.get<TeamDetail>(teamPath(id)),
   update: (id: number, data: TeamUpdate) => api.patch<TeamDetail>(teamPath(id), data),
   archive: (id: number, version: number) => api.post<TeamDetail>(`${teamPath(id)}/archive`, { version }),

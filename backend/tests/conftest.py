@@ -196,6 +196,15 @@ async def admin(db):
 
 
 @pytest_asyncio.fixture()
+async def owner_may_create(db, owner):
+    """The owner fixture's account is brand new, which the creation limits
+    refuse (services/creation_limits.py). A test that creates a team through
+    the API gives it early access with this; the rule itself stays on."""
+    owner.schedule_age_bypass = True
+    await db.commit()
+
+
+@pytest_asyncio.fixture()
 async def email_blocks_db(engine, monkeypatch):
     """Point app/email/blocks.py at the test database, for a test that sends
     with mail switched on (every send checks for a block there first)."""

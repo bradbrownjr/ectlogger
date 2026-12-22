@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
   SCHEDULER_VIEW_MODE: 'scheduler-view-mode',
   SCHEDULER_SORT_ORDER: 'scheduler-sort-order',
   TEAMS_SORT_ORDER: 'teams-sort-order',
+  TAG_BOARD_SOUND: 'tag-board-sound',
   ADMIN_SIMULATE_USER: 'admin_simulate_user',
   CHANGELOG_LAST_READ_VERSION: 'changelog_last_read_version',
   // Training banner sessions a signed-out browser closed (ids, JSON). A

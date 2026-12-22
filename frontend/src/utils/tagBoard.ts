@@ -1,4 +1,4 @@
-import type { Board, Person, Update, Visit } from '../services/teamTagBoards';
+import type { Board, HeardSource, Person, Update, Visit } from '../services/teamTagBoards';
 
 export function personLabel(person: Person) {
   return [person.name, person.callsign].filter(Boolean).join(' · ') || `Member #${person.membership_id}`;
@@ -9,11 +9,32 @@ export function isOpen(row: Visit) {
   return !row.voided_at && row.state !== 'out';
 }
 
+/** Overdue either way: past the expected departure, or not heard from within the check interval. */
+export function isOverdue(row: Visit) {
+  return isOpen(row) && Boolean(row.overdue || row.not_heard);
+}
+
+/** The people who became overdue since the last look. The first look at a board reports nobody. */
+export function newlyOverdue(seen: ReadonlySet<number> | undefined, rows: Visit[]) {
+  return seen ? rows.filter(row => isOverdue(row) && !seen.has(row.id)) : [];
+}
+
+export const heardSources: Record<HeardSource, string> = {
+  self: 'In the app', radio: 'Radio', phone: 'Phone', in_person: 'In person', paper: 'Paper',
+  net_check_in: 'Net check-in', net_recheck: 'Net recheck', net_chat: 'Net chat',
+};
+
+/** Whether time alone can change this board, so it needs refreshing with nobody touching it. */
+export function hasTimer(board: Board) {
+  return !board.closed_at && board.tags.some(isOpen)
+    && Boolean(board.check_minutes || board.roll_call_started_at || board.net_id || board.tags.some(row => row.expected_out_at));
+}
+
 // Groups the people still on the board by place, overdue first, so nobody who
 // has left is listed at a site. Departed and voided visits have their own section.
 export function byPlace(rows: Visit[]) {
   const groups = new Map<string, Visit[]>();
-  const open = rows.filter(isOpen).sort((a, b) => Number(b.overdue) - Number(a.overdue));
+  const open = rows.filter(isOpen).sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)));
   for (const row of open) {
     const key = row.place || 'No place recorded';
     if (!groups.has(key)) groups.set(key, []);
@@ -38,7 +59,9 @@ export function applyUpdate(board: Board, message: Update): Board {
   }
   const row = message.data;
   const existing = board.tags.find(item => item.id === row.id);
-  if (existing && existing.version > row.version) return board;
+  // Being heard from adds an entry without changing the visit's version.
+  if (existing && (existing.version > row.version
+    || (existing.version === row.version && existing.events.length > row.events.length))) return board;
   const tags = existing ? board.tags.map(item => item.id === row.id ? row : item) : [...board.tags, row];
   return { ...board, ...message.header, tags };
 }

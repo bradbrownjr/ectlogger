@@ -40,16 +40,16 @@ describe.each([
 describe('netCreationLimitsText', () => {
   it('names both limits with this instance\'s numbers', () => {
     expect(netCreationLimitsText({ minAccountAgeDays: 7, minNetsCheckedInto: 1 })).toBe(
-      'A new account can create a net once it is at least 7 days old and has checked into at least 1 net. An admin can give you early access.',
+      'A new account can create a net or a team once it is at least 7 days old and has checked into at least 1 net. An admin can give you early access.',
     );
   });
 
   it('leaves out a limit set to 0', () => {
     expect(netCreationLimitsText({ minAccountAgeDays: 0, minNetsCheckedInto: 3 })).toBe(
-      'A new account can create a net once it has checked into at least 3 nets. An admin can give you early access.',
+      'A new account can create a net or a team once it has checked into at least 3 nets. An admin can give you early access.',
     );
     expect(netCreationLimitsText({ minAccountAgeDays: 1, minNetsCheckedInto: 0 })).toBe(
-      'A new account can create a net once it is at least 1 day old. An admin can give you early access.',
+      'A new account can create a net or a team once it is at least 1 day old. An admin can give you early access.',
     );
   });
 

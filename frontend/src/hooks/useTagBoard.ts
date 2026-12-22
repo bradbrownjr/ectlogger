@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BACKEND_ORIGIN } from '../services/api';
 import { tagBoards, type Board, type Header, type Update, type Visit } from '../services/teamTagBoards';
-import { applyUpdate, changesPicker } from '../utils/tagBoard';
+import { applyUpdate, changesPicker, hasTimer } from '../utils/tagBoard';
 import { getErrorMessage } from '../utils/apiErrors';
 
 // Mounted for one board only. A header-only viewer never requests the people list.
@@ -16,6 +16,9 @@ export function useTagBoard(team: number, initial: Header) {
   const pending = useRef<Update[] | null>(null);
   const request = useRef(0);
   const { id, actions: { see_people: people } } = view;
+  // A roll call starting or ending changes every row, not only the header.
+  const rollCall = useRef(view.roll_call_started_at);
+  rollCall.current = view.roll_call_started_at;
   const refresh = useCallback(async (background = true, checkHeader = false) => {
     const next = ++request.current;
     const updates: Update[] = [];
@@ -70,11 +73,13 @@ export function useTagBoard(team: number, initial: Header) {
         if (message.type !== 'tag_board_changed' && message.type !== 'member_tag_changed') return;
         pending.current?.push(message);
         if (message.type === 'member_tag_changed' && changesPicker(message.data)) pickerDirty.current = true;
+        const called = message.type === 'tag_board_changed'
+          && (message.data.roll_call_started_at ?? null) !== (rollCall.current ?? null);
         setView(current => 'tags' in current ? applyUpdate(current, message) : current);
         // Guest additions, keeper transfers and closing can replace pickers
         // or permissions on every row. A visit message carries its own row.
         if (message.type === 'tag_board_changed' &&
-          (message.data.closed_at || message.handover || message.data.actions.tag_others)) void refresh();
+          (called || message.data.closed_at || message.handover || message.data.actions.tag_others)) void refresh();
       };
       socket.onclose = () => {
         if (stopped) return;
@@ -94,6 +99,15 @@ export function useTagBoard(team: number, initial: Header) {
       socket?.close();
     };
   }, [id, initial, people, refresh]);
+
+  // Someone becomes overdue with nobody touching the board, and the linked net
+  // never tells the board about a check-in, so read it again each minute.
+  const timed = 'tags' in view && hasTimer(view);
+  useEffect(() => {
+    if (!timed) return;
+    const timer = window.setInterval(() => void refresh(), 60000);
+    return () => window.clearInterval(timer);
+  }, [timed, refresh]);
 
   // Use the write response even if the socket is temporarily unavailable.
   const saved = (result: Header | Visit) => {
