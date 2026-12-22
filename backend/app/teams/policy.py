@@ -103,6 +103,12 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Who may open a tag board"),
     PolicyEntry("tag_board.en_route", True, GRANT_TEAM_ADMIN, "5.19",
                 "Show En route on the tag board"),
+    # Minutes without contact before someone tagged in shows as overdue; 0 is
+    # off. A board keeps the value it was opened with. 60 is this project's
+    # choice for a shelter shift, not a doctrine figure; a keeper can choose a
+    # shorter interval for a field team.
+    PolicyEntry("tag_board.check_minutes", 60, GRANT_TEAM_ADMIN, "5.19",
+                "Minutes without contact before someone is overdue"),
     PolicyEntry("retention.tag_whereabouts_days", 90, GRANT_TEAM_ADMIN, "5.19, 8",
                 "Remove places, tasks and notes this many days after a board closes"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
@@ -161,6 +167,9 @@ TRAINING_KEYS = ("training.start", "training.task_book_edition")
 # accepts null for these and checks the range below.
 RETENTION_KEYS = tuple(k for k in REGISTER if k.startswith("retention."))
 RETENTION_DAYS_MIN, RETENTION_DAYS_MAX = 30, 3650
+
+# tag_board.check_minutes: 0 (off) to a day.
+CHECK_MINUTES_MAX = 1440
 
 # review_period_days, when set: a month to three years.
 REVIEW_PERIOD_MIN, REVIEW_PERIOD_MAX = 30, 1095

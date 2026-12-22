@@ -4,7 +4,7 @@ import { allTimeZones } from '../../../utils/timeZones';
 import { teamAgencyApi, teamApi, teamLibraryApi, type TeamSettingResponse } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import {
-  RENEW_MONTHS_MAX, RENEW_MONTHS_MIN, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, SETTING_SECTIONS, settingChips,
+  CHECK_MINUTES_MAX, RENEW_MONTHS_MAX, RENEW_MONTHS_MIN, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, SETTING_SECTIONS, settingChips,
   settingSectionStartsOpen, settingsForTab, settingsInSection, ungroupedSettings, type SettingSectionId,
 } from '../../../utils/teams';
 import FoldingFormSection from '../../forms/FoldingFormSection';
@@ -69,6 +69,7 @@ function numberRange(key: string): { min: number; max?: number } {
   if (key === 'needs_attention_days') return { min: 1, max: 365 };
   if (key === 'review_period_days') return { min: REVIEW_PERIOD_MIN, max: REVIEW_PERIOD_MAX };
   if (key === 'background_check.renew_months') return { min: RENEW_MONTHS_MIN, max: RENEW_MONTHS_MAX };
+  if (key === 'tag_board.check_minutes') return { min: 0, max: CHECK_MINUTES_MAX };
   return { min: 1 };
 }
 
@@ -152,7 +153,9 @@ function SettingField({ setting, input, busy, options, onChange }: {
       ? [input == null || input === '' ? 'Blank: records are not reviewed' : `${REVIEW_PERIOD_MIN} to ${REVIEW_PERIOD_MAX}`, caption].filter(Boolean).join('. ')
       : setting.key === 'background_check.renew_months'
         ? [input == null || input === '' ? 'Blank: an approved check never comes due again' : `${RENEW_MONTHS_MIN} to ${RENEW_MONTHS_MAX} months`, caption].filter(Boolean).join('. ')
-        : caption;
+        : setting.key === 'tag_board.check_minutes'
+          ? ['0 turns this off', caption].filter(Boolean).join('. ')
+          : caption;
     const hintId = `setting-hint-${setting.key}`;
     return <Box>
       <TextField label={setting.label} type="number" size="small" value={input == null ? '' : String(input)}

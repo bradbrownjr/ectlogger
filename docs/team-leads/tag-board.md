@@ -1,10 +1,10 @@
 ---
 title: Tag Board
-summary: Open a board, record arrivals and departures, hand over to the next keeper and close the board.
+summary: Open a board, record arrivals and departures, find anyone overdue, call the roll, hand over to the next keeper and close the board.
 kind: How-to
 audience: Board keepers, team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-18
+revised: 2026-12-22
 review_by: 2027-12-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/tag-board/
@@ -23,8 +23,9 @@ The keeper, team administrators, roster managers and teammates with a visit on t
 3. Click **Open board** (the plus at the bottom right).
 4. Enter a name such as “Saturday shelter drill”.
 5. Choose a linked net if you need a reference to it.
-6. Enter the incident reference and who authorized the work if you have those details.
-7. Click **Open board**. You're the keeper until you hand over.
+6. Check the **Check interval**, in minutes. Someone tagged in and not heard from for that long is overdue. Use a shorter one for people in the field. Enter 0 to turn it off. It can't be changed after the board opens.
+7. Enter the incident reference and who authorized the work if you have those details.
+8. Click **Open board**. You're the keeper until you hand over.
 
 By default any teammate with an account can open a board. A team administrator can limit that to staff in [Settings](/docs/team-leads/setting-up-a-team/#settings).
 
@@ -48,9 +49,47 @@ For a visitor, choose **Add guest** first. Enter their name and any details they
 2. If they change places, choose **Move** on their row.
 3. When they leave, choose **Tag out**. You can enter their round trip travel minutes here. Travel stays separate from time on site.
 
-**Overdue** means the expected departure has passed. Check with the person. The board never tags anyone out for you. If they come back, use **Tag in** for a new visit. People who have left are listed under **Left**, below the places.
+The board never tags anyone out for you. If they come back, use **Tag in** for a new visit. People who have left are listed under **Left**, below the places.
 
 To correct a detail, choose **Edit**. For a visit entered by mistake, choose **Void** and give the reason. The struck entry stays on the board. Open **History** on a row to see who recorded each change and when.
+
+## Find anyone overdue
+
+Each row shows when the person was last heard from and how. These count:
+
+- Tagging in, reporting en route or moving, by the person or recorded by you.
+- **Heard** or **I'm OK**.
+- On the board's linked net, the person's own check-in, recheck or chat message.
+- On the linked net, a check-in entered by someone who holds the NCS or Logger role, for the person's main callsign.
+
+A check-in someone else typed with the person's callsign doesn't count, and neither does one from before the tag began. Net control's entries stop counting if that operator steps down. **Edit** corrects the record and doesn't count as hearing from anyone.
+
+A row is overdue in two cases:
+
+- **Overdue: not heard from** means the check interval has passed since the last contact. This is for people tagged in, not people en route.
+- **Overdue** means the expected departure has passed.
+
+Overdue people are listed at the top of the board and first at their place. When you reach someone, choose **Heard** on their row and pick **Radio**, **Phone** or **In person**. If a report was relayed, enter the time of the contact.
+
+An open board refreshes at least once a minute while the timer runs. It plays a tone when someone becomes overdue. The speaker button turns the tone off or on, and the browser remembers your choice. A browser may stay silent until you click something on the page.
+
+### The overdue email
+
+The keeper gets one email listing everyone overdue, with each person's place and last contact. It goes within a few minutes of someone becoming overdue, then at most once per check interval while anyone still is. With the interval off, it repeats at most once an hour. After a handover it goes to the new keeper.
+
+It goes to the address the keeper signs in with. If the keeper has turned off email notifications, none is sent.
+
+## Call the roll
+
+Call the roll when you're unsure where people are, when plans change or before you leave a site. The keeper, team administrators and whole-team roster managers can do it.
+
+1. Choose **Start roll call**. Everyone tagged in or en route is listed as not answered.
+2. People with the board open choose **I'm OK**. Call the rest.
+3. Choose **Heard** for each person you reach. Contact on the linked net also answers for them.
+4. Go and look for anyone still on the list.
+5. Choose **End roll call**. **History** on a row shows if that person never answered.
+
+Someone who tags in after the roll call starts isn't on its list. Anyone unanswered after five minutes is included in the overdue email. Closing the board ends the roll call.
 
 ## Hand over
 

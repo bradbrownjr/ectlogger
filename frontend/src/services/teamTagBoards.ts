@@ -12,10 +12,12 @@ export interface Entry {
   at: string;
   recorded_at: string;
   recorded_by: string | null;
-  channel: Channel;
+  /** 'board' marks an entry the board wrote itself, such as no answer to a roll call. */
+  channel: Channel | 'board';
   note: string | null;
   travel_minutes: number | null;
 }
+export type HeardSource = Channel | 'net_check_in' | 'net_recheck' | 'net_chat';
 export interface Visit extends Person {
   id: number;
   version: number;
@@ -31,12 +33,19 @@ export interface Visit extends Person {
   out_at: string | null;
   voided_at: string | null;
   open_at_close: boolean;
+  /** Past the expected departure. */
   overdue: boolean;
+  last_heard_at: string | null;
+  last_heard_source: HeardSource | null;
+  /** Longer than the board's check interval since last heard. */
+  not_heard: boolean;
+  /** Has not answered the open roll call. */
+  unanswered: boolean;
   travel_minutes: number | null;
   held_equipment: string[];
   equipment_note: string | null;
   events: Entry[];
-  actions: Record<'tag_in' | 'move' | 'tag_out' | 'assisted_in' | 'assisted_move' | 'assisted_out' | 'edit' | 'void', boolean>;
+  actions: Record<'tag_in' | 'move' | 'tag_out' | 'assisted_in' | 'assisted_move' | 'assisted_out' | 'edit' | 'void' | 'im_ok' | 'heard', boolean>;
 }
 export interface Opening {
   name: string;
@@ -45,6 +54,8 @@ export interface Opening {
   authorized_by_name?: string | null;
   authorized_by_role?: string | null;
   authorized_by_agency?: string | null;
+  /** Minutes without contact before someone is overdue; 0 is off. */
+  check_minutes?: number;
 }
 export interface Header extends Opening {
   id: number;
@@ -56,9 +67,12 @@ export interface Header extends Opening {
   in_count: number;
   en_route_count?: number;
   overdue_count?: number;
+  roll_call_started_at?: string | null;
+  unanswered_count?: number;
   my_membership_id: number;
   actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
-    'add_guest' | 'add_guest_without_unit' | 'handover' | 'close', boolean>;
+    'add_guest' | 'add_guest_without_unit' | 'handover' | 'close' |
+    'start_roll_call' | 'end_roll_call', boolean>;
 }
 export interface Board extends Header {
   tags: Visit[];
@@ -99,11 +113,15 @@ interface Guest {
 export function tagBoards(team: number) {
   const root = `/teams/${team}/tag-boards`;
   return {
-    list: () => api.get<{ boards: Header[]; actions: { open: boolean } }>(root),
+    list: () => api.get<{ boards: Header[]; check_minutes: number; actions: { open: boolean } }>(root),
     header: (id: number) => api.get<Header>(`${root}/${id}/header`, BACKGROUND_REQUEST_CONFIG),
     read: (id: number, background = false) => api.get<Board>(`${root}/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
     open: (data: Opening) => api.post<Header>(root, data),
     close: (id: number, ids: number[]) => api.post<Header>(`${root}/${id}/close`, { acknowledged_membership_ids: ids }),
+    startRollCall: (id: number) => api.post<Header>(`${root}/${id}/roll-call`),
+    endRollCall: (id: number) => api.post<Header>(`${root}/${id}/roll-call/end`),
+    heard: (id: number, row: number, data: { channel: Channel; at?: string | null; note?: string | null }) =>
+      api.post<Visit>(`${root}/${id}/tags/${row}/heard`, data),
     guest: (id: number, data: Guest) => api.post<Person>(`${root}/${id}/guests`, data),
     handover: (id: number, data: { membership_id: number; briefing: string; effective_at: string | null }) =>
       api.post<Header>(`${root}/${id}/handover`, data),

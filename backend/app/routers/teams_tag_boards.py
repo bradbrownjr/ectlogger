@@ -87,6 +87,26 @@ async def close_board(team_id: int, board_id: int, data: S.TeamTagBoardClose, db
     return result
 
 
+@router.post("/{board_id}/roll-call", response_model=S.TeamTagBoardHeader)
+async def start_roll_call(team_id: int, board_id: int, db: Db, user: Viewer):
+    """Ask everyone still on the board to answer. The rows show who has not."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await boards.start_roll_call(db, access, board, user)
+    result = await boards.header(db, access, board)
+    await _commit_and_broadcast(db, board)
+    return result
+
+
+@router.post("/{board_id}/roll-call/end", response_model=S.TeamTagBoardHeader)
+async def end_roll_call(team_id: int, board_id: int, db: Db, user: Viewer):
+    """End the roll call and record who never answered."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await boards.end_roll_call(db, access, board, user)
+    result = await boards.header(db, access, board)
+    await _commit_and_broadcast(db, board)
+    return result
+
+
 @router.post("/{board_id}/guests", response_model=S.TeamTagPerson, status_code=201)
 async def add_guest(team_id: int, board_id: int, data: S.TeamTagGuest, db: Db, user: Viewer):
     """Create an external membership and return its identity for assisted tagging."""
@@ -121,5 +141,14 @@ async def void_tag(team_id: int, board_id: int, member_tag_id: int, data: S.Team
     """Strike an incorrect visit with a reason and return the retained row."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await boards.correct_tag(db, access, board, user, member_tag_id, data, void=True)
+    await _commit_and_broadcast(db, board, row=result)
+    return result
+
+
+@router.post("/{board_id}/tags/{member_tag_id}/heard", response_model=S.TeamMemberTagResponse)
+async def mark_heard(team_id: int, board_id: int, member_tag_id: int, data: S.TeamMemberTagHeard, db: Db, user: Viewer):
+    """Record "I'm OK" (channel self) or how the keeper heard from the person."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    result = await boards.mark_heard(db, access, board, user, member_tag_id, data)
     await _commit_and_broadcast(db, board, row=result)
     return result

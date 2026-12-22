@@ -807,6 +807,13 @@ async def seed_tag_board(db, w):
     w.ids.update(board_id=board.id, member_tag_id=visit.id)
 
 
+async def _open_roll_call(client, db, w):
+    from app.models import TeamTagBoard
+
+    (await db.get(TeamTagBoard, w.ids["board_id"])).roll_call_started_at = NOW
+    await db.commit()
+
+
 def board_params(w):
     return {**team(w), "board_id": w.ids["board_id"]}
 
@@ -825,6 +832,9 @@ BOARD_CASES = {
         {"membership_id": w.ids["member"], "briefing": "All clear"}), whole_team=True),
     ("POST", BOARD + "/close"): Case("b_admin", board_params, lambda db, w: _const(
         {"acknowledged_membership_ids": [w.ids["south_rec"]]}), whole_team=True),
+    ("POST", BOARD + "/roll-call"): Case("b_admin", board_params, whole_team=True),
+    ("POST", BOARD + "/roll-call/end"): Case("b_admin", board_params, prepare=_open_roll_call, whole_team=True),
+    ("POST", VISIT + "/heard"): Case("b_admin", visit_params, const({"channel": "phone"}), whole_team=True),
     ("POST", BOARD + "/tags"): Case("b_admin", board_params, lambda db, w: _const(
         {"membership_id": w.ids["open_rec"], "kind": "in", "channel": "radio", "place": {"mobile": True}}),
         whole_team=True),

@@ -3750,6 +3750,14 @@ class TeamTagBoard(Base):
     closed_at = Column(UTCDateTime)
     closed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     closed_with_open_tags = Column(Boolean, nullable=False, default=False)
+    # Accountability (app/teams/accountability.py). Minutes without contact
+    # before someone tagged in is overdue; 0 is off.
+    check_minutes = Column(Integer, nullable=False, default=0, server_default="0")
+    # Set while a roll call is open. Its answers are events on each tag.
+    roll_call_started_at = Column(UTCDateTime)
+    # The keeper's last overdue email (app/teams/tag_digest.py). Kept here so
+    # a restart never sends early; cleared once nobody is overdue.
+    digest_sent_at = Column(UTCDateTime)
 
 
 class TeamMemberTag(Base):

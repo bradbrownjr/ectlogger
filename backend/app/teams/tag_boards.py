@@ -19,7 +19,7 @@ from app.models import (
     TeamTagBoard, TeamUnitAssignment, User,
 )
 from app.teams import access as A
-from app.teams import custody
+from app.teams import accountability, custody
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.members import check_version, member_target, new_member_record, now
@@ -105,12 +105,22 @@ def _board_actions(access, board, people, active):
         add_guest_without_unit=A.may_add_tag_guest(access, board, A.MemberTarget(0, "external")),
         tag_in=not active and A.may_start_member_tag(access, board, me, "self", "in"),
         en_route=not active and A.may_start_member_tag(access, board, me, "self", "en_route"),
+        start_roll_call=A.may_start_roll_call(access, board), end_roll_call=A.may_end_roll_call(access, board),
     )
+
+
+async def open_visits(db, board, instant):
+    """(open visits, their accountability). One read for the whole board."""
+    visits = (await db.scalars(select(TeamMemberTag).where(
+        TeamMemberTag.board_id == board.id, TeamMemberTag.state.in_(OPEN_STATES),
+        TeamMemberTag.voided_at.is_(None)).order_by(TeamMemberTag.id))).all()
+    return visits, await accountability.load_status(db, board, visits, instant)
 
 
 async def headers(db, access, boards):
     """List and poll share one projection. Even a long list never loads
     places, event notes or the team's roster."""
+    instant = now()
     ids = [board.id for board in boards]
     labels = await _labels(db, {uid for board in boards for uid in (board.opened_by_id, board.keeper_id)})
     visit = TeamMemberTag
@@ -118,7 +128,7 @@ async def headers(db, access, boards):
     present = visit.state == "in"
     counts = await db.execute(select(
         visit.board_id, func.count(case((present, 1))), func.count(case((visit.state == "en_route", 1))),
-        func.count(case((present & (visit.expected_out_at < now()), 1))),
+        func.count(case((present & (visit.expected_out_at < instant), 1))),
         func.count(case((mine, 1))), func.count(case((mine & visit.state.in_(OPEN_STATES), 1))),
     ).where(visit.board_id.in_(ids), visit.voided_at.is_(None)).group_by(visit.board_id))
     by_board = {row[0]: row[1:] for row in counts}
@@ -137,7 +147,16 @@ async def headers(db, access, boards):
         )
         # A teammate without a tag receives no operational details, even in the past list.
         if people:
+            unanswered = 0
+            # Only an open board with a timer or a roll call needs last contact.
+            if board.closed_at is None and (board.check_minutes or board.roll_call_started_at):
+                visits, status = await open_visits(db, board, instant)
+                late = sum(overdue(visit, instant) or status[visit.id].not_heard for visit in visits)
+                unanswered = sum(item.unanswered for item in status.values())
+            started = board.roll_call_started_at
             result.update(en_route_count=travelling, overdue_count=late, closed_by_id=board.closed_by_id,
+                          check_minutes=board.check_minutes, unanswered_count=unanswered,
+                          roll_call_started_at=started.astimezone(zone) if started else None,
                           closed_with_open_tags=board.closed_with_open_tags, net_id=board.net_id,
                           incident_label=board.incident_label, authorized_by_name=board.authorized_by_name,
                           authorized_by_role=board.authorized_by_role, authorized_by_agency=board.authorized_by_agency)
@@ -148,7 +167,8 @@ async def headers(db, access, boards):
 async def list_boards(db, access):
     boards = (await db.scalars(select(TeamTagBoard).where(
         TeamTagBoard.team_id == access.team_id).order_by(TeamTagBoard.id.desc()))).all()
-    return dict(boards=await headers(db, access, boards), actions={"open": A.may_open_tag_board(access)})
+    return dict(boards=await headers(db, access, boards), check_minutes=access.tag_board_check_minutes,
+                actions={"open": A.may_open_tag_board(access)})
 
 
 async def header(db, access, board):
@@ -180,13 +200,15 @@ def _place(visit, places):
     return "Mobile" if visit.mobile else visit.place_text or places.get(visit.location_id)
 
 
-def _tag_actions(access, board, target, visit):
+def _tag_actions(access, board, target, visit, unanswered):
     def allowed(channel, kind):
         return A.may_transition_tag(access, board, target, visit, channel, kind)
 
     return dict(tag_in=allowed("self", "in"), move=allowed("self", "moved"), tag_out=allowed("self", "out"),
                 assisted_in=allowed("radio", "in"), assisted_move=allowed("radio", "moved"),
-                assisted_out=allowed("radio", "out"), edit=allowed("radio", "edited"), void=allowed("radio", "voided"))
+                assisted_out=allowed("radio", "out"), edit=allowed("radio", "edited"), void=allowed("radio", "voided"),
+                im_ok=unanswered and A.may_mark_heard(access, board, target, visit, "self"),
+                heard=A.may_mark_heard(access, board, target, visit, "radio"))
 
 
 def _equipment_fields(access, board, visit, held):
@@ -222,7 +244,9 @@ async def _rows(db, access, board, visits, people, *, single=False):
     held = await held_equipment(db, access.team_id)
     rows = []
     instant = now()
+    status = await accountability.load_status(db, board, visits, instant)
     for visit in visits:
+        contact = status.get(visit.id, accountability.NO_STATUS)
         _, target, identity = people[visit.membership_id]
         times = {field: value.astimezone(zone) if (value := getattr(visit, field)) else None
                  for field in ("en_route_at", "in_at", "out_at", "expected_out_at", "voided_at")}
@@ -231,10 +255,13 @@ async def _rows(db, access, board, visits, people, *, single=False):
             state=visit.state, place=_place(visit, places), location_id=visit.location_id, place_text=visit.place_text,
             mobile=visit.mobile, task_label=visit.task_label, travel_minutes=visit.travel_minutes,
             presence_minutes=presence_minutes(visit), overdue=overdue(visit, instant), open_at_close=visit.open_at_close,
+            last_heard_at=contact.heard.at.astimezone(zone) if contact.heard else None,
+            last_heard_source=contact.heard.source if contact.heard else None,
+            not_heard=contact.not_heard, unanswered=contact.unanswered,
             events=by_visit[visit.id],
             **_equipment_fields(access, board, visit, held[visit.membership_id]),
-            actions=_tag_actions(access, board, target, visit)))
-    return rows, by_visit[None]
+            actions=_tag_actions(access, board, target, visit, contact.unanswered)))
+    return rows, [event for event in by_visit[None] if event["kind"] == "handover"]
 
 
 async def board_detail(db, access, board):
@@ -288,7 +315,7 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None):
                        actions=_board_actions(viewer, board, True, active))
         current = S.TeamTagBoardHeader(**current).model_dump(mode="json")
         if row is not None:
-            data = dict(row, actions=_tag_actions(viewer, board, target, visit),
+            data = dict(row, actions=_tag_actions(viewer, board, target, visit, row["unanswered"]),
                         **_equipment_fields(viewer, board, visit, held))
             messages[user_id] = dict(type="member_tag_changed", header=current,
                                      data=S.TeamMemberTagResponse(**data).model_dump(mode="json"))
@@ -309,8 +336,11 @@ async def open_board(db, access, user, data):
         linked = await db.scalar(select(Net.id).where(Net.id == data.net_id, Net.team_id == access.team_id))
         if linked is None:
             raise HTTPException(422, "Choose a net linked to this team.")
+    fields = data.model_dump()
+    if data.check_minutes is None:
+        fields["check_minutes"] = access.tag_board_check_minutes
     board = TeamTagBoard(team_id=access.team_id, opened_at=now(), opened_by_id=user.id, keeper_id=user.id,
-                         **data.model_dump())
+                         **fields)
     existing = select(TeamTagBoard.id).where(TeamTagBoard.team_id == access.team_id, TeamTagBoard.closed_at.is_(None))
     # MySQL lacks filtered indexes. Its team lock protects the lookup and insert.
     if db.get_bind().dialect.name == "mysql":
@@ -391,6 +421,9 @@ async def close_board(db, access, board, user, data):
         raise HTTPException(409, {"open_tags": [
             dict(**people[visit.membership_id][2], place=_place(visit, places), state=visit.state)
             for visit in visits]})
+    # A roll call still open ends here, so whoever never answered is recorded.
+    if board.roll_call_started_at is not None:
+        await _finish_roll_call(db, board, user)
     board.closed_at = now()
     board.closed_by_id = user.id
     board.closed_with_open_tags = bool(ids)
@@ -400,6 +433,49 @@ async def close_board(db, access, board, user, data):
     record_team_history(db, board.team_id, "team.tag_board_closed", user, details={
         "board_id": board.id, "acknowledged_membership_ids": ids})
     await db.flush()
+
+
+# ========== ROLL CALL ==========
+
+def _board_event(board, user, kind, at, visit=None):
+    return TeamMemberTagEvent(board_id=board.id, member_tag_id=visit.id if visit else None, kind=kind,
+                              at=at, recorded_at=at, recorded_by_id=user.id, channel="board")
+
+
+async def start_roll_call(db, access, board, user):
+    """Everyone with an open tag starts unanswered (accountability.py)."""
+    if not A.may_close_tag_board(access, board):
+        raise HTTPException(403, DENIED)
+    if not A.may_start_roll_call(access, board):
+        raise HTTPException(409, "A roll call is already open.")
+    board.roll_call_started_at = now()
+    visits, _ = await open_visits(db, board, board.roll_call_started_at)
+    db.add(_board_event(board, user, "roll_call_started", board.roll_call_started_at))
+    record_team_history(db, board.team_id, "team.tag_roll_call_started", user, details={
+        "board_id": board.id, "called": len(visits)})
+    await db.flush()
+
+
+async def _finish_roll_call(db, board, user):
+    """Record who never answered on their own tags. Team history gets counts only."""
+    recorded = now()
+    visits, status = await open_visits(db, board, recorded)
+    missing = [visit for visit in visits if status[visit.id].unanswered]
+    for visit in missing:
+        db.add(_board_event(board, user, "roll_call_unanswered", recorded, visit))
+    db.add(_board_event(board, user, "roll_call_ended", recorded))
+    board.roll_call_started_at = None
+    record_team_history(db, board.team_id, "team.tag_roll_call_ended", user, details={
+        "board_id": board.id, "unanswered": len(missing)})
+    await db.flush()
+
+
+async def end_roll_call(db, access, board, user):
+    if not A.may_close_tag_board(access, board):
+        raise HTTPException(403, DENIED)
+    if not A.may_end_roll_call(access, board):
+        raise HTTPException(409, "This roll call has ended.")
+    await _finish_roll_call(db, board, user)
 
 
 # ========== VISITS AND EVENTS ==========
@@ -533,3 +609,28 @@ async def correct_tag(db, access, board, user, member_tag_id, data, *, void=Fals
         note = data.note
     visit.version += 1
     return await _record(db, access, board, person, visit, user, data, kind, recorded, recorded, note)
+
+
+async def mark_heard(db, access, board, user, member_tag_id, data):
+    """Record contact with someone still on the board. The visit itself does
+    not change, so its version stays and nobody's open form goes stale."""
+    mine = data.channel == "self"
+    # Refuse before looking up any people's records for a header-only viewer.
+    if not mine and not A.may_assist_tags(access, board):
+        raise HTTPException(403, DENIED)
+    visit = await db.scalar(select(TeamMemberTag).where(
+        TeamMemberTag.id == member_tag_id, TeamMemberTag.board_id == board.id))
+    if mine and (visit is None or visit.membership_id != access.membership_id):
+        raise HTTPException(403, DENIED)
+    if visit is None:
+        raise HTTPException(404, "Member tag not found.")
+    if mine and board.closed_at is None and board.roll_call_started_at is None:
+        raise HTTPException(409, "This roll call has ended.")
+    person = await _person(db, access, visit.membership_id)
+    if not A.may_mark_heard(access, board, person[1], visit, data.channel):
+        raise HTTPException(403, DENIED)
+    recorded = now()
+    at = (data.at or recorded).astimezone(timezone.utc)
+    if not (visit.en_route_at or visit.in_at) <= at <= recorded:
+        raise HTTPException(422, "Choose a time between when the tag began and now.")
+    return await _record(db, access, board, person, visit, user, data, "heard", at, recorded, data.note)

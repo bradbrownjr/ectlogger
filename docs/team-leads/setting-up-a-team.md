@@ -4,7 +4,7 @@ summary: Starting a team, the Getting started list, listing it so people can app
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-18
+revised: 2026-12-22
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -85,6 +85,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 |---|---|---|
 | Who may open a tag board | Members | Choose **Staff** to limit opening a board to team administrators and roster managers. |
 | Show En route on the tag board | On | Lets people report that they are on the way before they arrive. |
+| Minutes without contact before someone is overdue | 60 | The check interval a new [Tag Board](/docs/team-leads/tag-board/#find-anyone-overdue) starts with, 0 to 1440. 0 turns it off. The person opening a board can change it for that board. |
 | Remove places, tasks and notes this many days after a board closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits and travel minutes stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |

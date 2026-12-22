@@ -99,6 +99,12 @@ describe('describeTeamHistory', () => {
       .toBe("Removed a former member's contact details: by staff");
   });
 
+  it('gives roll call and overdue counts without names', () => {
+    expect(describeTeamHistory(entry('team.tag_roll_call_started', { board_id: 4, called: 1 }))).toBe('Started a roll call: 1 person called');
+    expect(describeTeamHistory(entry('team.tag_roll_call_ended', { board_id: 4, unanswered: 2 }))).toBe('Ended a roll call: 2 not answered');
+    expect(describeTeamHistory(entry('team.tag_overdue_digest', { board_id: 4, overdue: 3 }))).toBe('Emailed the keeper about overdue people: 3 people');
+  });
+
   it('reports only what a retention run removed', () => {
     expect(describeTeamHistory(entry('retention.applied', { tag_whereabouts_cleared: 1, tag_notes_cleared: 3 })))
       .toBe('Removed records under the retention settings: places or tasks cleared from 1 visit, 3 board notes cleared');
