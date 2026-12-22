@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { Board, Entry, Header, Visit } from '../services/teamTagBoards';
+import { applyUpdate, byPlace, changesPicker, instant, personLabel, teamTime } from './tagBoard';
+
+const first = { id: 1, version: 2, place: 'Gym', state: 'in', overdue: false } as Visit;
+const next = { id: 2, version: 1, place: 'Mobile', state: 'in', overdue: false } as Visit;
+const board = { id: 4, tags: [first, next], handovers: [], in_count: 2, keeper: 'Alex' } as unknown as Board;
+const header = { id: 4, in_count: 1, keeper: 'Pat', actions: { close: false } } as Header;
+
+describe('Tag Board', () => {
+  it('keeps people without callsigns or linked accounts in the picker', () => {
+    const guest = { membership_id: 5, name: 'Pat', callsign: null };
+    expect(personLabel(guest)).toBe('Pat');
+    expect(personLabel({ ...guest, callsign: 'W1PINE' })).toBe('Pat · W1PINE');
+    expect(personLabel({ ...guest, name: null })).toBe('Member #5');
+  });
+  it('groups repeated visits and retains rows after whereabouts cleanup', () => {
+    const back = { ...first, id: 3 };
+    const cleared = { ...next, place: null };
+    expect(byPlace([next, first, back, cleared])).toEqual([
+      ['Gym', [first, back]], ['Mobile', [next]], ['No place recorded', [cleared]],
+    ]);
+    expect(byPlace([])).toEqual([]);
+  });
+  it('lists overdue people first and never lists someone who left at a place', () => {
+    const late = { ...first, id: 6, overdue: true };
+    const left = { ...first, id: 7, state: 'out' as const };
+    const voided = { ...first, id: 8, voided_at: '2026-03-01T02:00:00Z' };
+    expect(byPlace([first, left, voided, late])).toEqual([['Gym', [late, first]]]);
+  });
+  it('only invalidates the assisted picker for a new, departed or voided visit', () => {
+    const entry = { kind: 'en_route' } as Entry;
+    expect(changesPicker({ ...first, events: [entry] })).toBe(true);
+    for (const kind of ['in', 'moved', 'edited', 'out', 'voided']) {
+      expect(changesPicker({ ...first, events: [entry, { ...entry, kind }] })).toBe(['out', 'voided'].includes(kind));
+    }
+  });
+  it('replaces the header and appends each handover once', () => {
+    const handover = { id: 18, note: 'Change of shift' } as Entry;
+    const message = { type: 'tag_board_changed' as const, data: header, handover };
+    const changed = applyUpdate(board, message);
+    expect(changed.keeper).toBe('Pat');
+    expect(changed.tags).toBe(board.tags);
+    expect(applyUpdate(changed, message).handovers).toEqual([handover]);
+    expect(applyUpdate(changed, { type: 'tag_board_changed', data: header }).handovers).toEqual([handover]);
+  });
+  it('replaces one whole row and header without retaining old equipment or permissions', () => {
+    const old = { ...first, held_equipment: ['Kit'], equipment_note: 'Old' };
+    const data = { ...first, version: 3, held_equipment: [], equipment_note: null };
+    const changed = applyUpdate({ ...board, tags: [old, next] }, { type: 'member_tag_changed', data, header });
+    expect(changed.tags).toEqual([data, next]);
+    expect(changed.tags[1]).toBe(next);
+    expect(changed.in_count).toBe(1);
+    expect(changed.actions).toEqual(header.actions);
+    expect(applyUpdate(changed, { type: 'member_tag_changed', data: old, header: board })).toBe(changed);
+  });
+  it('appends a new visit once even when the HTTP response and socket both arrive', () => {
+    const data = { ...first, id: 5 };
+    const message = { type: 'member_tag_changed' as const, data, header };
+    expect(applyUpdate(applyUpdate(board, message), message).tags).toEqual([first, next, data]);
+  });
+  it('uses the team day across midnight and the offset on the entered date', () => {
+    const zone = 'America/New_York';
+    expect(instant('2026-02-28T21:00', zone)).toBe('2026-03-01T02:00:00.000Z');
+    expect(instant('2026-07-01T09:30', zone)).toBe('2026-07-01T13:30:00.000Z');
+    expect(instant('2026-07-01T09:30', 'Asia/Kathmandu')).toBe('2026-07-01T03:45:00.000Z');
+    expect(teamTime('2026-03-01T02:00:00Z', zone)).toBe(teamTime('2026-02-28T21:00:00Z', 'UTC'));
+    expect(teamTime(null, zone)).toBe('');
+    expect(instant('', zone)).toBeNull();
+    expect(() => instant('2026-03-08T02:30', zone)).toThrow('Choose a valid time');
+  });
+});

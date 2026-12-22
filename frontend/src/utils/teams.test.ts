@@ -526,6 +526,14 @@ describe('settings sections', () => {
     setting('background_check.required', true, false), setting('background_check.renew_months', 36, null),
   ];
 
+  it('groups board controls and keeps the cleanup period with retention', async () => {
+    const { settingChips } = await import('./teams');
+    const rows = [setting('tag_board.who_may_open', 'staff', 'members'), setting('tag_board.en_route', false, true),
+      setting('retention.tag_whereabouts_days', 120, 90)];
+    expect(settingChips('board', rows)).toEqual(['Staff only', 'En route off']);
+    expect(settingChips('records', rows)).toEqual(['Tag board places, tasks and notes']);
+  });
+
   it('opens a section only when a setting in it differs from its default', async () => {
     const { settingSectionStartsOpen } = await import('./teams');
     expect(settingSectionStartsOpen('units', all)).toBe(false);

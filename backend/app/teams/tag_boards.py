@@ -1,0 +1,535 @@
+"""Tag Board (TEAM-ACTIVATION-CALLOUTS.md 5.19).
+
+All writes run under the team lock in teams_core._team_for. The caller commits.
+A visit and its recorder history change together. Only an explicit departure
+sets out_at. A net is a reporting reference and has no part in that decision.
+"""
+from collections import defaultdict
+from datetime import timezone
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException
+from sqlalchemy import case, func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import load_only
+
+from app import schemas as S
+from app.models import (
+    Net, TeamAsset, TeamLocation, TeamMemberProfile, TeamMembership, TeamMemberTag, TeamMemberTagEvent,
+    TeamTagBoard, TeamUnitAssignment, User,
+)
+from app.teams import access as A
+from app.teams import custody
+from app.teams.history import record_team_history
+from app.teams.maintenance import local_day
+from app.teams.members import check_version, member_target, new_member_record, now
+from app.teams.people import account_label, display_callsign, display_name
+from app.teams.units import get_team_unit
+
+DENIED = "You do not have permission for this tag board action."
+ALREADY_ON = "This person already has an open tag."
+OPEN_STATES = ("en_route", "in")
+
+
+# ========== TEAM-SCOPED READS ==========
+
+async def get_board(db, team_id, board_id):
+    board = await db.scalar(select(TeamTagBoard).where(
+        TeamTagBoard.team_id == team_id, TeamTagBoard.id == board_id))
+    if board is None:
+        raise HTTPException(404, "Tag board not found.")
+    return board
+
+
+async def _people(db, access, membership_ids=None):
+    """Only identity and unit scope. The keeper needs neither a roster grant
+    nor access to profile contacts, notes or addresses."""
+    scope = [TeamMembership.team_id == access.team_id]
+    if membership_ids is not None:
+        scope.append(TeamMembership.id.in_(membership_ids))
+    assignments = defaultdict(list)
+    for row in await db.scalars(select(TeamUnitAssignment).where(
+            TeamUnitAssignment.membership_id.in_(select(TeamMembership.id).where(*scope)))):
+        assignments[row.membership_id].append(row)
+    rows = await db.execute(
+        select(TeamMembership, User, TeamMemberProfile)
+        .outerjoin(User, User.id == TeamMembership.user_id)
+        .outerjoin(TeamMemberProfile, TeamMemberProfile.membership_id == TeamMembership.id)
+        .options(load_only(User.name, User.callsign),
+                 load_only(TeamMemberProfile.first_name, TeamMemberProfile.last_name, TeamMemberProfile.callsign))
+        .where(*scope).order_by(TeamMembership.id))
+    today = local_day(now(), access.team_timezone)
+    people = {}
+    for member, user, profile in rows:
+        target = member_target(member, None, assignments[member.id], today)
+        identity = dict(membership_id=member.id, name=display_name(member, user, profile),
+                        callsign=display_callsign(member, user, profile))
+        people[member.id] = (member, target, identity)
+    return people
+
+
+async def _person(db, access, membership_id):
+    people = await _people(db, access, [membership_id])
+    if membership_id not in people:
+        raise HTTPException(404, "Member not found.")
+    return people[membership_id]
+
+
+async def _labels(db, ids):
+    return {user.id: account_label(user) for user in await db.scalars(
+        select(User).options(load_only(User.callsign, User.name)).where(User.id.in_(ids)))}
+
+
+def overdue(visit, instant):
+    """A prompt only. En route, departed and struck rows never count."""
+    return (visit.state == "in" and visit.voided_at is None and visit.expected_out_at is not None
+            and visit.expected_out_at < instant)
+
+
+def presence_minutes(visit):
+    # Cumberland County EMA Meeting Attendance / Event Participant Roster:
+    # the two instants delimit presence. Neither transit nor travel is added.
+    if visit.voided_at or not visit.in_at or not visit.out_at:
+        return None
+    return int((visit.out_at - visit.in_at).total_seconds() // 60)
+
+
+def _board_actions(access, board, people, active):
+    me = A.MemberTarget(access.membership_id, access.stage)
+    return dict(
+        see_people=people, close=A.may_close_tag_board(access, board),
+        handover=A.may_hand_over_tag_board(access, board),
+        add_guest=A.may_add_tag_guest(access, board),
+        tag_others=A.may_offer_assisted_tag(access, board, "in"),
+        assisted_en_route=A.may_offer_assisted_tag(access, board, "en_route"),
+        add_guest_without_unit=A.may_add_tag_guest(access, board, A.MemberTarget(0, "external")),
+        tag_in=not active and A.may_start_member_tag(access, board, me, "self", "in"),
+        en_route=not active and A.may_start_member_tag(access, board, me, "self", "en_route"),
+    )
+
+
+async def headers(db, access, boards):
+    """List and poll share one projection. Even a long list never loads
+    places, event notes or the team's roster."""
+    ids = [board.id for board in boards]
+    labels = await _labels(db, {uid for board in boards for uid in (board.opened_by_id, board.keeper_id)})
+    visit = TeamMemberTag
+    mine = visit.membership_id == access.membership_id
+    present = visit.state == "in"
+    counts = await db.execute(select(
+        visit.board_id, func.count(case((present, 1))), func.count(case((visit.state == "en_route", 1))),
+        func.count(case((present & (visit.expected_out_at < now()), 1))),
+        func.count(case((mine, 1))), func.count(case((mine & visit.state.in_(OPEN_STATES), 1))),
+    ).where(visit.board_id.in_(ids), visit.voided_at.is_(None)).group_by(visit.board_id))
+    by_board = {row[0]: row[1:] for row in counts}
+    zone = ZoneInfo(access.team_timezone)
+    results = []
+    for board in boards:
+        inside, travelling, late, participated, active = by_board.get(board.id, (0, 0, 0, 0, 0))
+        people = A.may_see_tag_people(access, board, bool(participated))
+        actions = _board_actions(access, board, people, active)
+        result = dict(
+            id=board.id, team_id=board.team_id, name=board.name, opened_by_id=board.opened_by_id,
+            opened_by=labels.get(board.opened_by_id), keeper_id=board.keeper_id, keeper=labels.get(board.keeper_id),
+            opened_at=board.opened_at.astimezone(zone), date=local_day(board.opened_at, access.team_timezone),
+            timezone=access.team_timezone, closed_at=board.closed_at.astimezone(zone) if board.closed_at else None,
+            in_count=inside, my_membership_id=access.membership_id, actions=actions,
+        )
+        # A teammate without a tag receives no operational details, even in the past list.
+        if people:
+            result.update(en_route_count=travelling, overdue_count=late, closed_by_id=board.closed_by_id,
+                          closed_with_open_tags=board.closed_with_open_tags, net_id=board.net_id,
+                          incident_label=board.incident_label, authorized_by_name=board.authorized_by_name,
+                          authorized_by_role=board.authorized_by_role, authorized_by_agency=board.authorized_by_agency)
+        results.append(result)
+    return results
+
+
+async def list_boards(db, access):
+    boards = (await db.scalars(select(TeamTagBoard).where(
+        TeamTagBoard.team_id == access.team_id).order_by(TeamTagBoard.id.desc()))).all()
+    return dict(boards=await headers(db, access, boards), actions={"open": A.may_open_tag_board(access)})
+
+
+async def header(db, access, board):
+    return (await headers(db, access, [board]))[0]
+
+
+async def held_equipment(db, team_id):
+    """The outermost kit's holder also holds its contents (custody.py).
+    A tag out never writes to the equipment register."""
+    # The board needs names and containment, never custody terms or serials.
+    items = await db.scalars(select(TeamAsset).where(TeamAsset.team_id == team_id).options(
+        load_only(TeamAsset.name, TeamAsset.parent_id, TeamAsset.archived_at, TeamAsset.held_by_membership_id)))
+    register = {item.id: item for item in items}
+    held = defaultdict(list)
+    for item in register.values():
+        if item.archived_at is None:
+            holder = custody.holder_of(register, item)
+            if holder is not None:
+                held[holder].append(item.name)
+    return held
+
+
+async def _places(db, team_id):
+    return dict((await db.execute(select(TeamLocation.id, TeamLocation.name).where(
+        TeamLocation.team_id == team_id))).all())
+
+
+def _place(visit, places):
+    return "Mobile" if visit.mobile else visit.place_text or places.get(visit.location_id)
+
+
+def _tag_actions(access, board, target, visit):
+    def allowed(channel, kind):
+        return A.may_transition_tag(access, board, target, visit, channel, kind)
+
+    return dict(tag_in=allowed("self", "in"), move=allowed("self", "moved"), tag_out=allowed("self", "out"),
+                assisted_in=allowed("radio", "in"), assisted_move=allowed("radio", "moved"),
+                assisted_out=allowed("radio", "out"), edit=allowed("radio", "edited"), void=allowed("radio", "voided"))
+
+
+def _equipment_fields(access, board, visit, held):
+    # Section 5.19: a departure never returns a kit. Even the warning would
+    # disclose custody to someone who cannot see this person's equipment.
+    visible = held if A.may_see_tag_equipment(access, board, visit.membership_id) else []
+    warn = visible and visit.state == "out" and visit.voided_at is None
+    return dict(held_equipment=visible, equipment_note="Tagging out does not return equipment." if warn else None)
+
+
+def _event_response(event, recorder, zone):
+    """Use the same event ID and team-local times in a live handover and a later read."""
+    return dict(
+        id=event.id, kind=event.kind, at=event.at.astimezone(zone), recorded_at=event.recorded_at.astimezone(zone),
+        recorded_by_id=event.recorded_by_id, recorded_by=recorder, channel=event.channel,
+        note=event.note, travel_minutes=event.travel_minutes, from_keeper_id=event.from_keeper_id,
+        to_keeper_id=event.to_keeper_id)
+
+
+async def _rows(db, access, board, visits, people, *, single=False):
+    """Fetch histories, place names and equipment in batches for all visits."""
+    query = select(TeamMemberTagEvent).where(TeamMemberTagEvent.board_id == board.id)
+    # A write returns one visit. Avoid decrypting anyone else's history.
+    if single:
+        query = query.where(TeamMemberTagEvent.member_tag_id == visits[0].id)
+    events = (await db.scalars(query.order_by(TeamMemberTagEvent.id))).all()
+    labels = await _labels(db, {event.recorded_by_id for event in events})
+    zone = ZoneInfo(access.team_timezone)
+    by_visit = defaultdict(list)
+    for event in events:
+        by_visit[event.member_tag_id].append(_event_response(event, labels.get(event.recorded_by_id), zone))
+    places = await _places(db, access.team_id)
+    held = await held_equipment(db, access.team_id)
+    rows = []
+    instant = now()
+    for visit in visits:
+        _, target, identity = people[visit.membership_id]
+        times = {field: value.astimezone(zone) if (value := getattr(visit, field)) else None
+                 for field in ("en_route_at", "in_at", "out_at", "expected_out_at", "voided_at")}
+        rows.append(dict(
+            **identity, **times, id=visit.id, board_id=board.id, ordinal=visit.ordinal, version=visit.version,
+            state=visit.state, place=_place(visit, places), location_id=visit.location_id, place_text=visit.place_text,
+            mobile=visit.mobile, task_label=visit.task_label, travel_minutes=visit.travel_minutes,
+            presence_minutes=presence_minutes(visit), overdue=overdue(visit, instant), open_at_close=visit.open_at_close,
+            events=by_visit[visit.id],
+            **_equipment_fields(access, board, visit, held[visit.membership_id]),
+            actions=_tag_actions(access, board, target, visit)))
+    return rows, by_visit[None]
+
+
+async def board_detail(db, access, board):
+    result = await header(db, access, board)
+    if not result["actions"]["see_people"]:
+        raise HTTPException(403, DENIED)
+    visits = (await db.scalars(select(TeamMemberTag).where(
+        TeamMemberTag.board_id == board.id).order_by(TeamMemberTag.id))).all()
+    picker = result["actions"]["tag_others"]
+    people = await _people(db, access, None if picker else {visit.membership_id for visit in visits})
+    rows, handovers = await _rows(db, access, board, visits, people)
+    active = {visit.membership_id for visit in visits if not visit.voided_at and visit.state in OPEN_STATES}
+    choices, keepers = [], []
+    for member, target, identity in people.values():
+        if member.id not in active and A.may_start_member_tag(access, board, target, "radio", "in"):
+            choices.append(identity)
+        if result["actions"]["handover"] and A.may_receive_tag_board(board, member):
+            keepers.append(identity)
+    # A scoped manager needs a unit for a new guest. Send the permitted IDs
+    # with the action, so the client never has to reconstruct their grant.
+    guest_units = [unit_id for unit_id in sorted(access.roster_units)
+                   if A.may_add_tag_guest(access, board, A.MemberTarget(0, "external", frozenset({unit_id})))]
+    return dict(**result, tags=rows, handovers=handovers, tag_choices=choices, keeper_choices=keepers,
+                guest_unit_ids=guest_units)
+
+
+# ========== LIVE UPDATES ==========
+
+async def live_updates(db, board, user_ids, *, row=None, handover=None):
+    """Prepare each viewer's data from the same snapshot as the write.
+    The route sends it only after commit. No query per viewer or socket."""
+    viewers = await A.tag_board_viewers(db, board, user_ids)
+    if not viewers:
+        return {}
+    first, _ = next(iter(viewers.values()))
+    common = await header(db, first, board)
+    if row is not None:
+        visit = await _existing(db, board, row["id"])
+        _, target, _ = await _person(db, first, visit.membership_id)
+        # The writer's row is already filtered to what the writer may see.
+        # Start from the register so each viewer gets their own REST answer.
+        held = (await held_equipment(db, board.team_id))[visit.membership_id]
+    # Match the REST schemas, including date and time formatting.
+    if handover is not None:
+        handover = S.TeamTagEventResponse(**handover).model_dump(mode="json")
+    messages = {}
+    for user_id, (viewer, active) in viewers.items():
+        # The writer's membership, actions and equipment visibility never
+        # determine the receiving viewer's buttons or warning.
+        current = dict(common, my_membership_id=viewer.membership_id,
+                       actions=_board_actions(viewer, board, True, active))
+        current = S.TeamTagBoardHeader(**current).model_dump(mode="json")
+        if row is not None:
+            data = dict(row, actions=_tag_actions(viewer, board, target, visit),
+                        **_equipment_fields(viewer, board, visit, held))
+            messages[user_id] = dict(type="member_tag_changed", header=current,
+                                     data=S.TeamMemberTagResponse(**data).model_dump(mode="json"))
+        else:
+            messages[user_id] = dict(type="tag_board_changed", data=current)
+            if handover:
+                messages[user_id]["handover"] = handover
+    return messages
+
+
+# ========== BOARD WRITES ==========
+
+async def open_board(db, access, user, data):
+    if not A.may_open_tag_board(access):
+        raise HTTPException(403, DENIED)
+    # The link is optional and must not expose another team's net.
+    if data.net_id is not None:
+        linked = await db.scalar(select(Net.id).where(Net.id == data.net_id, Net.team_id == access.team_id))
+        if linked is None:
+            raise HTTPException(422, "Choose a net linked to this team.")
+    board = TeamTagBoard(team_id=access.team_id, opened_at=now(), opened_by_id=user.id, keeper_id=user.id,
+                         **data.model_dump())
+    existing = select(TeamTagBoard.id).where(TeamTagBoard.team_id == access.team_id, TeamTagBoard.closed_at.is_(None))
+    # MySQL lacks filtered indexes. Its team lock protects the lookup and insert.
+    if db.get_bind().dialect.name == "mysql":
+        current = await db.scalar(existing)
+        if current is not None:
+            raise HTTPException(409, {"board_id": current})
+    try:
+        db.add(board)
+        await db.flush()
+    except IntegrityError:
+        # The unique index picks the winner. Report only a genuine collision.
+        await db.rollback()
+        current = await db.scalar(existing)
+        if current is None:
+            raise
+        raise HTTPException(409, {"board_id": current}) from None
+    record_team_history(db, access.team_id, "team.tag_board_opened", user, details={"board_id": board.id})
+    return board
+
+
+async def handover(db, access, board, user, data):
+    """ICS transfer of command (5.19): record the briefing and announced
+    effective time. A new arrival never replaces the keeper by itself."""
+    if not A.may_hand_over_tag_board(access, board):
+        raise HTTPException(403, DENIED)
+    member, _, _ = await _person(db, access, data.membership_id)
+    if not A.may_receive_tag_board(board, member):
+        raise HTTPException(422, "Choose another teammate with a linked account.")
+    recorded = now()
+    effective = data.effective_at or recorded
+    previous = await db.scalar(select(func.max(TeamMemberTagEvent.at)).where(
+        TeamMemberTagEvent.board_id == board.id, TeamMemberTagEvent.kind == "handover"))
+    if not (previous or board.opened_at) <= effective <= recorded:
+        raise HTTPException(422, "Choose a time between the start of this keeper's shift and now.")
+    old = board.keeper_id
+    board.keeper_id = member.user_id
+    transfer = TeamMemberTagEvent(
+        board_id=board.id, kind="handover", at=effective, recorded_at=recorded,
+        recorded_by_id=user.id, channel="in_person", note=data.briefing,
+        from_keeper_id=old, to_keeper_id=board.keeper_id)
+    db.add(transfer)
+    record_team_history(db, board.team_id, "team.tag_board_handover", user, details={
+        "board_id": board.id, "from_keeper_id": old, "to_keeper_id": board.keeper_id, "effective_at": effective})
+    await db.flush()
+    return _event_response(transfer, account_label(user), ZoneInfo(access.team_timezone))
+
+
+async def add_guest(db, access, board, user, data):
+    # A unit manager must place the new record in a unit they cover. A
+    # keeper can add a guest without gaining general unit assignment rights.
+    units = [data.unit_id] if data.unit_id is not None else []
+    target = A.MemberTarget(0, "external", frozenset(units))
+    if not A.may_add_tag_guest(access, board, target):
+        raise HTTPException(403, DENIED)
+    if units:
+        unit = await get_team_unit(db, board.team_id, data.unit_id)
+        if unit.archived_at:
+            raise HTTPException(422, "Choose a unit that is in use.")
+    member, _ = await new_member_record(db, board.team_id, user, stage="external", unit_ids=units,
+                                        profile_fields=dict(first_name=data.name, guest_agency=data.agency,
+                                                            guest_title=data.title, phone_cell=data.phone,
+                                                            email=data.email))
+    record_team_history(db, board.team_id, "team.tag_guest_added", user, member, {"board_id": board.id})
+    return dict(membership_id=member.id, name=data.name, callsign=None)
+
+
+async def close_board(db, access, board, user, data):
+    if not A.may_close_tag_board(access, board):
+        raise HTTPException(403, DENIED)
+    visits = (await db.scalars(select(TeamMemberTag).where(
+        TeamMemberTag.board_id == board.id, TeamMemberTag.state.in_(OPEN_STATES),
+        TeamMemberTag.voided_at.is_(None)).order_by(TeamMemberTag.id))).all()
+    ids = [visit.membership_id for visit in visits]
+    # Compare both ways, even when the last person has since left.
+    if set(data.acknowledged_membership_ids) != set(ids):
+        people = await _people(db, access, ids)
+        places = await _places(db, board.team_id)
+        raise HTTPException(409, {"open_tags": [
+            dict(**people[visit.membership_id][2], place=_place(visit, places), state=visit.state)
+            for visit in visits]})
+    board.closed_at = now()
+    board.closed_by_id = user.id
+    board.closed_with_open_tags = bool(ids)
+    for visit in visits:
+        visit.open_at_close = True
+        visit.version += 1
+    record_team_history(db, board.team_id, "team.tag_board_closed", user, details={
+        "board_id": board.id, "acknowledged_membership_ids": ids})
+    await db.flush()
+
+
+# ========== VISITS AND EVENTS ==========
+
+async def _set_place(db, board, visit, place):
+    if place is None:
+        raise HTTPException(422, "Choose a place.")
+    if place.location_id is not None:
+        # Only query identity. No address or access notes enter the board.
+        found = await db.scalar(select(TeamLocation.id).where(
+            TeamLocation.team_id == board.team_id, TeamLocation.id == place.location_id,
+            TeamLocation.archived_at.is_(None)))
+        if found is None:
+            raise HTTPException(422, "Choose a current location on this team.")
+    visit.location_id = place.location_id
+    visit.place_text = place.place_text
+    visit.mobile = place.mobile
+
+
+def _check_times(visit, recorded):
+    times = [time for time in (visit.en_route_at, visit.in_at, visit.out_at) if time is not None]
+    if times != sorted(times) or times[-1] > recorded:
+        raise HTTPException(422, "Enter times in order, up to now.")
+
+
+async def _record(db, access, board, person, visit, user, data, kind, at, recorded, note):
+    """Flush both rows before reading back, including with autoflush disabled."""
+    _check_times(visit, recorded)
+    await db.flush()
+    db.add(TeamMemberTagEvent(board_id=board.id, member_tag_id=visit.id, kind=kind,
+                              at=at, recorded_at=recorded, recorded_by_id=user.id, channel=data.channel,
+                              note=note, travel_minutes=getattr(data, "travel_minutes", None)))
+    await db.flush()
+    rows, _ = await _rows(db, access, board, [visit], {visit.membership_id: person}, single=True)
+    return rows[0]
+
+
+async def _existing(db, board, member_tag_id):
+    visit = await db.scalar(select(TeamMemberTag).where(
+        TeamMemberTag.id == member_tag_id, TeamMemberTag.board_id == board.id))
+    if visit is None:
+        raise HTTPException(404, "Member tag not found.")
+    return visit
+
+
+async def _apply_fields(db, board, visit, data):
+    if "place" in data.model_fields_set:
+        await _set_place(db, board, visit, data.place)
+    for field in ("task_label", "travel_minutes", "expected_out_at"):
+        if field in data.model_fields_set:
+            setattr(visit, field, getattr(data, field))
+
+
+async def change_tag(db, access, board, user, data):
+    """Self and assisted tagging share the entire state machine."""
+    # A teammate without assisted access cannot probe the roster by ID.
+    if not A.may_assist_tags(access, board):
+        requested = A.MemberTarget(data.membership_id, access.stage)
+        if not A.may_change_tag(access, board, requested, data.channel, data.kind):
+            raise HTTPException(403, DENIED)
+    person = await _person(db, access, data.membership_id)
+    target = person[1]
+    if not A.may_change_tag(access, board, target, data.channel, data.kind):
+        raise HTTPException(403, DENIED)
+    recorded = now()
+    at = (data.at or recorded).astimezone(timezone.utc)
+    # A second arrival needs a separate visit only after the first one ended.
+    if data.member_tag_id is None:
+        if not A.may_start_member_tag(access, board, target, data.channel, data.kind):
+            raise HTTPException(403, DENIED)
+        scope = (TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id == data.membership_id)
+        current = await db.scalar(select(TeamMemberTag.id).where(
+            *scope, TeamMemberTag.state.in_(OPEN_STATES), TeamMemberTag.voided_at.is_(None)))
+        if current is not None:
+            raise HTTPException(409, ALREADY_ON)
+        # Voided visits keep their number forever, even when the person returns.
+        last = await db.scalar(select(func.max(TeamMemberTag.ordinal)).where(*scope))
+        visit = TeamMemberTag(board_id=board.id, membership_id=data.membership_id, ordinal=(last or 0) + 1)
+    else:
+        visit = await _existing(db, board, data.member_tag_id)
+        if visit.membership_id != data.membership_id:
+            raise HTTPException(404, "Member tag not found.")
+        check_version(visit, data.version)
+        if not A.may_transition_tag(access, board, target, visit, data.channel, data.kind):
+            raise HTTPException(409, "This tag cannot make that change.")
+        visit.version += 1
+    await _apply_fields(db, board, visit, data)
+    # A move leaves arrival and duration intact.
+    if data.kind == "moved":
+        if not visit.in_at <= at <= recorded:
+            raise HTTPException(422, "Choose a move time between arrival and now.")
+    else:
+        visit.state = data.kind
+        setattr(visit, data.kind + "_at", at)
+    if data.member_tag_id is None:
+        db.add(visit)
+    return await _record(db, access, board, person, visit, user, data, data.kind, at, recorded, data.note)
+
+
+async def correct_tag(db, access, board, user, member_tag_id, data, *, void=False):
+    """An edit corrects facts already recorded. It cannot add or remove a
+    transition. Voiding strikes a visit without erasing the original."""
+    # Refuse before looking up any people's records for a header-only viewer.
+    if not A.may_assist_tags(access, board):
+        raise HTTPException(403, DENIED)
+    visit = await _existing(db, board, member_tag_id)
+    person = await _person(db, access, visit.membership_id)
+    kind = "voided" if void else "edited"
+    if not A.may_transition_tag(access, board, person[1], visit, data.channel, kind):
+        raise HTTPException(403, DENIED)
+    check_version(visit, data.version)
+    recorded = now()
+    # The reason lives only in the encrypted event note.
+    if void:
+        visit.voided_at = recorded
+        note = data.reason
+        record_team_history(db, board.team_id, "team.member_tag_voided", user, person[0],
+                            {"board_id": board.id, "member_tag_id": visit.id})
+    else:
+        fields = data.model_fields_set - {"channel", "version", "note"}
+        if not fields:
+            raise HTTPException(422, "Choose a field to change.")
+        for field in fields & {"en_route_at", "in_at", "out_at"}:
+            value = getattr(data, field)
+            if value is None or getattr(visit, field) is None:
+                raise HTTPException(422, "Only recorded times can be corrected.")
+            setattr(visit, field, value.astimezone(timezone.utc))
+        await _apply_fields(db, board, visit, data)
+        if fields == {"expected_out_at"}:
+            kind = "expected_out_changed"
+        note = data.note
+    visit.version += 1
+    return await _record(db, access, board, person, visit, user, data, kind, recorded, recorded, note)

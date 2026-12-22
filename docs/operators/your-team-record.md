@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-17
+revised: 2026-12-18
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -214,6 +214,21 @@ If you signed in with the address the invite went to, or any address on your acc
 If you signed in with another address, the page says "You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first." You can click **Link my account** to ask, or **Sign in with another account**. If you ask, you see "Your account link is waiting for review." until a team lead decides. Nothing links before that. The link in the email is used up, so if the lead declines, they send a new invite.
 
 Opening the email's link changes nothing until you click. Nobody can link themselves to a record by typing a callsign or a name. If you didn't expect the email, ignore it.
+
+## Tag yourself in
+
+1. Open **Teams** and choose your team.
+2. Choose **Tag Board**. If you see only **Past boards**, ask the keeper when the board will open.
+3. Choose **Tag me in** when you arrive. If you're still travelling and the team uses **En route**, choose that first.
+4. Choose a team location, enter a place name or choose **Mobile**.
+5. Enter your task and expected departure if you know them. Times use the team's time zone.
+6. Click **Tag in** or **En route**. If you chose **En route**, choose **Tag me in** on your row when you arrive.
+7. Use **Move me** if you change places.
+8. Choose **Tag me out** when you leave. Enter your round trip travel minutes if known and click **Tag out**.
+
+The keeper, roster staff and other teammates with a visit on this board can see where you are. **Overdue** leaves you tagged in. If the board has closed, tell the keeper when you left.
+
+Tagging out does not return equipment. A net check-in is separate. See [Tag Board](/docs/team-leads/tag-board/) if you're keeping the board.
 
 ## Find your team's library
 

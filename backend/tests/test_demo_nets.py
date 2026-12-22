@@ -21,6 +21,8 @@ from sqlalchemy import (
 )
 
 from app.database import Base
+from app.types import UTCDateTime
+from sqlalchemy import JSON
 from app.models import (
     ChatImage, CheckIn, Frequency, Net, NetRole, NetStatus, NetTemplate,
     NetTemplateSubscription, StationStatus, User, UserRole, net_template_frequencies,
@@ -504,6 +506,10 @@ def _value_for(column, n: int):
         return n
     if isinstance(kind, (Float, Numeric)):
         return 1.0
+    if isinstance(kind, JSON):
+        return []
+    if isinstance(kind, UTCDateTime):
+        return datetime.now(timezone.utc)  # accepts only aware datetimes
     if isinstance(kind, DateTime):
         return datetime.utcnow()
     if isinstance(kind, Date):

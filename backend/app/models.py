@@ -2243,6 +2243,9 @@ class TeamMemberProfile(Base):
     participation = Column(Text, nullable=False, default="[]")  # JSON list of constants.PARTICIPATION
     skills = Column(Text, nullable=True)
     other_memberships = Column(Text, nullable=True)
+    # External attendees (5.19). Their agency title is not a team appointment.
+    guest_agency = Column(String(200))
+    guest_title = Column(String(200))
     # The step of the member's background check (constants.BACKGROUND_CHECK),
     # each step with its own date; background_check_on is the approved date.
     # Never the form, the date of birth or any result detail: the agency keeps
@@ -3715,3 +3718,101 @@ class TeamKitGuideReport(Base):
     resolution = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     resolved_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     resolved_at = Column(UTCDateTime, nullable=True)
+
+
+# ========== TAG BOARD (TEAM-ACTIVATION-CALLOUTS.md 5.19) ==========
+TEAM_TAG_PURPOSE = "ectlogger-teams-presence-v1"
+
+
+class TeamTagBoard(Base):
+    """A team's sign-in sheet. Neither the authorizing person nor the optional
+    net link confers any authority. The keeper starts as the opener."""
+    __tablename__ = "team_tag_boards"
+    # MySQL has no partial indexes. Never turn these into unconditional
+    # uniqueness there. All writers also serialize under the team lock.
+    __table_args__ = (
+        Index("uq_team_open_tag_board", "team_id", unique=True,
+              sqlite_where=text("closed_at IS NULL"), postgresql_where=text("closed_at IS NULL"))
+        .ddl_if(dialect=("sqlite", "postgresql")),
+    )
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    opened_at = Column(UTCDateTime, nullable=False)
+    opened_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    keeper_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    authorized_by_name = Column(String(200))
+    authorized_by_role = Column(String(200))
+    authorized_by_agency = Column(String(200))
+    net_id = Column(Integer, ForeignKey("nets.id", ondelete="SET NULL"))
+    incident_label = Column(String(200))
+    closed_at = Column(UTCDateTime)
+    closed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    closed_with_open_tags = Column(Boolean, nullable=False, default=False)
+
+
+class TeamMemberTag(Base):
+    """One visit. The ordinal survives edits and voids for the agency's row ID.
+    Keep the Cumberland County EMA attendance roster's round-trip minutes
+    separate from the interval between arrival and departure (5.19)."""
+    __tablename__ = "team_member_tags"
+    __table_args__ = (
+        UniqueConstraint("board_id", "membership_id", "ordinal", name="uq_team_member_tag_visit"),
+        Index("uq_team_open_member_tag", "board_id", "membership_id", unique=True,
+              sqlite_where=text("voided_at IS NULL AND state IN ('en_route', 'in')"),
+              postgresql_where=text("voided_at IS NULL AND state IN ('en_route', 'in')"))
+        .ddl_if(dialect=("sqlite", "postgresql")),
+    )
+
+    id = Column(Integer, primary_key=True)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"), nullable=False)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id"), nullable=False, index=True)
+    ordinal = Column(Integer, nullable=False)
+    state = Column(String(12), nullable=False)
+    en_route_at = Column(UTCDateTime)
+    in_at = Column(UTCDateTime)
+    out_at = Column(UTCDateTime)
+    expected_out_at = Column(UTCDateTime)
+    location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
+    place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    mobile = Column(Boolean, nullable=False, default=False)
+    task_label = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    travel_minutes = Column(Integer)
+    voided_at = Column(UTCDateTime)
+    open_at_close = Column(Boolean, nullable=False, default=False)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamMemberTagEvent(Base):
+    """Append-only recorder and channel. A handover belongs to the board
+    itself and carries a briefing instead of a member tag reference."""
+    __tablename__ = "team_member_tag_events"
+
+    id = Column(Integer, primary_key=True)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"), nullable=False, index=True)
+    member_tag_id = Column(Integer, ForeignKey("team_member_tags.id", ondelete="CASCADE"), index=True)
+    kind = Column(String(30), nullable=False)
+    at = Column(UTCDateTime, nullable=False)
+    recorded_at = Column(UTCDateTime, nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    channel = Column(String(12), nullable=False)
+    note = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    # Which entry supplied a travel figure stays clear after later moves.
+    travel_minutes = Column(Integer)
+    from_keeper_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    to_keeper_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class TeamTagBoardExport(Base):
+    """Receipt for a set of rows sent to the agency's master spreadsheet."""
+    __tablename__ = "team_tag_board_exports"
+    __table_args__ = (UniqueConstraint("board_id", "export_number", name="uq_team_tag_board_export"),)
+
+    id = Column(Integer, primary_key=True)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"), nullable=False)
+    export_number = Column(Integer, nullable=False)
+    exported_at = Column(UTCDateTime, nullable=False)
+    exported_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    row_count = Column(Integer, nullable=False)
+    row_ids = Column(JSON, nullable=False)

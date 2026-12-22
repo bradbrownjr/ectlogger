@@ -105,10 +105,11 @@ async def lifespan(_app: FastAPI):
 
 
 # Uvicorn includes the request path in both access and ASGI trace records.
-# Calendar links and roster invite tokens are credentials, even on failed requests.
+# Calendar links, roster invites and board socket URLs contain credentials even on failed requests.
 def _omit_bearer_link(record: logging.LogRecord) -> bool:
     message = record.getMessage()
-    return "/api/calendar-feed/" not in message and "/api/teams/invites/" not in message
+    return ("/api/calendar-feed/" not in message and "/api/teams/invites/" not in message
+            and "/api/ws/teams/tag-boards/" not in message)
 
 
 for _logger_name in ("uvicorn.access", "uvicorn.asgi"):
@@ -329,6 +330,40 @@ class ConnectionManager:
 
 
 manager = ConnectionManager()
+# A board and a net can have the same numeric ID. Never share their sockets.
+tag_board_manager = ConnectionManager()
+
+
+@app.websocket("/api/ws/teams/tag-boards/{board_id}")
+async def tag_board_socket(websocket: WebSocket, board_id: int, token: Optional[str] = None):
+    """Authorize before accepting and release the database before waiting for disconnect."""
+    from app.auth import verify_token
+    from app.dependencies import user_from_token_payload
+    from app.models import TeamTagBoard
+    from app.teams.access import tag_board_viewers
+
+    viewer_id = None
+    if token:
+        async with AsyncSessionLocal() as db:
+            user = await user_from_token_payload(db, verify_token(token))
+            if user and user.is_active:
+                board = await db.get(TeamTagBoard, board_id)
+                if board and user.id in await tag_board_viewers(db, board, {user.id}):
+                    viewer_id = user.id
+    # Missing boards and denied viewers get the same refusal, never a guest socket.
+    if viewer_id is None:
+        await websocket.close(code=1008)
+        return
+
+    await tag_board_manager.connect(websocket, board_id, viewer_id)
+    try:
+        # Only committed REST writes publish. Discard both text and binary input.
+        while (await websocket.receive())["type"] != "websocket.disconnect":
+            pass
+    except WebSocketDisconnect:
+        pass
+    finally:
+        tag_board_manager.disconnect(websocket, board_id)
 
 
 async def _ws_heartbeat_loop():

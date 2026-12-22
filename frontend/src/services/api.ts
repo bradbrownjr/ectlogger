@@ -971,6 +971,7 @@ export const signInProvidersApi = {
 };
 // ========== TEAMS ==========
 export interface TeamActions {
+  see_tag_boards?: boolean;
   see_members_view: boolean;
   see_directory: boolean;
   see_full_roster: boolean;

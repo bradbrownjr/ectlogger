@@ -4,7 +4,7 @@ summary: Starting a team, the Getting started list, listing it so people can app
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-15
+revised: 2026-12-18
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -77,12 +77,15 @@ Each row shows who gave the permission and when. **Remove** takes it back. Two l
 
 ## Settings
 
-Open **Settings** on the **Manage** page, change what you need, and click **Save**. The settings are in five folding sections: **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
+Open **Settings** on the **Manage** page, change what you need, and click **Save**. The folding sections include **Team calendar**, **[Tag Board](/docs/team-leads/tag-board/)**, **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
 
 <div class="table-scroll" markdown="1">
 
 | Setting | Default | What it does |
 |---|---|---|
+| Who may open a tag board | Members | Choose **Staff** to limit opening a board to team administrators and roster managers. |
+| Show En route on the tag board | On | Lets people report that they are on the way before they arrive. |
+| Remove places, tasks and notes this many days after a board closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits and travel minutes stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
 | First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |

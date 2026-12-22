@@ -537,7 +537,7 @@ export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(se
 // ========== SETTINGS TAB SECTIONS ==========
 // The Settings tab folds its rows into four sections (DESIGN.md "Folding Form Sections"). A key
 // listed nowhere stays outside every section, so a new setting is never hidden.
-export type SettingSectionId = 'calendar' | 'units' | 'members' | 'reviews' | 'background' | 'records';
+export type SettingSectionId = 'calendar' | 'board' | 'units' | 'members' | 'reviews' | 'background' | 'records';
 
 // The team's background check setting (backend teams/background_check.py): off by default.
 export const BACKGROUND_SETTING_KEYS = ['background_check.required', 'background_check.agency_id', 'background_check.form_id', 'background_check.renew_months'];
@@ -546,7 +546,8 @@ export const RENEW_MONTHS_MIN = 1;
 export const RENEW_MONTHS_MAX = 120;
 
 export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
-  { id: 'calendar', title: 'Team calendar', caption: 'The time zone used for maintenance dates.', keys: ['timezone'] },
+  { id: 'calendar', title: 'Team calendar', caption: 'The time zone for the Tag Board and maintenance dates.', keys: ['timezone'] },
+  { id: 'board', title: 'Tag Board', caption: 'Who can open a board and how to report travel.', keys: ['tag_board.who_may_open', 'tag_board.en_route'] },
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
   { id: 'members', title: 'Members', caption: 'Who sees the directory, and unit numbers.', keys: ['roster_visible_to_members', 'unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
@@ -579,6 +580,8 @@ export function settingSectionStartsOpen(id: SettingSectionId, settings: readonl
 
 const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   timezone: String,
+  'tag_board.who_may_open': v => v === 'staff' ? 'Staff only' : 'Members',
+  'tag_board.en_route': v => v ? 'En route on' : 'En route off',
   unit_level_names: () => 'Custom unit levels',
   roster_visible_to_members: (v) => (v === false ? 'Directory hidden' : 'Directory shown'),
   unit_number_start: (v) => `Unit numbers start at ${String(v)}`,
@@ -593,6 +596,7 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   'retention.draft_application_days': () => 'Application drafts',
   'retention.former_contact_days': () => 'Former members',
   'retention.import_source_days': () => 'Import rows',
+  'retention.tag_whereabouts_days': () => 'Tag board places, tasks and notes',
 };
 
 /** One short chip per setting in the section that is not at its default, for the folded row. */

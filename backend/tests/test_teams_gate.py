@@ -53,7 +53,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = ("guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = ("tag-place-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -787,11 +787,60 @@ MAINTENANCE_CASES = {
 }
 
 
+# ========== TAG BOARD ==========
+BOARD_LIST = "/api/teams/{team_id}/tag-boards"
+BOARD = BOARD_LIST + "/{board_id}"
+VISIT = BOARD + "/tags/{member_tag_id}"
+
+
+async def seed_tag_board(db, w):
+    from app.models import TeamMemberTag, TeamTagBoard
+
+    board = TeamTagBoard(team_id=w.B, name="Drill", opened_at=NOW,
+                         opened_by_id=w.uid["b_admin"], keeper_id=w.uid["b_admin"])
+    db.add(board)
+    await db.flush()
+    visit = TeamMemberTag(board_id=board.id, membership_id=w.ids["south_rec"], ordinal=1,
+                          state="in", in_at=NOW, place_text="tag-place-b-secret")
+    db.add(visit)
+    await db.commit()
+    w.ids.update(board_id=board.id, member_tag_id=visit.id)
+
+
+def board_params(w):
+    return {**team(w), "board_id": w.ids["board_id"]}
+
+
+def visit_params(w):
+    return {**board_params(w), "member_tag_id": w.ids["member_tag_id"]}
+
+
+BOARD_CASES = {
+    ("GET", BOARD_LIST): Case("b_member", team),
+    ("POST", BOARD_LIST): Case("b_member", team, const({"name": "Drill"}), staff=False),
+    ("GET", BOARD + "/header"): Case("b_member", board_params),
+    ("GET", BOARD): Case("b_admin", board_params),
+    ("POST", BOARD + "/guests"): Case("b_admin", board_params, const({"name": "Guest"}), whole_team=True),
+    ("POST", BOARD + "/handover"): Case("b_admin", board_params, lambda db, w: _const(
+        {"membership_id": w.ids["member"], "briefing": "All clear"}), whole_team=True),
+    ("POST", BOARD + "/close"): Case("b_admin", board_params, lambda db, w: _const(
+        {"acknowledged_membership_ids": [w.ids["south_rec"]]}), whole_team=True),
+    ("POST", BOARD + "/tags"): Case("b_admin", board_params, lambda db, w: _const(
+        {"membership_id": w.ids["open_rec"], "kind": "in", "channel": "radio", "place": {"mobile": True}}),
+        whole_team=True),
+    ("PATCH", VISIT): Case("b_admin", visit_params, const(
+        {"channel": "phone", "version": 1, "travel_minutes": 10}), whole_team=True),
+    ("POST", VISIT + "/void"): Case("b_admin", visit_params, const(
+        {"channel": "phone", "version": 1, "reason": "Wrong name"}), whole_team=True),
+}
+
+
 GUIDE_CASES = guide_gate_cases.cases(Case, maintenance_params, const)
 SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
 
 
 CASES: Dict[tuple, Case] = {
+    **BOARD_CASES,
     **GUIDE_CASES,
     **SWEEP_CASES,
     **MAINTENANCE_CASES,
@@ -1333,6 +1382,8 @@ async def test_gate(client, db, route):
     method, path = route
     case = CASES[route]
     w = await build(db)
+    if route in BOARD_CASES and route != ("POST", BOARD_LIST):
+        await seed_tag_board(db, w)
     if route in GUIDE_CASES:
         await guide_gate_cases.seed(db, w, NOW)
     if route in SWEEP_CASES:
