@@ -53,6 +53,7 @@ async def _zone(db, team):
     return json.loads(row.value), json.loads(row.default_value)
 
 
+@pytest.mark.usefixtures("owner_may_create")
 async def test_new_team_takes_the_creators_time_zone(client, db, owner):
     r = await client.post("/api/teams", headers=auth_headers(owner), json={"name": "T", "timezone": "America/New_York"})
     assert r.status_code in (200, 201), r.text
@@ -89,6 +90,7 @@ async def test_existing_team_keeps_its_stored_levels(db, owner):
 
 # ========== COUNTRY ==========
 
+@pytest.mark.usefixtures("owner_may_create")
 async def test_country_must_be_a_listed_iso_code(client, owner):
     for bad in ("ZZ", "XX", "us", "USA"):
         r = await client.post("/api/teams", headers=auth_headers(owner), json={"name": "T", "country": bad})

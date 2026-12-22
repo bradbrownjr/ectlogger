@@ -173,7 +173,7 @@ class User(Base):
     live_location_town = Column(String(100))  # "Town, ST" reverse-geocoded from the same GPS fix as live_location
     prefer_utc = Column(Boolean, default=False)  # Display times in UTC instead of local time
     last_active = Column(DateTime(timezone=True), index=True)  # Last API request timestamp for online tracking
-    schedule_age_bypass = Column(Boolean, default=False)  # Admin-granted early access to schedule creation
+    schedule_age_bypass = Column(Boolean, default=False)  # Admin-granted early access to creating schedules and teams
     walkthrough_seen = Column(Boolean, default=False, nullable=False)  # Set true after user dismisses the onboarding walkthrough
     avatar_url = Column(String(500), nullable=True)  # Custom profile image URL; overrides Gravatar when set
     website_url = Column(String(500), nullable=True)  # Personal website / YouTube channel link, shown on profile popup

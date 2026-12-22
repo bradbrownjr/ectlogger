@@ -19,14 +19,16 @@ interface EarlyAccessRequestDialogProps {
   onClose: () => void;
   // Server's explanation of which requirement wasn't met (account age or nets attended)
   message: string;
+  // What was refused; one grant covers both
+  creating?: 'schedule' | 'team';
 }
 
 // ========== EARLY ACCESS REQUEST DIALOG ==========
-// Shown instead of the plain error alert when creating a schedule is refused
-// for account age or net participation (403 detail code
-// SCHEDULE_REQUIREMENTS_NOT_MET in routers/templates_core.py). Sends a private
+// Shown instead of the plain error alert when creating a schedule or a team is
+// refused for account age or net participation (403 detail code
+// SCHEDULE_REQUIREMENTS_NOT_MET in services/creation_limits.py). Sends a private
 // email to the admins; the user is emailed back when one grants it.
-const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ open, onClose, message }) => {
+const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ open, onClose, message, creating = 'schedule' }) => {
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -45,7 +47,7 @@ const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ ope
     setSending(true);
     setError('');
     try {
-      await templateApi.requestEarlyAccess(note.trim() || undefined);
+      await templateApi.requestEarlyAccess(note.trim() || undefined, creating === 'team' ? 'teams' : 'schedules');
       setSent(true);
     } catch (err: any) {
       setError(err.response?.status === 429
@@ -69,7 +71,7 @@ const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ ope
           <LockClockIcon sx={{ fontSize: 40, color: 'warning.main', flexShrink: 0, mt: 0.5 }} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h6" gutterBottom>
-              Cannot Create Schedule Yet
+              {creating === 'team' ? 'Cannot Create Team Yet' : 'Cannot Create Schedule Yet'}
             </Typography>
             <Typography variant="body1" color="text.secondary" paragraph>
               {message}
@@ -83,7 +85,7 @@ const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ ope
                 </Typography>
                 <TextField
                   label="Note to the administrators (optional)"
-                  placeholder="For example, which net you are setting up"
+                  placeholder={`For example, which ${creating === 'team' ? 'team' : 'net'} you are setting up`}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   multiline

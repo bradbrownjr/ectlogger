@@ -4,7 +4,7 @@ summary: Inviting people, editing an account's identity and role, undoing a call
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-08
+revised: 2026-12-22
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/users-and-roles/
@@ -119,13 +119,13 @@ Open the account with **Edit User**. When the account holds any spots this way, 
 
 **Banning or deleting the account reverts all of them at once**, so for an account you're banning anyway you don't need to revert each one first. Banning also frees the callsign, so the real operator can use it on their own account.
 
-## Early access to schedule creation
+## Early access to schedules and teams {#early-access-to-schedule-creation}
 
-If your instance requires an account to be a certain age or have checked into a minimum number of nets before it can create a schedule (set on the [Security tab](/docs/admins/security-and-mfa/)), every row carries a stopwatch icon. Click it to grant that one person early access anyway, for a known, trusted operator who hasn't hit the threshold. The stopwatch turns green once early access is granted; click it again to take it back. It is orange while the account is still younger than the age requirement. This applies to every schedule, including the one-time occurrence the dashboard's **+** button creates behind the scenes when someone starts a net.
+If your instance requires an account to be a certain age or have checked into a minimum number of nets before it can create a schedule or start a team (set on the [Security tab](/docs/admins/security-and-mfa/)), every row carries a stopwatch icon. Click it to grant that one person early access anyway, for a known, trusted operator who hasn't hit the threshold. The stopwatch turns green once early access is granted; click it again to take it back. It is orange while the account is still younger than the age requirement. This applies to every schedule, including the one-time occurrence the dashboard's **+** button creates behind the scenes when someone starts a net.
 
-Someone who is turned away when they try to create a schedule can send all admins a request for early access from that same message, with an optional note. It arrives by email with their account age and how many nets they have attended, and its **Open the Users tab** button opens this table showing only them. Before granting it, click their callsign in the Users table to open their profile and see the nets they have attended. When you grant it, they get an email saying they can go ahead.
+Someone who is turned away when they try to create a schedule or start a team can send all admins a request for early access from that same message, with an optional note. It arrives by email with their account age and how many nets they have attended, and its **Open the Users tab** button opens this table showing only them. Before granting it, click their callsign in the Users table to open their profile and see the nets they have attended. When you grant it, they get an email saying they can go ahead.
 
-Early access bypasses the account-age and net-participation requirements only. It does not raise the daily cap on how many schedules an account can create.
+Early access bypasses the account-age and net-participation requirements only, for schedules and teams. It does not raise the daily cap on how many of each an account can create.
 
 ## Admin mode
 

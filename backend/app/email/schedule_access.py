@@ -1,7 +1,7 @@
-"""Emails for the schedule-creation early access request.
+"""Emails for the early access request (creating schedules and teams).
 
-A user who doesn't yet meet the schedule-creation requirements (account age,
-net participation; see routers/templates_core.py) can ask the admins for early
+A user who doesn't yet meet the creation requirements (account age, net
+participation; see services/creation_limits.py) can ask the admins for early
 access from the refusal dialog. This goes by private email to every admin,
 never to the public GitHub tracker the feedback form uses, since it carries
 the requester's email address and history. The requester hears back when an
@@ -38,7 +38,7 @@ async def send_early_access_request(
     min_participations: int,
     note: Optional[str],
 ):
-    """Ask an admin to grant a user early access to schedule creation."""
+    """Ask an admin to grant a user early access to creating schedules and teams."""
     from jinja2 import Template as JinjaTemplate
 
     html_content = JinjaTemplate("""
@@ -46,7 +46,7 @@ async def send_early_access_request(
     <html><head><style>{{ style }}</style></head>
     <body><div class="container">
         <h2>Early access request</h2>
-        <p><strong>{{ requester_display }}</strong> is asking for early access to create schedules on {{ app_name }}.</p>
+        <p><strong>{{ requester_display }}</strong> is asking for early access to create schedules and teams on {{ app_name }}.</p>
         <div class="meta">
             <p><strong>Email:</strong> {{ requester_email }}</p>
             <p><strong>Account age:</strong> {{ account_age_days }} day(s) (requirement: {{ min_age_days }})</p>
@@ -80,26 +80,28 @@ async def send_early_access_request(
 
 
 async def send_early_access_granted(to_email: str):
-    """Tell a user an admin granted them early access to schedule creation."""
+    """Tell a user an admin granted them early access to creating schedules and teams."""
     from jinja2 import Template as JinjaTemplate
 
     html_content = JinjaTemplate("""
     <!DOCTYPE html>
     <html><head><style>{{ style }}</style></head>
     <body><div class="container">
-        <h2>You can now create schedules</h2>
-        <p>An administrator has granted you early access on {{ app_name }}. You can create a net schedule now.</p>
+        <h2>You can now create schedules and teams</h2>
+        <p>An administrator has granted you early access on {{ app_name }}. You can create a net schedule or start a team now.</p>
         <p><a class="button" href="{{ create_url }}">Create a schedule</a></p>
+        <p><a class="button" href="{{ teams_url }}">Open Teams</a></p>
     </div></body></html>
     """).render(
         style=_STYLE,
         app_name=settings.app_name,
         create_url=f"{settings.frontend_url}/scheduler/create",
+        teams_url=f"{settings.frontend_url}/teams",
     )
 
     logger.info("EMAIL", f"Sending early access granted notice to {to_email}")
     await send_email(
         to_email=to_email,
-        subject=f"You can now create schedules — {settings.app_name}",
+        subject=f"You can now create schedules and teams — {settings.app_name}",
         html_content=html_content,
     )

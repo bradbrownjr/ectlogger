@@ -1,8 +1,7 @@
 import json
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from io import BytesIO
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile, status
 from PIL import Image
@@ -23,8 +22,6 @@ from app.services.callsign_people import resolve_person
 from app.audit import record_schedule_event, user_label
 from app.services.distribution_list import record_distribution_list_change
 from app.models import (
-    AppSettings,
-    CheckIn,
     Frequency,
     NCSRotationMember,
     NetTemplate,
@@ -42,11 +39,23 @@ from app.schemas import (
 )
 from app.teams.access import activity_team_identities
 from app.teams.activity import change_activity_team, visible_activity_team
-from app.utils import NET_LOGO_DIR, save_resized_logo, user_callsigns
+from app.utils import NET_LOGO_DIR, save_resized_logo
 from app.services.net_logos import logo_url_for, release_logo
 from app.services.report_sections import dump_sections
 from app.services.channel_plan import apply_channel_plan
-from app.services.demo_nets import DEMO_CONVERSION_REFUSED, DEMO_SCHEDULE_TYPE, not_on_demo_net
+from app.services.demo_nets import DEMO_CONVERSION_REFUSED, DEMO_SCHEDULE_TYPE
+# count_nets_participated and SCHEDULE_REQUIREMENTS_NOT_MET are also imported from here by tests.
+from app.services.creation_limits import (
+    SCHEDULE_REQUIREMENTS_NOT_MET,
+    SCHEDULES,
+    TEAMS,
+    CreationEligibility,
+    CreationEligibilityResponse,
+    check_creation_eligibility,
+    count_nets_participated,
+    creation_eligibility_response,
+    require_creation_eligibility,
+)
 from app.routers.ncs_rotation import resync_pending_duty_ncs
 
 # Same limits/pattern as the net logo upload (routers/nets_core.py) and the
@@ -87,124 +96,20 @@ async def may_administer_schedule(db: AsyncSession, template: NetTemplate, user:
     return is_admin(user) or await is_owner_or_co_manager(db, template, user)
 
 
-# Code sent in a 403's detail when the account-age or net-participation
-# requirement refused a new schedule. The app keys off it to offer "Request
-# early access" (POST /templates/early-access-request). The daily limit does
-# not carry it, since early access does not lift that limit.
-SCHEDULE_REQUIREMENTS_NOT_MET = "schedule_requirements_not_met"
-
-
-@dataclass
-class ScheduleEligibility:
-    """Outcome of check_schedule_creation_eligibility.
-
-    ``early_access_would_help`` is True when the refusal is one an admin's
-    early access (User.schedule_age_bypass) clears: account age or net
-    participation, never the daily limit. The counts and minimums are filled in
-    for every non-admin so the early access request email can quote them.
-    """
-    eligible: bool
-    message: str = ""
-    early_access_would_help: bool = False
-    account_age_days: int = 0
-    min_age_days: int = 0
-    nets_participated: int = 0
-    min_participations: int = 0
-
-
-async def count_nets_participated(db: AsyncSession, user: User) -> int:
-    """Distinct nets this user has checked into, under any of their callsigns.
-
-    Matches by callsign like the profile's own net count (utils.user_callsigns),
-    so a station logged by voice before registering still counts.
-    """
-    callsigns = user_callsigns(user)
-    if not callsigns:
-        return 0
-    # Demo nets don't count: checking into your own throwaway net must not
-    # meet the participation requirement (services/demo_nets.py).
-    result = await db.execute(
-        select(func.count(func.distinct(CheckIn.net_id)))
-        .where(CheckIn.callsign.in_(callsigns))
-        .where(not_on_demo_net(CheckIn.net_id))
-    )
-    return result.scalar() or 0
-
-
-async def check_schedule_creation_eligibility(db: AsyncSession, user: User) -> ScheduleEligibility:
-    """Check if user is eligible to create schedules based on app settings.
-
-    Admins bypass all checks. Early access (``schedule_age_bypass``) bypasses
-    the account-age and participation requirements but not the daily limit.
-    """
-    if is_admin(user):
-        return ScheduleEligibility(eligible=True)
-
-    result = await db.execute(select(AppSettings).where(AppSettings.id == 1))
-    settings = result.scalar_one_or_none()
-
-    if not settings:
-        min_age_days = 7
-        min_participations = 1
-        max_per_day = 5
-    else:
-        min_age_days = settings.schedule_min_account_age_days if settings.schedule_min_account_age_days is not None else 7
-        min_participations = settings.schedule_min_net_participations if settings.schedule_min_net_participations is not None else 1
-        max_per_day = settings.schedule_max_per_day if settings.schedule_max_per_day is not None else 5
-
-    account_age_days = 0
-    if user.created_at:
-        account_age_days = (datetime.now(timezone.utc) - user.created_at.replace(tzinfo=timezone.utc)).days
-    outcome = ScheduleEligibility(
-        eligible=True,
-        account_age_days=account_age_days,
-        min_age_days=min_age_days,
-        nets_participated=await count_nets_participated(db, user),
-        min_participations=min_participations,
-    )
-
-    if not user.schedule_age_bypass:
-        if min_age_days > 0 and user.created_at and account_age_days < min_age_days:
-            days_remaining = min_age_days - account_age_days
-            outcome.eligible = False
-            outcome.early_access_would_help = True
-            outcome.message = f"Your account must be at least {min_age_days} days old to create schedules. Please wait {days_remaining} more day(s)."
-            return outcome
-
-        if min_participations > 0 and outcome.nets_participated < min_participations:
-            outcome.eligible = False
-            outcome.early_access_would_help = True
-            outcome.message = f"You must participate in at least {min_participations} net(s) before creating schedules. You have participated in {outcome.nets_participated}."
-            return outcome
-
-    if max_per_day > 0:
-        today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-        templates_today_result = await db.execute(
-            select(func.count(NetTemplate.id))
-            .where(NetTemplate.owner_id == user.id)
-            .where(NetTemplate.created_at >= today_start)
-        )
-        templates_today = templates_today_result.scalar() or 0
-        if templates_today >= max_per_day:
-            outcome.eligible = False
-            outcome.message = f"You have reached the daily limit of {max_per_day} schedules. Please try again tomorrow."
-
-    return outcome
+async def check_schedule_creation_eligibility(db: AsyncSession, user: User) -> CreationEligibility:
+    """Whether the user may create a schedule now (services/creation_limits.py,
+    shared with team creation)."""
+    return await check_creation_eligibility(db, user, SCHEDULES)
 
 
 class EarlyAccessRequest(BaseModel):
     note: Optional[str] = Field(None, max_length=1000)
+    # What the requester was refused, for the wording of a 400. One grant
+    # covers both (services/creation_limits.py).
+    creating: Literal["schedules", "teams"] = "schedules"
 
 
-class ScheduleEligibilityResponse(BaseModel):
-    eligible: bool
-    message: str = ""
-    # SCHEDULE_REQUIREMENTS_NOT_MET when early access would lift the refusal
-    # (the same code create_template's 403 carries), else None.
-    code: Optional[str] = None
-
-
-@router.get("/eligibility", response_model=ScheduleEligibilityResponse)
+@router.get("/eligibility", response_model=CreationEligibilityResponse)
 async def get_schedule_eligibility(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -213,12 +118,7 @@ async def get_schedule_eligibility(
     the new-schedule page opens so a refusal comes before the form is filled
     in (KD1OM, 2026-11-13). The same check create_template makes on save.
     Response: { eligible, message, code }."""
-    outcome = await check_schedule_creation_eligibility(db, current_user)
-    return ScheduleEligibilityResponse(
-        eligible=outcome.eligible,
-        message=outcome.message,
-        code=SCHEDULE_REQUIREMENTS_NOT_MET if outcome.early_access_would_help else None,
-    )
+    return await creation_eligibility_response(db, current_user, SCHEDULES)
 
 
 @router.post("/early-access-request")
@@ -229,15 +129,18 @@ async def request_early_access(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Ask the admins, by private email, for early access to schedule creation.
+    """Ask the admins, by private email, for early access to creating schedules
+    and teams.
 
-    Request: ``{"note": optional str}``. Response: ``{"message": str}``.
+    Request: ``{"note": optional str, "creating": "schedules" (default) or
+    "teams"}``. Response: ``{"message": str}``.
     400 when the requirements a grant would lift aren't what is holding this
     user back (already eligible, already granted, or only the daily limit).
     """
-    outcome = await check_schedule_creation_eligibility(db, current_user)
+    kind = TEAMS if data.creating == "teams" else SCHEDULES
+    outcome = await check_creation_eligibility(db, current_user, kind)
     if not outcome.early_access_would_help:
-        raise HTTPException(status_code=400, detail="You don't need early access to create schedules.")
+        raise HTTPException(status_code=400, detail=f"You don't need early access to create {kind.noun}.")
 
     admin_emails = await active_admin_emails(db)
     if not admin_emails:
@@ -264,7 +167,7 @@ async def request_early_access(
         except Exception as e:
             logger.error("SCHEDULE", f"Failed to send early access request to admin {admin_email}: {e}")
 
-    logger.info("SCHEDULE", f"Early access to schedule creation requested by {requester_display}")
+    logger.info("SCHEDULE", f"Early access to schedules and teams requested by {requester_display}")
     return {"message": "Your request was sent to the administrators."}
 
 
@@ -276,14 +179,7 @@ async def create_template(
 ):
     """Create a new net template"""
     # Check eligibility for schedule creation (admins bypass)
-    eligibility = await check_schedule_creation_eligibility(db, current_user)
-    if not eligibility.eligible:
-        if eligibility.early_access_would_help:
-            raise HTTPException(status_code=403, detail={
-                "code": SCHEDULE_REQUIREMENTS_NOT_MET,
-                "message": eligibility.message,
-            })
-        raise HTTPException(status_code=403, detail=eligibility.message)
+    await require_creation_eligibility(db, current_user, SCHEDULES)
     
     # Serialize field_config and schedule_config to JSON
     field_config_json = json.dumps(template_data.field_config) if template_data.field_config else None

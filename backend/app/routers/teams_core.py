@@ -17,6 +17,9 @@ from app.models import (
     Net, NetTemplate, Team, TeamAppointment, TeamGrant, TeamLibraryItem, TeamMemberProfile, TeamMembership,
     TeamPolicySetting, TeamSectionLink, TeamUnit, User,
 )
+from app.services.creation_limits import (
+    TEAMS, CreationEligibilityResponse, creation_eligibility_response, require_creation_eligibility,
+)
 from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams.activity import change_activity_team
@@ -164,6 +167,8 @@ async def list_teams(db: Db, user: Viewer):
 @router.post("", response_model=S.TeamDetail, response_model_exclude_unset=True, status_code=201)
 async def add_team(data: S.TeamCreate, db: Db, user: SignedIn):
     """Create a hidden team with its settings and its first administrator."""
+    # The anti-spam limits schedules have (services/creation_limits.py).
+    await require_creation_eligibility(db, user, TEAMS)
     team = await create_team(db, user, **data.model_dump())
     record_event(db, "team.created", user, target_type="team", target_id=team.id, target_label=team.name)
     await db.flush()
@@ -171,6 +176,14 @@ async def add_team(data: S.TeamCreate, db: Db, user: SignedIn):
     response = await _detail(db, team, access, user)
     await db.commit()
     return response
+
+
+@router.get("/eligibility", response_model=CreationEligibilityResponse)
+async def get_team_eligibility(db: Db, user: SignedIn):
+    """Whether the signed-in user may start a team right now, asked when Start a
+    team opens so a refusal comes before the form is filled in. The same check
+    add_team makes on save. Response: { eligible, message, code }."""
+    return await creation_eligibility_response(db, user, TEAMS)
 
 
 @router.get("/linkable", response_model=list[S.TeamIdentity])
