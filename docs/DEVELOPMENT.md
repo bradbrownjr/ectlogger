@@ -2474,6 +2474,21 @@ send across restarts. `collect_overdue` makes the list and `deliver` sends it,
 so another channel only needs a second `deliver`. Neither ever changes a tag.
 Tests: `backend/tests/test_teams_tag_board_accountability.py`.
 
+**Exports and the sign-in sheet.** `teams/tag_exports.py` builds both from one
+row per visit that was not voided. A row's ID is
+`B{board}-M{membership}-{visit number}` and never changes. Each CSV download
+writes a `TeamTagBoardExport` receipt, and a later one is named a re-run in its
+filename and its Export number column. Contact columns follow the roster
+export's rule, and the download needs `may_export_tag_board`. Cells go through
+`utils_csv.spreadsheet_cell`. `teams/roster_templates.py` holds the agency
+layouts (`TeamRosterTemplate`, revision 0031). Footer text is stored and
+printed as given, and a layout with no source cannot be published. The PDF is
+drawn in the browser (`components/teams/boards/SignInSheetPrint.tsx`). The
+team's usual layout is the `tag_board.roster_template` setting. No column
+mapping or report category is claimed; that is M4.
+Tests: `backend/tests/test_teams_tag_exports.py`,
+`frontend/src/utils/signInSheet.test.ts`.
+
 `ConnectionManager` in `main.py` tracks connections per net and broadcasts to every
 socket on that net. Every message has the shape `type` / `data` / `timestamp`, plus a
 `user_id` on relayed messages.

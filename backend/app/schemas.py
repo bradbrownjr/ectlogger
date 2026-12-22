@@ -7685,3 +7685,130 @@ class TeamTagBoardResponse(TeamTagBoardHeader):
     tag_choices: list[TeamTagPerson]
     keeper_choices: list[TeamTagPerson]
     guest_unit_ids: list[int]
+
+
+# ========== TAG BOARD EXPORTS AND SIGN-IN SHEET (5.19) ==========
+RosterHeading = Annotated[str, Field(max_length=80)]
+
+
+class TeamRosterTemplateLabels(TagBoardInput):
+    """Headings that differ from the plain ones. A blank keeps the plain one."""
+    occasion: RosterHeading | None = None
+    date: RosterHeading | None = None
+    start: RosterHeading | None = None
+    end: RosterHeading | None = None
+    name: RosterHeading | None = None
+    title: RosterHeading | None = None
+    agency: RosterHeading | None = None
+    phone: RosterHeading | None = None
+    email: RosterHeading | None = None
+    travel: RosterHeading | None = None
+    time_in: RosterHeading | None = None
+    time_out: RosterHeading | None = None
+
+
+class TeamRosterTemplateWrite(BaseModel):
+    # Not TagBoardInput: the agency's footer is kept exactly as given.
+    model_config = {"extra": "forbid"}
+    title: str = Field(min_length=1, max_length=200)
+    agency_id: int | None = None
+    labels: TeamRosterTemplateLabels = Field(default_factory=TeamRosterTemplateLabels)
+    footer_text: str | None = Field(None, max_length=5000)
+    source: str | None = Field(None, max_length=500)
+    revision_date: date | None = None
+    published: bool = False
+
+    @field_validator("title", "source", mode="before")
+    @classmethod
+    def trim(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("footer_text")
+    @classmethod
+    def blank_footer(cls, value):
+        return value if value and value.strip() else None
+
+
+class TeamRosterTemplateUpdate(TeamRosterTemplateWrite):
+    version: int = Field(ge=1)
+
+
+class TeamRosterTemplateResponse(BaseModel):
+    id: int
+    version: int
+    title: str
+    agency_id: int | None
+    agency: str | None
+    labels: dict[str, str]
+    footer_text: str | None
+    source: str | None
+    revision_date: date | None
+    published: bool
+    is_default: bool
+
+
+class TeamRosterTemplateList(BaseModel):
+    templates: list[TeamRosterTemplateResponse]
+    actions: dict[str, bool]
+
+
+class TeamTagSheetOptions(BaseModel):
+    people: list[TeamTagPerson]
+    # Everyone tagged on the newest other board with the same name.
+    last_ids: list[int]
+    last_date: date | None
+    templates: list[TeamRosterTemplateResponse]
+    default_template_id: int | None
+
+
+class TeamTagSheetRequest(TagBoardInput):
+    board_id: int | None = None
+    blank: bool = False
+    # The occasion, date and people of a blank sheet.
+    name: TagLabel | None = None
+    on: date | None = None
+    membership_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(default_factory=list, max_length=1000)
+    # Left out: the team's chosen layout. Null: plain headings.
+    template_id: int | None = None
+
+    @model_validator(mode="after")
+    def complete(self):
+        if self.board_id is None and not (self.blank and self.name):
+            raise ValueError("A sheet with no board is blank and needs a name.")
+        if not self.blank and (self.name or self.on or self.membership_ids):
+            raise ValueError("A filled sheet takes its name, date and people from the board.")
+        return self
+
+
+class TeamTagSheetLayout(BaseModel):
+    title: str
+    agency: str | None
+    labels: dict[str, str]
+    footer_text: str | None
+    source: str | None
+    revision_date: date | None
+
+
+class TeamTagSheetRow(BaseModel):
+    membership_id: int
+    name: str | None
+    callsign: str | None
+    title: str | None
+    agency: str | None
+    phone: str | None
+    email: str | None
+    travel_minutes: int | None
+    time_in: datetime | None
+    time_out: datetime | None
+
+
+class TeamTagSheet(BaseModel):
+    occasion: str
+    date: date | None
+    start: datetime | None
+    end: datetime | None
+    timezone: str
+    team_name: str
+    blank: bool
+    layout: TeamTagSheetLayout
+    rows: list[TeamTagSheetRow]

@@ -36,6 +36,7 @@ from app.teams.policy import (
     CHECK_MINUTES_MAX, REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, TRAINING_KEYS,
     settings_dict, valid_timezone,
 )
+from app.teams.roster_templates import published_template
 from app.teams.service import create_team
 from app.teams.units import check_unit_archive, get_team_unit, place_unit
 
@@ -343,7 +344,8 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     default = json.loads(row.default_value)
     value = data.value
     valid = type(value) is type(default)
-    if key in ("unit_number_start", "review_period_days", *BG_NUMBER_KEYS) or key in RETENTION_KEYS:
+    if key in ("unit_number_start", "review_period_days", "tag_board.roster_template", *BG_NUMBER_KEYS) \
+            or key in RETENTION_KEYS:
         # null means keep (retention) or not set (unit_number_start, and
         # review_period_days: records are not reviewed; the background check's
         # agency, form and renewal). bool is not a number here.
@@ -377,6 +379,9 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     if key == "timezone" and not valid_timezone(value):
         raise HTTPException(422, "Choose a valid time zone.")
 
+    if key == "tag_board.roster_template" and value is not None \
+            and await published_template(db, team.id, value) is None:
+        raise HTTPException(422, "Choose one of the team's published layouts.")
     if key == BG.AGENCY_KEY and value is not None and await BG.active_agency(db, team.id, value) is None:
         raise HTTPException(422, "Choose one of the team's agencies.")
     if key == BG.FORM_KEY and value is not None:

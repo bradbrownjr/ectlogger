@@ -477,7 +477,9 @@ async def test_digest_once_per_interval_then_a_new_spell(client, db, world, cloc
     mail, = outbox
     assert mail.to == w.owner.email and "Hall A" in mail.html and "past expected out" in mail.html
     assert "Private" not in mail.html and "Sam" not in mail.html
-    assert w.account.callsign not in mail.subject and mail.subject.startswith("1 overdue on Practice")
+    assert "Times are in Eastern time." in mail.html and "America/New_York" not in mail.html
+    assert "Open the board</a>" in mail.html and "?tab=board" in mail.html
+    assert w.account.callsign not in mail.subject and mail.subject.startswith("1 to check on: Practice (")
     # Sam joins the list; still one message per interval.
     assert await run(21) == 0 and await run(35) == 0
     assert await run(36) == 1

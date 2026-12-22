@@ -1,6 +1,6 @@
 ---
 title: Tag Board
-summary: Open a board, record arrivals and departures, find anyone overdue, call the roll, hand over to the next keeper and close the board.
+summary: Open a board, record arrivals and departures, find anyone overdue, call the roll, hand over, close the board, and send attendance to a served agency.
 kind: How-to
 audience: Board keepers, team administrators and roster managers
 owner: KC1JMH
@@ -31,7 +31,7 @@ By default any teammate with an account can open a board. A team administrator c
 
 ## Record a visit
 
-The keeper and team administrators can record visits across the team. Roster managers can record visits for the people they manage. Times on the board use the team's time zone.
+The keeper and team administrators can record visits across the team. Roster managers can record visits for the people they manage. Times on the board use the team's time zone, and a time from today is shown without its date.
 
 1. Choose **Tag in** for an arrival or **Tag someone en route** for someone still travelling.
 2. Choose the person by name or callsign. They can be on the roster without an account or callsign.
@@ -77,7 +77,7 @@ An open board refreshes at least once a minute while the timer runs. It plays a 
 
 The keeper gets one email listing everyone overdue, with each person's place and last contact. It goes within a few minutes of someone becoming overdue, then at most once per check interval while anyone still is. With the interval off, it repeats at most once an hour. After a handover it goes to the new keeper.
 
-It goes to the address the keeper signs in with. If the keeper has turned off email notifications, none is sent.
+It goes to the address the keeper signs in with. If the keeper has turned off email notifications, none is sent. **Open the board** in the email goes to it. Sign in first if asked.
 
 ## Call the roll
 
@@ -109,6 +109,44 @@ Someone who tags in after the roll call starts isn't on its list. Anyone unanswe
 When there's no open board, choose the board under **Past boards**. The keeper or roster staff can still record a departure with **Tag out**. Edits and voids stop at close.
 
 Tagging out does not return equipment. Record a return in [Equipment](/docs/team-leads/equipment/). A linked net keeps its own check-ins. Closing either leaves the other open.
+
+## Send attendance to the agency
+
+The keeper, team administrators and whole-team roster managers can download a board's rows to paste into a served agency's attendance spreadsheet.
+
+1. Open the board. For a closed one, choose it under **Past boards**.
+2. Choose **Export CSV**.
+
+There is one row for each visit that wasn't voided, with these columns: Row ID, Export number, Occasion, Date, Name, Callsign, Title, Agency, Phone, Email, Time in, Time out, Presence minutes, Travel minutes round trip, Recorded by and Channel.
+
+- Someone still on the board has an empty **Time out**. Someone who reported en route and hasn't arrived has an empty **Time in**.
+- Travel is in its own column and isn't part of **Presence minutes**.
+- A guest's agency and title are the ones entered with **Add guest**. A teammate's agency is your team.
+- Phone and email are filled in as on the [roster export](/docs/team-leads/exports-and-history/#the-two-kinds). A keeper who isn't roster staff gets them only for people who share their contact details with the team.
+
+A visit keeps its **Row ID** in every export. If you export the same board again, the file name and the **Export number** column say it is a re-run, with the date of the first export. Check the master spreadsheet for those Row IDs before you paste, so nobody is counted twice. Each export is listed in the team's History.
+
+## Print a sign-in sheet
+
+1. On a board, choose **Sign-in sheet**. Before any board is open, team administrators and whole-team roster managers have the same button on the **Tag Board** tab.
+2. Choose **Filled in from this board** or **Blank, with expected people**. Without a board the sheet is blank, so enter the meeting or event name and date.
+3. For a blank sheet, check **Expected people**. It starts with everyone on the last board of the same name. Add or remove anyone.
+4. Choose a **Layout** and click **Download PDF**.
+
+The sheet prints on Letter paper, landscape, with columns for name, title, agency, phone, email, round trip travel, time in and time out. A blank or open board's sheet has empty lines for walk-ins. Enter what people write on it under [Record a visit](#record-a-visit), with the channel **Paper**. It is not ICS-211.
+
+## Use an agency's layout
+
+A layout carries an agency's own title, column headings and footer text. Team administrators set them up.
+
+1. On the **Tag Board** tab, with no board open, choose **Sheet layouts**, then **Add layout**.
+2. Enter the sheet title and choose the agency, or **Whole team**.
+3. Copy the footer text exactly as the agency wrote it. It prints as entered.
+4. Enter the source (who gave you the form, or the document it came from) and its revision date.
+5. Change any column headings that differ under **Column headings**.
+6. Turn on **Published** and click **Save**.
+
+A layout can't be published without a source, or with footer text and no revision date. The sheet prints both under the footer. To use one layout by default, choose it under **Sign-in sheet layout** in [Settings](/docs/team-leads/setting-up-a-team/#settings). Without one, the sheet has plain headings and no footer text.
 
 ## Next
 

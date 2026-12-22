@@ -59,7 +59,7 @@ MISSING = {
     "net_open": "The net has not closed.",
     "no_close_time": "The net has no recorded close time.",
     "no_check_out_time": "Checked out with no time recorded.",
-    "long_net": "Never checked out of a net that ran over 12 hours. Add a check-out time, or correct when the net ended.",
+    "long_net": "Never checked out of a net that ran over 12 hours. If it was left open, correct when it ended.",
     "time_not_recorded": "Checked in with no time recorded.",
     "end_before_start": "The end time is before the start time.",
 }
@@ -611,7 +611,10 @@ def _figures(rows):
 
 
 def _totals(rows):
-    return dict(people=len({row.person["membership_id"] for row in rows}), **_figures(rows))
+    """people: those with time, not somebody listed only for travel."""
+    present = {row.person["membership_id"] for row in rows
+               if row.minutes or row.overlap_here_minutes or row.overlap_elsewhere_minutes}
+    return dict(people=len(present), **_figures(rows))
 
 
 def _by_person(rows):

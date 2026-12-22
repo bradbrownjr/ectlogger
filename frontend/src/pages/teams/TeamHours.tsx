@@ -11,6 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamHoursApi, type HoursReportData } from '../../services/teamHours';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../utils/teamExport';
+import { zoneName } from '../../utils/tagBoard';
 import { teamViewKey } from '../../utils/teams';
 
 const titleSx = { typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, overflowWrap: 'anywhere' } as const;
@@ -94,7 +95,7 @@ function TeamHoursPage() {
       <PeriodPicker period={period} shown={shown} thisYear={Number((data?.as_of ?? today).slice(0, 4))}
         onChange={(next) => setParams(next ? { period: next } : {})} />
       {data && <Typography variant="body2" color="text.secondary">
-        {recordDate(data.first_day)} to {recordDate(data.last_day)} · {data.timezone}
+        {recordDate(data.first_day)} to {recordDate(data.last_day)} · {zoneName(data.timezone)}
       </Typography>}
     </Stack></Paper>}
 

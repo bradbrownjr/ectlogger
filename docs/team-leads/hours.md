@@ -47,7 +47,7 @@ Hours are shown to one decimal place, worked from whole minutes, so a column of 
 |---|---|
 | Tagged in with no departure time | Open the tag board and use **Tag out**. See [Tag Board](/docs/team-leads/tag-board/). |
 | The net has not closed | Close the net. |
-| Never checked out of a net that ran over 12 hours | If the net ended earlier than recorded, open the net, click **Edit net** and correct **Actual End Time**. |
+| Never checked out of a net that ran over 12 hours | If the net ended earlier than recorded, open the net, click **Edit net** and correct **Actual End Time**. A net that did run that long can't count them yet: a check-out time can't be entered after the net closes. |
 | Questions about joined dates or stages | Open the person's record and check their stage and membership dates. |
 | The check-in belongs to an account that is not linked to their record | [Invite them to link their account](/docs/team-leads/invites-and-account-links/). |
 | Logged under a callsign other than their primary one | If the log has the wrong callsign, correct it on the net. |

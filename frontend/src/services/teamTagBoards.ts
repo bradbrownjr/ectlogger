@@ -72,7 +72,7 @@ export interface Header extends Opening {
   my_membership_id: number;
   actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
     'add_guest' | 'add_guest_without_unit' | 'handover' | 'close' |
-    'start_roll_call' | 'end_roll_call', boolean>;
+    'start_roll_call' | 'end_roll_call' | 'export', boolean>;
 }
 export interface Board extends Header {
   tags: Visit[];
@@ -109,11 +109,88 @@ interface Guest {
   unit_id: number | null;
 }
 
+// ========== SIGN-IN SHEET AND ITS LAYOUTS ==========
+export const SHEET_HEADINGS = ['occasion', 'date', 'start', 'end', 'name', 'title', 'agency', 'phone', 'email',
+  'travel', 'time_in', 'time_out'] as const;
+export type SheetHeading = typeof SHEET_HEADINGS[number];
+export interface RosterLayoutFields {
+  title: string;
+  agency_id: number | null;
+  labels: Partial<Record<SheetHeading, string>>;
+  footer_text: string | null;
+  source: string | null;
+  revision_date: string | null;
+  published: boolean;
+}
+export interface RosterLayout extends RosterLayoutFields {
+  id: number;
+  version: number;
+  agency: string | null;
+  is_default: boolean;
+}
+export interface SheetOptions {
+  people: Person[];
+  last_ids: number[];
+  last_date: string | null;
+  templates: RosterLayout[];
+  default_template_id: number | null;
+}
+export interface SheetRequest {
+  board_id?: number;
+  blank: boolean;
+  name?: string;
+  on?: string | null;
+  membership_ids?: number[];
+  template_id: number | null;
+}
+export interface SheetRow extends Person {
+  title: string | null;
+  agency: string | null;
+  phone: string | null;
+  email: string | null;
+  travel_minutes: number | null;
+  time_in: string | null;
+  time_out: string | null;
+}
+export interface Sheet {
+  occasion: string;
+  date: string | null;
+  start: string | null;
+  end: string | null;
+  timezone: string;
+  team_name: string;
+  blank: boolean;
+  layout: {
+    title: string;
+    agency: string | null;
+    labels: Record<SheetHeading, string>;
+    footer_text: string | null;
+    source: string | null;
+    revision_date: string | null;
+  };
+  rows: SheetRow[];
+}
+export function rosterLayouts(team: number) {
+  const root = `/teams/${team}/roster-templates`;
+  return {
+    list: () => api.get<{ templates: RosterLayout[]; actions: { manage: boolean } }>(root),
+    add: (data: RosterLayoutFields) => api.post<RosterLayout>(root, data),
+    change: (id: number, data: RosterLayoutFields & { version: number }) => api.put<RosterLayout>(`${root}/${id}`, data),
+    remove: (id: number, version: number) => api.delete(`${root}/${id}`, { params: { version } }),
+  };
+}
+
 // ========== TAG BOARD REST CALLS ==========
 export function tagBoards(team: number) {
   const root = `/teams/${team}/tag-boards`;
   return {
-    list: () => api.get<{ boards: Header[]; check_minutes: number; actions: { open: boolean } }>(root),
+    list: () => api.get<{ boards: Header[]; check_minutes: number;
+      actions: { open: boolean; sheet: boolean; manage_templates: boolean } }>(root),
+    // A POST: the server records each export.
+    exportCsv: (id: number) => api.post<Blob>(`${root}/${id}/export`, undefined, { responseType: 'blob' }),
+    sheetOptions: (board_id?: number, name?: string) =>
+      api.get<SheetOptions>(`${root}/sheet-options`, { params: { board_id, name } }),
+    sheet: (data: SheetRequest) => api.post<Sheet>(`${root}/sheet`, data),
     header: (id: number) => api.get<Header>(`${root}/${id}/header`, BACKGROUND_REQUEST_CONFIG),
     read: (id: number, background = false) => api.get<Board>(`${root}/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
     open: (data: Opening) => api.post<Header>(root, data),

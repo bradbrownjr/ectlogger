@@ -3829,3 +3829,25 @@ class TeamTagBoardExport(Base):
     exported_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     row_count = Column(Integer, nullable=False)
     row_ids = Column(JSON, nullable=False)
+
+
+class TeamRosterTemplate(Base):
+    """A served agency's (or the team's) sign-in sheet layout (5.19). The
+    agency's own wording is stored and printed verbatim, with where it came
+    from and its revision date. A layout with no recorded source stays a
+    draft: routers never publish it."""
+    __tablename__ = "team_roster_templates"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    # Null: the layout is for the whole team rather than one agency.
+    agency_id = Column(Integer, ForeignKey("team_served_agencies.id", ondelete="CASCADE"))
+    title = Column(String(200), nullable=False)
+    # Only the headings that differ from the plain ones (teams/roster_templates.py).
+    labels = Column(JSON, nullable=False, default=dict)
+    footer_text = Column(Text)
+    source = Column(String(500))
+    revision_date = Column(Date)
+    published_at = Column(UTCDateTime)
+    published_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)

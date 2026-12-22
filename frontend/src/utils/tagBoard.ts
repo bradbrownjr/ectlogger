@@ -68,8 +68,24 @@ export function applyUpdate(board: Board, message: Update): Board {
 
 // API timestamps already carry the team offset. Preserve the displayed minute
 // when populating an input, even when the browser is in another time zone.
-export function teamTime(value: string | null, timeZone: string) {
-  return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone }) : '';
+// The date is left off a time that is today in that zone.
+export function teamTime(value: string | null, timeZone: string, now = new Date()) {
+  if (!value) return '';
+  const time = new Date(value);
+  const day = (date: Date) => date.toLocaleDateString('en-CA', { timeZone });
+  return time.toLocaleString(undefined, { dateStyle: day(time) === day(now) ? undefined : 'medium', timeStyle: 'short', timeZone });
+}
+
+/** The zone in plain words, "Eastern time" for America/New_York. Intl's "longGeneric" name is the CLDR
+ * one that holds all year (MDN, Intl.DateTimeFormat timeZoneName); a zone with no such name keeps what
+ * the browser gives. */
+export function zoneName(timeZone: string) {
+  if (timeZone === 'UTC' || timeZone === 'Etc/UTC') return 'UTC';
+  const options = { timeZone, timeZoneName: 'longGeneric' } as unknown as Intl.DateTimeFormatOptions;
+  const name = new Intl.DateTimeFormat('en-US', options).formatToParts(new Date())
+    .find(part => part.type === 'timeZoneName')?.value;
+  // "(Canada)" is dropped: a team knows which country its own zone is in.
+  return name?.replace(/ Time( \(Canada\))?$/, ' time') ?? timeZone;
 }
 
 // Find the UTC instant for the entered wall time using the offset on that
@@ -85,5 +101,5 @@ export function instant(value: string, timeZone: string) {
     if (displayed === value) return new Date(candidate).toISOString();
     candidate += wall - Date.parse(displayed + 'Z');
   }
-  throw new Error(`Choose a valid time in ${timeZone}.`);
+  throw new Error(`Choose a valid time in ${zoneName(timeZone)}.`);
 }

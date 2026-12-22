@@ -161,8 +161,9 @@ export function recordPath(teamId: number, membershipId: number, reason?: string
 }
 
 export const netPath = (netId: number) => `/nets/${netId}`;
-// The Tag Board tab shows the open board, with closed ones under Past boards.
-export const boardPath = (teamId: number) => `/teams/${teamId}?tab=board`;
+// The one board an activity has. With several, the Tag Board tab, where past boards are listed.
+export const boardPath = (teamId: number, boardIds: readonly number[]) =>
+  `/teams/${teamId}?tab=board${boardIds.length === 1 ? `&board=${boardIds[0]}` : ''}`;
 
 export const notCountedRows = (data: Pick<HoursReportData, 'activities'>) =>
   data.activities.filter((activity) => activity.not_counted.length).reverse();

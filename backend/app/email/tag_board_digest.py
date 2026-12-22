@@ -12,6 +12,32 @@ SOURCES = {
 }
 
 
+# The browser's plain names (Intl "longGeneric", which is CLDR) for US and
+# Canadian zones, as utils/tagBoard.ts::zoneName shows them on the board.
+# Python has no CLDR, so any other zone is named by its IANA key.
+ZONE_NAMES = {
+    zone: name for name, zones in {
+        "Eastern time": ("America/New_York", "America/Detroit", "America/Toronto", "America/Indiana/Indianapolis",
+                         "America/Kentucky/Louisville"),
+        "Central time": ("America/Chicago", "America/Winnipeg"),
+        "Central Standard time": ("America/Regina",),
+        "Mountain time": ("America/Denver", "America/Boise", "America/Edmonton"),
+        "Mountain Standard time": ("America/Phoenix",),
+        "Pacific time": ("America/Los_Angeles", "America/Vancouver"),
+        "Yukon time": ("America/Whitehorse",),
+        "Alaska time": ("America/Anchorage", "America/Juneau", "America/Sitka", "America/Nome"),
+        "Hawaii-Aleutian time": ("America/Adak",),
+        "Hawaii-Aleutian Standard time": ("Pacific/Honolulu",),
+        "Atlantic time": ("America/Halifax", "America/Moncton"),
+        "Atlantic Standard time": ("America/Puerto_Rico", "America/St_Thomas"),
+        "Newfoundland time": ("America/St_Johns",),
+        "Chamorro Standard time": ("Pacific/Guam", "Pacific/Saipan"),
+        "American Samoa Standard time": ("Pacific/Pago_Pago",),
+        "UTC": ("UTC", "Etc/UTC"),
+    }.items() for zone in zones
+}
+
+
 def clock(value, zone):
     """"14:05" with its day, in the team's zone: a shift can cross midnight."""
     local = value.astimezone(zone)
@@ -39,12 +65,13 @@ async def send_tag_board_digest(to_email, unsubscribe_token, team_id, board_name
     Last heard {{ row.heard }}{% if row.source %} ({{ row.source }}){% endif %}.</li>
     {% endfor %}</ul>
     <p>Times are in {{ zone }}. Everyone listed is still tagged in or en route.</p>
-    <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">Open the team</a></p>
+    <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">Open the board</a></p>
     <p>{{ app_name }}</p>{{ footer }}
     </body></html>
     """, autoescape=True).render(
-        board=board_name, rows=rows, zone=zone.key, url=f"{settings.frontend_url.rstrip('/')}/teams/{team_id}",
+        board=board_name, rows=rows, zone=ZONE_NAMES.get(zone.key, zone.key), url=f"{settings.frontend_url.rstrip('/')}/teams/{team_id}?tab=board",
         app_name=settings.app_name, footer=Markup(get_unsubscribe_footer(unsubscribe_token)))
     # The time keeps mail programs from threading one digest under the last.
-    subject = f"{len(rows)} overdue on {' '.join(board_name.split())} ({clock(now, zone)})"
+    # "To check on": the list also holds people who only missed a roll call.
+    subject = f"{len(rows)} to check on: {' '.join(board_name.split())} ({clock(now, zone)})"
     await send_email(to_email=to_email, subject=subject, html_content=html, unsubscribe_token=unsubscribe_token)

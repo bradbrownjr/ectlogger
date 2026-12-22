@@ -850,12 +850,42 @@ BOARD_CASES = {
 }
 
 
+# ---------- Tag board exports, sign-in sheet and its layouts ----------
+TEMPLATE_LIST = "/api/teams/{team_id}/roster-templates"
+TEMPLATE = TEMPLATE_LIST + "/{template_id}"
+
+
+async def seed_roster_template(db, w):
+    from app.models import TeamRosterTemplate
+
+    template = TeamRosterTemplate(team_id=w.B, title="County roster", labels={})
+    db.add(template)
+    await db.commit()
+    w.ids.update(template_id=template.id)
+
+
+def template_params(w):
+    return {**team(w), "template_id": w.ids["template_id"]}
+
+
+EXPORT_CASES = {
+    ("POST", BOARD + "/export"): Case("b_admin", board_params, whole_team=True),
+    ("GET", BOARD_LIST + "/sheet-options"): Case("b_admin", team, query="?name=Drill"),
+    ("POST", BOARD_LIST + "/sheet"): Case("b_admin", team, const({"blank": True, "name": "Drill"}), whole_team=True),
+    ("GET", TEMPLATE_LIST): Case("b_member", team, staff=False),
+    ("POST", TEMPLATE_LIST): Case("b_admin", team, const({"title": "Plain"}), whole_team=True),
+    ("PUT", TEMPLATE): Case("b_admin", template_params, const({"title": "Renamed", "version": 1}), whole_team=True),
+    ("DELETE", TEMPLATE): Case("b_admin", template_params, query="?version=1", whole_team=True),
+}
+
+
 GUIDE_CASES = guide_gate_cases.cases(Case, maintenance_params, const)
 SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
 
 
 CASES: Dict[tuple, Case] = {
     **BOARD_CASES,
+    **EXPORT_CASES,
     **GUIDE_CASES,
     **SWEEP_CASES,
     **MAINTENANCE_CASES,
@@ -1398,8 +1428,10 @@ async def test_gate(client, db, route):
     method, path = route
     case = CASES[route]
     w = await build(db)
-    if route in BOARD_CASES and route != ("POST", BOARD_LIST):
+    if (route in BOARD_CASES and route != ("POST", BOARD_LIST)) or route in EXPORT_CASES:
         await seed_tag_board(db, w)
+    if route in EXPORT_CASES:
+        await seed_roster_template(db, w)
     if route in GUIDE_CASES:
         await guide_gate_cases.seed(db, w, NOW)
     if route in SWEEP_CASES:

@@ -106,6 +106,7 @@ def _board_actions(access, board, people, active):
         tag_in=not active and A.may_start_member_tag(access, board, me, "self", "in"),
         en_route=not active and A.may_start_member_tag(access, board, me, "self", "en_route"),
         start_roll_call=A.may_start_roll_call(access, board), end_roll_call=A.may_end_roll_call(access, board),
+        export=A.may_export_tag_board(access, board),
     )
 
 
@@ -168,7 +169,8 @@ async def list_boards(db, access):
     boards = (await db.scalars(select(TeamTagBoard).where(
         TeamTagBoard.team_id == access.team_id).order_by(TeamTagBoard.id.desc()))).all()
     return dict(boards=await headers(db, access, boards), check_minutes=access.tag_board_check_minutes,
-                actions={"open": A.may_open_tag_board(access)})
+                actions={"open": A.may_open_tag_board(access), "sheet": A.may_print_blank_tag_sheet(access),
+                         "manage_templates": A.may_manage_roster_templates(access)})
 
 
 async def header(db, access, board):
