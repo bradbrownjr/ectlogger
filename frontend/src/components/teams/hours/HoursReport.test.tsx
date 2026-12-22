@@ -38,7 +38,7 @@ describe('HoursReport', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(0);
     expect(html).toContain('Needs attention (3)');
-    expect(links(html)).toEqual(expect.arrayContaining(['/teams/2?tab=board&board=3', '/nets/5', '/teams/2/members/4?tab=staff', '/teams/2/members/1']));
+    expect(links(html)).toEqual(expect.arrayContaining(['/teams/2?tab=board&amp;board=3', '/nets/5', '/teams/2/members/4?tab=staff', '/teams/2/members/1']));
     // Someone whose line is fixed on the net or board is named without a record link.
     expect(links(html)).not.toContain('/teams/2/members/2');
   });
