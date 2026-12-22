@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BSC;font-weight:600;src:url(../../../training/video-kit/source/fonts/barlow-semi-condensed-latin-600-normal.woff2)}
+@font-face{font-family:BSC;font-weight:700;src:url(../../../training/video-kit/source/fonts/barlow-semi-condensed-latin-700-normal.woff2)}
+@font-face{font-family:Barlow;font-weight:500;src:url(../../../training/video-kit/source/fonts/barlow-latin-500-normal.woff2)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../../training/video-kit/source/fonts/barlow-latin-600-normal.woff2)}
+*{margin:0;box-sizing:border-box}
+body{zoom:1.180556;width:1080px;height:1397.6px;overflow:hidden;background:#f6f8f4;font-family:Barlow,sans-serif;color:#1f2a30;position:relative}
+.rings{position:absolute;right:-330px;top:-330px;z-index:0}
+.body{position:relative;z-index:1;padding:72px 72px 0}
+.kicker{display:inline-block;background:#1d5e2a;color:#fff;font:700 26px BSC;letter-spacing:.08em;text-transform:uppercase;padding:8px 16px;border-radius:6px}
+h1{font:700 88px/1 BSC;letter-spacing:-1px;margin-top:18px}
+.sub{font-size:27px;font-weight:500;color:#3b4750;line-height:1.3;margin-top:18px;max-width:800px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0 24px;margin-top:40px;border-top:2px solid #cfe5cf;padding-top:26px}
+.stats b{display:block;font:700 76px/1 BSC;color:#1d5e2a;letter-spacing:-1px}
+.stats span{display:block;font-size:23px;font-weight:600;color:#3b4750;margin-top:6px}
+.split{margin-top:34px}
+.split .bar{display:flex;gap:2px;height:22px}
+.split .bar i{display:block;border-radius:4px}
+.split .lbl{display:flex;justify-content:space-between;margin-top:10px;font-size:23px;font-weight:500;color:#3b4750}
+.split .lbl b{font:700 30px BSC;color:#1f2a30;margin-right:6px}
+.chart{margin-top:40px}
+.chart h2{font:700 30px BSC;color:#1f2a30}
+.chart svg{display:block;margin-top:10px}
+.join{margin-top:30px;border-top:2px solid #cfe5cf;padding-top:24px}
+.join b{display:block;font:700 44px/1.05 BSC;color:#1d5e2a}
+.join span{display:block;font-size:25px;font-weight:500;color:#3b4750;line-height:1.3;margin-top:8px;max-width:900px}
+.foot{position:absolute;left:72px;right:72px;bottom:48px;display:flex;align-items:center;justify-content:space-between}
+.foot .who{font:600 22px Barlow;color:#5b6b76;text-align:right;line-height:1.4}
+</style></head><body data-ch="296">
+<svg class="rings" width="760" height="760" viewBox="0 0 760 760"><g fill="none" stroke="#dbe8d8" stroke-width="3"><circle cx="380" cy="380" r="370"/><circle cx="380" cy="380" r="270"/><circle cx="380" cy="380" r="170"/></g></svg>
+<div class="body">
+<div class="kicker">ECTLogger turns one</div>
+<h1>One year<br>on the air.</h1>
+<p class="sub">ECTLogger logged its first net on December 18, 2025. Nets in Maine, New Hampshire, Massachusetts and North Carolina use it now.</p>
+<div class="stats">
+<div><b>25</b><span>nets</span></div>
+<div><b>240</b><span>sessions logged</span></div>
+<div><b>2,790</b><span>check-ins</span></div>
+<div><b>490</b><span>stations heard</span></div>
+</div>
+<div class="split">
+<div class="bar" id="split"></div>
+<div class="lbl"><div><b>16</b>scheduled nets</div><div><b>9</b>ad hoc nets</div></div>
+</div>
+<div class="chart"><h2>Sessions logged each month</h2><svg id="chart"></svg></div>
+<div class="join"><b>Bring your net to ECTLogger.</b><span>Free for any net, and open to anyone with a callsign. Every club that joins helps decide what we build next.</span></div>
+</div>
+<div class="foot"><img src="../../../training/video-kit/source/brand/lockup-light.svg" height="72"><div class="who">Figures as of December 22, 2026<br>app.ectlogger.us</div></div>
+<script>
+// Held net sessions per month, demo nets left out, from production 2026-12-22.
+// December 2026 is the month so far.
+const DATA=[["Dec",1],["Jan",3],["Feb",3],["Mar",1],["Apr",1],["May",4],["Jun",14],["Jul",16],["Aug",22],["Sep",24],["Oct",34],["Nov",72],["Dec",45]];
+const W=936,H=Number(document.body.dataset.ch||250),TOP=34,BOT=58,G="#1d5e2a";
+const s=document.getElementById("chart");s.setAttribute("width",W);s.setAttribute("height",H);
+const max=Math.max(...DATA.map(d=>d[1])),step=W/DATA.length,bw=step-26,ph=H-TOP-BOT;
+let o=`<defs><pattern id="h" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#cfe5cf"/><rect width="4" height="10" fill="${G}"/></pattern></defs>`;
+o+=`<line x1="0" x2="${W}" y1="${TOP+ph}" y2="${TOP+ph}" stroke="#b9c9bc" stroke-width="2"/>`;
+DATA.forEach(([m,v],i)=>{const x=i*step+13,h=Math.max(3,v/max*ph),y=TOP+ph-h,last=i==DATA.length-1,r=Math.min(4,h/2);
+o+=`<path d="M${x},${TOP+ph}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${TOP+ph}Z" fill="${last?"url(#h)":G}"/>`;
+if(i==0||i==11||last)o+=`<text x="${x+bw/2}" y="${y-10}" text-anchor="middle" font-family="BSC" font-weight="700" font-size="26" fill="#1f2a30">${v}</text>`;
+o+=`<text x="${x+bw/2}" y="${TOP+ph+28}" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="20" fill="#3b4750">${m}</text>`;
+if(i==0||i==1)o+=`<text x="${x+bw/2}" y="${TOP+ph+52}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="18" fill="#5b6b76">${i?2026:2025}</text>`;
+if(last)o+=`<text x="${x+bw/2}" y="${TOP+ph+52}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="18" fill="#5b6b76">so far</text>`;});
+s.innerHTML=o;
+// Scheduled vs ad hoc split bar.
+document.getElementById("split").innerHTML=`<i style="flex:16;background:${G}"></i><i style="flex:9;background:#7fae86"></i>`;
+</script>
+</body></html>

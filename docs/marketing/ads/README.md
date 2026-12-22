@@ -6,6 +6,7 @@ video kit.
 | Folder | Ad | Files |
 |---|---|---|
 | `on-the-air/` | Net logging, live now: "The log is done when the net is." | `on-the-air-letter.png`, `on-the-air-4x5.png` |
+| `one-year/` | First year in figures: "One year on the air." | `one-year-letter.png`, `one-year-4x5.png` |
 | `teams-coming-soon/` | Teams, coming soon: "Stand by for Teams." | `teams-coming-soon-letter.png`, `teams-coming-soon-4x5.png` |
 
 **Which size where**
@@ -28,6 +29,21 @@ SIL Open Font License). Edit the HTML, then rebuild every PNG:
 
 Check the result at both sizes: nothing may run into the footer, and no line may end
 with one word on its own.
+
+## The one-year figures
+
+`one-year/` has no photo. Its figures came from production on 2026-12-22 and are
+written into the HTML, so they do not update themselves:
+
+- Nets (25) are the schedules on the Scheduler page. Scheduled nets are the weekly,
+  monthly and one-time ones (16); ad hoc nets are the Ad-Hoc ones (9).
+- Sessions, check-ins and stations are the Statistics page's all-time cards
+  (`GET /api/statistics/global`, where "nets" means sessions): held only, demo nets
+  left out.
+- Sessions logged each month counts held sessions by start time, or by scheduled or created time for
+  the 21 with no start time recorded. December 2026 is hatched because the month was
+  not over.
+- The states come from the names of the active weekly and monthly schedules.
 
 ## The photos
 
