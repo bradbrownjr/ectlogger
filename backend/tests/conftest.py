@@ -21,9 +21,11 @@ os.environ.setdefault("EMAIL_ENABLED", "false")
 # (also in-memory, StaticPool) is what endpoints use via get_db override.
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
+import aiosqlite
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
+from sqlalchemy import create_engine
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -38,15 +40,29 @@ from app.auth import create_access_token
 _TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 
 
+@pytest.fixture(scope="session")
+def _schema_file(tmp_path_factory):
+    """The models' schema, created once per run. Creating it takes about 0.75 s, which
+    was most of the suite's time when every test did it; copying it takes about 0.02 s."""
+    path = tmp_path_factory.mktemp("schema") / "schema.db"
+    eng = create_engine(f"sqlite:///{path}")
+    Base.metadata.create_all(eng)
+    eng.dispose()
+    return path
+
+
 @pytest_asyncio.fixture()
-async def engine():
+async def engine(_schema_file):
+    """A new, empty in-memory database for each test, with the full schema."""
     eng = create_async_engine(
         _TEST_DB_URL,
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    async with eng.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    async with eng.connect() as conn:
+        target = (await conn.get_raw_connection()).driver_connection
+        async with aiosqlite.connect(_schema_file) as source:
+            await source.backup(target)
     yield eng
     await eng.dispose()
 
