@@ -50,6 +50,28 @@ def is_background_request(request: Request) -> bool:
     return request.headers.get(BACKGROUND_REQUEST_HEADER) == "1"
 
 
+# `last_active` is saved at most this often per account. A write takes SQLite's
+# lock and holds up every reader, and a team page opens with about ten
+# requests, so stamping each one made four people opening it together fail
+# with "database is locked" (ectteams, 2026-12-22). Nothing reads it more
+# finely than the pre-deploy check's 15 minutes.
+LAST_ACTIVE_EVERY = timedelta(seconds=60)
+# When this process last saved each account's stamp, so requests that arrive
+# together share one write instead of each finding the stored value old.
+_last_active_saved: dict[int, datetime] = {}
+
+
+def _stamp_last_active(user: User) -> bool:
+    """Set `last_active` if it is due. True when there is a change to commit."""
+    now = datetime.now(timezone.utc)
+    saved = _last_active_saved.get(user.id)
+    if user.last_active is not None and saved is not None and now - saved < LAST_ACTIVE_EVERY:
+        return False
+    _last_active_saved[user.id] = now
+    user.last_active = now
+    return True
+
+
 async def user_from_token_payload(db: AsyncSession, payload: Optional[dict]) -> Optional[User]:
     """The account a verified token was issued to, or None. Shared by every
     route and the net WebSocket so they all apply the same rule: the id must
@@ -119,8 +141,8 @@ async def get_current_user(
     # open: a poll from a tab left behind must not.
     deliberate = not is_background_request(request)
     await load_admin_mode(db, user, payload.get("sid"), keep_open=deliberate)
-    if deliberate:
-        user.last_active = datetime.now(timezone.utc)
+    # Admin mode's idle clock is a security timer, so it is saved every time.
+    if deliberate and (_stamp_last_active(user) or admin_mode_open(user)):
         await db.commit()
     # Every request may move admin mode's closing time, so tell an admin's
     # browser each time; its countdown and auto-lock read this.

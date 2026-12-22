@@ -92,3 +92,35 @@ async def test_only_the_exact_marker_value_counts(client, db, owner):
     assert resp.status_code == 200
 
     assert await _last_active(db, owner.id) is not None
+
+
+@pytest.mark.asyncio
+async def test_a_page_opening_saves_one_stamp_not_one_per_request(client, db, engine, owner, monkeypatch):
+    """Each write holds SQLite's lock against every reader. Requests inside a
+    minute share one save; the next minute's first request saves again."""
+    from datetime import timedelta
+    from sqlalchemy import event
+    from app import dependencies
+
+    writes = []
+    owner_id, headers = owner.id, auth_headers(owner)
+
+    @event.listens_for(engine.sync_engine, "before_cursor_execute")
+    def count(conn, cursor, statement, *rest):
+        if statement.startswith("UPDATE users"):
+            writes.append(statement)
+
+    async def open_page():
+        for _ in range(10):
+            resp = await client.get("/api/traffic/inbox", headers=headers)
+            assert resp.status_code == 200
+
+    await open_page()
+    assert len(writes) == 1
+    first = await _last_active(db, owner_id)
+
+    monkeypatch.setitem(dependencies._last_active_saved, owner_id,
+                        dependencies._last_active_saved[owner_id] - timedelta(seconds=61))
+    await open_page()
+    assert len(writes) == 2
+    assert await _last_active(db, owner_id) > first

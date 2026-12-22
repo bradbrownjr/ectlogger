@@ -2389,6 +2389,12 @@ person at the keyboard — which silently defeated the pre-deploy "is anyone usi
 now" safety check. Note the net-view "Online" indicator is unaffected either way: it comes from
 live WebSocket connections (`ConnectionManager.get_online_users`), not from `last_active`.
 
+Requests that do count save `last_active` at most once a minute per account
+(`_stamp_last_active`). Every save takes SQLite's write lock and holds up all readers;
+stamping each request made four people opening a team page together fail with "database
+is locked" (ectteams, 2026-12-22). Never go back to a write per request. Admin mode's
+idle clock is still saved every time, because it is a security timer.
+
 ## WebSocket
 
 The net endpoint is `WS /api/ws/nets/{net_id}?token=<jwt>`.
