@@ -1,0 +1,169 @@
+import type { HoursActivity, HoursFigures, HoursIssue, HoursPerson, HoursReportData } from '../services/teamHours';
+import { personLabel } from './tagBoard';
+
+// ========== TEAM HOURS ==========
+// Words and links for the Hours page. What counts is the server's (app/teams/hours.py);
+// nothing here adds, drops or re-judges a minute.
+
+// ---------- Figures ----------
+// One decimal from the whole minutes, rounded as the server rounds the team page's
+// figures (Python's round(minutes / 60, 1)), so the two never differ.
+export function formatHours(minutes: number): string {
+  const hours = minutes / 60;
+  // x.25 is exact in binary: Python rounds it to the even x.2, toFixed alone would give x.3.
+  return `${(minutes % 60 === 15 ? hours - 0.05 : hours).toFixed(1)} h`;
+}
+
+/** A team page figure, which the server has already rounded to one decimal. */
+export const formatStatHours = (hours: number) => `${hours.toFixed(1)} h`;
+
+export function hoursTileText(stats: { hours_this_month: number | null } | null | undefined): string {
+  const month = stats?.hours_this_month;
+  return month == null ? 'Time on nets and tag boards' : `${formatStatHours(month)} this month`;
+}
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The second line of a person's row: which source the hours came from, and what is beside them. */
+export function breakdownText(row: HoursFigures, activities?: number): string {
+  const overlap = row.overlap_here_minutes + row.overlap_elsewhere_minutes;
+  return [
+    activities != null && plural(activities, 'activity', 'activities'),
+    row.net_minutes > 0 && `Net ${formatHours(row.net_minutes)}`,
+    row.board_minutes > 0 && `Tag board ${formatHours(row.board_minutes)}`,
+    overlap > 0 && `Already counted ${formatHours(overlap)}`,
+    row.travel_minutes > 0 && `Travel ${formatHours(row.travel_minutes)}`,
+  ].filter(Boolean).join(' · ');
+}
+
+/** The one line that explains overlap, or null when nothing was left out. */
+export function overlapLine(figures: HoursFigures): string | null {
+  const minutes = figures.overlap_here_minutes + figures.overlap_elsewhere_minutes;
+  if (!minutes) return null;
+  // Under 3 minutes would read as 0.0 h.
+  const amount = minutes < 3 ? plural(minutes, 'minute', 'minutes') : formatHours(minutes);
+  return `Left out as already counted: ${amount}, when one person was on two nets, or a net and a tag board, at the same time.`;
+}
+
+/** Most hours first, then by name. */
+export function byHours(people: readonly HoursPerson[]): HoursPerson[] {
+  return [...people].sort((a, b) => b.minutes - a.minutes || personLabel(a).localeCompare(personLabel(b)));
+}
+
+// ---------- Periods ----------
+// The period lives in the page address as the API reads it. "" is this month.
+export type PeriodMode = 'this-month' | 'last-month' | 'month' | 'quarter' | 'year' | 'dates';
+
+export const PERIOD_LABELS: Record<PeriodMode, string> = {
+  'this-month': 'This month',
+  'last-month': 'Last month',
+  month: 'Month',
+  quarter: 'Quarter',
+  year: 'Year',
+  dates: 'Two dates',
+};
+
+const DATES = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/;
+
+/** Which picker a period belongs to; null for one the API will refuse. */
+export function periodMode(period: string): PeriodMode | null {
+  if (!period) return 'this-month';
+  if (period === 'last-month') return 'last-month';
+  if (period === 'this-year' || /^\d{4}$/.test(period)) return 'year';
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return 'month';
+  if (/^\d{4}-Q[1-4]$/.test(period)) return 'quarter';
+  if (DATES.test(period)) return 'dates';
+  return null;
+}
+
+export interface PeriodParts {
+  year: number;
+  month: number;
+  quarter: number;
+  from: string;
+  to: string;
+}
+
+/** What the pickers show. shown is the range on screen (or today when there is none). */
+export function periodParts(period: string, shown: { first_day: string; last_day: string }): PeriodParts {
+  const [, from, to] = DATES.exec(period) ?? [];
+  const month = Number(shown.first_day.slice(5, 7));
+  return {
+    year: Number(shown.first_day.slice(0, 4)),
+    month,
+    quarter: Math.ceil(month / 3),
+    from: from ?? shown.first_day,
+    to: to ?? shown.last_day,
+  };
+}
+
+/** The address value for a newly chosen picker, filled from what is on screen. */
+export function periodFor(mode: PeriodMode, parts: PeriodParts): string {
+  if (mode === 'this-month') return '';
+  if (mode === 'last-month') return 'last-month';
+  if (mode === 'month') return `${parts.year}-${String(parts.month).padStart(2, '0')}`;
+  if (mode === 'quarter') return `${parts.year}-Q${parts.quarter}`;
+  if (mode === 'year') return String(parts.year);
+  return `${parts.from}..${parts.to}`;
+}
+
+/** This year back ten, plus the chosen one when it is outside that. */
+export function yearChoices(thisYear: number, chosen: number): number[] {
+  const years = Array.from({ length: 11 }, (_, index) => thisYear - index);
+  return years.includes(chosen) ? years : [...years, chosen].sort((a, b) => b - a);
+}
+
+// ---------- Time that is not in the hours ----------
+// Reasons that are about the person's record, not the net or board they were on.
+export const RECORD_REASONS: readonly string[] = ['membership_unknown', 'dates_conflict', 'shared_callsign', 'account_not_linked'];
+// Of those, the ones staff change on the record's Staff tab (stage, dates, the account invite).
+const STAFF_TAB_REASONS: readonly string[] = ['membership_unknown', 'dates_conflict', 'account_not_linked'];
+
+export type FixPlace = 'record' | 'net' | 'board';
+
+export interface IssueGroup {
+  key: string;
+  message: string;
+  place: FixPlace;
+  reason: string;
+  people: HoursIssue[];
+}
+
+/** An activity's missing and unresolved entries, one group per reason and place to fix it. */
+export function issueGroups(activity: Pick<HoursActivity, 'missing' | 'unresolved'>): IssueGroup[] {
+  const groups = new Map<string, IssueGroup>();
+  for (const issue of [...activity.missing, ...activity.unresolved]) {
+    const place: FixPlace = RECORD_REASONS.includes(issue.reason) ? 'record' : issue.source;
+    const key = `${issue.reason}:${place}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { key, message: issue.message, place, reason: issue.reason, people: [] };
+      groups.set(key, group);
+    }
+    // The same person can be listed once for the net and once for the board.
+    if (!group.people.some((person) => person.membership_id === issue.membership_id)) group.people.push(issue);
+  }
+  return [...groups.values()];
+}
+
+/** Activities with something to fix, newest first, and how many entries they hold. */
+export function needsAttention(activities: readonly HoursActivity[]) {
+  const rows = activities.map((activity) => ({ activity, groups: issueGroups(activity) }))
+    .filter((row) => row.groups.length).reverse();
+  const count = rows.reduce((total, row) => total + row.groups.reduce((sum, group) => sum + group.people.length, 0), 0);
+  return { rows, count };
+}
+
+/** A person's roster record. staff: the viewer keeps the roster, so a stage or date problem opens their Staff tab. */
+export function recordPath(teamId: number, membershipId: number, reason?: string, staff = false): string {
+  const tab = staff && reason && STAFF_TAB_REASONS.includes(reason) ? '?tab=staff' : '';
+  return `/teams/${teamId}/members/${membershipId}${tab}`;
+}
+
+export const netPath = (netId: number) => `/nets/${netId}`;
+// The one board an activity has. With several, the Tag Board tab, where past boards are listed.
+export const boardPath = (teamId: number, boardIds: readonly number[]) =>
+  `/teams/${teamId}?tab=board${boardIds.length === 1 ? `&board=${boardIds[0]}` : ''}`;
+
+export const notCountedRows = (data: Pick<HoursReportData, 'activities'>) =>
+  data.activities.filter((activity) => activity.not_counted.length).reverse();

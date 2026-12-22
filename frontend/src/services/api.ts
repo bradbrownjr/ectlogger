@@ -1000,6 +1000,8 @@ export interface TeamActions {
   apply: boolean;
   // Sent on the team page (not the roster's actions): Manage > Training.
   manage_training?: boolean;
+  // Sent on the team page: the Hours page (services/teamHours.ts).
+  see_hours?: boolean;
 }
 export interface TeamCreate {
   timezone?: string;

@@ -699,7 +699,7 @@ async def test_team_page_figures(client, db, w):
     stats = (await call(client, "GET", f"/{w.team.id}", a.user)).json()["stats"]
     assert stats["hours_this_year"] >= 0.5 and stats["hours_this_month"] is not None
     assert "stats" not in (await call(client, "GET", f"/{w.team.id}", None)).json()
-    assert "hours" not in (await call(client, "GET", "", a.user)).text
+    assert "hours_this" not in (await call(client, "GET", "", a.user)).text
 
 
 async def test_query_count_does_not_grow(client, db, engine, w):

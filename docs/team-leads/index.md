@@ -53,6 +53,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Tag Board](/docs/team-leads/tag-board/)** covers arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next keeper, and running or logging a meeting.
 
+**[Team hours](/docs/team-leads/hours/)** covers the hours report: which time counts, fixing the time that doesn't, and downloading the report as a spreadsheet.
+
 **[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the permissions, the settings, and linking to a section team.
 
 **[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.

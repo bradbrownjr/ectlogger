@@ -37,6 +37,7 @@ import TeamsList from './pages/teams/TeamsList';
 import TeamHome from './pages/teams/TeamHome';
 import TeamManage from './pages/teams/TeamManage';
 import TeamRoster from './pages/teams/TeamRoster';
+import TeamHours from './pages/teams/TeamHours';
 import TeamImports from './pages/teams/TeamImports';
 import TeamImportBatch from './pages/teams/TeamImportBatch';
 import MemberProfile from './pages/teams/MemberProfile';
@@ -328,6 +329,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId" element={<TeamHome />} />
           <Route path="/teams/:teamId/manage" element={<TeamManage />} />
           <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
+          <Route path="/teams/:teamId/hours" element={<TeamHours />} />
           <Route path="/teams/:teamId/roster/import" element={<TeamImports />} />
           <Route path="/teams/:teamId/roster/import/:batchId" element={<TeamImportBatch />} />
           <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />

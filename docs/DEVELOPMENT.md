@@ -874,7 +874,16 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 - **On the team at the time.** Old and new stages are only in `AuditEvent` (`team.membership_stage_changed`), kept `AUDIT_RETENTION_DAYS`. `stage_timeline` replays them and returns None wherever the record has a gap. An approved application records no earlier stage. `joined_on` and `historical_on` settle what the log can't, and a disagreement between them is listed. Any new way to change `TeamMembership.stage` must go through `change_stage`, or the time before it becomes unknown.
 - **Who reads it.** `may_see_team_hours` is `may_export_staff_roster`: everyone's rows. Support access is refused, because the list of people with no departure time is live presence. A teammate gets the team totals and their own rows.
 
-Tests: `backend/tests/test_teams_hours.py`, worked by hand in comments.
+**The Hours page** (`/teams/{id}/hours`, `pages/teams/TeamHours.tsx`, `components/teams/hours/`, `utils/teamHours.ts`) only words and links what the server sends.
+
+- `TeamActions.see_hours` (`may_see_hours`) shows the tile and makes the team page's figures links. The response's `actions.export_csv` shows the download.
+- The period is the page's address and the API's `period`. Besides the forms above, the router reads `last-month` and `this-year` by the team's day, so a saved link moves with the calendar.
+- **Needs attention** sends `RECORD_REASONS` (`utils/teamHours.ts`) to the person's record and every other reason to the net or board it came from. A reason added to `MISSING` or `UNRESOLVED` that is fixed on the record goes in that list.
+- A board link opens `/teams/{id}?tab=board`, the Tag Board tab. There is no address for one closed board.
+- `formatHours` rounds as `team_page_hours` does (Python's half to even at x.25), so the two pages show one figure.
+- `GET /teams/{id}/hours.csv?period=` (`may_see_team_hours`): a row per person per activity, then a row per missing or unresolved entry with `Counted` No and no figures. Cells go through `spreadsheet_cell`, and each download is team history `roster.hours_exported`.
+
+Tests: `backend/tests/test_teams_hours.py`, worked by hand in comments, `test_teams_hours_export.py`, `frontend/src/utils/teamHours.test.ts` and `components/teams/hours/HoursReport.test.tsx`.
 
 ## Teams: import kinds
 
