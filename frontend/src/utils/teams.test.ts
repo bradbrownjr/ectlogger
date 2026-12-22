@@ -342,6 +342,7 @@ describe('management tabs and entry point', () => {
     ['link_section', 'section'],
     ['answer_section_link', 'section'],
     ['manage_training', 'training'],
+    ['manage_tag_devices', 'tablets'],
   ] as const)('shows Manage and %s alone in its corresponding tab', (action, tab) => {
     expect(managementTabs({ [action]: true }).map(({ id }) => id)).toEqual([tab]);
     expect(mayManageTeam({ [action]: true })).toBe(true);

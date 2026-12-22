@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   SCHEDULER_SORT_ORDER: 'scheduler-sort-order',
   TEAMS_SORT_ORDER: 'teams-sort-order',
   TAG_BOARD_SOUND: 'tag-board-sound',
+  // A paired sign-in tablet's key (services/tablet.ts). Read by that page only.
+  TABLET_KEY: 'tag-device-key',
   ADMIN_SIMULATE_USER: 'admin_simulate_user',
   CHANGELOG_LAST_READ_VERSION: 'changelog_last_read_version',
   // Training banner sessions a signed-out browser closed (ids, JSON). A

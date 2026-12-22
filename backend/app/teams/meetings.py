@@ -30,9 +30,14 @@ from app.utils import qr_data_uri
 # ========== QR CODE ==========
 
 def board_code(access, board):
-    """The address opens the board and nothing more: a tag always takes a tap."""
     if not A.may_show_tag_board_code(access, board):
         raise HTTPException(403, boards.DENIED)
+    return code_for(board)
+
+
+def code_for(board):
+    """The address opens the board and nothing more: a tag always takes a tap.
+    The caller has checked who is asking (a teammate, or a sign-in tablet)."""
     url = f"{settings.frontend_url.rstrip('/')}/teams/{board.team_id}?tab=board&board={board.id}"
     return dict(url=url, image=qr_data_uri(url))
 

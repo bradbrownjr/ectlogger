@@ -236,6 +236,8 @@ Your row shows when you were last heard from. Checking in or chatting on the boa
 2. Tap **Tag me in**.
 3. Tap **Tag me out** on your row when you leave. Enter your round trip travel minutes there.
 
+If there's a tablet by the door, you can use it instead. Type at least two letters of your name or callsign, tap your name, then tap **Tag in**. Do the same when you leave. If it doesn't find you, see the keeper.
+
 While you're tagged in, you can tap **Tag out** on another attendee's row if they left without doing it. It's recorded with your name.
 
 ### If you forgot to tag in

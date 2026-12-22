@@ -490,6 +490,8 @@ const MANAGEMENT_TABS = [
   { id: 'fields', label: 'More fields', actions: ['change_settings'] },
   // The team's training list: team administrators and whole-team roster managers.
   { id: 'training', label: 'Training', actions: ['manage_training'] },
+  // Team administrators pair and revoke the tablets people tag in on.
+  { id: 'tablets', label: 'Sign-in tablets', actions: ['manage_tag_devices'] },
   { id: 'section', label: 'Section', actions: ['link_section', 'answer_section_link'] },
 ] as const;
 

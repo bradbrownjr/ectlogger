@@ -1002,6 +1002,8 @@ export interface TeamActions {
   manage_training?: boolean;
   // Sent on the team page: the Hours page (services/teamHours.ts).
   see_hours?: boolean;
+  // Sent on the team page: Manage > Sign-in tablets (services/teamTablets.ts).
+  manage_tag_devices?: boolean;
 }
 export interface TeamCreate {
   timezone?: string;

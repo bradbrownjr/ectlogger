@@ -3822,12 +3822,46 @@ class TeamMemberTagEvent(Base):
     at = Column(UTCDateTime, nullable=False)
     recorded_at = Column(UTCDateTime, nullable=False)
     recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    # Set instead of recorded_by_id when the change was made at a sign-in
+    # tablet: nobody is signed in there, so no person is ever named.
+    recorded_by_device_id = Column(Integer, ForeignKey("team_tag_devices.id", ondelete="SET NULL"))
     channel = Column(String(12), nullable=False)
     note = Column(EncryptedText(TEAM_TAG_PURPOSE))
     # Which entry supplied a travel figure stays clear after later moves.
     travel_minutes = Column(Integer)
     from_keeper_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     to_keeper_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class TeamTagDevice(Base):
+    """A sign-in tablet (app/teams/tag_devices.py). The key itself is returned
+    once and never stored. A row is kept after it is revoked, because the
+    events recorded at the device name it."""
+    __tablename__ = "team_tag_devices"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(80), nullable=False)
+    key_hash = Column(String(64), nullable=False, unique=True)
+    # The administrator who made the pairing code.
+    paired_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    paired_at = Column(UTCDateTime, nullable=False)
+    last_used_at = Column(UTCDateTime)
+    revoked_at = Column(UTCDateTime)
+    revoked_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class TeamTagDeviceCode(Base):
+    """The team's one pairing code, as a hash. Making another replaces it and
+    using it deletes it."""
+    __tablename__ = "team_tag_device_codes"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    device_name = Column(String(80), nullable=False)
+    code_hash = Column(String(64), nullable=False, unique=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    expires_at = Column(UTCDateTime, nullable=False)
 
 
 class TeamTagBoardExport(Base):

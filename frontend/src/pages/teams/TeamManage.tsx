@@ -9,6 +9,7 @@ import HistoryTab from '../../components/teams/manage/HistoryTab';
 import PermissionsTab from '../../components/teams/manage/PermissionsTab';
 import SectionTab from '../../components/teams/manage/SectionTab';
 import SettingsTab from '../../components/teams/manage/SettingsTab';
+import TabletsTab from '../../components/teams/manage/TabletsTab';
 import TeamDetailsTab from '../../components/teams/manage/TeamDetailsTab';
 import TrainingTab from '../../components/teams/manage/TrainingTab';
 import UnitsTab from '../../components/teams/manage/UnitsTab';
@@ -91,6 +92,8 @@ function ManagementPage({ teamId }: { teamId: number }) {
       {/* ========== TRAINING ========== */}
       {/* The team's training list (team administrators and whole-team roster managers). */}
       {tabId === 'training' && team.actions.manage_training && <TrainingTab teamId={teamId} />}
+      {/* ========== SIGN-IN TABLETS ========== */}
+      {tabId === 'tablets' && team.actions.manage_tag_devices && <TabletsTab teamId={teamId} />}
       {/* The team's own record of changes; the API sends it only to administrators and support. */}
       {tabId === 'history' && team.actions.see_history && <HistoryTab teamId={teamId} />}
       {/* Keep a new team-side request visible when moving between management tabs. */}

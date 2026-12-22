@@ -36,6 +36,9 @@ ARRIVALS = ("en_route", "in")
 # with nobody on the other end, and roll_call_unanswered is the opposite of
 # contact. None of them says the person was heard from.
 CONTACT_KINDS = (*ARRIVALS, "moved", "heard")
+# Anyone in the room can tap anyone's name on a sign-in tablet, so a tap there
+# starts a visit and is never proof that the person was heard from.
+NOT_CONTACT_CHANNEL = "tablet"
 
 
 @dataclass(frozen=True)
@@ -150,7 +153,7 @@ def _tag_contacts(visit, events):
     """The person's own contact events. A corrected arrival time replaces the
     one first recorded."""
     return [Contact(getattr(visit, event.kind + "_at") if event.kind in ARRIVALS else event.at, event.channel)
-            for event in events if event.kind in CONTACT_KINDS]
+            for event in events if event.kind in CONTACT_KINDS and event.channel != NOT_CONTACT_CHANNEL]
 
 
 async def load_status(db, board, visits, instant):

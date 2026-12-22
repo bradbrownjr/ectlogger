@@ -16,7 +16,7 @@ from sqlalchemy.orm import load_only
 from app import schemas as S
 from app.models import (
     Net, TeamAsset, TeamLocation, TeamMemberProfile, TeamMembership, TeamMemberTag, TeamMemberTagEvent,
-    TeamTagBoard, TeamUnitAssignment, User,
+    TeamTagBoard, TeamTagDevice, TeamUnitAssignment, User,
 )
 from app.teams import access as A
 from app.teams import accountability, custody
@@ -81,6 +81,21 @@ async def _person(db, access, membership_id):
 async def _labels(db, ids):
     return {user.id: account_label(user) for user in await db.scalars(
         select(User).options(load_only(User.callsign, User.name)).where(User.id.in_(ids)))}
+
+
+async def recorder_names(db, events):
+    """A function from an event to who, or which sign-in tablet, recorded it.
+    A tablet is named as itself: nobody is signed in there."""
+    labels = await _labels(db, {event.recorded_by_id for event in events})
+    ids = {event.recorded_by_device_id for event in events} - {None}
+    devices = dict((await db.execute(select(TeamTagDevice.id, TeamTagDevice.name).where(
+        TeamTagDevice.id.in_(ids)))).all()) if ids else {}
+
+    def name(event):
+        if event.recorded_by_device_id is not None:
+            return devices.get(event.recorded_by_device_id)
+        return labels.get(event.recorded_by_id)
+    return name
 
 
 def overdue(visit, instant):
@@ -286,7 +301,8 @@ def _event_response(event, recorder, zone):
     """Use the same event ID and team-local times in a live handover and a later read."""
     return dict(
         id=event.id, kind=event.kind, at=event.at.astimezone(zone), recorded_at=event.recorded_at.astimezone(zone),
-        recorded_by_id=event.recorded_by_id, recorded_by=recorder, channel=event.channel,
+        recorded_by_id=event.recorded_by_id, recorded_by=recorder,
+        recorded_at_device=event.recorded_by_device_id is not None, channel=event.channel,
         note=event.note, travel_minutes=event.travel_minutes, from_keeper_id=event.from_keeper_id,
         to_keeper_id=event.to_keeper_id)
 
@@ -298,11 +314,11 @@ async def _rows(db, access, board, visits, people, *, single=False):
     if single:
         query = query.where(TeamMemberTagEvent.member_tag_id == visits[0].id)
     events = (await db.scalars(query.order_by(TeamMemberTagEvent.id))).all()
-    labels = await _labels(db, {event.recorded_by_id for event in events})
+    recorder = await recorder_names(db, events)
     zone = ZoneInfo(access.team_timezone)
     by_visit = defaultdict(list)
     for event in events:
-        by_visit[event.member_tag_id].append(_event_response(event, labels.get(event.recorded_by_id), zone))
+        by_visit[event.member_tag_id].append(_event_response(event, recorder(event), zone))
     places = await _places(db, access.team_id)
     held = await held_equipment(db, access.team_id)
     rows = []
@@ -595,12 +611,14 @@ def _check_times(visit, recorded):
         raise HTTPException(422, "Enter times in order, up to now.")
 
 
-async def _record(db, access, board, person, visit, user, data, kind, at, recorded, note):
-    """Flush both rows before reading back, including with autoflush disabled."""
+async def _record(db, access, board, person, visit, user, data, kind, at, recorded, note, *, device_id=None):
+    """Flush both rows before reading back, including with autoflush disabled.
+    A change made at a sign-in tablet has a device_id and no user."""
     _check_times(visit, recorded)
     await db.flush()
     db.add(TeamMemberTagEvent(board_id=board.id, member_tag_id=visit.id, kind=kind,
-                              at=at, recorded_at=recorded, recorded_by_id=user.id, channel=data.channel,
+                              at=at, recorded_at=recorded, recorded_by_id=user.id if user is not None else None,
+                              recorded_by_device_id=device_id, channel=data.channel,
                               note=note, travel_minutes=getattr(data, "travel_minutes", None)))
     await db.flush()
     rows, _ = await _rows(db, access, board, [visit], {visit.membership_id: person}, single=True)
@@ -623,6 +641,44 @@ async def _apply_fields(db, board, visit, data, *, skip_place=False):
             setattr(visit, field, getattr(data, field))
 
 
+async def new_visit(db, board, membership_id):
+    """The person's next visit, not saved yet. One open tag each."""
+    scope = (TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id == membership_id)
+    current = await db.scalar(select(TeamMemberTag.id).where(
+        *scope, TeamMemberTag.state.in_(OPEN_STATES), TeamMemberTag.voided_at.is_(None)))
+    if current is not None:
+        raise HTTPException(409, ALREADY_ON)
+    # Voided visits keep their number forever, even when the person returns.
+    last = await db.scalar(select(func.max(TeamMemberTag.ordinal)).where(*scope))
+    return TeamMemberTag(board_id=board.id, membership_id=membership_id, ordinal=(last or 0) + 1)
+
+
+async def transition(db, access, board, person, visit, user, data, at, recorded, *, device_id=None):
+    """Make one change the caller has already allowed: a signed-in person's
+    (change_tag) or a sign-in tablet's (tag_devices.tag). visit is an existing
+    one, or new_visit's."""
+    starting = visit.id is None
+    if not starting:
+        visit.version += 1
+    elif data.place is None:
+        # Everyone at a meeting is at its place unless they say otherwise.
+        if not board.is_meeting:
+            raise HTTPException(422, "Choose a place.")
+        visit.location_id, visit.place_text = board.location_id, board.place_text
+    await _apply_fields(db, board, visit, data, skip_place=starting and data.place is None)
+    # A move leaves arrival and duration intact.
+    if data.kind == "moved":
+        if not visit.in_at <= at <= recorded:
+            raise HTTPException(422, "Choose a move time between arrival and now.")
+    else:
+        visit.state = data.kind
+        setattr(visit, data.kind + "_at", at)
+    if starting:
+        db.add(visit)
+    return await _record(db, access, board, person, visit, user, data, data.kind, at, recorded, data.note,
+                         device_id=device_id)
+
+
 async def change_tag(db, access, board, user, data):
     """Self and assisted tagging share the entire state machine."""
     # A teammate without assisted access cannot probe the roster by ID.
@@ -640,14 +696,7 @@ async def change_tag(db, access, board, user, data):
     if data.member_tag_id is None:
         if not A.may_start_member_tag(access, board, target, data.channel, data.kind):
             raise HTTPException(403, DENIED)
-        scope = (TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id == data.membership_id)
-        current = await db.scalar(select(TeamMemberTag.id).where(
-            *scope, TeamMemberTag.state.in_(OPEN_STATES), TeamMemberTag.voided_at.is_(None)))
-        if current is not None:
-            raise HTTPException(409, ALREADY_ON)
-        # Voided visits keep their number forever, even when the person returns.
-        last = await db.scalar(select(func.max(TeamMemberTag.ordinal)).where(*scope))
-        visit = TeamMemberTag(board_id=board.id, membership_id=data.membership_id, ordinal=(last or 0) + 1)
+        visit = await new_visit(db, board, data.membership_id)
     else:
         visit = await _existing(db, board, data.member_tag_id)
         if visit.membership_id != data.membership_id:
@@ -655,23 +704,7 @@ async def change_tag(db, access, board, user, data):
         check_version(visit, data.version)
         if not A.may_transition_tag(access, board, target, visit, data.channel, data.kind):
             raise HTTPException(409, "This tag cannot make that change.")
-        visit.version += 1
-    if data.member_tag_id is None and data.place is None:
-        # Everyone at a meeting is at its place unless they say otherwise.
-        if not board.is_meeting:
-            raise HTTPException(422, "Choose a place.")
-        visit.location_id, visit.place_text = board.location_id, board.place_text
-    await _apply_fields(db, board, visit, data, skip_place=data.member_tag_id is None and data.place is None)
-    # A move leaves arrival and duration intact.
-    if data.kind == "moved":
-        if not visit.in_at <= at <= recorded:
-            raise HTTPException(422, "Choose a move time between arrival and now.")
-    else:
-        visit.state = data.kind
-        setattr(visit, data.kind + "_at", at)
-    if data.member_tag_id is None:
-        db.add(visit)
-    return await _record(db, access, board, person, visit, user, data, data.kind, at, recorded, data.note)
+    return await transition(db, access, board, person, visit, user, data, at, recorded)
 
 
 async def correct_tag(db, access, board, user, member_tag_id, data, *, void=False):

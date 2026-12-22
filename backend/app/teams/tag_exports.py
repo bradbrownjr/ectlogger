@@ -39,7 +39,8 @@ OWN_STAGES = TEAMMATE_STAGES | {"historical"}
 # Who can be expected on a sheet: the stages that can be tagged in
 # (access.may_start_member_tag). Applicants and former members are not listed.
 EXPECTED_STAGES = TEAMMATE_STAGES | {"external"}
-CHANNELS = {"self": "Self", "radio": "Radio", "phone": "Phone", "in_person": "In person", "paper": "Paper"}
+CHANNELS = {"self": "Self", "radio": "Radio", "phone": "Phone", "in_person": "In person", "paper": "Paper",
+            "tablet": "Tablet"}
 COLUMNS = (
     ("row_id", "Row ID"), ("export", "Export number"), ("occasion", "Occasion"), ("date", "Date"),
     ("name", "Name"), ("callsign", "Callsign"), ("title", "Title"), ("agency", "Agency"), ("phone", "Phone"),
@@ -101,14 +102,14 @@ async def _board_rows(db, team, access, board):
     event = TeamMemberTagEvent
     arrivals = {}
     for row in await db.execute(
-            select(event.member_tag_id, event.kind, event.recorded_by_id, event.channel)
+            select(event.member_tag_id, event.kind, event.recorded_by_id, event.recorded_by_device_id, event.channel)
             .where(event.board_id == board.id, event.kind.in_(("in", "en_route"))).order_by(event.id)):
         # The arrival itself, or En route for someone who never arrived.
         if row.kind == "in" or row.member_tag_id not in arrivals:
             arrivals[row.member_tag_id] = row
     people = await _people(db, team, access, {visit.membership_id for visit in visits},
                            local_day(board.opened_at, access.team_timezone))
-    labels = await boards._labels(db, {row.recorded_by_id for row in arrivals.values()})
+    recorder = await boards.recorder_names(db, arrivals.values())
     zone = ZoneInfo(access.team_timezone)
     rows = []
     for visit in sorted(visits, key=lambda v: (v.in_at or v.en_route_at or v.out_at, v.id)):
@@ -118,7 +119,7 @@ async def _board_rows(db, team, access, board):
             time_in=visit.in_at.astimezone(zone) if visit.in_at else None,
             time_out=visit.out_at.astimezone(zone) if visit.out_at else None,
             presence_minutes=boards.presence_minutes(visit), travel_minutes=visit.travel_minutes,
-            recorded_by=labels.get(arrival.recorded_by_id) if arrival else None,
+            recorded_by=recorder(arrival) if arrival else None,
             channel=CHANNELS.get(arrival.channel) if arrival else None))
     return rows
 

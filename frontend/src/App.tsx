@@ -33,6 +33,7 @@ import Ics205Page from './pages/Ics205';
 import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
 import ScheduleHome from './pages/ScheduleHome';
+import Tablet from './pages/Tablet';
 import TeamsList from './pages/teams/TeamsList';
 import TeamHome from './pages/teams/TeamHome';
 import TeamManage from './pages/teams/TeamManage';
@@ -65,6 +66,7 @@ import UpdateAvailableBanner from './components/UpdateAvailableBanner';
 import TrainingBanner from './components/TrainingBanner';
 import FlashNotice from './components/FlashNotice';
 import ErrorBoundary from './components/ErrorBoundary';
+import { isTabletPath } from './utils/tablet';
 
 const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: ThemeDefinition | null) => {
   const source = (themeKey === 'custom' && customTheme) ? customTheme : (THEMES[themeKey] ?? THEMES[DEFAULT_THEME_KEY]);
@@ -445,6 +447,11 @@ const ThemedApp: React.FC = () => {
 };
 
 const App: React.FC = () => {
+  // The sign-in tablet is outside the app: no account, no top bar, no routes
+  // to leave by, and none of the requests those make.
+  if (isTabletPath(window.location.pathname)) {
+    return <Tablet makeTheme={(mode, key, custom) => createTheme(getDesignTokens(mode, key, custom))} />;
+  }
   return (
     <Router>
       <AuthProvider>

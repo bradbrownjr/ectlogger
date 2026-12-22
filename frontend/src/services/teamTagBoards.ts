@@ -11,9 +11,12 @@ export interface Entry {
   kind: string;
   at: string;
   recorded_at: string;
+  /** The person, or the sign-in tablet's name when recorded_at_device. */
   recorded_by: string | null;
-  /** 'board' marks an entry the board wrote itself, such as no answer to a roll call. */
-  channel: Channel | 'board';
+  recorded_at_device: boolean;
+  /** 'board' marks an entry the board wrote itself, such as no answer to a roll call.
+   * 'tablet' was made at a sign-in tablet, by nobody in particular. */
+  channel: Channel | 'board' | 'tablet';
   note: string | null;
   travel_minutes: number | null;
 }

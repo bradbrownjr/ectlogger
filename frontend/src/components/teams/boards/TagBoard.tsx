@@ -391,6 +391,8 @@ function HeardButtons({ row, acting, imOk, run }: RowActions) {
 }
 
 // ========== VISIT AND RECORDER HISTORY ==========
+// A person never chooses Tablet, so it isn't among the channels BoardDialog offers.
+const entryChannels = { ...channels, tablet: 'Tablet' };
 function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPlace }: RowActions & {
   when: (time: string | null) => string; confirm: (row: Visit) => void; meeting: boolean; zone: string; showPlace?: boolean;
 }) {
@@ -421,11 +423,11 @@ function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPl
     {row.equipment_note && <Alert severity="warning">{row.equipment_note}</Alert>}
     {latest && <Box component="details">
       <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary' }}>
-        {latest.recorded_by} · {latest.channel !== 'board' && `${channels[latest.channel]} · `}History ({row.events.length})
+        {latest.recorded_by} · {latest.channel !== 'board' && `${entryChannels[latest.channel]} · `}History ({row.events.length})
       </Typography>
       {row.events.map(item => <Box key={item.id} sx={{ my: 1 }}>
-        <Typography variant="body2">{events[item.kind]} · {when(item.at)}{item.channel !== 'board' && ` · ${channels[item.channel]}`}</Typography>
-        <Typography variant="caption">Recorded by {item.recorded_by} · {when(item.recorded_at)}</Typography>
+        <Typography variant="body2">{events[item.kind]} · {when(item.at)}{item.channel !== 'board' && ` · ${entryChannels[item.channel]}`}</Typography>
+        <Typography variant="caption">Recorded {item.recorded_at_device ? 'at' : 'by'} {item.recorded_by} · {when(item.recorded_at)}</Typography>
         {item.note && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>}
       </Box>)}
     </Box>}

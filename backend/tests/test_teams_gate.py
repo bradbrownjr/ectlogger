@@ -53,7 +53,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = ("tag-place-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = ("tag-place-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -927,6 +927,33 @@ EXPORT_CASES = {
 }
 
 
+# ---------- Sign-in tablets, as their team manages them. What a tablet itself may call: test_teams_tag_devices.py ----------
+DEVICE_LIST = "/api/teams/{team_id}/tag-devices"
+DEVICE = DEVICE_LIST + "/{device_id}"
+
+
+async def seed_tag_device(db, w):
+    from app.models import TeamTagDevice
+
+    device = TeamTagDevice(team_id=w.B, name="tag-device-b-secret", key_hash="0" * 64, paired_at=NOW,
+                           paired_by_id=w.uid["b_admin"])
+    db.add(device)
+    await db.commit()
+    w.ids.update(device_id=device.id)
+
+
+def device_params(w):
+    return {**team(w), "device_id": w.ids["device_id"]}
+
+
+DEVICE_CASES = {
+    ("GET", DEVICE_LIST): Case("b_admin", team, whole_team=True),
+    ("POST", DEVICE_LIST + "/code"): Case("b_admin", team, const({"name": "Front door"}), whole_team=True),
+    ("PATCH", DEVICE): Case("b_admin", device_params, const({"name": "Back door"}), whole_team=True),
+    ("POST", DEVICE + "/revoke"): Case("b_admin", device_params, whole_team=True),
+}
+
+
 GUIDE_CASES = guide_gate_cases.cases(Case, maintenance_params, const)
 SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
 
@@ -935,6 +962,7 @@ CASES: Dict[tuple, Case] = {
     **BOARD_CASES,
     **MEETING_CASES,
     **EXPORT_CASES,
+    **DEVICE_CASES,
     **GUIDE_CASES,
     **SWEEP_CASES,
     **MAINTENANCE_CASES,
@@ -1483,6 +1511,8 @@ async def test_gate(client, db, route):
         await seed_meeting(db, w, route)
     if route in EXPORT_CASES:
         await seed_roster_template(db, w)
+    if route in DEVICE_CASES:
+        await seed_tag_device(db, w)
     if route in GUIDE_CASES:
         await guide_gate_cases.seed(db, w, NOW)
     if route in SWEEP_CASES:

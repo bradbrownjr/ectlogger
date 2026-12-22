@@ -2506,6 +2506,38 @@ and pending visits. A pending visit is shown only to its author and whoever may
 confirm it, and never makes its author a participant.
 Tests: `backend/tests/test_teams_meetings.py`, `frontend/src/utils/meeting.test.ts`.
 
+**Sign-in tablets.** `teams/tag_devices.py` (revision 0033). A tablet stands in
+a public room with nobody signed in, so its credential is not a session. A
+pairing code (`TeamTagDeviceCode`, one per team, 45 bits, ten minutes, used
+once) is traded for a 256-bit key, and both are stored only as SHA-256 hashes.
+The key travels in `X-Tag-Device-Key`, which only `routers/tablet.py` reads, and
+that router never looks at a sign-in token. **Never add an account route to that
+file, or read that header anywhere else.** Each request loads the device again
+into a `DeviceAccess`, and the `may_device_*` rules in `teams/access.py` take
+nothing else.
+
+- It reads the team's and its own name, the open meeting's name, place and QR
+  code, and up to eight search results. An open board that isn't a meeting
+  answers exactly as no board does. Everything it returns is public.
+- **`tag_devices.served_meeting` alone decides which meeting a tablet serves.** The
+  state, a search and a tag all ask it, and it doesn't rely on a team having one
+  open board: with two meetings open the tablet serves neither.
+- A search result's id is an HMAC over the device, board, person, action and the
+  person's current visit. It works for one tap and means nothing to any other route.
+- A tag goes through `tag_boards.transition`, the same as a signed-in one, with
+  `recorded_by_device_id` set, `recorded_by_id` null and channel `tablet`, which
+  no request may send. **To name who recorded an event, use
+  `tag_boards.recorder_names`**, not `recorded_by_id`.
+- `accountability.py` leaves a tablet's events out of "last heard from".
+- Limits: pairing 10 a minute and 50 an hour per address; search 20 a minute and
+  200 an hour, tags 30 a minute, state 60 a minute, per tablet.
+- A refused key or code never logs "Authentication failed": fail2ban acts on that
+  line, and one revoked tablet would block the building's address.
+- `App.tsx` draws `/tablet` instead of the app, outside the router and
+  `AuthProvider`, with its own HTTP client (`services/tablet.ts`).
+
+Tests: `backend/tests/test_teams_tag_devices.py`, `frontend/src/utils/tablet.test.ts`.
+
 `ConnectionManager` in `main.py` tracks connections per net and broadcasts to every
 socket on that net. Every message has the shape `type` / `data` / `timestamp`, plus a
 `user_id` on relayed messages.

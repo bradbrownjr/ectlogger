@@ -173,6 +173,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.meeting_details_changed': "Changed a meeting's purposes or notes",
   'team.meeting_everyone_out': 'Tagged everyone out of a meeting',
   'team.attendance_confirmed': 'Confirmed attendance on a tag board',
+  'team.tag_device_paired': 'Paired a sign-in tablet',
+  'team.tag_device_renamed': 'Renamed a sign-in tablet',
+  'team.tag_device_revoked': 'Revoked a sign-in tablet',
   'team.grant_given': 'Gave a permission',
   'team.grant_revoked': 'Took back a permission',
   'team.restored': 'Restored the team',
@@ -594,6 +597,13 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'team.roster_template_changed':
     case 'team.roster_template_removed':
       extra = typeof details.title === 'string' ? details.title : '';
+      break;
+    case 'team.tag_device_paired':
+    case 'team.tag_device_revoked':
+      extra = typeof details.name === 'string' ? details.name : '';
+      break;
+    case 'team.tag_device_renamed':
+      extra = `${details.was} to ${details.name}`;
       break;
     case 'import.reversed':
       extra = [

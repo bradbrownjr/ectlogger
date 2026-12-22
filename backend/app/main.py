@@ -9,7 +9,7 @@ from app.database import init_db, AsyncSessionLocal
 from app.routers import auth, users, nets, check_ins, frequencies, templates, chat, ncs_rotation, security, statistics, geocode, contacts, feedback, can_hear, coverage_sites, drill_plans, traffic, feeds, backups, off_net_log, audit, net_blocks, channel_marks, ics214
 from app.routers import settings as app_settings_router
 from app.teams.library_seed import seed_library_references
-from app.routers import schedule_favorites, training, net_logos, closing_email, sign_in_providers, ical_feed, teams, email_blocks
+from app.routers import schedule_favorites, training, net_logos, closing_email, sign_in_providers, ical_feed, teams, tablet, email_blocks
 from app.security import sanitize_html, get_client_ip, limiter
 from app.ncs_reminder_service import ncs_reminder_service
 from app.whats_new_service import whats_new_service
@@ -228,6 +228,8 @@ app.include_router(backups.router, prefix="/api")
 app.include_router(audit.router, prefix="/api")
 app.include_router(training.router, prefix="/api")
 app.include_router(teams.router, prefix="/api")
+# Takes a sign-in tablet's own key, never an account.
+app.include_router(tablet.router, prefix="/api")
 app.include_router(net_logos.router, prefix="/api")
 app.include_router(closing_email.router, prefix="/api")
 app.include_router(email_blocks.router, prefix="/api")

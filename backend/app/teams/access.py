@@ -1832,6 +1832,71 @@ def may_see_tag_visit(a: TeamAccess, board, target: MemberTarget, visit) -> bool
     return not visit.pending or visit.membership_id == a.membership_id or may_assist_tags(a, board, target)
 
 
+# ---------- Sign-in tablets (M1A-10, app/teams/tag_devices.py) ----------
+# A tablet is not a person. It has no TeamAccess, so no rule above can be
+# asked about one, and the rules here take nothing else.
+
+def may_manage_tag_devices(a: TeamAccess) -> bool:
+    """Pair, rename or revoke a tablet, and see the list of them."""
+    return a.is_team_admin and not a.archived
+
+
+@dataclass(frozen=True)
+class DeviceAccess:
+    """What the rules need to know about one paired tablet, read again on
+    every request."""
+    device_id: int
+    team_id: int
+    revoked: bool
+    unused: bool  # past tag_devices.UNUSED_AFTER
+    archived: bool
+    roster_visible_to_members: bool
+    team_timezone: str
+
+
+def may_use_tag_device(d: DeviceAccess) -> bool:
+    return not d.revoked and not d.unused and not d.archived
+
+
+def may_device_see_board(d: DeviceAccess, board) -> bool:
+    """Its own team's open meeting: the name, the place and the QR code. Any
+    other board, open or closed, does not exist as far as a tablet can tell."""
+    return (may_use_tag_device(d) and board is not None and board.team_id == d.team_id
+            and board.is_meeting and board.closed_at is None)
+
+
+def may_device_search(d: DeviceAccess, board) -> bool:
+    """A room full of strangers never reads names that the team keeps from
+    its own members (may_see_directory)."""
+    return may_device_see_board(d, board) and d.roster_visible_to_members
+
+
+def may_device_find(d: DeviceAccess, board, target: MemberTarget, on_board: bool) -> bool:
+    """The people a teammate finds in the directory, and a guest who is
+    already on this board. The keeper adds a new guest."""
+    return (may_device_search(d, board) and may_be_attendee(target)
+            and (IDENTITY in directory_groups(target) or on_board))
+
+
+def may_device_tag(d: DeviceAccess, board, target: MemberTarget, on_board: bool, visit, kind: str) -> bool:
+    """In or out, and nothing else. visit is the person's open one, or None."""
+    if not may_device_find(d, board, target, on_board):
+        return False
+    if visit is None:
+        return kind == "in"
+    if visit.board_id != board.id or visit.membership_id != target.membership_id or visit.voided_at is not None:
+        return False
+    return (kind == "in" and visit.state == "en_route") or (kind == "out" and visit.state == "in")
+
+
+async def load_device_access(db: AsyncSession, team, device, *, unused: bool) -> DeviceAccess:
+    base = await load_team_access(db, team, None)
+    return DeviceAccess(
+        device_id=device.id, team_id=team.id, revoked=device.revoked_at is not None or device.team_id != team.id,
+        unused=unused, archived=base.archived, roster_visible_to_members=base.roster_visible_to_members,
+        team_timezone=base.team_timezone)
+
+
 async def tag_board_viewers(db, board, user_ids):
     """Eligible socket viewers and their own visits (OwnTag), in a fixed number
     of queries. Section and site privileges never confer live board access."""

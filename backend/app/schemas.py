@@ -4231,6 +4231,7 @@ class TeamActions(BaseModel):
     manage_training: bool = False
     see_tag_boards: bool = False
     see_hours: bool = False
+    manage_tag_devices: bool = False
 
 
 def _team_name(value: str) -> str:
@@ -7623,9 +7624,12 @@ class TeamTagEventResponse(BaseModel):
     at: datetime
     recorded_at: datetime
     recorded_by_id: int | None
+    # The person's label, or the sign-in tablet's name when recorded_at_device.
     recorded_by: str | None
+    recorded_at_device: bool
     # "board": written by the board itself, not a contact with the person.
-    channel: TagChannel | Literal["board"]
+    # "tablet": made at a sign-in tablet. Neither can be sent by a person.
+    channel: TagChannel | Literal["board", "tablet"]
     note: str | None
     travel_minutes: int | None
     from_keeper_id: int | None
@@ -7713,6 +7717,90 @@ class TeamTagBoardHeader(BaseModel):
     authorized_by_role: str | None = None
     net_id: int | None = None
     incident_label: str | None = None
+
+
+# ========== SIGN-IN TABLETS (app/teams/tag_devices.py) ==========
+
+class TeamTagDeviceName(TagBoardInput):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class TeamTagDeviceCodeResponse(BaseModel):
+    """Shown once. Only the code's hash is kept."""
+    code: str
+    url: str
+    image: str
+    expires_at: datetime
+
+
+class TeamTagDeviceResponse(BaseModel):
+    id: int
+    name: str
+    paired_by: str | None
+    paired_at: datetime
+    last_used_at: datetime | None
+    # Not used for 90 days, so it no longer works.
+    unused: bool
+
+
+class TeamTagDeviceList(BaseModel):
+    devices: list[TeamTagDeviceResponse]
+    # False while the team keeps its directory from members: a tablet then
+    # shows the meeting and its QR code and searches nobody.
+    search: bool
+
+
+# What a tablet itself sends and reads. Anyone in the room can read these, so
+# a field added here is public (TeamTagBoardHeader is never reused).
+
+class TabletPair(TagBoardInput):
+    code: str = Field(min_length=1, max_length=40)
+
+
+class TabletKey(BaseModel):
+    key: str
+
+
+class TabletMeeting(BaseModel):
+    name: str
+    place: str | None
+    code_image: str
+    search: bool
+
+
+class TabletState(BaseModel):
+    team: str
+    device: str
+    meeting: TabletMeeting | None
+
+
+class TabletSearch(TagBoardInput):
+    text: str = Field(max_length=100)
+
+
+class TabletPerson(BaseModel):
+    # Good for this tap at this tablet only (tag_devices._reference).
+    person: str
+    name: str | None
+    callsign: str | None
+    action: Literal["in", "out"]
+
+
+class TabletPeople(BaseModel):
+    people: list[TabletPerson]
+    more: bool
+    # Only when nobody matched: whom to ask.
+    keeper_callsign: str | None
+
+
+class TabletTag(TagBoardInput):
+    person: str = Field(min_length=1, max_length=64)
+
+
+class TabletTagged(BaseModel):
+    name: str | None
+    callsign: str | None
+    action: Literal["in", "out"]
 
 
 # ========== TEAM HOURS (app/teams/hours.py) ==========

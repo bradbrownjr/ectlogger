@@ -1,6 +1,6 @@
 ---
 title: Tag Board
-summary: Open a board, record arrivals and departures, find anyone overdue, call the roll, hand over, close the board, run or log a meeting, and send attendance to a served agency.
+summary: Open a board, record arrivals and departures, find anyone overdue, call the roll, hand over, close the board, run or log a meeting, set up a sign-in tablet, and send attendance to a served agency.
 kind: How-to
 audience: Board keepers, team administrators and roster managers
 owner: KC1JMH
@@ -62,7 +62,7 @@ Each row shows when the person was last heard from and how. These count:
 - On the board's linked net, the person's own check-in, recheck or chat message.
 - On the linked net, a check-in entered by someone who holds the NCS or Logger role, for the person's main callsign.
 
-A check-in someone else typed with the person's callsign doesn't count, and neither does one from before the tag began. Net control's entries stop counting if that operator steps down. **Edit** corrects the record and doesn't count as hearing from anyone.
+A check-in someone else typed with the person's callsign doesn't count, and neither does one from before the tag began. Net control's entries stop counting if that operator steps down. A tap on a [sign-in tablet](#set-up-a-sign-in-tablet) starts or ends a visit and doesn't count as hearing from anyone, because anybody in the room can tap a name. If that tap is all there is, **Last heard** shows the arrival time and the check interval runs from it. **Edit** corrects the record and doesn't count as hearing from anyone.
 
 A row is overdue in two cases:
 
@@ -122,6 +122,25 @@ Tagging out does not return equipment. Record a return in [Equipment](/docs/team
 Anyone tagged in at a meeting can tag another attendee out when they leave. It's recorded as in person, at that moment, with the name of the person who did it. They can't change anything else, and it isn't offered on other boards.
 
 **Purpose and notes** can be changed during the meeting or after it closes, by the keeper, team administrators and whole-team roster managers. The people who were there can read them.
+
+## Set up a sign-in tablet
+
+A tablet by the door lets people tag themselves in and out of a meeting without a phone or an account. A team administrator pairs it once.
+
+1. On the team's page, choose **Manage**, then **Sign-in tablets**.
+2. Click **Pair a tablet**, name it for where it stays, such as "Fire station tablet", and click **Get a code**.
+3. On the tablet, scan the QR code, or open the address shown and type the code. It works once, within 10 minutes.
+4. Tap **Pair this device**. If someone is signed in to ECTLogger in that browser, this signs them out.
+5. Set the tablet's screen to stay on, and lock it to the browser if it can do that.
+
+When a meeting is open, the tablet shows its name, its place and its QR code. People type at least two letters of their name or callsign, tap their name and confirm. It clears what was typed after 20 seconds.
+
+- **Who it finds.** Trainees, active members and reserves, by name and callsign, eight at a time. A guest is found once they're on the board. It never shows who is there. Anyone it can't find is told to see the keeper.
+- **What it records.** Arrival or departure at that moment. **History** on the row says "Recorded at" and the tablet's name. Use **Edit** or **Void** if somebody tapped the wrong name.
+- **Other boards.** It shows nothing about a board that isn't a meeting, or that one is open.
+- **When the directory is off.** If **Members see the team directory** is off in [Settings](/docs/team-leads/setting-up-a-team/#settings), the tablet shows only the QR code.
+
+If a tablet is lost or no longer needed, choose **Revoke** beside it. It stops working at its next request. A tablet nobody uses for 90 days also stops, and has to be paired again. Pairing, renaming and revoking are listed in the team's History.
 
 ## Log a meeting afterward
 
