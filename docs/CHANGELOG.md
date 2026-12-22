@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-08
+revised: 2026-12-21
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,14 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 21, 2026
+
+## Improvements
+
+* **Feeds: One item per change** — The changelog feed now lists each change on its own, linked to its day on the changelog page, so your feed reader shows what changed instead of a version number.
 
 ---
 
