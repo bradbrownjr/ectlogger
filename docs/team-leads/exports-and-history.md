@@ -4,7 +4,7 @@ summary: Downloading the roster as a Directory or a Full roster file, what no ex
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-22
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/exports-and-history/
@@ -64,6 +64,8 @@ The file shows the words the app shows, such as Trainee or Willing, and not inte
 No export has a filter in the dialog. Pick the columns, download, and sort or filter the file in your spreadsheet program.
 
 An administrator of the site who is in admin mode can read a team's roster but can't download it: "Leave admin mode to download a record." See [Supporting a team in admin mode](/docs/admins/teams-support/).
+
+A Tag Board's rows are a separate download. See [Send attendance to the agency](/docs/team-leads/tag-board/#send-attendance-to-the-agency).
 
 ## History
 

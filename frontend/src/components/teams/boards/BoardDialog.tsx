@@ -5,7 +5,7 @@ import MemberDialog from '../MemberDialog';
 import { teamApi, type TeamIdentity } from '../../../services/api';
 import { tagBoards, type Board, type Channel, type Fields, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { instant, isOpen, personLabel } from '../../../utils/tagBoard';
+import { instant, isOpen, personLabel, zoneName } from '../../../utils/tagBoard';
 
 export const channels = { self: 'Self', radio: 'Radio', phone: 'Phone', in_person: 'In person', paper: 'Paper' };
 const titles = {
@@ -130,7 +130,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     }
   };
 
-  return <MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'edit' ? 'Save' : title}
+  return <MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'edit' || kind === 'heard' ? 'Save' : title}
     color={kind === 'void' || kind === 'close' ? 'error' : 'primary'} busy={busy} error={error} disabled={disabled}
     onClose={dismiss} onSubmit={submit} onReload={reload}>
     {stale && <Alert severity="warning">This visit changed. Cancel and open the latest row.</Alert>}
@@ -164,7 +164,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
       isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
       renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'New keeper' : 'Person'} />} />}
     {(transition || kind === 'handover' || kind === 'edit' || kind === 'heard') && <Typography variant="body2">
-      Times in {zone}.{kind !== 'edit' && ' Leave the time blank to use the current time.'}
+      Times are in {zoneName(zone)}.{kind !== 'edit' && ' Leave the time blank to use the current time.'}
     </Typography>}
     {!self && (transition || kind === 'edit' || kind === 'void' || kind === 'heard') &&
       <TextField select label="Channel" {...field('channel')}>

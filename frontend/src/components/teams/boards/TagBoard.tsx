@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import {
   Alert, Box, Chip, CircularProgress, Fab, IconButton, Link, ListItemButton, ListItemText,
   Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
@@ -17,9 +17,12 @@ import type { TeamIdentity } from '../../../services/api';
 import { tagBoards, type Header, type Visit } from '../../../services/teamTagBoards';
 import { playAlertTone, readyAlertTone } from '../../../utils/alertTone';
 import { getErrorMessage } from '../../../utils/apiErrors';
+import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
 import { STORAGE_KEYS } from '../../../utils/localStorageKeys';
-import { byPlace, heardSources, isOpen, isOverdue, newlyOverdue, personLabel, teamTime } from '../../../utils/tagBoard';
+import { byPlace, heardSources, isOpen, isOverdue, newlyOverdue, personLabel, teamTime, zoneName } from '../../../utils/tagBoard';
 import BoardDialog, { channels, type Command } from './BoardDialog';
+import RosterLayoutsDialog from './RosterLayoutsDialog';
+import SheetDialog from './SheetDialog';
 
 type Props = { team: number; locations: TeamIdentity[] };
 const states = { in: 'In', out: 'Out', en_route: 'En route' };
@@ -33,6 +36,12 @@ const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }
 export default function TagBoard({ team, locations }: Props) {
   const [list, setList] = useState<Header[]>();
   const [mayOpen, setMayOpen] = useState(false);
+  const [may, setMay] = useState({ sheet: false, manage_templates: false });
+  const [sheet, setSheet] = useState(false);
+  const [layouts, setLayouts] = useState(false);
+  // ?board= keeps a past board on screen across a refresh. The open board needs none.
+  const [params, setParams] = useSearchParams();
+  const wanted = useRef(Number(params.get('board')));
   const [checkMinutes, setCheckMinutes] = useState<number>();
   const [selected, select] = useState<Header>();
   const [opening, setOpening] = useState(false);
@@ -45,15 +54,26 @@ export default function TagBoard({ team, locations }: Props) {
       if (!active) return;
       setList(data.boards);
       setMayOpen(data.actions.open);
+      setMay(data.actions);
       setCheckMinutes(data.check_minutes);
-      select(data.boards.find(item => !item.closed_at));
+      select(data.boards.find(item => item.id === wanted.current) ?? data.boards.find(item => !item.closed_at));
       setError('');
     }).catch(err => {
       if (active) setError(getErrorMessage(err, 'Could not load tag boards.'));
     });
     return () => { active = false; };
   }, [team, revision]);
+  const remember = (id?: number) => {
+    wanted.current = id ?? 0;
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      if (id) next.set('board', String(id));
+      else next.delete('board');
+      return next;
+    }, { replace: true });
+  };
   const reload = () => {
+    remember();
     setOpening(false);
     select(undefined);
     setList(undefined);
@@ -71,8 +91,15 @@ export default function TagBoard({ team, locations }: Props) {
         <Tooltip title="Sort alphabetically"><ToggleButton value="name" aria-label="Sort alphabetically"><SortByAlpha fontSize="small" /></ToggleButton></Tooltip>
       </ToggleButtonGroup>
     </Box>
+    {/* Shows for those who may make a sheet ahead of a board, and for those who set up its layouts. */}
+    {(may.sheet || may.manage_templates) && <Box sx={wrap}>
+      {may.sheet && <Button variant="outlined" onClick={() => setSheet(true)}>Sign-in sheet</Button>}
+      {may.manage_templates && <Button onClick={() => setLayouts(true)}>Sheet layouts</Button>}
+    </Box>}
+    {sheet && <SheetDialog team={team} names={[...new Set(list.map(item => item.name))]} dismiss={() => setSheet(false)} />}
+    {layouts && <RosterLayoutsDialog team={team} dismiss={() => setLayouts(false)} />}
     <ManagementList items={past} label="boards" empty="No past boards." matches={(item, query) => item.name.toLowerCase().includes(query)}
-      render={item => <li key={item.id}><ListItemButton onClick={() => select(item)}>
+      render={item => <li key={item.id}><ListItemButton onClick={() => { remember(item.id); select(item); }}>
         <ListItemText sx={{ overflowWrap: 'anywhere' }} primary={item.name}
           secondary={`${teamTime(item.opened_at, item.timezone)} · ${item.keeper} · ${item.in_count} in`} />
       </ListItemButton></li>} />
@@ -91,6 +118,7 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
   const [notice, setNotice] = useState('');
   const [acting, setActing] = useState(false);
   const [failure, setFailure] = useState('');
+  const [sheet, setSheet] = useState(false);
   const [sound, setSound] = useLocalStorage(STORAGE_KEYS.TAG_BOARD_SOUND, true);
   const detail = 'tags' in view ? view : undefined;
   const actions = view.actions;
@@ -125,6 +153,23 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
     }
   };
   const api = tagBoards(team);
+  const exportCsv = async () => {
+    setActing(true);
+    setFailure('');
+    try {
+      const response = await api.exportCsv(view.id);
+      const name = filenameFromDisposition(response.headers['content-disposition'], 'tag-board.csv');
+      saveBlob(response.data, name);
+      // The server names a repeat export a re-run.
+      setNotice(/-re-run-\d+-of-export-1-/.test(name)
+        ? 'Exported again. Rows with a Row ID already in the master sheet are repeats.'
+        : 'Exported.');
+    } catch (err) {
+      setFailure(await blobErrorMessage(err, 'Could not export the board.'));
+    } finally {
+      setActing(false);
+    }
+  };
   const imOk = (row: Visit) => act(() => api.heard(view.id, row.id, { channel: 'self' }));
   const when = (value: string | null) => teamTime(value, view.timezone);
   const authority = [view.authorized_by_name, view.authorized_by_role, view.authorized_by_agency].filter(Boolean).join(' · ');
@@ -150,7 +195,7 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
       </Box>
       <Typography>Keeper · {view.keeper}</Typography>
       <Typography variant="body2" color="text.secondary">
-        Opened by {view.opened_by} · {when(view.opened_at)}{view.closed_at && ` · Closed ${when(view.closed_at)}`} · {view.timezone}
+        Opened by {view.opened_by} · {when(view.opened_at)}{view.closed_at && ` · Closed ${when(view.closed_at)}`} · {zoneName(view.timezone)}
       </Typography>
       {/* Limited headers omit operational details. */}
       {authority && <Typography>Authorized by {authority}</Typography>}
@@ -211,6 +256,10 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
         {actions.start_roll_call && <Button busy={acting} onClick={() => act(() => api.startRollCall(view.id))}>Start roll call</Button>}
         {actions.handover && <Button onClick={() => setCommand({ kind: 'handover' })}>Hand over</Button>}
         {actions.close && <Button color="error" onClick={() => setCommand({ kind: 'close' })}>Close</Button>}
+        {actions.export && <>
+          <Button busy={acting} onClick={exportCsv}>Export CSV</Button>
+          <Button onClick={() => setSheet(true)}>Sign-in sheet</Button>
+        </>}
       </>}
     </Box>
     {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
@@ -233,6 +282,7 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
         </Stack>
       </Box>}
     </>}
+    {sheet && <SheetDialog team={team} board={view} dismiss={() => setSheet(false)} />}
     {command && <BoardDialog team={team} board={view} locations={locations} command={command} dismiss={dismiss} reload={reload}
       done={result => {
         dismiss();

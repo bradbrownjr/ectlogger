@@ -91,7 +91,8 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 |---|---|---|
 | Who may open a tag board | Members | Choose **Staff** to limit opening a board to team administrators and roster managers. |
 | Show En route on the tag board | On | Lets people report that they are on the way before they arrive. |
-| Minutes without contact before someone is overdue | 60 | The check interval a new [Tag Board](/docs/team-leads/tag-board/#find-anyone-overdue) starts with, 0 to 1440. 0 turns it off. The person opening a board can change it for that board. |
+| Overdue after (minutes) | 60 | The check interval a new [Tag Board](/docs/team-leads/tag-board/#find-anyone-overdue) starts with, 0 to 1440. 0 turns it off. The person opening a board can change it for that board. |
+| Sign-in sheet layout | Plain headings | The [agency layout](/docs/team-leads/tag-board/#use-an-agencys-layout) a printed sign-in sheet starts with. It lists published layouts. |
 | Remove places, tasks and notes this many days after a board closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits and travel minutes stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |

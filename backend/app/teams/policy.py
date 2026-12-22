@@ -108,7 +108,13 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     # choice for a shelter shift, not a doctrine figure; a keeper can choose a
     # shorter interval for a field team.
     PolicyEntry("tag_board.check_minutes", 60, GRANT_TEAM_ADMIN, "5.19",
-                "Minutes without contact before someone is overdue"),
+                "Overdue after (minutes)"),
+    # Which agency layout the Tag Board's sign-in sheet starts with: the id of
+    # a published TeamRosterTemplate, or null for plain headings. There is no
+    # national sheet to default to (5.19). Older teams read the default, so no
+    # revision adds rows.
+    PolicyEntry("tag_board.roster_template", None, GRANT_TEAM_ADMIN, "5.19",
+                "Sign-in sheet layout"),
     PolicyEntry("retention.tag_whereabouts_days", 90, GRANT_TEAM_ADMIN, "5.19, 8",
                 "Remove places, tasks and notes this many days after a board closes"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that

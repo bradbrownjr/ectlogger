@@ -161,6 +161,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.tag_roll_call_ended': 'Ended a roll call',
   'team.tag_overdue_digest': 'Emailed the keeper about overdue people',
   'team.tag_guest_added': 'Added a guest to a tag board',
+  'team.tag_board_exported': 'Exported a tag board',
+  'team.tag_sign_in_sheet_printed': 'Made a sign-in sheet',
+  'team.roster_template_added': 'Added a sign-in sheet layout',
+  'team.roster_template_changed': 'Changed a sign-in sheet layout',
+  'team.roster_template_removed': 'Removed a sign-in sheet layout',
   'team.member_tag_voided': 'Struck a tag',
   'team.grant_given': 'Gave a permission',
   'team.grant_revoked': 'Took back a permission',
@@ -244,6 +249,7 @@ const FIELD_LABELS: Record<string, string> = {
 const SETTING_LABELS: Record<string, string> = Object.fromEntries([
   ['background_check.required', 'background check requirement'], ['background_check.agency_id', 'background check agency'],
   ['background_check.form_id', 'background check form'], ['background_check.renew_months', 'background check renewal'],
+  ['tag_board.roster_template', 'sign-in sheet layout'],
 ]);
 
 // A stored field or setting name, as words: "phone_cell" becomes "cell phone".
@@ -567,6 +573,18 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     case 'team.tag_overdue_digest':
       extra = plural(count(details.overdue), 'person', 'people');
+      break;
+    case 'team.tag_board_exported':
+      extra = [plural(count(details.rows), 'row', 'rows'),
+        count(details.export_number) > 1 && `export ${count(details.export_number)}`].filter(Boolean).join(', ');
+      break;
+    case 'team.tag_sign_in_sheet_printed':
+      extra = [details.blank === true ? 'blank' : 'filled in', plural(count(details.rows), 'person', 'people')].join(', ');
+      break;
+    case 'team.roster_template_added':
+    case 'team.roster_template_changed':
+    case 'team.roster_template_removed':
+      extra = typeof details.title === 'string' ? details.title : '';
       break;
     case 'import.reversed':
       extra = [

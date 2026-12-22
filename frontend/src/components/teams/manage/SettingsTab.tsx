@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Autocomplete, Box, Checkbox, CircularProgress, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 import { allTimeZones } from '../../../utils/timeZones';
 import { teamAgencyApi, teamApi, teamLibraryApi, type TeamSettingResponse } from '../../../services/api';
+import { rosterLayouts } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import {
   CHECK_MINUTES_MAX, RENEW_MONTHS_MAX, RENEW_MONTHS_MIN, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, SETTING_SECTIONS, settingChips,
@@ -52,11 +53,12 @@ export function SettingSwitch({ setting, checked, disabled, pending, onChange }:
 // Blank renewal: an approved background check never comes due again.
 const OPTIONAL_NUMBER_SETTINGS = new Set(['unit_number_start', 'review_period_days', 'background_check.renew_months']);
 
-// The two background check settings that name a record of the team, chosen from a list. Each list is the
-// team's own: its agencies, and the library items members can read.
+// Settings that name a record of the team, chosen from a list. Each list is the team's own: its agencies,
+// the library items members can read, and its published sign-in sheet layouts.
 const PICKER_SETTINGS: Record<string, { none: string; hint: string }> = {
   'background_check.agency_id': { none: 'None chosen', hint: 'Members are told to send the form here. Add agencies under Manage > Agencies.' },
   'background_check.form_id': { none: 'None chosen', hint: 'Members download it from the library. It must be adopted and visible to members.' },
+  'tag_board.roster_template': { none: 'Plain headings', hint: 'Add layouts on the Tag Board tab, under Sheet layouts.' },
 };
 type PickerOptions = Record<string, { id: number; name: string }[]>;
 
@@ -154,7 +156,7 @@ function SettingField({ setting, input, busy, options, onChange }: {
       : setting.key === 'background_check.renew_months'
         ? [input == null || input === '' ? 'Blank: an approved check never comes due again' : `${RENEW_MONTHS_MIN} to ${RENEW_MONTHS_MAX} months`, caption].filter(Boolean).join('. ')
         : setting.key === 'tag_board.check_minutes'
-          ? ['0 turns this off', caption].filter(Boolean).join('. ')
+          ? ['Without contact. 0 turns this off', caption].filter(Boolean).join('. ')
           : caption;
     const hintId = `setting-hint-${setting.key}`;
     return <Box>
@@ -214,13 +216,15 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
   const [options, setOptions] = useState<PickerOptions>({});
   useEffect(() => {
     let active = true;
-    Promise.allSettled([teamAgencyApi.list(teamId), teamLibraryApi.list(teamId)]).then(([agencies, library]) => {
+    Promise.allSettled([teamAgencyApi.list(teamId), teamLibraryApi.list(teamId), rosterLayouts(teamId).list()]).then(([agencies, library, layouts]) => {
       if (!active) return;
       setOptions({
         'background_check.agency_id': agencies.status === 'fulfilled' ? agencies.value.data.agencies.map((agency) => ({ id: agency.id, name: agency.name })) : [],
         // Members must be able to read it: not a draft, not staff-only.
         'background_check.form_id': library.status === 'fulfilled' ? library.value.data.items
           .filter((item) => item.status === 'adopted' && item.visibility !== 'staff').map((item) => ({ id: item.id, name: item.title })) : [],
+        'tag_board.roster_template': layouts.status === 'fulfilled' ? layouts.value.data.templates
+          .filter((item) => item.published).map((item) => ({ id: item.id, name: item.title })) : [],
       });
     });
     return () => { active = false; };

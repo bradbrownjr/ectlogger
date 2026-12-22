@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Entry, Header, Visit } from '../services/teamTagBoards';
-import { applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, teamTime } from './tagBoard';
+import { applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, teamTime, zoneName } from './tagBoard';
 
 const first = { id: 1, version: 2, place: 'Gym', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
 const next = { id: 2, version: 1, place: 'Mobile', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
@@ -101,5 +101,23 @@ describe('Tag Board', () => {
     expect(teamTime(null, zone)).toBe('');
     expect(instant('', zone)).toBeNull();
     expect(() => instant('2026-03-08T02:30', zone)).toThrow('Choose a valid time');
+  });
+});
+
+describe('times and zones in words', () => {
+  const zone = 'America/New_York';
+  // 01:30 UTC on March 2 is still March 1 in New York.
+  const now = new Date('2026-03-02T01:30:00Z');
+
+  it('leaves the date off a time that is today in the team zone', () => {
+    const today = teamTime('2026-03-01T13:05:00Z', zone, now);
+    expect(today).toBe(new Date('2026-03-01T13:05:00Z').toLocaleTimeString(undefined, { timeStyle: 'short', timeZone: zone }));
+    expect(teamTime('2026-03-01T01:00:00Z', zone, now)).toContain('2026');
+  });
+
+  it('names the zone in plain words', () => {
+    expect(zoneName(zone)).toBe('Eastern time');
+    expect(zoneName('America/Chicago')).toBe('Central time');
+    expect(zoneName('UTC')).toBe('UTC');
   });
 });

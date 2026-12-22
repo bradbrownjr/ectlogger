@@ -1666,6 +1666,28 @@ def may_add_tag_guest(a: TeamAccess, board, target: MemberTarget | None = None) 
     return target is None or not target.unit_ids or may_manage_member(a, target)
 
 
+def may_export_tag_board(a: TeamAccess, board) -> bool:
+    """A board's rows and its sign-in sheet take names, times and contact
+    details out of the app, so they go to those who answer for the board. A
+    support session downloads no member records (routers/teams_export.py)."""
+    return (may_see_tag_boards(a) and not a.is_support_admin and board.team_id == a.team_id
+            and (board.keeper_id == a.user_id or a.is_team_admin or a.roster_whole_team))
+
+
+def may_print_blank_tag_sheet(a: TeamAccess) -> bool:
+    """A sign-in sheet made with no board has no keeper to answer for it."""
+    return may_see_tag_boards(a) and not a.is_support_admin and (a.is_team_admin or a.roster_whole_team)
+
+
+def may_see_roster_templates(a: TeamAccess) -> bool:
+    """The layouts hold an agency's wording and no member's records."""
+    return a.is_teammate or a.is_roster_staff
+
+
+def may_manage_roster_templates(a: TeamAccess) -> bool:
+    return a.is_team_admin and not a.archived
+
+
 def may_see_tag_equipment(a: TeamAccess, board, membership_id: int) -> bool:
     # Keep the register's holder privacy when the directory is switched off.
     return (may_see_equipment_holder(a) or is_equipment_holder(a, membership_id)

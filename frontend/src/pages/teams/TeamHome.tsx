@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -42,7 +42,15 @@ function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
 
 // ========== TEAM HOME ==========
 export default function TeamHome() {
-  const [tab, setTab] = useState('overview');
+  // The open tab is in the address, so a refresh and the overdue email's button land on the Tag Board.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'board' ? 'board' : 'overview';
+  const setTab = (next: string) => setParams((current) => {
+    const updated = new URLSearchParams(current);
+    if (next === 'board') updated.set('tab', next);
+    else { updated.delete('tab'); updated.delete('board'); }
+    return updated;
+  });
   const { teamId } = useParams();
   const { user, isAuthenticated, adminModeOpen } = useAuth();
   const [team, setTeam] = useState<TeamDetail | null>(null);
@@ -130,6 +138,12 @@ export default function TeamHome() {
     {unavailable && <Paper sx={panelPadding}><Typography variant="h5" component="h1">Team unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
     {loading && <CircularProgress aria-label="Loading team" />}
+    {/* A signed-out visitor who followed a link to the board, to a public or a hidden team. */}
+    {tab === 'board' && !isAuthenticated && !loading && <Alert severity="info"
+      action={<Button color="inherit" component={RouterLink} sx={{ minHeight: 44 }}
+        to={`/login?redirect=${encodeURIComponent(`/teams/${teamId}?tab=board`)}`}>Sign in</Button>}>
+      Sign in to see the tag board.
+    </Alert>}
     {team && <>
       {/* ========== TEAM IDENTITY AND LINKS ========== */}
       <Paper component="header" sx={{ p: { xs: 2, sm: 4 } }}><Stack spacing={1.5}>
