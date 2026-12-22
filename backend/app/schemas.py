@@ -7571,6 +7571,77 @@ class TeamTagBoardHeader(BaseModel):
     incident_label: str | None = None
 
 
+# ========== TEAM HOURS (app/teams/hours.py) ==========
+
+class TeamHoursFigures(BaseModel):
+    """minutes = board_minutes + net_minutes. The rest is never part of it."""
+    minutes: int
+    board_minutes: int
+    net_minutes: int
+    overlap_here_minutes: int
+    overlap_elsewhere_minutes: int
+    travel_minutes: int
+
+
+class TeamHoursTotals(TeamHoursFigures):
+    people: int
+
+
+class TeamHoursTeamTotals(TeamHoursTotals):
+    activities: int
+
+
+class TeamHoursRow(TeamHoursFigures):
+    membership_id: int
+    name: str | None
+    callsign: str | None
+
+
+class TeamHoursPerson(TeamHoursRow):
+    activities: int
+
+
+class TeamHoursIssue(BaseModel):
+    """Somebody whose time is not in the hours, and why."""
+    membership_id: int
+    name: str | None
+    callsign: str | None
+    source: Literal["board", "net"]
+    reason: str
+    message: str
+
+
+class TeamHoursActivity(BaseModel):
+    key: str
+    name: str
+    net_id: int | None
+    board_ids: list[int]
+    started_at: datetime
+    date: date
+    open: bool
+    people: list[TeamHoursRow]
+    missing: list[TeamHoursIssue]
+    unresolved: list[TeamHoursIssue]
+    not_counted: list[TeamHoursIssue]
+    # Sent only with the whole team's result.
+    totals: TeamHoursTotals | None = None
+    externals: list[TeamHoursRow] | None = None
+
+
+class TeamHoursResponse(BaseModel):
+    period: str
+    first_day: date
+    last_day: date
+    timezone: str
+    as_of: datetime
+    whole_team: bool
+    totals: TeamHoursTeamTotals
+    people: list[TeamHoursPerson]
+    activities: list[TeamHoursActivity]
+    external_totals: TeamHoursTotals | None = None
+    externals: list[TeamHoursPerson] | None = None
+
+
 class TeamTagBoardList(BaseModel):
     boards: list[TeamTagBoardHeader]
     actions: dict[str, bool]

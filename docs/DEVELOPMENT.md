@@ -862,6 +862,20 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 
 `Net.team_id` and `NetTemplate.team_id` count an activity toward a team. The activity editor can clear the link. Setting or moving it also requires `teams/access.py::may_link_activity` on the destination, a team administrator grant on an unarchived team. The same rule allows unlinking from the team page. Explicit decisions go in team history. Both scheduled creation paths inherit the link through `build_net_from_template` without a history row. A clone keeps the team only if its creator may link it. Net permissions, schedule staff and the NCS rotation are independent of the link.
 
+## Teams: hours
+
+`teams/hours.py` works out whose time counts toward a team, once. `load_activities(db, team_id, zone, first, last)` returns the activities that started on those days in the team's time zone, each with its people's time. It is what a later report builds on: it knows nothing of purposes, Form 2 rows or export rounding. `GET /teams/{id}/hours?period=` (2026-12, 2026-Q4, 2026 or 2026-01-15..2026-02-03) sends it, and `team_page_hours` fills `TeamStats` on the team's own page, never on the Teams list.
+
+- **An activity** is a net linked to the team, a tag board, or a net with every board that points at it. Demo, cancelled and unopened nets are left out, and their boards then stand alone. It belongs whole to the day it started: the earliest of the net's start, the board's opening and the first arrival, so a sheet typed in later lands on the day it happened.
+- **A minute counts once.** `share_out` gives each moment to one source: a board before a net, then the earlier start. Activities outside the period that share those minutes are read too, so two months' reports agree. `overlap_here_minutes` and `overlap_elsewhere_minutes` are what was left out.
+- **Whole minutes.** Seconds are kept until each person's figure for one activity, which is cut down to whole minutes. Every total is a sum of those.
+- **No recorded end, no hours.** `MISSING` lists the reasons. A row whose status is Checked out with no `checked_out_at` is one of them, never "to the close": rows from before 2026-10-31 and imported logs look like that. A check-out made after the close, while correcting the log, ends at the close.
+- **Whose check-in.** `Roster.match`: entered by the person's own account, or by net control under the person's primary callsign. Net control is anyone who has held NCS or Logger on the net, its manager, or its schedule's manager. Anything else on a team member's callsign is listed as unresolved.
+- **On the team at the time.** Old and new stages are only in `AuditEvent` (`team.membership_stage_changed`), kept `AUDIT_RETENTION_DAYS`. `stage_timeline` replays them and returns None wherever the record has a gap. An approved application records no earlier stage. `joined_on` and `historical_on` settle what the log can't, and a disagreement between them is listed. Any new way to change `TeamMembership.stage` must go through `change_stage`, or the time before it becomes unknown.
+- **Who reads it.** `may_see_team_hours` is `may_export_staff_roster`: everyone's rows. Support access is refused, because the list of people with no departure time is live presence. A teammate gets the team totals and their own rows.
+
+Tests: `backend/tests/test_teams_hours.py`, worked by hand in comments.
+
 ## Teams: import kinds
 
 `backend/app/teams/imports/kinds.py` registers the members, equipment, stations and capabilities handlers. Each handler loads team state and targets, evaluates rows, applies decisions, writes and reverses records, and supplies templates and reference keys. The shared service owns batches, mapping, preview, retention and transaction boundaries. Station and capability writes use `teams/station_writes.py`, shared with the station routes. Equipment writes use `teams/equipment_writes.py`. Related keys are scoped to the team and source namespace. Import rows keep source cells and dependency details encrypted. Station tests are not imported.
