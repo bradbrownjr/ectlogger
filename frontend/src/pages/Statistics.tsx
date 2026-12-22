@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { Link as RouterLink } from 'react-router-dom';
 import useApiData from '../hooks/useApiData';
 import {
@@ -32,7 +33,10 @@ import {
   TrendingUp,
   People,
   Radio,
+  Event,
+  PlayCircleOutline,
   PictureAsPdf,
+  Image as ImageIcon,
   Mail as MailIcon,
   EmojiEvents,
   Star,
@@ -47,8 +51,14 @@ import {
   Area,
 } from 'recharts';
 import { statisticsApi } from '../services/api';
-import { exportElementToPdf } from '../utils/pdfExport';
-import GlobalCheckInMap from '../components/GlobalCheckInMap';
+import { exportElementToPdf, exportElementToPng } from '../utils/pdfExport';
+import { formatDate } from '../utils/dateUtils';
+import GlobalCheckInMap, { STATISTICS_MAP_PNG_ID, type CheckInMapExport } from '../components/GlobalCheckInMap';
+import StatisticsSocialImage, {
+  AD_HOC_NETS_LABEL,
+  SCHEDULED_NETS_LABEL,
+  STATISTICS_FIGURES_PNG_ID,
+} from '../components/statistics/StatisticsSocialImage';
 import UserProfileDialog from '../components/UserProfileDialog';
 
 interface TimeSeriesDataPoint {
@@ -73,6 +83,9 @@ interface TopOperatorEntry {
 
 interface GlobalStats {
   total_nets: number;
+  scheduled_nets: number;
+  ad_hoc_nets: number;
+  first_net_at: string | null;
   total_check_ins: number;
   total_users: number;
   unique_operators: number;
@@ -149,6 +162,9 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon, color
             sx={{ 
               color: color || theme.palette.primary.main,
               opacity: 0.8,
+              // Phones: two cards a row leave no room for the icon beside a
+              // two-word title ("Unique Operators" wrapped at 400 px).
+              display: { xs: 'none', sm: 'block' },
             }}
           >
             {icon}
@@ -184,6 +200,9 @@ const Statistics: React.FC = () => {
   const [profileUserId, setProfileUserId] = useState<number | null>(null);
   const [profileCallsign, setProfileCallsign] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [exportingPng, setExportingPng] = useState(false);
+  const [showFiguresPng, setShowFiguresPng] = useState(false);
+  const [mapExport, setMapExport] = useState<CheckInMapExport>();
 
   // Swipe-to-switch tabs on touch
   const touchStartX = useRef<number | null>(null);
@@ -232,6 +251,32 @@ const Statistics: React.FC = () => {
     }
   };
 
+  // ========== PNG EXPORT ==========
+  const handleExportPng = async () => {
+    try {
+      // Commit the fixed-size figures page before starting the capture.
+      flushSync(() => {
+        setExportingPng(true);
+        setShowFiguresPng(true);
+      });
+      await exportElementToPng(STATISTICS_FIGURES_PNG_ID, { filename: 'ECTLogger_Statistics' });
+      setShowFiguresPng(false);
+
+      // The off-screen map signals after fitting the selected period's points.
+      const hasPoints = await new Promise<boolean>(onReady => {
+        setMapExport({ period: windowHeading, onReady });
+      });
+      if (hasPoints) {
+        await exportElementToPng(STATISTICS_MAP_PNG_ID, { filename: 'ECTLogger_Statistics_Map' });
+      }
+    } catch (err) {
+      console.error('Failed to export statistics PNG images:', err);
+    } finally {
+      setShowFiguresPng(false);
+      setMapExport(undefined);
+      setExportingPng(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -265,6 +310,10 @@ const Statistics: React.FC = () => {
     return null;
   }
 
+  const firstNetDate = stats.first_net_at ? formatDate(stats.first_net_at) : undefined;
+  const scheduledNets = stats.scheduled_nets ?? 0;
+  const adHocNets = stats.ad_hoc_nets ?? 0;
+
   // Selected-period figures shown above the charts
   const periodFigures = [
     { label: 'Nets', value: stats.window_nets, color: theme.palette.primary.main },
@@ -286,7 +335,7 @@ const Statistics: React.FC = () => {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      {/* Header with window selector and PDF export button */}
+      {/* ========== HEADER AND EXPORT BUTTONS ========== */}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 4 }}>
         <Typography variant="h4" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <BarChartIcon sx={{ fontSize: 32, color: 'text.primary' }} />
@@ -296,6 +345,7 @@ const Statistics: React.FC = () => {
           <ToggleButtonGroup
             size="small"
             exclusive
+            disabled={exportingPng}
             value={windowDays}
             onChange={(_e, v) => v !== null && setWindowDays(v)}
           >
@@ -305,16 +355,28 @@ const Statistics: React.FC = () => {
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
-          <Tooltip title="Export to PDF">
-            <Button
-              variant="outlined"
-              onClick={handleExportPdf}
-              disabled={exporting}
-              startIcon={exporting ? <CircularProgress size={16} /> : <PictureAsPdf />}
-            >
-              {exporting ? 'Exporting...' : 'PDF'}
-            </Button>
-          </Tooltip>
+          <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Tooltip title="Export to PDF">
+              <Button
+                variant="outlined"
+                onClick={handleExportPdf}
+                disabled={exporting || exportingPng}
+                startIcon={exporting ? <CircularProgress size={16} /> : <PictureAsPdf />}
+              >
+                {exporting ? 'Exporting...' : 'PDF'}
+              </Button>
+            </Tooltip>
+            <Tooltip title="Export to PNG">
+              <Button
+                variant="outlined"
+                onClick={handleExportPng}
+                disabled={exporting || exportingPng}
+                startIcon={exportingPng ? <CircularProgress size={16} /> : <ImageIcon />}
+              >
+                {exportingPng ? 'Exporting...' : 'PNG'}
+              </Button>
+            </Tooltip>
+          </Box>
         </Box>
       </Box>
 
@@ -322,13 +384,19 @@ const Statistics: React.FC = () => {
       <Box id="stats-content">
         {/* ========== ALL-TIME TOTALS ========== */}
         {/* Lifetime / current-moment figures: not affected by the window selector */}
-        <Typography variant="h6" sx={{ mb: 1.5 }}>All-time totals</Typography>
+        <Box sx={{ mb: 1.5 }}>
+          <Typography variant="h6">All-time totals</Typography>
+          {firstNetDate && (
+            <Typography variant="body2" color="text.secondary">On the air since {firstNetDate}</Typography>
+          )}
+        </Box>
+        {/* Net counts from held nets, active templates, and nets in progress */}
         <Box
           sx={{
             display: 'grid',
             gap: 2,
-            mb: 4,
-            gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)', lg: 'repeat(7, 1fr)' },
+            mb: 2,
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
           }}
         >
           <StatCard
@@ -338,23 +406,44 @@ const Statistics: React.FC = () => {
             color={theme.palette.primary.main}
           />
           <StatCard
+            title={SCHEDULED_NETS_LABEL}
+            value={scheduledNets}
+            icon={<Event sx={{ fontSize: 32 }} />}
+            color={theme.palette.primary.main}
+          />
+          <StatCard
+            title={AD_HOC_NETS_LABEL}
+            value={adHocNets}
+            icon={<PlayCircleOutline sx={{ fontSize: 32 }} />}
+            color={theme.palette.info.main}
+          />
+          <StatCard
+            title="Active Now"
+            value={stats.active_nets}
+            subtitle="Nets in progress"
+            icon={<Radio sx={{ fontSize: 32 }} />}
+            color={theme.palette.error.main}
+          />
+        </Box>
+        {/* People and traffic totals */}
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 2,
+            mb: 4,
+            gridTemplateColumns: {
+              xs: 'repeat(2, minmax(0, 1fr))',
+              md: 'repeat(3, minmax(0, 1fr))',
+            },
+            // The landscape PDF's layout width also fits this full row.
+            '@media (min-width: 1024px)': { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' },
+          }}
+        >
+          <StatCard
             title="Total Check-ins"
             value={stats.total_check_ins}
             icon={<TrendingUp sx={{ fontSize: 32 }} />}
             color={theme.palette.success.main}
-          />
-          <StatCard
-            title="Registered Users"
-            value={stats.total_users}
-            icon={<People sx={{ fontSize: 32 }} />}
-            color={theme.palette.info.main}
-          />
-          <StatCard
-            title="Unique Operators"
-            value={stats.unique_operators}
-            subtitle="Distinct callsigns"
-            icon={<People sx={{ fontSize: 32 }} />}
-            color={theme.palette.warning.main}
           />
           <StatCard
             title="Avg Check-ins"
@@ -364,17 +453,23 @@ const Statistics: React.FC = () => {
             color={theme.palette.secondary.main}
           />
           <StatCard
+            title="Unique Operators"
+            value={stats.unique_operators}
+            subtitle="Distinct callsigns"
+            icon={<People sx={{ fontSize: 32 }} />}
+            color={theme.palette.warning.main}
+          />
+          <StatCard
+            title="Registered Users"
+            value={stats.total_users}
+            icon={<People sx={{ fontSize: 32 }} />}
+            color={theme.palette.info.main}
+          />
+          <StatCard
             title="Traffic Handled"
             value={stats.traffic_handled}
             subtitle="Radiograms & forms"
             icon={<MailIcon sx={{ fontSize: 32 }} />}
-            color={theme.palette.error.main}
-          />
-          <StatCard
-            title="Active Now"
-            value={stats.active_nets}
-            subtitle="Nets in progress"
-            icon={<Radio sx={{ fontSize: 32 }} />}
             color={theme.palette.error.main}
           />
         </Box>
@@ -547,8 +642,24 @@ const Statistics: React.FC = () => {
 
       {/* ========== Check-In Geographic Map ========== */}
       {/* Shows approximate regions where check-ins have originated */}
-      <GlobalCheckInMap days={windowDays} />
+      <GlobalCheckInMap days={windowDays} pngExport={mapExport} />
       </Box>
+
+      {/* ========== FIGURES PNG (off-screen during export) ========== */}
+      {showFiguresPng && (
+        <StatisticsSocialImage
+          firstNetDate={firstNetDate}
+          period={windowHeading}
+          scheduledNets={scheduledNets}
+          adHocNets={adHocNets}
+          netsOverTime={stats.nets_over_time}
+          figures={[
+            { label: 'Total Nets', value: stats.total_nets.toLocaleString() },
+            { label: 'Total Check-ins', value: stats.total_check_ins.toLocaleString() },
+            { label: 'Unique Operators', value: stats.unique_operators.toLocaleString() },
+          ]}
+        />
+      )}
 
       {/* ========== OPERATOR PROFILE POPUP ========== */}
       <UserProfileDialog

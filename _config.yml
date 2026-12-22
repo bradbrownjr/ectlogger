@@ -59,6 +59,7 @@ exclude:
   - docs/concepts/
   - docs/training/video-kit/
   - docs/training/decks/
+  - docs/marketing/
   - docs/DEVELOPMENT.md
   - docs/DESIGN.md
   - docs/DOC-STYLE.md

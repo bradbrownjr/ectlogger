@@ -8,6 +8,7 @@
  * to ≥ 100 km resolution before returning it.
  */
 import React, { useEffect, useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Box,
   Paper,
@@ -25,6 +26,7 @@ import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 import iconRetina from 'leaflet/dist/images/marker-icon-2x.png';
 import { statisticsApi } from '../services/api';
 import { MAP_TILE_URL, MAP_TILE_ATTRIBUTION, getMapTileClassName } from '../utils/mapTiles';
+import { SOCIAL_PAGE_WIDTH_PX } from './report/SocialSummaryImages';
 
 // Fix default marker icons for Vite
 const DefaultIcon = L.icon({
@@ -54,36 +56,44 @@ interface MapResponse {
 
 // ========== Auto-fit bounds helper ==========
 
-const FitBounds: React.FC<{ positions: [number, number][] }> = ({ positions }) => {
+const FitBounds: React.FC<{ positions: [number, number][]; onReady?: () => void }> = ({ positions, onReady }) => {
   const map = useMap();
 
   useEffect(() => {
     if (positions.length === 0) return;
 
     if (positions.length === 1) {
-      map.setView(positions[0], 5);
+      map.setView(positions[0], 5, onReady ? { animate: false } : undefined);
     } else {
       const bounds = L.latLngBounds(positions.map(p => L.latLng(p[0], p[1])));
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 7 });
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 7, ...(onReady && { animate: false }) });
     }
-  }, [map, positions]);
+    // The PNG capture helper waits for the tiles requested by this fit.
+    onReady?.();
+  }, [map, positions, onReady]);
 
   return null;
 };
 
 // ========== Main Component ==========
 
+export const STATISTICS_MAP_PNG_ID = 'statistics-map-png';
+
+export interface CheckInMapExport {
+  period: string;
+  onReady: (hasPoints: boolean) => void;
+}
+
 interface GlobalCheckInMapProps {
   // Statistics page window in days; 0 = all time
   days: number;
+  pngExport?: CheckInMapExport;
 }
 
-const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days }) => {
-  const theme = useTheme();
-  const isDarkMode = theme.palette.mode === 'dark';
-
+const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days, pngExport }) => {
   const [data, setData] = useState<MapResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadedDays, setLoadedDays] = useState<number>();
   const [error, setError] = useState<string | null>(null);
 
   // Fetch check-in map data on mount and whenever the period changes
@@ -103,23 +113,23 @@ const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days }) => {
           console.error('Check-in map fetch error:', err);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoadedDays(days);
+          setLoading(false);
+        }
       }
     };
     fetchData();
     return () => { cancelled = true; };
   }, [days]);
 
-  // Tile layer -- see utils/mapTiles.ts for why dark mode is a CSS filter on
-  // OSM tiles rather than a separate tile server.
-  const tileUrl = MAP_TILE_URL;
-  const tileAttribution = MAP_TILE_ATTRIBUTION;
-  const tileClassName = getMapTileClassName(isDarkMode);
-
-  const positions = useMemo(() => {
-    if (!data || data.regions.length === 0) return [] as [number, number][];
-    return data.regions.map(r => [r.latitude, r.longitude] as [number, number]);
-  }, [data]);
+  // The screen can show the previous period while loading. Only use the
+  // requested period's data for PNG, and skip the image if it has no points.
+  const exportDataReady = !loading && loadedDays === days;
+  const hasPoints = !error && !!data?.regions.length;
+  useEffect(() => {
+    if (pngExport && exportDataReady && !hasPoints) pngExport.onReady(false);
+  }, [pngExport, exportDataReady, hasPoints]);
 
   // ========== Render ==========
 
@@ -154,15 +164,56 @@ const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days }) => {
     );
   }
 
+  return (
+    <>
+      <CheckInMapCard data={data} />
+      {/* The export map has its own bounds and sits outside the PDF wrapper. */}
+      {pngExport && exportDataReady && createPortal(
+        <Box
+          aria-hidden
+          ref={(element: HTMLDivElement | null) => { if (element) element.inert = true; }}
+          sx={{ position: 'fixed', left: -20000, top: 0 }}
+        >
+          <CheckInMapCard data={data} pngExport={pngExport} />
+        </Box>,
+        document.body,
+      )}
+    </>
+  );
+};
+
+const CheckInMapCard: React.FC<{ data: MapResponse; pngExport?: CheckInMapExport }> = ({ data, pngExport }) => {
+  const theme = useTheme();
+  const positions = useMemo(
+    () => data.regions.map(r => [r.latitude, r.longitude] as [number, number]),
+    [data.regions],
+  );
+  const notifyReady = React.useCallback(() => pngExport?.onReady(true), [pngExport]);
   const totalCheckIns = data.regions.reduce((sum, r) => sum + r.count, 0);
+  // Dark mode uses a CSS filter on the same OSM tiles (see utils/mapTiles.ts).
+  const tileClassName = getMapTileClassName(!pngExport && theme.palette.mode === 'dark');
 
   return (
-    <Paper elevation={2} sx={{ p: 3, mt: 3 }}>
+    <Paper
+      id={pngExport ? STATISTICS_MAP_PNG_ID : undefined}
+      elevation={pngExport ? 0 : 2}
+      sx={{
+        p: 3,
+        ...(pngExport ? {
+          width: SOCIAL_PAGE_WIDTH_PX,
+          boxSizing: 'border-box',
+          aspectRatio: '4 / 3',
+          display: 'flex',
+          flexDirection: 'column',
+          '& > *': { flexShrink: 0 },
+        } : { mt: 3 }),
+      }}
+    >
       {/* ========== Header ========== */}
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
         <MapIcon sx={{ mr: 1, color: theme.palette.primary.main }} />
         <Typography variant="h6">
-          Check-In Map
+          {pngExport ? `Check-In Map, ${pngExport.period}` : 'Check-In Map'}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ml: 2 }}>
           {data.regions.length} region{data.regions.length !== 1 ? 's' : ''} · {totalCheckIns.toLocaleString()} check-in{totalCheckIns !== 1 ? 's' : ''}
@@ -176,7 +227,7 @@ const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days }) => {
       {/* ========== Map ========== */}
       <Box
         sx={{
-          height: { xs: 350, sm: 450, md: 500 },
+          ...(pngExport ? { flex: 1, minHeight: 0 } : { height: { xs: 350, sm: 450, md: 500 } }),
           borderRadius: 1,
           overflow: 'hidden',
           border: `1px solid ${theme.palette.divider}`,
@@ -192,10 +243,10 @@ const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days }) => {
           center={[39.8, -98.5]}  // Center of US as default
           zoom={4}
           style={{ height: '100%', width: '100%' }}
-          scrollWheelZoom={true}
+          scrollWheelZoom={!pngExport}
+          zoomControl={!pngExport}
         >
-          <TileLayer url={tileUrl} attribution={tileAttribution} className={tileClassName} />
-          <FitBounds positions={positions} />
+          <TileLayer url={MAP_TILE_URL} attribution={MAP_TILE_ATTRIBUTION} className={tileClassName} />
 
           {data.regions.map((region) => (
             <Marker
@@ -209,6 +260,7 @@ const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days }) => {
               </Popup>
             </Marker>
           ))}
+          <FitBounds positions={positions} onReady={pngExport ? notifyReady : undefined} />
         </MapContainer>
       </Box>
     </Paper>

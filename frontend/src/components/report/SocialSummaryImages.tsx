@@ -38,7 +38,7 @@ const LIGHT_THEME = createTheme({ palette: { mode: 'light' } });
 // a little slack gives the 1140 px page cap below.
 
 export const SOCIAL_PAGE_WIDTH_PX = 960;
-const PAGE_MAX_HEIGHT_PX = 1140;
+export const SOCIAL_PAGE_MAX_HEIGHT_PX = 1140;
 const ROW_HEIGHT_PX = 32;
 
 export interface SocialRosterRow {
@@ -203,7 +203,7 @@ const SocialSummaryImages: React.FC<SocialSummaryImagesProps> = (props) => {
   useLayoutEffect(() => {
     if (!firstProbe.current || !nextProbe.current) return;
     const perColumn = (el: HTMLDivElement) =>
-      Math.max(1, Math.floor((PAGE_MAX_HEIGHT_PX - el.offsetHeight) / ROW_HEIGHT_PX));
+      Math.max(1, Math.floor((SOCIAL_PAGE_MAX_HEIGHT_PX - el.offsetHeight) / ROW_HEIGHT_PX));
     const firstCap = perColumn(firstProbe.current) * 2;
     const nextCap = perColumn(nextProbe.current) * 2;
     const out: PageSlice[] = [];
