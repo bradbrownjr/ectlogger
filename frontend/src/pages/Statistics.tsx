@@ -162,6 +162,9 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon, color
             sx={{ 
               color: color || theme.palette.primary.main,
               opacity: 0.8,
+              // Phones: two cards a row leave no room for the icon beside a
+              // two-word title ("Unique Operators" wrapped at 400 px).
+              display: { xs: 'none', sm: 'block' },
             }}
           >
             {icon}
@@ -652,8 +655,6 @@ const Statistics: React.FC = () => {
           netsOverTime={stats.nets_over_time}
           figures={[
             { label: 'Total Nets', value: stats.total_nets.toLocaleString() },
-            { label: SCHEDULED_NETS_LABEL, value: scheduledNets.toLocaleString() },
-            { label: AD_HOC_NETS_LABEL, value: adHocNets.toLocaleString() },
             { label: 'Total Check-ins', value: stats.total_check_ins.toLocaleString() },
             { label: 'Unique Operators', value: stats.unique_operators.toLocaleString() },
           ]}
