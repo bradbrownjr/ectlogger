@@ -26,6 +26,19 @@ The page shows the totals, then **People**, then **Activities**. Click an activi
 
 For ARRL's Form 2, click **Monthly report** on this page. See [Monthly report](/docs/team-leads/monthly-report/).
 
+## Log your own time
+
+Use this for time you put in on your own, such as returning equipment or updating the EMA's computers. Time on the team's nets and activities is already in the hours.
+
+1. On the **Hours** page, click **Log time**.
+2. Fill in **What you did**, and choose the **Purpose** and **Date**.
+3. Choose **Start and end** and enter both, or **Total** and enter the hours and minutes.
+4. Add travel if you want it on record, and click **Save**.
+
+It counts right away and is marked **Reported**. Trainees, active members and reserves can log their own time. To correct or remove an entry, open it under **Activities** and use the pencil or the bin. A team administrator can do that for anyone, and a roster manager for the people they manage. Each change is written to the team's history.
+
+Entries with the same words, purpose and date are one activity, so five people who cleaned the van are one event with five people's hours.
+
 ## What counts
 
 - **Which nets and boards.** A net counts when its **Team** field names your team. Every tag board counts. A net and the tag board linked to it are one activity. Demo nets, cancelled nets and nets that never ran are left out.
@@ -34,6 +47,7 @@ For ARRL's Form 2, click **Monthly report** on this page. See [Monthly report](/
 - **Who entered a check-in.** It counts when the person's own account entered it, or net control entered it under the person's primary callsign. Net control is the net's NCS or Logger, its manager, or its schedule's manager.
 - **On the team that day.** Trainees, active members and reserves count. External guests are listed apart.
 - **One minute counts once.** Someone on two nets, or a net and a tag board, at the same time gets that time once. The tag board keeps it over a net, and between two of a kind the one that started first. The page says how much was left out.
+- **Logged time** with a start and an end adds only the minutes no net or tag board already has. A total has no times to compare, so it counts in full.
 - **Travel** is shown beside the hours and is never added to them.
 - **Periods.** An activity belongs to the day it started. A net from December 31 into January 1 is all in December.
 

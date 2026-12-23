@@ -19,6 +19,8 @@ from app.models import (
 )
 from app.routers.teams_core import Db, SignedIn, _team_for
 from app.teams import access as A
+from app.teams.admin_requests import candidates
+from app.teams.administrators import live_administrators
 from app.teams import background_check as BG
 from app.teams import custody as C
 from app.teams import guides as G
@@ -35,7 +37,7 @@ from app.teams.review import DUE, OVERDUE, period_days, review_settings, review_
 router = APIRouter()
 
 # Rows on the same day keep this order.
-KIND_ORDER = ("own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
+KIND_ORDER = ("second_admin", "own_review", "own_background_check", "equipment_acknowledge", "own_equipment_overdue", "reviews",
               "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
               "equipment_to_recover", "form_8282", "grant_inventory", "library_review",
               "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
@@ -52,6 +54,10 @@ async def attention(team_id: int, db: Db, user: SignedIn):
     settings = await review_settings(db, team.id)
     period, soon, today = period_days(settings), soon_days(settings), today_utc()
     items = []
+
+    # ---------- One administrator, and somebody who could be the second ----------
+    if A.may_manage_grants(access) and len(await live_administrators(db, team.id)) == 1 and await candidates(db, team.id):
+        items.append(S.TeamAttentionItem(kind="second_admin"))
 
     # ---------- Applications waiting for a decision ----------
     if A.attention_applications(access):

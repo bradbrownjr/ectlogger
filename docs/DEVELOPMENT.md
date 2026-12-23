@@ -883,6 +883,8 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 - `formatHours` rounds as `team_page_hours` does (Python's half to even at x.25), so the two pages show one figure.
 - `GET /teams/{id}/hours.csv?period=` (`may_see_team_hours`): a row per person per activity, then a row per missing or unresolved entry with `Counted` No and no figures. Cells go through `spreadsheet_cell`, and each download is team history `roster.hours_exported`.
 
+**Logged time** is `TeamTimeEntry` (Alembic `0043`), added on the Hours page and counted at once. `hours.py::_load_entries` makes one `Activity` of the entries with the same words, purpose and day. Its key is a hash of those three, so a monthly report's placement survives an entry coming or going. A timed entry ranks below a net in `share_out`. A total goes straight to `reported_minutes`, since nobody can tell what it overlaps. `may_change_time_entry` decides who corrects one, and the Hours response repeats it as `may_change`. Tests: `backend/tests/test_teams_time_entries.py`.
+
 Tests: `backend/tests/test_teams_hours.py`, worked by hand in comments, `test_teams_hours_export.py`, `frontend/src/utils/teamHours.test.ts` and `components/teams/hours/HoursReport.test.tsx`.
 
 ## Teams: monthly report
@@ -898,6 +900,12 @@ Tests: `backend/tests/test_teams_hours.py`, worked by hand in comments, `test_te
 - Edits, submissions and reopening go to the team history (`report.monthly_*`) and the activity log (`team.report_*`). CSV downloads go to the team history.
 
 Tests: `backend/tests/test_teams_monthly_report.py`, with a month worked by hand in `november()`, and `frontend/src/utils/monthlyReport.test.ts`.
+
+**The reminder** (`teams/report_reminders.py`) runs in `TeamReviewReminderService`'s daily loop. It emails an ARES team's administrators weekly while last month isn't marked, and records `Team.report_reminded_at` before sending.
+
+## Teams: a new administrator
+
+`teams/admin_requests.py` covers a team whose administrators can't act. A teammate proposes someone (`TeamAdminRequest`, Alembic `0044`, one pending per team). A site administrator in admin mode may approve it after `WAIT`, or sooner with `early_reason`. This is the only thing support access can write on a team, and it only adds a `team_admin` grant, so never widen `may_decide_admin_request` to take a permission away. Giving the permission on **Permissions** closes a matching request (`close_when_given`). The reason can be about somebody's health, so it is shown on the team's page and never emailed. Tests: `backend/tests/test_teams_admin_requests.py`.
 
 ## Teams: setup, hints and decisions
 

@@ -31,9 +31,21 @@ Applications, settings and permissions have no tab for you. The **Manage** page 
 
 ## What you can never do
 
-Admin mode never writes. You can't edit a record, add a person, change a setting, give or take away a permission, approve an application, send an invite, or archive a team. Those stay with the team's own administrators. If a team has lost its last administrator, you can't appoint one from here.
+With one exception, below, admin mode never writes. You can't edit a record, add a person, change a setting, give or take away a permission, approve an application, send an invite, or archive a team. Those stay with the team's own administrators. You can't choose a new administrator for a team yourself. A member has to ask.
 
 You can't download anything. Both roster exports and **Download my record** refuse with "Leave admin mode to download a record." The roster is read on screen only.
+
+## Approve a new team administrator
+
+When a team's administrators can't act, a member can [ask for a new one](/docs/team-leads/setting-up-a-team/#when-the-administrators-cant-act). You are emailed, and in admin mode the request shows at the top of the **Teams** page.
+
+1. Check with someone outside ECTLogger, such as the section's leaders or the agency the team serves.
+2. In admin mode, open the team and read the request.
+3. Click **Approve** or **Decline**.
+
+The team's own administrators have 7 days to answer first. To approve it sooner, say why under **Why it can't wait**. The reason is kept in the team's history and the activity log. If the team has no administrator who can sign in, there is no wait.
+
+Approving gives that one person the team administrator permission. It takes nothing from anyone, and gives you no access to the team.
 
 ## What is written down
 
@@ -41,7 +53,7 @@ Each time you read a team's records in admin mode, ECTLogger adds a row to the [
 
 Two reads don't write a row. One is a read you could make without admin mode, such as a team page you're a member of or a listed team's public page. The other is the **Teams** list.
 
-The team's own History tab shows nothing of your reading, and it shows nothing of your writing either, since you can't write.
+The team's own History tab shows nothing of your reading, and it shows nothing of your writing either, except a request you answered.
 
 ## Keeping the shared library
 

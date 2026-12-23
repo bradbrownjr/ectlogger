@@ -5481,6 +5481,7 @@ class TeamAttentionItem(BaseModel):
     """One row of the Needs attention panel (routers/teams_attention.py).
     kind names the row; the app words it and builds its link.
     `on` is the day the row sorts by (soonest first):
+    - second_admin: the team has one administrator, and somebody who could be another.
     - applications, change_requests, claims: count waiting, `on` the oldest.
     - reviews: records in the viewer's scope, overdue and due_soon counts,
       `on` the earliest review date.
@@ -5514,7 +5515,7 @@ class TeamAttentionItem(BaseModel):
       (item_id the action's id, title what it says, status "overdue", `on`).
     - actions_overdue: team administrators, open actions past their due date
       (count, `on` the earliest)."""
-    kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
+    kind: Literal["second_admin", "applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
                   "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
                   "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory",
                   "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
@@ -5934,6 +5935,46 @@ class TeamLibraryPerson(BaseModel):
     membership_id: int
     name: str | None = None
     callsign: str | None = None
+
+
+# ---------- A request for a new team administrator (app/teams/admin_requests.py) ----------
+AdminRequestReason = Annotated[str, Field(min_length=1, max_length=500)]
+
+
+class AdminRequestCreate(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    membership_id: int = Field(gt=0, strict=True)
+    reason: AdminRequestReason
+
+
+class AdminRequestApprove(TeamVersion):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    early_reason: AdminRequestReason | None = None
+
+
+class AdminRequestResponse(BaseModel):
+    id: int
+    team_id: int
+    team_name: str
+    person: TeamLibraryPerson
+    reason: str
+    requested_at: datetime
+    requested_by: str | None
+    # Until then only the team's administrators may approve without a reason.
+    # Null when the team has none who can sign in.
+    waits_until: datetime | None
+    version: int
+    may_approve: bool
+    needs_early_reason: bool
+    may_decline: bool
+    may_withdraw: bool
+
+
+class AdminRequestState(BaseModel):
+    pending: AdminRequestResponse | None
+    may_request: bool
+    people: list[TeamLibraryPerson]  # who can be proposed; empty when may_request is false
+    has_administrator: bool
 
 
 class TeamLibraryFileSummary(BaseModel):

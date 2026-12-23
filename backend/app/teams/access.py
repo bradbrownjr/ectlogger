@@ -159,6 +159,25 @@ def may_manage_grants(a: TeamAccess) -> bool:
     return a.is_team_admin and not a.archived
 
 
+# ---------- A new administrator, when the team's own can't act ----------
+# (app/teams/admin_requests.py; Brad, 2026-12-23.) The one thing a site
+# administrator may change on a team, and it only ever adds.
+
+def may_see_admin_request(a: TeamAccess) -> bool:
+    return a.is_teammate or a.is_support_admin
+
+
+def may_request_admin(a: TeamAccess) -> bool:
+    """An administrator gives the permission instead of asking for it."""
+    return a.is_teammate and not a.is_team_admin and not a.archived
+
+
+def may_decide_admin_request(a: TeamAccess) -> bool:
+    """Approve or decline. A site administrator also waits for the team's own
+    (admin_requests.py::waits_until), unless they say why it can't wait."""
+    return (a.is_team_admin or a.is_support_admin) and not a.archived
+
+
 def may_see_grants(a: TeamAccess) -> bool:
     """Managers see live grants. Admin mode can inspect them for support."""
     return may_manage_grants(a) or a.is_support_admin

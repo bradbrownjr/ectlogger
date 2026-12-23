@@ -1725,7 +1725,7 @@ export interface TeamAttentionItem {
   kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review'
     | 'own_background_check' | 'background_checks' | 'equipment_acknowledge' | 'own_equipment_overdue'
     | 'equipment_overdue' | 'equipment_to_recover' | 'form_8282' | 'grant_inventory' | 'own_maintenance' | 'maintenance_overdue' | 'maintenance_failed_blocking' | 'antenna_sweep_needed' | 'antenna_sweep_review' | 'kit_guide_review' | 'kit_guide_problems'
-    | 'library_confirm' | 'own_action_overdue' | 'actions_overdue';
+    | 'second_admin' | 'library_confirm' | 'own_action_overdue' | 'actions_overdue';
   task_id?: number;
   on?: string | null;
   count?: number;

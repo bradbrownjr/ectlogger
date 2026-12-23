@@ -850,6 +850,24 @@ async def _make_drill(client, db, w):
     await db.commit()
 
 
+ADMIN_REQUESTS = "/api/teams/{team_id}/admin-requests"
+
+
+def admin_request_params(w):
+    return {**team(w), "request_id": 1}
+
+
+async def _admin_request(client, db, w):
+    from app.models import TeamAdminRequest
+    db.add(TeamAdminRequest(id=1, team_id=w.B, membership_id=w.ids["member"], reason="Not answering", status="pending",
+                            requested_at=NOW, requested_by_id=w.uid["b_member"], version=1))
+    await db.commit()
+
+
+async def _ask_for_admin(db, w):
+    return {"membership_id": w.ids["member"], "reason": "Not answering"}
+
+
 TIME_ENTRIES = "/api/teams/{team_id}/hours/entries"
 TIME_ENTRY = {"what": "Returned a radio", "purpose": "other", "day": "2026-03-10", "minutes": 30}
 
@@ -870,6 +888,12 @@ BOARD_CASES = {
     # Read with a seeded board, so a leaked place or task would show.
     ("GET", "/api/teams/{team_id}/hours"): Case("b_admin", team),
     ("GET", "/api/teams/{team_id}/hours.csv"): Case("b_admin", team),
+    ("GET", "/api/teams/admin-requests"): Case("site_admin", lambda w: {}),
+    ("GET", ADMIN_REQUESTS): Case("b_member", team),
+    ("POST", ADMIN_REQUESTS): Case("b_member", team, _ask_for_admin, staff=False),
+    ("POST", ADMIN_REQUESTS + "/{request_id}/approve"): Case("b_admin", admin_request_params, const({"version": 1}), prepare=_admin_request),
+    ("POST", ADMIN_REQUESTS + "/{request_id}/decline"): Case("b_admin", admin_request_params, const({"version": 1}), prepare=_admin_request),
+    ("POST", ADMIN_REQUESTS + "/{request_id}/withdraw"): Case("b_member", admin_request_params, const({"version": 1}), prepare=_admin_request),
     ("POST", TIME_ENTRIES): Case("b_member", team, const(TIME_ENTRY), staff=False),
     ("PUT", TIME_ENTRIES + "/{entry_id}"): Case("b_admin", entry_params, const({**TIME_ENTRY, "version": 1}), prepare=_time_entry),
     ("DELETE", TIME_ENTRIES + "/{entry_id}"): Case("b_admin", entry_params, query="?version=1", prepare=_time_entry),

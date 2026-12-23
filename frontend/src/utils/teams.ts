@@ -263,6 +263,8 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
     const key = `${item.kind}:${item.task_id ?? item.item_id ?? item.membership_id ?? index}`;
     const count = item.count ?? 0;
     switch (item.kind) {
+      case 'second_admin':
+        return { key, overdue: false, to: `/teams/${teamId}/manage?tab=permissions`, text: 'Add a second administrator, in case you are away' };
       case 'applications':
         return { key, overdue: false, to: `/teams/${teamId}/roster?tab=applications`,
           text: `${counted(count, 'application', 'applications')} waiting for a decision` };

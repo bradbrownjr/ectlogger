@@ -6,6 +6,22 @@ from app.models import TeamGrant, TeamMemberProfile, TeamMembership, User
 from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
 
 
+def _live(column, team_id):
+    return (
+        select(column)
+        .join(TeamMembership, TeamMembership.id == TeamGrant.membership_id)
+        .join(User, User.id == TeamMembership.user_id)
+        .where(TeamMembership.team_id == team_id, TeamMembership.stage.in_(TEAMMATE_STAGES),
+               TeamGrant.kind == GRANT_TEAM_ADMIN, TeamGrant.unit_id.is_(None), TeamGrant.revoked_at.is_(None),
+               User.is_active.is_(True))
+    )
+
+
+async def live_administrators(db, team_id):
+    """The membership ids of everyone who can administer the team now."""
+    return set(await db.scalars(_live(TeamGrant.membership_id, team_id)))
+
+
 async def require_administrator(db, team_id, *, excluding_grant=None, excluding_member=None):
     """Check after the caller has locked the team row.
 
@@ -13,14 +29,7 @@ async def require_administrator(db, team_id, *, excluding_grant=None, excluding_
     active account (a ban also clears is_active). A grant left on a record
     with no account, or a disabled account's, administers nothing.
     """
-    query = (
-        select(TeamGrant.id)
-        .join(TeamMembership, TeamMembership.id == TeamGrant.membership_id)
-        .join(User, User.id == TeamMembership.user_id)
-        .where(TeamMembership.team_id == team_id, TeamMembership.stage.in_(TEAMMATE_STAGES),
-               TeamGrant.kind == GRANT_TEAM_ADMIN, TeamGrant.unit_id.is_(None), TeamGrant.revoked_at.is_(None),
-               User.is_active.is_(True))
-    )
+    query = _live(TeamGrant.id, team_id)
     if excluding_grant is not None:
         query = query.where(TeamGrant.id != excluding_grant)
     if excluding_member is not None:

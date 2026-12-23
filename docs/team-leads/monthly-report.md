@@ -76,6 +76,7 @@ A net and the activity linked to it are one line in the report. Each line is one
 - A net with no purpose is a net session, in items 5 and 7.
 - A net with a drill plan and no purpose goes to item 9. ARRL asks for special training nets, such as for a Simulated Emergency Test, to be reported there and not in item 5.
 - An activity with no purpose goes to item 15.
+- Time members [logged themselves](/docs/team-leads/hours/#log-your-own-time) goes by the purpose they chose. Move it if it shouldn't be an event of its own.
 - An activity nobody signed in on is left off, unless a net is linked to it.
 
 To move an activity, choose another item in its **Counted in** box under **Activities**. To leave it off, choose **Left off the report** and say why.
@@ -88,11 +89,14 @@ Open an item, type under **Your figure**, and click **Save**. The line then show
 
 **Needs attention** lists time that can't be counted, as on [Team hours](/docs/team-leads/hours/#fix-time-that-is-not-counted), and anyone whose record can't say whether they were a member at the end of the month. Those people are not in item 4. A record added after the month, with no joined date, is one of these.
 
-## Send it and mark it as submitted
+## Review it and mark it as submitted
 
-1. Click the copy button beside each value and paste it into ARRL's form.
-2. Send the form on ARRL's site.
-3. Back in ECTLogger, click **Mark as submitted**. If anything under Needs attention is still open, the confirmation says how many. You can submit anyway.
+On an ARES team, the administrators are emailed when a month is over, and once a week until it is marked as submitted. A team that has never used the report and recorded nothing that month gets no email. To turn it off, open **Manage**, then **Settings**, and untick **Email administrators when a monthly report is waiting**.
+
+1. Check the figures, and anything under **Needs attention**.
+2. Click the copy button beside each value and paste it into ARRL's form.
+3. Send the form on ARRL's site.
+4. Back in ECTLogger, click **Mark as submitted**. The page then says who reviewed the figures and entered them in Form 2, and when. If anything under Needs attention is still open, the confirmation says how many. You can submit anyway.
 
 A submitted month shows the figures and records as they were when you marked it. If the records change later, the page lists the items that now count differently and leaves the submitted figures alone. **Reopen** takes the mark off so the month can be changed and submitted again.
 

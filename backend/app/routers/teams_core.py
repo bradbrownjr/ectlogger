@@ -24,6 +24,7 @@ from app.services.creation_limits import (
 from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams.activity import change_activity_team
+from app.teams.admin_requests import close_when_given
 from app.teams.administrators import require_administrator
 from app.teams.constants import (
     GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, MAX_UNIT_NUMBER, TEAMMATE_STAGES,
@@ -569,6 +570,8 @@ async def give_grant(team_id: int, data: S.TeamGrantCreate, db: Db, user: Viewer
     grant = TeamGrant(**data.model_dump(), granted_at=datetime.now(timezone.utc), granted_by_id=user.id)
     db.add(grant)
     await db.flush()
+    if data.kind == GRANT_TEAM_ADMIN:
+        await close_when_given(db, team.id, membership.id, user, account_label(user))
     details = {"grant_id": grant.id, **data.model_dump()}
     record_team_history(db, team.id, "team.grant_given", user, membership, details)
     record_event(db, "team.grant_given", user, target_type="team", target_id=team.id, target_label=team.name,

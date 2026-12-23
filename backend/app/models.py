@@ -2888,6 +2888,29 @@ class TeamChangeRequest(Base):
     decided_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
+class TeamAdminRequest(Base):
+    """A teammate asking for a new team administrator, for when the team's own
+    can't act (app/teams/admin_requests.py). One is pending per team at a time,
+    kept so by the team's write lock."""
+    __tablename__ = "team_admin_requests"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    # The person proposed.
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    reason = Column(String(500), nullable=False)
+    status = Column(String(20), nullable=False, default="pending")  # pending, approved, declined, withdrawn
+    requested_at = Column(UTCDateTime, nullable=False)
+    requested_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    requested_by_label = Column(String(255))
+    decided_at = Column(UTCDateTime)
+    decided_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    decided_by_label = Column(String(255))
+    # Why a site administrator approved it before the team's administrators had their time.
+    early_reason = Column(String(500))
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamPolicySetting(Base):
     """One per-team policy decision: the 5.20 register. Every key in
     app/teams/policy.py::REGISTER gets a row when the team is created, with

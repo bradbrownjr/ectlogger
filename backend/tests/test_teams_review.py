@@ -274,7 +274,7 @@ async def test_attention_shows_each_viewer_only_what_they_may_act_on(db, client,
     # library item share a day; the fixed kind order breaks the tie.
     assert seen["team_admin"] == [
         ("reviews", 2, None), ("applications", 1, None), ("change_requests", 1, None), ("claims", 1, None),
-        ("library_review", None, "overdue")]
+        ("library_review", None, "overdue"), ("second_admin", None, None)]
     reviews = (await call(client, "GET", path, owner)).json()["items"][0]
     assert reviews["overdue"] == 1 and reviews["due_soon"] == 1
     # A whole-team roster manager decides applications too, but does not keep the library.

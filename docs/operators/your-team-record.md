@@ -255,7 +255,11 @@ Tagging out does not return equipment. A net check-in is separate. See [Activiti
 
 ## Your hours
 
-On the team's page, open the **Hours** tile to see the team's totals and your own time on its nets and tag boards. See [Team hours](/docs/team-leads/hours/#what-counts) for what counts.
+On the team's page, open the **Hours** tile to see the team's totals and your own time on its nets and tag boards. Click **Log time** to add time you put in on your own. See [Log your own time](/docs/team-leads/hours/#log-your-own-time). See [Team hours](/docs/team-leads/hours/#what-counts) for what counts.
+
+## If your team's administrators can't act
+
+If nobody can reach the people who run the team, any member can ask for a new administrator, at the bottom of the team's page. See [When the administrators can't act](/docs/team-leads/setting-up-a-team/#when-the-administrators-cant-act).
 
 ## Find your team's library
 

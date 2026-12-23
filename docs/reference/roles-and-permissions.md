@@ -142,6 +142,10 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Approve or decline those requests | The permission holder whose scope covers the record |
 | Review account links | The permission holder whose scope covers the record |
 | Review applications | Team administrators and roster managers over the whole team |
+| [Log your own time](/docs/team-leads/hours/#log-your-own-time) | Trainees, active members and reserves, while the team isn't archived |
+| Correct or remove logged time | The person who logged it; team administrators; roster managers, for the people they manage |
+| [Ask for a new team administrator](/docs/team-leads/setting-up-a-team/#when-the-administrators-cant-act) | Trainees, active members and reserves who aren't an administrator of the team |
+| Approve or decline that request | The team's administrators; a site administrator in admin mode, after 7 days or with a reason |
 | Read the [monthly report](/docs/team-leads/monthly-report/) | Team administrators and roster managers |
 | Change the monthly report, mark it as submitted or reopen it | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Change team details, list or archive, restore | Team administrators |

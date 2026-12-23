@@ -32,11 +32,14 @@ from app.routers.teams_tag_boards import router as teams_tag_boards_router
 from app.routers.teams_tag_devices import router as teams_tag_devices_router
 from app.routers.teams_tag_exports import router as teams_tag_exports_router
 from app.routers.teams_hours import router as teams_hours_router
+from app.routers.teams_admin_requests import router as teams_admin_requests_router
 from app.routers.teams_monthly_report import router as teams_monthly_report_router
 from app.routers.teams_setup import router as teams_setup_router
 
 router = APIRouter(tags=["teams"])
 router.include_router(teams_claims_router, prefix="/teams")
+# Before teams_core, so /teams/admin-requests is never read as a team id.
+router.include_router(teams_admin_requests_router, prefix="/teams")
 # Before teams_core, so /teams/library/references is never read as a team id.
 router.include_router(teams_library_router, prefix="/teams")
 router.include_router(teams_core_router, prefix="/teams")

@@ -21,6 +21,7 @@ import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
 import SetupOffer from '../../components/teams/setup/SetupOffer';
 import GettingStarted from '../../components/teams/GettingStarted';
+import AdminRequestPanel from '../../components/teams/AdminRequestPanel';
 import NeedsAttention from '../../components/teams/NeedsAttention';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
@@ -28,6 +29,7 @@ import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, teamLocationApi, 
 import { getErrorMessage } from '../../utils/apiErrors';
 import { mayManageTeam } from '../../utils/teams';
 import { formatStatHours, hoursTileText } from '../../utils/teamHours';
+import { teamAdminRequestApi, type AdminRequestState } from '../../services/teamAdminRequests';
 import { teamCalloutApi, type CalloutList } from '../../services/teamCallouts';
 import { teamOpenActionApi, type OpenAction } from '../../services/teamOpenActions';
 import { teamRadioPlanApi, type RadioPlan } from '../../services/teamRadioPlans';
@@ -85,10 +87,13 @@ export default function TeamHome() {
   const [openActions, setOpenActions] = useState<OpenAction[]>();
   const [callouts, setCallouts] = useState<CalloutList>();
   const [locations, setLocations] = useState<TeamLocationList>();
+  const [adminRequest, setAdminRequest] = useState<AdminRequestState>();
+  // Raised after a request is sent or answered, so the page reads it and the viewer's permissions again.
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setRadioPlans(undefined); setCallouts(undefined); setOpenActions(undefined); setLocations(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
+    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setRadioPlans(undefined); setCallouts(undefined); setOpenActions(undefined); setLocations(undefined); setAdminRequest(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
     const id = Number(teamId);
     if (!Number.isSafeInteger(id) || id < 1) { setUnavailable(true); setLoading(false); return () => { active = false; }; }
     teamApi.get(id).then(async (response) => {
@@ -109,6 +114,7 @@ export default function TeamHome() {
       if (detail.actions.see_members_view) requests.push(teamOpenActionApi.list(id).then((result) => { if (active) setOpenActions(result.data.open); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamAgencyApi.list(id).then((result) => { if (active) setAgencies(result.data.agencies); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamLocationApi.list(id).then((result) => { if (active) setLocations(result.data); }).catch(() => undefined));
+      if (isAuthenticated && detail.actions.see_members_view) requests.push(teamAdminRequestApi.get(id).then((result) => { if (active) setAdminRequest(result.data); }).catch(() => undefined));
       const results = await Promise.allSettled(requests);
       if (active && results.some((result) => result.status === 'rejected')) setExtraError('Could not load all team information.');
     }).catch((err) => {
@@ -118,11 +124,13 @@ export default function TeamHome() {
       setLoading(false);
     });
     return () => { active = false; };
-  }, [teamId, isAuthenticated, adminModeOpen]);
+  }, [teamId, isAuthenticated, adminModeOpen, reload]);
 
   const mayManage = Boolean(team && mayManageTeam(team.actions));
 
   const overview = team && <Stack spacing={2}>
+      {/* ========== A REQUEST FOR A NEW ADMINISTRATOR ========== */}
+      <AdminRequestPanel place="top" teamId={team.id} state={adminRequest} onChanged={() => setReload((value) => value + 1)} />
       {/* ========== CALLOUTS WAITING FOR THE VIEWER ========== */}
       {/* Shows for each open callout that names them and has no answer from them to its current version. */}
       {waitingForMe(callouts).map((item) => <Alert key={item.id} severity="warning" action={<Button color="inherit" component={RouterLink}
@@ -178,6 +186,8 @@ export default function TeamHome() {
         {team.actions.see_members_view && <HomeTile icon={<PlaceOutlinedIcon />} title="Locations" status={locationsTileText(locations)} to={`/teams/${team.id}/locations`} />}
       </Box>
       <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
+      {/* Shows for a member who isn't an administrator, while no request is waiting. */}
+      <AdminRequestPanel place="bottom" teamId={team.id} state={adminRequest} onChanged={() => setReload((value) => value + 1)} />
   </Stack>;
 
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>

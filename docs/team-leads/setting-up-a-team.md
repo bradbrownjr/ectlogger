@@ -126,6 +126,29 @@ Each row shows who gave the permission and when. **Remove** takes it back. Two l
 - A team always keeps at least one administrator. Removing the last one, or moving the last one to Former, Interested or External, is refused with "A team needs at least one administrator." Only an administrator whose account is still active counts.
 - A permission only counts while its holder is a trainee, active member or reserve. Move someone to Former and their permissions stop working. They are still on the list and come back if the person returns to a teammate stage.
 
+### Have a second administrator
+
+If a team's only administrator is in the hospital, moves away or becomes a silent key, nobody else can add members, give out permissions or change settings. While a team has one administrator and somebody else on it has an account, that administrator sees **Add a second administrator, in case you are away** under **Needs attention**. For an ARES team, this could be the Assistant Emergency Coordinator (AEC).
+
+### When the administrators can't act
+
+Any trainee, active member or reserve can ask for a new administrator:
+
+1. At the bottom of the team's page, click **Request a new administrator**.
+2. Choose **Who should it be?** It can be you. They need an account linked to their record.
+3. Give a **Reason** and click **Send**. The team and the site's administrators can read it, so leave out medical details.
+
+The team's administrators, the site's administrators and the leaders of the section your team is linked to are emailed. The request shows at the top of the team's page until it is answered.
+
+- **The team's administrators** can approve or decline it at any time.
+- **A site administrator** can approve it after 7 days, or sooner by giving a reason. If the team has no administrator who can sign in, there is no wait.
+- **Approving** makes that person a team administrator. Nobody loses a permission, so an administrator who comes back finds the team as they left it.
+- **Withdraw** takes back your own request. After a decline, the same person can ask again in 7 days.
+
+The new administrator can then [hand over](/docs/team-leads/open-actions/#hand-over-a-members-work) what the earlier one held, and change their record. A net schedule has its own manager, and a co-manager or a site administrator can pass it to someone else.
+
+This changes who runs the team in ECTLogger. An ARES appointment still comes from your section.
+
 ## Settings
 
 Open **Settings** on the **Manage** page, change what you need, and click **Save**. The folding sections include **Team calendar**, **[Activities](/docs/team-leads/activities/)**, **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
@@ -148,6 +171,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 | Days between record reviews | Not set | How long a record stays current after it was last confirmed, 30 to 1095 days. Blank: no record is ever due. See [Keep records current](/docs/team-leads/keeping-records/#set-a-review-period). |
 | Due soon (days ahead) | 30 | How early a record review or a library item's review date shows under **Needs attention**, 1 to 365 days. |
 | Email members whose record review is overdue | Off | Sends the reminder email. Needs a review period. See [Reminder emails](/docs/team-leads/keeping-records/#reminder-emails). |
+| Email administrators when a monthly report is waiting | On | For an ARES team, once a week until the month is marked as submitted. See [Monthly report](/docs/team-leads/monthly-report/#review-it-and-mark-it-as-submitted). |
 | Members need a background check | Off | Asks each Active, Reserve and Trainee member to do one, and tells staff who has not. Off: the steps on a record are for information only. See [Background check](/docs/team-leads/the-roster/#background-check). |
 | Agency that runs the check | None chosen | One of the team's [served agencies](/docs/team-leads/served-agencies/). Members are told to send the form to it, and an approved record gets it as **Checked by**. |
 | Blank form in the library | None chosen | A library item that is adopted and visible to members, which members open from **Get the form**. The form itself stays with the agency: ECTLogger never stores a signed copy. |

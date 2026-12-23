@@ -41,6 +41,7 @@ The team's home page has a **Needs attention** list for whoever has something to
 
 | Row | Who sees it |
 |---|---|
+| Add a second administrator | The team's only administrator, once somebody else on the team has an account. See [Have a second administrator](/docs/team-leads/setting-up-a-team/#have-a-second-administrator) |
 | Applications waiting for a decision | Team administrators and roster managers over the whole team |
 | Change requests waiting for review | Roster staff over the record |
 | Accounts to confirm | Roster staff over the record |

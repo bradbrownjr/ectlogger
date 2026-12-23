@@ -50,6 +50,9 @@ These come from a team's roster, not from a net or a schedule, and they are not 
 | Your application to *team* | A team lead declines your application. It says the team did not approve it and gives no reason. It links to the team page only when the team is listed | The sign-in address of the person who applied | Nothing to turn off |
 | Link your account to *team* | A team lead invites a roster record to link an account. The link works once and expires after 14 days | The address the lead typed, which need not be one you sign in with | Ignore it, and the link expires. A lead can cancel it sooner. One person can send 25 a day, and one mailbox gets 3 a day |
 | Account to confirm on *team* | Someone used an invite but signed in with a different address from the one it went to, so a lead has to decide | Each of the team's administrators, at the same address as above | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
+| *Team*: *month* report to review | An ARES team's month is over and its [monthly report](/docs/team-leads/monthly-report/#review-it-and-mark-it-as-submitted) isn't marked as submitted. Once a week until it is | Each of the team's administrators, at their sign-in address | The team's setting **Email administrators when a monthly report is waiting**, or your **Enable email notifications** switch |
+| *Team*: a request for a new administrator | A member [asks for one](/docs/team-leads/setting-up-a-team/#when-the-administrators-cant-act). It names who asked and who they proposed, not the reason | The team's administrators, the site's administrators, and the administrators of the section team it is linked to | Nothing to turn off |
+| *Team* has a new administrator, or your request for a new administrator | That request is approved or declined | On approval, the team's administrators and the person who asked. On a decline, the person who asked | Nothing to turn off |
 
 </div>
 

@@ -165,6 +165,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'radio_plan.restored': 'Restored a radio plan',
   'retention.applied': 'Removed records under the retention settings',
   'roster.exported': 'Exported the roster',
+  'team.admin_requested': 'Asked for a new administrator',
+  'team.admin_request_approved': 'Approved a new administrator',
+  'team.admin_request_declined': 'Declined a new administrator',
+  'team.admin_request_withdrawn': 'Withdrew a request for a new administrator',
   'roster.hours_exported': 'Downloaded the hours report',
   'hours.time_changed': 'Changed logged time',
   'hours.time_logged': 'Logged time',
@@ -770,7 +774,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('team.location')) return 'locations';
   if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';
   // A saved roster view is a roster tool, not a team setting.
-  if (action.startsWith('team.view_')) return 'members';
+  if (action.startsWith('team.view_') || action.startsWith('team.admin_request')) return 'members';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
   // The monthly report sits with the hours download (roster.hours_exported).
   if (/^(membership|member|application|invite|roster|report|hours)\./.test(action)) return 'members';

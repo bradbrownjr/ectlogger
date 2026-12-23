@@ -17,6 +17,7 @@ import { ProgramChips, TeamAvatar } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
 import useLocalStorage from '../../hooks/useLocalStorage';
 import { teamApi, type TeamList, type TeamListItem } from '../../services/api';
+import { teamAdminRequestApi, type AdminRequest } from '../../services/teamAdminRequests';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { STORAGE_KEYS } from '../../utils/localStorageKeys';
 import { sortTeams, type TeamSortOrder } from '../../utils/teams';
@@ -76,6 +77,7 @@ export default function TeamsList() {
   const [sort, setSort] = useLocalStorage<TeamSortOrder>(STORAGE_KEYS.TEAMS_SORT_ORDER, 'name');
   const [teams, setTeams] = useState<TeamList | null>(null);
   const [error, setError] = useState('');
+  const [requests, setRequests] = useState<AdminRequest[]>([]);
   const [showStart, setShowStart] = useState(false);
 
   useEffect(() => {
@@ -83,6 +85,8 @@ export default function TeamsList() {
     setTeams(null);
     setError('');
     teamApi.list().then((response) => { if (active) setTeams(response.data); }).catch((err) => { if (active) setError(getErrorMessage(err, 'Could not load teams.')); });
+    setRequests([]);
+    if (adminModeOpen) teamAdminRequestApi.all().then(({ data }) => { if (active) setRequests(data); }).catch(() => undefined);
     return () => { active = false; };
   }, [isAuthenticated, adminModeOpen]);
 
@@ -102,6 +106,10 @@ export default function TeamsList() {
             </ToggleButtonGroup>
           </Box>
         </Box>
+        {/* ========== REQUESTS FOR AN ADMINISTRATOR ========== */}
+        {/* Shows for a site administrator in admin mode: a hidden team isn't in the list below. */}
+        {requests.map((request) => <Alert key={request.id} severity="warning" action={<Button color="inherit" component={RouterLink}
+          to={`/teams/${request.team_id}`} sx={{ minHeight: 44 }}>Review</Button>}>{request.team_name}: a request for a new administrator</Alert>)}
         {/* ========== TEAMS BY MEMBERSHIP ========== */}
         {error && <Alert severity="error">{error}</Alert>}
         {!teams && !error && <CircularProgress aria-label="Loading teams" />}
