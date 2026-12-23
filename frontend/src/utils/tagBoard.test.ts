@@ -57,6 +57,10 @@ describe('Tag Board', () => {
     expect(hasTimer({ ...quiet, roll_call_started_at: '2026-03-01T02:00:00Z' })).toBe(true);
     expect(hasTimer({ ...quiet, net_id: 3 })).toBe(true);
     expect(hasTimer({ ...quiet, tags: [{ ...first, expected_out_at: '2026-03-01T02:00:00Z' }] })).toBe(true);
+    // An expected arrival matters only while they are still on the way.
+    const due = { ...first, expected_in_at: '2026-03-01T02:00:00Z' };
+    expect(hasTimer({ ...quiet, tags: [{ ...due, state: 'en_route' }] })).toBe(true);
+    expect(hasTimer({ ...quiet, tags: [due] })).toBe(false);
     expect(hasTimer({ ...quiet, check_minutes: 20, closed_at: '2026-03-01T02:00:00Z' })).toBe(false);
     expect(hasTimer({ ...quiet, check_minutes: 20, tags: [{ ...first, state: 'out' }] })).toBe(false);
   });

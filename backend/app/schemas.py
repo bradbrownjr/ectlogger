@@ -7582,6 +7582,8 @@ class TeamTagFields(TagBoardInput):
     place: TeamTagPlace | None = None
     task_label: TagLabel | None = None
     expected_out_at: AwareDatetime | None = None
+    # For someone en route: with En route, or a later correction.
+    expected_in_at: AwareDatetime | None = None
     travel_minutes: TravelMinutes | None = None
 
 
@@ -7610,6 +7612,9 @@ class TeamMemberTagChange(TeamTagFields):
             raise ValueError("Choose a place.")
         if self.kind == "out" and self.model_fields_set & {"place", "task_label", "expected_out_at"}:
             raise ValueError("Only travel minutes and a note can be added at tag out.")
+        # Refused even as null, so an arrival never erases what was expected.
+        if self.kind != "en_route" and "expected_in_at" in self.model_fields_set:
+            raise ValueError("Expected arrival is only for En route.")
         return self
 
 
@@ -7678,6 +7683,9 @@ class TeamMemberTagResponse(TeamTagPerson):
     in_at: datetime | None
     out_at: datetime | None
     expected_out_at: datetime | None
+    expected_in_at: datetime | None
+    # Still en route past expected_in_at. overdue is true as well.
+    past_arrival: bool
     travel_minutes: int | None
     presence_minutes: int | None
     # Past the expected departure. not_heard is the check interval's own overdue.

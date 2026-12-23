@@ -39,8 +39,9 @@ class OverduePerson:
     expected_out_at: datetime | None
     last_heard_at: datetime
     source: str | None
-    # not_heard, past_expected, unanswered
+    # not_heard, past_arrival, past_expected, unanswered
     reasons: tuple
+    expected_in_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,8 @@ async def collect_overdue(db, access, board, now):
     for visit in visits:
         reasons = tuple(reason for reason, applies in (
             ("not_heard", status[visit.id].not_heard),
-            ("past_expected", boards.overdue(visit, now)),
+            ("past_arrival", boards.past_arrival(visit, now)),
+            ("past_expected", boards.past_expected_out(visit, now)),
             ("unanswered", status[visit.id].unanswered)) if applies)
         if reasons:
             late.append((visit, reasons))
@@ -75,7 +77,7 @@ async def collect_overdue(db, access, board, now):
         heard = status[visit.id].heard
         result.append(OverduePerson(
             identity["name"], identity["callsign"], visit.state == "en_route", boards._place(visit, places), visit.expected_out_at,
-            heard.at, heard.source, reasons))
+            heard.at, heard.source, reasons, visit.expected_in_at))
     return result
 
 

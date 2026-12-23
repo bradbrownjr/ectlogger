@@ -2551,6 +2551,18 @@ send across restarts. `collect_overdue` makes the list and `deliver` sends it,
 so another channel only needs a second `deliver`. Neither ever changes a tag.
 Tests: `backend/tests/test_teams_tag_board_accountability.py`.
 
+**Expected arrival** (`TeamMemberTag.expected_in_at`, revision 0036) is when
+someone en route should get there. Only `en_route` takes it:
+`TeamMemberTagChange` refuses it on any other kind, null included, so arriving
+can't erase it. A correction takes it only on a visit with `en_route_at`, and
+one that changes nothing else is an `expected_in_changed` event.
+`tag_boards.overdue` is `past_expected_out` or `past_arrival`, and
+`past_arrival` applies only while the state is `en_route`, so the time stays on
+the row after arrival and counts for nothing. `headers()` repeats the rule in
+SQL; change both. Retention clears it with place and task (expected out stays),
+and the CSV carries neither.
+Tests: `backend/tests/test_teams_expected_arrival.py`.
+
 **Exports and the sign-in sheet.** `teams/tag_exports.py` builds both from one
 row per visit that was not voided. A row's ID is
 `B{board}-M{membership}-{visit number}` and never changes. Each CSV download

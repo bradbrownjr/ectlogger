@@ -28,6 +28,7 @@ type Props = { team: number; locations: TeamIdentity[]; initial: Header; back: (
 const states = { in: 'In', out: 'Out', en_route: 'En route' };
 const events: Record<string, string> = {
   ...states, moved: 'Moved', restored: 'Put back', edited: 'Edited', voided: 'Voided', expected_out_changed: 'Expected out changed',
+  expected_in_changed: 'Expected arrival changed',
   heard: 'Heard from', confirmed: 'Confirmed', roll_call_unanswered: 'No answer to roll call',
 };
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
@@ -323,12 +324,14 @@ function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPl
       </Typography>
       <Chip size="small" color={isWaiting(row) ? 'warning' : 'default'}
         label={row.voided_at ? row.pending ? 'Declined' : 'Void' : row.pending ? 'Not confirmed' : states[row.state]} />
-      {isOverdue(row) && <Chip size="small" color="warning" label={row.not_heard ? 'Overdue: not heard from' : 'Overdue'} />}
+      {isOverdue(row) && <Chip size="small" color="warning"
+        label={row.past_arrival ? 'Overdue: past expected arrival' : row.not_heard ? 'Overdue: not heard from' : 'Overdue'} />}
       {row.unanswered && <Chip size="small" variant="outlined" color="warning" label="Not answered" />}
       {row.open_at_close && <Chip size="small" variant="outlined" label="Open at close" />}
     </Box>
     <Typography variant="body2">
       {whole ? span(row.in_at!, row.out_at, zone) : `Since ${when(row.out_at ?? row.in_at ?? row.en_route_at)}`}{showPlace && row.place && ` · ${row.place}`}{row.task_label && ` · ${row.task_label}`}
+      {row.expected_in_at && ` · Expected arrival ${when(row.expected_in_at)}`}
       {row.expected_out_at && ` · Expected out ${when(row.expected_out_at)}`}
       {row.travel_minutes != null && ` · Round trip ${row.travel_minutes} min`}
     </Typography>

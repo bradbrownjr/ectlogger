@@ -32,9 +32,10 @@ from app.models import (
 )
 
 ARRIVALS = ("en_route", "in")
-# Corrections (edited, expected_out_changed, voided) change the record, often
-# with nobody on the other end, and roll_call_unanswered is the opposite of
-# contact. None of them says the person was heard from.
+# Corrections (edited, expected_out_changed, expected_in_changed, voided)
+# change the record, often with nobody on the other end, and
+# roll_call_unanswered is the opposite of contact. None of them says the person
+# was heard from.
 CONTACT_KINDS = (*ARRIVALS, "moved", "heard")
 # Anyone in the room can tap anyone's name on a sign-in tablet, so a tap there
 # starts a visit and is never proof that the person was heard from.
