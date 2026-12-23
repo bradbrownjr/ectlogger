@@ -537,13 +537,14 @@ async def raid(client, db, owner):
     activity and so keeps it; they have no part in the shelter."""
     team, target, users, _ = await build(db, owner)
     there = [await _record(db, team, first_name=name) for name in ("Avery", "Blake", "Casey", "Drew")]
+    added = await _record(db, team, first_name="Emery")
     await db.commit()
     shelter, a = await opened(client, team, owner, name="Shelter activation", kind="activation")
     rows = [await start(client, shelter, owner, member.id, place={"place_text": "Lincoln School"},
                         task_label="Generator watch", note="Knee is bad") for member in there]
     raider = users["member"]
     mine, b = await another(client, team, raider, a, name="Mine")
-    return dict(team=team, users=users, raider=raider, shelter=shelter, mine=mine, there=there, rows=rows, ids=(a["id"], b["id"]))
+    return dict(team=team, users=users, raider=raider, shelter=shelter, mine=mine, there=there, added=added, rows=rows, ids=(a["id"], b["id"]))
 
 
 async def test_a_raid_is_asked_about_each_time_and_signed(client, db, owner, raid, socket_db):  # noqa: F811
@@ -577,34 +578,41 @@ async def test_a_raid_is_asked_about_each_time_and_signed(client, db, owner, rai
     assert detail["in_count"] == 0
 
 
-async def test_a_raider_is_never_told_where_they_were(client, db, owner, raid, socket_db):  # noqa: F811
-    """Everything the raider can read about the person, before and after."""
+async def test_a_teammate_looking_on_never_reads_the_notes(client, db, owner, raid, socket_db):  # noqa: F811
+    """Everything the raider can read about the person, before and after. Who is
+    where is theirs to know while it is open. What was written about them isn't."""
     raider, mine, shelter, team = raid["raider"], raid["mine"], raid["shelter"], raid["team"]
     member, row = raid["there"][0], raid["rows"][0]
     async with socket(raid["ids"][1], raider) as (_, frames), socket(f"team/{team.id}", raider) as (_, listing):
-        async with socket(raid["ids"][0], raider, denied=True):
-            pass
         refused = await start(client, mine, raider, member.id, status=409)
         reference = refused["detail"]["elsewhere"]["reference"]
         early = await start(client, mine, raider, member.id, moving_from=reference, at="2020-01-01T00:00:00Z", status=422)
+        async with socket(raid["ids"][0], raider) as (_, looking), socket(raid["ids"][0], owner) as (_, keeping):
+            noted = await start(client, shelter, owner, raid["added"].id, place={"place_text": "Lincoln School"}, note="Knee is worse")
+            watched, kept = ("".join(frame["text"] for frame in each) for each in (looking, keeping))
+        there = await request(client, "GET", shelter, raider)
         moved = await start(client, mine, raider, member.id, moving_from=reference)
         live = [frame["text"] for frame in (*frames, *listing)]
-    told = [refused, early, moved, live, await request(client, "GET", mine, raider), await exported(client, mine, raider),
+    assert {row["place"] for row in there["tags"]} == {"Lincoln School"} and noted["events"][0]["note"] == "Knee is worse"
+    assert "Lincoln School" in watched and "Knee is worse" in kept
+    told = [refused, early, moved, live, watched, there, await request(client, "GET", mine, raider), await exported(client, mine, raider),
             (await call(client, "GET", f"/{team.id}/hours", raider)).json()]
     text = json.dumps(told)
-    for secret in ("Shelter activation", "Lincoln School", "Generator watch", "Knee", row["in_at"], boards.MOVED_NOTE,
-                   f"activity={raid['ids'][0]}"):
+    for secret in ("Knee", boards.MOVED_NOTE, f"activity={raid['ids'][0]}"):
         assert secret not in text, secret
+    # Somebody who is there reads them, as the keeper does.
+    me = (await request(client, "GET", mine, raider))["my_membership_id"]
+    await tag_me(client, shelter, raider, me, place=MOBILE)
+    assert "Knee is bad" in json.dumps(await request(client, "GET", shelter, raider))
     assert str(raid["ids"][0]) not in {str(event.get("board_id")) for event in moved["events"]}
     # Staff-only reads of the same facts stay shut.
-    for path in (shelter, f"/{team.id}/history"):
-        await request(client, "GET", path, raider, status=403)
+    await request(client, "GET", f"/{team.id}/history", raider, status=403)
     assert (await call(client, "POST", shelter + "/export", raider)).status_code == 403
 
 
 async def test_what_the_raider_can_still_work_out(client, db, owner, raid):
-    """Two things outside the prompt that say where somebody is or was. Each
-    was decided, so they are recorded here. If one is closed, its lines go."""
+    """Every teammate sees who is where while it is open (Brad, 2026-12-23), so
+    a move shows where it came from, before and after."""
     raider, mine, shelter = raid["raider"], raid["mine"], raid["shelter"]
     member, blake = raid["there"][:2]
 
@@ -623,17 +631,16 @@ async def test_what_the_raider_can_still_work_out(client, db, owner, raid):
     assert seen[blake.id] == "Lincoln School"
 
 
-async def test_a_typed_time_tells_the_raider_nothing(client, db, owner, raid):
-    """Before and after they arrived, the future, and now: one answer. Those
-    who may see them there, and the person themselves, can still type a time."""
+async def test_a_move_may_have_a_typed_time(client, db, owner, raid):
+    """Not before they arrived there. The person themselves can type one too."""
     raider, mine, shelter = raid["raider"], raid["mine"], raid["shelter"]
     member, blake = raid["there"][:2]
     arrived = (await visits(db, membership_id=member.id))[0].in_at
     question = await asked(client, mine, raider, member.id)
-    times = [arrived + timedelta(seconds=seconds) for seconds in (-86400, -1, 0, 0.01, 86400)] + [now()]
-    answers = [await start(client, mine, raider, member.id, moving_from=question["reference"], at=at.isoformat(), status=422)
-               for at in times]
-    assert answers == [{"detail": boards.MOVE_NOW}] * len(times)
+    times = [arrived + timedelta(seconds=seconds) for seconds in (-86400, -1)]
+    for at in times:
+        early = await start(client, mine, raider, member.id, moving_from=question["reference"], at=at.isoformat(), status=422)
+        assert early["detail"] == "Enter a time after they tagged in at the other activity."
     # The question itself doesn't depend on the time either.
     assert await start(client, mine, raider, member.id, at=times[0].isoformat(), status=409) == await start(
         client, mine, raider, member.id, status=409)
@@ -665,25 +672,22 @@ async def brought(client, path, user, mid, **extra):
 
 async def test_striking_a_mistaken_move_puts_them_back(client, db, owner, raid, socket_db):  # noqa: F811
     """The wrong Avery is moved, and the raider strikes their own mistake. Both
-    boards say so at once, signed, and nothing names the shelter to them."""
+    boards say so at once, signed."""
     raider, mine, shelter = raid["raider"], raid["mine"], raid["shelter"]
     member, before = raid["there"][0], raid["rows"][0]
     row = await brought(client, mine, raider, member.id)
     # Retention clears notes, so the note can't be what tells the move apart.
     await db.execute(update(TeamMemberTagEvent).values(note=None))
     await db.commit()
-    # Nor what they were doing there.
-    back = {"state": "elsewhere", "activity": None, "nowhere": False}
-    assert await after(client, mine, raider, row) == back
-    assert (await after(client, mine, owner, row))["activity"] == "Shelter activation"
+    back = await after(client, mine, raider, row)
+    assert back == await after(client, mine, owner, row)
+    assert (back["state"], back["activity"]) == ("in", "Shelter activation")
     await after(client, mine, raid["users"]["teammate"], row, 403)
     async with socket(raid["ids"][0], owner) as (_, there), socket(raid["ids"][1], raider) as (_, here):
         struck = await strike(client, mine, raider, row)
         told, = [json.loads(frame["text"]) for frame in there]
-        heard = "".join(frame["text"] for frame in here)
+        assert here
     assert struck["after_void"] == back and struck["voided_at"]
-    for secret in ("Shelter activation", "Lincoln School", "Generator watch"):
-        assert secret not in json.dumps(struck) + heard
     assert (told["header"]["in_count"], told["data"]["state"], told["data"]["out_at"]) == (4, "in", None)
     now_there = next(item for item in (await request(client, "GET", shelter, owner))["tags"] if item["id"] == before["id"])
     # The same visit with its own arrival, place and task. The departure stays in its history.

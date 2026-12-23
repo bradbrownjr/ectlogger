@@ -16,7 +16,7 @@ An activity is a meeting, a work session, a drill or an activation. Each has a *
 
 The team's **Activities** tab lists what's open now, then past activities. Choose one to open it. The arrow before its name goes back to the list.
 
-While an activity is open, every trainee, active member and reserve on the team can see who is there and where. Once it closes, its people and places stay with those who were there, the keeper, team administrators and roster managers. Nobody outside the team sees any of it. A teammate who isn't there yet can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
+While an activity is open, every trainee, active member and reserve on the team can see who is there and where. Once it closes, its people and places stay with those who were there, the keeper, team administrators and roster managers. Notes written about a person, a meeting's notes and handover briefings are only for those same people, open or closed. Nobody outside the team sees any of it. A teammate who isn't there yet can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
 
 ## Start an activity
 

@@ -107,7 +107,14 @@ async def _pending(db, team, request_id, version):
     return row
 
 
-def _record(db, team, row, user, action, member, **extra):
+def _record(db, team, row, user, member, **extra):
+    """Write the answer just given to the team's history and the activity log."""
+    if row.status == "approved":
+        action = "team.admin_request_approved"
+    elif row.status == "declined":
+        action = "team.admin_request_declined"
+    else:
+        action = "team.admin_request_withdrawn"
     details = {"request_id": row.id, "membership_id": row.membership_id, **extra}
     record_team_history(db, team.id, action, user, member, details)
     record_event(db, action, user, target_type="team", target_id=team.id, target_label=team.name,
@@ -132,7 +139,7 @@ async def approve(team_id: int, request_id: int, data: S.AdminRequestApprove, db
     await db.flush()
     R.decide(row, "approved", user, account_label(user))
     row.early_reason = data.early_reason if early else None
-    _record(db, team, row, user, "team.admin_request_approved", member, grant_id=grant.id,
+    _record(db, team, row, user, member, grant_id=grant.id,
             **({"early_reason": row.early_reason} if early else {}))
     await db.commit()
 
@@ -152,7 +159,7 @@ async def decline(team_id: int, request_id: int, data: S.TeamVersion, db: Db, us
     team, _ = await _team_for(db, team_id, user, A.may_decide_admin_request, write=True)
     row = await _pending(db, team, request_id, data.version)
     R.decide(row, "declined", user, account_label(user))
-    _record(db, team, row, user, "team.admin_request_declined", await db.get(TeamMembership, row.membership_id))
+    _record(db, team, row, user, await db.get(TeamMembership, row.membership_id))
     await db.commit()
     asker = await db.get(User, row.requested_by_id) if row.requested_by_id else None
     if asker is not None and asker.is_active and asker.email:
@@ -168,5 +175,5 @@ async def withdraw(team_id: int, request_id: int, data: S.TeamVersion, db: Db, u
     if row.requested_by_id != user.id:
         raise HTTPException(403, "Only the person who asked can withdraw this.")
     R.decide(row, "withdrawn", user, account_label(user))
-    _record(db, team, row, user, "team.admin_request_withdrawn", await db.get(TeamMembership, row.membership_id))
+    _record(db, team, row, user, await db.get(TeamMembership, row.membership_id))
     await db.commit()

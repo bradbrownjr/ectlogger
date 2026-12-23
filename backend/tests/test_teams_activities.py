@@ -248,9 +248,9 @@ async def test_a_closed_activity_holds_nobody(client, db, owner, two):
     assert left.open_at_close and left.state == "in" and came.state == "in"
 
 
-async def test_the_recorder_learns_where_only_if_they_may_know(client, db, owner):
-    """Any member may start an activity, which makes them its keeper. That
-    must not turn it into a way to find out where people are."""
+async def test_the_recorder_is_told_where_they_are(client, db, owner):
+    """Teammates see who is where while an activity is open, so whoever tags
+    somebody in is told which one they are still at."""
     team, target, users, _ = await build(db, owner)
     avery = await _record(db, team, first_name="Avery")
     db.add(TeamAsset(team_id=team.id, name="Radio 7", category="radio", held_by_membership_id=avery.id, created_at=NOW))
@@ -259,17 +259,13 @@ async def test_the_recorder_learns_where_only_if_they_may_know(client, db, owner
     await start(client, secret, owner, avery.id)
     mine, second = await another(client, team, users["member"], first, name="Mine")
     refused = await start(client, mine, users["member"], avery.id, status=409)
-    assert refused["detail"]["message"] == boards.STILL_ELSEWHERE and "secret" not in json.dumps(refused)
+    assert refused["detail"]["message"] == boards.STILL_ELSEWHERE
     question = refused["detail"]["elsewhere"]
-    assert question["activity"] is None and question["state"] is None
-    # The keeper of the other one, and staff, are told.
+    assert (question["activity"], question["state"]) == ("Shelter secret", "in")
     ours, _ = await another(client, team, owner, first, second, name="Ours")
     known = await asked(client, ours, owner, avery.id)
     assert (known["activity"], known["state"]) == ("Shelter secret", "in")
-    # Someone in at the shelter sees who is there, so they are told as well.
-    await start(client, secret, owner, target.id)
-    assert (await asked(client, mine, users["member"], avery.id))["activity"] == "Shelter secret"
-    # They may still move the person, who is standing in front of them.
+    # They may move the person, who is standing in front of them.
     await start(client, mine, users["member"], avery.id, moving_from=question["reference"])
     left, came = await visits(db, membership_id=avery.id)
     assert (left.state, came.state) == ("out", "in")

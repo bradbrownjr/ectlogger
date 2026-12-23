@@ -424,12 +424,13 @@ async def test_who_may_run_a_roll_call_and_mark_heard(client, db, owner, clock):
             assert detail["tags"][0]["actions"]["heard"] is (heard == 200), key
 
 
-async def test_header_only_viewer_and_socket(client, db, world, clock, socket_db):  # noqa: F811
+async def test_a_teammate_who_is_not_there_and_socket(client, db, world, clock, socket_db):  # noqa: F811
     w = world
     await start(client, w.path, w.owner, w.sam.id)
     await request(client, "POST", w.path + "/roll-call", w.owner)
-    limited = await request(client, "GET", w.path + "/header", w.account)
-    assert not {"roll_call_started_at", "unanswered_count", "check_minutes", "overdue_count"} & limited.keys()
+    # Looking on is enough to follow the roll call while the activity is open.
+    looking = await request(client, "GET", w.path + "/header", w.account)
+    assert looking["roll_call_started_at"] and looking["unanswered_count"] == 1
     await request(client, "POST", w.path + "/roll-call/end", w.owner)
     pat = await start(client, w.path, w.owner, w.pat.id)
     async with socket(w.board["id"], w.owner) as (_, keeper), socket(w.board["id"], w.account) as (_, member):

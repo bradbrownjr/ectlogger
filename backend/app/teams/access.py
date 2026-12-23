@@ -2026,8 +2026,16 @@ def may_see_tag_people(a: TeamAccess, board, participating: bool) -> bool:
     """Who is where. Every teammate, while the activity is open (Brad,
     2026-12-23). Once it closes it is a record of past movements, for those
     who were there and those who keep it."""
+    return may_see_tag_boards(a) and board.team_id == a.team_id and (
+        board.closed_at is None or may_see_tag_notes(a, board, participating))
+
+
+def may_see_tag_notes(a: TeamAccess, board, participating: bool) -> bool:
+    """What was written about people there, the meeting's notes and handover
+    briefings. A note can say anything ("Knee is bad"), so a teammate who is
+    only looking sees who is where and not these, open or closed."""
     return (may_see_tag_boards(a) and board.team_id == a.team_id
-            and (board.closed_at is None or a.is_roster_staff or board.keeper_id == a.user_id or participating))
+            and (a.is_roster_staff or board.keeper_id == a.user_id or participating))
 
 
 def _answers_for_tag_board(a: TeamAccess, board) -> bool:
@@ -2171,6 +2179,7 @@ class OwnTag:
     open: bool = False  # en route or in
     present: bool = False  # in
     listed: bool = False  # any visit, including one waiting to be confirmed
+    confirmed: bool = False  # any visit that isn't waiting to be confirmed
 
 
 def may_show_tag_board_code(a: TeamAccess, board) -> bool:
@@ -2341,5 +2350,6 @@ async def tag_board_viewers(db, board, user_ids):
                          **await _grant_access(db, team.id, grants.get(member.id, []), units))
         if may_see_tag_people(viewer, board, member.id in participants):
             own = states.get(member.id, set())
-            viewers[member.user_id] = (viewer, OwnTag(bool(own & {"in", "en_route"}), "in" in own, bool(own)))
+            viewers[member.user_id] = (viewer, OwnTag(
+                bool(own & {"in", "en_route"}), "in" in own, bool(own), member.id in participants))
     return viewers

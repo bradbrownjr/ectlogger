@@ -191,10 +191,11 @@ async def open_visits(db, board, instant):
 
 async def own_tag(db, access, board):
     """The viewer's own visits on this board."""
-    states = set(await db.scalars(select(TeamMemberTag.state).where(
+    visits = (await db.execute(select(TeamMemberTag.state, TeamMemberTag.pending).where(
         TeamMemberTag.board_id == board.id, TeamMemberTag.membership_id == access.membership_id,
-        TeamMemberTag.voided_at.is_(None))))
-    return A.OwnTag(bool(states & set(OPEN_STATES)), "in" in states, bool(states))
+        TeamMemberTag.voided_at.is_(None)))).all()
+    states = {visit.state for visit in visits}
+    return A.OwnTag(bool(states & set(OPEN_STATES)), "in" in states, bool(states), any(not visit.pending for visit in visits))
 
 
 async def _claims(db, boards, membership_ids, zone):
@@ -283,7 +284,7 @@ async def headers(db, access, boards):
         inside, travelling, late, participated, active, here, listed, pending, attended, visits = by_board.get(
             board.id, (0,) * 10)
         people = A.may_see_tag_people(access, board, bool(participated))
-        own = A.OwnTag(bool(active), bool(here), bool(listed))
+        own = A.OwnTag(bool(active), bool(here), bool(listed), bool(participated))
         actions = _board_actions(access, board, people, own, bool(visits))
         result = dict(
             id=board.id, team_id=board.team_id, name=board.name, opened_by_id=board.opened_by_id,
@@ -313,7 +314,7 @@ async def headers(db, access, boards):
                           authorized_by_role=board.authorized_by_role, authorized_by_agency=board.authorized_by_agency,
                           attended_count=attended, pending_count=_pending_count(access, board, pending),
                           purposes=board.purposes or [], place=board.place_text or places.get(board.location_id),
-                          notes=board.notes)
+                          notes=board.notes if A.may_see_tag_notes(access, board, own.confirmed) else None)
         results.append(result)
     return results
 
@@ -436,6 +437,10 @@ async def _rows(db, access, board, visits, people, *, single=False):
     return rows, [event for event in by_visit[None] if event["kind"] == "handover"]
 
 
+def _without_notes(events):
+    return [dict(event, note=None) for event in events]
+
+
 async def board_detail(db, access, board):
     result = await header(db, access, board)
     if not result["actions"]["see_people"]:
@@ -446,6 +451,9 @@ async def board_detail(db, access, board):
     people = await _people(db, access, None if picker else {visit.membership_id for visit in visits})
     visits = [visit for visit in visits if A.may_see_tag_visit(access, board, people[visit.membership_id][1], visit)]
     rows, handovers = await _rows(db, access, board, visits, people)
+    if not A.may_see_tag_notes(access, board, (await own_tag(db, access, board)).confirmed):
+        rows = [dict(row, events=_without_notes(row["events"])) for row in rows]
+        handovers = _without_notes(handovers)
     active = {visit.membership_id for visit in visits if not visit.voided_at and visit.state in OPEN_STATES}
     choices, keepers = [], []
     for member, target, identity in people.values():
@@ -493,7 +501,8 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
     for user_id, (viewer, own) in viewers.items():
         # The writer's membership, actions and equipment visibility never
         # determine the receiving viewer's buttons or warning.
-        current = dict(common, my_membership_id=viewer.membership_id,
+        notes = A.may_see_tag_notes(viewer, board, own.confirmed)
+        current = dict(common, my_membership_id=viewer.membership_id, notes=board.notes if notes else None,
                        actions=_board_actions(viewer, board, True, own, bool(visits)),
                        tablets=_tablets(viewer, board, meetings), my_claim=_own_claim(claims, board, viewer, own),
                        pending_count=_pending_count(viewer, board, pending))
@@ -501,12 +510,14 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
         if row is not None and A.may_see_tag_visit(viewer, board, target, visit):
             data = dict(row, actions=_tag_actions(viewer, board, target, visit, row["unanswered"], own),
                         **_equipment_fields(viewer, board, visit, held))
+            if not notes:
+                data["events"] = _without_notes(row["events"])
             messages[user_id] = dict(type="member_tag_changed", header=current,
                                      data=S.TeamMemberTagResponse(**data).model_dump(mode="json"))
         else:
             messages[user_id] = dict(type="tag_board_changed", data=current)
             if handover:
-                messages[user_id]["handover"] = handover
+                messages[user_id]["handover"] = handover if notes else dict(handover, note=None)
             if reload:
                 messages[user_id]["reload"] = True
     return messages

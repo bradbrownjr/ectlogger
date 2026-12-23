@@ -21,8 +21,11 @@ async def test_sign_in_sheet_lists_last_time_only_for_who_may_see_it(client, db,
     path, flood = await opened(client, team, owner, kind="activation", name="Flood")
     await start(client, path, owner, target.id)
     member = users["teammate"]
+    await request(client, "GET", path, member)
+    # Closed, it is a record of who was where, and this teammate had no part in it.
+    await request(client, "POST", path + "/close", owner, {"acknowledged_membership_ids": [target.id]})
     await request(client, "GET", path, member, status=403)
-    _, mine = await opened(client, team, member, name="Mine", seen_open_ids=[flood["id"]])
+    _, mine = await opened(client, team, member, name="Mine")
 
     options = f"/{team.id}/tag-boards/sheet-options?board_id={mine['id']}&name=Flood"
     answer = await request(client, "GET", options, member)

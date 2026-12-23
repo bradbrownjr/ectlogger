@@ -181,10 +181,11 @@ async def test_picker_and_linked_activity(client, db, owner, other, admin):
     schedule = NetTemplate(name="Training", team_id=team.id, owner_id=owner.id, is_active=False)
     db.add_all([schedule, NetTemplate(name="Elsewhere", team_id=alpha.id, owner_id=owner.id)])
     for i in range(22):
-        db.add(Net(name=str(i), owner_id=owner.id, team_id=team.id, created_at=NOW + timedelta(days=i)))
+        db.add(Net(name=str(i), owner_id=owner.id, team_id=team.id, status=NetStatus.CLOSED,
+                   created_at=NOW + timedelta(days=i)))
     recent = Net(name="Cancelled", status=NetStatus.CANCELLED, scheduled_start_time=NOW + timedelta(days=30),
                  team_id=team.id, owner_id=owner.id)
-    started = Net(name="Started", started_at=NOW + timedelta(days=25), scheduled_start_time=NOW + timedelta(days=35),
+    started = Net(name="Started", status=NetStatus.ACTIVE, started_at=NOW + timedelta(days=25), scheduled_start_time=NOW + timedelta(days=35),
                   owner_id=owner.id, team_id=team.id)
     db.add_all([recent, started, Net(name="Elsewhere", team_id=alpha.id, owner_id=owner.id)])
     await db.commit()

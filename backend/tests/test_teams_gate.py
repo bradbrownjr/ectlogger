@@ -442,6 +442,7 @@ class Case:
     prepare: Optional[Callable] = None
     staff: bool = True              # step 3 applies: a staff route nobody else may write
     multipart: bool = False         # body is {"files": ..., "data": ...}, sent as a form upload
+    teammates: bool = False         # any teammate may read it, so step 3 leaves out b_member and b_revoked
     whole_team: bool = False        # a unit-scoped manager is refused too (roster import)
 
 
@@ -908,7 +909,7 @@ BOARD_CASES = {
     ("GET", BOARD + "/header"): Case("b_member", board_params),
     ("PUT", BOARD + "/request"): Case("b_admin", board_params, const({"requested_by": "EOC duty officer"}),
                                       whole_team=True, prepare=_make_drill),
-    ("GET", BOARD): Case("b_admin", board_params),
+    ("GET", BOARD): Case("b_admin", board_params, teammates=True),  # open, so every teammate sees who is where
     ("POST", BOARD + "/guests"): Case("b_admin", board_params, const({"name": "Guest"}), whole_team=True),
     ("POST", BOARD + "/handover"): Case("b_admin", board_params, lambda db, w: _const(
         {"membership_id": w.ids["member"], "briefing": "All clear"}), whole_team=True),
@@ -1646,7 +1647,7 @@ async def test_gate(client, db, route):
 
     # 3. People a grant or stage must not empower.
     if case.staff:
-        actors = list(SUPPRESSED)
+        actors = [key for key in SUPPRESSED if not (case.teammates and key in ("b_member", "b_revoked"))]
         # The unit manager covers North only. Every record probed is outside it
         # except b_member's, which they may manage.
         if ("membership_id" in params or "invite_id" in params) and params.get("membership_id") != w.ids["member"]:
