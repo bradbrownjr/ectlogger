@@ -9,6 +9,9 @@ import {
   settingSectionStartsOpen, settingsForTab, settingsInSection, ungroupedSettings, type SettingSectionId,
 } from '../../../utils/teams';
 import FoldingFormSection from '../../forms/FoldingFormSection';
+import { hintFor } from '../../../utils/teamSetup';
+import HintNote, { ReasonField } from '../setup/HintNote';
+import { useTeamHints } from '../setup/useTeamHints';
 import TeamError from '../TeamError';
 import { ManagementFeedback, ManagementFooter } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
@@ -60,7 +63,7 @@ const PICKER_SETTINGS: Record<string, { none: string; hint: string }> = {
   'background_check.form_id': { none: 'None chosen', hint: 'Members download it from the library. It must be adopted and visible to members.' },
   'tag_board.roster_template': { none: 'Plain headings', hint: 'Add layouts on the Activities tab, under Sheet layouts.' },
 };
-type PickerOptions = Record<string, { id: number; name: string }[]>;
+export type PickerOptions = Record<string, { id: number; name: string }[]>;
 
 function numericSetting(setting: TeamSettingResponse) {
   return OPTIONAL_NUMBER_SETTINGS.has(setting.key) || typeof setting.default === 'number';
@@ -75,7 +78,7 @@ function numberRange(key: string): { min: number; max?: number } {
   return { min: 1 };
 }
 
-function settingValue(setting: TeamSettingResponse, input: unknown) {
+export function settingValue(setting: TeamSettingResponse, input: unknown) {
   // Retention is days or null (keep). An emptied field is not "keep": it stays a number the API refuses.
   if (setting.key.startsWith('retention.')) return input === null ? null : Number(input);
   if (numericSetting(setting)) return input == null || input === '' ? null : Number(input);
@@ -87,7 +90,7 @@ function settingValue(setting: TeamSettingResponse, input: unknown) {
   return input;
 }
 
-function SettingField({ setting, input, busy, options, onChange }: {
+export function SettingField({ setting, input, busy, options, onChange }: {
   setting: TeamSettingResponse;
   input: unknown;
   busy: boolean;
@@ -177,7 +180,7 @@ function SettingField({ setting, input, busy, options, onChange }: {
 // ========== KEEPING RECORDS ==========
 // Each retention setting is a number of days with a Keep box, which saves null. Turning Keep off
 // starts from the last saved number, or the default when the setting was on keep.
-function RetentionField({ setting, input, busy, onChange }: {
+export function RetentionField({ setting, input, busy, onChange }: {
   setting: TeamSettingResponse;
   input: unknown;
   busy: boolean;
@@ -205,7 +208,14 @@ function RetentionField({ setting, input, busy, onChange }: {
 }
 
 // ========== POLICY REGISTER ==========
-export default function SettingsTab({ teamId }: { teamId: number }) {
+export default function SettingsTab({ teamId, hintBasis }: {
+  teamId: number;
+  /** Changes with the team's programs and country, which decide the hints. */
+  hintBasis?: string;
+}) {
+  const hints = useTeamHints(teamId, hintBasis);
+  // Reasons typed beside changed settings that have a hint, for the decision log.
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const { data, error: loadError, reload } = useManagementData(teamId, loadSettings, 'Could not load settings.');
   const { busy, run, error: saveError, clearError } = useManagementMutation();
   const [saved, setSaved] = useState<Record<string, TeamSettingResponse>>({});
@@ -243,7 +253,7 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
   const hasDraft = (key: string) => Object.prototype.hasOwnProperty.call(drafts, key);
   const inputFor = (setting: TeamSettingResponse) => hasDraft(setting.key) ? drafts[setting.key] : setting.value;
   // Fetch the other person's values and drop the unsaved ones, which were made against old values.
-  const reloadSettings = () => { setSaved({}); setDrafts({}); setErrors({}); setSuccess(false); clearError(); reload(); };
+  const reloadSettings = () => { setSaved({}); setDrafts({}); setReasons({}); setErrors({}); setSuccess(false); clearError(); reload(); };
   const changes = [...settings, ...retention].flatMap((setting) => {
     if (!hasDraft(setting.key) || !setting.may_change) return [];
     const value = settingValue(setting, inputFor(setting));
@@ -260,13 +270,14 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
       // Each PUT commits independently. Keep failed drafts and record each successful response.
       for (const { key, value, version } of changes) {
         try {
-          const result = await teamApi.setSetting(teamId, key, { value, version });
+          const result = await teamApi.setSetting(teamId, key, { value, version, ...(reasons[key]?.trim() ? { reason: reasons[key].trim() } : {}) });
           setSaved((current) => ({ ...current, [key]: result.data }));
           setDrafts((current) => {
             const next = { ...current };
             delete next[key];
             return next;
           });
+          setReasons((current) => ({ ...current, [key]: '' }));
         } catch (err) {
           failed[key] = getErrorMessage(err, 'Could not save this setting.');
         }
@@ -280,8 +291,18 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
   const onChange = (setting: TeamSettingResponse) => (value: unknown) => {
     setDrafts((current) => ({ ...current, [setting.key]: value })); setSuccess(false);
   };
+  // The hint for a setting, folded to one line, then Why once its value has changed. Neither affects Save.
+  const hintRow = (setting: TeamSettingResponse) => {
+    const hint = hintFor(hints, setting.key);
+    return hint && <>
+      <HintNote hint={hint} folded />
+      {changes.some((change) => change.key === setting.key) && <ReasonField value={reasons[setting.key] ?? ''} disabled={Boolean(busy)}
+        onChange={(reason) => setReasons((current) => ({ ...current, [setting.key]: reason }))} />}
+    </>;
+  };
   const fieldRow = (setting: TeamSettingResponse) => <Stack key={setting.key} spacing={1}>
     <SettingField setting={setting} input={inputFor(setting)} busy={Boolean(busy)} options={options} onChange={onChange(setting)} />
+    {hintRow(setting)}
     {/* The API may reject one setting while accepting the others. */}
     {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
   </Stack>;
@@ -301,9 +322,11 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
           optionCount={members.length} chips={settingChips(section.id, all)} expanded={Boolean(openSections?.[section.id])}
           onExpandedChange={(next) => setOpenSections((current) => ({ ...current, [section.id]: next }))}>
           {/* Numbers sit two to a row on a wide screen; switches and text rows take the full width. */}
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: retentionGroup ? '1fr' : 'repeat(2, minmax(0, 1fr))' }, columnGap: 3, rowGap: 1.5, alignItems: 'start' }}>
+          {/* minmax(0, 1fr): a hint's one-line title would otherwise widen the column past a phone's screen. */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: retentionGroup ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))' }, columnGap: 3, rowGap: 1.5, alignItems: 'start' }}>
             {members.map((setting) => retentionGroup ? <Box key={setting.key}>
               <RetentionField setting={setting} input={inputFor(setting)} busy={Boolean(busy)} onChange={onChange(setting)} />
+              <Stack spacing={1} sx={{ '&:not(:empty)': { mt: 1 } }}>{hintRow(setting)}</Stack>
               {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
             </Box> : <Box key={setting.key} sx={{ gridColumn: isNumber(setting) ? undefined : { md: '1 / -1' } }}>{fieldRow(setting)}</Box>)}
           </Box>
@@ -314,6 +337,6 @@ export default function SettingsTab({ teamId }: { teamId: number }) {
       })}
     </Stack>
     <ManagementFooter dirty={changes.length > 0} busy={Boolean(busy)}
-      onDiscard={() => { setDrafts({}); setErrors({}); setSuccess(false); }} />
+      onDiscard={() => { setDrafts({}); setReasons({}); setErrors({}); setSuccess(false); }} />
   </Box>;
 }

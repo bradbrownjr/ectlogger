@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
+import ChecklistIcon from '@mui/icons-material/Checklist';
 import BackArrow from '../../components/teams/BackArrow';
 import TeamTabs from '../../components/teams/TeamTabs';
 import FieldsTab from '../../components/teams/manage/FieldsTab';
@@ -75,6 +76,9 @@ function ManagementPage({ teamId }: { teamId: number }) {
       Manage team
       {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
+    {/* Guided setup can be opened again at any time (team administrators). */}
+    {team?.actions.see_setup && <Box><Button component={RouterLink} to={`/teams/${teamId}/setup`} variant="outlined"
+      startIcon={<ChecklistIcon />} sx={{ minHeight: 44 }}>Setup</Button></Box>}
     {error && <Alert severity="error">{error}</Alert>}
     {!team && !error && <CircularProgress aria-label="Loading team" />}
     {/* A direct URL still needs at least one management action from the API. */}
@@ -86,7 +90,7 @@ function ManagementPage({ teamId }: { teamId: number }) {
       {tabId === 'units' && <UnitsTab teamId={teamId} />}
       {tabId === 'permissions' && <PermissionsTab teamId={teamId} refreshTeam={refreshTeam} />}
       {team.actions.change_settings && (tabId === 'settings' || visited.includes('settings')) &&
-        <div hidden={tabId !== 'settings'}><SettingsTab teamId={teamId} /></div>}
+        <div hidden={tabId !== 'settings'}><SettingsTab teamId={teamId} hintBasis={`${team.programs.join()}/${team.country}`} /></div>}
       {/* ========== TEAM FIELDS ========== */}
       {tabId === 'fields' && team.actions.change_settings && <FieldsTab teamId={teamId} />}
       {/* ========== TRAINING ========== */}

@@ -1,7 +1,7 @@
 """team radio plans
 
 Revision ID: 0038
-Revises: 0036
+Revises: 0037
 Create Date: 2026-12-23 04:48:11.993658
 
 """
@@ -14,7 +14,7 @@ import app.types  # noqa: F401  (autogenerate writes app.types.UTCDateTime())
 
 # revision identifiers, used by Alembic.
 revision: str = '0038'
-down_revision: Union[str, Sequence[str], None] = '0036'
+down_revision: Union[str, Sequence[str], None] = '0037'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

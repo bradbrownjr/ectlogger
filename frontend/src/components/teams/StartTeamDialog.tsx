@@ -54,7 +54,8 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
     setError('');
     try {
       const response = await teamApi.create({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, name: name.trim(), kind, country: countryValue(country), region: region.trim() || null, description: description.trim() || null, programs });
-      navigate(`/teams/${response.data.id}`);
+      // Setup is offered once, here; "Not now" there goes to the team's page.
+      navigate(`/teams/${response.data.id}/setup`);
     } catch (err: any) {
       if (err.response?.data?.detail?.code === 'schedule_requirements_not_met') {
         setEarlyAccessMessage(getErrorMessage(err, 'You do not meet the requirements to create teams yet.'));

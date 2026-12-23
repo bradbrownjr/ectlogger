@@ -29,7 +29,7 @@ A word about "team". On this path a team is a group of people on a roster, such 
 **A grant** is a permission a team administrator gives to a teammate who has an account. There are four:
 
 - **Team administrator** — manages the team: its details, units, settings, permissions, section link and history, and the whole roster.
-- **Roster manager** — keeps records. Over the whole team, or over one or more units. A roster manager has no **Manage** page.
+- **Roster manager** — keeps records. Over the whole team, or over one or more units. A roster manager over the whole team sees only the **Training** tab on the **Manage** page. A manager over units doesn't have the page.
 - **Library editor** — keeps the team's library of documents. It gives no access to the roster. See [The team library](/docs/team-leads/library/).
 - **Equipment manager** — keeps the team's equipment list. It gives no access to the roster. See [Team equipment](/docs/team-leads/equipment/).
 

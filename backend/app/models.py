@@ -2876,6 +2876,21 @@ class TeamPolicySetting(Base):
     changed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
+class TeamSetup(Base):
+    """How far a team is through guided setup (app/teams/setup.py). Progress
+    only: every value Setup saves lives where it always did. No row means
+    nobody on the team has used it."""
+    __tablename__ = "team_setups"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    steps = Column(Text, nullable=False, default="{}")  # JSON {step: "done" | "skipped"}
+    finished_at = Column(UTCDateTime, nullable=True)
+    dismissed_at = Column(UTCDateTime, nullable=True)
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
 class TeamSectionLink(Base):
     """A county team reporting to a section team (5.22). The team's
     administrator asks, the section's administrator accepts, and either can

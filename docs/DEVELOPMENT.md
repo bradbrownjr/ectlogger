@@ -899,6 +899,41 @@ Tests: `backend/tests/test_teams_hours.py`, worked by hand in comments, `test_te
 
 Tests: `backend/tests/test_teams_monthly_report.py`, with a month worked by hand in `november()`, and `frontend/src/utils/monthlyReport.test.ts`.
 
+## Teams: setup, hints and decisions
+
+Guided setup (`/teams/{id}/setup`, `pages/teams/TeamSetup.tsx`, `components/teams/setup/`) is another way into what **Manage** already saves. Each step calls the existing route for its values, with that route's rule and history, so there is no second copy of a setting, a default or a check.
+
+- **Progress** is the only thing Setup stores: `team_setups` (Alembic `0037`), one row per team with each step's `done` or `skipped`, `finished_at` and `dismissed_at`. No row means nobody has used it, and nothing else reads the row. `teams/setup.py::SETUP_STEPS` and `utils/teamSetup.ts::SETUP_STEPS` list the same steps in the same order. `tests/test_teams_setup.py` reads the second with a regular expression, so keep its one-line `key: '...'` shape.
+- **A new setting** in `teams/policy.py::REGISTER` goes in a Settings section, a Setup step or `utils/teams.ts::HIDDEN_SETTINGS`. The same test fails until it does.
+- **The backup leader** is a `TeamAppointment` titled "Backup leader", read through `setup.py::backup_leader`. It confers nothing and doesn't put its holder on the leadership list a section sees. Making that person an administrator is a separate call to the permissions route.
+- **Who.** `may_see_setup` and `may_change_setup` are team administrators, the second only while the team is open. `may_see_decisions` is roster staff and support access, and covers the hints too. The team page sends `setup_unfinished` to administrators and `has_decisions` to staff.
+
+**Hints** are the `CATALOG` tuple in `teams/hints.py`: global, in code, and never edited by a team. `GET /teams/{id}/hints` returns the ones for the team's programs and country. A hint enforces nothing. No code that validates, saves, sets a default or decides access may read the catalog, and `test_no_hint_changes_what_any_write_does` compares every write with the hints, with each strength in turn, and without them.
+
+| Field | What it holds |
+|---|---|
+| `key` | A permanent name. Decisions store it |
+| `attaches_to` | A key of `policy.REGISTER`, or a step in `SETUP_STEPS`. One hint each |
+| `programs`, `countries` | Keys of `constants.PROGRAMS` (the team needs any one of them) and ISO country codes. No countries means every country |
+| `strength` | `REQUIREMENT`, `RECOMMENDATION`, `DELEGATED` (shown as "Your team decides") or `LOCAL_EXAMPLE`: what kind of statement the source makes |
+| `text` | One or two sentences that say only what the source says |
+| `source_title`, `edition`, `url` | Where to read it |
+| `reviewed` | The day someone last opened the source. After `STALE_AFTER_DAYS` the hint says so |
+| `conflict` | Optional: where another source disagrees |
+
+To add a hint:
+
+1. Open the source and find the passage. If it can't be opened, there is no hint.
+2. Add the entry with the passage quoted in the comment above it, and `reviewed` set to that day.
+3. Change `CATALOG_VERSION`.
+4. If it attaches to something new, add that save to `_every_write` in `tests/test_teams_setup.py`, and draw `HintNote` beside the field if it is outside Setup, Settings and the Training tab's starting points.
+
+To renew one, read the source again, correct the text, edition and date, and change `CATALOG_VERSION`. Decisions already recorded keep the words and edition they were made beside.
+
+**Decisions** are not a table. `teams/decisions.py::with_decision` adds `details["decision"]` (the setting, the hint as it read, the reason) to the team history row the save already writes, when the setting has a hint for that team or a reason was given. Team history is append only and `retention.py` never prunes it. `GET /teams/{id}/decisions` pages through those rows, newest first. A new save route that should log decisions passes its details through `with_decision`, and `list_decisions` needs its history action.
+
+Tests: `backend/tests/test_teams_setup.py`, `frontend/src/utils/teamSetup.test.ts` and `components/teams/setup/setup.test.tsx`.
+
 ## Teams: import kinds
 
 `backend/app/teams/imports/kinds.py` registers the members, equipment, stations and capabilities handlers. Each handler loads team state and targets, evaluates rows, applies decisions, writes and reverses records, and supplies templates and reference keys. The shared service owns batches, mapping, preview, retention and transaction boundaries. Station and capability writes use `teams/station_writes.py`, shared with the station routes. Equipment writes use `teams/equipment_writes.py`. Related keys are scoped to the team and source namespace. Import rows keep source cells and dependency details encrypted. Station tests are not imported.

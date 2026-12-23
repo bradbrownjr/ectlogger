@@ -143,6 +143,8 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Change the monthly report, mark it as submitted or reopen it | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Change team details, list or archive, restore | Team administrators |
 | Change settings, units and permissions | Team administrators, while the team isn't archived |
+| Open [Setup](/docs/team-leads/setting-up-a-team/#setup), or dismiss it for the team | Team administrators. Read only while the team is archived |
+| Read the team's [decisions](/docs/team-leads/setting-up-a-team/#read-the-decisions) and the hints beside its settings | Team administrators and roster managers; admins in admin mode. Nobody can change a decision |
 | Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page, unless it is **Team only** |
 | Turn **Team only** on or off for a net or schedule | Anyone who can edit the net or schedule, while it has a team |
 | See a **Team only** net on the Nets page, check in, and chat | Teammates, and the people running the net: its manager, the schedule's manager, co-managers, staff and rotation, anyone with an active NCS, Logger or Relay role on it, and admins in admin mode. They may log any station heard on the air |

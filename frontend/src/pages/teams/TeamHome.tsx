@@ -9,6 +9,7 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsInputAntennaIcon from '@mui/icons-material/SettingsInputAntenna';
+import ChecklistIcon from '@mui/icons-material/Checklist';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import ScheduleIcon from '@mui/icons-material/Schedule';
@@ -16,6 +17,7 @@ import TeamTabs from '../../components/teams/TeamTabs';
 import Activities from '../../components/teams/boards/Activities';
 import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
+import SetupOffer from '../../components/teams/setup/SetupOffer';
 import GettingStarted from '../../components/teams/GettingStarted';
 import NeedsAttention from '../../components/teams/NeedsAttention';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
@@ -125,6 +127,9 @@ export default function TeamHome() {
             : <Box sx={padding}>{figure}</Box>}</Paper>;
         })}
       </Box>}
+      {/* ========== SETUP ========== */}
+      {/* Sent only to a team administrator, until Setup is finished or dismissed for the team. */}
+      {isAuthenticated && team.setup_unfinished && <SetupOffer teamId={team.id} />}
       {/* ========== GETTING STARTED ========== */}
       {/* Team administrators of an open team only (the server applies the same rule: manage_grants). */}
       {isAuthenticated && team.actions.manage_grants && <GettingStarted key={`${team.id}:${user?.id}`} teamId={team.id} userId={user?.id} />}
@@ -182,6 +187,8 @@ export default function TeamHome() {
           {team.actions.see_directory && <Button component={RouterLink} to={`/teams/${team.id}/roster`} variant="contained" startIcon={<GroupsIcon />} sx={{ minHeight: 44 }}>Roster</Button>}
           {/* Management opens only when at least one management tab is available. */}
           {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" startIcon={<SettingsIcon />} sx={{ minHeight: 44 }}>Manage</Button>}
+          {/* Roster managers read the decision log; administrators have it on Setup. */}
+          {team.has_decisions && !team.actions.see_setup && <Button component={RouterLink} to={`/teams/${team.id}/setup`} variant="outlined" startIcon={<ChecklistIcon />} sx={{ minHeight: 44 }}>Decisions</Button>}
           {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
         </Stack></>}
       </Stack></Paper>

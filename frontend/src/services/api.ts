@@ -1004,6 +1004,9 @@ export interface TeamActions {
   see_hours?: boolean;
   // Sent on the team page: Manage > Sign-in tablets (services/teamTablets.ts).
   manage_tag_devices?: boolean;
+  // Sent on the team page: guided setup and the decision log (services/teamSetup.ts).
+  see_setup?: boolean;
+  see_decisions?: boolean;
 }
 export interface TeamCreate {
   timezone?: string;
@@ -1072,9 +1075,15 @@ export interface TeamDetail extends TeamOverview {
   section_link?: TeamOwnSectionLink | null;
   section?: TeamIdentity | null;
   version?: number | null;
+  /** Sent to a team administrator: Setup is neither finished nor dismissed. */
+  setup_unfinished?: boolean | null;
+  /** Sent to team staff: the decision log has an entry. */
+  has_decisions?: boolean | null;
 }
 export interface TeamSettingUpdate extends TeamVersion {
   value: unknown;
+  /** Why, for the decision log. */
+  reason?: string | null;
 }
 export interface TeamSettingResponse extends TeamVersion {
   key: string;
@@ -2117,7 +2126,7 @@ export const teamApi = {
     api.delete<TeamIssuedItemResult>(`${memberPath(id, memberId)}/issued-items/${itemId}`, { data: { version } }),
   // ========== TRAINING ==========
   training: (id: number) => api.get<TeamTrainingList>(`${teamPath(id)}/training`),
-  chooseTrainingStart: (id: number, data: TeamVersion & { start: TeamTrainingStart }) =>
+  chooseTrainingStart: (id: number, data: TeamVersion & { start: TeamTrainingStart; reason?: string | null }) =>
     api.put<TeamTrainingList>(`${teamPath(id)}/training/start`, data),
   addTrainingRequirement: (id: number, data: { course_key?: string; course_id?: number; level?: string | null; required?: boolean }) =>
     api.post<TeamTrainingRequirement>(`${teamPath(id)}/training/requirements`, data),

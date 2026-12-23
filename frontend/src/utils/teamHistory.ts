@@ -220,7 +220,7 @@ const TRAINING_LEVEL_OUTCOME_LABELS: Record<string, string> = {
 };
 
 // The starting points' names (backend/app/teams/training_catalog.py STARTING_POINTS).
-const TRAINING_START_LABELS: Record<string, string> = {
+export const TRAINING_START_LABELS: Record<string, string> = {
   ares_task_book: 'ARES Task Book (ARRL)',
   cert: 'CERT (FEMA)',
   nims: 'NIMS baseline',
