@@ -266,7 +266,7 @@ async def test_an_activity_nobody_signed_in_on_is_left_off(w):
     await named(w, "Planned meeting", "11-06 10:00", "11-06 11:00", ["business_meeting"])
     await w.db.commit()
     content = await R.build(w.db, w.team, ZONE, MONTH, AT, None, {})
-    assert [(a["row"], a["reason"]) for a in content["activities"]] == [("off", "Nobody signed in.")] * 2
+    assert [(a["row"], a["reason"]) for a in content["activities"]] == [("off", "No sign-ins were recorded.")] * 2
     assert content["values"]["count_15"]["value"] == content["values"]["count_14"]["value"] == 0
     # The meeting did take place: moving it back counts it.
     key = content["activities"][1]["key"]

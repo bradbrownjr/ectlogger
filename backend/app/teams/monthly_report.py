@@ -103,7 +103,7 @@ def default_row(activity, purposes, has_drill):
     report under item 9."""
     if activity.net_id is None and not (
             activity.people or activity.missing or activity.unresolved or activity.not_counted):
-        return OFF_ROW, "Nobody signed in."
+        return OFF_ROW, "No sign-ins were recorded."
     for purpose, row, label in PURPOSE_ROWS:
         if purpose in purposes:
             also = " Its net also counts in items 5 and 7." if activity.net_id is not None and row in SESSION_ROWS else ""

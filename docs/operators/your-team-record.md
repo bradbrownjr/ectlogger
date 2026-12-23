@@ -244,7 +244,7 @@ If there's a tablet by the door, you can use it instead. Type at least two lette
 
 While you're tagged in, you can tap **Tag out** on another attendee's row if they left without doing it. It's recorded with your name.
 
-### If you forgot to tag in
+### If your tag-in wasn't recorded
 
 1. On the **Activities** tab, choose it under **Past activities**, then choose **I was there**.
 2. Enter your times and round trip travel, then click **Send**.

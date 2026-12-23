@@ -144,6 +144,12 @@ async def send_feedback_email(
         html_content=html_content,
     )
 
+def major_title(entries: list) -> Optional[str]:
+    """The title of a major release among these entries, such as "ECTLogger
+    Version 2" (changelog.json "major"). It heads the email in place of "What's New"."""
+    return next((entry["major"] for entry in entries if entry.get("major")), None)
+
+
 async def send_whats_new_email(to_email: str, unsubscribe_token: Optional[str],
                                 digest_date_label: str,
                                 entries: list):
@@ -153,6 +159,8 @@ async def send_whats_new_email(to_email: str, unsubscribe_token: Optional[str],
     shape) covering changes from a single calendar day. ``digest_date_label``
     is the human-readable date already formatted in the user's locale.
     """
+    heading = major_title(entries) or f"What's New in {settings.app_name}"
+
     # Build sections HTML per type for visual grouping
     type_styles = {
         'feature':     {'label': 'New Features',  'color': '#2e7d32', 'emoji': '✨'},
@@ -232,7 +240,7 @@ async def send_whats_new_email(to_email: str, unsubscribe_token: Optional[str],
     <body>
         <div class="container">
             <div class="header">
-                <h1>✨ What's New in {settings.app_name}</h1>
+                <h1>✨ {heading}</h1>
                 <p>Updates from {digest_date_label}</p>
             </div>
             <div class="body">
@@ -249,7 +257,7 @@ async def send_whats_new_email(to_email: str, unsubscribe_token: Optional[str],
 
     await send_email(
         to_email=to_email,
-        subject=f"✨ What's New in {settings.app_name} — {digest_date_label}",
+        subject=f"✨ {heading} — {digest_date_label}",
         html_content=html_content,
         unsubscribe_token=unsubscribe_token,
         unsubscribe_list="whats_new",

@@ -33,6 +33,8 @@ import { useAuth } from '../contexts/AuthContext';
 import api, { BACKEND_ORIGIN } from '../services/api';
 import changelogData from '../changelog.json';
 import { DOCS_ORIGIN } from '../utils/docsLinks';
+import { majorToAnnounce } from '../utils/changelogRelease';
+import MajorReleaseNotice, { shimmer } from './MajorReleaseNotice';
 
 // Pulse animation for the changelog badge
 const pulseAnimation = keyframes`
@@ -86,6 +88,7 @@ interface ChangelogSection {
 interface ChangelogEntry {
   version: string;
   date: string; // ISO date string: "YYYY-MM-DD"
+  major?: string; // "ECTLogger Version 2": announced as a major release (utils/changelogRelease.ts)
   sections: ChangelogSection[];
 }
 
@@ -331,6 +334,8 @@ const ChangelogNotification: React.FC = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
+  // The title of a major release this reader hasn't opened yet.
+  const [major, setMajor] = useState<string | null>(null);
   // ========== "What's New" subscription state ==========
   // Mirrors user.notify_whats_new locally so the Subscribe button can
   // give immediate feedback after PUT /users/me succeeds.
@@ -353,11 +358,12 @@ const ChangelogNotification: React.FC = () => {
   // Group same-date entries so they appear as a single block in the dialog.
   // CHANGELOG is ordered newest-first; we preserve section boundaries so
   // unrelated same-type sections never get blended together.
-  const groupedEntries: { date: string; versions: string[]; sections: ChangelogEntry['sections'] }[] = [];
+  const groupedEntries: { date: string; versions: string[]; major?: string; sections: ChangelogEntry['sections'] }[] = [];
   for (const entry of CHANGELOG) {
     const last = groupedEntries[groupedEntries.length - 1];
     if (last && last.date === entry.date) {
       last.versions.push(entry.version);
+      last.major ??= entry.major;
       // Merge items into an existing section with the same type+title; otherwise append.
       for (const section of entry.sections) {
         const existing = last.sections.find(
@@ -370,7 +376,7 @@ const ChangelogNotification: React.FC = () => {
         }
       }
     } else {
-      groupedEntries.push({ date: entry.date, versions: [entry.version], sections: entry.sections.map(s => ({ ...s, items: [...s.items] })) });
+      groupedEntries.push({ date: entry.date, versions: [entry.version], major: entry.major, sections: entry.sections.map(s => ({ ...s, items: [...s.items] })) });
     }
   }
 
@@ -379,6 +385,7 @@ const ChangelogNotification: React.FC = () => {
     if (lastReadVersion !== CHANGELOG_VERSION) {
       setHasUnread(true);
     }
+    setMajor(majorToAnnounce(CHANGELOG, lastReadVersion));
   }, []);
 
   const handleOpen = () => {
@@ -390,6 +397,7 @@ const ChangelogNotification: React.FC = () => {
     // Mark as read when dialog is closed
     localStorage.setItem('changelog_last_read_version', CHANGELOG_VERSION);
     setHasUnread(false);
+    setMajor(null);
   };
 
   // ========== "What's New" subscription toggle ==========
@@ -547,7 +555,7 @@ const ChangelogNotification: React.FC = () => {
     const latest = groupedEntries[0];
     const pdf = await buildChangelogPdf(
       [latest],
-      `✨ What's New in ECTLogger — ${formatChangelogDate(latest.date)}`,
+      `✨ ${latest.major ?? "What's New in ECTLogger"} — ${formatChangelogDate(latest.date)}`,
     );
     pdf.save(`ECTLogger_WhatsNew_${latest.date}.pdf`);
   };
@@ -620,7 +628,11 @@ const ChangelogNotification: React.FC = () => {
         >
           <InfoIcon />
         </Badge>
+        {/* The light crossing the button, in a layer of its own so it can't clip the red dot. */}
+        {major && <Box component="span" aria-hidden sx={{ ...shimmer, position: 'absolute', inset: 0, borderRadius: '50%', pointerEvents: 'none' }} />}
       </Fab>
+      {/* Shows until What's New is opened, for a major release only */}
+      {major && !open && <MajorReleaseNotice title={major} onOpen={handleOpen} />}
 
       {/* ========== CHANGELOG DIALOG ========== */}
       <Dialog
@@ -640,7 +652,7 @@ const ChangelogNotification: React.FC = () => {
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <NewReleasesIcon color="primary" />
-            <Typography variant="h6">What's New in ECTLogger</Typography>
+            <Typography variant="h6">{major ?? "What's New in ECTLogger"}</Typography>
           </Box>
           <IconButton onClick={handleClose} size="small">
             <CloseIcon />
@@ -650,6 +662,8 @@ const ChangelogNotification: React.FC = () => {
           {/* Render one block per calendar day; same-day versions are merged into one heading */}
           {groupedEntries.map((group, groupIndex) => (
             <Box key={group.date} sx={{ mb: groupIndex < groupedEntries.length - 1 ? 3 : 0 }}>
+              {/* Shows on the day of a major release */}
+              {group.major && <Typography variant="h6" component="h3" color="primary">{group.major}</Typography>}
               {/* Date + version chip(s) header */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
                 <Typography variant="subtitle1" fontWeight="bold">

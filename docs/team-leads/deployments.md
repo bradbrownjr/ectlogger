@@ -26,7 +26,7 @@ A deployment keeps these apart, and never works one out from another:
 - **Acknowledged**: they have read or heard it. They haven't said whether they can come.
 - **Available** or **Unavailable**: what they said. Available isn't an assignment.
 - **Needs a call**: they want to talk to someone first.
-- **No answer yet**: nobody has recorded an answer, whether or not they were reached.
+- **No answer yet**: an answer hasn't been recorded, whether or not they were reached.
 
 Assignments, who is present and who authorized the response are recorded elsewhere, and a deployment doesn't change them.
 

@@ -1374,6 +1374,10 @@ implementation details.
 The `whats_new_service.py` daily digest email reads the same file — do not
 maintain a separate list.
 
+### Major releases
+
+An entry with a `major` title, such as "ECTLogger Version 2", is announced: the title heads the dialog, that day's block, the PDF and the What's New email with its subject line. Until the reader opens What's New, `MajorReleaseNotice.tsx` shows a banner whose arrow points at the button, and a light crosses both. The light stops under `prefers-reduced-motion`. The banner is for a release this large only, never an ordinary one, and stops 60 days after the release (`utils/changelogRelease.ts`).
+
 ### Entry length is a design constraint
 
 An entry is read in a dialog, top to bottom, by someone who wants to get back

@@ -42,7 +42,7 @@ Entries with the same words, purpose and date are one activity, so five people w
 ## What counts
 
 - **Which nets and boards.** A net counts when its **Team** field names your team. Every tag board counts. A net and the tag board linked to it are one activity. Demo nets, cancelled nets and nets that never ran are left out.
-- **A net check-in** runs from check-in to check-out, or to the close of the net for someone who never checked out. Time in the lobby before the net started is not counted.
+- **A net check-in** runs from check-in to check-out, or to the close of the net if the check-out wasn't recorded. Time in the lobby before the net started is not counted.
 - **A tag board visit** runs from arrival to departure. Time en route is not counted.
 - **Who entered a check-in.** It counts when the person's own account entered it, or net control entered it under the person's primary callsign. Net control is the net's NCS or Logger, its manager, or its schedule's manager.
 - **On the team that day.** Trainees, active members and reserves count. External guests are listed apart.

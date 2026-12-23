@@ -123,7 +123,7 @@ Call the roll when you're unsure where people are, when plans change or before y
 2. People with the activity open choose **I'm OK**. Call the rest.
 3. Choose **Heard** for each person you reach. Contact on the linked net also answers for them.
 4. Go and look for anyone still on the list.
-5. Choose **End roll call**. **History** on a row shows if that person never answered.
+5. Choose **End roll call**. **History** on a row shows if an answer wasn't recorded for that person.
 
 Someone who tags in after the roll call starts isn't on its list. Anyone unanswered after five minutes is included in the overdue email. Closing the activity ends the roll call.
 
@@ -196,7 +196,7 @@ If a tablet is lost or no longer needed, choose **Revoke** beside it. It stops w
 
 ## Log a meeting afterward
 
-Use this to type in a paper sign-in sheet, or a meeting you didn't run in the app. It doesn't affect anything that's open. Only team administrators and whole-team roster managers can log a meeting. Anyone else who was there can send [I was there](/docs/operators/your-team-record/#if-you-forgot-to-tag-in).
+Use this to type in a paper sign-in sheet, or a meeting you didn't run in the app. It doesn't affect anything that's open. Only team administrators and whole-team roster managers can log a meeting. Anyone else who was there can send [I was there](/docs/operators/your-team-record/#if-your-tag-in-wasnt-recorded).
 
 1. On the **Activities** tab, choose **Log a meeting**.
 2. Enter the date, start and end. An end earlier than the start is the next day. Check the name, place and purposes, which come from the last meeting.

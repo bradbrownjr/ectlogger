@@ -77,7 +77,7 @@ A net and the activity linked to it are one line in the report. Each line is one
 - A net with a drill plan and no purpose goes to item 9. ARRL asks for special training nets, such as for a Simulated Emergency Test, to be reported there and not in item 5.
 - An activity with no purpose goes to item 15.
 - Time members [logged themselves](/docs/team-leads/hours/#log-your-own-time) goes by the purpose they chose. Move it if it shouldn't be an event of its own.
-- An activity nobody signed in on is left off, unless a net is linked to it.
+- An activity with no sign-ins recorded is left off, unless a net is linked to it.
 
 To move an activity, choose another item in its **Counted in** box under **Activities**. To leave it off, choose **Left off the report** and say why.
 

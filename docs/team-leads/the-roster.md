@@ -208,11 +208,11 @@ The **Contact and sharing** and **Participation** tabs hold what a member keeps 
 
 A background check has four steps, kept on the member's record under **Contact and sharing**. The step says where it stands, and each step keeps its own date:
 
-- **Not started** - nobody has given the member the form.
+- **Not started** - the member hasn't been given the form.
 - **Sent** - the team gave the member the form.
 - **Submitted** - the member returned it to the agency.
 - **Approved** - the agency told the team the check is done.
-- **Unknown** - nobody has set it. Every record starts here.
+- **Unknown** - it hasn't been set. Every record starts here.
 
 There is no "not approved" step. ECTLogger never records the outcome of a check that did not clear, a date of birth, the form, a scan of it, or any detail of a result. The member sends the signed form to the agency, and the agency keeps it. If a check does not clear, handle the person's membership as you would any other change of stage.
 
