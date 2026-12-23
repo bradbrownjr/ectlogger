@@ -131,7 +131,10 @@ export default function ImportUploadCard({ teamId, allowed, initial, onUploaded 
       {/* ========== TEMPLATES AND REFERENCE KEYS ========== */}
       <Box component="section" aria-label="Templates and keys">
         <Typography variant="h6" component="h3">Templates and keys</Typography>
-        <Typography variant="body2" color="text.secondary">Keys for records in this source connect your files.</Typography>
+        {/* Radio plans are matched by name and have no source or keys. */}
+        {kinds.some((entry) => importHasSource(entry.value)) && <Typography variant="body2" color="text.secondary">
+          Reference keys connect files that use the same source name.
+        </Typography>}
         {kinds.map((entry) => <Box key={entry.value} sx={{ py: 1, borderBottom: 1, borderColor: 'divider',
           '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
           <Typography>{entry.label}</Typography>
