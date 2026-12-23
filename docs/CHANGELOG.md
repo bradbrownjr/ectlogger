@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,14 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 23, 2026
+
+## Bug Fixes
+
+* **Net View: Unauthenticated messages blocked** — Someone who wasn't signed in could make chat or status messages appear for everyone viewing a net. ECTLogger now ignores those messages, so you see only what it saved or net control sent.
 
 ---
 
