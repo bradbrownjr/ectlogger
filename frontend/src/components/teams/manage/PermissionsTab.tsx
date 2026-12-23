@@ -4,6 +4,7 @@ import { teamApi, type TeamGrantResponse } from '../../../services/api';
 import { buildUnitTree, matchesRosterSearch } from '../../../utils/teams';
 import { SensitiveText } from '../../shared/Sensitive';
 import MemberDialog from '../MemberDialog';
+import TitleLink from '../../shared/TitleLink';
 import { recordDate } from '../MemberFields';
 import { ManagementButton, ManagementFeedback, ManagementList, managementRow } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
@@ -75,7 +76,7 @@ export default function PermissionsTab({ teamId, refreshTeam }: { teamId: number
     const scope = grant.unit_id == null ? 'Whole team' : unit?.name ?? 'Unknown unit';
     return <Box key={grant.id} component="li" sx={managementRow}>
       <Box sx={{ minWidth: 0, flex: '1 1 210px' }}>
-        <Typography>{personLabel(grant)}</Typography>
+        <Typography><TitleLink to={`/teams/${teamId}/members/${grant.membership_id}`}>{personLabel(grant)}</TitleLink></Typography>
         <Typography variant="body2" color="text.secondary" component="div">
           Granted by <SensitiveText text={grant.granted_by ?? 'Unknown'} /> · {recordDate(grant.granted_at)}
         </Typography>

@@ -4,6 +4,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { teamApi, type TeamUnitResponse } from '../../../services/api';
 import { buildUnitTree } from '../../../utils/teams';
 import MemberDialog from '../MemberDialog';
+import TitleLink from '../../shared/TitleLink';
 import { ManagementButton, ManagementFeedback, ManagementList, managementRow } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
 
@@ -58,7 +59,7 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
   function unitRow({ unit, indent }: typeof active[number]) {
     return <Box component="li" key={unit.id} sx={{ ...managementRow, '&&': { pl: { xs: 1 + indent * 1.25, sm: 1 + indent * 2 } } }}>
       <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
-        <Typography>{unit.name}</Typography>
+        <Typography><TitleLink onClick={unit.archived_at ? undefined : () => openEdit(unit)}>{unit.name}</TitleLink></Typography>
         <Typography variant="body2" color="text.secondary">{data?.levels[unit.level] ?? `Level ${unit.level + 1}`}</Typography>
       </Box>
       {/* Archived units have no management actions. */}

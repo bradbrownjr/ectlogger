@@ -29,6 +29,7 @@ import { getErrorMessage } from '../../utils/apiErrors';
 import { compareSweeps } from '../../utils/teamSweeps';
 import FoldingFormSection from '../../components/forms/FoldingFormSection';
 import BackArrow from '../../components/teams/BackArrow';
+import TitleLink from '../../components/shared/TitleLink';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
 import { Needed, ResultChip, SetupDialog } from '../../components/teams/sweeps/AntennaSection';
@@ -42,11 +43,18 @@ type Modal =
   | { kind: 'review'; row: Sweep }
   | { kind: 'details'; row: Sweep; comparison?: Comparison };
 
-function Parts({ setup }: { setup: Partial<Setup> }) {
+function Parts({ team, setup }: { team: number; setup: Partial<Setup> }) {
   return (
     <Stack spacing={0.5}>
       <Typography>
-        {setup.components?.map((c) => [c.name, c.make, c.model].filter(Boolean).join(' ')).join(' · ')}
+        {/* Only setup readers, who are teammates, are sent the parts. */}
+        {setup.components?.map((c, i) => (
+          <span key={c.id}>
+            {i ? ' · ' : ''}
+            <TitleLink to={`/teams/${team}/equipment/${c.id}`}>{c.name}</TitleLink>
+            {[c.make, c.model].filter(Boolean).map((part) => ' ' + part)}
+          </span>
+        ))}
       </Typography>
       <Typography variant="body2">
         {[setup.location_name || setup.place, setup.installation].filter(Boolean).join(' · ')}
@@ -160,8 +168,12 @@ function SystemPage({ team, id }: { team: number; id: number }) {
                   </Button>
                 )}
               </Stack>
-              {system.kit_name && <Typography color="text.secondary">{system.kit_name}</Typography>}
-              <Parts setup={system} />
+              {system.kit_name && (
+                <Typography color="text.secondary">
+                  <TitleLink to={system.kit_id ? `/teams/${team}/equipment/${system.kit_id}` : undefined}>{system.kit_name}</TitleLink>
+                </Typography>
+              )}
+              <Parts team={team} setup={system} />
               {system.notes && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{system.notes}</Typography>}
               {system.actions.versions && (
                 <FoldingFormSection
@@ -180,7 +192,7 @@ function SystemPage({ team, id }: { team: number; id: number }) {
                         <Typography fontWeight={600}>
                           Version {v.number} · {libraryDate(v.changed_at)}
                         </Typography>
-                        <Parts setup={v} />
+                        <Parts team={team} setup={v} />
                       </Stack>
                     ))}
                   </Stack>
@@ -219,7 +231,8 @@ function SystemPage({ team, id }: { team: number; id: number }) {
                 <Stack component="li" key={r.id}>
                   <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} mt={1}>
                     <Typography fontWeight={600} mr="auto">
-                      {heading(r)}
+                      {/* The name does what Details does. */}
+                      <TitleLink onClick={r.actions.read ? () => setModal({ kind: 'details', row: r }) : undefined}>{heading(r)}</TitleLink>
                     </Typography>
                     <ResultChip value={r.result} />
                   </Stack>

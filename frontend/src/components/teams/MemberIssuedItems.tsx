@@ -10,6 +10,7 @@ import {
 } from '../../utils/issuedItems';
 import { localDate, memberError } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
+import TitleLink from '../shared/TitleLink';
 import { MemberDateField, recordDate } from './MemberFields';
 import TeamError from './TeamError';
 
@@ -23,9 +24,9 @@ const line = (item: TeamIssuedItem) => issuedItemLine(item, recordDate);
 
 // ========== ONE ITEM'S TEXT ==========
 // The one line, and under it the staff note when the API sent one (staff over the record only).
-function ItemText({ item }: { item: TeamIssuedItem }) {
+function ItemText({ item, onOpen }: { item: TeamIssuedItem; onOpen?: () => void }) {
   return <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-    <Typography color={item.returned_on ? 'text.secondary' : undefined}>{line(item)}</Typography>
+    <Typography color={item.returned_on ? 'text.secondary' : undefined}><TitleLink onClick={onOpen}>{line(item)}</TitleLink></Typography>
     {item.note && <Typography variant="body2" color="text.secondary">{item.note}</Typography>}
   </Box>;
 }
@@ -136,7 +137,7 @@ export default function MemberIssuedItems({ teamId, member, onChanged }: {
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${line(item)}`} color={color} disabled={busy} onClick={onClick}>{icon}</IconButton></span></Tooltip>;
   return <Stack spacing={1}>
     {items.length ? items.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-      <ItemText item={item} />
+      <ItemText item={item} onOpen={() => open({ kind: 'edit', item })} />
       <Stack direction="row" flexShrink={0}>
         {iconAction(item, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', item }))}
         {/* Only an item still out can be marked returned. */}

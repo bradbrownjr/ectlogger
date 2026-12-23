@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
 import {
-  Box, Chip, IconButton, Link, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography,
+  Box, Chip, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
@@ -15,6 +14,7 @@ import {
   CATEGORY_LABELS, conditionColor, CONDITION_LABELS, makeModelLine, placeText, statusColor, STATUS_LABELS,
   type FlatEquipmentRow,
 } from '../../../utils/teamEquipment';
+import TitleLink from '../../shared/TitleLink';
 
 // ========== THE EQUIPMENT LIST ==========
 // One list of rows (kits with their contents nested under them, folded until opened) drawn twice:
@@ -58,8 +58,7 @@ function Due({ asset }: { asset: TeamAsset }) {
 }
 
 function NameLink({ teamId, asset }: { teamId: number; asset: TeamAsset }) {
-  return <Link component={RouterLink} to={`/teams/${teamId}/equipment/${asset.id}`} fontWeight="medium" underline="hover"
-    sx={{ overflowWrap: 'anywhere' }}>{asset.name}</Link>;
+  return <TitleLink to={`/teams/${teamId}/equipment/${asset.id}`} fontWeight="medium">{asset.name}</TitleLink>;
 }
 
 function Buttons({ asset, ...handlers }: { asset: TeamAsset } & AssetHandlers) {
