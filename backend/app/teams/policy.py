@@ -102,7 +102,7 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("tag_board.who_may_open", "members", GRANT_TEAM_ADMIN, "5.19",
                 "Who may start an activity"),
     PolicyEntry("tag_board.en_route", True, GRANT_TEAM_ADMIN, "5.19",
-                "Show En route on tag boards"),
+                "Show En route on activities"),
     # Minutes without contact before someone tagged in shows as overdue; 0 is
     # off. A board keeps the value it was opened with. 60 is this project's
     # choice for a shelter shift, not a doctrine figure; a keeper can choose a

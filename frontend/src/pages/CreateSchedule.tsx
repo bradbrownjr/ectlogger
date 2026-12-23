@@ -557,7 +557,7 @@ const CreateSchedule: React.FC = () => {
 
             {/* ========== TAB 3: COMMUNICATION PLAN (FREQUENCIES) ========== */}
             <TabPanel value={activeTab} index={3}>
-              <CommunicationPlanTab />
+              <CommunicationPlanTab teamId={activityTeam.teamId} />
             </TabPanel>
 
             {/* ========== TAB 4: NET SCRIPT ========== */}

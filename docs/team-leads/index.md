@@ -83,6 +83,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Served agencies](/docs/team-leads/served-agencies/)** — The county EMA and the other agencies the team works for: the agreement and its review date, and the people there members may need to call.
 
+**[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, adopting a plan, its printed card, and its channels on the team's nets.
+
 **[Team locations](/docs/team-leads/locations/)** — The shelters, EOCs, PODs and other places the team supports: what a member sees and what stays with the team's staff, importing an agency's site list, and archiving a location.
 
 **[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.

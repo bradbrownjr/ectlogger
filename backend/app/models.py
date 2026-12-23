@@ -3146,6 +3146,90 @@ class TeamLibraryPageVersion(Base):
     saved_at = Column(UTCDateTime, nullable=False)
 
 
+class TeamRadioPlan(Base):
+    """One of a team's radio plans ("Storm activation"): the channels and other
+    methods the team agreed to use, in order (TEAM-ACTIVATION-CALLOUTS.md
+    5.14). This row only holds the versions together; everything a person
+    reads is on TeamRadioPlanVersion. An archived plan is kept and offered
+    nowhere."""
+    __tablename__ = "team_radio_plans"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    archived_at = Column(UTCDateTime)
+    archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamRadioPlanVersion(Base):
+    """A radio plan's text at one version. state: "draft" (being written, at
+    most one per plan), "adopted" (in force, at most one per plan) or
+    "replaced" (an earlier adopted one). Once adopted, a version and its
+    entries are never written again, except state and an entry's
+    frequency_id (app/teams/radio_plans.py)."""
+    __tablename__ = "team_radio_plan_versions"
+    # MySQL has no partial indexes; all writers also serialize under the team lock.
+    __table_args__ = (
+        UniqueConstraint("plan_id", "number", name="uq_team_radio_plan_version"),
+        Index("uq_team_radio_plan_draft", "plan_id", unique=True,
+              sqlite_where=text("state = 'draft'"), postgresql_where=text("state = 'draft'"))
+        .ddl_if(dialect=("sqlite", "postgresql")),
+        Index("uq_team_radio_plan_adopted", "plan_id", unique=True,
+              sqlite_where=text("state = 'adopted'"), postgresql_where=text("state = 'adopted'"))
+        .ddl_if(dialect=("sqlite", "postgresql")),
+    )
+
+    id = Column(Integer, primary_key=True)
+    plan_id = Column(Integer, ForeignKey("team_radio_plans.id", ondelete="CASCADE"), nullable=False, index=True)
+    number = Column(Integer, nullable=False)
+    state = Column(String(10), nullable=False, default="draft")
+    name = Column(String(100), nullable=False)
+    purpose = Column(Text)
+    start_when = Column(Text)
+    windows = Column(JSON, nullable=False, default=list)  # schemas.RadioPlanWindow, in order
+    if_unheard = Column(Text)
+    switch_authority = Column(Text)
+    # The team's time zone when it was adopted, which its times are read in.
+    # Null on a draft, which follows the team's setting.
+    timezone = Column(String(64))
+    approved_by = Column(String(200))  # as typed, often the EMA
+    adopted_at = Column(UTCDateTime)
+    adopted_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    adopted_by_label = Column(String(255))
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamRadioPlanEntry(Base):
+    """One line of a radio plan version, in PACE order. kind "radio" is a
+    shared Frequency; "telephone", "winlink" and "other" are described in
+    detail.
+
+    channel is a copy of the frequency's settings when the version was last
+    saved, and is what the plan and its card show. frequency_id only ties the
+    line to the shared list: a merge moves it
+    (services/frequency_merge.py), deleting the entry clears it, and neither
+    touches channel."""
+    __tablename__ = "team_radio_plan_entries"
+
+    id = Column(Integer, primary_key=True)
+    version_id = Column(Integer, ForeignKey("team_radio_plan_versions.id", ondelete="CASCADE"), nullable=False, index=True)
+    position = Column(Integer, nullable=False)
+    role = Column(String(16), nullable=False)  # services/channel_plan.py::PLAN_ROLES
+    kind = Column(String(10), nullable=False)
+    frequency_id = Column(Integer, ForeignKey("frequencies.id", ondelete="SET NULL"), index=True)
+    channel = Column(JSON)
+    # Encrypted like an agency contact's phone: this is often a phone number.
+    detail = Column(EncryptedText(TEAM_PROFILE_PURPOSE))
+    depends_on = Column(JSON, nullable=False, default=list)
+    switch_when = Column(String(300))
+    tested_on = Column(Date)
+    test_result = Column(String(200))
+
+
 class TeamAsset(Base):
     """One item in a team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13,
     M3A-2: registration, ownership, containment, condition).

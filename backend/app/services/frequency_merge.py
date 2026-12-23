@@ -23,6 +23,10 @@ the association tables that have none, SOFT_UNIQUE below.
 Three Text columns hold frequency ids as JSON lists, with no foreign key:
 JSON_ID_COLUMNS. tests/test_frequency_merge.py fails if a model gains
 another Text column named for frequencies that isn't listed there.
+
+A team radio plan's line moves by its foreign key like any other, and keeps
+its own copy of the channel's settings (TeamRadioPlanEntry.channel) exactly
+as adopted.
 """
 import json
 import re
@@ -68,6 +72,7 @@ LABELS = {
     ("coverage_contacts", "frequency_id"): "Coverage contacts",
     ("station_channel_marks", "frequency_id"): "Channels marked offline",
     ("can_hear_reports", "frequency_id"): "Can-hear reports",
+    ("team_radio_plan_entries", "frequency_id"): "Team radio plan lines",
     ("nets", "coverage_excluded_frequency_ids"): "Nets not collecting coverage on it",
     ("net_templates", "coverage_excluded_frequency_ids"): "Schedules not collecting coverage on it",
     ("check_ins", "available_frequencies"): "Check-ins listing it as available",

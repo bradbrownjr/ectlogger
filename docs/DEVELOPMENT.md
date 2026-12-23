@@ -1031,6 +1031,45 @@ Values ride on `PATCH /members/{id}/profile` as `custom_fields: {key: value | nu
 
 Screens: **Manage > More fields** (`components/teams/manage/FieldsTab.tsx`) is gated on the `change_settings` action, which is the same rule as `may_manage_custom_fields`; no new `TeamActions` key, so the roster snapshot stays unchanged. The member page shows a **Team fields** section on the About tab (`MemberTabs.tsx::TeamFieldsSection`) and saves edited values with the profile's Save. Form helpers are in `utils/teamFields.ts`. Tests: `backend/tests/test_teams_custom_fields.py`, the custom-field routes in `test_teams_gate.py`, and `frontend/src/utils/teamFields.test.ts`.
 
+## Teams: radio plans
+
+A team's radio plan (`teams/radio_plans.py`, `routers/teams_radio_plans.py`,
+revision `0038`) is `TeamRadioPlan` over its `TeamRadioPlanVersion`s, each with
+`TeamRadioPlanEntry` lines in PACE order. A plan has at most one `draft` and
+one `adopted` version (partial unique indexes; writers also hold the team
+lock); the rest are `replaced`.
+
+- **An adopted version is never written again**, except its `state` and a
+  line's `frequency_id`. `channel` on a line is a copy of the shared
+  frequency's settings, taken when the draft was saved, and is what the page
+  and card print. Adopting does not refresh it: what someone reads is what
+  they adopt. `shared_now` is the live entry when it reads differently.
+- **`frequency_id` only ties a line to the shared list.** A merge moves it
+  through the foreign key like any other table's. It has no unique constraint,
+  so a plan listing both merged entries keeps both lines. Deleting the
+  frequency clears it by hand (`routers/frequencies.py`), because SQLite does
+  not enforce `SET NULL` and reuses ids. A plan is not a use that stops
+  someone editing or deleting a shared frequency: the refusal would tell them
+  the plan exists.
+- **Access** is the library's tiers (`access.py` "RADIO PLANS"). Someone
+  outside the team is refused before any plan is looked up, and a teammate
+  gets the same 404 for a plan with only a draft as for a missing one.
+- **`GET /teams/{id}/radio-plans/channels`** feeds the net and schedule forms.
+  It answers 200 with an empty list to anyone who may not use the plans, for a
+  missing team and for a team with none, so it can't be used to find out. It
+  carries the frequency, plan names, roles and a changed flag, nothing else.
+  `CommunicationPlanPanel` asks only when the form's Team field shows a team;
+  `utils/radioPlan.ts::planChannelsFirst` returns the same array when there
+  are no plan channels.
+- Notes about lines that share a dependency or channel are worked out in
+  `utils/radioPlan.ts::sharedNotes`. The server never refuses them.
+- The card (`RadioPlanCardView`) is one `data-pdf-page`. A plan too
+  long for the paper is laid out wider, then scaled down (`widenTallPages`). `withZone` adds the zone to typed lines that
+  hold a clock time and name no zone.
+
+Tests: `tests/test_teams_radio_plans.py`, `radio_plan_gate_cases.py`,
+`utils/radioPlan.test.ts`.
+
 ## Teams: issued items
 
 What a team issued to a member (TEAM-ROSTER-DATA-POINTS.md sections 2 to 4), built in so a team administrator never makes team fields for it: revision `0012`, `app/teams/issued_items.py` (kinds, field rules, writes), `routers/teams_issued_items.py` (add, change, return, remove). `team_issued_items` holds one row per item: `kind` (`id_badge`, `uniform_shirt`, `vest`, `helmet`, `door_access`, `kit`, `other`), `name` (required only for `other`), `size` (shirt, vest, helmet), `number` (ID badge, door access; never a door code), `issued_on` (null is unknown and **nothing ever fills it in**), `returned_on` (set means returned; the row stays), `note`, created and updated by and at, and a version. `number` and `note` are `EncryptedText`. `issued_items.item_problem` is the one rule check, for the routes and the import.

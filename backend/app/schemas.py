@@ -6690,6 +6690,185 @@ class TeamAgencyList(BaseModel):
     archived_count: int
 
 
+# ========== TEAM RADIO PLANS (routers/teams_radio_plans.py) ==========
+# A plan prints on one Letter page, which these limits keep readable.
+# frontend/src/utils/radioPlan.ts holds the same numbers.
+RadioPlanRole = Literal[PLAN_ROLES]
+RadioPlanKind = Literal["radio", "telephone", "winlink", "other"]
+RadioPlanName = Annotated[str, Field(min_length=1, max_length=100), AfterValidator(_library_text("Enter a name"))]
+RadioPlanText = Annotated[str, Field(max_length=250), AfterValidator(clean_text)]
+ClockTime = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class RadioPlanWindow(BaseModel):
+    """When to listen: words ("The first ten minutes of each hour"), a time
+    range in the plan's time zone, or both."""
+    model_config = {"extra": "forbid"}
+    when: Annotated[str, Field(max_length=80), AfterValidator(clean_text)] | None = None
+    start: ClockTime | None = None
+    end: ClockTime | None = None
+
+    @model_validator(mode="after")
+    def says_when(self):
+        if not self.when and not self.start:
+            raise ValueError("Say when to listen, or give a start time")
+        if self.end and not self.start:
+            raise ValueError("Give the listening window a start time")
+        return self
+
+
+class RadioPlanEntryInput(BaseModel):
+    """One line. For a radio line, frequency_id. A line whose shared
+    frequency has since been deleted keeps its saved settings when id names
+    it and frequency_id is null."""
+    model_config = {"extra": "forbid"}
+    id: int | None = None
+    role: RadioPlanRole
+    kind: RadioPlanKind = "radio"
+    frequency_id: int | None = None
+    detail: Annotated[str, Field(max_length=100), AfterValidator(clean_text)] | None = None
+    depends_on: list[Annotated[str, Field(max_length=50)]] = Field(default_factory=list, max_length=4)
+    switch_when: Annotated[str, Field(max_length=100), AfterValidator(clean_text)] | None = None
+    tested_on: date | None = None
+    test_result: Annotated[str, Field(max_length=60), AfterValidator(clean_text)] | None = None
+
+    @model_validator(mode="after")
+    def complete(self):
+        if self.kind == "radio":
+            if self.frequency_id is None and self.id is None:
+                raise ValueError("Choose a frequency")
+            self.detail = None
+        else:
+            if not self.detail:
+                raise ValueError("Enter the number, address or method")
+            self.frequency_id = None
+        # Each dependency once, ignoring case and outer spaces.
+        names = {}
+        for name in self.depends_on:
+            if name.strip():
+                names.setdefault(name.strip().casefold(), name.strip())
+        self.depends_on = list(names.values())
+        return self
+
+
+class RadioPlanContent(BaseModel):
+    """Everything a person writes in a plan."""
+    model_config = {"extra": "forbid"}
+    name: RadioPlanName
+    purpose: RadioPlanText | None = None
+    start_when: RadioPlanText | None = None
+    windows: list[RadioPlanWindow] = Field(default_factory=list, max_length=4)
+    if_unheard: RadioPlanText | None = None
+    switch_authority: RadioPlanText | None = None
+    entries: list[RadioPlanEntryInput] = Field(default_factory=list, max_length=12)
+
+
+class RadioPlanDraftSave(RadioPlanContent):
+    """version is the draft's, or null to start a draft beside the adopted version."""
+    version: int | None = Field(None, ge=1, strict=True)
+
+
+class RadioPlanAdopt(TeamVersion):
+    model_config = {"extra": "forbid"}
+    approved_by: Annotated[str, Field(max_length=200), AfterValidator(clean_text)] | None = None
+
+
+class RadioPlanChannel(BaseModel):
+    """A frequency's settings, as copied into a plan (radio_plans.CHANNEL_FIELDS)."""
+    frequency: str | None = None
+    mode: str
+    network: str | None = None
+    talkgroup: str | None = None
+    description: str | None = None
+    offset: str | None = None
+    tx_tone: str | None = None
+    rx_tone: str | None = None
+    bandwidth: str | None = None
+
+
+class RadioPlanEntryResponse(BaseModel):
+    id: int
+    role: str
+    kind: str
+    frequency_id: int | None = None
+    channel: RadioPlanChannel | None = None
+    # The shared entry as it reads now, only when it differs from channel.
+    shared_now: RadioPlanChannel | None = None
+    # A radio line whose shared entry has been deleted.
+    not_shared: bool = False
+    detail: str | None = None
+    depends_on: list[str]
+    switch_when: str | None = None
+    tested_on: date | None = None
+    test_result: str | None = None
+
+
+class RadioPlanVersionResponse(BaseModel):
+    id: int
+    number: int
+    state: str
+    name: str
+    purpose: str | None = None
+    start_when: str | None = None
+    windows: list[RadioPlanWindow]
+    if_unheard: str | None = None
+    switch_authority: str | None = None
+    timezone: str
+    approved_by: str | None = None
+    adopted_at: datetime | None = None
+    # Only for viewers who may see the team's directory.
+    adopted_by: str | None = None
+    updated_at: datetime
+    version: int
+    entries: list[RadioPlanEntryResponse]
+
+
+class RadioPlanVersionSummary(BaseModel):
+    id: int
+    number: int
+    name: str
+    approved_by: str | None = None
+    adopted_at: datetime | None = None
+
+
+class RadioPlanResponse(BaseModel):
+    id: int
+    archived: bool
+    version: int
+    adopted: RadioPlanVersionResponse | None = None
+    # Staff only (access.may_see_radio_plan_drafts).
+    draft: RadioPlanVersionResponse | None = None
+    earlier: list[RadioPlanVersionSummary] = []
+
+
+class RadioPlanList(BaseModel):
+    plans: list[RadioPlanResponse]
+    may_edit: bool
+    # Archived plans, for staff, counted even when they are not listed.
+    archived_count: int
+    timezone: str  # the team's setting, which a draft's times are read in
+
+
+class RadioPlanChannelUse(BaseModel):
+    plan: str
+    role: str
+
+
+class RadioPlanNetChannel(BaseModel):
+    """One frequency for the top of a net's list: the shared entry, which
+    plans use it as what, and whether it has changed since any of them was
+    adopted. Nothing else from a plan."""
+    frequency: FrequencyResponse
+    uses: list[RadioPlanChannelUse]
+    changed: bool
+
+
+class RadioPlanNetChannels(BaseModel):
+    """team is the name to head the group with, null when there is nothing to show."""
+    team: str | None = None
+    channels: list[RadioPlanNetChannel] = []
+
+
 # ========== TEAMS LOCATIONS (routers/teams_locations.py) ==========
 # The places a team supports or works from (TEAM-MANAGEMENT-NOTES.md 5.6).
 # Values match app/teams/locations.py; who reads which field is

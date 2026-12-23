@@ -423,6 +423,44 @@ def note_library_support_read(db: AsyncSession, a: TeamAccess, user, team, items
 
 
 # =============================================================================
+# RADIO PLANS (TEAM-ACTIVATION-CALLOUTS.md 5.14, M3B; app/teams/radio_plans.py)
+# =============================================================================
+# The library's tiers, since a plan is a document the team drafts and adopts:
+#
+#   adopted      every teammate, and a site admin in admin mode (logged).
+#                Never section leadership, an applicant, a former, interested
+#                or external member, another team, a stranger or a signed-out
+#                visitor: they are not told whether a plan exists.
+#   drafts and   team staff, as for a staff library item (administrators,
+#   earlier      roster staff, library editors). Never support access.
+#   versions
+#   changes      team administrators and library editors, until the team is
+#                archived. Support access never writes.
+#   net form     teammates only, in the frequency list of a net or schedule
+#                linked to the team. Not support access: the list is a
+#                suggestion to someone who may use the plan.
+
+def may_see_radio_plans(a: TeamAccess) -> bool:
+    """Adopted plans and their cards. Equal to the members' view."""
+    return may_see_members_view(a)
+
+
+def may_see_radio_plan_drafts(a: TeamAccess) -> bool:
+    """Drafts, earlier versions and archived plans."""
+    return _library_staff(a)
+
+
+def may_edit_radio_plans(a: TeamAccess) -> bool:
+    """Write, adopt and discard a draft; archive and restore a plan."""
+    return may_edit_library(a)
+
+
+def may_use_radio_plan_channels(a: TeamAccess) -> bool:
+    """See the adopted plans' channels first in a net's frequency list."""
+    return a.is_teammate and not a.archived
+
+
+# =============================================================================
 # EQUIPMENT (TEAM-ASSETS-CUSTODY.md 5.13, M3A-2)
 # =============================================================================
 # The register is for the team, never the public: a stranger, an applicant,

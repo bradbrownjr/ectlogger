@@ -610,6 +610,7 @@ const CreateNet: React.FC = () => {
           {/* ========== TAB 2: COMMUNICATION PLAN ========== */}
           <TabPanel value={activeTab} index={2}>
             <CommunicationPlanPanel
+              teamId={activityTeam.teamId}
               frequencies={frequencies}
               setFrequencies={setFrequencies as React.Dispatch<React.SetStateAction<FrequencyItem[]>>}
               selectedFrequencyIds={selectedFrequencyIds}

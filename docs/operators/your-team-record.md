@@ -274,6 +274,10 @@ What you see depends on who you are. Each item is for **Public** (anyone who can
 
 The **Agencies** tile on the team's page opens the agencies your team serves, such as the county EMA or a hospital, and the people there: the director, the EOC duty officer, a shelter manager. Each card lists them with a Primary or Alternate tag where the team set one. Tap a phone number to call it, or an email address to write to it. Every teammate sees this list. Only team leads change it. See [Served agencies](/docs/team-leads/served-agencies/).
 
+## Your team's radio plan
+
+The **Radio plans** tile on the team's page opens the plans your team has adopted: the channel to try first, what to try when it fails, and when to listen. Click a plan's name to read it, then **Print card** for a one-page copy to keep with your radio. It needs no internet. See [Radio plans](/docs/team-leads/radio-plan/).
+
 ## Download my record
 
 **Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.

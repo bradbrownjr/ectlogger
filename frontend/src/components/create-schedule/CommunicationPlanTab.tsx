@@ -5,7 +5,8 @@ import { useCreateScheduleContext } from '../../contexts/CreateScheduleContext';
 // ========== TAB 3: COMMUNICATION PLAN ==========
 // Thin wrapper — reads frequency state from CreateScheduleContext, renders shared panel
 
-const CommunicationPlanTab: React.FC = () => {
+// teamId: the team in the schedule's Team field, whose radio plan is listed first.
+const CommunicationPlanTab: React.FC<{ teamId: number | null }> = ({ teamId }) => {
   const {
     frequencies, setFrequencies,
     selectedFrequencyIds, setSelectedFrequencyIds,
@@ -19,6 +20,7 @@ const CommunicationPlanTab: React.FC = () => {
 
   return (
     <CommunicationPlanPanel
+      teamId={teamId}
       frequencies={frequencies}
       setFrequencies={setFrequencies as any}
       selectedFrequencyIds={selectedFrequencyIds}

@@ -33,7 +33,7 @@ from typing import Awaitable, Callable, Dict, Optional
 import pytest
 from sqlalchemy import delete, func, select
 
-from tests import guide_gate_cases, sweep_gate_cases
+from tests import guide_gate_cases, radio_plan_gate_cases, sweep_gate_cases
 from app.database import Base
 from app.main import app
 from app.models import (
@@ -53,7 +53,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = ("tag-place-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = (*radio_plan_gate_cases.SECRETS, "tag-place-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -984,6 +984,7 @@ DEVICE_CASES = {
 
 GUIDE_CASES = guide_gate_cases.cases(Case, maintenance_params, const)
 SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
+RADIO_PLAN_CASES = radio_plan_gate_cases.cases(Case, const)
 
 
 CASES: Dict[tuple, Case] = {
@@ -993,6 +994,7 @@ CASES: Dict[tuple, Case] = {
     **DEVICE_CASES,
     **GUIDE_CASES,
     **SWEEP_CASES,
+    **RADIO_PLAN_CASES,
     **MAINTENANCE_CASES,
     # Teams
     ("GET", "/api/teams"): Case("stranger", lambda w: {}, public=True, staff=False),
@@ -1545,6 +1547,8 @@ async def test_gate(client, db, route):
         await guide_gate_cases.seed(db, w, NOW)
     if route in SWEEP_CASES:
         await sweep_gate_cases.seed(client, db, w)
+    if route in RADIO_PLAN_CASES:
+        await radio_plan_gate_cases.seed(db, w, NOW)
     if route in MAINTENANCE_CASES:
         await seed_maintenance(db, w)
     params = case.params(w)

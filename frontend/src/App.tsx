@@ -55,6 +55,9 @@ import TeamAssetPage from './pages/teams/TeamAssetPage';
 import TeamDonationLetter from './pages/teams/TeamDonationLetter';
 import TeamOwners from './pages/teams/TeamOwners';
 import TeamAgencies from './pages/teams/TeamAgencies';
+import TeamRadioPlan from './pages/teams/TeamRadioPlan';
+import TeamRadioPlanEdit from './pages/teams/TeamRadioPlanEdit';
+import TeamRadioPlans from './pages/teams/TeamRadioPlans';
 import TeamLocations from './pages/teams/TeamLocations';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
@@ -351,6 +354,11 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/equipment/:assetId/ownership/:eventId/letter" element={<TeamDonationLetter />} />
           {/* The agencies a team works for and the people there: teammates read it, agency staff change it. */}
           <Route path="/teams/:teamId/agencies" element={<TeamAgencies />} />
+          {/* A team's radio plans: teammates read the adopted ones, team administrators and library editors change them. */}
+          <Route path="/teams/:teamId/radio-plans" element={<TeamRadioPlans />} />
+          <Route path="/teams/:teamId/radio-plans/new" element={<TeamRadioPlanEdit />} />
+          <Route path="/teams/:teamId/radio-plans/:planId" element={<TeamRadioPlan />} />
+          <Route path="/teams/:teamId/radio-plans/:planId/edit" element={<TeamRadioPlanEdit />} />
           {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}
           <Route path="/teams/:teamId/locations" element={<TeamLocations />} />
           <Route path="/teams/invite/:token" element={<TeamInvite />} />

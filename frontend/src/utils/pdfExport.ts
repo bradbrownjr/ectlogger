@@ -1040,7 +1040,10 @@ export const exportElementToPng = async (
  */
 export const exportPagesToPdf = async (
   elementId: string,
-  options: Pick<PdfExportOptions, 'filename' | 'addTimestamp' | 'scale' | 'margin' | 'orientation'>
+  options: Pick<PdfExportOptions, 'filename' | 'addTimestamp' | 'scale' | 'margin' | 'orientation'> & {
+    /** Lay a page too tall for the paper out again on a wider sheet, so it fills the paper and shrinks less. */
+    widenTallPages?: boolean;
+  }
 ): Promise<void> => {
   const root = document.getElementById(elementId);
   if (!root) throw new Error(`Element with ID "${elementId}" not found`);
@@ -1054,7 +1057,13 @@ export const exportPagesToPdf = async (
   const contentHeight = paperHeight - margin * 2;
   for (let i = 0; i < pages.length; i++) {
     if (i > 0) pdf.addPage();
-    const { canvas } = await captureElementAsCanvas(pages[i], scale, 'clone', contentWidth * PAPER_PX_PER_MM);
+    const layoutWidth = contentWidth * PAPER_PX_PER_MM;
+    let { canvas } = await captureElementAsCanvas(pages[i], scale, 'clone', layoutWidth);
+    const tooTall = (canvas.height * contentWidth) / canvas.width / contentHeight;
+    // Text reflows, so a sheet wider by the square root is about as much shorter: the paper's own shape.
+    if (options.widenTallPages && tooTall > 1) {
+      ({ canvas } = await captureElementAsCanvas(pages[i], scale, 'clone', layoutWidth * Math.sqrt(tooTall)));
+    }
     let width = contentWidth;
     let height = (canvas.height * contentWidth) / canvas.width;
     if (height > contentHeight) {

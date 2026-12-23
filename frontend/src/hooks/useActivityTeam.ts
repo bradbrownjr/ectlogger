@@ -13,6 +13,8 @@ export function useActivityTeam() {
   // Team only as loaded: with no team shown, the net has one this viewer can't see.
   const [loadedTeamOnly, setLoadedTeamOnly] = useState(false);
   return {
+    /** The team shown in the field, for the parts of the form that follow it. Null with none, or one the viewer can't see. */
+    teamId: choice === undefined ? current?.id ?? null : choice,
     field: {
       current, choice, onChange: setChoice,
       teamOnly, onTeamOnlyChange: setTeamOnly,

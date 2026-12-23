@@ -142,6 +142,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.unit_removed': 'Removed a member from a unit',
   'membership.unlinked_by_merge': 'Unlinked an account merged into another',
   'membership.updated': "Changed a member's stage or dates",
+  'radio_plan.adopted': 'Adopted a radio plan',
+  'radio_plan.archived': 'Archived a radio plan',
+  'radio_plan.draft_discarded': "Discarded a radio plan's draft",
+  'radio_plan.draft_saved': "Saved a radio plan's draft",
+  'radio_plan.restored': 'Restored a radio plan',
   'retention.applied': 'Removed records under the retention settings',
   'roster.exported': 'Exported the roster',
   'roster.hours_exported': 'Downloaded the hours report',
@@ -450,6 +455,14 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [typeof details.station === 'string' ? details.station : '', combination, result].filter(Boolean).join(', ');
       break;
     }
+    case 'radio_plan.adopted':
+    case 'radio_plan.archived':
+    case 'radio_plan.draft_discarded':
+    case 'radio_plan.draft_saved':
+    case 'radio_plan.restored':
+      // Which plan and version, never what it says.
+      extra = [typeof details.name === 'string' && details.name, typeof details.number === 'number' && `version ${details.number}`].filter(Boolean).join(', ');
+      break;
     case 'team.location_added':
     case 'team.location_archived':
     case 'team.location_restored':
@@ -664,7 +677,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'locations' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'radio' | 'locations' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -673,6 +686,7 @@ export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'equipment', label: 'Equipment' },
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
+  { id: 'radio', label: 'Radio plans' },
   { id: 'locations', label: 'Locations' },
   { id: 'settings', label: 'Settings' },
   { id: 'imports', label: 'Imports' },
@@ -690,6 +704,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('asset.') || action.startsWith('team.asset_')) return 'equipment';
   if (action.startsWith('library.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
+  if (action.startsWith('radio_plan.')) return 'radio';
   if (action.startsWith('team.location')) return 'locations';
   if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';
   // A saved roster view is a roster tool, not a team setting.

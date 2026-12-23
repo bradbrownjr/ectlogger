@@ -6,14 +6,15 @@ from pydantic import ValidationError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import delete, select, func
+from sqlalchemy import delete, select, func, update
 from app.services.admins import active_admin_emails
 from app.database import get_db
 from app.email_service import EmailService
 from app.logger import logger
 from app.audit import field_changes, record_event, user_label
 from app.models import (
-    ChannelPlanEntry, CheckIn, Frequency, Net, NetTemplate, User, net_frequencies, net_template_frequencies,
+    ChannelPlanEntry, CheckIn, Frequency, Net, NetTemplate, TeamRadioPlanEntry, User, net_frequencies,
+    net_template_frequencies,
 )
 from app.permissions import check_template_permission, is_admin, load_net_access, may_edit_net, net_access
 from app.schemas import (
@@ -287,6 +288,22 @@ def _response(
     return response
 
 
+async def frequency_responses(
+    db: AsyncSession, user: Optional[User], frequencies: List[Frequency],
+    net_id: Optional[int], template_id: Optional[int],
+) -> List[FrequencyResponse]:
+    """The entries as the net or schedule form lists them, each with whether
+    *user* may change it from that form. Also used for a team's radio plan
+    channels (routers/teams_radio_plans.py), which the same form shows."""
+    uses = await frequency_uses(db, [f.id for f in frequencies])
+    ctx = await form_context(db, user, net_id, template_id)
+    yours = await all_uses_yours(db, user, uses, ctx)
+    return [
+        _response(freq, user, uses.get(freq.id, FrequencyUses()), ctx, yours=freq.id in yours)
+        for freq in frequencies
+    ]
+
+
 async def _load(db: AsyncSession, frequency_id: int) -> Frequency:
     frequency = (await db.execute(
         select(Frequency).where(Frequency.id == frequency_id)
@@ -355,14 +372,7 @@ async def list_frequencies(
         select(Frequency).offset(skip).limit(limit).order_by(Frequency.frequency)
     )
     frequencies = result.scalars().all()
-    uses = await frequency_uses(db, [f.id for f in frequencies])
-    ctx = await form_context(db, current_user, net_id, template_id)
-    yours = await all_uses_yours(db, current_user, uses, ctx)
-
-    return [
-        _response(freq, current_user, uses.get(freq.id, FrequencyUses()), ctx, yours=freq.id in yours)
-        for freq in frequencies
-    ]
+    return await frequency_responses(db, current_user, frequencies, net_id, template_id)
 
 
 @router.get("/admin/with-usage", response_model=List[FrequencyWithUsageResponse])
@@ -572,6 +582,10 @@ async def delete_frequency(
     # Its lines on the form's own ICS-205 go with it. Done here because
     # SQLite does not enforce the table's ON DELETE CASCADE.
     await db.execute(delete(ChannelPlanEntry).where(ChannelPlanEntry.frequency_id == frequency.id))
+    # A team's radio plan keeps its line, with the settings it saved. Cleared
+    # because SQLite reuses ids, and the next entry would take the line over.
+    await db.execute(update(TeamRadioPlanEntry).where(TeamRadioPlanEntry.frequency_id == frequency.id)
+                     .values(frequency_id=None))
     await db.delete(frequency)
     record_event(db, "frequency.deleted", current_user, target_type="frequency", target_id=frequency.id,
                  target_label=" ".join(p for p in (frequency.frequency, frequency.mode, frequency.network, frequency.talkgroup) if p))

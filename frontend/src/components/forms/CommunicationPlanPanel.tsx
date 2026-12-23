@@ -34,6 +34,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import DescriptionIcon from '@mui/icons-material/Description';
 import { Link as RouterLink } from 'react-router-dom';
 import { frequencyApi, FrequencyFormContext } from '../../services/api';
+import { teamRadioPlanApi, type RadioPlanNetChannels } from '../../services/teamRadioPlans';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { FREQUENCY_MODES, frequencyEntryFor } from '../../utils/frequencyModes';
@@ -49,6 +50,7 @@ import {
   pageRows,
   sortFrequencies,
 } from '../../utils/communicationPlanTable';
+import { planChannelsFirst, planUses } from '../../utils/radioPlan';
 
 // ========== SHARED COMMUNICATION PLAN PANEL ==========
 // Frequency / channel selection table used by both CreateSchedule and CreateNet.
@@ -70,9 +72,10 @@ export interface FrequencyItem extends FrequencyRadioFields {
   delete_refused?: string | null;
 }
 
-// Fields of the add row and of a row being edited, with the repeater
+// Fields of the add row, of a row being edited and of a team radio plan's
+// New frequency window (NewFrequencyDialog.tsx), with the repeater
 // fields (offset, tones, N/W) in FrequencyRadioFields.tsx
-interface FrequencyDraft extends RadioDraft {
+export interface FrequencyDraft extends RadioDraft {
   frequency: string;
   mode: string;
   network: string;
@@ -80,9 +83,9 @@ interface FrequencyDraft extends RadioDraft {
   description: string;
 }
 
-const EMPTY_DRAFT: FrequencyDraft = { frequency: '', mode: 'FM', network: '', talkgroup: '', description: '', ...EMPTY_RADIO_DRAFT };
+export const EMPTY_DRAFT: FrequencyDraft = { frequency: '', mode: 'FM', network: '', talkgroup: '', description: '', ...EMPTY_RADIO_DRAFT };
 
-const toPayload = (d: FrequencyDraft) => ({
+export const toPayload = (d: FrequencyDraft) => ({
   frequency: d.frequency || null,
   mode: d.mode,
   network: d.network || null,
@@ -135,6 +138,9 @@ interface CommunicationPlanPanelProps {
   // The net or schedule being edited, whose own use of a frequency doesn't
   // stop its creator from fixing it. Omit when creating a new one.
   context?: FrequencyFormContext;
+  // The linked team, whose adopted radio plans' channels are listed first.
+  // Null (no team) sends nothing and lists as it does without the feature.
+  teamId?: number | null;
   // Build an ICS-205. Omit to hide the section.
   ics205?: Ics205Settings;
 }
@@ -147,6 +153,7 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
   coverageExcludedFrequencyIds,
   setCoverageExcludedFrequencyIds,
   context,
+  teamId = null,
   ics205,
 }) => {
   const { user } = useAuth();
@@ -181,16 +188,51 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
     if (!pinnedFrozen.current) setPinnedIds(selectedFrequencyIds);
   }, [selectedFrequencyIds]);
 
+  // ---- The linked team's radio plan ----
+  // The server decides which plans this user may use; someone outside the
+  // team gets none and sees the ordinary list. Changing or clearing the team
+  // drops the group at once and leaves the ticked boxes alone. The answer is
+  // kept with the team it is for, so a late one never shows under another.
+  const [teamPlan, setTeamPlan] = useState<RadioPlanNetChannels & { teamId: number }>();
+  const [planRevision, setPlanRevision] = useState(0);
+  const netId = context?.net_id;
+  const templateId = context?.template_id;
+  useEffect(() => {
+    if (teamId === null) return undefined;
+    let active = true;
+    teamRadioPlanApi.channels(teamId, { net_id: netId, template_id: templateId })
+      .then(({ data }) => { if (active) setTeamPlan({ ...data, teamId }); })
+      // The plan is a suggestion: without it the ordinary list still works.
+      .catch((error) => console.error('Failed to load the team radio plan:', error));
+    return () => { active = false; };
+  }, [teamId, netId, templateId, planRevision]);
+  const planChannels = teamPlan && teamPlan.teamId === teamId ? teamPlan.channels : [];
+  const planById = new Map(planChannels.map((channel) => [channel.frequency.id, channel]));
+
+  // The page loads the shared list up to a limit; a plan's channel past it joins the list.
+  useEffect(() => {
+    const listed = new Set(frequencies.map((f) => f.id));
+    const missing = planChannels.map((channel) => channel.frequency).filter((f) => !listed.has(f.id));
+    if (frequencies.length && missing.length) setFrequencies((prev) => [...prev, ...missing]);
+    // planChannels follows teamPlan and teamId
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frequencies, teamPlan, teamId]);
+
   // ---- Filtering, sorting and paging (utils/communicationPlanTable.ts) ----
   // Filter and Selected only apply to the whole list, before paging.
   const filteredFrequencies = filterFrequencies(frequencies, frequencyFilter, selectedOnly, selectedFrequencyIds);
-  const sortedFrequencies = sortFrequencies(
-    filteredFrequencies,
-    frequencySortField,
-    frequencySortDirection,
-    selectedFirst ? pinnedIds : null,
+  // The team's plan stays first whatever the filter or sort; the sort orders the rest.
+  const { rows: sortedFrequencies, planned } = planChannelsFirst(
+    sortFrequencies(
+      filteredFrequencies,
+      frequencySortField,
+      frequencySortDirection,
+      selectedFirst ? pinnedIds : null,
+    ),
+    planChannels.map((channel) => channel.frequency.id),
   );
   const currentPage = clampPage(page, sortedFrequencies.length, rowsPerPage);
+  const firstVisible = rowsPerPage < 0 ? 0 : currentPage * rowsPerPage;
   const visibleFrequencies = pageRows(sortedFrequencies, currentPage, rowsPerPage);
 
   const handleFrequencySort = (field: FrequencySortField) => {
@@ -265,6 +307,8 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
     try {
       const response = await frequencyApi.update(freq.id!, toPayload(editDraft), context);
       setFrequencies(frequencies.map((f) => (f.id === freq.id ? response.data : f)));
+      // The plan's own copy may differ from the entry now
+      if (planById.has(freq.id!)) setPlanRevision((n) => n + 1);
       setEditingId(null);
     } catch (error: any) {
       const refusal = refusalFrom(error);
@@ -295,6 +339,7 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
       await frequencyApi.delete(freq.id!, context);
       pinnedFrozen.current = true;
       setFrequencies(frequencies.filter((f) => f.id !== freq.id));
+      setTeamPlan((prev) => prev && { ...prev, channels: prev.channels.filter((channel) => channel.frequency.id !== freq.id) });
       setSelectedFrequencyIds((prev) => prev.filter((id) => id !== freq.id));
       setCoverageExcludedFrequencyIds?.((prev) => prev.filter((id) => id !== freq.id));
       if (editingId === freq.id) setEditingId(null);
@@ -439,6 +484,7 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
     }
 
     const hasTalkgroup = frequencyEntryFor(freq.mode) === 'network';
+    const planned = planById.get(freq.id!);
 
     return (
       <TableRow key={freq.id}>
@@ -456,6 +502,13 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
             <Typography variant="caption" color="text.secondary" display="block">
               {frequencyDetails(freq)}
             </Typography>
+          )}
+          {/* A channel in the team's plan: its role and the plan, and whether the entry has changed since */}
+          {planned && (
+            <Typography variant="caption" color="text.secondary" display="block">{planUses(planned)}</Typography>
+          )}
+          {planned?.changed && (
+            <Typography variant="caption" color="warning.main" display="block">Changed since the plan was adopted</Typography>
           )}
         </TableCell>
         <TableCell>{hasTalkgroup && freq.talkgroup ? freq.talkgroup : '-'}</TableCell>
@@ -476,6 +529,15 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
       </TableRow>
     );
   };
+
+  // Names the rows below it. Shows only while the linked team's plan has channels in the list.
+  const renderGroupRow = (label: string) => (
+    <TableRow key={label}>
+      <TableCell colSpan={6} component="th" scope="rowgroup" sx={{ bgcolor: 'action.hover', fontWeight: 600 }}>
+        <Box component="span" sx={{ position: 'sticky', left: 16 }}>{label}</Box>
+      </TableCell>
+    </TableRow>
+  );
 
   const renderNewRow = () => (
     <>
@@ -552,7 +614,14 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
             </TableRow>
           </TableHead>
           <TableBody>
-            {visibleFrequencies.map((freq: FrequencyItem) => renderRow(freq))}
+            {visibleFrequencies.map((freq: FrequencyItem, i) => (
+              <React.Fragment key={freq.id}>
+                {/* The plan's heading on each page it reaches, then one where the other frequencies start */}
+                {planned > 0 && i === 0 && firstVisible < planned && renderGroupRow(`${teamPlan?.team} radio plan`)}
+                {planned > 0 && firstVisible + i === planned && renderGroupRow('Other frequencies')}
+                {renderRow(freq)}
+              </React.Fragment>
+            ))}
             {/* The add row is on every page */}
             {renderNewRow()}
           </TableBody>
