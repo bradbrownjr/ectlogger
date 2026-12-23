@@ -346,3 +346,18 @@ describe('import kinds', () => {
     expect(dependencyMessage({ kind: 'station', key: 'home' })).toBe('Station key home was not found. Import the stations file first.');
   });
 });
+
+describe('radio plan imports', () => {
+  it('counts lines and names a row by its plan, role and channel or method', () => {
+    expect(importKindLabel('radio_plans')).toBe('Radio plans');
+    expect(commitSummary({ create: 4 }, 'radio_plans')).toBe('Add 4 lines.');
+    const headers = ['Plan name', 'Role', 'Frequency', 'Detail'];
+    const columns = { 'Plan name': 'plan', Role: 'role', Frequency: 'frequency', Detail: 'detail' };
+    expect(importRowName('radio_plans', { cells: ['Storm', 'Primary', '146.940', ''] }, headers, columns)).toBe('Storm · Primary · 146.940');
+    expect(importRowName('radio_plans', { cells: ['Storm', 'Emergency', '', 'W1PINE'] }, headers, columns)).toBe('Storm · Emergency · W1PINE');
+  });
+  it('groups the plan columns under Radio plan', () => {
+    const target: TeamImportTarget = { key: 'plan', label: 'Plan name', kind: 'text', group: 'radio_plan', choices: [] };
+    expect(groupTargets([target]).map((group) => group.label)).toEqual(['Radio plan']);
+  });
+});

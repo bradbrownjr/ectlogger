@@ -7,6 +7,7 @@ Each kind supplies the writes for its records. Each accepted row runs in
 its own savepoint, so a row that fails part way leaves nothing behind.
 """
 import csv
+import inspect
 import io
 import json
 from datetime import timedelta
@@ -178,6 +179,8 @@ async def recompute(db, batch, state, *, rows=None) -> List[R.RowResult]:
         raw = _raw(row)
         inputs.append((row.row_number, raw["cells"], row.decision, row.match_membership_id, raw.get("problem")))
     results = import_kind(batch.kind).evaluate_rows(inputs, headers, mapping, state)
+    if inspect.isawaitable(results):  # a kind whose preview asks the database
+        results = await results
     for row, result in zip(rows, results):
         raw = _raw(row)
         raw.pop("dependency_errors", None)
@@ -227,7 +230,11 @@ async def decide_row(db, batch, row, data, state):
     applied, whatever is decided."""
     check_draft(batch, data.version)
     _require_mapping(batch)
-    import_kind(batch.kind).decide(row, data, state)
+    kind = import_kind(batch.kind)
+    kind.decide(row, data, state)
+    spread = getattr(kind, "spread_decision", None)
+    if spread:  # a choice that covers other rows of the same record
+        spread(batch, row, await batch_rows(db, batch))
     await recompute(db, batch, state)
 
 
@@ -412,6 +419,9 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
                     break
         reversed_rows += row.outcome == "reversed"
         kept += row.outcome == "kept"
+    finish = getattr(kind, "finish_reversal", None)
+    if finish:
+        await finish(db, team, rows, actor)
     counts = {**_loads(batch.counts, {}), "reversal": {"reversed": reversed_rows, "kept": kept}}
     batch.counts = json.dumps(counts)
     batch.status = "reversed"

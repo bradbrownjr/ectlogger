@@ -155,7 +155,7 @@ export function outcomeFilters(counts: TeamImportCounts, status: string): Outcom
 export function commitSummary(counts: TeamImportCounts, kind: string = 'members'): string {
   const p = importCountParts(counts);
   const left = p.skipped + p.errors + p.review + p.unmapped;
-  const nouns: Record<string, [string, string]> = { members: ['person', 'people'], equipment: ['item', 'items'], assets: ['item', 'items'], sweeps: ['sweep', 'sweeps'], stations: ['station', 'stations'], capabilities: ['station capability', 'station capabilities'] };
+  const nouns: Record<string, [string, string]> = { members: ['person', 'people'], equipment: ['item', 'items'], assets: ['item', 'items'], sweeps: ['sweep', 'sweeps'], stations: ['station', 'stations'], capabilities: ['station capability', 'station capabilities'], radio_plans: ['line', 'lines'] };
   const [one, many] = nouns[kind] ?? ['record', 'records'];
   const people = (n: number) => `${n} ${plural(n, one, many)}`;
   let first: string;
@@ -268,9 +268,9 @@ export const KEY_TARGET = 'key';
 const GROUP_LABELS: Record<string, string> = {
   identity: 'Identity', roster: 'Membership', contact: 'Contact', address: 'Address', skills: 'Skills',
   background: 'Background check', restricted: 'Staff only', issued_items: 'Issued items', training: 'Training', team_fields: 'Team fields',
-  key: 'Matching',
+  radio_plan: 'Radio plan', key: 'Matching',
 };
-const GROUP_ORDER = ['identity', 'roster', 'contact', 'address', 'skills', 'background', 'restricted', 'issued_items', 'training', 'team_fields', 'key'];
+const GROUP_ORDER = ['radio_plan', 'identity', 'roster', 'contact', 'address', 'skills', 'background', 'restricted', 'issued_items', 'training', 'team_fields', 'key'];
 
 export interface TargetGroup { group: string; label: string; targets: TeamImportTarget[] }
 
@@ -483,6 +483,7 @@ export const IMPORT_KINDS = [
   { value: 'capabilities', label: 'What works on each station', record: 'station capability' },
   { value: 'assets', label: 'Team equipment and kits', record: 'item' },
   { value: 'sweeps', label: 'Antenna sweeps', record: 'sweep' },
+  { value: 'radio_plans', label: 'Radio plans', record: 'line' },
 ] as const;
 
 export function importKindLabel(kind: string): string {
@@ -502,7 +503,7 @@ export function dependencyMessage(issue: { key: string; kind: string }): string 
 export function importRowName(kind: string, row: Pick<TeamImportRow, 'cells' | 'items'>, headers: readonly string[], columns: Record<string, string>): string {
   if (kind === 'members') return rowDisplayName(row, headers, columns);
   const fieldNames = kind === 'equipment' ? ['make_model'] : kind === 'sweeps' ? ['system', 'tested_on']
-    : kind === 'capabilities' ? ['band', 'mode'] : ['name'];
+    : kind === 'capabilities' ? ['band', 'mode'] : kind === 'radio_plans' ? ['plan', 'role', 'frequency', 'network', 'detail'] : ['name'];
   return fieldNames.map((field) => {
     const index = headers.indexOf(headerFor(columns, field) ?? '');
     const cell = index < 0 ? '' : row.cells?.[index] ?? '';

@@ -936,7 +936,7 @@ Tests: `backend/tests/test_teams_setup.py`, `frontend/src/utils/teamSetup.test.t
 
 ## Teams: import kinds
 
-`backend/app/teams/imports/kinds.py` registers the members, equipment, stations and capabilities handlers. Each handler loads team state and targets, evaluates rows, applies decisions, writes and reverses records, and supplies templates and reference keys. The shared service owns batches, mapping, preview, retention and transaction boundaries. Station and capability writes use `teams/station_writes.py`, shared with the station routes. Equipment writes use `teams/equipment_writes.py`. Related keys are scoped to the team and source namespace. Import rows keep source cells and dependency details encrypted. Station tests are not imported.
+`backend/app/teams/imports/kinds.py` registers the members, equipment, stations, capabilities, assets, sweeps and radio plan handlers. `access.may_import_kind` gates each. A handler's `evaluate_rows` may be a coroutine, and it may add `spread_decision` (a choice that covers several rows) or `finish_reversal` (cleanup once every row is reversed). Each handler loads team state and targets, evaluates rows, applies decisions, writes and reverses records, and supplies templates and reference keys. The shared service owns batches, mapping, preview, retention and transaction boundaries. Station and capability writes use `teams/station_writes.py`, shared with the station routes. Equipment writes use `teams/equipment_writes.py`. Related keys are scoped to the team and source namespace. Import rows keep source cells and dependency details encrypted. Station tests are not imported.
 
 ## Teams: roster import
 
@@ -1102,8 +1102,28 @@ lock); the rest are `replaced`.
   long for the paper is laid out wider, then scaled down (`widenTallPages`). `withZone` adds the zone to typed lines that
   hold a clock time and name no zone.
 
+**CSV import** (`imports/radio_plans.py`, kind `radio_plans`, gate
+`may_edit_radio_plans`). One row per line, plans matched by name.
+
+- **It writes drafts only**, through `new_plan` and `write_draft`, the
+  editor's own writers. Keep it that way: nothing in it may call `adopt`.
+- A plan spans rows, so the first of its rows writes the whole draft in its
+  savepoint and the others record it. Every row of a plan carries the same
+  fingerprint (plan, adopted version, matched entries), so a change after the
+  preview holds back all of them.
+- A draft beside an adopted version copies its windows and any blank plan
+  text. A file equal to the adopted version writes nothing.
+- Channels are validated by `FrequencyCreate` and matched by
+  `services/frequency_entries.py::check_duplicate_frequency`; new ones are
+  added by `new_frequency`, both shared with `POST /frequencies`. A near
+  match is a note. New entries are on the site's shared list at once.
+- Reversal deletes a draft only at the version the import left, then the
+  entries it added that are unchanged and that no table with a foreign key to
+  `frequencies.id`, JSON id column or correction snapshot names
+  (`frequency.deleted` in the activity log).
+
 Tests: `tests/test_teams_radio_plans.py`, `radio_plan_gate_cases.py`,
-`utils/radioPlan.test.ts`.
+`tests/test_teams_import_radio_plans.py`, `utils/radioPlan.test.ts`.
 
 ## Teams: callouts
 

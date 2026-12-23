@@ -22,49 +22,11 @@ from app.schemas import (
     FrequencyResponse, FrequencyWithUsageResponse,
 )
 from app.services import frequency_merge
+from app.services.frequency_entries import check_duplicate_frequency, new_frequency
 from app.dependencies import get_current_user, get_current_user_optional, get_admin_user
 
 router = APIRouter(prefix="/frequencies", tags=["frequencies"])
 _limiter = Limiter(key_func=get_remote_address)
-
-
-def _same(column, value: Optional[str], fold: bool = False):
-    """column equals value, with None and "" alike; *fold* also ignores case
-    and surrounding spaces (the description)."""
-    value = (value or "").strip()
-    stored = func.trim(func.coalesce(column, ""))
-    if fold:
-        return func.lower(stored) == value.lower()
-    return stored == value
-
-
-async def check_duplicate_frequency(
-    db: AsyncSession, data: FrequencyCreate, exclude_id: Optional[int] = None,
-    exclude_ids: Iterable[int] = (),
-) -> Optional[Frequency]:
-    """Return an entry identical to *data*, or None.
-
-    Identical means every field a person can tell two entries apart by:
-    frequency, mode, network, talkgroup, description, offset and both tones.
-    Repeaters far apart share frequencies, so two entries on 147.090 FM with
-    different names or tones are different repeaters. Until 2026-11-17 the
-    description, offset and tones weren't compared, so the second repeater on
-    a frequency was refused as a duplicate (issue #14).
-    """
-    conditions = [
-        _same(Frequency.frequency, data.frequency),
-        Frequency.mode == data.mode,
-        _same(Frequency.network, data.network),
-        _same(Frequency.talkgroup, data.talkgroup),
-        _same(Frequency.description, data.description, fold=True),
-        _same(Frequency.offset, data.offset),
-        _same(Frequency.tx_tone, data.tx_tone),
-        _same(Frequency.rx_tone, data.rx_tone),
-    ]
-    excluded = set(exclude_ids) | ({exclude_id} if exclude_id is not None else set())
-    if excluded:
-        conditions.append(Frequency.id.not_in(excluded))
-    return (await db.execute(select(Frequency).where(*conditions).limit(1))).scalars().first()
 
 
 def format_duplicate_error(freq: Frequency) -> str:
@@ -332,20 +294,7 @@ async def create_frequency(
             detail=format_duplicate_error(existing)
         )
     
-    frequency = Frequency(
-        frequency=frequency_data.frequency,
-        mode=frequency_data.mode,
-        network=frequency_data.network,
-        talkgroup=frequency_data.talkgroup,
-        description=frequency_data.description,
-        offset=frequency_data.offset,
-        tx_tone=frequency_data.tx_tone,
-        rx_tone=frequency_data.rx_tone,
-        bandwidth=frequency_data.bandwidth,
-        created_by_id=current_user.id,
-    )
-    
-    db.add(frequency)
+    frequency = await new_frequency(db, frequency_data, current_user.id)
     await db.commit()
     await db.refresh(frequency)
     

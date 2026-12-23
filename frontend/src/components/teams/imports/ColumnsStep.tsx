@@ -34,7 +34,8 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
     <Typography color="text.secondary">Choose what each column of your file holds. Columns set to "Don't import" are left out.</Typography>
 
     {/* ========== KEY COLUMN ========== */}
-    {detail.kind !== 'capabilities' && <TextField select size="small" label="Key column" value={keyColumn ?? NO_KEY} disabled={disabled} fullWidth sx={{ maxWidth: { sm: 420 } }}
+    {/* Capabilities are found by their station, radio plans by their name. */}
+    {detail.kind !== 'capabilities' && detail.kind !== 'radio_plans' && <TextField select size="small" label="Key column" value={keyColumn ?? NO_KEY} disabled={disabled} fullWidth sx={{ maxWidth: { sm: 420 } }}
       onChange={(event) => onColumns(setKeyColumn(columns, event.target.value === NO_KEY ? null : event.target.value))}
       helperText={detail.kind === 'members' ? "A key is a value that stays the same for each person, such as a member ID. With one, a re-import finds the same people. Without one, names and callsigns are only suggestions." : "Use a stable key to find the same record on a later import."}>
       <MenuItem value={NO_KEY} disabled={detail.kind === 'assets' || detail.kind === 'sweeps'}>No key column</MenuItem>
@@ -73,7 +74,7 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
     </Stack>
 
     {/* ========== DATE FORMAT ========== */}
-    {detail.kind === 'members' && <FormControl disabled={disabled}>
+    {(detail.kind === 'members' || detail.kind === 'radio_plans') && <FormControl disabled={disabled}>
       <FormLabel id="import-date-format">Date format</FormLabel>
       <RadioGroup row aria-labelledby="import-date-format" value={dateFormat}
         onChange={(event) => onDateFormat(event.target.value as TeamImportMapping['date_format'])}>
@@ -83,8 +84,8 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
     </FormControl>}
 
     {/* ========== UPDATE POLICY ========== */}
-    {/* Sweeps use keys to recognize past tests but never overwrite one. */}
-    {detail.kind !== 'capabilities' && detail.kind !== 'sweeps' && <FormControl disabled={disabled}>
+    {/* Sweeps use keys to recognize past tests but never overwrite one. A radio plan's lines are taken whole. */}
+    {detail.kind !== 'capabilities' && detail.kind !== 'sweeps' && detail.kind !== 'radio_plans' && <FormControl disabled={disabled}>
       <FormLabel id="import-update-policy">{detail.kind === 'members' ? 'When a person is already on the roster' : 'When a record already exists'}</FormLabel>
       <RadioGroup aria-labelledby="import-update-policy" value={updatePolicy}
         onChange={(event) => onUpdatePolicy(event.target.value as TeamImportMapping['update_policy'])}>

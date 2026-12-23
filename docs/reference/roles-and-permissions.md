@@ -168,6 +168,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Read the team's adopted radio plans and print their cards | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | Read a radio plan's draft and earlier versions, and archived plans | Team administrators, roster managers and library editors |
 | Write, adopt, discard, archive or restore a radio plan | Team administrators and library editors, while the team isn't archived |
+| Import radio plans from a CSV file as drafts, and reverse the import | Team administrators and library editors, while the team isn't archived |
 | See a team's radio plan channels first in the frequency list of a net or schedule linked to it | Teammates who can edit the net or schedule |
 | Read every callout, with everyone on it, the calls and the answers | Team administrators and roster managers |
 | Read a callout that includes you, and answer it for yourself | Teammates; answering stops when the callout closes or the team is archived |

@@ -15,10 +15,16 @@ const SOURCE_NAME_MAX = 100;
 // Choose a CSV, name its source, and start a draft import. The server checks the file (2 MB, 2,000 rows,
 // CSV UTF-8) and its words are shown as sent; the size check here only spares a wait. The file's rows are
 // never kept in the browser beyond the request: the next page loads them from the draft.
-export default function ImportUploadCard({ teamId, allowed, onUploaded }: { allowed: TeamImportKind[]; teamId: number; onUploaded: (batchId: number) => void }) {
+export default function ImportUploadCard({ teamId, allowed, initial, onUploaded }: {
+  allowed: TeamImportKind[];
+  /** The kind to start on, when the page was opened for one. */
+  initial?: string | null;
+  teamId: number;
+  onUploaded: (batchId: number) => void;
+}) {
   // Templates and reference keys follow the same server permissions as uploads.
   const kinds = IMPORT_KINDS.filter((entry) => allowed.includes(entry.value));
-  const [kind, setKind] = useState<TeamImportKind>(kinds[0].value);
+  const [kind, setKind] = useState<TeamImportKind>((kinds.find((entry) => entry.value === initial) ?? kinds[0]).value);
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState(IMPORT_DEFAULT_SOURCE);
   const [problem, setProblem] = useState<string | null>(null);
@@ -83,6 +89,7 @@ export default function ImportUploadCard({ teamId, allowed, onUploaded }: { allo
       <Typography variant="body2" color="text.secondary">
         {kind === 'assets' ? 'Give each new item a key and say where it is.'
           : kind === 'sweeps' ? 'Add the antenna system first. Import past tests only.'
+          : kind === 'radio_plans' ? 'One row for each line of a plan. Each plan is saved as a draft for you to adopt.'
           : 'Import members first, then equipment, then stations, then what works on each station.'}
       </Typography>
       <TextField select label="File kind" size="small" value={kind} disabled={busy} onChange={(event) => setKind(event.target.value as TeamImportKind)} fullWidth sx={{ maxWidth: 420, '& .MuiInputBase-root': { minHeight: 44 } }}>
@@ -131,7 +138,8 @@ export default function ImportUploadCard({ teamId, allowed, onUploaded }: { allo
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             <TemplateButtons label={entry.label} disabled={templateBusy || busy} onDownload={(example) => downloadTemplate(entry.value, example)} />
             <Button variant="text" disabled={keysBusy || busy} onClick={() => void downloadKeys(entry.value)}
-              aria-label={`${entry.label} reference keys`} sx={{ minHeight: 44, textTransform: 'none' }} startIcon={<FileDownloadOutlinedIcon />}>Reference keys</Button>
+              aria-label={`${entry.label} ${entry.value === 'radio_plans' ? 'plan names' : 'reference keys'}`} sx={{ minHeight: 44, textTransform: 'none' }}
+              startIcon={<FileDownloadOutlinedIcon />}>{entry.value === 'radio_plans' ? 'Plan names' : 'Reference keys'}</Button>
           </Stack>
         </Box>)}
         {templateError && <Alert severity="error" sx={{ mt: 1 }}>{templateError}</Alert>}

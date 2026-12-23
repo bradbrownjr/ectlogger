@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
@@ -22,6 +22,8 @@ export default function TeamImports() {
 function TeamImportsPage() {
   const { teamId } = useParams();
   const navigate = useNavigate();
+  // Set by the page that sent the viewer here, such as Radio plans.
+  const wanted = useSearchParams()[0].get('kind');
   const { user } = useAuth();
   const id = Number(teamId);
   const validId = Number.isSafeInteger(id) && id >= 1;
@@ -59,14 +61,17 @@ function TeamImportsPage() {
     {batches && team && <>
       {/* ========== PAGE HEADER ========== */}
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
-        {team.may_import_kinds?.includes('members')
-          ? <BackArrow to={`/teams/${id}/roster`} label="Back to the roster" />
-          : <BackArrow to={`/teams/${id}/equipment`} label="Back to equipment" />}Imports
+        {/* Back to the radio plans when that is where the viewer came from, or all they may import. */}
+        {team.may_import_kinds?.includes('radio_plans') && (wanted === 'radio_plans' || team.may_import_kinds.length === 1)
+          ? <BackArrow to={`/teams/${id}/radio-plans`} label="Back to the radio plans" />
+          : team.may_import_kinds?.includes('members')
+            ? <BackArrow to={`/teams/${id}/roster`} label="Back to the roster" />
+            : <BackArrow to={`/teams/${id}/equipment`} label="Back to equipment" />}Imports
         <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
       </Typography>
 
       {/* ========== UPLOAD ========== */}
-      {!team.archived && !!team.may_import_kinds?.length && <ImportUploadCard allowed={team.may_import_kinds} teamId={id} onUploaded={(batchId) => navigate(`/teams/${id}/roster/import/${batchId}`)} />}
+      {!team.archived && !!team.may_import_kinds?.length && <ImportUploadCard allowed={team.may_import_kinds} initial={wanted} teamId={id} onUploaded={(batchId) => navigate(`/teams/${id}/roster/import/${batchId}`)} />}
       {team.archived && <Alert severity="info">This team is archived, so it cannot import files.</Alert>}
 
       {/* ========== IMPORTS, NEWEST FIRST ========== */}

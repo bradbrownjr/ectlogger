@@ -202,6 +202,20 @@ async def uses(db: AsyncSession, frequency_id: int) -> List[dict]:
     return sorted(rows, key=lambda r: (-r["count"], r["label"]))
 
 
+async def in_correction_history(db: AsyncSession, frequency_id: int) -> bool:
+    """Whether a saved log correction snapshot names the entry."""
+    revisions = (await db.execute(select(CheckInRevision).where(
+        CheckInRevision.before.like(f"%{frequency_id}%") | CheckInRevision.after.like(f"%{frequency_id}%")
+    ))).scalars().all()
+    for rev in revisions:
+        for raw in (rev.before, rev.after):
+            snap = json.loads(raw) if raw else {}
+            ids = _json_ids(snap.get("available_frequencies")) or []
+            if _is_id(snap.get("frequency_id"), frequency_id) or any(_is_id(i, frequency_id) for i in ids):
+                return True
+    return False
+
+
 def merged_values(keep: Frequency, drop: Frequency, choices: Dict[str, str]) -> Dict[str, Optional[str]]:
     """The kept entry's fields after the merge. choices maps a MERGE_FIELDS
     name to "keep" or "drop". A field left out keeps the kept entry's value,

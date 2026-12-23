@@ -83,7 +83,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Served agencies](/docs/team-leads/served-agencies/)** — The county EMA and the other agencies the team works for: the agreement and its review date, and the people there members may need to call.
 
-**[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, adopting a plan, its printed card, and its channels on the team's nets.
+**[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, importing and adopting a plan, its printed card, and its channels on the team's nets.
 
 **[Callouts](/docs/team-leads/callouts/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
 
