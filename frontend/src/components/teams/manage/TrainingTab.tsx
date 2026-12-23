@@ -23,6 +23,10 @@ import {
   matchesCourseSearch, matchesPickerFilter, moveWithinLevel, PICKER_FILTERS, pickerFilterFor, sortPickerCourses,
   type PickerFilter,
 } from '../../../utils/teamTraining';
+import type { TeamHint } from '../../../services/teamSetup';
+import { hintFor } from '../../../utils/teamSetup';
+import HintNote, { ReasonField } from '../setup/HintNote';
+import { useTeamHints } from '../setup/useTeamHints';
 import MemberDialog from '../MemberDialog';
 import TeamError from '../TeamError';
 import { ManagementButton, ManagementFeedback, managementRow, stripedRows } from './ManagementControls';
@@ -124,9 +128,12 @@ function CourseLink({ course }: { course?: TeamTrainingCourse | null }) {
 
 // ========== STARTING POINTS ==========
 // Four cards (DESIGN.md "Card Grids"): each names a starting point, its one line and its source.
-function StartingPoints({ data, busy, onChoose, onCancel }: {
-  data: TeamTrainingList; busy: boolean; onChoose: (start: TeamTrainingStart) => void; onCancel?: () => void;
+function StartingPoints({ data, busy, onChoose, onCancel, hint }: {
+  data: TeamTrainingList; busy: boolean; onChoose: (start: TeamTrainingStart, reason: string) => void; onCancel?: () => void;
+  /** What a source says about the choice, when the team's programs have a hint for it. */
+  hint?: TeamHint;
 }) {
+  const [reason, setReason] = useState('');
   return <Stack spacing={2}>
     <Typography color="text.secondary">
       Choose where your list starts. You can tick or untick Required on any course or task, add others, and remove
@@ -134,6 +141,7 @@ function StartingPoints({ data, busy, onChoose, onCancel }: {
     </Typography>
     {data.start && <Typography color="text.secondary">Choosing a starting point replaces the current list. Members&apos;
       training records stay.</Typography>}
+    {hint && <><HintNote hint={hint} folded /><ReasonField value={reason} disabled={busy} onChange={setReason} /></>}
     <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 },
       gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(300px, calc(100% / 6 - 20px)), 1fr))' } }}>
       {data.starting_points.map((point) => <Box key={point.key} sx={{ display: 'flex' }}>
@@ -145,7 +153,7 @@ function StartingPoints({ data, busy, onChoose, onCancel }: {
           </CardContent>
           <CardActions disableSpacing sx={{ justifyContent: 'flex-end' }}>
             <CardActionButton icon={<PlaylistAddCheckIcon />} label="Choose" color="primary" disabled={busy}
-              tooltip={`Start from ${point.name}`} onClick={() => onChoose(point.key)} />
+              tooltip={`Start from ${point.name}`} onClick={() => onChoose(point.key, reason)} />
           </CardActions>
         </Card>
       </Box>)}
@@ -328,6 +336,7 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
   const { busy, error, run, clearError } = useManagementMutation();
   const [dialog, setDialog] = useState<ListDialog>();
   const [choosing, setChoosing] = useState(false);
+  const hints = useTeamHints(teamId);
   // Which levels are open. Null until the user opens or closes one: until then the first level is
   // open (manageOpenLevels). A level stays as the user left it across reloads, so moving or editing a
   // row never folds its level shut.
@@ -335,8 +344,10 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
   if (!data) return <ManagementFeedback error={loadError} label="Loading the training list" />;
 
   const close = () => { setDialog(undefined); clearError(); };
-  const choose = (start: TeamTrainingStart) => void run('start', 'Could not apply the starting point.', async () => {
-    await teamApi.chooseTrainingStart(teamId, { version: data.start_version ?? 1, start });
+  const choose = (start: TeamTrainingStart, reason: string) => void run('start', 'Could not apply the starting point.', async () => {
+    await teamApi.chooseTrainingStart(teamId, {
+      version: data.start_version ?? 1, start, ...(reason.trim() ? { reason: reason.trim() } : {}),
+    });
     setChoosing(false);
     reload();
   });
@@ -345,7 +356,7 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
   if (!data.start || choosing) {
     return <Stack spacing={2}>
       {error && <TeamError message={error} onReload={() => { clearError(); reload(); }} />}
-      <StartingPoints data={data} busy={Boolean(busy)} onChoose={choose} onCancel={choosing ? () => setChoosing(false) : undefined} />
+      <StartingPoints data={data} busy={Boolean(busy)} hint={hintFor(hints, 'training.start')} onChoose={choose} onCancel={choosing ? () => setChoosing(false) : undefined} />
     </Stack>;
   }
 

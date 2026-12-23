@@ -4232,6 +4232,8 @@ class TeamActions(BaseModel):
     see_tag_boards: bool = False
     see_hours: bool = False
     manage_tag_devices: bool = False
+    see_setup: bool = False
+    see_decisions: bool = False
 
 
 def _team_name(value: str) -> str:
@@ -4371,10 +4373,19 @@ class TeamDetail(TeamOverview):
     section: TeamIdentity | None = None
     section_link: TeamOwnSectionLink | None = None
     version: int | None = None
+    # Sent to a team administrator only: the team page offers Setup while true.
+    setup_unfinished: bool | None = None
+    # Sent to team staff only: the decision log has an entry to open.
+    has_decisions: bool | None = None
+
+
+# Why a team chose a value, for the decision log. Never required.
+DecisionReason = Annotated[str, Field(max_length=500)]
 
 
 class TeamSettingUpdate(TeamVersion):
     value: Any
+    reason: DecisionReason | None = None
 
 
 class TeamSettingResponse(BaseModel):
@@ -4386,6 +4397,72 @@ class TeamSettingResponse(BaseModel):
     governs: str
     changed_at: datetime | None
     may_change: bool
+
+
+class TeamSetupStep(BaseModel):
+    key: str
+    status: Literal["done", "skipped"] | None
+
+
+class TeamSetupStepUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+    status: Literal["done", "skipped"]
+
+
+class TeamBackupLeader(BaseModel):
+    membership_id: int
+    appointment_id: int
+    name: str | None
+    callsign: str | None
+
+
+class TeamSetupResponse(BaseModel):
+    steps: list[TeamSetupStep]
+    finished: bool
+    dismissed: bool
+    may_change: bool
+    my_membership_id: int | None
+    backup: TeamBackupLeader | None
+    backup_title: str
+
+
+class TeamDecisionHint(BaseModel):
+    """A hint as it read when the decision was made."""
+    key: str
+    strength: Literal["requirement", "recommendation", "delegated", "local_example"]
+    text: str
+    source_title: str
+    edition: str
+    url: str
+
+
+class TeamHint(TeamDecisionHint):
+    attaches_to: str
+    reviewed: date
+    stale: bool
+    conflict: str | None
+
+
+class TeamHintList(BaseModel):
+    catalog_version: str
+    hints: list[TeamHint]
+
+
+class TeamDecision(BaseModel):
+    id: int
+    created_at: datetime
+    actor_label: str | None
+    setting: str
+    label: str
+    previous: Any
+    value: Any
+    hint: TeamDecisionHint | None
+    reason: str | None
+
+
+class TeamDecisionList(BaseModel):
+    entries: list[TeamDecision]
+    next_before_id: int | None
 
 
 class TeamUnitCreate(BaseModel):
@@ -6839,6 +6916,7 @@ class TeamTrainingStart(TeamVersion):
     """version: the team's training choice version (TeamTrainingList.start_version)."""
     model_config = {"extra": "forbid"}
     start: TrainingStart
+    reason: DecisionReason | None = None
 
 
 class TeamTrainingRequirementCreate(BaseModel):

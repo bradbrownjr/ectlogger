@@ -1003,6 +1003,13 @@ CASES: Dict[tuple, Case] = {
     ("POST", "/api/teams/{team_id}/restore"): Case("b_admin", team, ver(Team, team_version=True), prepare=_archive_b),
     ("GET", "/api/teams/{team_id}/settings"): Case("b_admin", team),
     ("GET", "/api/teams/{team_id}/getting-started"): Case("b_admin", team),
+    # Setup is the administrator's; hints and decisions are read by any team staff, so a unit manager is not refused.
+    ("GET", "/api/teams/{team_id}/setup"): Case("b_admin", team),
+    ("PUT", "/api/teams/{team_id}/setup/steps/{step}"): Case(
+        "b_admin", lambda w: {"team_id": w.B, "step": "names"}, const({"status": "done"}), whole_team=True),
+    ("POST", "/api/teams/{team_id}/setup/dismiss"): Case("b_admin", team, whole_team=True),
+    ("GET", "/api/teams/{team_id}/hints"): Case("b_admin", team),
+    ("GET", "/api/teams/{team_id}/decisions"): Case("b_admin", team),
     ("PUT", "/api/teams/{team_id}/settings/{key}"): Case(
         "b_admin", lambda w: {"team_id": w.B, "key": "needs_attention_days"}, _setting_body),
     ("GET", "/api/teams/{team_id}/units"): Case("b_admin", team),
@@ -1564,8 +1571,8 @@ async def test_gate(client, db, route):
             assert await fingerprint(db) == before, "a refused request changed team records"
 
         # 2. Altered identifier: team A's URL, team B's record ids.
-        # Only ids are team B's; a setting key names the same setting on every team.
-        if set(params) - {"team_id", "section_id", "key"}:
+        # Only ids are team B's; a setting key or setup step names the same thing on every team.
+        if set(params) - {"team_id", "section_id", "key", "step"}:
             altered = await _sub_ids_from_b(w, params)
             before = await fingerprint(db)
             response = await _call(client, method, _url(path, altered, case.query), w.uid["a_admin"], await body(), case.multipart)

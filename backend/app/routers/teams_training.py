@@ -53,6 +53,7 @@ from app.routers.teams_members import _member
 from app.teams import access as A
 from app.teams import library as L
 from app.teams import training as T
+from app.teams.decisions import with_decision
 from app.teams.history import record_team_history
 from app.teams.members import bump_membership, check_version, require_member_rule
 from app.teams.review import review_settings, soon_days, today_utc
@@ -148,7 +149,8 @@ async def choose_start(team_id: int, data: S.TeamTrainingStart, db: Db, user: Vi
         raise HTTPException(409, "The training list changed since you loaded it. Reload and try again.")
     previous = settings[T.START_KEY]
     await T.apply_start(db, team.id, data.start, settings, user)
-    record_team_history(db, team.id, "training.start_chosen", user, details={"start": data.start, "previous": previous})
+    details = with_decision({"start": data.start, "previous": previous}, team, T.START_KEY, data.reason)
+    record_team_history(db, team.id, "training.start_chosen", user, details=details)
     await db.commit()
     return await _list_response(db, team, access)
 

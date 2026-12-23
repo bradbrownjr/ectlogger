@@ -37,6 +37,7 @@ import Tablet from './pages/Tablet';
 import TeamsList from './pages/teams/TeamsList';
 import TeamHome from './pages/teams/TeamHome';
 import TeamManage from './pages/teams/TeamManage';
+import TeamSetup from './pages/teams/TeamSetup';
 import TeamRoster from './pages/teams/TeamRoster';
 import TeamHours from './pages/teams/TeamHours';
 import TeamMonthlyReport from './pages/teams/TeamMonthlyReport';
@@ -331,6 +332,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams" element={<TeamsList />} />
           <Route path="/teams/:teamId" element={<TeamHome />} />
           <Route path="/teams/:teamId/manage" element={<TeamManage />} />
+          <Route path="/teams/:teamId/setup" element={<TeamSetup />} />
           <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
           <Route path="/teams/:teamId/hours" element={<TeamHours />} />
           <Route path="/teams/:teamId/report" element={<TeamMonthlyReport />} />

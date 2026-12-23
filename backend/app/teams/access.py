@@ -133,6 +133,24 @@ def may_see_getting_started(a: TeamAccess) -> bool:
     return a.is_team_admin and not a.archived
 
 
+def may_see_setup(a: TeamAccess) -> bool:
+    """The Setup page: the people who may change what it sets. An archived
+    team's administrator reads it."""
+    return a.is_team_admin
+
+
+def may_change_setup(a: TeamAccess) -> bool:
+    """Mark a step or put Setup away. What a step saves goes through that
+    record's own rule."""
+    return may_change_settings(a)
+
+
+def may_see_decisions(a: TeamAccess) -> bool:
+    """The decision log and the hints beside it: team staff. Nobody may
+    change an entry."""
+    return a.is_roster_staff or a.is_support_admin
+
+
 def may_manage_units(a: TeamAccess) -> bool:
     return a.is_team_admin and not a.archived
 

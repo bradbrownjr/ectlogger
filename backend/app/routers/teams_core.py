@@ -25,6 +25,7 @@ from app.teams import background_check as BG
 from app.teams.activity import change_activity_team
 from app.teams.administrators import require_administrator
 from app.teams.constants import GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.decisions import list_decisions, with_decision
 from app.teams.getting_started import getting_started_steps
 from app.teams.history import record_team_history
 from app.teams.hours import team_page_hours
@@ -38,6 +39,7 @@ from app.teams.policy import (
 )
 from app.teams.roster_templates import published_template
 from app.teams.service import create_team
+from app.teams.setup import is_backup_title, setup_unfinished
 from app.teams.units import check_unit_archive, get_team_unit, place_unit
 
 router = APIRouter()
@@ -86,7 +88,8 @@ def _overview(team, access):
         archived=team.archived_at is not None,
         actions={**A.team_actions(access, access.stage), "manage_training": A.may_manage_training(access),
                  "see_tag_boards": A.may_see_tag_boards(access), "see_hours": A.may_see_hours(access),
-                 "manage_tag_devices": A.may_manage_tag_devices(access)},
+                 "manage_tag_devices": A.may_manage_tag_devices(access),
+                 "see_setup": A.may_see_setup(access), "see_decisions": A.may_see_decisions(access)},
     )
 
 
@@ -113,6 +116,10 @@ async def _detail(db, team, access, user):
         )
     if A.may_edit_team(access):
         fields["version"] = team.version
+    if A.may_change_setup(access):
+        fields["setup_unfinished"] = await setup_unfinished(db, team.id)
+    if A.may_see_decisions(access):
+        fields["has_decisions"] = bool((await list_decisions(db, team.id, limit=1))[0])
 
     section = await db.scalar(
         select(Team).join(TeamSectionLink, TeamSectionLink.section_team_id == Team.id)
@@ -338,7 +345,8 @@ async def get_settings(team_id: int, db: Db, user: Viewer):
 
 @router.put("/{team_id}/settings/{key}", response_model=S.TeamSettingResponse)
 async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db, user: Viewer):
-    """Set one registered policy value and record the old and new values."""
+    """Set one registered policy value and record the old and new values,
+    with the optional reason for the decision log."""
     team, access = await _team_for(db, team_id, user, A.may_change_settings, write=True)
     entry = REGISTER.get(key)
     if entry is None:
@@ -412,7 +420,8 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     row.value = json.dumps(value)
     row.changed_at = datetime.now(timezone.utc)
     row.changed_by_id = user.id
-    record_team_history(db, team.id, "team.setting_changed", user, details={"changes": {key: [previous, value]}})
+    details = with_decision({"changes": {key: [previous, value]}}, team, key, data.reason)
+    record_team_history(db, team.id, "team.setting_changed", user, details=details)
     await db.commit()
     return _setting_response(entry, row, access)
 
@@ -772,7 +781,10 @@ async def _share_people(db, team, access, settings, fields):
     for membership, account, profile in rows:
         member_titles = titles.get(membership.id, [])
         target = A.MemberTarget(
-            membership_id=membership.id, stage=membership.stage, is_leader=bool(member_titles),
+            membership_id=membership.id, stage=membership.stage,
+            # A backup leader is not on the leadership list for being named one (5.22: the section sees
+            # only whether a deputy is named).
+            is_leader=any(not is_backup_title(title) for title in member_titles),
             share_with_section=bool(profile and profile.share_with_section),
         )
         groups = A.member_read_groups(access, target, settings, as_section_share=True)
@@ -803,7 +815,8 @@ async def get_section_share(team_id: int, db: Db, user: Viewer):
     if fields:
         await _share_people(db, team, access, settings, fields)
 
-    # M1B: Read the named deputy when guided setup records one.
+    # deputy_named stays empty while its switch is hidden (utils/teams.ts::HIDDEN_SETTINGS);
+    # teams/setup.py::backup_leader is what it will read.
     # M4: Read reports, section net participation and meeting attendance.
     # M3: Read aggregate capability counts.
     for key in ("deputy_named", "monthly_report", "net_participation", "meeting_attendance", "capabilities"):

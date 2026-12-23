@@ -1,6 +1,6 @@
 ---
 title: Setting up a team
-summary: Starting a team, the Getting started list, listing it so people can apply, adding units and naming their levels, giving out the permissions, the settings, linking to a section team, and choosing which nets count toward the team.
+summary: Starting a team, the Setup steps and the decision log, the Getting started list, listing it so people can apply, adding units and naming their levels, giving out the permissions, the settings, linking to a section team, and choosing which nets count toward the team.
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
@@ -12,7 +12,7 @@ permalink: /docs/team-leads/setting-up-a-team/
 
 # Setting up a team
 
-Anyone signed in can start a team, once their account meets [the limits below](#limits-on-starting-a-team). Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager or a member has no **Manage** button.
+Anyone signed in can start a team, once their account meets [the limits below](#limits-on-starting-a-team). Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager over the whole team also has a **Manage** button, but it opens only the **[Training](/docs/team-leads/training/)** tab. Other members don't have the button. Roster managers can read the team's [decisions](#read-the-decisions).
 
 ## Start a team
 
@@ -22,13 +22,55 @@ Anyone signed in can start a team, once their account meets [the limits below](#
 4. Choose the **Country** from the list (it starts on United States) and the **Region**. For the United States and Canada the Region is a list of states or provinces; for any other country, type it. Add **Programs** and a **Description** if you want to. Programs take any number of ARES, RACES, CERT, SKYWARN, CANWARN, ACS, AUXCOMM, MARS, SHARES, Club and Other.
 5. Click **Save**.
 
-The team opens with you on its roster as an active member and a team administrator. It is hidden: nobody else can find it until you list it.
+You are on the team's roster as an active member and a team administrator. The team is hidden: nobody else can find it until you list it.
+
+**Setup** opens next. Click **Not now** to leave it and go to the team's page.
 
 ### Limits on starting a team
 
 Starting a team has the same anti-spam limits as [creating a schedule](/docs/net-managers/recurring-schedules/#a-brand-new-account-may-have-to-wait): by default your account must be 7 days old and have checked into 1 net, and you can start 5 teams a day. Your instance's admins may have changed these numbers or turned them off. Teams and schedules are counted separately for the daily limit, and section teams count as teams. An archived team still counts on the day you started it.
 
 If you can't start a team yet, you are told when you click **+**. For the account age or net requirement, the message offers **Request early access**, which emails the admins. One grant covers both schedules and teams.
+
+## Setup
+
+Setup shows the team's main choices in six steps. The team works without it, on the defaults listed under [Settings](#settings). Only team administrators can open it.
+
+1. Click **Start**, or **Edit** beside one step.
+2. Change what you need, then click **Save and continue**. With nothing changed, the button says **Continue** and marks the step done.
+3. Click **Skip** to leave a step for later.
+
+| Step | What it asks |
+|---|---|
+| Backup leader | Who takes over when you're away. Pick someone on the roster. It is saved as a title, **Backup leader**, on their record and gives them no permissions. If they have an account, you are then asked whether to make them a team administrator as well. |
+| Your appointment | Your title, who appointed you and the effective date. ECTLogger records an appointment. It doesn't make one. |
+| Programs and country | The team's programs, country and region. These decide which [hints](#hints) you see. |
+| Time zone and units | The team's time zone and its [unit level names](#units-and-their-levels). |
+| Access and records | Whether members see the directory, who may start an activity, and how long an activity's places, tasks and notes are kept. |
+| Training and reviews | A link to the team's training list, and the days between record reviews. |
+
+Each step saves on its own, to the same place as the rest of **Manage**. Changing something in Setup or in **Settings** is the same change. Every team administrator sees the same progress.
+
+Until each step is done or skipped, administrators see **Finish setting up** on the team's page. **Dismiss** removes that line for all of the team's administrators. To open Setup again, click **Setup** on the **Manage** page. On an archived team it is read only.
+
+### Hints
+
+Some choices show what ARRL, FEMA or another program has published about them, with a link to the source. Hints depend on the team's programs and country. So far there are hints for ARES, RACES, CERT and AUXCOMM teams in the United States. A team with no program sees none.
+
+Each hint says what kind of statement it is:
+
+- **Requirement**: the program says it must be so.
+- **Recommendation**: the program advises it.
+- **Your team decides**: the program leaves it to you.
+- **Local example**: what one other program does.
+
+A hint is for information. It never changes a setting or stops you from saving one. In **Settings** and on the **Training** tab, a hint is folded to one line. Click it to read it.
+
+### Read the decisions
+
+When you save a setting that has a hint, the team keeps a record of what you chose, who saved it and when, and the hint's source. Use **Why (optional)** to add your reason. It is fine to choose something other than what a hint says.
+
+**Decisions**, at the bottom of the Setup page, lists these records, newest first. Nobody can change or delete one. To correct a mistake, save the setting again, which adds a new record. Team administrators and roster managers can read the list. A roster manager opens it with **Decisions** on the team's page, once there is a record to read.
 
 ## Getting started
 
@@ -39,6 +81,7 @@ Until you finish the first steps, the team's home page shows a **Getting started
 - **Name a roster manager or second administrator**: someone besides the person who started the team holds a permission.
 - **Link your section**: you have asked a section team to accept yours, or it has. Section teams don't have this step.
 - **Add the agency you serve**: the team has an agency on its **Agencies** page that isn't archived. See [Served agencies](/docs/team-leads/served-agencies/).
+- **Choose your training courses**: the team's training list has a starting point. See [Training](/docs/team-leads/training/).
 - **Add your team's manuals and checklists**: the library has an item.
 
 The list shows only the steps still to do. The finished ones are one line, "Done: ...", under the heading. Click **Hide** to put the list away. That is remembered in this browser, for you and this team only. The list goes away by itself once every step is done, and an archived team doesn't show it.
