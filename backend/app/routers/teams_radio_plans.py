@@ -18,7 +18,6 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from app import schemas as S
-from app.models import TeamRadioPlan, TeamRadioPlanVersion
 from app.routers.frequencies import frequency_responses
 from app.routers.teams_core import Db, Viewer, _load_team, _team_for
 from app.teams import access as A
@@ -71,11 +70,6 @@ async def _saved(db, team, access, plan_id) -> S.RadioPlanResponse:
     """The plan as it stands after a change. Read again, since the rows were rewritten."""
     await db.commit()
     return (await _responses(db, access, [await _plan(db, team.id, plan_id)]))[0]
-
-
-def _about(plan_id, version: TeamRadioPlanVersion) -> dict:
-    """Team history details: which plan and version, never what it says."""
-    return {"plan_id": plan_id, "name": version.name, "number": version.number}
 
 
 # ========== READS ==========
@@ -153,12 +147,10 @@ async def get_radio_plan_version(team_id: int, plan_id: int, version_id: int, db
 async def add_radio_plan(team_id: int, data: S.RadioPlanContent, db: Db, user: Viewer):
     """Start a plan. It is a draft until someone adopts it."""
     team, access = await _team_for(db, team_id, user, A.may_edit_radio_plans, write=True)
-    row = TeamRadioPlan(team_id=team.id, created_at=R.now(), created_by_id=user.id, version=1)
-    db.add(row)
-    await db.flush()
-    draft = await R.write_draft(db, R.Plan(row), data, user)
-    record_team_history(db, team.id, "radio_plan.draft_saved", user, details=_about(row.id, draft))
-    return await _saved(db, team, access, row.id)
+    plan = await R.new_plan(db, team.id, user)
+    draft = await R.write_draft(db, plan, data, user)
+    record_team_history(db, team.id, "radio_plan.draft_saved", user, details=R.history_details(plan.row.id, draft))
+    return await _saved(db, team, access, plan.row.id)
 
 
 @router.put("/{team_id}/radio-plans/{plan_id}/draft", response_model=S.RadioPlanResponse)
@@ -174,7 +166,7 @@ async def save_radio_plan_draft(team_id: int, plan_id: int, data: S.RadioPlanDra
     else:
         check_version(plan.draft, data.version)
     draft = await R.write_draft(db, plan, data, user)
-    record_team_history(db, team.id, "radio_plan.draft_saved", user, details=_about(plan.row.id, draft))
+    record_team_history(db, team.id, "radio_plan.draft_saved", user, details=R.history_details(plan.row.id, draft))
     return await _saved(db, team, access, plan.row.id)
 
 
@@ -195,7 +187,7 @@ async def adopt_radio_plan(team_id: int, plan_id: int, data: S.RadioPlanAdopt, d
     if not plan.entries.get(plan.draft.id):
         raise HTTPException(400, "Add at least one channel or other method before adopting the plan.")
     adopted = await R.adopt(db, plan, user, approved_by=data.approved_by, team_timezone=access.team_timezone)
-    record_team_history(db, team.id, "radio_plan.adopted", user, details=_about(plan.row.id, adopted))
+    record_team_history(db, team.id, "radio_plan.adopted", user, details=R.history_details(plan.row.id, adopted))
     return await _saved(db, team, access, plan.row.id)
 
 
@@ -205,7 +197,7 @@ async def discard_radio_plan_draft(team_id: int, plan_id: int, data: S.TeamVersi
     never adopted goes with its draft (204)."""
     team, access, plan = await _with_draft(db, team_id, plan_id, user, data.version)
     plan_id = plan.row.id
-    record_team_history(db, team.id, "radio_plan.draft_discarded", user, details=_about(plan_id, plan.draft))
+    record_team_history(db, team.id, "radio_plan.draft_discarded", user, details=R.history_details(plan_id, plan.draft))
     if await R.discard_draft(db, plan):
         await db.commit()
         return Response(status_code=204)
@@ -221,7 +213,7 @@ async def _set_archived(db, team_id, plan_id, user, version, archive: bool):
         plan.row.archived_at, plan.row.archived_by_id = (R.now(), user.id) if archive else (None, None)
         plan.row.version += 1
         record_team_history(db, team.id, "radio_plan.archived" if archive else "radio_plan.restored", user,
-                            details=_about(plan.row.id, plan.adopted or plan.draft))
+                            details=R.history_details(plan.row.id, plan.adopted or plan.draft))
     return await _saved(db, team, access, plan.row.id)
 
 

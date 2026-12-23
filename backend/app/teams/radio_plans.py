@@ -3,7 +3,8 @@ PACE order, kept between incidents (TEAM-ACTIVATION-CALLOUTS.md 5.14).
 
 One record, read by the plan page, the printed card, a net's frequency list
 and later the ICS-205. Who may read and change it is access.py;
-routers/teams_radio_plans.py is the only writer.
+Written by routers/teams_radio_plans.py and, drafts only, by the CSV import
+(teams/imports/radio_plans.py), both through the functions here.
 
 - Editing an adopted plan writes a draft beside it. The adopted version stays
   in force until the draft is adopted, then becomes "replaced".
@@ -160,6 +161,19 @@ async def net_channels(db, team_id: int):
 
 
 # ========== WRITES (the caller holds the team's write lock) ==========
+
+async def new_plan(db, team_id: int, user) -> Plan:
+    """A plan with no versions yet: write_draft gives it its first."""
+    row = TeamRadioPlan(team_id=team_id, created_at=now(), created_by_id=user.id, version=1)
+    db.add(row)
+    await db.flush()
+    return Plan(row)
+
+
+def history_details(plan_id: int, version) -> dict:
+    """Team history details: which plan and version, never what it says."""
+    return {"plan_id": plan_id, "name": version.name, "number": version.number}
+
 
 async def _entry_rows(db, plan: Plan, items: List[S.RadioPlanEntryInput]) -> List[TeamRadioPlanEntry]:
     """New rows for a draft, in PACE order and the order given inside a role."""

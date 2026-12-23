@@ -230,14 +230,17 @@ def may_import(a: TeamAccess) -> bool:
 
 
 def may_import_kind(a: TeamAccess, kind: str) -> bool:
-    """Personal equipment belongs to the roster. Team equipment has its own managers."""
+    """Personal equipment belongs to the roster. Team equipment and radio plans
+    have their own editors."""
     if kind in ("assets", "sweeps"):
         return may_edit_equipment(a)
+    if kind == "radio_plans":
+        return may_edit_radio_plans(a)
     return may_import(a)
 
 
 def may_import_any(a: TeamAccess) -> bool:
-    return may_import(a) or may_edit_equipment(a)
+    return may_import(a) or may_edit_equipment(a) or may_edit_radio_plans(a)
 
 
 def may_list_imports(a: TeamAccess, kind: str | None = None) -> bool:

@@ -91,8 +91,11 @@ export default function ImportRowCard({ row, name, kind, targets, headers, colum
         <Button variant="outlined" size="small" disabled={busy} onClick={() => onDecide('accept', match.membership_id)} sx={{ minHeight: 44 }}>Use this record</Button>
       </Box>)}
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-        {choices.addNew && <Button variant="outlined" disabled={busy} onClick={() => onDecide('accept', null)} sx={{ minHeight: 44 }}>{kind === 'members' ? choices.addNewLabel : 'Accept'}</Button>}
-        {choices.skip && <Button variant="outlined" color="inherit" disabled={busy} onClick={() => onDecide('skip', null)} sx={{ minHeight: 44 }}>Skip</Button>}
+        {/* A choice on a radio plan's line covers the whole plan. */}
+        {choices.addNew && <Button variant="outlined" disabled={busy} onClick={() => onDecide('accept', null)} sx={{ minHeight: 44 }}>
+          {kind === 'members' ? choices.addNewLabel : kind === 'radio_plans' ? 'Include plan' : 'Accept'}</Button>}
+        {choices.skip && <Button variant="outlined" color="inherit" disabled={busy} onClick={() => onDecide('skip', null)} sx={{ minHeight: 44 }}>
+          {kind === 'radio_plans' ? 'Skip plan' : 'Skip'}</Button>}
       </Stack>
     </Stack>}
 

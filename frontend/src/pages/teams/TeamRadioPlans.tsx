@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Fab, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Fab, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import BackArrow from '../../components/teams/BackArrow';
 import { MethodDetail } from '../../components/teams/radio/PlanVersionView';
 import { SensitiveText } from '../../components/shared/Sensitive';
@@ -78,9 +79,15 @@ function PlansPage({ teamId }: { teamId: number }) {
         Radio plans
         {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
       </Typography>
-      {/* Shows to staff when the team has archived a plan. */}
-      {Boolean(list?.archived_count) && <Chip size="small" clickable color={showArchived ? 'primary' : 'default'} variant={showArchived ? 'filled' : 'outlined'}
-        label={`Show archived (${list?.archived_count})`} aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)} />}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        {/* Shows to staff when the team has archived a plan. */}
+        {Boolean(list?.archived_count) && <Chip size="small" clickable color={showArchived ? 'primary' : 'default'} variant={showArchived ? 'filled' : 'outlined'}
+          label={`Show archived (${list?.archived_count})`} aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)} />}
+        {/* Shows when the team response allows a radio plan import. */}
+        {team?.may_import_kinds?.includes('radio_plans') && <Tooltip title="Import radio plans">
+          <IconButton size="small" aria-label="Import radio plans" onClick={() => navigate(`/teams/${teamId}/roster/import?kind=radio_plans`)}><FileUploadOutlinedIcon fontSize="small" /></IconButton>
+        </Tooltip>}
+      </Box>
     </Box>
     {error && <Alert severity="error">{error}</Alert>}
     {!list && !error && <CircularProgress aria-label="Loading the radio plans" />}

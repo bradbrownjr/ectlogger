@@ -3050,7 +3050,7 @@ export interface TeamImportCounts {
   reversal?: { reversed: number; kept: number };
 }
 export type TeamImportStatus = 'draft' | 'committed' | 'reversed';
-export type TeamImportKind = 'members' | 'equipment' | 'stations' | 'capabilities' | 'assets' | 'sweeps';
+export type TeamImportKind = 'members' | 'equipment' | 'stations' | 'capabilities' | 'assets' | 'sweeps' | 'radio_plans';
 export interface TeamImportSummary {
   id: number;
   kind: TeamImportKind;

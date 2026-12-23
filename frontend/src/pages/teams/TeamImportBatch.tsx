@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Step, StepButton, Stepper, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
@@ -231,6 +231,11 @@ function ImportBatchPage() {
       </Box>
       <ImportBatchFacts batch={detail} preferUtc={user?.prefer_utc} />
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
+      {/* A radio plan import leaves drafts, which are adopted on the plans' own pages. */}
+      {detail.kind === 'radio_plans' && detail.status === 'committed' && (detail.counts.created ?? 0) > 0 && <Alert severity="info"
+        action={<Button color="inherit" component={RouterLink} to={`/teams/${id}/radio-plans`} sx={{ minHeight: 44 }}>Radio plans</Button>}>
+        The imported plans are drafts until someone adopts them.
+      </Alert>}
 
       {/* ========== STEPPER (a draft) ========== */}
       {draft && <Stepper nonLinear alternativeLabel activeStep={step} aria-label="Import steps">
@@ -271,18 +276,23 @@ function ImportBatchPage() {
         onClose={() => setConfirm(null)} onSubmit={confirmed}>
         <Typography>{commitSummary(detail.counts, detail.kind)}</Typography>
         <Typography>
-          {detail.kind === 'sweeps' ? 'This import records past tests only. It never completes a maintenance task.'
+          {detail.kind === 'radio_plans' ? 'Each plan is saved as a draft. Members, nets and printed cards keep the adopted plan until someone adopts the draft.'
+            : detail.kind === 'sweeps' ? 'This import records past tests only. It never completes a maintenance task.'
             : detail.kind === 'capabilities' ? 'Each new combination is added to its station.' : detail.mapping?.update_policy === 'update'
             ? 'Values that differ from what is on a record are replaced.'
             : 'A value already on a record is never changed.'}
         </Typography>
         {detail.kind === 'assets' && <Typography>Existing items keep their kit, holder, location, status and owner.</Typography>}
+        {/* The shared list is the whole site's, so this part takes effect at once. */}
+        {detail.kind === 'radio_plans' && <Typography>A channel missing from the site's shared frequency list is added to it now.</Typography>}
         {detail.kind === 'members' && <Typography>The import does not invite anyone, send email, link accounts or give permissions.</Typography>}
         {busy && <Typography color="text.secondary" aria-live="polite">Importing. Stay on this page until it finishes.</Typography>}
       </MemberDialog>}
       {confirm?.kind === 'reverse' && <MemberDialog title="Reverse this import?" action="Reverse" color="error" busy={busy} error={dialogError}
         onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
-        <Typography>Records it added that nobody has changed since are removed. Values it changed are put back unless someone changed them since; those stay and are listed.</Typography>
+        <Typography>{detail?.kind === 'radio_plans'
+          ? 'Drafts it made that nobody has changed or adopted are deleted, with any shared frequency it added that nothing else uses. The rest stay and are listed.'
+          : 'Records it added that nobody has changed since are removed. Values it changed are put back unless someone changed them since; those stay and are listed.'}</Typography>
       </MemberDialog>}
       {confirm?.kind === 'delete' && <MemberDialog title="Delete this draft?" action="Delete draft" color="error" busy={busy} error={dialogError}
         onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
