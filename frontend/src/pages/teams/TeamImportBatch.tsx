@@ -16,7 +16,7 @@ import {
 import { getErrorMessage } from '../../utils/apiErrors';
 import {
   commitSummary, importCountParts, importedColumns, importError, importReversalSentence, initialMeaningChoices, mappingBody, meaningValueMaps,
-  sameMapping, startingMapping, type MeaningChoices,
+  sameMapping, startingMapping, type MeaningChoices, importHasSource,
 } from '../../utils/teamImports';
 import { teamViewKey } from '../../utils/teams';
 
@@ -227,7 +227,7 @@ function ImportBatchPage() {
           <Typography component="span" variant="subtitle1" color="text.secondary">{teamName}</Typography>
         </Typography>
         <Typography sx={{ overflowWrap: 'anywhere' }}>{detail.source_name}</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Source: {detail.namespace}</Typography>
+        {importHasSource(detail.kind) && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Source: {detail.namespace}</Typography>}
       </Box>
       <ImportBatchFacts batch={detail} preferUtc={user?.prefer_utc} />
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}

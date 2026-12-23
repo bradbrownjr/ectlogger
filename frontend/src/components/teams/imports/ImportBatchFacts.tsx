@@ -3,7 +3,7 @@ import type { TeamImportSummary } from '../../../services/api';
 import TitleLink from '../../shared/TitleLink';
 import { formatDate, formatDateTime } from '../../../utils/dateUtils';
 import {
-  CONFLICT_NOTE, importKindLabel, importCountParts, importCountsSentence, importReversalSentence, importStatusLabel, reconciledLabel,
+  CONFLICT_NOTE, importKindLabel, importCountParts, importCountsSentence, importReversalSentence, importStatusLabel, reconciledLabel, importHasSource,
 } from '../../../utils/teamImports';
 
 const STATUS_COLORS = { draft: 'default', committed: 'success', reversed: 'warning' } as const;
@@ -29,7 +29,7 @@ export default function ImportBatchFacts({ batch, preferUtc, showFile = false, t
       <Typography component="span" variant="body2">{importKindLabel(batch.kind)}</Typography>
       <Chip size="small" color={STATUS_COLORS[batch.status] ?? 'default'} label={importStatusLabel(batch.status)} />
     </Stack>
-    {showFile && <Typography variant="body2" color="text.secondary">Source: {batch.namespace}</Typography>}
+    {showFile && importHasSource(batch.kind) && <Typography variant="body2" color="text.secondary">Source: {batch.namespace}</Typography>}
     <Typography variant="body2" color="text.secondary">
       Uploaded {batch.created_by ? `by ${batch.created_by} ` : ''}{formatDateTime(batch.created_at, preferUtc)}
       {batch.committed_at && `. Imported ${batch.committed_by ? `by ${batch.committed_by} ` : ''}${formatDateTime(batch.committed_at, preferUtc)}`}

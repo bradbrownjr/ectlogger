@@ -5,7 +5,7 @@ import TemplateButtons from './TemplateButtons';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { teamImportApi, type TeamImportKind } from '../../../services/api';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
-import { IMPORT_DEFAULT_SOURCE, IMPORT_KINDS, importError, importFileProblem } from '../../../utils/teamImports';
+import { IMPORT_DEFAULT_SOURCE, IMPORT_KINDS, importError, importFileProblem, importHasSource } from '../../../utils/teamImports';
 import { formatFileSize } from '../../../utils/teamLibrary';
 import TeamError from '../TeamError';
 
@@ -112,9 +112,9 @@ export default function ImportUploadCard({ teamId, allowed, initial, onUploaded 
       </Stack>
 
       {/* ========== SOURCE NAME ========== */}
-      <TextField label="Source name" size="small" value={source} disabled={busy} fullWidth
+      {importHasSource(kind) && <TextField label="Source name" size="small" value={source} disabled={busy} fullWidth
         onChange={(event) => setSource(event.target.value)} inputProps={{ maxLength: SOURCE_NAME_MAX }}
-        helperText="Use the same source name for related files and re-imports." />
+        helperText="Use the same source name for related files and re-imports." />}
 
       {/* ========== PROGRESS ========== */}
       {/* At 100% the server is still reading the file. */}

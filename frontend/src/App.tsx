@@ -365,9 +365,9 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/radio-plans/new" element={<TeamRadioPlanEdit />} />
           <Route path="/teams/:teamId/radio-plans/:planId" element={<TeamRadioPlan />} />
           <Route path="/teams/:teamId/radio-plans/:planId/edit" element={<TeamRadioPlanEdit />} />
-          {/* A team's callouts: staff run them, and a member reads and answers the ones that name them. */}
-          {/* Open actions: teammates read the list; staff who keep it add and change */}
+          {/* Open actions: teammates read the list; staff who keep it add and change. */}
           <Route path="/teams/:teamId/open-actions" element={<TeamOpenActions />} />
+          {/* A team's callouts: staff run them, and a member reads and answers the ones that name them. */}
           <Route path="/teams/:teamId/callouts" element={<TeamCallouts />} />
           <Route path="/teams/:teamId/callouts/new" element={<TeamCalloutEdit />} />
           <Route path="/teams/:teamId/callouts/:calloutId" element={<TeamCallout />} />

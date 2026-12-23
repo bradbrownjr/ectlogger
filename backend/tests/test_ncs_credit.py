@@ -88,9 +88,14 @@ async def test_checked_in_by_callsign_alone_counts(db, owner, other):
     """A Logger logging the NCS by callsign (UFB New England) credits them,
     with or without an account."""
     net = await _net(db, owner, status=NetStatus.ARCHIVED)
+    # Set here: the database stamps whole seconds, and writes the callsign rows
+    # first, so a second ticking over between the two reversed the order.
+    first = datetime.now(timezone.utc)
+    account = _ncs(net, other)
+    account.assigned_at = first
     db.add_all([
-        _ncs(net, other),
-        NetCallsignRole(net_id=net.id, callsign="N1GST", role="NCS"),
+        account,
+        NetCallsignRole(net_id=net.id, callsign="N1GST", role="NCS", assigned_at=first + timedelta(seconds=1)),
         NetCallsignRole(net_id=net.id, callsign="N1AWY", role="NCS"),
         _check_in(net, other.callsign.lower()),
         _check_in(net, "N1GST"),

@@ -13,6 +13,9 @@ import { DEPLOYMENT_LABELS, DISPOSITION_LABELS, PARTICIPATION_LABELS, STAGE_LABE
 // Nothing here logs, caches or puts a value from an uploaded file anywhere but its return value.
 
 export const IMPORT_DEFAULT_SOURCE = 'Roster spreadsheet';
+/** Whether a kind's records are matched by keys kept under a source name. Radio plans are matched by
+ *  their own names, so their source says nothing and is not shown or asked for. */
+export const importHasSource = (kind: string): boolean => kind !== 'radio_plans';
 // Keep in step with backend/app/teams/imports/csvfile.py (MAX_BYTES, MAX_ROWS).
 export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 export const IMPORT_MAX_ROWS = 2000;

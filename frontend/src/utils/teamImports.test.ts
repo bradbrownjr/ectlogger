@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  columnSamples, commitSummary, dependencyMessage, importKindLabel, importPreviewValue, importRowName, decodeMeaning, encodeMeaning, groupTargets, importCountsSentence, importError, importFileProblem,
+  columnSamples, commitSummary, dependencyMessage, importKindLabel, importPreviewValue, importRowName, decodeMeaning, encodeMeaning, groupTargets, importCountsSentence, importError, importFileProblem, importHasSource,
   importReversalSentence, importStatusLabel, initialMeaningChoices, keyColumnOf, matchReason, mappingBody, meaningValueMaps, outcomeColor,
   outcomeFilters, outcomeLabel, previewItemStatus, previewValueText, reconciledLabel, rowChoices, rowDisplayName, sameMapping,
   sensitiveKindFor, setColumnTarget, setKeyColumn, setMeaning, stageMeaning, stageParts, unitChoices, unmappedValueRows, usedTargets,
@@ -355,6 +355,10 @@ describe('radio plan imports', () => {
     const columns = { 'Plan name': 'plan', Role: 'role', Frequency: 'frequency', Detail: 'detail' };
     expect(importRowName('radio_plans', { cells: ['Storm', 'Primary', '146.940', ''] }, headers, columns)).toBe('Storm · Primary · 146.940');
     expect(importRowName('radio_plans', { cells: ['Storm', 'Emergency', '', 'W1PINE'] }, headers, columns)).toBe('Storm · Emergency · W1PINE');
+  });
+  it('has no source name, since plans are matched by their own names', () => {
+    expect(importHasSource('radio_plans')).toBe(false);
+    expect(importHasSource('members')).toBe(true);
   });
   it('groups the plan columns under Radio plan', () => {
     const target: TeamImportTarget = { key: 'plan', label: 'Plan name', kind: 'text', group: 'radio_plan', choices: [] };
