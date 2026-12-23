@@ -43,18 +43,6 @@ def code_for(board):
 
 # ========== STARTING POINT FOR A NEW MEETING ==========
 
-async def _last_board(db, access, name):
-    """The newest board of this name whose people the viewer may see, or None."""
-    wanted = name.strip().casefold()
-    mine = set(await db.scalars(select(TeamMemberTag.board_id).where(
-        TeamMemberTag.membership_id == access.membership_id, *boards.COUNTED)))
-    for board in await db.scalars(select(TeamTagBoard).where(
-            TeamTagBoard.team_id == access.team_id).order_by(TeamTagBoard.opened_at.desc(), TeamTagBoard.id.desc())):
-        if board.name.strip().casefold() == wanted and A.may_see_tag_people(access, board, board.id in mine):
-            return board
-    return None
-
-
 async def options(db, access, name, kind="meeting", board=None):
     """board: the logged meeting somebody is adding people to."""
     listing = A.may_log_meeting(access) if board is None else A.may_add_attendees(access, board)
@@ -68,7 +56,7 @@ async def options(db, access, name, kind="meeting", board=None):
     # Someone who only starts a meeting picks nobody, so the roster stays here.
     people = await boards._people(db, access) if listing else {}
     listed = {mid: identity for mid, (_, target, identity) in people.items() if A.may_be_attendee(target)}
-    board = await _last_board(db, access, name) if name.strip() else None
+    board = await boards.last_board_named(db, access, name) if name.strip() else None
     last = None
     if board is not None:
         came = set(await db.scalars(select(TeamMemberTag.membership_id).where(
@@ -158,7 +146,7 @@ async def log_meeting(db, access, user, data):
     board = TeamTagBoard(
         team_id=access.team_id, name=data.name, opened_at=start, closed_at=end, logged_at=recorded,
         opened_by_id=user.id, keeper_id=user.id, closed_by_id=user.id, is_meeting=True, kind="meeting", check_minutes=0,
-        **await boards.meeting_fields(db, access.team_id, data))
+        **await boards.meeting_fields(db, access, data))
     db.add(board)
     await db.flush()
     count = await _add_people(db, access, board, user, data, recorded)

@@ -2647,7 +2647,9 @@ each viewer reads the list again as themselves. Whoever opens either socket read
 `onopen`, the first included, since a change saved after the first read and
 before that moment was sent to nobody. Both paths start with
 `/api/ws/teams/tag-boards/` because `main.py::_omit_bearer_link` keeps that
-prefix, and the token in it, out of the access log.
+prefix, and the token in it, out of the access log. Uvicorn logs the WebSocket
+connection itself to `uvicorn.error`, where `_hide_socket_token` keeps the line
+and replaces the token, for the net socket too.
 
 **Activities.** A person reads "activity" for the meeting, drill, activation or
 work session, and "tag board" for the live view inside it. In code both are a

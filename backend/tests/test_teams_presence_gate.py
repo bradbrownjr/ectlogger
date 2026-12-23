@@ -672,7 +672,8 @@ async def test_striking_a_mistaken_move_puts_them_back(client, db, owner, raid, 
     # Retention clears notes, so the note can't be what tells the move apart.
     await db.execute(update(TeamMemberTagEvent).values(note=None))
     await db.commit()
-    back = {"state": "in", "activity": None, "nowhere": False}
+    # Nor what they were doing there.
+    back = {"state": "elsewhere", "activity": None, "nowhere": False}
     assert await after(client, mine, raider, row) == back
     assert (await after(client, mine, owner, row))["activity"] == "Shelter activation"
     await after(client, mine, raid["users"]["teammate"], row, 403)

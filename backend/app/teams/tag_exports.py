@@ -186,16 +186,15 @@ async def _sheet_board(db, access, board_id):
     return board
 
 
-async def _last_attendees(db, team_id, name, exclude_id):
-    """(date opened, membership ids) of the newest other board with this name."""
-    wanted = name.strip().casefold()
-    for row in await db.execute(select(TeamTagBoard.id, TeamTagBoard.name, TeamTagBoard.opened_at).where(
-            TeamTagBoard.team_id == team_id).order_by(TeamTagBoard.opened_at.desc(), TeamTagBoard.id.desc())):
-        if row.id != exclude_id and row.name.strip().casefold() == wanted:
-            ids = set(await db.scalars(select(TeamMemberTag.membership_id).where(
-                TeamMemberTag.board_id == row.id, *boards.COUNTED)))
-            return row.opened_at, ids
-    return None, set()
+async def _last_attendees(db, access, name, exclude_id):
+    """(date opened, membership ids) of the newest other board with this name
+    whose people the viewer may see. The name is theirs to choose, so without
+    that check any keeper could list who is at an activity closed to them."""
+    board = await boards.last_board_named(db, access, name, exclude_id)
+    if board is None:
+        return None, set()
+    return board.opened_at, set(await db.scalars(select(TeamMemberTag.membership_id).where(
+        TeamMemberTag.board_id == board.id, *boards.COUNTED)))
 
 
 def _by_name(person):
@@ -206,7 +205,7 @@ async def sheet_options(db, team, access, board_id, name):
     """Who can be listed as expected, who came last time, and the layouts."""
     board = await _sheet_board(db, access, board_id)
     name = name or (board.name if board else "")
-    opened_at, last = await _last_attendees(db, team.id, name, board_id) if name else (None, set())
+    opened_at, last = await _last_attendees(db, access, name, board_id) if name else (None, set())
     people = await boards._people(db, access)
     # Teammates, and anyone else who came last time. Former members drop off.
     listed = sorted((identity for member, _, identity in people.values()

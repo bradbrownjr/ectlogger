@@ -122,8 +122,10 @@ export function instant(value: string, timeZone: string) {
 export function afterVoidText(result: AfterVoid, person: string, done = false) {
   if (result.nowhere) return done ? `${person} isn't tagged in anywhere now.` : `${person} won't be tagged in anywhere.`;
   if (!result.state) return undefined;
+  // The viewer may not see that activity, so not what the person was doing there.
+  if (result.state === 'elsewhere') return `${person} ${done ? 'is back at' : 'goes back to'} the activity they were moved from.`;
   const state = result.state === 'in' ? 'in at' : 'en route to';
-  return `${person} ${done ? 'is back to being' : 'goes back to being'} ${state} ${result.activity ?? 'the activity they were moved from'}.`;
+  return `${person} ${done ? 'is back to being' : 'goes back to being'} ${state} ${result.activity}.`;
 }
 
 /** Who came, for a meeting that is over; who is in, for any other activity. Nothing

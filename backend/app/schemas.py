@@ -8596,7 +8596,8 @@ class TeamMemberTagResponse(TeamTagPerson):
 class TeamTagAfterVoid(BaseModel):
     """What striking a visit does to where the person is (tag_boards.void_tag)."""
     # How they are shown again at the activity they were moved from, or null.
-    state: Literal["en_route", "in"] | None
+    # "elsewhere" when the viewer may not see that activity.
+    state: Literal["en_route", "in", "elsewhere"] | None
     # That activity, for a viewer who may see it.
     activity: str | None
     # The visit began as a move and can't be undone, so no activity has them.

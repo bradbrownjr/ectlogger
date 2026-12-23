@@ -537,7 +537,7 @@ async def open_board(db, access, user, data):
         # People sitting in a room are never overdue.
         fields["check_minutes"] = 0 if data.is_meeting else access.tag_board_check_minutes
     if data.is_meeting:
-        fields.update(await meeting_fields(db, access.team_id, data))
+        fields.update(await meeting_fields(db, access, data))
     elif data.kind is not None:
         fields["purposes"] = data.purposes or STARTING_PURPOSES[data.kind]
     board = TeamTagBoard(team_id=access.team_id, opened_at=now(), opened_by_id=user.id, keeper_id=user.id,
@@ -570,7 +570,7 @@ async def change_kind(db, access, board, user, data):
         board.check_minutes = 0 if meeting else access.tag_board_check_minutes
         board.on_tablets = False
         if meeting:
-            await _check_location(db, board.team_id, data.place.location_id)
+            await _check_location(db, access, data.place.location_id)
         board.location_id = data.place.location_id if meeting else None
         board.place_text = data.place.place_text if meeting else None
     # Purposes somebody chose stay. The ones it merely started with do not.
@@ -594,9 +594,9 @@ async def choose_tablet_meeting(db, access, board, user):
     await db.flush()
 
 
-async def meeting_fields(db, team_id, data):
+async def meeting_fields(db, access, data):
     """A meeting's place, purposes and notes as columns."""
-    await _check_location(db, team_id, data.place.location_id)
+    await _check_location(db, access, data.place.location_id)
     return dict(location_id=data.place.location_id, place_text=data.place.place_text,
                 purposes=data.purposes, notes=data.notes or None)
 
@@ -743,20 +743,26 @@ async def end_roll_call(db, access, board, user):
 
 # ========== VISITS AND EVENTS ==========
 
-async def _check_location(db, team_id, location_id):
+async def _check_location(db, access, location_id, current=None):
+    """A place somebody picks. A member is never told the name of a location
+    the team doesn't staff (locations.member_can_read), and a visit shows its
+    place's name, so to them it doesn't exist. current is where the visit
+    already is: whoever is changing something else there may leave it."""
     if location_id is None:
         return
     # Only query identity. No address or access notes enter the board.
-    found = await db.scalar(select(TeamLocation.id).where(
-        TeamLocation.team_id == team_id, TeamLocation.id == location_id, TeamLocation.archived_at.is_(None)))
-    if found is None:
+    query = select(TeamLocation.id).where(
+        TeamLocation.team_id == access.team_id, TeamLocation.id == location_id, TeamLocation.archived_at.is_(None))
+    if location_id != current and not A.may_see_location_details(access):
+        query = query.where(TeamLocation.is_supported.is_(True))
+    if await db.scalar(query) is None:
         raise HTTPException(422, "Choose a current location on this team.")
 
 
-async def _set_place(db, board, visit, place):
+async def _set_place(db, access, visit, place):
     if place is None:
         raise HTTPException(422, "Choose a place.")
-    await _check_location(db, board.team_id, place.location_id)
+    await _check_location(db, access, place.location_id, visit.location_id)
     visit.location_id = place.location_id
     visit.place_text = place.place_text
     visit.mobile = place.mobile
@@ -790,15 +796,28 @@ async def _existing(db, board, member_tag_id):
     return visit
 
 
-async def _apply_fields(db, board, visit, data, *, skip_place=False):
+async def _apply_fields(db, access, visit, data, *, skip_place=False):
     if "place" in data.model_fields_set and not skip_place:
-        await _set_place(db, board, visit, data.place)
+        await _set_place(db, access, visit, data.place)
     for field in ("task_label", "travel_minutes", "expected_out_at", "expected_in_at"):
         if field in data.model_fields_set:
             setattr(visit, field, getattr(data, field))
 
 
 # ---------- One activity at a time ----------
+
+async def last_board_named(db, access, name, exclude_id=None):
+    """The newest board of this name whose people the viewer may see, or None."""
+    wanted = name.strip().casefold()
+    mine = set(await db.scalars(select(TeamMemberTag.board_id).where(
+        TeamMemberTag.membership_id == access.membership_id, *COUNTED)))
+    for board in await db.scalars(select(TeamTagBoard).where(
+            TeamTagBoard.team_id == access.team_id).order_by(TeamTagBoard.opened_at.desc(), TeamTagBoard.id.desc())):
+        if (board.id != exclude_id and board.name.strip().casefold() == wanted
+                and A.may_see_tag_people(access, board, board.id in mine)):
+            return board
+    return None
+
 
 async def _check_not_here(db, board, membership_id):
     if await db.scalar(select(TeamMemberTag.id).where(
@@ -899,7 +918,7 @@ async def transition(db, access, board, person, visit, user, data, at, recorded,
         if not board.is_meeting:
             raise HTTPException(422, "Choose a place.")
         visit.location_id, visit.place_text = board.location_id, board.place_text
-    await _apply_fields(db, board, visit, data, skip_place=starting and data.place is None)
+    await _apply_fields(db, access, visit, data, skip_place=starting and data.place is None)
     # A move leaves arrival and duration intact.
     if data.kind == "moved":
         if not visit.in_at <= at <= recorded:
@@ -980,7 +999,7 @@ async def correct_tag(db, access, board, user, member_tag_id, data, *, void=Fals
             setattr(visit, field, value.astimezone(timezone.utc))
         if "expected_in_at" in fields and visit.en_route_at is None:
             raise HTTPException(422, "Only someone who reported En route has an expected arrival.")
-        await _apply_fields(db, board, visit, data)
+        await _apply_fields(db, access, visit, data)
         if fields == {"expected_out_at"}:
             kind = "expected_out_changed"
         elif fields == {"expected_in_at"}:
@@ -1033,13 +1052,19 @@ async def _back_after_void(db, board, visit):
     return True, (left, other)
 
 
+def _state_before_leaving(visit):
+    return "in" if visit.in_at else "en_route"
+
+
 async def _after_void(db, access, visit, moved, back):
     """What striking the visit does to where the person is, for whoever may
-    strike it. The other activity is named only to someone who may see it."""
+    strike it. The other activity, and what the person was doing there, only to
+    someone who may see it, as in _where_they_are."""
     if back is not None:
         left, other = back
-        return dict(state="in" if left.in_at else "en_route", nowhere=False,
-                    activity=other.name if await _sees_people(db, access, other) else None)
+        if not await _sees_people(db, access, other):
+            return dict(state="elsewhere", activity=None, nowhere=False)
+        return dict(state=_state_before_leaving(left), nowhere=False, activity=other.name)
     return dict(state=None, activity=None, nowhere=moved and visit.state in OPEN_STATES)
 
 
@@ -1066,7 +1091,8 @@ async def void_tag(db, access, board, user, member_tag_id, data):
     if back is None:
         return row, None
     left, other = back
-    left.state, left.out_at = row["after_void"]["state"], None
+    # From the visit itself: the answer above may be hiding it from the viewer.
+    left.state, left.out_at = _state_before_leaving(left), None
     left.version += 1
     recorded = now()
     person = await _person(db, access, left.membership_id)

@@ -60,8 +60,9 @@ export interface Visit extends Person {
 }
 /** What striking a visit does to where the person is. */
 export interface AfterVoid {
-  /** How they are shown again at the activity they were moved from. */
-  state: 'in' | 'en_route' | null;
+  /** How they are shown again at the activity they were moved from;
+   * 'elsewhere' when this viewer may not see that activity. */
+  state: 'in' | 'en_route' | 'elsewhere' | null;
   /** That activity, for someone who may see it. */
   activity: string | null;
   nowhere: boolean;

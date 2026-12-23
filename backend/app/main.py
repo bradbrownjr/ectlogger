@@ -24,6 +24,7 @@ from typing import Dict, List, Optional
 import asyncio
 import json
 import logging
+import re
 import sys
 from pathlib import Path
 
@@ -118,6 +119,19 @@ def _omit_bearer_link(record: logging.LogRecord) -> bool:
 for _logger_name in ("uvicorn.access", "uvicorn.asgi"):
     logging.getLogger(_logger_name).addFilter(_omit_bearer_link)
 
+
+# Uvicorn logs each WebSocket connection to uvicorn.error, not uvicorn.access,
+# with its whole query string (uvicorn/protocols/websockets/*_impl.py). Every
+# socket here takes the sign-in token there, so keep the line without the token.
+def _hide_socket_token(record: logging.LogRecord) -> bool:
+    message = record.getMessage()
+    if "token=" in message:
+        record.msg, record.args = re.sub(r"token=[^&\s\"]+", "token=hidden", message), ()
+    return True
+
+
+logging.getLogger("uvicorn.error").addFilter(_hide_socket_token)
+
 # Disable redirect_slashes to prevent 307 redirects that break HTTPS behind reverse proxy
 app = FastAPI(title=settings.app_name, version="1.0.0", redirect_slashes=False, lifespan=lifespan)
 app.state.limiter = limiter
@@ -134,7 +148,6 @@ allowed_origins = [
 
 # If frontend_url has an IP address, also allow that IP on the backend's own
 # port (BACKEND_PORT; this was hardcoded to 8000 until 2026-09-25).
-import re
 if match := re.match(r'http://([0-9.]+):3000', settings.frontend_url):
     allowed_origins.append(f"http://{match.group(1)}:{settings.backend_port}")
 

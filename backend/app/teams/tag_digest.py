@@ -81,12 +81,19 @@ async def collect_overdue(db, access, board, now):
     return result
 
 
+# Any teammate may start an activity and choose its interval, and the list can
+# fall back to the administrators, so a one-minute interval must not mean an
+# email a minute.
+MIN_REPEAT_MINUTES = 15
+
+
 def digest_due(board, people, now):
     """Whether this list should go out at `now`."""
     if not people:
         return False
     # With the timer off, the other two reasons repeat at the register's default.
     minutes = board.check_minutes or REGISTER["tag_board.check_minutes"].default
+    minutes = max(minutes, MIN_REPEAT_MINUTES)
     if board.digest_sent_at is not None and now - board.digest_sent_at < timedelta(minutes=minutes):
         return False
     return (any(person.reasons != ("unanswered",) for person in people)

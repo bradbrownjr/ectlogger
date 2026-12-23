@@ -81,7 +81,7 @@ describe('Tag Board', () => {
   });
   it('says where striking a mistaken move leaves someone', () => {
     const back = { state: 'in' as const, activity: null, nowhere: false };
-    expect(afterVoidText(back, 'Avery')).toBe('Avery goes back to being in at the activity they were moved from.');
+    expect(afterVoidText({ ...back, state: 'elsewhere' }, 'Avery')).toBe('Avery goes back to the activity they were moved from.');
     expect(afterVoidText({ ...back, state: 'en_route', activity: 'Shelter drill' }, 'Avery', true)).toBe('Avery is back to being en route to Shelter drill.');
     expect(afterVoidText({ state: null, activity: null, nowhere: true }, 'Avery', true)).toBe("Avery isn't tagged in anywhere now.");
     expect(afterVoidText({ state: null, activity: null, nowhere: false }, 'Avery')).toBeUndefined();

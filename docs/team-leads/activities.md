@@ -111,7 +111,7 @@ An open activity refreshes at least once a minute while the timer runs. It plays
 
 ### The overdue email
 
-The keeper gets one email for each activity, listing everyone overdue there, with each person's place and last contact, and the expected arrival or departure they've passed. It goes within a few minutes of someone becoming overdue, then at most once per check interval while anyone still is. With the interval off, it repeats at most once an hour. After a handover it goes to the new keeper.
+The keeper gets one email for each activity, listing everyone overdue there, with each person's place and last contact, and the expected arrival or departure they've passed. It goes within a few minutes of someone becoming overdue, then at most once per check interval while anyone still is, and never more often than every 15 minutes. With the interval off, it repeats at most once an hour. After a handover it goes to the new keeper.
 
 It goes to the address the keeper signs in with. If the keeper has turned off email notifications, or their address doesn't accept email, it goes to the team administrators instead and says why. It also goes to them when no one is running the activity. **Open the activity** in the email goes to it. Sign in first if asked.
 

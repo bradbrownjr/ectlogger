@@ -55,7 +55,8 @@ NOT_PAIRED = "This tablet is not paired."
 NO_MEETING = "No meeting is open."
 SEVERAL_MEETINGS = "More than one meeting is open. Ask whoever is running yours to choose it for this tablet."
 NO_SEARCH = "Names can't be searched here."
-# Anyone can tap anyone's name, so this never says why.
+# Shown only for someone already at another activity. It doesn't say so, but
+# whoever sees it can work that out (docs/team-leads/activities.md).
 CANT_TAG = "This tablet can't tag you in. Use your phone, or ask whoever is running the meeting."
 CHANGED = "That was already recorded, or something changed. Search again."
 
