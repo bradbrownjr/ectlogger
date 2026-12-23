@@ -2513,7 +2513,7 @@ const NetView: React.FC = () => {
                       value={checkInForm.held_time || ''}
                       onChange={(held_time) => setCheckInForm({ ...checkInForm, held_time })}
                       preferUtc={user?.prefer_utc || false}
-                      textFieldProps={{ fullWidth: true, helperText: 'Leave blank if nobody wrote it down' }}
+                      textFieldProps={{ fullWidth: true, helperText: "Leave blank if it wasn't recorded" }}
                     />
                   )}
 

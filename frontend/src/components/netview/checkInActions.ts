@@ -189,7 +189,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       if (isLogHeld(net) && heldTime) {
         const at = heldLogTimeToIso(heldTime, net, user?.prefer_utc || false);
         if (!at) {
-          setToastMessage('Enter the time as hours and minutes, or leave it blank if nobody wrote it down');
+          setToastMessage("Enter the time as hours and minutes, or leave it blank if it wasn't recorded");
           return;
         }
         checkInData.checked_in_at = at;

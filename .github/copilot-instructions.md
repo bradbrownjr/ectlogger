@@ -952,6 +952,10 @@ on multi-part work. The guardrail is a deliberate checkpoint.
   explicitly requested.
 - No em-dashes in source code or generated text — use commas, periods,
   or parentheses.
+- **Never frame a gap as something a person didn't do** (UI text, changelog,
+  emails, docs). Write "the check-out wasn't recorded", never "nobody recorded
+  it" or "they forgot": the second is accusatory (Brad, 2026-12-23). Examples in
+  `docs/DOC-STYLE.md` "Plain wording".
 - **No filler phrasing in anything a user reads** (UI text, docs, emails,
   changelog, figure captions). Brad, 2026-11-07: it reads as AI-generated and
   makes the app look cheap and untrusted. The patterns, word lists, before/after

@@ -40,9 +40,9 @@ _TEMPLATE = Template("""
         <div class="alert">
             {% if nets|length == 1 %}
             On <strong>{{ nets[0].name }}</strong> ({{ nets[0].date }}), {{ station_count(nets[0].stations) }} more than
-            {{ hours }} hours, and nobody recorded when they left.
+            {{ hours }} hours, and {{ "its check-out wasn't" if nets[0].stations == 1 else "their check-outs weren't" }} recorded.
             {% else %}
-            On {{ nets|length }} nets, stations have more than {{ hours }} hours, and nobody recorded when they left.
+            On {{ nets|length }} nets, stations have more than {{ hours }} hours, and their check-outs weren't recorded.
             {% endif %}
         </div>
 

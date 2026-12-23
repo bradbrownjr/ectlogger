@@ -40,7 +40,7 @@ const LongStaysDialog: React.FC<LongStaysDialogProps> = ({ open, netId, preferUt
       const { data } = await netApi.answerLongStays(netId, form.answers, form.endedAt);
       // Another person had the list open and answered first; theirs is kept
       const taken = data.already_answered.length > 0
-        ? ` ${data.already_answered.join(', ')}: already answered by someone else, not changed.` : '';
+        ? ` ${data.already_answered.join(', ')}: already saved by someone else, not changed.` : '';
       onSaved(data.people, `Check-out times saved.${taken}`);
       close();
     } catch (error) {

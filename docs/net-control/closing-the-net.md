@@ -4,7 +4,7 @@ summary: What closing generates, who receives it, how to finish the log before i
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/closing-the-net/
@@ -41,19 +41,19 @@ If stations logged off-net activity that nobody has accepted yet, the dialog say
 
 ### Check-out times
 
-If a station has more than 12 hours on the net and nobody recorded when it left, the Close dialog lists it under **Check-out times**. This happens on an event that runs overnight or over two days, when somebody goes home without checking out. A station you checked out yourself isn't listed, however long it stayed. A net with nobody to list closes as described above.
+If a station has more than 12 hours on the net and its check-out wasn't recorded, the Close dialog lists it under **Check-out times**. This happens on an event that runs overnight or over two days. A station you checked out yourself isn't listed, however long it stayed. If there are no stations to list, the net closes as described above.
 
 Each station shows the time it would get and when it was last heard, meaning its last check-in or chat message. For each one:
 
 - Type when it **Checked out**, or click **Use last heard** to fill that in.
 - Tick **Here the whole time** if it stayed. Its time runs to the end of the net, or to the check-out it already has.
-- Leave it blank to close without an answer.
+- Leave it blank to close with the times as they are.
 
 With two or more stations listed, type one time under **Everyone checked out** and click **Fill in**, or click **Use last heard for all**. You can still change any of them before closing.
 
 If the net ended before you got to the Close button, enter the real time in **Net ended**. The list updates to match. Check-outs after that time move back to it, and the time can't be earlier than the last check-in.
 
-A station that forgot to check out on Saturday and came back on Sunday is asked about for Saturday, even if it checked out on Sunday. Checking out ends every open check-in for that callsign, so Sunday's check-out was copied to Saturday's.
+If Saturday's check-out wasn't recorded for a station that came back on Sunday, you're asked about Saturday, even if it checked out on Sunday. Checking out ends every open check-in for that callsign, so Sunday's check-out was copied to Saturday's.
 
 If you leave any blank, or the net [closes on its own](/docs/net-managers/lobby-and-auto-close/#auto-close-on-inactivity), the log keeps the times as they are. You, the net's manager, and the schedule's manager get one email listing the stations, with a button that opens the list. See [Fixing check-out times later](#fixing-check-out-times-later).
 
@@ -107,7 +107,7 @@ Net control can answer for [long stays](#check-out-times) after a net closes. Op
 
 The list works as it does in the Close dialog. NCS, Logger, and the net's managers can use it. Only those who can edit the net see **Net ended**. Everything you save at once makes one new revision of a sent log, and the log isn't emailed again. If somebody else answered for a station first, their answer is kept and you're told which station it was.
 
-**Not confirmed** shows only to people who can use the list, on nets where someone was asked and didn't answer. **Check-out times** is in the **Reports** menu of any closed or archived net with a long stay, including nets that closed before ECTLogger asked about them.
+**Not confirmed** shows only to people who can use the list, on nets where a check-out time is still open. **Check-out times** is in the **Reports** menu of any closed or archived net with a long stay, including nets that closed before ECTLogger asked about them.
 
 To change an answer, set the station's status back to checked in. It's listed again. You can also check it out from the list as usual.
 

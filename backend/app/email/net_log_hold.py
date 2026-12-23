@@ -46,7 +46,7 @@ _TEMPLATE = Template("""
 
         <p>The log is on hold so the right operator is credited as NCS. Open the net, click
         <strong>Send the log</strong>, and choose who ran it from the stations checked in.
-        If nobody does, the log is sent on {{ send_on }} with NCS: Not recorded.</p>
+        Otherwise, the log is sent on {{ send_on }} with NCS: Not recorded.</p>
         {% else %}
         <h2>Net log waiting to be sent</h2>
 

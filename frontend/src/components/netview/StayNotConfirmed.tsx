@@ -12,7 +12,7 @@ interface StayNotConfirmedProps {
 // answered (backend services/long_stays.py). Shown only to people who can fix
 // it. Used by the check-in table, the mobile list and a station's timeline.
 const StayNotConfirmed: React.FC<StayNotConfirmedProps> = ({ onOpen }) => (
-  <Tooltip title="A long stay, and nobody recorded when this station left" arrow>
+  <Tooltip title="A long stay with no check-out recorded" arrow>
     {onOpen ? (
       <Link component="button" type="button" variant="caption" color="warning.main" sx={{ display: 'block', textAlign: 'left', whiteSpace: 'nowrap' }}
         onClick={(e: React.MouseEvent) => { e.stopPropagation(); onOpen(); }}>

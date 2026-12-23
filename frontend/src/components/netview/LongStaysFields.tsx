@@ -60,8 +60,8 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
         <Typography variant="body2">
           {people.length === 0
             ? `With that end time, no station is over ${data.long_stay_hours} hours.`
-            : `${people.length === 1 ? '1 station has' : `${people.length} stations have`} more than ${data.long_stay_hours} hours, and nobody recorded when they left.`}
-          {closing && people.length > 0 && ` Leave ${people.length === 1 ? 'it' : 'any'} blank to close without an answer${isDemo ? '.' : ', and you get an email about it.'}`}
+            : `${people.length === 1 ? '1 station has' : `${people.length} stations have`} more than ${data.long_stay_hours} hours, and ${people.length === 1 ? "its check-out wasn't" : "their check-outs weren't"} recorded.`}
+          {closing && people.length > 0 && ` Leave ${people.length === 1 ? 'it' : 'any'} blank to close with the times as they are${isDemo ? '.' : ', and you get an email about it.'}`}
         </Typography>
       </Alert>
 
