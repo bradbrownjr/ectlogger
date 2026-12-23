@@ -166,8 +166,12 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'retention.applied': 'Removed records under the retention settings',
   'roster.exported': 'Exported the roster',
   'roster.hours_exported': 'Downloaded the hours report',
+  'hours.time_changed': 'Changed logged time',
+  'hours.time_logged': 'Logged time',
+  'hours.time_removed': 'Removed logged time',
   'report.monthly_changed': 'Changed the monthly report',
   'report.monthly_exported': 'Downloaded the monthly report',
+  'report.monthly_reminded': 'Emailed the administrators about the monthly report',
   'report.monthly_reopened': 'Reopened a submitted monthly report',
   'report.monthly_submitted': 'Marked a monthly report as submitted',
   'team.archived': 'Archived the team',
@@ -388,6 +392,9 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'library.confirmation_recorded':
     case 'library.draft_discarded':
     case 'library.draft_saved':
+    case 'hours.time_changed':
+    case 'hours.time_logged':
+    case 'hours.time_removed':
     case 'open_action.added':
     case 'open_action.closed':
     case 'library.item_added':
@@ -766,7 +773,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('team.view_')) return 'members';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
   // The monthly report sits with the hours download (roster.hours_exported).
-  if (/^(membership|member|application|invite|roster|report)\./.test(action)) return 'members';
+  if (/^(membership|member|application|invite|roster|report|hours)\./.test(action)) return 'members';
   return 'other';
 }
 

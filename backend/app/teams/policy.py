@@ -127,6 +127,10 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Days between record reviews"),
     PolicyEntry("review_reminders", False, GRANT_TEAM_ADMIN, "5.11",
                 "Email members whose record review is overdue"),
+    # On by default: an ARES team's administrators are told about a month whose
+    # Form 2 isn't marked as submitted (app/teams/report_reminders.py).
+    PolicyEntry("report.reminders", True, GRANT_TEAM_ADMIN, "5.5",
+                "Email administrators when a monthly report is waiting"),
     # Training (5.9, 5.16; hub "Adopted training baseline and task-book
     # edition"). training.start: the starting point the team chose
     # (training_catalog.START_KEYS), "blank" for none, or null when not

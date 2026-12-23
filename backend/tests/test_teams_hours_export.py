@@ -83,10 +83,10 @@ async def test_export_and_page_follow_one_rule(client, db, owner):
     staff = ("team_admin", "roster_mgr", "unit_in", "unit_out")
     for name in staff:
         body = (await call(client, "GET", hours, users[name])).json()
-        assert body["actions"] == {"export_csv": True, "monthly_report": True} and body["whole_team"], name
+        assert body["actions"] == {"export_csv": True, "monthly_report": True, "log_time": True} and body["whole_team"], name
         assert (await call(client, "GET", file, users[name])).status_code == 200, name
     body = (await call(client, "GET", hours, users["member"])).json()
-    assert body["actions"] == {"export_csv": False, "monthly_report": False}
+    assert body["actions"] == {"export_csv": False, "monthly_report": False, "log_time": True}
     for name in ("member", "teammate", "support", "section_lead", "stranger"):
         assert (await call(client, "GET", file, users[name])).status_code == 403, name
     assert (await call(client, "GET", file, None)).status_code == 403

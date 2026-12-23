@@ -1,4 +1,7 @@
-import type { HoursActivity, HoursFigures, HoursIssue, HoursPerson, HoursReportData } from '../services/teamHours';
+import type {
+  HoursActivity, HoursEntry, HoursEntryFields, HoursFigures, HoursIssue, HoursPerson, HoursReportData,
+} from '../services/teamHours';
+import type { Purpose } from '../services/teamTagBoards';
 import { activityPath } from './activities';
 import { personLabel } from './tagBoard';
 
@@ -32,6 +35,7 @@ export function breakdownText(row: HoursFigures, activities?: number): string {
     activities != null && plural(activities, 'activity', 'activities'),
     row.net_minutes > 0 && `Net ${formatHours(row.net_minutes)}`,
     row.board_minutes > 0 && `Tag board ${formatHours(row.board_minutes)}`,
+    row.reported_minutes > 0 && `Reported ${formatHours(row.reported_minutes)}`,
     overlap > 0 && `Already counted ${formatHours(overlap)}`,
     row.travel_minutes > 0 && `Travel ${formatHours(row.travel_minutes)}`,
   ].filter(Boolean).join(' · ');
@@ -43,7 +47,7 @@ export function overlapLine(figures: HoursFigures): string | null {
   if (!minutes) return null;
   // Under 3 minutes would read as 0.0 h.
   const amount = minutes < 3 ? plural(minutes, 'minute', 'minutes') : formatHours(minutes);
-  return `Left out as already counted: ${amount}, when one person was on two nets, or a net and a tag board, at the same time.`;
+  return `Left out as already counted: ${amount}, when one person had more than one net, tag board or logged time at once.`;
 }
 
 /** Most hours first, then by name. */
@@ -120,7 +124,8 @@ export const RECORD_REASONS: readonly string[] = ['membership_unknown', 'dates_c
 // Of those, the ones staff change on the record's Staff tab (stage, dates, the account invite).
 const STAFF_TAB_REASONS: readonly string[] = ['membership_unknown', 'dates_conflict', 'account_not_linked'];
 
-export type FixPlace = 'record' | 'net' | 'board';
+// Logged time is only ever listed for a reason about the person's record.
+export type FixPlace = 'record' | HoursIssue['source'];
 
 export interface IssueGroup {
   key: string;
@@ -174,3 +179,49 @@ export const boardPath = (teamId: number, boardIds: readonly number[]) =>
 
 export const notCountedRows = (data: Pick<HoursReportData, 'activities'>) =>
   data.activities.filter((activity) => activity.not_counted.length).reverse();
+
+// ---------- Logged time ----------
+/** The Log time form as typed. The number boxes hold text, so an empty one isn't 0. */
+export interface EntryDraft {
+  what: string; purpose: Purpose; day: string; timed: boolean; start: string; end: string;
+  hours: string; minutes: string; travelHours: string; travelMinutes: string;
+}
+
+const hoursPart = (minutes: number) => (minutes >= 60 ? String(Math.floor(minutes / 60)) : '');
+const minutesPart = (minutes: number) => (minutes % 60 ? String(minutes % 60) : '');
+
+export function entryDraft(entry: HoursEntry | undefined, today: string): EntryDraft {
+  const total = entry && !entry.start ? entry.minutes : 0;
+  const travel = entry?.travel_minutes ?? 0;
+  return {
+    what: entry?.what ?? '', purpose: entry?.purpose ?? 'other', day: entry?.day ?? today, timed: !entry || !!entry.start,
+    start: entry?.start?.slice(0, 5) ?? '', end: entry?.end?.slice(0, 5) ?? '',
+    hours: hoursPart(total), minutes: minutesPart(total), travelHours: hoursPart(travel), travelMinutes: minutesPart(travel),
+  };
+}
+
+function wholeMinutes(hours: string, minutes: string): number | null {
+  const [h, m] = [Number(hours || 0), Number(minutes || 0)];
+  const total = h * 60 + m;
+  return Number.isInteger(h) && Number.isInteger(m) && h >= 0 && m >= 0 && m < 60 && total <= 24 * 60 ? total : null;
+}
+
+/** What to send, or null while something is missing or can't be right. */
+export function entryFields(draft: EntryDraft): HoursEntryFields | null {
+  const travel = wholeMinutes(draft.travelHours, draft.travelMinutes);
+  if (!draft.what.trim() || !draft.day || travel === null) return null;
+  const about = { what: draft.what.trim(), purpose: draft.purpose, day: draft.day, travel_minutes: travel };
+  if (draft.timed) return draft.start && draft.end && draft.start !== draft.end ? { ...about, start: draft.start, end: draft.end } : null;
+  const minutes = wholeMinutes(draft.hours, draft.minutes);
+  return minutes ? { ...about, minutes } : null;
+}
+
+/** "Equipment maintenance · 09:00 to 10:30", or the purpose alone for a total. */
+export const entryText = (entry: HoursEntry, purpose: string) =>
+  [purpose, entry.start && entry.end && `${entry.start.slice(0, 5)} to ${entry.end.slice(0, 5)}`].filter(Boolean).join(' · ');
+
+/** An activity's own page: its net, its tag board, or for logged time the Hours page on that day. */
+export const recordsPath = (teamId: number, activity: Pick<HoursActivity, 'net_id' | 'board_ids' | 'date'>) =>
+  activity.net_id != null ? netPath(activity.net_id)
+    : activity.board_ids.length ? boardPath(teamId, activity.board_ids)
+      : `/teams/${teamId}/hours?period=${activity.date}..${activity.date}`;

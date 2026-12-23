@@ -1,7 +1,7 @@
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union
 from pydantic import AfterValidator
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from app.models import LOCKABLE_USER_FIELDS, UserRole, NetStatus, StationStatus, FormDisposition, TrafficAction, RelayMethod, TrafficTestCategory
 from app.auth import validate_password_strength
 from app.utils import normalize_email, normalize_spotter_number, looks_like_email_or_url, safe_redirect_path
@@ -8848,10 +8848,11 @@ class TabletTagged(BaseModel):
 # ========== TEAM HOURS (app/teams/hours.py) ==========
 
 class TeamHoursFigures(BaseModel):
-    """minutes = board_minutes + net_minutes. The rest is never part of it."""
+    """minutes = board_minutes + net_minutes + reported_minutes. The rest is never part of it."""
     minutes: int
     board_minutes: int
     net_minutes: int
+    reported_minutes: int
     overlap_here_minutes: int
     overlap_elsewhere_minutes: int
     travel_minutes: int
@@ -8880,9 +8881,50 @@ class TeamHoursIssue(BaseModel):
     membership_id: int
     name: str | None
     callsign: str | None
-    source: Literal["board", "net"]
+    source: Literal["board", "net", "reported"]
     reason: str
     message: str
+
+
+class TimeEntryInput(BaseModel):
+    """Time a member put in on their own: a start and an end by the team's clock, or a total."""
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    what: str = Field(min_length=1, max_length=200)
+    purpose: MeetingPurpose
+    day: date = Field(ge=date(2000, 1, 1))
+    start: time | None = None
+    end: time | None = None  # at or before start means the next day
+    minutes: int | None = Field(None, ge=1, le=1440, strict=True)
+    travel_minutes: int = Field(0, ge=0, le=1440, strict=True)
+
+    @model_validator(mode="after")
+    def one_way(self):
+        if (self.start is None) != (self.end is None) or (self.start is None) == (self.minutes is None):
+            raise ValueError("Enter a start and an end, or a total.")
+        if any(at is not None and at.tzinfo is not None for at in (self.start, self.end)):
+            raise ValueError("Use the team's local time.")
+        if self.start is not None and self.start == self.end:
+            raise ValueError("The start and the end are the same.")
+        return self
+
+
+class TimeEntryUpdate(TimeEntryInput):
+    version: int
+
+
+class TeamHoursEntry(BaseModel):
+    """One time entry. start and end are in the team's time zone."""
+    id: int
+    membership_id: int
+    what: str
+    purpose: MeetingPurpose
+    day: date
+    start: time | None
+    end: time | None
+    minutes: int
+    travel_minutes: int
+    version: int
+    may_change: bool
 
 
 class TeamHoursActivity(BaseModel):
@@ -8898,6 +8940,7 @@ class TeamHoursActivity(BaseModel):
     unconfirmed: list[TeamHoursIssue] = Field(default_factory=list)  # counted, awaiting a check-out time
     unresolved: list[TeamHoursIssue]
     not_counted: list[TeamHoursIssue]
+    entries: list[TeamHoursEntry]  # when it is time members reported, not a net or board
     # Sent only with the whole team's result.
     totals: TeamHoursTotals | None = None
     externals: list[TeamHoursRow] | None = None

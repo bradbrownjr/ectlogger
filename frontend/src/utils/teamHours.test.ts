@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { HoursActivity, HoursFigures, HoursIssue } from '../services/teamHours';
 import {
-  breakdownText, byHours, formatHours, formatStatHours, hoursTileText, issueGroups, needsAttention, overlapLine, periodFor,
-  periodMode, periodParts, recordPath, yearChoices,
+  breakdownText, byHours, entryDraft, entryFields, entryText, formatHours, formatStatHours, hoursTileText, issueGroups, needsAttention, overlapLine, periodFor,
+  periodMode, periodParts, recordPath, recordsPath, yearChoices,
 } from './teamHours';
 
 const figures = (over: Partial<HoursFigures> = {}): HoursFigures => ({
-  minutes: 0, board_minutes: 0, net_minutes: 0, overlap_here_minutes: 0, overlap_elsewhere_minutes: 0, travel_minutes: 0, ...over,
+  minutes: 0, board_minutes: 0, net_minutes: 0, reported_minutes: 0, overlap_here_minutes: 0, overlap_elsewhere_minutes: 0, travel_minutes: 0, ...over,
 });
 const issue = (membership_id: number, reason: string, source: 'net' | 'board' = 'net'): HoursIssue => ({
   membership_id, name: `Person ${membership_id}`, callsign: null, source, reason, message: reason,
 });
 const activity = (key: string, missing: HoursIssue[], unresolved: HoursIssue[] = []): HoursActivity => ({
   key, name: key, net_id: 1, board_ids: [], started_at: '2026-03-10T19:00:00', date: '2026-03-10', open: false,
-  people: [], missing, unresolved, not_counted: [],
+  people: [], missing, unresolved, not_counted: [], entries: [],
 });
 
 describe('figures', () => {
@@ -91,5 +91,28 @@ describe('needs attention', () => {
     expect(recordPath(2, 7, 'dates_conflict', false)).toBe('/teams/2/members/7');
     expect(recordPath(2, 7, 'shared_callsign', true)).toBe('/teams/2/members/7');
     expect(recordPath(2, 7)).toBe('/teams/2/members/7');
+  });
+});
+
+describe('logged time', () => {
+  const entry = { id: 1, membership_id: 1, what: 'Van', purpose: 'other' as const, day: '2026-03-10', start: '09:00:00', end: '10:30:00',
+    minutes: 90, travel_minutes: 75, version: 1, may_change: true };
+  it('reads an entry into the form and back', () => {
+    expect(entryFields(entryDraft(entry, '2026-04-01'))).toEqual({ what: 'Van', purpose: 'other', day: '2026-03-10', travel_minutes: 75, start: '09:00', end: '10:30' });
+    expect(entryFields(entryDraft({ ...entry, start: null, end: null }, '2026-04-01'))).toMatchObject({ minutes: 90 });
+    expect(entryText(entry, 'Other')).toBe('Other · 09:00 to 10:30');
+  });
+  it('sends nothing until it is complete', () => {
+    const draft = { ...entryDraft(undefined, '2026-04-01'), what: 'Van' };
+    expect(entryFields(draft)).toBeNull();
+    for (const typed of [{ start: '09:00' }, { start: '09:00', end: '09:00' }, { timed: false }, { timed: false, minutes: '60' },
+      { timed: false, hours: '24', minutes: '1' }, { timed: false, hours: '1.5' }, { start: '09:00', end: '10:00', travelMinutes: '-1' }]) {
+      expect(entryFields({ ...draft, ...typed })).toBeNull();
+    }
+    expect(entryFields({ ...draft, start: '22:00', end: '01:00' })).toMatchObject({ start: '22:00', end: '01:00' });
+  });
+  it('opens on its own day', () => {
+    expect(recordsPath(2, { net_id: null, board_ids: [], date: '2026-03-10' })).toBe('/teams/2/hours?period=2026-03-10..2026-03-10');
+    expect(recordsPath(2, { net_id: 5, board_ids: [3], date: '2026-03-10' })).toBe('/nets/5');
   });
 });

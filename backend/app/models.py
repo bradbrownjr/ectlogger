@@ -2163,6 +2163,8 @@ class Team(Base):
     created_at = Column(UTCDateTime, nullable=False)
     updated_at = Column(UTCDateTime, nullable=True)
     archived_at = Column(UTCDateTime, nullable=True)
+    # The last email about a monthly report not yet submitted (teams/report_reminders.py).
+    report_reminded_at = Column(UTCDateTime, nullable=True)
     version = Column(Integer, nullable=False, default=1)  # stale-edit check (6.1)
 
 
@@ -4272,6 +4274,28 @@ class TeamReportHeader(Base):
     ec_name = Column(String(200))
     updated_at = Column(UTCDateTime, nullable=False)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class TeamTimeEntry(Base):
+    """Time a member put in on their own, as they reported it (teams/hours.py).
+    With started_at and ended_at it is on the clock, so it never counts a minute
+    a net or board already has. With only minutes, day says when."""
+    __tablename__ = "team_time_entries"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    what = Column(String(200), nullable=False)
+    purpose = Column(String(30), nullable=False)  # schemas.MeetingPurpose, which picks the Form 2 item
+    day = Column(Date, nullable=False)  # in the team's time zone
+    started_at = Column(UTCDateTime)
+    ended_at = Column(UTCDateTime)
+    minutes = Column(Integer, nullable=False)
+    travel_minutes = Column(Integer, nullable=False, default=0)
+    created_at = Column(UTCDateTime, nullable=False)
+    updated_at = Column(UTCDateTime)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
 
 
 class TeamMonthlyReport(Base):

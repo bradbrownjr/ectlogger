@@ -565,7 +565,7 @@ export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(se
 // ========== SETTINGS TAB SECTIONS ==========
 // The Settings tab folds its rows into four sections (DESIGN.md "Folding Form Sections"). A key
 // listed nowhere stays outside every section, so a new setting is never hidden.
-export type SettingSectionId = 'calendar' | 'board' | 'units' | 'members' | 'reviews' | 'background' | 'records';
+export type SettingSectionId = 'calendar' | 'board' | 'units' | 'members' | 'reviews' | 'report' | 'background' | 'records';
 
 // The team's background check setting (backend teams/background_check.py): off by default.
 export const BACKGROUND_SETTING_KEYS = ['background_check.required', 'background_check.agency_id', 'background_check.form_id', 'background_check.renew_months'];
@@ -579,6 +579,7 @@ export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: s
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
   { id: 'members', title: 'Members', caption: 'Where unit numbers start.', keys: ['unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
+  { id: 'report', title: 'Monthly report', caption: 'The email to team administrators.', keys: ['report.reminders'] },
   { id: 'background', title: 'Background check', caption: 'Whether members need one, who runs it, and the blank form.', keys: BACKGROUND_SETTING_KEYS },
   { id: 'records', title: 'Keeping records', caption: 'How long old records are kept. Team history is always kept.', keys: [] },
 ];
@@ -618,6 +619,7 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   needs_attention_days: (v) => `Due soon: ${String(v)} days`,
   review_period_days: (v) => `Review every ${String(v)} days`,
   review_reminders: (v) => (v ? 'Reminders on' : 'Reminders off'),
+  'report.reminders': (v) => (v ? 'Report emails on' : 'Report emails off'),
   'background_check.required': (v) => (v ? 'Background check needed' : 'Background check not needed'),
   'background_check.agency_id': () => 'Agency chosen',
   'background_check.form_id': () => 'Form chosen',

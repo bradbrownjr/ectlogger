@@ -1,14 +1,17 @@
 import { useId, useState, type ReactNode } from 'react';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Chip, Collapse, Link, ListItemButton, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Chip, Collapse, IconButton, Link, ListItemButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { ManagementList, managementRow, stripedRows } from '../manage/ManagementControls';
 import { recordDate } from '../MemberFields';
-import type { HoursActivity, HoursPerson, HoursReportData, HoursRow } from '../../../services/teamHours';
+import type { HoursActivity, HoursEntry, HoursPerson, HoursReportData, HoursRow } from '../../../services/teamHours';
+import { purposeLabels } from '../../../utils/meeting';
 import { personLabel } from '../../../utils/tagBoard';
 import {
-  boardPath, breakdownText, byHours, formatHours, needsAttention, netPath, notCountedRows, overlapLine, plural, recordPath,
+  boardPath, breakdownText, byHours, entryText, formatHours, needsAttention, netPath, notCountedRows, overlapLine, plural, recordPath,
   type AttentionActivity, type IssueGroup,
 } from '../../../utils/teamHours';
 
@@ -118,13 +121,35 @@ function Totals({ data }: { data: HoursReportData }) {
   </Box>;
 }
 
+// ========== LOGGED TIME ==========
+// One line per entry, for whoever may correct or remove it.
+export interface EntryActions { onEdit: (entry: HoursEntry) => void; onRemove: (entry: HoursEntry) => void }
+
+function EntryRow({ entry, who, actions }: { entry: HoursEntry; who: string; actions: EntryActions }) {
+  return <Box component="li" sx={{ ...managementRow, flexWrap: 'nowrap' }}>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="body2">{who}, {formatHours(entry.minutes)}</Typography>
+      <Typography variant="body2" color="text.secondary">{entryText(entry, purposeLabels[entry.purpose])}</Typography>
+    </Box>
+    {entry.may_change && <Box sx={{ display: 'flex', flexShrink: 0 }}>
+      <Tooltip title="Change"><IconButton aria-label={`Change ${who}'s time`} sx={{ minWidth: 44, minHeight: 44 }} onClick={() => actions.onEdit(entry)}>
+        <EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+      <Tooltip title="Remove"><IconButton aria-label={`Remove ${who}'s time`} color="error" sx={{ minWidth: 44, minHeight: 44 }} onClick={() => actions.onRemove(entry)}>
+        <DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
+    </Box>}
+  </Box>;
+}
+
 // ========== ONE ACTIVITY ==========
 // Closed, it shows the hours; opened, the people and the way to its net or board.
-function ActivityRow({ teamId, activity, wholeTeam }: { teamId: number; activity: HoursActivity; wholeTeam: boolean }) {
+function ActivityRow({ teamId, activity, wholeTeam, actions }: { teamId: number; activity: HoursActivity; wholeTeam: boolean; actions: EntryActions }) {
   const [open, setOpen] = useState(false);
   const body = useId();
   const minutes = activity.totals?.minutes ?? activity.people[0]?.minutes ?? 0;
   const guests = activity.externals ?? [];
+  const everyone = [...activity.people, ...guests, ...activity.not_counted, ...activity.unresolved];
+  const who = (entry: HoursEntry) => personLabel(everyone.find((row) => row.membership_id === entry.membership_id)
+    ?? { membership_id: entry.membership_id, name: null, callsign: null });
   return <li>
     <ListItemButton onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={body} sx={{ px: 0, gap: 1, minHeight: 48 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -134,6 +159,7 @@ function ActivityRow({ teamId, activity, wholeTeam }: { teamId: number; activity
             guests.length > 0 && plural(guests.length, 'guest', 'guests')].filter(Boolean).join(' · ')}
         </Typography>
         {activity.open && <Chip size="small" label="Still open" />}
+        {activity.entries.length > 0 && <Chip size="small" variant="outlined" label="Reported" />}
       </Box>
       <Typography component="span" sx={{ whiteSpace: 'nowrap' }}>{formatHours(minutes)}</Typography>
       <ExpandMoreIcon color="action" sx={{ transform: open ? 'rotate(180deg)' : 'none' }} />
@@ -147,6 +173,12 @@ function ActivityRow({ teamId, activity, wholeTeam }: { teamId: number; activity
           <Typography variant="subtitle2" component="h3">External guests</Typography>
           <Stack component="ul" sx={stripedRows}>{guests.map((row) => <PersonRow key={row.membership_id} teamId={teamId} row={row} />)}</Stack>
         </>}
+        {/* Shows for time members logged: each entry as typed. */}
+        {activity.entries.length > 0 && <>
+          <Typography variant="subtitle2" component="h3">Logged time</Typography>
+          <Stack component="ul" sx={stripedRows}>{activity.entries.map((entry) =>
+            <EntryRow key={entry.id} entry={entry} who={who(entry)} actions={actions} />)}</Stack>
+        </>}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
           {activity.net_id != null && <Button component={RouterLink} to={netPath(activity.net_id)} sx={linkButton}>Open the net</Button>}
           {activity.board_ids.length > 0 && <Button component={RouterLink} to={boardPath(teamId, activity.board_ids)} sx={linkButton}>Open the activity</Button>}
@@ -157,7 +189,7 @@ function ActivityRow({ teamId, activity, wholeTeam }: { teamId: number; activity
 }
 
 // ========== THE REPORT ==========
-export default function HoursReport({ teamId, data }: { teamId: number; data: HoursReportData }) {
+export default function HoursReport({ teamId, data, actions }: { teamId: number; data: HoursReportData; actions: EntryActions }) {
   const notCounted = notCountedRows(data);
   const guests = data.externals ?? [];
   return <Stack spacing={2}>
@@ -178,7 +210,7 @@ export default function HoursReport({ teamId, data }: { teamId: number; data: Ho
       {/* Newest first; the server sends them oldest first. */}
       <ManagementList items={[...data.activities].reverse()} label="activities" matches={matchesActivity}
         empty={data.whole_team ? 'No nets or activities in this period.' : 'You have no nets or activities in this period.'}
-        render={(activity) => <ActivityRow key={activity.key} teamId={teamId} activity={activity} wholeTeam={data.whole_team} />} />
+        render={(activity) => <ActivityRow key={activity.key} teamId={teamId} activity={activity} wholeTeam={data.whole_team} actions={actions} />} />
     </Paper>
 
     {/* ========== EXTERNAL GUESTS ========== */}

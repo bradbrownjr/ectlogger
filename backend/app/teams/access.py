@@ -313,6 +313,16 @@ def may_see_hours(a: TeamAccess) -> bool:
     return may_see_team_hours(a) or a.is_teammate
 
 
+def may_log_time(a: TeamAccess) -> bool:
+    """Add time of their own to the hours. It counts at once (Brad, 2026-12-23)."""
+    return a.is_teammate and not a.archived
+
+
+def may_change_time_entry(a: TeamAccess, t: "MemberTarget") -> bool:
+    """Correct or remove it: the person themselves, or staff over their record."""
+    return (may_log_time(a) and a.membership_id == t.membership_id) or may_manage_member(a, t)
+
+
 def may_see_monthly_report(a: TeamAccess) -> bool:
     """The monthly report (teams/monthly_report.py). It names who was where and
     whose time is missing, so the people who see everyone's hours."""

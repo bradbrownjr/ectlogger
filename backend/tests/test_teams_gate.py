@@ -850,10 +850,29 @@ async def _make_drill(client, db, w):
     await db.commit()
 
 
+TIME_ENTRIES = "/api/teams/{team_id}/hours/entries"
+TIME_ENTRY = {"what": "Returned a radio", "purpose": "other", "day": "2026-03-10", "minutes": 30}
+
+
+def entry_params(w):
+    return {**team(w), "entry_id": 1}
+
+
+async def _time_entry(client, db, w):
+    from datetime import date
+    from app.models import TeamTimeEntry
+    db.add(TeamTimeEntry(id=1, team_id=w.B, membership_id=w.ids["south_rec"], what="Cleaned the van", purpose="other",
+                         day=date(2026, 3, 9), minutes=30, travel_minutes=0, created_at=NOW))
+    await db.commit()
+
+
 BOARD_CASES = {
     # Read with a seeded board, so a leaked place or task would show.
     ("GET", "/api/teams/{team_id}/hours"): Case("b_admin", team),
     ("GET", "/api/teams/{team_id}/hours.csv"): Case("b_admin", team),
+    ("POST", TIME_ENTRIES): Case("b_member", team, const(TIME_ENTRY), staff=False),
+    ("PUT", TIME_ENTRIES + "/{entry_id}"): Case("b_admin", entry_params, const({**TIME_ENTRY, "version": 1}), prepare=_time_entry),
+    ("DELETE", TIME_ENTRIES + "/{entry_id}"): Case("b_admin", entry_params, query="?version=1", prepare=_time_entry),
     ("GET", MONTHLY): Case("b_admin", team, query=MONTH_QUERY),
     ("GET", MONTHLY + ".csv"): Case("b_admin", team, query=MONTH_QUERY),
     ("PATCH", MONTHLY): Case("b_admin", team, const({"values": {"nts_sessions": 1}}), query=MONTH_QUERY,

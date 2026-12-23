@@ -29,7 +29,7 @@ from app.teams.members import _is_current
 
 # Stored with every submitted month. Change it with any change to which row an
 # activity goes to or what an item counts: a submitted month is never recounted.
-MAPPING_VERSION = "ARRL Form 2 of 11-13-2024, mapping 1"
+MAPPING_VERSION = "ARRL Form 2 of 11-13-2024, mapping 2"
 
 # Where an activity is counted: items 5 and 7 (a net session), one of items
 # 8 to 15, or nowhere.
@@ -193,6 +193,7 @@ async def build(db, team, zone, month, instant, header, edits):
     rows = []
     for activity in activities:
         found = sorted({p for board_id in activity.board_ids for p in purposes.get(board_id) or []})
+        found = found or sorted({entry.purpose for entry in activity.entries})
         automatic, why = default_row(activity, found, activity.net_id in drills)
         moved = placements.get(activity.key)
         row = moved["row"] if moved else automatic

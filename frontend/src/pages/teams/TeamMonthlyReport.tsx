@@ -181,8 +181,8 @@ function MonthlyReportPage() {
       {!data.over && <Alert severity="info">{monthLabel(data.month)} isn&apos;t over, so it can&apos;t be marked as submitted yet.</Alert>}
       {data.submitted && <Alert severity="success" action={data.actions.reopen
         ? <Button color="inherit" sx={{ minHeight: 44 }} onClick={() => setConfirming('reopen')}>Reopen</Button> : undefined}>
-        Marked as submitted {formatDateTime(data.submitted.at, false)}{data.submitted.by && ` by ${data.submitted.by}`}.
-        This page shows what was submitted.
+        Reviewed and entered in ARES Form 2 {formatDateTime(data.submitted.at, false)}{data.submitted.by && ` by ${data.submitted.by}`}.
+        This page shows the figures as they were then.
       </Alert>}
       {/* Shows when the records count differently from what was submitted. */}
       {data.changed.length > 0 && <Alert severity="warning">
@@ -213,7 +213,7 @@ function MonthlyReportPage() {
       {data.actions.submit && <Box>
         <ManagementButton variant="contained" busy={busy} onClick={() => setConfirming('submit')}>Mark as submitted</ManagementButton>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Do this after you send it on ARRL&apos;s site. ECTLogger doesn&apos;t send anything.
+          Do this once you have reviewed the figures and entered them in ARES Form 2 on ARRL&apos;s site. ECTLogger doesn&apos;t send it for you.
         </Typography>
       </Box>}
 
@@ -226,7 +226,7 @@ function MonthlyReportPage() {
               {data.attention_count > 0 && <Alert severity="warning">
                 {plural(data.attention_count, 'entry under Needs attention is', 'entries under Needs attention are')} not resolved.
               </Alert>}
-              <Typography>Every figure and the records behind it are kept as they are now.</Typography>
+              <Typography>This records that you reviewed the figures and entered them in ARES Form 2. They are kept as they are now.</Typography>
             </Stack>}
         </DialogContent>
         <DialogActions>

@@ -10,7 +10,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.models import TeamApplication, TeamChangeRequest, TeamIssuedItem, TeamMembership, TeamServedAgency, TeamUnit
+from app.models import TeamApplication, TeamChangeRequest, TeamIssuedItem, TeamMembership, TeamServedAgency, TeamTimeEntry, TeamUnit
 from app.routers.teams_applications import _response as application_response
 from app.routers.teams_core import Db, SignedIn, Viewer, _load_team, _team_for
 from app.routers.teams_members import roster_rows
@@ -327,6 +327,12 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     own_actions = await open_actions.own_download(db, team.id, member.id)
     if own_actions:
         result["open_actions"] = own_actions
+    # Time they logged, when there is any.
+    own_time = (await db.scalars(select(TeamTimeEntry).where(TeamTimeEntry.membership_id == member.id)
+                                 .order_by(TeamTimeEntry.day, TeamTimeEntry.id))).all()
+    if own_time:
+        result["time_logged"] = [{name: getattr(e, name) for name in (
+            "what", "purpose", "day", "started_at", "ended_at", "minutes", "travel_minutes")} for e in own_time]
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

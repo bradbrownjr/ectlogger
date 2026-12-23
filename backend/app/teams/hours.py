@@ -21,17 +21,22 @@ nothing of purposes, Form 2 rows or export rounding.
   two of the same kind the one that started earlier keeps it.
 - Travel is carried beside the hours and is never part of them.
 - A member's own "I was there" counts once the board's keeper confirms it.
+- Time a member reports themselves (TeamTimeEntry) counts at once and is shown
+  as reported. Entries with the same words, purpose and day are one activity.
+  With a start and end it ranks below a net, so it adds only minutes no board
+  or net has. With a total alone nobody can tell what it overlaps.
 
 Everything is worked out in whole seconds and UTC. Each person's figure for an
 activity is then cut to whole minutes, and every total is a sum of those, so
 the totals add up by hand and never exceed the time on the clock.
 """
 import calendar
+import hashlib
 import json
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_, select
@@ -40,7 +45,7 @@ from sqlalchemy.orm import load_only
 from app.audit import AUDIT_RETENTION_DAYS
 from app.models import (
     AuditEvent, CheckIn, Net, NetRole, NetStatus, NetTemplate, StationStatus, TeamHistory, TeamMemberProfile,
-    TeamMembership, TeamMemberTag, TeamTagBoard, User,
+    TeamMembership, TeamMemberTag, TeamTagBoard, TeamTimeEntry, User,
 )
 from app.services.account_duplicates import base_callsign
 from app.services.demo_nets import real_nets
@@ -50,7 +55,8 @@ from app.teams.maintenance import local_day
 from app.teams.people import display_callsign, display_name
 from app.utils import user_callsigns
 
-BOARD, NET = "board", "net"
+BOARD, NET, REPORTED = "board", "net", "reported"
+RANK = {BOARD: 0, NET: 1, REPORTED: 2}
 OPEN_NET = (NetStatus.LOBBY, NetStatus.ACTIVE)
 ENDED_NET = (NetStatus.CLOSED, NetStatus.ARCHIVED)
 
@@ -91,12 +97,13 @@ GONE = ("historical", "before_joining")
 
 @dataclass
 class PersonTime:
-    """One person's share of one activity. minutes = board + net."""
+    """One person's share of one activity. minutes = board + net + reported."""
     person: dict  # membership_id, name, callsign
     external: bool
     minutes: int = 0
     board_minutes: int = 0
     net_minutes: int = 0
+    reported_minutes: int = 0
     # Left out as already counted: by this activity's board, and by another activity.
     overlap_here_minutes: int = 0
     overlap_elsewhere_minutes: int = 0
@@ -112,8 +119,9 @@ class Activity:
     open: bool
     net_id: int | None = None
     board_ids: list = field(default_factory=list)
+    entries: list = field(default_factory=list)  # TeamTimeEntry; then it has no net or board
     people: list = field(default_factory=list)  # PersonTime, externals included
-    # Each entry: the person, the source ("board" or "net"), a reason and its message.
+    # Each entry: the person, the source ("board", "net" or "reported"), a reason and its message.
     missing: list = field(default_factory=list)
     unconfirmed: list = field(default_factory=list)  # in the hours, unlike the others
     unresolved: list = field(default_factory=list)
@@ -175,7 +183,7 @@ def share_out(spans):
     for source, own in spans.items():
         for start, end in merge(own):
             # A board beats a net, then the earlier start. The rest only makes a tie repeatable.
-            rank = (source[1] != BOARD, start, source[0], not source[2])
+            rank = (RANK[source[1]], start, source[0], not source[2])
             edges += [(start, True, rank, source), (end, False, rank, source)]
     edges.sort(key=lambda edge: edge[0])
     present, previous = {}, None
@@ -424,6 +432,27 @@ async def _load_headers(db, team_id, zone):
     return found, nets
 
 
+async def _load_entries(db, team_id, zone):
+    """{key: Activity} of the time members reported themselves. The key is made
+    from what the activity is, so it stays the same when an entry comes or goes
+    and a monthly report keeps where it was counted."""
+    found = {}
+    for entry in (await db.scalars(select(TeamTimeEntry).where(TeamTimeEntry.team_id == team_id)
+                                   .order_by(TeamTimeEntry.id))).all():
+        same = f"{entry.day}|{entry.purpose}|{' '.join(entry.what.split()).casefold()}"
+        key = f"time-{hashlib.sha256(same.encode()).hexdigest()[:16]}"
+        if key not in found:
+            found[key] = Activity(key, entry.what, entry_at(entry, zone), entry.day, False)
+        found[key].entries.append(entry)
+        found[key].started_at = min(found[key].started_at, entry_at(entry, zone))
+    return found
+
+
+def entry_at(entry, zone):
+    """When it began, or noon of its day for a total."""
+    return _utc(entry.started_at or datetime.combine(entry.day, time(12), ZoneInfo(zone)))
+
+
 async def _load_rows(db, activities):
     """(check-ins, visits, {net id: accounts that were net control})."""
     net_ids = [a.net_id for a in activities if a.net_id is not None]
@@ -524,6 +553,7 @@ class _Tally:
         self.roster = roster
         self.spans = defaultdict(lambda: defaultdict(list))  # membership id -> source -> spans
         self.travel = defaultdict(int)  # (activity key, membership id, external) -> minutes
+        self.untimed = defaultdict(int)  # the same: reported as a total, so not on the clock
 
     def note(self, activity, member_id, source, reason):
         listing, messages = next(pair for pair in (
@@ -533,7 +563,7 @@ class _Tally:
         if entry not in listing:  # rechecks repeat it
             listing.append(entry)
 
-    def add(self, activity, member_id, source, at, span, problem, travel=0):
+    def add(self, activity, member_id, source, at, span, problem, travel=0, untimed=0):
         """Judged on the day each stay began. Someone who joins partway
         through an activity counts from their next stay."""
         status = self.roster.standing(member_id, at)
@@ -543,6 +573,8 @@ class _Tally:
         external = status == "external"
         if travel:
             self.travel[activity.key, member_id, external] += travel
+        if untimed:
+            self.untimed[activity.key, member_id, external] += untimed
         if problem:
             self.note(activity, member_id, source, problem)
         if span:
@@ -570,6 +602,12 @@ class _Tally:
             at = _utc(visit.in_at or visit.en_route_at)
             self.add(by_board[visit.board_id], visit.membership_id, BOARD, at, *visit_span(visit),
                      travel=visit.travel_minutes or 0)
+        for activity in activities:
+            for entry in activity.entries:
+                timed = entry.started_at is not None
+                self.add(activity, entry.membership_id, REPORTED, entry_at(entry, self.roster.zone),
+                         (_utc(entry.started_at), _utc(entry.ended_at)) if timed else None, None,
+                         travel=entry.travel_minutes, untimed=0 if timed else entry.minutes)
 
     def window(self):
         every = [span for sources in self.spans.values() for spans in sources.values() for span in spans]
@@ -577,21 +615,24 @@ class _Tally:
 
     def fill(self, activities):
         by_key = {a.key: a for a in activities}
-        seconds = defaultdict(lambda: {BOARD: 0, NET: 0, "here": 0, "elsewhere": 0})
+        seconds = defaultdict(lambda: {BOARD: 0, NET: 0, REPORTED: 0, "here": 0, "elsewhere": 0})
         for member_id, spans in self.spans.items():
             for (key, source, external), (counted, here, elsewhere) in share_out(spans).items():
                 share = seconds[key, member_id, external]
                 share[source] += counted
                 share["here"] += here
                 share["elsewhere"] += elsewhere
+        for source, minutes in self.untimed.items():
+            seconds[source][REPORTED] += minutes * 60
         for key, member_id, external in sorted({*seconds, *self.travel}):
             if key not in by_key:
                 continue
             share = seconds[key, member_id, external]
-            minutes = (share[BOARD] + share[NET]) // 60
+            present = (share[BOARD] + share[NET]) // 60
+            minutes = (share[BOARD] + share[NET] + share[REPORTED]) // 60
             by_key[key].people.append(PersonTime(
                 self.roster.people[member_id], external, minutes=minutes, board_minutes=share[BOARD] // 60,
-                net_minutes=minutes - share[BOARD] // 60, overlap_here_minutes=share["here"] // 60,
+                net_minutes=present - share[BOARD] // 60, reported_minutes=minutes - present, overlap_here_minutes=share["here"] // 60,
                 overlap_elsewhere_minutes=share["elsewhere"] // 60,
                 travel_minutes=self.travel.get((key, member_id, external), 0)))
 
@@ -600,6 +641,7 @@ async def load_activities(db, team_id, zone, first, last, instant=None):
     """The team's activities that started on these days, oldest first, with
     each person's time. zone is the team's time zone name. The same number of queries whatever the size."""
     headers, nets = await _load_headers(db, team_id, zone)
+    headers |= await _load_entries(db, team_id, zone)
     chosen = [a for a in headers.values() if first <= a.day <= last]
     if not chosen:
         return []
@@ -612,7 +654,9 @@ async def load_activities(db, team_id, zone, first, last, instant=None):
         net_ids, board_ids = await _overlapping(db, team_id, *window)
         keys = {a.key for a in chosen}
         others = [a for a in headers.values() if a.key not in keys
-                  and (a.net_id in net_ids or board_ids.intersection(a.board_ids))]
+                  and (a.net_id in net_ids or board_ids.intersection(a.board_ids)
+                       or any(e.started_at is not None and _utc(e.started_at) < window[1] and _utc(e.ended_at) > window[0]
+                              for e in a.entries))]
         tally.add_rows(others, nets, *await _load_rows(db, others))
     tally.fill(chosen)
 
@@ -620,14 +664,14 @@ async def load_activities(db, team_id, zone, first, last, instant=None):
         return a.people or a.missing or a.unresolved or a.not_counted
 
     # A lobby nobody on the team is in has not run.
-    chosen = [a for a in chosen if a.board_ids or nets[a.net_id].status != NetStatus.LOBBY or attended(a)]
+    chosen = [a for a in chosen if a.board_ids or a.entries or nets[a.net_id].status != NetStatus.LOBBY or attended(a)]
     return sorted(chosen, key=lambda a: (a.started_at, a.key))
 
 
 # ========== THE REPORT ==========
 
-FIGURES = ("minutes", "board_minutes", "net_minutes", "overlap_here_minutes", "overlap_elsewhere_minutes",
-           "travel_minutes")
+FIGURES = ("minutes", "board_minutes", "net_minutes", "reported_minutes", "overlap_here_minutes",
+           "overlap_elsewhere_minutes", "travel_minutes")
 
 
 def _figures(rows):
@@ -656,7 +700,14 @@ def _activity_response(activity, zone):
                 started_at=activity.started_at.astimezone(ZoneInfo(zone)), date=activity.day, open=activity.open,
                 people=rows(activity.team), missing=activity.missing, unconfirmed=activity.unconfirmed,
                 unresolved=activity.unresolved,
-                not_counted=activity.not_counted)
+                not_counted=activity.not_counted, entries=[dict(
+                    id=e.id, membership_id=e.membership_id, what=e.what, purpose=e.purpose, day=e.day,
+                    start=_clock(e.started_at, zone), end=_clock(e.ended_at, zone), minutes=e.minutes,
+                    travel_minutes=e.travel_minutes, version=e.version) for e in activity.entries])
+
+
+def _clock(value, zone):
+    return value and _utc(value).astimezone(ZoneInfo(zone)).time()
 
 
 def report(activities, zone, *, membership_id=None):
@@ -677,6 +728,7 @@ def report(activities, zone, *, membership_id=None):
         fields = _activity_response(activity, zone)
         for name in ("people", "missing", "unconfirmed", "unresolved", "not_counted"):
             fields[name] = [row for row in fields[name] if row["membership_id"] == membership_id]
+        fields["entries"] = [row for row in fields["entries"] if row["membership_id"] == membership_id]
         if any(fields[name] for name in ("people", "missing", "unconfirmed", "unresolved", "not_counted")):
             own.append(fields)
     return dict(**result, people=[row for row in _by_person(team) if row["membership_id"] == membership_id],

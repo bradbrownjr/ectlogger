@@ -3,13 +3,15 @@ import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import AddIcon from '@mui/icons-material/Add';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import BackArrow from '../../components/teams/BackArrow';
 import HoursReport from '../../components/teams/hours/HoursReport';
 import PeriodPicker from '../../components/teams/hours/PeriodPicker';
+import { RemoveEntryDialog, TimeEntryDialog } from '../../components/teams/hours/TimeEntryDialog';
 import { recordDate } from '../../components/teams/MemberFields';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamHoursApi, type HoursReportData } from '../../services/teamHours';
+import { teamHoursApi, type HoursEntry, type HoursReportData } from '../../services/teamHours';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../utils/teamExport';
 import { zoneName } from '../../utils/tagBoard';
@@ -37,6 +39,9 @@ function TeamHoursPage() {
   const [teamName, setTeamName] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
+  // The Log time form: a new entry, one being changed, or one about to be removed.
+  const [dialog, setDialog] = useState<{ kind: 'log' | 'remove'; entry?: HoursEntry }>();
+  const [reload, setReload] = useState(0);
   const current = answer?.period === period ? answer : undefined;
   const data = current?.data;
   // Hidden or missing, or not this viewer's to read: nothing to pick a period for.
@@ -56,7 +61,7 @@ function TeamHoursPage() {
         : status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the hours.') });
     });
     return () => { active = false; };
-  }, [id, period]);
+  }, [id, period, reload]);
 
   const download = async () => {
     if (!data) return;
@@ -71,6 +76,8 @@ function TeamHoursPage() {
       setDownloading(false);
     }
   };
+
+  const saved = () => { setDialog(undefined); setReload((value) => value + 1); };
 
   // Before an answer, and after a refused period, the pickers start from today.
   const today = new Date().toLocaleDateString('en-CA');
@@ -99,18 +106,27 @@ function TeamHoursPage() {
       {data && <Typography variant="body2" color="text.secondary">
         {recordDate(data.first_day)} to {recordDate(data.last_day)} · {zoneName(data.timezone)}
       </Typography>}
-      {/* Shows when the API lets this viewer read the report (team staff). A chosen month carries over. */}
-      {data?.actions.monthly_report && <Box>
-        <Button component={RouterLink} variant="outlined" startIcon={<DescriptionOutlinedIcon />} sx={{ minHeight: 44 }}
+      {data && (data.actions.log_time || data.actions.monthly_report) && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+        {/* Shows for anyone on the team: time they put in on their own. */}
+        {data.actions.log_time && <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }}
+          onClick={() => setDialog({ kind: 'log' })}>Log time</Button>}
+        {/* Shows when the API lets this viewer read the report (team staff). A chosen month carries over. */}
+        {data.actions.monthly_report && <Button component={RouterLink} variant="outlined" startIcon={<DescriptionOutlinedIcon />} sx={{ minHeight: 44 }}
           to={`/teams/${teamId}/report${periodMode(period) === 'month' || period === 'last-month' ? `?month=${data.period}` : ''}`}>
           Monthly report
-        </Button>
+        </Button>}
       </Box>}
     </Stack></Paper>}
 
     {downloadError && <Alert severity="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}
     {current?.error && <Alert severity="error">{current.error}</Alert>}
     {!current && <CircularProgress aria-label="Loading hours" />}
-    {data && <HoursReport key={data.period} teamId={id} data={data} />}
+    {data && <HoursReport key={data.period} teamId={id} data={data} actions={{
+      onEdit: (entry) => setDialog({ kind: 'log', entry }), onRemove: (entry) => setDialog({ kind: 'remove', entry }),
+    }} />}
+    {data && dialog?.kind === 'log' && <TimeEntryDialog teamId={id} zone={data.timezone} today={data.as_of.slice(0, 10)} entry={dialog.entry}
+      onClose={() => setDialog(undefined)} onSaved={saved} />}
+    {dialog?.kind === 'remove' && dialog.entry && <RemoveEntryDialog teamId={id} entry={dialog.entry}
+      onClose={() => setDialog(undefined)} onSaved={saved} />}
   </Stack></Container>;
 }

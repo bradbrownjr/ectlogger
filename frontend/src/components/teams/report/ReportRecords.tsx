@@ -5,7 +5,7 @@ import { recordDate } from '../MemberFields';
 import type { MonthlyReportData, ReportActivity, ReportRow, ReportValueKey } from '../../../services/teamReport';
 import { activitiesIn, exactTime, netSessions } from '../../../utils/monthlyReport';
 import { personLabel } from '../../../utils/tagBoard';
-import { boardPath, netPath, plural, recordPath } from '../../../utils/teamHours';
+import { recordsPath, plural, recordPath } from '../../../utils/teamHours';
 
 // ========== THE RECORDS BEHIND A VALUE ==========
 // What an opened line of the report shows. Everything comes from the report's
@@ -19,7 +19,7 @@ const Note = ({ children }: { children: React.ReactNode }) =>
 export function ActivityName({ teamId, activity }: { teamId: number; activity: ReportActivity }) {
   return <>
     {recordDate(activity.date)}{' · '}
-    <TitleLink to={activity.net_id !== null ? netPath(activity.net_id) : boardPath(teamId, activity.board_ids)}>
+    <TitleLink to={recordsPath(teamId, activity)}>
       {activity.name}
     </TitleLink>
   </>;

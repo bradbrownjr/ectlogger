@@ -240,7 +240,8 @@ async def send_review_reminders(db, now: Optional[datetime] = None) -> Dict[int,
 
 
 class TeamReviewReminderService:
-    """Once a day in the web service: send_review_reminders. Same shape as
+    """Once a day in the web service: send_review_reminders, then the monthly
+    report's (teams/report_reminders.py). Same shape as
     teams/retention.py::TeamRetentionService, and started beside it."""
 
     INTERVAL_SECONDS = 24 * 3600
@@ -264,6 +265,7 @@ class TeamReviewReminderService:
     async def _run_loop(self):
         from app.database import AsyncSessionLocal
         from app.logger import logger
+        from app.teams.report_reminders import send_report_reminders
 
         await asyncio.sleep(180)
         while True:
@@ -274,6 +276,11 @@ class TeamReviewReminderService:
                     logger.info("TEAMS", f"Review reminders sent for {len(result)} team(s)")
             except Exception as exc:
                 logger.error("TEAMS", f"Team review reminders failed: {exc}")
+            try:
+                async with AsyncSessionLocal() as db:
+                    await send_report_reminders(db)
+            except Exception as exc:
+                logger.error("TEAMS", f"Monthly report reminders failed: {exc}")
             await asyncio.sleep(self.INTERVAL_SECONDS)
 
 
