@@ -4,6 +4,7 @@ import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import CardActionButton from '../../CardActionButton';
 import Sensitive from '../../shared/Sensitive';
+import TitleLink from '../../shared/TitleLink';
 import type { TeamLocation } from '../../../services/api';
 import { locationTypeLabel } from '../../../utils/teamLocations';
 
@@ -18,11 +19,13 @@ interface Handlers {
 // ========== WHAT A LOCATION SHOWS ==========
 // Name and chips, then what the server sent: the address, coordinates, note and extra columns for team staff, and
 // nothing under the name for a member. Shared by the list rows and the cards.
-function LocationFacts({ location, staff }: { location: TeamLocation; staff: boolean }) {
+function LocationFacts({ location, staff, onOpen }: { location: TeamLocation; staff: boolean; onOpen?: () => void }) {
   const details = Object.entries(location.details ?? {});
   return <>
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-      <Typography variant="h6" component="h2" sx={{ fontSize: '1rem', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>{location.name}</Typography>
+      <Typography variant="h6" component="h2" sx={{ fontSize: '1rem', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
+        <TitleLink onClick={onOpen}>{location.name}</TitleLink>
+      </Typography>
       <Chip size="small" label={locationTypeLabel(location.location_type)} />
       {/* Staff see every location, so they need to tell the ones the team staffs from the rest. */}
       {staff && location.is_supported && <Chip size="small" color="primary" variant="outlined" label="Supported" />}
@@ -41,10 +44,14 @@ function LocationFacts({ location, staff }: { location: TeamLocation; staff: boo
   </>;
 }
 
+// The name opens the location for whoever has its Edit button.
+const openFor = (manage: boolean, location: TeamLocation, onEdit: (location: TeamLocation) => void) =>
+  (manage && !location.archived ? () => onEdit(location) : undefined);
+
 // ========== LOCATION LIST ROW (striped list; the page puts stripedRows on the list) ==========
 export function LocationListRow({ location, staff, manage, onEdit, onArchive, onRestore }: Handlers & { location: TeamLocation; staff: boolean }) {
   return <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, opacity: location.archived ? 0.75 : 1, py: 0.75 }}>
-    <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}><LocationFacts location={location} staff={staff} /></Stack>
+    <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}><LocationFacts location={location} staff={staff} onOpen={openFor(manage, location, onEdit)} /></Stack>
     {/* Team administrators only. */}
     {manage && <Box sx={{ display: 'flex', flexShrink: 0 }}>
       {location.archived
@@ -60,7 +67,7 @@ export function LocationListRow({ location, staff, manage, onEdit, onArchive, on
 // ========== LOCATION CARD (DESIGN.md "Card Grids" and "Card Action Buttons") ==========
 export function LocationCard({ location, staff, manage, onEdit, onArchive, onRestore }: Handlers & { location: TeamLocation; staff: boolean }) {
   return <Card variant="outlined" sx={{ display: 'flex', flexDirection: 'column', width: '100%', opacity: location.archived ? 0.75 : 1 }}>
-    <CardContent sx={{ flex: '1 1 auto', pb: manage ? 1 : 2 }}><Stack spacing={0.5}><LocationFacts location={location} staff={staff} /></Stack></CardContent>
+    <CardContent sx={{ flex: '1 1 auto', pb: manage ? 1 : 2 }}><Stack spacing={0.5}><LocationFacts location={location} staff={staff} onOpen={openFor(manage, location, onEdit)} /></Stack></CardContent>
     {/* Team administrators only, ordered neutral, destructive, then the main action. */}
     {manage && <CardActions disableSpacing sx={{ flexWrap: 'wrap', gap: 0.5, pt: 0 }}>
       {location.archived

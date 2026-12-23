@@ -1,5 +1,6 @@
 import { Chip, Stack, Typography } from '@mui/material';
 import type { TeamImportSummary } from '../../../services/api';
+import TitleLink from '../../shared/TitleLink';
 import { formatDate, formatDateTime } from '../../../utils/dateUtils';
 import {
   CONFLICT_NOTE, importKindLabel, importCountParts, importCountsSentence, importReversalSentence, importStatusLabel, reconciledLabel,
@@ -11,18 +12,20 @@ const STATUS_COLORS = { draft: 'default', committed: 'success', reversed: 'warni
 // Shared by the list of imports and the batch page: the status, who did it and when, the counts as a
 // sentence, whether they add up, and when the file's original cells are removed. Words carry every fact;
 // the chip colour only repeats the status. Counts only: no value from the file is shown here.
-export default function ImportBatchFacts({ batch, preferUtc, showFile = false }: {
+export default function ImportBatchFacts({ batch, preferUtc, showFile = false, to }: {
   batch: TeamImportSummary;
   preferUtc?: boolean;
   /** The list shows the file's name and its source; the batch page has them in its heading. */
   showFile?: boolean;
+  /** The batch's page, so the file name in the list opens it. */
+  to?: string;
 }) {
   const reconciled = reconciledLabel(batch);
   const reversal = importReversalSentence(batch.counts);
   const conflicts = importCountParts(batch.counts).conflicts;
   return <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
     <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-      {showFile && <Typography component="span" variant="subtitle1">{batch.source_name}</Typography>}
+      {showFile && <Typography component="span" variant="subtitle1"><TitleLink to={to}>{batch.source_name}</TitleLink></Typography>}
       <Typography component="span" variant="body2">{importKindLabel(batch.kind)}</Typography>
       <Chip size="small" color={STATUS_COLORS[batch.status] ?? 'default'} label={importStatusLabel(batch.status)} />
     </Stack>

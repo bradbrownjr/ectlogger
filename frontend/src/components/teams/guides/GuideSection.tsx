@@ -18,6 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import AdminFilterBar from '../../admin/AdminFilterBar';
+import TitleLink from '../../shared/TitleLink';
 import { stripedRows } from '../manage/ManagementControls';
 import useLibraryDownload from '../library/useLibraryDownload';
 import { teamLibraryApi, type TeamLibraryItem } from '../../../services/api';
@@ -192,8 +193,15 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
         {rows.slice((page - 1) * 10, page * 10).map((g) => (
           <Stack key={g.id} component="li" spacing={0.5}>
             <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
+              {/* The title does what Open does: a page is a link, a file downloads. */}
               <Typography fontWeight={600} mr="auto">
-                {g.item.title}
+                <TitleLink
+                  to={g.actions.open && g.item.kind === 'page' ? path(g.item.id) : undefined}
+                  onClick={g.actions.open && g.item.kind !== 'page' && g.item.file
+                    ? () => files.download(g.item.id, g.item.file!) : undefined}
+                >
+                  {g.item.title}
+                </TitleLink>
               </Typography>
               <Chip size="small" label={itemStatusLabel(g.item, () => undefined) ?? 'Adopted'} />
             </Stack>

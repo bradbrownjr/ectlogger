@@ -3,6 +3,7 @@ import { Alert, Autocomplete, Box, Divider, Stack, TextField, Typography } from 
 import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSettingResponse } from '../../../services/api';
 import { settingsForTab, sortTeams } from '../../../utils/teams';
 import MemberDialog from '../MemberDialog';
+import TitleLink from '../../shared/TitleLink';
 import TeamError from '../TeamError';
 import SectionSummary from '../SectionSummary';
 import { ManagementButton, ManagementFeedback, ManagementList, managementRow } from './ManagementControls';
@@ -148,7 +149,8 @@ function SectionRequests({ teamId }: { teamId: number }) {
   function linkRow(link: TeamSectionLinkResponse) {
     return <Box key={link.id} component="li" sx={managementRow}>
       <Box sx={{ flex: '1 1 150px', minWidth: 0 }}>
-        <Typography>{link.name}</Typography>
+        {/* The server says whether this viewer may open the other team. */}
+        <Typography><TitleLink to={link.may_open ? `/teams/${link.team_id}` : undefined}>{link.name}</TitleLink></Typography>
         {link.region && <Typography variant="body2" color="text.secondary">{link.region}</Typography>}
       </Box>
       {/* Pending requests need an answer. Active links can be ended. */}

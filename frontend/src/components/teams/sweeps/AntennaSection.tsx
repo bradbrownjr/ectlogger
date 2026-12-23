@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -9,7 +9,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Link,
   ListItemText,
   MenuItem,
   Pagination,
@@ -24,6 +23,7 @@ import { results, type Result } from '../../../services/teamMaintenance';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { libraryDate } from '../../../utils/teamLibrary';
 import AdminFilterBar from '../../admin/AdminFilterBar';
+import TitleLink from '../../shared/TitleLink';
 import { stripedRows } from '../manage/ManagementControls';
 import SweepForm from './SweepForm';
 
@@ -236,13 +236,9 @@ export default function AntennaSection({ team, register, asset }: Props) {
         {filtered.slice((page - 1) * 10, page * 10).map((s) => (
           <Stack component="li" key={s.id} spacing={0.5}>
             <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center">
-              {s.actions.read_setup || s.actions.list_sweeps ? (
-                <Link component={RouterLink} to={path(s.id)} sx={{ mr: 'auto' }}>
-                  {s.name}
-                </Link>
-              ) : (
-                <Typography mr="auto">{s.name}</Typography>
-              )}
+              <Typography mr="auto">
+                <TitleLink to={s.actions.read_setup || s.actions.list_sweeps ? path(s.id) : undefined}>{s.name}</TitleLink>
+              </Typography>
               {s.latest_result && (
                 <>
                   <Typography variant="body2">{libraryDate(s.latest_sweep_date)}</Typography>
@@ -256,7 +252,11 @@ export default function AntennaSection({ team, register, asset }: Props) {
               )}
             </Stack>
             {s.actions.read_setup && (
-              <Typography variant="body2">{s.components?.map((c) => c.name).join(' · ')}</Typography>
+              <Typography variant="body2">
+                {s.components?.map((c, i) => (
+                  <span key={c.id}>{i ? ' · ' : ''}<TitleLink to={`/teams/${team}/equipment/${c.id}`}>{c.name}</TitleLink></span>
+                ))}
+              </Typography>
             )}
             <Needed system={s} />
           </Stack>

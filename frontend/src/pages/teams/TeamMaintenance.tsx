@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -9,7 +9,6 @@ import {
   CircularProgress,
   Container,
   Fab,
-  Link,
   MenuItem,
   Pagination,
   Stack,
@@ -21,6 +20,7 @@ import PrintIcon from '@mui/icons-material/Print';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import TeamTabs from '../../components/teams/TeamTabs';
 import BackArrow from '../../components/teams/BackArrow';
+import TitleLink from '../../components/shared/TitleLink';
 import MemberDialog from '../../components/teams/MemberDialog';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
@@ -297,9 +297,7 @@ function Queue({ team }: { team: number }) {
                 {shown.slice(start, start + pageSize).map((row) => (
                   <Box component="li" key={row.task_id}>
                     <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} alignItems="center">
-                      <Link component={RouterLink} to={`/teams/${team}/equipment/${row.asset_id}#maintenance`}>
-                        {row.asset_name}
-                      </Link>
+                      <TitleLink to={`/teams/${team}/equipment/${row.asset_id}#maintenance`}>{row.asset_name}</TitleLink>
                       <Typography fontWeight="medium">{row.name}</Typography>
                       <StatusChip status={row.status} />
                     </Stack>
@@ -321,7 +319,12 @@ function Queue({ team }: { team: number }) {
             <Box component="ul" sx={stripedRows}>
               {matchingTemplates.slice(start, start + pageSize).map((template) => (
                 <Box component="li" key={template.id}>
-                  <Typography fontWeight="medium">{template.name}</Typography>
+                  {/* The team’s own templates open for editing. */}
+                  <Typography fontWeight="medium">
+                    <TitleLink onClick={template.id > 0 && register?.may_edit ? () => setDialog(template) : undefined}>
+                      {template.name}
+                    </TitleLink>
+                  </Typography>
                   <Typography variant="body2">
                     {[
                       CATEGORY_LABELS[template.category],

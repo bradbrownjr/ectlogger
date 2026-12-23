@@ -9,6 +9,7 @@ import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import CardActionButton from '../CardActionButton';
+import TitleLink from '../shared/TitleLink';
 import FoldingFormSection from '../forms/FoldingFormSection';
 import { managementRow, stripedRows } from './manage/ManagementControls';
 import MemberDialog from './MemberDialog';
@@ -311,7 +312,9 @@ function StationCard({ station, editable, reviewer, busy, historyOpen, onHistory
       onClick={onClick} sx={{ minWidth: 44, minHeight: 44 }}>{child}</IconButton></span></Tooltip>;
   return <Paper variant="outlined" sx={{ p: 2, minWidth: 0 }}>
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
-      <Typography variant="subtitle1" component="h3" sx={{ overflowWrap: 'anywhere' }}>{station.name}</Typography>
+      <Typography variant="subtitle1" component="h3" sx={{ overflowWrap: 'anywhere' }}>
+        <TitleLink onClick={editable ? onEdit : undefined}>{station.name}</TitleLink>
+      </Typography>
       <Chip size="small" label={kindLabel(station.kind)} />
     </Box>
     <Stack spacing={0.5}>

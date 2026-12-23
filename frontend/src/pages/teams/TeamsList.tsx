@@ -11,6 +11,7 @@ import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SortByAlphaIcon from '@mui/icons-material/SortByAlpha';
 import CardActionButton from '../../components/CardActionButton';
+import TitleLink from '../../components/shared/TitleLink';
 import StartTeamDialog from '../../components/teams/StartTeamDialog';
 import { ProgramChips, TeamAvatar } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
@@ -33,7 +34,7 @@ function TeamCard({ team }: { team: TeamListItem & { stage?: string } }) {
           <Stack direction="row" alignItems="center" spacing={1.5}>
             <TeamAvatar name={team.name} />
             <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography variant="subtitle1" component="h3" fontWeight="medium">{team.name}</Typography>
+              <Typography variant="subtitle1" component="h3" fontWeight="medium"><TitleLink to={path}>{team.name}</TitleLink></Typography>
               <Typography variant="body2" color="text.secondary">{[team.region, team.country].filter(Boolean).join(', ')}</Typography>
             </Box>
           </Stack>

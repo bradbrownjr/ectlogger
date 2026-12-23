@@ -777,8 +777,10 @@ async def test_it_counts_in_hours_like_any_visit(client, db, room, owner):
     await tap(client, room["key"], await one(client, room["key"], "avery"))
     visit = await db.scalar(select(TeamMemberTag))
     visit.in_at = visit.out_at - timedelta(minutes=45)
-    await db.commit()
     today = now().date()
+    # Just after midnight the visit starts yesterday, before the record was made.
+    (await db.get(TeamMembership, room["avery"].id)).joined_on = today - timedelta(days=2)
+    await db.commit()
     activities = await hours.load_activities(db, room["team"].id, "UTC", today - timedelta(days=2), today + timedelta(days=2))
     assert [(person.person["callsign"], person.minutes) for item in activities for person in item.people] == [("KC1AAA", 45)]
 

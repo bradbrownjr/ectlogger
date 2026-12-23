@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Box, Chip, Link, Pagination, Stack, Typography } from '@mui/material';
+import { Box, Chip, Pagination, Stack, Typography } from '@mui/material';
 import CompactRow from './CompactRow';
+import TitleLink from '../../shared/TitleLink';
 import type { LibraryReference } from '../../../services/api';
 import { appliesToLabel, libraryDate, pageCountFor, pageOf, referenceFacts, referenceStatusChip } from '../../../utils/teamLibrary';
 
@@ -31,7 +32,7 @@ export function ReferenceEntry({ reference, byId, note, chips, actions }: Refere
     reference.last_reviewed_on && `Checked ${libraryDate(reference.last_reviewed_on)}`].filter(Boolean).join(' \u00b7 ');
   const hasDetails = Boolean(dates || reference.description || note);
   return <CompactRow label={reference.title}
-    title={<Link href={reference.url} target="_blank" rel="noopener noreferrer" variant="subtitle1" fontWeight="medium">{reference.title}</Link>}
+    title={<TitleLink href={reference.url} variant="subtitle1" fontWeight="medium">{reference.title}</TitleLink>}
     chips={<>
       {status && (newer
         // "Replaced by {title}" opens the newer entry's document.
