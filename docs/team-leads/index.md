@@ -55,6 +55,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team hours](/docs/team-leads/hours/)** covers the hours report: which time counts, fixing the time that doesn't, and downloading the report as a spreadsheet.
 
+**[Monthly report](/docs/team-leads/monthly-report/)** covers ARRL's Form 2: where each item comes from, moving an activity to another item, and marking a month as submitted.
+
 **[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the permissions, the settings, and linking to a section team.
 
 **[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.

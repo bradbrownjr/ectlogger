@@ -145,6 +145,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'retention.applied': 'Removed records under the retention settings',
   'roster.exported': 'Exported the roster',
   'roster.hours_exported': 'Downloaded the hours report',
+  'report.monthly_changed': 'Changed the monthly report',
+  'report.monthly_exported': 'Downloaded the monthly report',
+  'report.monthly_reopened': 'Reopened a submitted monthly report',
+  'report.monthly_submitted': 'Marked a monthly report as submitted',
   'team.archived': 'Archived the team',
   'team.asset_owner_added': 'Added an equipment owner',
   'team.asset_owner_archived': 'Archived an equipment owner',
@@ -394,6 +398,16 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'roster.hours_exported':
       extra = typeof details.period === 'string' ? details.period : '';
       break;
+    case 'report.monthly_exported':
+    case 'report.monthly_reopened':
+    case 'report.monthly_submitted':
+    case 'report.monthly_changed': {
+      // The month, and the items changed, never the figures or text.
+      const month = typeof details.month === 'string' ? details.month : '';
+      const changed = names(details.changed).join('; ');
+      extra = [month, changed && `(${changed})`].filter(Boolean).join(' ');
+      break;
+    }
     case 'team.asset_report_exported':
       extra = details.report === 'donations' ? 'donations' : 'equipment by owner';
       break;
@@ -681,7 +695,8 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   // A saved roster view is a roster tool, not a team setting.
   if (action.startsWith('team.view_')) return 'members';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
-  if (/^(membership|member|application|invite|roster)\./.test(action)) return 'members';
+  // The monthly report sits with the hours download (roster.hours_exported).
+  if (/^(membership|member|application|invite|roster|report)\./.test(action)) return 'members';
   return 'other';
 }
 

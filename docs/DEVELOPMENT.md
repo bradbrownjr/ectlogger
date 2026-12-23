@@ -885,6 +885,20 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 
 Tests: `backend/tests/test_teams_hours.py`, worked by hand in comments, `test_teams_hours_export.py`, `frontend/src/utils/teamHours.test.ts` and `components/teams/hours/HoursReport.test.tsx`.
 
+## Teams: monthly report
+
+`teams/monthly_report.py` is ARRL ARES Form 2 ([instructions](https://ares.arrl.org/aresform2instructions.pdf), update of 11-13-2024). Who was there and for how long comes from `load_activities`, so it agrees with the Hours page. `build()` returns plain JSON values, which `routers/teams_monthly_report.py` sends and, on submit, stores whole.
+
+- **Tables** (Alembic `0035`): `team_report_headers` (section, jurisdiction and EC name as typed, one row per team), `team_monthly_reports` (one month's typed figures, edited text and moved activities, in `edits`), `team_monthly_submissions` (the snapshot). A snapshot is never changed: reopening stamps `reopened_at`, and submitting again adds a row. One row per month may have `reopened_at` null. A later section share (5.22) reads that row.
+- **Rows.** `default_row`: a board with no net that nobody signed in on is left off; then the board's `purposes` (`PURPOSE_ROWS`, the first match wins), then a net with a drill plan to item 9 (item 5 of ARRL's instructions sends special training nets there), then any other net to items 5 and 7, then a board to item 15. A net counted under Meetings is also a net session (`SESSION_ROWS`), since ARRL takes only special nets out of item 5. **Change `MAPPING_VERSION` with any change to this or to what an item counts.** It is stored with each submission.
+- **Item 4** judges each record at the last second of the month with `hours.standing` and `hours.stage_at`. Active and reserve count. A record the history can't judge is listed, never counted.
+- **Item 7** is distinct callsigns per net, the callsign form `services/station_rows.py` groups by, so rechecks and second places don't count again.
+- **Submitting** takes the page's `fingerprint` (a hash of everything shown) and the number of Needs attention entries the person confirmed. Either one stale is a 409.
+- **Who.** `may_see_monthly_report` is `may_see_team_hours`. `may_edit_monthly_report` and `may_submit_monthly_report` need a team administrator or whole-team roster manager, on a team that is not archived. The Hours response's `actions.monthly_report` shows the link.
+- Edits, submissions and reopening go to the team history (`report.monthly_*`) and the activity log (`team.report_*`). CSV downloads go to the team history.
+
+Tests: `backend/tests/test_teams_monthly_report.py`, with a month worked by hand in `november()`, and `frontend/src/utils/monthlyReport.test.ts`.
+
 ## Teams: import kinds
 
 `backend/app/teams/imports/kinds.py` registers the members, equipment, stations and capabilities handlers. Each handler loads team state and targets, evaluates rows, applies decisions, writes and reverses records, and supplies templates and reference keys. The shared service owns batches, mapping, preview, retention and transaction boundaries. Station and capability writes use `teams/station_writes.py`, shared with the station routes. Equipment writes use `teams/equipment_writes.py`. Related keys are scoped to the team and source namespace. Import rows keep source cells and dependency details encrypted. Station tests are not imported.

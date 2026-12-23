@@ -3902,3 +3902,56 @@ class TeamRosterTemplate(Base):
     published_at = Column(UTCDateTime)
     published_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     version = Column(Integer, nullable=False, default=1)
+
+
+class TeamReportHeader(Base):
+    """What the team's monthly report says about itself and no setting holds
+    (teams/monthly_report.py): typed once, carried to the next month."""
+    __tablename__ = "team_report_headers"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    section = Column(String(200))
+    jurisdiction = Column(String(200))
+    ec_name = Column(String(200))
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class TeamMonthlyReport(Base):
+    """What somebody changed on one month's report: typed figures, edited text
+    and where an activity is counted. Everything else is read from the records."""
+    __tablename__ = "team_monthly_reports"
+    __table_args__ = (UniqueConstraint("team_id", "month", name="uq_team_monthly_report"),)
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False)
+    month = Column(String(7), nullable=False)  # 2026-12, in the team's time zone
+    edits = Column(JSON, nullable=False, default=dict)  # schemas.TeamMonthlyReportEdit, merged
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class TeamMonthlySubmission(Base):
+    """A month marked as submitted. snapshot is never changed afterward;
+    reopening only stamps the row, and submitting again adds another."""
+    __tablename__ = "team_monthly_submissions"
+    # MySQL has no partial indexes; all writers also serialize under the team lock.
+    __table_args__ = (
+        Index("uq_team_monthly_submission", "team_id", "month", unique=True,
+              sqlite_where=text("reopened_at IS NULL"), postgresql_where=text("reopened_at IS NULL"))
+        .ddl_if(dialect=("sqlite", "postgresql")),
+    )
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    month = Column(String(7), nullable=False)
+    submitted_at = Column(UTCDateTime, nullable=False)
+    submitted_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    submitted_by_label = Column(String(255))
+    mapping_version = Column(String(60), nullable=False)
+    snapshot = Column(JSON, nullable=False)
+    reopened_at = Column(UTCDateTime)
+    reopened_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    reopened_by_label = Column(String(255))
+

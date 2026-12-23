@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Chip, Collapse, Link, ListItemButton, Paper, Stack, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -9,7 +9,7 @@ import type { HoursActivity, HoursPerson, HoursReportData, HoursRow } from '../.
 import { personLabel } from '../../../utils/tagBoard';
 import {
   boardPath, breakdownText, byHours, formatHours, needsAttention, netPath, notCountedRows, overlapLine, plural, recordPath,
-  type IssueGroup,
+  type AttentionActivity, type IssueGroup,
 } from '../../../utils/teamHours';
 
 const panel = { p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' } as const;
@@ -18,7 +18,7 @@ const linkButton = { minHeight: 44, ml: -1 } as const;
 
 const matchesPerson = (person: { name: string | null; callsign: string | null }, query: string) =>
   personLabel({ membership_id: 0, ...person }).toLocaleLowerCase().includes(query);
-const matchesActivity = (activity: HoursActivity, query: string) =>
+const matchesActivity = (activity: Pick<HoursActivity, 'name' | 'date'>, query: string) =>
   `${activity.name} ${activity.date} ${recordDate(activity.date)}`.toLocaleLowerCase().includes(query);
 
 // ========== A PERSON'S HOURS ==========
@@ -42,7 +42,7 @@ function PeopleList({ teamId, people, label, empty }: { teamId: number; people: 
 // ========== NEEDS ATTENTION ==========
 // Time somebody may have given that is not in the hours. Each line says why, who,
 // and links to where it is fixed: the name (their record), or the net or board.
-function FixLine({ teamId, activity, group, staff }: { teamId: number; activity: HoursActivity; group: IssueGroup; staff: boolean }) {
+function FixLine({ teamId, activity, group, staff }: { teamId: number; activity: AttentionActivity; group: IssueGroup; staff: boolean }) {
   return <Box>
     <Typography variant="body2">{group.message}</Typography>
     <Typography variant="body2" color="text.secondary" component="div">
@@ -59,18 +59,27 @@ function FixLine({ teamId, activity, group, staff }: { teamId: number; activity:
   </Box>;
 }
 
-function NeedsAttention({ teamId, data }: { teamId: number; data: HoursReportData }) {
-  const { rows, count } = needsAttention(data.activities);
+// Also drawn on the Monthly report, which passes its own title and, in extra,
+// the lines that aren't about a net or board (more counts them).
+export function NeedsAttention({ teamId, activities, wholeTeam, title = 'Needs attention', more = 0, extra }: {
+  teamId: number;
+  activities: readonly AttentionActivity[];
+  wholeTeam: boolean;
+  title?: string;
+  more?: number;
+  extra?: ReactNode;
+}) {
+  const { rows, count } = needsAttention(activities);
   const heading = useId();
-  if (!count) return null;
+  if (!count && !more) return null;
   return <Paper component="section" aria-labelledby={heading} sx={{ ...panel, border: 2, borderColor: 'warning.main' }}>
     <Typography id={heading} variant="h6" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <WarningAmberIcon color="warning" aria-hidden />Needs attention ({count})
+      <WarningAmberIcon color="warning" aria-hidden />{title} ({count + more})
     </Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-      {data.whole_team ? 'This time is not in the hours.' : 'This time of yours is not in the hours. Ask a team lead about it.'}
-    </Typography>
-    <ManagementList items={rows} label="activities" empty=""
+    {count > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      {wholeTeam ? 'This time is not in the hours.' : 'This time of yours is not in the hours. Ask a team lead about it.'}
+    </Typography>}
+    {count > 0 && <ManagementList items={rows} label="activities" empty=""
       matches={(row, query) => matchesActivity(row.activity, query)
         || row.groups.some((group) => group.people.some((person) => matchesPerson(person, query)))}
       render={({ activity, groups }) => <li key={activity.key}>
@@ -79,9 +88,10 @@ function NeedsAttention({ teamId, data }: { teamId: number; data: HoursReportDat
             <Typography component="h3" variant="subtitle2">{activity.name} · {recordDate(activity.date)}</Typography>
             {activity.open && <Chip size="small" label="Still open" />}
           </Box>
-          {groups.map((group) => <FixLine key={group.key} teamId={teamId} activity={activity} group={group} staff={data.whole_team} />)}
+          {groups.map((group) => <FixLine key={group.key} teamId={teamId} activity={activity} group={group} staff={wholeTeam} />)}
         </Stack>
-      </li>} />
+      </li>} />}
+    {extra}
   </Paper>;
 }
 
@@ -152,7 +162,7 @@ export default function HoursReport({ teamId, data }: { teamId: number; data: Ho
   const guests = data.externals ?? [];
   return <Stack spacing={2}>
     <Totals data={data} />
-    <NeedsAttention teamId={teamId} data={data} />
+    <NeedsAttention teamId={teamId} activities={data.activities} wholeTeam={data.whole_team} />
 
     {/* ========== PEOPLE ========== */}
     <Paper component="section" sx={panel}>
@@ -167,7 +177,7 @@ export default function HoursReport({ teamId, data }: { teamId: number; data: Ho
       <Typography variant="h6" component="h2" sx={{ mb: 1 }}>{data.whole_team ? 'Activities' : 'Your activities'}</Typography>
       {/* Newest first; the server sends them oldest first. */}
       <ManagementList items={[...data.activities].reverse()} label="activities" matches={matchesActivity}
-        empty={data.whole_team ? 'No nets or tag boards in this period.' : 'You have no nets or tag boards in this period.'}
+        empty={data.whole_team ? 'No nets or activities in this period.' : 'You have no nets or activities in this period.'}
         render={(activity) => <ActivityRow key={activity.key} teamId={teamId} activity={activity} wholeTeam={data.whole_team} />} />
     </Paper>
 

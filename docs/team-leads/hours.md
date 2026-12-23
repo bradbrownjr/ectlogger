@@ -24,6 +24,8 @@ Dates are in the team's time zone. The period is part of the page's address, so 
 
 The page shows the totals, then **People**, then **Activities**. Click an activity to see who was on it. External guests are listed separately and are not in the team's totals.
 
+For ARRL's Form 2, click **Monthly report** on this page. See [Monthly report](/docs/team-leads/monthly-report/).
+
 ## What counts
 
 - **Which nets and boards.** A net counts when its **Team** field names your team. Every tag board counts. A net and the tag board linked to it are one activity. Demo nets, cancelled nets and nets that never ran are left out.

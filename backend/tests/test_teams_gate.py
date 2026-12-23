@@ -795,6 +795,25 @@ BOARD = BOARD_LIST + "/{board_id}"
 VISIT = BOARD + "/tags/{member_tag_id}"
 
 
+# ---------- Monthly report ----------
+MONTHLY = "/api/teams/{team_id}/monthly-report"
+# A month long over, so it can be submitted.
+MONTH_QUERY = "?month=2026-01"
+
+
+async def _submit_body(db, w):
+    from app.teams import monthly_report
+    content = await monthly_report.build(db, await db.get(Team, w.B), "UTC", "2026-01", NOW, None, {})
+    return {"fingerprint": monthly_report.fingerprint(content), "confirmed_attention": content["attention_count"]}
+
+
+async def _submitted(client, db, w):
+    from app.models import TeamMonthlySubmission
+    db.add(TeamMonthlySubmission(team_id=w.B, month="2026-01", submitted_at=NOW, mapping_version="test",
+                                 snapshot={}))
+    await db.commit()
+
+
 async def seed_tag_board(db, w):
     from app.models import TeamMemberTag, TeamTagBoard
 
@@ -828,6 +847,12 @@ BOARD_CASES = {
     # Read with a seeded board, so a leaked place or task would show.
     ("GET", "/api/teams/{team_id}/hours"): Case("b_admin", team),
     ("GET", "/api/teams/{team_id}/hours.csv"): Case("b_admin", team),
+    ("GET", MONTHLY): Case("b_admin", team, query=MONTH_QUERY),
+    ("GET", MONTHLY + ".csv"): Case("b_admin", team, query=MONTH_QUERY),
+    ("PATCH", MONTHLY): Case("b_admin", team, const({"values": {"nts_sessions": 1}}), query=MONTH_QUERY,
+                             whole_team=True),
+    ("POST", MONTHLY + "/submit"): Case("b_admin", team, _submit_body, query=MONTH_QUERY, whole_team=True),
+    ("POST", MONTHLY + "/reopen"): Case("b_admin", team, query=MONTH_QUERY, whole_team=True, prepare=_submitted),
     ("GET", BOARD_LIST): Case("b_member", team),
     ("POST", BOARD_LIST): Case("b_member", team, const({"name": "Drill"}), staff=False),
     ("GET", BOARD + "/header"): Case("b_member", board_params),
