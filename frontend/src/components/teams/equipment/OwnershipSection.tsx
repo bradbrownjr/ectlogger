@@ -101,8 +101,8 @@ export default function OwnershipSection({ teamId, asset, onChanged }: {
     {!ownership && !error && <CircularProgress aria-label="Loading the ownership history" size={24} sx={{ mt: 1 }} />}
 
     {/* ========== THE FACTS: how it came in, cost, value, insurance, grant details ========== */}
-    {a && <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'max-content 1fr' }, columnGap: 3, rowGap: { xs: 0.5, sm: 0.25 }, m: 0, mt: 1 }}>
-      {facts.length === 0 && <Typography color="text.secondary" sx={{ gridColumn: '1 / -1' }}>Nothing recorded about how it came in or what it is worth.</Typography>}
+    {a && facts.length === 0 && <Typography color="text.secondary" sx={{ mt: 1 }}>Nothing recorded about how it came in or what it is worth.</Typography>}
+    {a && facts.length > 0 && <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'max-content 1fr' }, columnGap: 3, rowGap: { xs: 0.5, sm: 0.25 }, m: 0, mt: 1 }}>
       {facts.map((f) => <Box key={f.label} sx={{ display: 'contents' }}>
         <Typography component="dt" variant="body2" color="text.secondary" sx={{ mt: { xs: 0.5, sm: 0 } }}>{f.label}</Typography>
         <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{f.value}</Typography>

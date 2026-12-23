@@ -70,6 +70,8 @@ const MarkdownRender: React.FC<MarkdownRenderProps> = ({ content, emptyText, var
         remarkPlugins={[remarkGfm, remarkBreaks, remarkFlexibleMarkers]}
         components={{
           a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
+          // A task list's boxes have no label of their own for a screen reader.
+          input: ({ node: _node, ...props }) => <input {...props} aria-label={props.checked ? 'Done' : 'Not done'} />,
           ...(imagesAsText ? { img: ({ alt }: { alt?: string }) => <>{alt}</> } : {}),
         }}
       >

@@ -69,5 +69,5 @@ export const stripedRows = (theme: Theme) => ({
   '& > *': { px: 1, py: 0.5, borderRadius: 1 },
   '& > :nth-of-type(odd):not([data-highlighted="true"])': { backgroundColor: theme.palette.action.hover },
   // The brand blue is 4.2 to 1 on the tint; one shade darker passes 4.5.
-  ...(theme.palette.mode === 'light' && { '& .MuiTypography-colorPrimary, & a.MuiLink-root, & .MuiButton-textPrimary, & .MuiButton-outlinedPrimary': { color: theme.palette.primary.dark } }),
+  ...(theme.palette.mode === 'light' && { '& .MuiTypography-colorPrimary, & a.MuiLink-root, & .MuiButton-textPrimary, & .MuiButton-outlinedPrimary, & .MuiChip-outlinedPrimary': { color: theme.palette.primary.dark } }),
 });

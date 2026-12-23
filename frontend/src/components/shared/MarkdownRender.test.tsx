@@ -11,8 +11,8 @@ describe('MarkdownRender task lists', () => {
     expect(html.match(/<input type="checkbox" disabled=""/g)).toHaveLength(2);
   });
   it('marks the ticked item as checked, and the other as not', () => {
-    expect(html).toMatch(/<input type="checkbox" disabled="" checked=""\/?>\s*Pack the log book/);
-    expect(html).toMatch(/<input type="checkbox" disabled=""\/?>\s*Charge batteries/);
+    expect(html).toMatch(/<input type="checkbox" disabled="" aria-label="Done" checked=""\/?>\s*Pack the log book/);
+    expect(html).toMatch(/<input type="checkbox" disabled="" aria-label="Not done"\/?>\s*Charge batteries/);
   });
   it('gives the list and its items the classes the library styles hang on', () => {
     expect(html).toContain('contains-task-list');

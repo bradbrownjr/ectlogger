@@ -137,7 +137,8 @@ function LibraryPage({ teamId }: { teamId: number }) {
       {referenceError && <Alert severity="error">{referenceError}</Alert>}
       {/* ---------- One line to the rest; an editor pins from there ---------- */}
       <Typography>
-        <Link component={RouterLink} to={mayEdit ? `/teams/library?team=${teamId}` : '/teams/library'}>More in the shared library</Link>
+        <Link component={RouterLink} to={mayEdit ? `/teams/library?team=${teamId}` : '/teams/library'}
+          sx={{ color: (theme) => theme.palette.mode === 'light' ? 'primary.dark' : undefined }}>More in the shared library</Link>
       </Typography>
 
       {/* ========== FLOATING ACTION BUTTON: editors add something ========== */}

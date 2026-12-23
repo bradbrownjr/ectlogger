@@ -37,6 +37,7 @@ import Tablet from './pages/Tablet';
 import TeamsList from './pages/teams/TeamsList';
 import { LIGHT_INFO, LIGHT_WARNING } from './theme/themes';
 import { PageTitles } from './utils/pageTitle';
+import TeamsTextSize from './components/teams/TeamsTextSize';
 import TeamHome from './pages/teams/TeamHome';
 import TeamActivities from './pages/teams/TeamActivities';
 import TeamManage from './pages/teams/TeamManage';
@@ -467,6 +468,7 @@ const ThemedApp: React.FC = () => {
         <SnackbarProvider maxSnack={3} autoHideDuration={6000}>
           <LocationProvider>
             <PageTitles />
+            <TeamsTextSize />
             <ErrorBoundary>
               <AppRoutes />
             </ErrorBoundary>
