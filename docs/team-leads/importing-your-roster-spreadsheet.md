@@ -55,8 +55,8 @@ Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M
 | Street address | Street address | Text |
 | Town | Town or city | Up to 100 characters |
 | County | County | Up to 100 characters |
-| Stage | Where the person is with the team | Interested, Trainee, Active, Reserve, Former or External. The Values step asks what each value in your file means |
-| Why they left | Why a former member left | Left, Transferred, Silent key or Other. Goes with the Former stage |
+| Member status | Where the person is with the team | Interested, Trainee, Active, Reserve, Former or External. The Values step asks what each value in your file means |
+| Why they left | Why a former member left | Left, Transferred, Silent key or Other. Goes with the Former status |
 | Date left | When a former member left | A date |
 | Date joined | When the person joined | A date |
 | Deployment | Whether the person can be sent out | Willing, Unable, Not willing, Conditional or Unknown |
@@ -85,7 +85,7 @@ Yes also reads as y, true, 1 or x, and No as n, false or 0. A yes or no, choice 
 
 ## Upload the file
 
-1. Open the team, click **Roster**, and click the **Import** icon beside the page title.
+1. Open the team, click **Roster**, and click **Import** beside the page title.
 2. Click **Choose a CSV file** and pick the file.
 3. Check the **Source name**. It starts as "Roster spreadsheet". Use the same name each time you import from this spreadsheet, so the same people are found again.
 4. Click **Upload and continue**.
@@ -108,7 +108,7 @@ Click **Next** to save. If you come back later and change the columns or values,
 
 Some columns need you to say what their values mean: a status, a yes or no, a choice such as deployment, or a unit. This step lists the different values in each of those columns, how many rows hold each, and a choice of what each means.
 
-- A **status** value means a stage: **Interested**, **Trainee**, **Active**, **Reserve**, **Former** or **External**. Former also takes a disposition, and the other stages can take **Participation**. A value that names a stage already, like "Reserve", is filled in for you. So are "Silent key" and "SK" (Former, Silent key) and "ISS" (Active, Home). Anything else, such as "Inactive", is yours to decide, because it could be Reserve or Former.
+- A **status** value is one of these: **Interested**, **Trainee**, **Active**, **Reserve**, **Former** or **External**. Former also takes a disposition, and the other statuses can take **Participation**. A value that names a status already, like "Reserve", is filled in for you. So are "Silent key" and "SK" (Former, Silent key) and "ISS" (Active, Home). Anything else, such as "Inactive", is yours to decide, because it could be Reserve or Former.
 - A **unit** value is matched to one of the team's units by name.
 - A yes or no, a choice or participation value is listed only when ECTLogger doesn't already understand it.
 
@@ -133,7 +133,7 @@ Review shows the rows with their outcomes. The chips along the top count them, a
 
 Each row shows its number in the file, its key, its name, its outcome, and any messages, each naming the column and the problem. Open a row to see it field by field: what the record holds now, what your file says, and whether the import will apply it. A field it won't apply says why, such as "Not applied: fill in blanks only". A record linked to an account takes its name and callsigns from the account, and one that uses the member's sign-in address keeps it, so the import never changes those. A staff note or other staff-only field in a row about you isn't shown to you or imported; another leader records it.
 
-A row is an error when it would turn someone's permissions on or off by changing their stage and you aren't a team administrator. See [Stages](/docs/team-leads/the-roster/#stages).
+A row is an error when it would turn someone's permissions on or off by changing their status and you aren't a team administrator. See [Member status](/docs/team-leads/the-roster/#member-status).
 
 ### Matches
 
@@ -191,7 +191,7 @@ Reversing an import removes the training records it added, unless someone has ch
 - It never overwrites a value with a blank cell, or with one that says "Unknown".
 - It never reuses a unit number the team has issued before.
 
-A new record starts at the stage you chose for its status, or at **Interested** with no status column. People you add by import stay yours to keep up until they link an account. See [Invites and account links](/docs/team-leads/invites-and-account-links/). The team's History tab shows each import and each record it changed, by field name and never by value. See [Exports and history](/docs/team-leads/exports-and-history/).
+A new record starts at the member status you matched its value to, or at **Interested** with no status column. People you add by import stay yours to keep up until they link an account. See [Invites and account links](/docs/team-leads/invites-and-account-links/). The team's History page shows each import and each record it changed, by field name and never by value. See [Exports and history](/docs/team-leads/exports-and-history/).
 
 ## Import the same spreadsheet again
 
@@ -211,7 +211,7 @@ If a newer import changed any of the same people, reversing the older one is ref
 
 A value put back can be one that a later import's file also holds, when that import found it already on the record and so changed nothing. Import that file again to set it.
 
-If the import moved someone to **Former**, any changes they had asked for were withdrawn at that moment. Reversing puts their stage back but not those requests; they can ask again.
+If the import moved someone to **Former**, any changes they had asked for were withdrawn at that moment. Reversing puts their status back but not those requests; they can ask again.
 
 A title the import added that a team administrator has approved, declined or ended since stays as it is. One still waiting for review is removed.
 

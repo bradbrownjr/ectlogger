@@ -12,7 +12,7 @@ permalink: /docs/team-leads/setting-up-a-team/
 
 # Setting up a team
 
-Anyone signed in can start a team, once their account meets [the limits below](#limits-on-starting-a-team). Whoever starts it is its first team administrator. Everything on this page is on the team's **Manage** page, which is for team administrators. A roster manager over the whole team also has a **Manage** button, but it opens only the **[Training](/docs/team-leads/training/)** tab. Other members don't have the button. Roster managers can read the team's [decisions](#read-the-decisions).
+Anyone signed in can start a team, once their account meets [the limits below](#limits-on-starting-a-team). Whoever starts it is its first team administrator. Everything on this page is under **Manage** on the team's page, which is for team administrators. **Manage** lists each section with what it covers. Choose one to open it, and use the arrow before its name to go back to the list. A roster manager over the whole team also has a **Manage** button, but it opens only the **[Training](/docs/team-leads/training/)** page. Other members don't have the button. Roster managers can read the team's [decisions](#read-the-decisions).
 
 ## Start a team
 
@@ -51,7 +51,7 @@ Setup shows the team's main choices in six steps. The team works without it, on 
 
 Each step saves on its own, to the same place as the rest of **Manage**. Changing something in Setup or in **Settings** is the same change. Every team administrator sees the same progress.
 
-Until each step is done or skipped, administrators see **Finish setting up** on the team's page. **Dismiss** removes that line for all of the team's administrators. To open Setup again, click **Setup** on the **Manage** page. On an archived team it is read only.
+Until each step is done or skipped, **Answer the setup questions** is the first step under [Getting started](#getting-started). To open Setup again, choose **Manage**, then **Setup**. On an archived team it is read only.
 
 ### Hints
 
@@ -64,7 +64,7 @@ Each hint says what kind of statement it is:
 - **Your team decides**: the program leaves it to you.
 - **Local example**: what one other program does.
 
-A hint is for information. It never changes a setting or stops you from saving one. In **Settings** and on the **Training** tab, a hint is folded to one line. Click it to read it.
+A hint is for information. It never changes a setting or stops you from saving one. In **Settings** and on the **Training** page, a hint is folded to one line. Click it to read it.
 
 ### Read the decisions
 
@@ -76,6 +76,7 @@ When you save a setting that has a hint, the team keeps a record of what you cho
 
 Until you finish the first steps, the team's home page shows a **Getting started** list, only to team administrators. Each step ticks itself when the work is done, and each links to the place where you do it:
 
+- **Answer the setup questions**: each [Setup](#setup) step is done or skipped.
 - **Add your members**: the roster has a member besides you. Import a roster file, or add people one at a time.
 - **Invite members to sign in**: an invite has been sent, or a member's record is linked to an account.
 - **Name a roster manager or second administrator**: someone besides the person who started the team holds a permission.
@@ -88,7 +89,7 @@ The list shows only the steps still to do. The finished ones are one line, "Done
 
 ## Details, listing and archiving
 
-Open the team, click **Manage**, and stay on the **Team** tab.
+Open the team and choose **Manage**, then **Team details**.
 
 Change the name, description, country, region and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
 
@@ -124,7 +125,7 @@ A team administrator always covers the whole team. A roster manager over units c
 Each row shows who gave the permission and when. **Remove** takes it back. Two limits protect the team:
 
 - A team always keeps at least one administrator. Removing the last one, or moving the last one to Former, Interested or External, is refused with "A team needs at least one administrator." Only an administrator whose account is still active counts.
-- A permission only counts while its holder is a trainee, active member or reserve. Move someone to Former and their permissions stop working. They are still on the list and come back if the person returns to a teammate stage.
+- A permission only counts while its holder is a trainee, active member or reserve. Move someone to Former and their permissions stop working. They are still on the list and come back if the person returns to a teammate status.
 
 ### Have a second administrator
 

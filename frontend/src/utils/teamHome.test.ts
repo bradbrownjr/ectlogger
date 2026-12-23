@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { agenciesTileText, equipmentTileText, libraryTileText, membersTileText } from './teamHome';
+import { activitiesTileText, agenciesTileText, equipmentTileText, libraryTileText, rosterTileText } from './teamHome';
 
 const asset = (status: string, condition = 'good', retired = false) => ({ status, condition, retired }) as never;
 
 describe('team home tiles', () => {
   it('counts members', () => {
-    expect(membersTileText(6)).toBe('6 members');
-    expect(membersTileText(1)).toBe('1 member');
-    expect(membersTileText(undefined)).toBe('Who is on the team');
+    expect(rosterTileText(6)).toBe('6 members');
+    expect(rosterTileText(1)).toBe('1 member');
+    expect(rosterTileText(undefined)).toBe('Who is on the team');
+    expect(activitiesTileText([{ closed_at: null }, { closed_at: '2026-12-01' }])).toBe('1 open now');
+    expect(activitiesTileText([{ closed_at: '2026-12-01' }])).toBe('Meetings, drills and activations');
+    expect(activitiesTileText(undefined)).toBe('Meetings, drills and activations');
   });
 
   it('counts library items and reviews due', () => {

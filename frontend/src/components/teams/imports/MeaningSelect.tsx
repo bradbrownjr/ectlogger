@@ -31,7 +31,7 @@ export default function MeaningSelect({ target, value, units, label, disabled, o
       onChange(stageMeaning(merged.stage, merged.stage === parts.stage ? merged.disposition : '', merged.stage === parts.stage ? merged.participation : []));
     };
     return <Stack spacing={1}>
-      <TextField {...common} value={parts.stage} inputProps={{ 'aria-label': `Stage for "${label}"` }} onChange={(event) => change({ stage: event.target.value })}>
+      <TextField {...common} value={parts.stage} inputProps={{ 'aria-label': `Member status for "${label}"` }} onChange={(event) => change({ stage: event.target.value })}>
         {none}
         {Object.entries(STAGE_LABELS).map(([code, text]) => <MenuItem key={code} value={code}>{text}</MenuItem>)}
       </TextField>

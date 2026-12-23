@@ -153,7 +153,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'frequency.merged': 'Frequencies merged',
   'contact.deleted': 'Contact deleted',
 
-  'team.membership_stage_changed': 'Team membership stage changed',
+  'team.membership_stage_changed': 'Team member status changed',
   'team.application_approved': 'Team application approved',
   'team.created': 'Team created',
   'team.archived': 'Team archived',

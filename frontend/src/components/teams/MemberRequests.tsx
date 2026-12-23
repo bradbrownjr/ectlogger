@@ -12,7 +12,7 @@ type Field = TeamChangeCreate['field'];
 const REQUESTABLE_STAGES = Object.fromEntries(Object.entries(STAGE_LABELS).filter(([stage]) => stage !== 'historical' && stage !== 'external'));
 
 const BUTTON_LABELS: Record<Field, string> = {
-  stage: 'Request a stage change', title: 'Request a title', unit_number: 'Request a unit number',
+  stage: 'Request a status change', title: 'Request a title', unit_number: 'Request a unit number',
 };
 
 function RequestDialog({ field, teamId, memberId, onClose, onDone }: {
@@ -45,7 +45,7 @@ function RequestDialog({ field, teamId, memberId, onClose, onDone }: {
 
   return <MemberDialog title={BUTTON_LABELS[field]} action="Send request" busy={busy} error={error} disabled={!valid} onClose={onClose} onSubmit={send}>
     <Typography variant="body2" color="text.secondary">Team staff review this before it changes.</Typography>
-    {field === 'stage' && <MemberSelect label="New stage" choices={REQUESTABLE_STAGES} value={value} required disabled={busy}
+    {field === 'stage' && <MemberSelect label="New status" choices={REQUESTABLE_STAGES} value={value} required disabled={busy}
       onChange={(event) => setValue(event.target.value as TeamStage)} />}
     {field === 'title' && <TextField label="Title" required fullWidth value={value} disabled={busy} inputProps={{ maxLength: 60 }} onChange={(event) => setValue(event.target.value)} />}
     {field === 'unit_number' && <TextField label="Unit number" type="number" fullWidth value={value} disabled={busy} inputProps={{ min: 1, max: MAX_UNIT_NUMBER, step: 1 }}

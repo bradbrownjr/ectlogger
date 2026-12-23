@@ -28,7 +28,7 @@ export default function AnswerFields({ draft, onChange, zone, own, none }: {
         <TextField label="From (optional)" type="datetime-local" value={draft.from} fullWidth InputLabelProps={{ shrink: true }} onChange={(e) => onChange({ ...draft, from: e.target.value })} />
         <TextField label="Until (optional)" type="datetime-local" value={draft.until} fullWidth InputLabelProps={{ shrink: true }} onChange={(e) => onChange({ ...draft, until: e.target.value })} />
       </Stack>
-      <Typography variant="caption" color="text.secondary">{zoneNote(zone)}</Typography>
+      <Typography variant="body2" color="text.secondary">{zoneNote(zone)}</Typography>
     </>}
     {kind && <TextField label={own ? 'Note (optional)' : 'Note on their answer (optional)'} value={draft.note} fullWidth multiline inputProps={{ maxLength: 1000 }}
       helperText={own ? "Only you and your team's staff see it." : 'Staff only. They are not shown it.'} onChange={(e) => onChange({ ...draft, note: e.target.value })} />}

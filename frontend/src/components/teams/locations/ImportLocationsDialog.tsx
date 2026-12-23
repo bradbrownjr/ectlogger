@@ -190,7 +190,7 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
           {columns.state == null && <TextField size="small" label="State for every location" placeholder="ME" value={defaultState}
             onChange={(e) => setDefaultState(e.target.value)} inputProps={{ maxLength: 20 }} />}
         </Box>
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+        <Typography variant="body2" color="text.secondary" display="block" sx={{ mb: 2 }}>
           The address, town and state become the location's address. Latitude and longitude, when the list has them,
           become its coordinates. A row is marked supported only when the Supported column says yes.
         </Typography>
@@ -201,7 +201,7 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
             {LOCATION_TYPES.map((t) => <MenuItem key={t} value={t}>{LOCATION_TYPE_LABELS[t]}</MenuItem>)}
           </Select>
         </FormControl>
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+        <Typography variant="body2" color="text.secondary" display="block" sx={{ mb: 2 }}>
           For an agency's full list, leave Supported unmatched and mark the locations you staff afterward. Locations the team
           does not support, and every address and note, are shown only to team staff.
         </Typography>
@@ -231,7 +231,7 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
                 </TableRow>)}</TableBody>
               </Table>
             </Box>}
-            {read.items.length > PREVIEW_ROWS && <Typography variant="caption" color="text.secondary">and {read.items.length - PREVIEW_ROWS} more</Typography>}
+            {read.items.length > PREVIEW_ROWS && <Typography variant="body2" color="text.secondary">and {read.items.length - PREVIEW_ROWS} more</Typography>}
           </>}
       </>}
     </DialogContent>

@@ -188,7 +188,7 @@ def may_change_setting(a: TeamAccess, entry) -> bool:
     return may_change_settings(a) and entry.changed_by == GRANT_TEAM_ADMIN
 
 
-STAGE_NEEDS_ADMIN = ("Only a team administrator can change this stage, because this person has permissions on the "
+STAGE_NEEDS_ADMIN = ("Only a team administrator can change this status, because this person has permissions on the "
                      "team.")
 
 

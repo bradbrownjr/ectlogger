@@ -144,7 +144,7 @@ export function teamViewKey({ teamId, memberId, userId, adminMode }: {
   return [teamId ?? '', memberId ?? '', userId ?? 'signed-out', adminMode ? 'admin' : 'member'].join(':');
 }
 
-export const CHANGE_FIELD_LABELS = { stage: 'Stage', title: 'Title', unit_number: 'Unit number' };
+export const CHANGE_FIELD_LABELS = { stage: 'Member status', title: 'Title', unit_number: 'Unit number' };
 
 // Shows every value approving the request writes (backend teams/members.py::change_proposal):
 // a historical stage also carries its disposition and date.
@@ -505,19 +505,19 @@ export function applicationSectionChips(sections: TeamApplicationSummary['sectio
 
 // ========== TEAM MANAGEMENT ==========
 const MANAGEMENT_TABS = [
-  { id: 'team', label: 'Team', actions: ['edit_team'] },
-  { id: 'units', label: 'Units', actions: ['manage_units'] },
-  { id: 'permissions', label: 'Permissions', actions: ['manage_grants'] },
-  { id: 'settings', label: 'Settings', actions: ['change_settings'] },
-  { id: 'history', label: 'History', actions: ['see_history'] },
+  { id: 'team', label: 'Team details', about: 'Name, description, region, programs and whether the team is listed.', actions: ['edit_team'] },
+  { id: 'units', label: 'Units', about: 'Districts, towns or groups inside the team.', actions: ['manage_units'] },
+  { id: 'permissions', label: 'Permissions', about: 'Who can manage the team, the roster, the library and equipment.', actions: ['manage_grants'] },
+  { id: 'settings', label: 'Settings', about: 'Time zone, activities, record reviews and reminder emails.', actions: ['change_settings'] },
+  { id: 'history', label: 'History', about: 'What changed on the team, when, and who changed it.', actions: ['see_history'] },
   // Team fields, the advanced option after the built-in details (contact, stations, issued items).
   // Same rule as settings: a team administrator, while the team is open.
-  { id: 'fields', label: 'More fields', actions: ['change_settings'] },
+  { id: 'fields', label: 'More fields', about: "Extra details your team keeps on each person's record.", actions: ['change_settings'] },
   // The team's training list: team administrators and whole-team roster managers.
-  { id: 'training', label: 'Training', actions: ['manage_training'] },
+  { id: 'training', label: 'Training', about: 'The courses your team asks for.', actions: ['manage_training'] },
   // Team administrators pair and revoke the tablets people tag in on.
-  { id: 'tablets', label: 'Sign-in tablets', actions: ['manage_tag_devices'] },
-  { id: 'section', label: 'Section', actions: ['link_section', 'answer_section_link'] },
+  { id: 'tablets', label: 'Sign-in tablets', about: 'Tablets at the door that people tag in on.', actions: ['manage_tag_devices'] },
+  { id: 'section', label: 'Section', about: 'The section your team reports to.', actions: ['link_section', 'answer_section_link'] },
 ] as const;
 
 type ManagementAction = typeof MANAGEMENT_TABS[number]['actions'][number];

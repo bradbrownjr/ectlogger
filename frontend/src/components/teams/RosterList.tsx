@@ -14,8 +14,13 @@ const titleText = (member: TeamMemberResponse) => member.titles?.join(', ') ?? '
 
 // Last confirmed, plus the review state once the team has a review period (the API sends review_status
 // only then, so a team with none reads exactly as before).
-const confirmedCell = (member: TeamMemberResponse) => [recordDate(member.last_confirmed_at),
+// Empty when there is nothing to say, so a phone row leaves the line out.
+const confirmedCell = (member: TeamMemberResponse) => [member.last_confirmed_at ? recordDate(member.last_confirmed_at) : '',
   member.review_status === 'overdue' ? 'review overdue' : member.review_status === 'due' ? 'review due soon' : ''].filter(Boolean).join(' · ');
+
+const deploymentCell = (member: TeamMemberResponse) => member.deployment && member.deployment !== 'unknown'
+  ? memberLabel(DEPLOYMENT_LABELS, member.deployment) : '';
+const NotRecorded = () => <Typography variant="body2" component="span" color="text.secondary">Not recorded</Typography>;
 
 // Training chips beside the stage (staff, once the team has chosen its training): the Task Book level
 // ("Basic", when one is signed), "Missing 2", "Due soon". Once the team asks for a background check, a
@@ -77,7 +82,7 @@ export default function RosterList({ members, staff, profilePath, reasons }: {
             {showCallsign && <TableCell>Callsign</TableCell>}
             {showTitle && <TableCell>Title</TableCell>}
             {showUnit && <TableCell>Unit number</TableCell>}
-            {showBadges && <TableCell>Stage and participation</TableCell>}
+            {showBadges && <TableCell>Status and participation</TableCell>}
             {showDeployment && <TableCell>Deployment</TableCell>}
             {showConfirmed && <TableCell>Last confirmed</TableCell>}
             {showContact && <TableCell>Contact</TableCell>}
@@ -92,8 +97,8 @@ export default function RosterList({ members, staff, profilePath, reasons }: {
               {showTitle && <TableCell>{titleText(member)}</TableCell>}
               {showUnit && <TableCell>{member.unit_number ?? ''}</TableCell>}
               {showBadges && <TableCell><Badges member={member} /></TableCell>}
-              {showDeployment && <TableCell>{memberLabel(DEPLOYMENT_LABELS, member.deployment)}</TableCell>}
-              {showConfirmed && <TableCell>{confirmedCell(member)}</TableCell>}
+              {showDeployment && <TableCell>{deploymentCell(member) || <NotRecorded />}</TableCell>}
+              {showConfirmed && <TableCell>{confirmedCell(member) || <NotRecorded />}</TableCell>}
               {showContact && <TableCell sx={{ overflowWrap: 'anywhere' }}><ContactCell member={member} /></TableCell>}
               {reasons && <TableCell sx={{ overflowWrap: 'anywhere' }}>{reasons.get(member.id) ?? ''}</TableCell>}
             </TableRow>
@@ -104,16 +109,14 @@ export default function RosterList({ members, staff, profilePath, reasons }: {
       <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' } }}>
         {members.map((member) => (
           <Card variant="outlined" key={member.id}>
-            <CardContent sx={{ overflowWrap: 'anywhere' }}>
+            <CardContent sx={{ overflowWrap: 'anywhere', py: 1, '&:last-child': { pb: 1.5 } }}>
               <TitleLink to={profilePath(member)} fontWeight={500} sx={nameTarget}>{member.name || 'Unnamed'}</TitleLink>
               <Typography variant="body2" color="text.secondary">
                 {[member.callsign, titleText(member), member.unit_number != null ? `Unit ${member.unit_number}` : ''].filter(Boolean).join(' · ') || 'No callsign'}
               </Typography>
               {showBadges && <Box sx={{ mt: 1 }}><Badges member={member} /></Box>}
-              {(showDeployment || showConfirmed) && <Stack spacing={0.25} sx={{ mt: 1 }}>
-                {showDeployment && <Typography variant="body2">Deployment: {memberLabel(DEPLOYMENT_LABELS, member.deployment)}</Typography>}
-                {showConfirmed && <Typography variant="body2">Last confirmed: {confirmedCell(member)}</Typography>}
-              </Stack>}
+              {showDeployment && deploymentCell(member) && <Typography variant="body2" sx={{ mt: 1 }}>Deployment: {deploymentCell(member)}</Typography>}
+              {showConfirmed && confirmedCell(member) && <Typography variant="body2">Last confirmed: {confirmedCell(member)}</Typography>}
               {showContact && <Typography variant="body2" sx={{ mt: 1 }}><ContactCell member={member} /></Typography>}
               {/* Shows while the station search is on: why the member is in this group. */}
               {reasons?.get(member.id) && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{reasons.get(member.id)}</Typography>}

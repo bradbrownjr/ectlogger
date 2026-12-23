@@ -26,8 +26,9 @@ describe('figures', () => {
 
   it('words the tile and a row', () => {
     expect(hoursTileText({ hours_this_month: 2.5 })).toBe('2.5 h this month');
-    expect(hoursTileText({ hours_this_month: null })).toBe('Time on nets and tag boards');
-    expect(hoursTileText(undefined)).toBe('Time on nets and tag boards');
+    expect(hoursTileText({ hours_this_month: 2.5, hours_this_year: 31 })).toBe('2.5 h this month, 31.0 h this year');
+    expect(hoursTileText({ hours_this_month: null })).toBe('Time on nets and activities');
+    expect(hoursTileText(undefined)).toBe('Time on nets and activities');
     expect(breakdownText(figures({ net_minutes: 60, travel_minutes: 30 }), 1)).toBe('1 activity · Net 1.0 h · Travel 0.5 h');
     expect(breakdownText(figures({ board_minutes: 180, overlap_here_minutes: 60, overlap_elsewhere_minutes: 30 })))
       .toBe('Tag board 3.0 h · Already counted 1.5 h');

@@ -35,7 +35,10 @@ import Unsubscribe from './pages/Unsubscribe';
 import ScheduleHome from './pages/ScheduleHome';
 import Tablet from './pages/Tablet';
 import TeamsList from './pages/teams/TeamsList';
+import { LIGHT_INFO, LIGHT_WARNING } from './theme/themes';
+import { PageTitles } from './utils/pageTitle';
 import TeamHome from './pages/teams/TeamHome';
+import TeamActivities from './pages/teams/TeamActivities';
 import TeamManage from './pages/teams/TeamManage';
 import TeamSetup from './pages/teams/TeamSetup';
 import TeamRoster from './pages/teams/TeamRoster';
@@ -93,6 +96,10 @@ const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: Theme
       default: variant.background,
       paper: variant.paper,
     },
+    // MUI's light orange (#ed6c02) and light blue (#0288d1) are 3.1 and 3.9 to 1 with white, under the
+    // 4.5 to 1 that WCAG 2.2 SC 1.4.3 asks of text. These are 5.4 and 5.8 (theme/contrast.test.ts).
+    // Dark mode's own shades already pass.
+    ...(mode === 'light' && { warning: { main: LIGHT_WARNING }, info: { main: LIGHT_INFO } }),
   },
   components: {
     MuiCssBaseline: {
@@ -338,6 +345,8 @@ const AppRoutes: React.FC = () => {
           {/* ========== TEAMS ROUTES ========== */}
           <Route path="/teams" element={<TeamsList />} />
           <Route path="/teams/:teamId" element={<TeamHome />} />
+          <Route path="/teams/:teamId/activities" element={<TeamActivities />} />
+          <Route path="/teams/:teamId/activities/:activityId" element={<TeamActivities />} />
           <Route path="/teams/:teamId/manage" element={<TeamManage />} />
           <Route path="/teams/:teamId/setup" element={<TeamSetup />} />
           <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
@@ -457,6 +466,7 @@ const ThemedApp: React.FC = () => {
         <CssBaseline />
         <SnackbarProvider maxSnack={3} autoHideDuration={6000}>
           <LocationProvider>
+            <PageTitles />
             <ErrorBoundary>
               <AppRoutes />
             </ErrorBoundary>

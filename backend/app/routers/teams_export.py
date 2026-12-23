@@ -40,7 +40,7 @@ LABELS = {
     "name": "Name", "callsign": "Callsign", "titles": "Titles", "units": "Units",
     "unit_number": "Unit number", "email": "Email", "phone_cell": "Cell phone", "phone_home": "Home phone",
     "first_name": "First name", "last_name": "Last name", "gmrs_callsign": "GMRS callsign",
-    "stage": "Stage", "joined_on": "Date joined", "stage_changed_at": "Stage changed",
+    "stage": "Member status", "joined_on": "Date joined", "stage_changed_at": "Member status changed",
     "historical_on": "Date left", "last_confirmed_at": "Last confirmed",
     "last_confirmed_by_id": "Confirmed by (account ID)", "deployment": "Deployment", "participation": "Participation",
     "email_mode": "Email source", "ok_to_call": "OK to call", "ok_to_text": "OK to text",
@@ -150,7 +150,7 @@ async def export_data(team_id: int, kind: Kind, db: Db, user: Viewer, fields: st
     if set(keys) - {col["key"] for col in available}:
         raise HTTPException(422, "Choose columns available for this export.")
     if stage and set(stage) - set(STAGES):
-        raise HTTPException(422, "Choose a listed stage.")
+        raise HTTPException(422, "Choose a listed member status.")
 
     unit_names = {}
     if "units" in keys:

@@ -25,6 +25,8 @@ Key rules enforced there:
 - Icon color conventions for toolbar buttons are fixed — check the table before picking a color.
 - Identical controls must look identical across pages (symmetry and uniformity principle).
 - Minimum touch target 44 × 44 px for primary actions.
+- One way in to each part of a page (never tabs and cards for the same areas), a few labelled buttons with the rest under **More**, a word on every button that does something, one name per thing, and 4.5:1 contrast. See DESIGN.md "Usability Rules and Their Sources".
+- A new route needs a name in `utils/pageTitle.ts` for the browser tab.
 - A list page's header is the title on the left and small icon `ToggleButtonGroup`s for sort and view on the right; its create action is the bottom-right FAB, not a header button. See DESIGN.md "List Page Header".
 - No back link on a page the top bar leads to (a net, a schedule's page, a team's page); a page under one puts a small back arrow before its title, never a button on its own row. See DESIGN.md "Back Links".
 - A searchable or filterable list uses `AdminFilterBar` for its search row and one row of `size="small"` chips for quick filters; the 44 px touch target is not for filter chips. A chip only narrows a list: never put a feature behind one. Whoever may use a feature sees its section and button. See DESIGN.md "Filter Rows".

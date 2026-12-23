@@ -1,14 +1,14 @@
 """Guided setup, the hint catalog and the decision log (5.20)."""
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query
 
 from app import schemas as S
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
 from app.teams.decisions import list_decisions
 from app.teams.hints import CATALOG_VERSION, hint_response, team_hints
-from app.teams.setup import BACKUP_LEADER_TITLE, backup_leader, dismiss, mark_step, setup_state
+from app.teams.setup import BACKUP_LEADER_TITLE, backup_leader, mark_step, setup_state
 
 router = APIRouter()
 
@@ -38,15 +38,6 @@ async def set_step(
     await mark_step(db, team.id, step, data.status, user)
     await db.commit()
     return await _response(db, team, access)
-
-
-@router.post("/{team_id}/setup/dismiss", status_code=204)
-async def dismiss_setup(team_id: int, db: Db, user: Viewer):
-    """Stop offering Setup on the team page, for every administrator."""
-    team, _ = await _team_for(db, team_id, user, A.may_change_setup, write=True)
-    await dismiss(db, team.id, user)
-    await db.commit()
-    return Response(status_code=204)
 
 
 @router.get("/{team_id}/hints", response_model=S.TeamHintList)

@@ -12,7 +12,7 @@ permalink: /docs/team-leads/invites-and-account-links/
 
 # Invites and account links
 
-A record with no account is yours to keep up. When the person signs up, an invite links their account to the record they already have, so their stage, units, titles and history carry over instead of starting again. Once linked, they can open their own record and keep up their own details; see [Your team record](/docs/operators/your-team-record/).
+A record with no account is yours to keep up. When the person signs up, an invite links their account to the record they already have, so their status, units, titles and history carry over instead of starting again. Once linked, they can open their own record and keep up their own details; see [Your team record](/docs/operators/your-team-record/).
 
 You can invite a record you may change, as long as it has no account and isn't Former.
 
@@ -43,7 +43,7 @@ Under **Account**, the record then shows where the invite stands:
 
 Opening the link changes nothing. It shows the team's name and asks the person to sign in, then to click **Link my account**. Only that click links anything. Two things can happen after it.
 
-**They sign in with the invited address.** An address counts if it is any address on their account, a backup sign-in address included. The record links at once: "Your account is linked to *team*." The record keeps its stage, units, titles and history. From then on its name and callsigns come from their account, and its email follows their sign-in address if the record already held that same address. Any other address on the record stays as it was, and the member can switch to their sign-in address themselves.
+**They sign in with the invited address.** An address counts if it is any address on their account, a backup sign-in address included. The record links at once: "Your account is linked to *team*." The record keeps its status, units, titles and history. From then on its name and callsigns come from their account, and its email follows their sign-in address if the record already held that same address. Any other address on the record stays as it was, and the member can switch to their sign-in address themselves.
 
 **They sign in with another address.** The page says "You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first." They can click **Link my account** to ask, or **Sign in with another account**. If they ask, the invite is used up, the record stays unlinked, and they see "Your account link is waiting for review." Nothing links until you decide.
 
@@ -74,4 +74,4 @@ When an account is deleted, its records stay on every team it was on, with no ac
 
 ## Next
 
-[Exports and history](/docs/team-leads/exports-and-history/) covers the download and the History tab. [The roster](/docs/team-leads/the-roster/) covers the rest of a record.
+[Exports and history](/docs/team-leads/exports-and-history/) covers the download and the History page. [The roster](/docs/team-leads/the-roster/) covers the rest of a record.

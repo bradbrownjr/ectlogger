@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
+import { Alert, Box, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material';
 import { ManagementButton as Button } from '../manage/ManagementControls';
 import ShareLinkField from '../../scheduler/ShareLinkField';
 import { tagBoards, type Header } from '../../../services/teamTagBoards';
@@ -22,12 +22,12 @@ export default function BoardCode({ team, board, onBoard }: { team: number; boar
     return () => { active = false; };
   }, [team, board.id, wanted]);
   return <>
-    {onBoard && code && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
+    {onBoard && code && <Stack alignItems="center" spacing={0.5}>
       <ButtonBase onClick={() => setOpen(true)} aria-label="Enlarge the QR code" sx={{ borderRadius: 1, overflow: 'hidden' }}>
         <Box component="img" src={code.image} alt="QR code that opens this activity" sx={{ width: 144, height: 144, display: 'block' }} />
       </ButtonBase>
-      <Typography variant="body2" sx={{ flex: '1 1 180px' }}>Scan to open this page, then tap Tag me in. Tap the code to enlarge it.</Typography>
-    </Box>}
+      <Typography variant="body2" color="text.secondary">Scan, then tap Tag me in</Typography>
+    </Stack>}
     {!onBoard && <Box><Button variant="outlined" onClick={() => setOpen(true)}>QR code</Button></Box>}
     {error && <Alert severity="error">{error}</Alert>}
     {open && code && <Dialog open fullWidth maxWidth="sm" onClose={() => setOpen(false)} aria-labelledby="board-code-title">

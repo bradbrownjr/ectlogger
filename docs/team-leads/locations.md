@@ -18,7 +18,7 @@ Open it from the team's page: the **Locations** tile, which also says how many l
 
 ## Add a location
 
-1. Click the **+** button at the bottom right. On a team with no locations yet you can also use the import icon at the top (see [Import an agency's list](#import-an-agencys-list)).
+1. Click the **+** button at the bottom right. On a team with no locations yet you can also use **Import** at the top (see [Import an agency's list](#import-an-agencys-list)).
 2. Enter the **Name**, such as "Example County EOC" or "Riverside School shelter". A name can be used once on the team. It makes no difference whether it is capitals or small letters, or whether the older location with that name is archived.
 3. Choose a **Type**: EOC, EMA office, Shelter, POD, Staging area, Hospital, Fire station, Warming or cooling center, Repeater site, or Other. POD means point of distribution.
 4. Enter the **Address**, and the **Coordinates or grid square** if you have them, such as `43.1001, -70.2002` or `FN43pc`. The page warns when it can't read what you typed as coordinates or a grid square, and still saves it.
@@ -28,7 +28,7 @@ Open it from the team's page: the **Locations** tile, which also says how many l
 
 ## The list
 
-Each location shows its name and type, with a **Supported** tag, its address, coordinates, note and any other columns an import kept. The two icons at the top switch the page between a striped list and cards, and sort it alphabetically or by type. The search box looks in the name, type, address, note and the other columns.
+Each location shows its name and type, with a **Supported** tag, its address, coordinates, note and any other columns an import kept. The icons at the top switch the page between a striped list and cards, and sort it alphabetically or by type. The search box looks in the name, type, address, note and the other columns.
 
 Under the search box, the first chips narrow by status: **All**, **Supported**, **Not supported** and **Archived**, each with its count. The chips after them narrow by type, and list only the types the team has used.
 
@@ -47,7 +47,7 @@ Addresses are hidden while Public mode is on, like a member's contact details. T
 
 An EMA often sends its shelter or POD list as a spreadsheet. Import it once instead of typing it. If you are starting a list, open the import dialog and choose **Blank template** for a CSV with just the headings or **Example file** to see sample rows. Replace the examples with your own locations before importing.
 
-1. Click the import icon at the top of the page and choose the file, an Excel workbook (.xlsx) or a CSV file. Choose the **Sheet** if the workbook has more than one.
+1. Click **Import** at the top of the page and choose the file, an Excel workbook (.xlsx) or a CSV file. Choose the **Sheet** if the workbook has more than one.
 2. Check **Headings are on** and match the **Columns**. The page guesses from the headings, so most lists need no changes. Choose the column that holds each location's **Name**.
 3. If the list has a **Supported** column, match it. A row is marked supported only when that column says yes. Without one, every row comes in as not supported, and you tick the ones the team staffs afterward.
 4. Choose the **Type for every location**. The page guesses from the file name, such as a file with "PODs" in it.

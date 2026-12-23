@@ -14,6 +14,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail, type TeamGrantResponse, type TeamMemberResponse, type TeamSettingResponse } from '../../services/api';
 import { teamSetupApi, type SetupStepKey, type TeamSetupState } from '../../services/teamSetup';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { countryName } from '../../utils/teamPlaces';
 import { nextStep, SETUP_STEPS, settingLines, setupStep, stepAfter, stepBefore } from '../../utils/teamSetup';
 import { localDate, PROGRAMS, splitAppointments } from '../../utils/teams';
@@ -167,6 +168,7 @@ function Decisions({ teamId, heading = false }: { teamId: number; heading?: bool
 
 function SetupPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [error, setError] = useState('');
 
   useEffect(() => {

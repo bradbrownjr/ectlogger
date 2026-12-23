@@ -78,7 +78,7 @@ UNCONFIRMED = {
 # unresolved: we can't say whose time it is, or whether they were on the team.
 UNRESOLVED = {
     "membership_unknown": "The record does not say whether they were on the team that day.",
-    "dates_conflict": "Their joined or left date disagrees with the stage recorded for that day.",
+    "dates_conflict": "Their joined or left date disagrees with the member status recorded for that day.",
     "entered_by_other": "Checked in by an account that was not net control.",
     "other_callsign": "Logged under a callsign other than their primary one.",
     "shared_callsign": "More than one record on the team has this callsign.",

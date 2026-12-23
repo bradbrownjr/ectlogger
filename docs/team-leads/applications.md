@@ -1,6 +1,6 @@
 ---
 title: Applications
-summary: Finding and reading an application, approving it with a stage and a next step, and declining it.
+summary: Finding and reading an application, approving it with a status and a next step, and declining it.
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
@@ -33,7 +33,7 @@ A name, a way to reach them and their interests are required to apply, so those 
 ## Approve
 
 1. In the dialog, click **Approve**.
-2. Choose the **Stage** the person starts at: **Interested**, **Trainee**, **Active** or **Reserve**. It opens on **Trainee**. Only Trainee, Active and Reserve make them a teammate; see [Stages](/docs/team-leads/the-roster/#stages).
+2. Choose the **Member status** the person starts at: **Interested**, **Trainee**, **Active** or **Reserve**. It opens on **Trainee**. Only Trainee, Active and Reserve make them a teammate; see [Member status](/docs/team-leads/the-roster/#member-status).
 3. Choose the **Next step**. It is required, and the applicant is told it:
    - Attending a team meeting
    - A call with the coordinator
@@ -42,16 +42,16 @@ A name, a way to reach them and their interests are required to apply, so those 
    - Training
    - Checking in to an introductory net
    - Something else, which asks you to **Describe the next step** in up to 200 characters. Your words go into the email as written.
-4. If you already keep a record for this person, choose it under **Link to an existing record**. The list holds records with no account. Their account is attached to that record, which keeps its units, titles and history, and its stage becomes the one you chose. Leave it empty to start a new record.
+4. If you already keep a record for this person, choose it under **Link to an existing record**. The list holds records with no account. Their account is attached to that record, which keeps its units, titles and history, and its status becomes the one you chose. Leave it empty to start a new record.
 5. Click **Approve and notify**.
 
-The applicant now has a record on the roster at the stage you chose, joined to their account. From their application, the record takes the email address they gave, the cell phone if the record has none, **OK to text** and **OK to call**, willingness to deploy, and where they take part. The **Training** and **Stations and equipment** answers are shown for your review and aren't copied anywhere. If they marked **Contact** as **Prefer not to say**, skipped it or gave no address, the record has no email address until they or a lead adds one.
+The applicant now has a record on the roster at the status you chose, joined to their account. From their application, the record takes the email address they gave, the cell phone if the record has none, **OK to text** and **OK to call**, willingness to deploy, and where they take part. The **Training** and **Stations and equipment** answers are shown for your review and aren't copied anywhere. If they marked **Contact** as **Prefer not to say**, skipped it or gave no address, the record has no email address until they or a lead adds one.
 
-If the person already has a record that holds a permission, such as an **External** record of a past administrator, only a team administrator can approve them as **Trainee**, **Active** or **Reserve**, because that stage turns the permission back on. The same applies when you link the application to a record that holds one.
+If the person already has a record that holds a permission, such as an **External** record of a past administrator, only a team administrator can approve them as **Trainee**, **Active** or **Reserve**, because that status turns the permission back on. The same applies when you link the application to a record that holds one.
 
 They get "Your application to *team* was approved" at their sign-in address, naming the next step and linking to the team page. Their Apply page changes to "Your application was approved." and states the next step.
 
-An account can't be approved twice. If it already has a record on the team, the approval is refused with "This account already has a membership on this team." The one exception is a record at the **External** stage, which the approval turns into a member's record.
+An account can't be approved twice. If it already has a record on the team, the approval is refused with "This account already has a membership on this team." The one exception is a record at the **External** status, which the approval turns into a member's record.
 
 ## Decline
 

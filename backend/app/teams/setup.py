@@ -61,21 +61,20 @@ async def _row(db, team_id: int):
 
 
 async def setup_state(db, team_id: int) -> dict:
-    """{steps: [{key, status}], finished, dismissed}; status is null until the
+    """{steps: [{key, status}], finished}; status is null until the
     step is done or skipped."""
     row = await _row(db, team_id)
     steps = json.loads(row.steps) if row is not None else {}
     return dict(
         steps=[{"key": key, "status": steps.get(key)} for key in SETUP_STEPS],
         finished=row is not None and row.finished_at is not None,
-        dismissed=row is not None and row.dismissed_at is not None,
     )
 
 
 async def setup_unfinished(db, team_id: int) -> bool:
     """Whether the team page still offers Setup."""
     row = await _row(db, team_id)
-    return row is None or (row.finished_at is None and row.dismissed_at is None)
+    return row is None or row.finished_at is None
 
 
 async def _row_for_write(db, team_id: int, user) -> TeamSetup:
@@ -99,9 +98,3 @@ async def mark_step(db, team_id: int, step: str, status: str, user) -> None:
     row.steps = json.dumps(steps)
     if row.finished_at is None and all(key in steps for key in SETUP_STEPS):
         row.finished_at = row.updated_at
-
-
-async def dismiss(db, team_id: int, user) -> None:
-    row = await _row_for_write(db, team_id, user)
-    if row.dismissed_at is None:
-        row.dismissed_at = row.updated_at

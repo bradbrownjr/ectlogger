@@ -36,7 +36,7 @@ Each agency is a card with its name, its type and, for team staff, a line such a
 4. Enter a **Phone**, a **Second phone** and an **Email** as you have them, and a **Note** if needed.
 5. Click **Add**.
 
-Each contact is a short row: name and title, a Primary or Alternate tag, then the phone numbers and email. Tapping a number calls it on a phone; tapping the address opens a new email. The pencil icon edits a contact and the bin icon removes it. A removed contact is deleted.
+Each contact is a short row: name and title, a Primary or Alternate tag, then the phone numbers and email. Tapping a number calls it on a phone; tapping the address opens a new email. **Edit** changes a contact, and **Remove contact** is at the bottom of that form. A removed contact is deleted.
 
 ## Activating the team
 

@@ -50,7 +50,7 @@ function ChoiceChips({ label, options, chosen, onChange, disabled }: {
           onClick={() => onChange(toggleChoice(chosen, option.id, order))} />;
       })}
     </Box>
-    {!chosen.length && <Typography variant="caption" color="text.secondary">None chosen: shown as not stated.</Typography>}
+    {!chosen.length && <Typography variant="body2" color="text.secondary">None chosen: shown as not stated.</Typography>}
   </Box>;
 }
 
@@ -73,7 +73,7 @@ function CombinationRows({ rows, onChange, disabled }: {
   const add = () => onChange([...rows, { band: '', mode: '', function: null, path: null }]);
   return <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
     <Typography component="legend" variant="subtitle2">What works here</Typography>
-    <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+    <Typography variant="body2" color="text.secondary" component="p" sx={{ mb: 1 }}>
       Each line is a band and mode that work together on this station. Add a line for each pairing you use.
     </Typography>
     <Stack spacing={1} sx={stripedRows} component="ul">
@@ -108,7 +108,7 @@ function CombinationRows({ rows, onChange, disabled }: {
               {STATION_PATHS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
             </TextField> : <Box />}
           </Box>
-          {twice && <Typography variant="caption" color="error">This line is listed twice.</Typography>}
+          {twice && <Typography variant="body2" color="error">This line is listed twice.</Typography>}
         </Box>;
       })}
     </Stack>
@@ -353,7 +353,7 @@ function StationCard({ station, editable, reviewer, busy, historyOpen, onHistory
               {combination.readiness.reviewed && combination.readiness.state !== 'not_tested' &&
                 <Chip size="small" variant="outlined" label="Reviewed" />}
             </Box>
-            {changed && <Typography variant="caption" color="text.secondary" component="p">{changed}</Typography>}
+            {changed && <Typography variant="body2" color="text.secondary" component="p">{changed}</Typography>}
           </Box>
           {/* Shows for the member and roster staff over the record. */}
           {editable && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44, flexShrink: 0 }}
@@ -363,7 +363,7 @@ function StationCard({ station, editable, reviewer, busy, historyOpen, onHistory
     </Stack>}
 
     {/* ========== TEST HISTORY (folded) ========== */}
-    {tests.length > 0 && <FoldingFormSection id={`station-${station.id}-tests`} title="Test history" summary={testsSummary(tests)}
+    {tests.length > 0 && <FoldingFormSection captionVariant="body2" id={`station-${station.id}-tests`} title="Test history" summary={testsSummary(tests)}
       showLabel="Show" optionCount={tests.length} chips={[]} expanded={historyOpen} onExpandedChange={onHistory}>
       <Stack component="ul" spacing={0.5} sx={stripedRows}>
         {tests.map((test) => <Box component="li" key={test.id} sx={managementRow}>

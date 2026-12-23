@@ -3,13 +3,13 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Link, Paper, Stack, Typography } from '@mui/material';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { teamApi, type TeamGettingStartedStep } from '../../services/api';
-import { hide, isHidden, showGettingStarted, splitSteps, stepInfo, stepsRemaining } from '../../utils/teamGettingStarted';
+import { hide, isHidden, SETUP_STEP, showGettingStarted, stepInfo, stepsToDo } from '../../utils/teamGettingStarted';
 
 // ========== GETTING STARTED ==========
-// A checklist for the team's administrator, ticked from the team's real records. Mounted only
-// for a team administrator of a team that is not archived; it disappears when every step is done
-// or when this administrator hides it (remembered in this browser).
-export default function GettingStarted({ teamId, userId }: { teamId: number; userId?: number }) {
+// One checklist for the team's administrator: Setup, while it is unfinished, then the steps ticked from the
+// team's real records. Mounted only for a team administrator of a team that is not archived; it disappears
+// when every step is done or when this administrator hides it (remembered in this browser).
+export default function GettingStarted({ teamId, userId, setupUnfinished }: { teamId: number; userId?: number; setupUnfinished?: boolean }) {
   const [steps, setSteps] = useState<TeamGettingStartedStep[]>([]);
   const [hidden, setHidden] = useState(() => isHidden(teamId, userId));
 
@@ -20,19 +20,16 @@ export default function GettingStarted({ teamId, userId }: { teamId: number; use
     return () => { active = false; };
   }, [teamId]);
 
-  if (!showGettingStarted(steps, hidden)) return null;
-  const { todo, doneTitles } = splitSteps(steps, teamId);
+  if (hidden || !(setupUnfinished || showGettingStarted(steps, hidden))) return null;
+  const setup = setupUnfinished ? 1 : 0;
+  const todo = [...(setupUnfinished ? [SETUP_STEP(teamId)] : []), ...stepsToDo(steps).map((step) => stepInfo(step.key, teamId))];
   return <Paper component="section" aria-labelledby="team-getting-started" sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
       <Typography id="team-getting-started" variant="h6" component="h2">Getting started</Typography>
-      <Typography variant="body2" color="text.secondary">{stepsRemaining(steps)} of {steps.length} to do</Typography>
+      <Typography variant="body2" color="text.secondary">{todo.length} of {steps.length + setup} to do</Typography>
     </Stack>
-    {/* Finished steps are one muted line; only what is left gets its hint and links. */}
-    {doneTitles.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1, overflowWrap: 'anywhere' }}>Done: {doneTitles.join(', ')}</Typography>}
     <Stack component="ul" spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-      {todo.map((step) => {
-        const info = stepInfo(step.key, teamId);
-        return <Box component="li" key={step.key} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+      {todo.map((info) => <Box component="li" key={info.title} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
           <RadioButtonUncheckedIcon color="action" aria-label="To do" sx={{ mt: 0.25 }} />
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ overflowWrap: 'anywhere' }}>{info.title}</Typography>
@@ -41,11 +38,10 @@ export default function GettingStarted({ teamId, userId }: { teamId: number; use
               {info.links.map((link) => <Link key={link.to} component={RouterLink} to={link.to} sx={{ minHeight: 24 }}>{link.label}</Link>)}
             </Stack>
           </Box>
-        </Box>;
-      })}
+        </Box>)}
     </Stack>
     <Box sx={{ mt: 1 }}>
-      <Button size="small" color="inherit" onClick={() => { hide(teamId, userId); setHidden(true); }}>Hide</Button>
+      <Button color="inherit" sx={{ minHeight: 44 }} onClick={() => { hide(teamId, userId); setHidden(true); }}>Hide</Button>
     </Box>
   </Paper>;
 }

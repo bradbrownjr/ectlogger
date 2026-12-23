@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Divider, Paper, Stack, Typography } from '@mui/material';
 import { teamApi, type TeamHeldClaim } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { formatDateTime } from '../../utils/dateUtils';
+import { formatShortDateTime } from '../../utils/dateUtils';
 import { CLAIMS_SECTION_ID } from '../../utils/teamInvites';
 import Sensitive, { SensitiveText } from '../shared/Sensitive';
 import MemberDialog from './MemberDialog';
@@ -88,7 +88,7 @@ export default function ClaimsPanel({ teamId, claims, preferUtc, onChanged }: {
             <Typography variant="body2" color="text.secondary">
               Signed in as {claimant && `${claimant}, `}<Sensitive kind="email" value={claim.claimant_email} />
             </Typography>
-            <Typography variant="body2" color="text.secondary">Waiting since {formatDateTime(claim.held_at, preferUtc)}</Typography>
+            <Typography variant="body2" color="text.secondary">Waiting since {formatShortDateTime(claim.held_at, preferUtc)}</Typography>
           </Box>
           <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" flexShrink={0}>
             <Button variant="outlined" color="inherit" disabled={busyId !== undefined} sx={touchTarget}

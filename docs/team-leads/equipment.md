@@ -16,7 +16,7 @@ A team's equipment list records the gear it is responsible for: radios, antennas
 
 Open it from the team's page: the **Equipment** tile, which also says how many items there are and how many are missing or need repair.
 
-On a wide screen the list is a table: name, category, condition and status, **Assignment** (where it is now, such as "With N1PAT" or "In Go-kit 2, with N1PAT"), and where it is usually kept. A **Due** column shows once any item has a due or review date. The icons at the right edit, add inside, retire or restore, and the arrow opens the owner, serial number and notes. **Owners** beside the page title opens the team's [list of owners](/docs/team-leads/owners-donations-and-value/#owners). On a phone each item is a short card with the same icons and arrow.
+On a wide screen the list is a table: name, category, condition and status, **Assignment** (where it is now, such as "With N1PAT" or "In Go-kit 2, with N1PAT"), and where it is usually kept. A **Due** column shows once any item has a due or review date. **Details** at the right opens the owner, serial number and notes, with **Edit**, **Retire** and, on a kit, **Add inside**. **Owners** beside the page title opens the team's [list of owners](/docs/team-leads/owners-donations-and-value/#owners). On a phone each item is a short card with the same **Details** button.
 
 Click an item's name to open its page. That is where it is checked out, transferred and returned, and where its custody history is. Team administrators and equipment managers also see **Ownership and value** there: how the item came in, what it cost and is worth, and who has owned it. See [Owners, donations and value](/docs/team-leads/owners-donations-and-value/).
 
@@ -39,14 +39,14 @@ What you choose when adding is where the item starts. After that, where it is an
 
 An item with the category **Kit or case** can hold other items, and a kit can sit inside another kit, such as a backpack inside a trailer.
 
-- On the kit, click the **+** icon to register a new item inside it.
+- On the kit, open **Details** and click **Add inside** to register a new item inside it.
 - To move an existing item into a kit, open the item, click **Transfer**, and choose **Inside a kit**. To take it out, **Transfer** it to a member or a place.
 
 The list shows each kit with an **N inside** button. Click it to open the kit's contents under it; kits start folded. While you search or filter, kits open so a match is never hidden. An item can be inside one kit at a time, and a kit can't go inside something that is inside it.
 
 ## Check items out and back in
 
-Open the item from the list. The top of its page says where it is now, since when, when it is due back, and whether the holder has acknowledged it. The buttons under that are the steps you can take from where it is.
+Open the item from the list. The top of its page says where it is now, since when, when it is due back, and whether the holder has acknowledged it. The buttons under that are the steps you can take from where it is. **Send for repair**, **Mark missing**, **Record acknowledgment** and **Correct the record** are under **More**.
 
 - **Check out** hands an item that is at a place to a member. Choose the **Member**, and if you want, a **Purpose** ("SET exercise") and **Due back**: **On a date**, or **Ongoing, with a review date** for gear someone keeps at home. Checking out a kit hands over everything inside it.
 - **Transfer** moves an item from wherever it is to a member, a place, or inside a kit. Use it when a member hands gear straight to another member.
@@ -93,9 +93,9 @@ Every teammate can read the list: each item, its owner, what is inside each kit,
 
 ## Retire an item
 
-**Retire** takes an item off the list and keeps it with its history. Choose **Retired** above the list to see retired items, and **Restore** to bring one back.
+**Retire**, under **Details**, takes an item off the list and keeps it with its history. Choose **Retired** above the list to see retired items, and **Restore** to bring one back.
 
-Disposing of an item (**Record disposal** on its page) retires it too, and a disposed item can't be restored from here. A kit with items still inside can't be retired. Move or retire its contents first. Retiring a kit never retires what is in it.
+Disposing of an item (**More**, then **Record disposal**, under **Ownership and value** on its page) retires it too, and a disposed item can't be restored from here. A kit with items still inside can't be retired. Move or retire its contents first. Retiring a kit never retires what is in it.
 
 An item that is checked out (on its own or in a kit) or out for repair can't be retired: record it back first. A missing item can be retired when the team gives up looking. A retired item stays in its kit, so it can be restored only while that kit is back on hand.
 

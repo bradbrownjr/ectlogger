@@ -4490,7 +4490,6 @@ class TeamBackupLeader(BaseModel):
 class TeamSetupResponse(BaseModel):
     steps: list[TeamSetupStep]
     finished: bool
-    dismissed: bool
     may_change: bool
     my_membership_id: int | None
     backup: TeamBackupLeader | None

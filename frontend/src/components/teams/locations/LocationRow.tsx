@@ -1,4 +1,4 @@
-import { Box, Card, CardActions, CardContent, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Card, CardActions, CardContent, Chip, Stack, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
@@ -50,15 +50,15 @@ const openFor = (manage: boolean, location: TeamLocation, onEdit: (location: Tea
 
 // ========== LOCATION LIST ROW (striped list; the page puts stripedRows on the list) ==========
 export function LocationListRow({ location, staff, manage, onEdit, onArchive, onRestore }: Handlers & { location: TeamLocation; staff: boolean }) {
-  return <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, opacity: location.archived ? 0.75 : 1, py: 0.75 }}>
+  return <Box component="li" sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', gap: { xs: 0, sm: 1 }, opacity: location.archived ? 0.75 : 1, py: 0.75 }}>
     <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}><LocationFacts location={location} staff={staff} onOpen={openFor(manage, location, onEdit)} /></Stack>
     {/* Team administrators only. */}
-    {manage && <Box sx={{ display: 'flex', flexShrink: 0 }}>
+    {manage && <Box sx={{ display: 'flex', flexWrap: 'wrap', flexShrink: 0, ml: { xs: -1, sm: 'auto' } }}>
       {location.archived
-        ? <Tooltip title="Restore"><IconButton size="small" aria-label={`Restore ${location.name}`} onClick={() => onRestore(location)}><UnarchiveOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        ? <CardActionButton icon={<UnarchiveOutlinedIcon />} label="Restore" tooltip={`Restore ${location.name}`} color="primary" onClick={() => onRestore(location)} />
         : <>
-          <Tooltip title="Edit"><IconButton size="small" aria-label={`Edit ${location.name}`} onClick={() => onEdit(location)}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
-          <Tooltip title="Archive"><IconButton size="small" aria-label={`Archive ${location.name}`} onClick={() => onArchive(location)}><ArchiveOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+          <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${location.name}`} onClick={() => onEdit(location)} />
+          <CardActionButton icon={<ArchiveOutlinedIcon />} label="Archive" tooltip={`Archive ${location.name}`} color="error" onClick={() => onArchive(location)} />
         </>}
     </Box>}
   </Box>;

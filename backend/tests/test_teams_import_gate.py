@@ -182,7 +182,7 @@ async def test_reversal_keeps_each_later_edit_on_updated_records(client, db):
         return rows[name]["outcome"], sorted(m["column"] for m in rows[name]["messages"])
 
     assert state("edit") == ("kept", ["Town"])
-    assert state("stage") == ("kept", ["Stage"])
+    assert state("stage") == ("kept", ["Member status"])
     assert state("ended") == ("kept", ["Title"])
     for name in ("unit", "linked", "invited", "other"):
         assert state(name) == ("reversed", []), name

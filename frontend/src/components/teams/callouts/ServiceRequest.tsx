@@ -57,7 +57,7 @@ export function RequestFields({ teamId, draft, onChange, zone, saved }: {
       <Full><TextField label="Limits" value={draft.limits} fullWidth multiline minRows={2} inputProps={{ maxLength: 1000 }}
         placeholder="Where, how long, and what the team may not do" onChange={(e) => onChange({ ...draft, limits: e.target.value })} /></Full>
     </FieldGrid>
-    <Typography variant="caption" color="text.secondary">{zoneNote(zone)} Leave blank whatever you don't know yet.</Typography>
+    <Typography variant="body2" color="text.secondary">{zoneNote(zone)} Leave blank whatever you don't know yet.</Typography>
   </>;
 }
 
@@ -100,7 +100,7 @@ export default function ServiceRequestCard({ teamId, request, zone, authority, s
         <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><SensitiveText text={text} /></Typography>
       </Box>)}
     </Box>
-    {request?.recorded_by && <Typography variant="caption" color="text.secondary">Recorded by {request.recorded_by}, {teamTime(request.recorded_at, zone)}</Typography>}
+    {request?.recorded_by && <Typography variant="body2" color="text.secondary">Recorded by {request.recorded_by}, {teamTime(request.recorded_at, zone)}</Typography>}
     {editing && <RequestDialog teamId={teamId} request={request} zone={zone} save={save!} onClose={() => setEditing(false)}
       onReload={() => { setEditing(false); onReload(); }} />}
   </Paper>;

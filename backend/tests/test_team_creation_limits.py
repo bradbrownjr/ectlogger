@@ -65,8 +65,8 @@ def sent(monkeypatch):
 
 async def test_too_new_and_no_nets_are_refused_like_a_schedule(client, db, owner):
     expected = {
-        1: "Your account must be at least 7 days old to create {}. Please wait 6 more day(s).",
-        30: "You must participate in at least 1 net(s) before creating {}. You have participated in 0.",
+        1: "Your account must be at least 7 days old to create {}. Please wait 6 more days.",
+        30: "You must participate in at least 1 net before creating {}. You have participated in 0.",
     }
     for days, message in expected.items():
         await _age(db, owner, days)

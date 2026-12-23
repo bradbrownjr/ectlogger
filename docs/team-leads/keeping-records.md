@@ -18,7 +18,7 @@ A team also holds personal details about people who may never come back: their p
 
 ## Keep records current
 
-Every record shows when it was last confirmed and by whom: "Confirmed Dec 9, 2026 by the member", "Confirmed Dec 9, 2026 by KC1ABC" for a lead who confirmed it for them, or "Never confirmed". A record is confirmed when the member clicks **Still correct** on their own record, when a lead clicks **Confirm record** for them, or when a lead records a follow-up that confirmed it. Changing a field does not confirm the record.
+Every record shows when it was last confirmed and by whom: "Confirmed Dec 9, 2026 by the member", "Confirmed Dec 9, 2026 by KC1ABC" for a lead who confirmed it for them, or "Never confirmed". A record is confirmed when the member clicks **Confirm record** on their own record, when a lead clicks **Confirm record** for them, or when a lead records a follow-up that confirmed it. Changing a field does not confirm the record.
 
 ### Set a review period
 
@@ -58,7 +58,7 @@ A row goes away when the work is done. An overdue row stays until then.
 
 ### Reminder emails
 
-**Email members whose record review is overdue**, in **Settings**, is off on a new team. Turn it on and set a review period, and once a day each member whose record is overdue gets an email: "Your *team* record is due for review". It names the review date, links to their record, and says "If nothing changed, open it and choose Still correct."
+**Email members whose record review is overdue**, in **Settings**, is off on a new team. Turn it on and set a review period, and once a day each member whose record is overdue gets an email: "Your *team* record is due for review". It names the review date, links to their record, and says "If nothing changed, open it and choose Confirm record."
 
 - A member is emailed once when the record becomes overdue, then at most every 30 days while it stays overdue.
 - Only Trainee, Active and Reserve records with an email address are emailed.
@@ -66,7 +66,7 @@ A row goes away when the work is done. An overdue row stays until then.
 - When the email goes to the account's own sign-in address it carries the usual unsubscribe link. When it goes to an address the team holds for the member, it carries a note that it went to the address on their team record, and no unsubscribe link, since that mailbox may be shared.
 - Nothing is sent from an archived team, or while the site's email is turned off.
 
-Each reminder adds a row to the team's History, "Emailed a review reminder", without the address. A reminder that goes unanswered changes nothing: the record keeps its stage. Follow up by phone or in person instead.
+Each reminder adds a row to the team's History, "Emailed a review reminder", without the address. A reminder that goes unanswered changes nothing: the record keeps its status. Follow up by phone or in person instead.
 
 ### Record a follow-up
 
@@ -77,13 +77,13 @@ When you reach someone by phone, on paper or in person, record it so the next le
 3. Pick **How** (Phone, Paper, In person or Other), the **Date** (today unless you change it), and the **Outcome**: Confirmed, Updated, No answer, Wrong number or Left message. Add a **Note** if it helps. Only team staff can read it.
 4. Click **Record**.
 
-An outcome of **Confirmed** or **Updated** also confirms the record, as you. Make the changes themselves on the record's tabs as usual. Follow-ups are listed on the **Staff** tab, newest first, with who recorded each one and when the member was last emailed a reminder. The member never sees them. The History tab shows "Recorded a follow-up: phone, no answer" without the note.
+An outcome of **Confirmed** or **Updated** also confirms the record, as you. Make the changes themselves on the record's tabs as usual. Follow-ups are listed on the **Staff** tab, newest first, with who recorded each one and when the member was last emailed a reminder. The member never sees them. The History page shows "Recorded a follow-up: phone, no answer" without the note.
 
 Roster staff over the record can record a follow-up. A site administrator in admin mode can read them and can't add one.
 
 ## Former members
 
-When someone leaves, move their record to **Former** and give it **Why they left** (**Left**, **Transferred**, **Silent key** or **Other**) and **Date left**. See [Stages](/docs/team-leads/the-roster/#stages). Their record stays on the roster as a Former row, with their name, callsign, dates, unit number, titles, units and place in the history. A person who is Former is not a teammate: they no longer see the team's directory, any permission they held stops working, and any change they had waiting for review is withdrawn.
+When someone leaves, move their record to **Former** and give it **Why they left** (**Left**, **Transferred**, **Silent key** or **Other**) and **Date left**. See [Member status](/docs/team-leads/the-roster/#member-status). Their record stays on the roster as a Former row, with their name, callsign, dates, unit number, titles, units and place in the history. A person who is Former is not a teammate: they no longer see the team's directory, any permission they held stops working, and any change they had waiting for review is withdrawn.
 
 Their contact details are the part with a time limit. They include any [team field](/docs/team-leads/team-fields/#contact-detail-fields) marked as a contact detail.
 
@@ -97,7 +97,7 @@ On **Manage**, open **Settings**, and open the **Keeping records** section. Each
 |---|---|---|
 | Delete declined and withdrawn applications after this many days | 365 | An application that was declined, or that the applicant withdrew. Counted from the day it was declined or withdrawn. An approved application and one still waiting for review are never deleted |
 | Delete unsent application drafts after this many days | 90 | An application a person started and never sent. Counted from its last change |
-| Remove a former member's contact details after this many days | 730 | The contact details on a Former record. Counted from its **Date left**, or from the day its stage changed when no date was given |
+| Remove a former member's contact details after this many days | 730 | The contact details on a Former record. Counted from its **Date left**, or from the day its status changed when no date was given |
 | Remove places, tasks and notes this many days after an activity or deployment closes | 90 | Place names, location links, tasks, expected arrival times and all notes in [Activities](/docs/team-leads/activities/), including handover briefings, notes on hearing from someone and reasons for voiding a visit. A meeting's place is removed too. Its purposes and notes stay. People, times, travel minutes, who recorded each change and the channel stay. For [Deployments](/docs/team-leads/deployments/), only the notes on calls and answers are removed. Who was called, when, and what they answered stay. |
 | Delete imported files' original rows after this many days | 90 | What an imported roster file said, row by row, and what the import changed. Counted from the day it was imported. The import's totals and each row's outcome stay, and the people it added stay on the roster. Once this is gone the import can't be reversed. An import that was never finished is deleted after 14 days whatever this says. See [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/) |
 
@@ -109,7 +109,7 @@ The page says "Applies once a day. Team history is always kept." The check runs 
 
 It removes the record's **email**, **cell phone**, **home phone**, whether it is **okay to text** or **okay to call**, and its **street address**, **town** and **county**. The record's email then reads as a team address with nothing in it, even if it used to follow the person's sign-in address. An invite that was still open is cancelled, and every invite to that record has its email address blanked, so an old link can't be used and the address isn't left on the team's books. This also applies to a record whose only address is the one an invite was sent to. The **Contact** answers in the applications the person sent the team are removed too, and the rest of each application stays.
 
-It keeps the name, callsigns, stage, joined and left dates, unit number, titles, units, the staff note, skills and other memberships, training records and certificate files, and the person's own sharing choices. It never touches a record that isn't Former, and a record that is already cleared isn't cleared twice. If the person still has an account, nothing happens to the account. Only what the team holds is cleared.
+It keeps the name, callsigns, status, joined and left dates, unit number, titles, units, the staff note, skills and other memberships, training records and certificate files, and the person's own sharing choices. It never touches a record that isn't Former, and a record that is already cleared isn't cleared twice. If the person still has an account, nothing happens to the account. Only what the team holds is cleared.
 
 Each time, the team history gets a row: "Removed a former member's contact details: retention settings" (or "by staff"). Once a day that anything was deleted, one more row says "Removed records under the retention settings", such as "2 closed applications deleted, contact details removed for 1 former member". The rows name the numbers and never what was removed.
 
@@ -131,7 +131,7 @@ Team administrators and roster managers who may change that record can do this. 
 
 ## The team's history is not on a clock
 
-The History tab keeps every row for as long as the team exists, and nothing prunes it. That is safe because it names what changed and never the contact details themselves. See [Exports and history](/docs/team-leads/exports-and-history/#history).
+The History page keeps every row for as long as the team exists, and nothing prunes it. That is safe because it names what changed and never the contact details themselves. See [Exports and history](/docs/team-leads/exports-and-history/#history).
 
 A person who wants everything the team holds about them gets it with **Download my record** on their own record; see [Your team record](/docs/operators/your-team-record/#download-my-record). The app has no button to delete a roster record.
 

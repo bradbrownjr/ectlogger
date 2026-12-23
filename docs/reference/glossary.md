@@ -74,6 +74,9 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 **Logger**
 : The per-net role that assists NCS with logging check-ins and traffic. See [Roles and permissions](/docs/reference/roles-and-permissions/).
 
+**Member status**
+: Where a person stands with a team: Interested, Trainee, Active, Reserve, Former or External. Trainee, Active and Reserve make someone a teammate. The others grant nothing. See [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+
 **NCS (Net Control Station)**
 : The per-net role that runs the net. A net can have more than one active NCS at once; see 2nd NCS above and [Roles and permissions](/docs/reference/roles-and-permissions/) for who can hold it.
 
@@ -121,9 +124,6 @@ This isn't an amateur radio primer. It assumes you already know what a net, a re
 
 **Site**
 : A place a net's stations deploy to, such as a shelter, an EOC or an aid station, set up by the net's manager. Net control picks one in the check-in form's Site box (along with Home, Field Deployed, and Traveling), and checking a station in at a different one checks it out of the first. See [Sites](/docs/net-managers/sites/) and [Stations at sites](/docs/net-control/stations-at-sites/).
-
-**Stage**
-: Where a person stands with a team: Interested, Trainee, Active, Reserve, Former or External. Trainee, Active and Reserve make someone a teammate. The others grant nothing. See [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
 
 **Team**
 : A roster of people, such as an ARES, RACES, CERT or SKYWARN team, kept under **Teams** in the top bar. A team isn't a schedule's staff or its NCS rotation, which belong to a [schedule](#schedule), and a person can be on both. See [Team leads](/docs/team-leads/).

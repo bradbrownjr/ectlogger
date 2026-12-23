@@ -12,6 +12,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
 import { teamRadioPlanApi, type RadioPlan, type RadioPlanList } from '../../services/teamRadioPlans';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { byRole, channelTitle, PLAN_KINDS, shownVersion, versionLine } from '../../utils/radioPlan';
 
 // ========== ONE PLAN ==========
@@ -49,6 +50,7 @@ function PlanCard({ plan, to }: { plan: RadioPlan; to: string }) {
 function PlansPage({ teamId }: { teamId: number }) {
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [list, setList] = useState<RadioPlanList>();
   const [error, setError] = useState('');
   const [showArchived, setShowArchived] = useState(false);

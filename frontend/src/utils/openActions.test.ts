@@ -23,7 +23,7 @@ describe('open actions', () => {
     const link = (kind: 'library' | 'activity' | 'callout' | 'kit' | 'radio_plan', item_kind: 'page' | 'link' | null = null) => linkPath(3, { kind, id: 9, title: 'X', item_kind });
     expect(link('library', 'page')).toBe('/teams/3/library/9');
     expect(link('library', 'link')).toBe('/teams/3/library');
-    expect(link('activity')).toBe('/teams/3?tab=activities&activity=9');
+    expect(link('activity')).toBe('/teams/3/activities/9');
     expect([link('callout'), link('kit'), link('radio_plan')]).toEqual(['/teams/3/deployments/9', '/teams/3/equipment/9', '/teams/3/radio-plans/9']);
   });
   it('sends only what changed, so a hidden holder or link is kept', () => {

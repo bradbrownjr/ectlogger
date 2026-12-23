@@ -21,7 +21,7 @@ When you're on a team's roster, the team holds a record about you: your name and
 
 That is the only way in, and it depends on the team: **Roster** shows only to trainees, active members and reserves. If you're Interested, a former member or an External guest, the app has no link to your record, so ask a team lead if you need something changed.
 
-Your name is at the top, with a download button beside it (see [Download my record](#download-my-record)). The line under it shows your callsign, your stage, when you joined, your unit number, your titles, and when the record was last confirmed, with **Still correct** at the end.
+Open your team and choose **My record**. Your name is at the top, with a download button beside it (see [Download my record](#download-my-record)). The line under it shows your callsign, your status, when you joined, your unit number, your titles, and when the record was last confirmed, with **Confirm record** at the end.
 
 Below that are four tabs: **About**, **Contact and sharing**, **Participation** and **Stations**. **Save changes** at the bottom saves whatever you changed on any of the first three, and **Discard** drops it. The **Stations** tab saves each station on its own. A team that is archived can't be edited by anyone, you included.
 
@@ -164,21 +164,21 @@ When the due date passes, the item shows **Overdue** and stays under **Needs att
 
 ## What waits for review
 
-Three things on your record are the team's to decide: your **stage** (such as Trainee or Active), a **title** (such as EC or AEC), and your **unit number**. You can ask for any of them under **Changes for review** on the **About** tab.
+Three things on your record are the team's to decide: your **status** (such as Trainee or Active), a **title** (such as EC or AEC), and your **unit number**. You can ask for any of them under **Changes for review** on the **About** tab.
 
-1. Click **Request a stage change**, **Request a title** or **Request a unit number**.
-2. Pick the **New stage**, type the **Title**, or type the **Unit number**. For a unit number, leave the box empty to ask for the next number the team has to give. Add a **Note for staff** if you want to explain.
+1. Click **Request a status change**, **Request a title** or **Request a unit number**.
+2. Pick the **New status**, type the **Title**, or type the **Unit number**. For a unit number, leave the box empty to ask for the next number the team has to give. Add a **Note for staff** if you want to explain.
 3. Click **Send request**.
 
-You can ask for any stage but Former and External. Those are for a team lead to set.
+You can ask for any status but Former and External. Those are for a team lead to set.
 
-The request shows on your record as "Waiting for review: Stage to Active", with your note. A team lead approves it, and the change is made, or declines it, and the request disappears. You aren't sent a message either way, so check back on your record. **Withdraw** takes a waiting request back, and a new request for the same thing replaces the old one. If a lead moves you to Former, your waiting requests are withdrawn.
+The request shows on your record as "Waiting for review: Member status to Active", with your note. A team lead approves it, and the change is made, or declines it, and the request disappears. You aren't sent a message either way, so check back on your record. **Withdraw** takes a waiting request back, and a new request for the same thing replaces the old one. If a lead moves you to Former, your waiting requests are withdrawn.
 
 A title doesn't give you any permission on the team. The team gives those separately.
 
-**Still correct**, at the end of the line under your name, tells the team your details are still right. Check your record first, then click it. Changing a field doesn't count as checking, so click it after you save, too. The same line says when the record was last confirmed and whether it was you or a team lead.
+**Confirm record**, at the end of the line under your name, tells the team your details are still right. Check your record first, then click it. Changing a field doesn't count as checking, so click it after you save, too. The same line says when the record was last confirmed and whether it was you or a team lead.
 
-If your team set a review period, the line also says when your record is due for review, and the team's home page lists "Your team record is due for review" under **Needs attention** until you click **Still correct**. If the team turned on reminders, you get an email, "Your *team* record is due for review", once the review date has passed, and again at most every 30 days until you check it. Turning off email in your [profile settings](/docs/operators/account-and-profile/) stops these too. A team lead may phone you instead. Not answering never changes your place on the team.
+If your team set a review period, the line also says when your record is due for review, and the team's home page lists "Your team record is due for review" under **Needs attention** until you click **Confirm record**. If the team turned on reminders, you get an email, "Your *team* record is due for review", once the review date has passed, and again at most every 30 days until you check it. Turning off email in your [profile settings](/docs/operators/account-and-profile/) stops these too. A team lead may phone you instead. Not answering never changes your place on the team.
 
 ## Who sees your contact details
 
@@ -218,17 +218,17 @@ Opening the email's link changes nothing until you click. Nobody can link themse
 ## Tag yourself in
 
 1. Open **Teams** and choose your team.
-2. Choose **Activities**, then the one you're at under **Open now**. If nothing is open, ask whoever is running it when it will start.
-3. Choose **Tag me in** when you arrive. If you're still travelling and the team uses **En route**, choose that first.
+2. Find the one you're at under **Open now**. If it isn't there, it hasn't been started yet.
+3. Choose **Tag me in** when you arrive. At a meeting that's the button beside it. For a drill or activation, choose **Open** first. If you're still travelling and the team uses **En route**, open it and choose **I'm en route**.
 4. Choose a team location, enter a place name or choose **Mobile**.
 5. Enter your task and expected departure if you know them. With **En route**, you can also enter **Expected arrival**. Times use the team's time zone.
 6. Click **Tag in** or **En route**. If you chose **En route**, choose **Tag me in** on your row when you arrive.
-7. Use **Move me** if you change places.
+7. If you change places, open your row with the arrow and choose **Move me**.
 8. Choose **Tag me out** when you leave. Enter your round trip travel minutes if known and click **Tag out**.
 
-The keeper, roster staff and other teammates with a visit at this activity can see where you are. If the keeper calls the roll, choose **I'm OK** on your row or at the top of the page. The button shows only during a roll call.
+Whoever is running the activity, roster staff and other teammates with a visit at this activity can see where you are. If they call the roll, choose **I'm OK** on your row or at the top of the page. The button shows only during a roll call.
 
-Your row shows when you were last heard from. Checking in or chatting on the activity's linked net from your own account counts. If the team hasn't heard from you for a while, you're past your expected departure, or you're still en route past your expected arrival, you show as **Overdue**. You stay tagged in or en route. If the activity has closed, tell the keeper when you left.
+Your row shows when you were last heard from. Checking in or chatting on the activity's linked net from your own account counts. If the team hasn't heard from you for a while, you're past your expected departure, or you're still en route past your expected arrival, you show as **Overdue**. You stay tagged in or en route. If the activity has closed, tell whoever ran it when you left.
 
 ### If you're still in somewhere else
 
@@ -236,7 +236,7 @@ You're tagged in at one activity at a time. If you're still in, or en route, at 
 
 ### At a meeting
 
-1. Scan the QR code the keeper shows. If you're asked to sign in, you come back to the meeting afterward. Scanning doesn't tag you in.
+1. Scan the QR code at the meeting. If you're asked to sign in, you come back to the meeting afterward. Scanning doesn't tag you in.
 2. Tap **Tag me in**.
 3. Tap **Tag me out** on your row when you leave. Enter your round trip travel minutes there.
 
@@ -246,10 +246,10 @@ While you're tagged in, you can tap **Tag out** on another attendee's row if the
 
 ### If your tag-in wasn't recorded
 
-1. On the **Activities** tab, choose it under **Past activities**, then choose **I was there**.
+1. On the team's page, choose **Activities**. Choose it under **Past activities**, then choose **I was there**.
 2. Enter your times and round trip travel, then click **Send**.
 
-It counts once the keeper or a team lead confirms it. The page shows you if it's waiting or was declined. If it was declined, you can send it again.
+It counts once whoever ran the activity or a team lead confirms it. The page shows you if it's waiting or was declined. If it was declined, you can send it again.
 
 Tagging out does not return equipment. A net check-in is separate. See [Activities](/docs/team-leads/activities/) if you're running one.
 
@@ -270,7 +270,7 @@ A team keeps its documents in a library: plans, procedures, checklists, forms an
 
 **Our materials** are the team's own documents, under a heading for each kind that has any. Each is two lines: the title, with any tags at the end, and below it the edition. Click a title to download a file, open a link in a new tab, or read a page. Click the row or its arrow to see the description and who looks after it. A page has a **Download PDF** button. A **Review due** tag means the team meant to check the document again by a date that has passed. A tag such as "Replaced by" names the newer one.
 
-**Shared references** are public documents from other organizations, such as ARRL's ARES Plan. A team pins the ones it uses and adds a note, shown as "Our note" when you open the row. Your team's page lists only the ones it pinned. Below them, **More in the shared library** opens the full list, which is also under **Library** at the top of the **Teams** page. There you can search, narrow the list to a program such as ARES or CERT with the chips under the search box, and move through it 25 at a time.
+**Shared references** are public documents from other organizations, such as ARRL's ARES Plan. A team pins the ones it uses and adds a note, shown as "Our note" when you open the row. Your team's page lists only the ones it pinned. Below them, **More in the shared library** opens the full list, which is also under **Shared library** at the top of the **Teams** page. There you can search, narrow the list to a program such as ARES or CERT with the chips under the search box, and move through it 25 at a time.
 
 ### Confirm you have read something
 
@@ -309,7 +309,7 @@ Your team's leads see your answer and your note. Other members don't. See [Deplo
 
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to deployments, the documents you confirmed reading, the open actions you have or had, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your status, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to deployments, the documents you confirmed reading, the open actions you have or had, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

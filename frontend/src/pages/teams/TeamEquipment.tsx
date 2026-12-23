@@ -14,6 +14,7 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamAssetApi, type TeamAsset, type TeamAssetList, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { assetAssignmentText, dueText } from '../../utils/teamCustody';
 import {
   buildEquipmentTree, CATEGORIES, CATEGORY_LABELS, CHIP_CAPTIONS, CHIP_LABELS, chipFromQuery, filterEquipment, flattenEquipment,
@@ -36,6 +37,7 @@ type Dialog =
 // here, so each chip can show its count; Retired fetches the retired items instead.
 function EquipmentPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [register, setRegister] = useState<TeamAssetList>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');

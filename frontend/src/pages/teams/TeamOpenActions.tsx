@@ -15,6 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
 import { teamOpenActionApi, type OpenAction, type OpenActionList } from '../../services/teamOpenActions';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { formatDate } from '../../utils/dateUtils';
 import { holderText, linkPath, LINK_KIND_LABELS, retestText } from '../../utils/openActions';
 import { libraryDate } from '../../utils/teamLibrary';
@@ -61,6 +62,7 @@ function ActionCard({ teamId, action, onOpen }: { teamId: number; action: OpenAc
 // says who may add (`may_add`) and what each card's buttons are (`actions`).
 function OpenActionsPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [list, setList] = useState<OpenActionList>();
   const [error, setError] = useState('');
   const [showClosed, setShowClosed] = useState(false);

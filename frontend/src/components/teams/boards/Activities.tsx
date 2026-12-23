@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
-  Alert, Box, Chip, CircularProgress, ListItemButton, ListItemText, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+  Alert, Box, Chip, CircularProgress, ListItemButton, ListItemText, Paper, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import History from '@mui/icons-material/History';
@@ -10,10 +10,11 @@ import SortByAlpha from '@mui/icons-material/SortByAlpha';
 import { ManagementButton as Button, ManagementList, stripedRows } from '../manage/ManagementControls';
 import type { TeamIdentity } from '../../../services/api';
 import { tagBoards, type ActivityList, type Header } from '../../../services/teamTagBoards';
-import { activityAddress, activityPath, kindLabel, openFor } from '../../../utils/activities';
+import { activityPath, kindLabel, openFor } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { attendance, teamTime } from '../../../utils/tagBoard';
 import { openTeamSocket } from '../../../utils/teamSocket';
+import MoreMenu from '../../shared/MoreMenu';
 import MeetingDialog from './MeetingDialog';
 import RosterLayoutsDialog from './RosterLayoutsDialog';
 import SheetDialog from './SheetDialog';
@@ -21,27 +22,12 @@ import StartActivity from './StartActivity';
 import TagBoard from './TagBoard';
 
 type Props = { team: number; locations: TeamIdentity[] };
+const panelPadding = { p: { xs: 2, sm: 3 } };
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
 
-// ========== THE ACTIVITIES TAB ==========
-/** The address says what shows: the list, or one activity. Opening the tab always lands on the list. */
-export default function Activities({ team, locations }: Props) {
-  const [params, setParams] = useSearchParams();
-  const { id } = activityAddress(params);
-  const go = (next?: number) => setParams(current => {
-    const updated = new URLSearchParams(current);
-    updated.set('tab', 'activities');
-    updated.delete('board');
-    if (next) updated.set('activity', String(next));
-    else updated.delete('activity');
-    return updated;
-  });
-  return id ? <OneActivity key={id} team={team} id={id} locations={locations} back={() => go()} />
-    : <List team={team} locations={locations} go={go} />;
-}
-
 // ========== ONE ACTIVITY ==========
-function OneActivity({ team, id, locations, back }: Props & { id: number; back: () => void }) {
+export function OneActivity({ team, id, locations }: Props & { id: number }) {
+  const navigate = useNavigate();
   const [board, setBoard] = useState<Header>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -55,13 +41,15 @@ function OneActivity({ team, id, locations, back }: Props & { id: number; back: 
     });
     return () => { active = false; };
   }, [team, id]);
-  if (error) return <Alert severity="error" action={<Button color="inherit" onClick={back}>All activities</Button>}>{error}</Alert>;
+  if (error) return <Alert severity="error" action={<Button color="inherit" onClick={() => navigate(activityPath(team))}>All activities</Button>}>{error}</Alert>;
   if (!board) return <CircularProgress aria-label="Loading the activity" />;
-  return <TagBoard team={team} initial={board} locations={locations} back={back} />;
+  return <TagBoard team={team} initial={board} locations={locations} />;
 }
 
 // ========== THE LIST ==========
-function List({ team, locations, go }: Props & { go: (id: number) => void }) {
+export function ActivitiesList({ team, locations }: Props) {
+  const navigate = useNavigate();
+  const go = (id: number) => navigate(activityPath(team, id));
   const [list, setList] = useState<ActivityList>();
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
@@ -126,19 +114,21 @@ function List({ team, locations, go }: Props & { go: (id: number) => void }) {
     {(list.actions.open || list.actions.log_meeting || list.actions.sheet || list.actions.manage_templates) && <Box sx={wrap}>
       {list.actions.open && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialog('start')}>Start an activity</Button>}
       {list.actions.log_meeting && <Button variant="outlined" onClick={() => setDialog('log')}>Log a meeting</Button>}
-      {list.actions.sheet && <Button variant="outlined" onClick={() => setDialog('sheet')}>Sign-in sheet</Button>}
-      {list.actions.manage_templates && <Button onClick={() => setDialog('layouts')}>Sheet layouts</Button>}
+      <MoreMenu items={[
+        list.actions.sheet && { label: 'Sign-in sheet', onClick: () => setDialog('sheet') },
+        list.actions.manage_templates && { label: 'Sheet layouts', onClick: () => setDialog('layouts') },
+      ]} />
     </Box>}
     {error && <Alert severity="error">{error}</Alert>}
     {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
     {/* ---------- Open now ---------- */}
-    <Box component="section">
+    <Paper component="section" sx={panelPadding}>
       <Typography component="h2" variant="h6" gutterBottom>Open now</Typography>
       {open.length ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{open.map(row)}</Stack>
         : <Typography color="text.secondary">Nothing is open.</Typography>}
-    </Box>
+    </Paper>
     {/* ---------- Past activities ---------- */}
-    <Box component="section">
+    <Paper component="section" sx={panelPadding}>
       <Box sx={{ ...wrap, justifyContent: 'space-between', mb: 1 }}>
         <Typography component="h2" variant="h6">Past activities</Typography>
         <ToggleButtonGroup exclusive size="small" value={sort} onChange={(_, next) => next && setSort(next)}>
@@ -148,7 +138,7 @@ function List({ team, locations, go }: Props & { go: (id: number) => void }) {
       </Box>
       <ManagementList items={past} label="past activities" empty="No past activities."
         matches={(item, query) => `${item.name} ${kindLabel(item.kind)}`.toLowerCase().includes(query)} render={row} />
-    </Box>
+    </Paper>
     {/* ---------- Dialogs ---------- */}
     {dialog === 'start' && <StartActivity team={team} open={open} checkMinutes={list.check_minutes} locations={locations} names={names} dismiss={dismiss} go={go} />}
     {dialog === 'log' && <MeetingDialog team={team} mode="log" locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)} />}

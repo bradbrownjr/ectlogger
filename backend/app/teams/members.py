@@ -448,7 +448,7 @@ async def change_stage(db, membership, values, actor, access):
     """access: the caller's, whoever the change is attributed to."""
     stage = values.get("stage", membership.stage)
     if stage is None:
-        raise HTTPException(422, "Choose a stage.")
+        raise HTTPException(422, "Choose a member status.")
     if stage == "historical":
         disposition = values.get("historical_disposition", membership.historical_disposition)
         on = values.get("historical_on", membership.historical_on)
@@ -499,10 +499,10 @@ def change_proposal(field, proposed):
         values = dict(proposed) if isinstance(proposed, dict) else {"stage": proposed}
         stage = values.get("stage")
         if stage not in STAGES:
-            raise ValueError("Choose a listed stage.")
+            raise ValueError("Choose a listed member status.")
         historical = {"historical_disposition", "historical_on"}
         if set(values) - {"stage"} - (historical if stage == "historical" else set()):
-            raise ValueError("A stage request can change only the stage.")
+            raise ValueError("A status request can change only the member status.")
         if stage == "historical":
             if values.get("historical_disposition") not in DISPOSITIONS or values.get("historical_on") is None:
                 raise ValueError("Enter why they left and the date they left.")

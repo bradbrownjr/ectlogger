@@ -23,6 +23,13 @@ export const formatDateTime = (dateString: string, preferUtc: boolean = false): 
   return `${date.toLocaleString()} ${shortTimeZone}`;
 };
 
+/** "Dec 22, 2026, 6:37 PM EST": the Teams pages' one way to write a time that isn't in a team's own zone. */
+export const formatShortDateTime = (dateString: string, preferUtc: boolean = false): string =>
+  parseUtc(dateString).toLocaleString(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    ...(preferUtc && { timeZone: 'UTC' }),
+  });
+
 /**
  * Format just the date portion (for compact display with full datetime on hover)
  */

@@ -68,6 +68,10 @@ class CreationEligibilityResponse(BaseModel):
     code: Optional[str] = None
 
 
+def _count(number, word):
+    return f"{number} {word if number == 1 else word + 's'}"
+
+
 async def count_nets_participated(db: AsyncSession, user: User) -> int:
     """Distinct nets this user has checked into, under any of their callsigns.
 
@@ -124,13 +128,13 @@ async def check_creation_eligibility(db: AsyncSession, user: User, kind: Creatio
             days_remaining = min_age_days - account_age_days
             outcome.eligible = False
             outcome.early_access_would_help = True
-            outcome.message = f"Your account must be at least {min_age_days} days old to create {kind.noun}. Please wait {days_remaining} more day(s)."
+            outcome.message = f"Your account must be at least {_count(min_age_days, 'day')} old to create {kind.noun}. Please wait {_count(days_remaining, 'more day')}."
             return outcome
 
         if min_participations > 0 and outcome.nets_participated < min_participations:
             outcome.eligible = False
             outcome.early_access_would_help = True
-            outcome.message = f"You must participate in at least {min_participations} net(s) before creating {kind.noun}. You have participated in {outcome.nets_participated}."
+            outcome.message = f"You must participate in at least {_count(min_participations, 'net')} before creating {kind.noun}. You have participated in {outcome.nets_participated}."
             return outcome
 
     if max_per_day > 0:

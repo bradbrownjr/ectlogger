@@ -18,7 +18,7 @@ Your team keeps a list of the courses it asks members to take and the tasks it a
 
 A team administrator, or a roster manager over the whole team, sets up the list.
 
-1. On the team's page, click **Manage**, then the **Training** tab.
+1. On the team's page, click **Manage**, then **Training**.
 2. Pick one of the four starting points and click **Choose** on its card:
    - **ARES Task Book (ARRL)**: the courses and tasks in ARRL's ARES Task Book at its Basic, Intermediate and Advanced levels.
    - **CERT (FEMA)**: CERT Basic Training for members, and the instructor and program manager courses for leaders.

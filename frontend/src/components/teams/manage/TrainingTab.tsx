@@ -238,7 +238,7 @@ function AddCourseDialog({ teamId, data, onClose, onAdded }: {
         </Stack> : <Typography color="text.secondary">Nothing matches.</Typography>}
 
         {/* ========== THE TEAM'S OWN COURSE OR TASK ========== */}
-        <FoldingFormSection id="own-course" title="Add your own" caption="A course or task that is not in the list above."
+        <FoldingFormSection captionVariant="body2" id="own-course" title="Add your own" caption="A course or task that is not in the list above."
           optionCount={5} chips={[]} expanded={ownOpen} onExpandedChange={setOwnOpen}>
           <Stack spacing={2}>
             <OwnItemFields draft={own} busy={Boolean(busy)} onChange={setOwn} />
@@ -468,7 +468,7 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
       const rows = <LevelRows rows={group.rows} />;
       if (!group.level) return <Stack key="-" component="section" aria-label="Courses">{rows}</Stack>;
       const level = group.level;
-      return <FoldingFormSection key={level} id={`training-level-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
+      return <FoldingFormSection captionVariant="body2" key={level} id={`training-level-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
         summary={levelSummaryText(group.rows)} showLabel="Show" optionCount={group.rows.length} chips={[]}
         expanded={opened.has(level)} onExpandedChange={(open) => setLevelOpen(level, open)}>{rows}</FoldingFormSection>;
     })}

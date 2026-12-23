@@ -13,6 +13,7 @@ import TeamError from '../../components/teams/TeamError';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamAnswerSection, type TeamApplicationResponse, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import {
   APPLICATION_SECTIONS, applicationSubmitIssues, buildApplicationAnswers, DEPLOYMENT_LABELS,
   memberLabel, NEXT_STEPS, PARTICIPATION_LABELS, STATION_CHOICES, TRAINING_CHOICES,
@@ -55,6 +56,7 @@ export default function TeamApply() {
 function ApplicationPage({ teamId, user }: { teamId: number; user: { email: string; name?: string; callsign?: string } }) {
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [application, setApplication] = useState<TeamApplicationResponse>();
   const [answers, setAnswers] = useState(() => accountAnswers(user));
   const [step, setStep] = useState(0);

@@ -118,7 +118,7 @@ function typedNote(data: MonthlyReportData, key: ReportValueKey, name: string) {
   const entry = data.values[key];
   if (entry.typed === null) return null;
   const counted = entry.computed === null ? 'Typed in' : `Typed over ${formatValue(key, entry.computed)}`;
-  return <Typography key={key} variant="caption" color="warning.main" component="span" sx={{ display: 'block' }}>
+  return <Typography key={key} variant="body2" color="warning.main" component="span" sx={{ display: 'block' }}>
     {name ? `${name}: ${counted.toLowerCase()}` : counted}
   </Typography>;
 }
@@ -179,7 +179,7 @@ function TextBlock({ name, label, data, busy, save }: Omit<Shared, 'teamId'> & {
         {entry.value || 'Nothing to list.'}
       </Typography>
       {/* Shows when the text was edited and the records would now draft something else. */}
-      {entry.typed !== null && entry.typed !== entry.drafted && <Typography variant="caption" color="warning.main" component="p">
+      {entry.typed !== null && entry.typed !== entry.drafted && <Typography variant="body2" color="warning.main" component="p">
         Edited. The drafted text is {entry.drafted ? 'different' : 'empty'}.
       </Typography>}
       {data.actions.edit && <ManagementButton sx={{ ml: -1 }} onClick={() => { setText(entry.value); setEditing(true); }}>
@@ -210,8 +210,8 @@ export default function ReportForm({ teamId, data, busy, save }: Shared) {
     <Box sx={{ ...columns, ...rowSx, py: 1 }}>
       <Box />
       <Typography component="h3" variant="subtitle2">Events this month</Typography>
-      <Typography variant="caption" color="text.secondary" textAlign="right" sx={{ pr: '44px' }}>Events</Typography>
-      <Typography variant="caption" color="text.secondary" textAlign="right" sx={{ pr: '44px', whiteSpace: 'nowrap' }}>Hours</Typography>
+      <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px' }}>Events</Typography>
+      <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px', whiteSpace: 'nowrap' }}>Hours</Typography>
     </Box>
     {categoryRows(data.categories).map((row) => <FigureRow key={row} item={row} {...shared}
       label={data.categories[row].replace(/ events$/, '')} keys={[`count_${row}`, `hours_${row}`]} />)}

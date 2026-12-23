@@ -21,9 +21,11 @@ export function formatHours(minutes: number): string {
 /** A team page figure, which the server has already rounded to one decimal. */
 export const formatStatHours = (hours: number) => `${hours.toFixed(1)} h`;
 
-export function hoursTileText(stats: { hours_this_month: number | null } | null | undefined): string {
+export function hoursTileText(stats: { hours_this_month: number | null; hours_this_year?: number | null } | null | undefined): string {
   const month = stats?.hours_this_month;
-  return month == null ? 'Time on nets and tag boards' : `${formatStatHours(month)} this month`;
+  if (month == null) return 'Time on nets and activities';
+  const year = stats?.hours_this_year;
+  return `${formatStatHours(month)} this month${year == null ? '' : `, ${formatStatHours(year)} this year`}`;
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

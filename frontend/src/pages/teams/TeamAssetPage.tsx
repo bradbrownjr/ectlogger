@@ -7,6 +7,7 @@ import {
 import GuideSection from '../../components/teams/guides/GuideSection';
 import AntennaSection from '../../components/teams/sweeps/AntennaSection';
 import BackArrow from '../../components/teams/BackArrow';
+import MoreMenu from '../../components/shared/MoreMenu';
 import TitleLink from '../../components/shared/TitleLink';
 import MaintenanceSection from '../../components/teams/maintenance/MaintenanceSection';
 import CustodyDialog, { type CustodyMode } from '../../components/teams/equipment/CustodyDialog';
@@ -17,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   teamAssetApi, teamCustodyApi, type TeamAssetDetail, type TeamAssetList, type TeamCustodyEvent, type TeamCustodyEventList,
 } from '../../services/api';
+import { usePageName } from '../../utils/pageTitle';
 import { getErrorMessage } from '../../utils/apiErrors';
 import {
   ackText, assetAssignmentText, assignmentText, awayNotReturned, dueText, eventMove, eventTitle, handoffTime, manifestSummary,
@@ -27,18 +29,18 @@ import { ownerLine } from '../../utils/teamOwnership';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
 
-// The custody actions, in the order they show: everyday moves first, then repair and missing, then the record.
-const ACTIONS: { mode: CustodyMode; label: string; allowed: (a: TeamAssetDetail['actions']) => boolean; color?: 'warning' }[] = [
-  { mode: 'checkout', label: 'Check out', allowed: (a) => a.checkout },
-  { mode: 'transfer', label: 'Transfer', allowed: (a) => a.transfer },
-  { mode: 'return', label: 'Return', allowed: (a) => a.return_item },
-  { mode: 'from_repair', label: 'Received from repair', allowed: (a) => a.from_repair },
-  { mode: 'found', label: 'Found', allowed: (a) => a.found },
+// The custody actions, in the order they show. The everyday moves are buttons; the rest are in More.
+const ACTIONS: { mode: CustodyMode; label: string; allowed: (a: TeamAssetDetail['actions']) => boolean; everyday?: boolean }[] = [
+  { mode: 'checkout', label: 'Check out', allowed: (a) => a.checkout, everyday: true },
+  { mode: 'transfer', label: 'Transfer', allowed: (a) => a.transfer, everyday: true },
+  { mode: 'return', label: 'Return', allowed: (a) => a.return_item, everyday: true },
+  { mode: 'from_repair', label: 'Received from repair', allowed: (a) => a.from_repair, everyday: true },
+  { mode: 'found', label: 'Found', allowed: (a) => a.found, everyday: true },
   { mode: 'to_repair', label: 'Send for repair', allowed: (a) => a.to_repair },
-  { mode: 'missing', label: 'Mark missing', allowed: (a) => a.mark_missing, color: 'warning' },
+  { mode: 'missing', label: 'Mark missing', allowed: (a) => a.mark_missing },
   { mode: 'record_ack', label: 'Record acknowledgment', allowed: (a) => a.record_acknowledgment },
   { mode: 'correct', label: 'Correct the record', allowed: (a) => a.correct },
-  { mode: 'problem', label: 'Report a problem', allowed: (a) => a.report_problem },
+  { mode: 'problem', label: 'Report a problem', allowed: (a) => a.report_problem, everyday: true },
 ];
 
 // ========== ONE HANDOFF ON THE TIMELINE ==========
@@ -64,7 +66,7 @@ function EventRow({ event, teamId }: { event: TeamCustodyEvent; teamId: number }
     {move && <Typography variant="body2">{move}</Typography>}
     {terms && <Typography variant="body2" color="text.secondary">{terms}</Typography>}
     {event.note && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{event.note}</Typography>}
-    <Typography variant="caption" color="text.secondary" component="p">
+    <Typography variant="body2" color="text.secondary" component="p">
       {[event.recorded_by && `Recorded by ${event.recorded_by}`, event.corrected_by_event_id && 'Corrected later',
         event.corrects_event_id && 'Corrects an earlier entry'].filter(Boolean).join(' · ')}
     </Typography>
@@ -96,6 +98,7 @@ function EventRow({ event, teamId }: { event: TeamCustodyEvent; teamId: number }
 // the server only to the holder and the team's equipment staff.
 function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
   const [asset, setAsset] = useState<TeamAssetDetail>();
+  usePageName(asset?.name);
   const [register, setRegister] = useState<TeamAssetList>();
   const [timeline, setTimeline] = useState<TeamCustodyEventList>();
   const [error, setError] = useState('');
@@ -173,8 +176,9 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
         {(asset.actions.acknowledge || actions.length > 0) && <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 2 }}>
           {asset.actions.acknowledge && <Button variant="contained" onClick={acknowledge} disabled={Boolean(ack.busy)}
             startIcon={ack.busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Acknowledge</Button>}
-          {actions.map((a) => <Button key={a.mode} variant="outlined" color={a.color ?? 'primary'} sx={{ minHeight: 44 }}
-            disabled={a.mode === 'correct' && !newest} onClick={() => setDialog(a.mode)}>{a.label}</Button>)}
+          {actions.filter((a) => a.everyday).map((a) => <Button key={a.mode} variant="outlined" sx={{ minHeight: 44 }} onClick={() => setDialog(a.mode)}>{a.label}</Button>)}
+          <MoreMenu items={actions.filter((a) => !a.everyday).map((a) => ({
+            label: a.label, disabled: a.mode === 'correct' && !newest, onClick: () => setDialog(a.mode) }))} />
         </Stack>}
       </Paper>
 

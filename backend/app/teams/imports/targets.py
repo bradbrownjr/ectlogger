@@ -82,7 +82,7 @@ TARGETS: Dict[str, Target] = {t.key: t for t in (
     _t("address", "Street address", "text", "profile", ("ADDRESS", "Street")),
     _t("town", "Town", "text", "profile", ("Town", "City")),
     _t("county", "County", "text", "profile", ("COUNTY",)),
-    _t("stage", "Stage", "stage", "membership", ("STATUS", "Membership status")),
+    _t("stage", "Member status", "stage", "membership", ("STATUS", "Stage", "Membership status")),
     _t("historical_disposition", "Why they left", "choice", "membership",
        ("Disposition", "Reason left", "Historical disposition"),
        DISPOSITIONS),

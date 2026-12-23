@@ -124,7 +124,7 @@ export default function Evidence({
                   <Box key={key} sx={{ display: 'contents' }}>
                     <Typography
                       component="dt"
-                      variant="caption"
+                      variant="body2"
                       color="text.secondary"
                       sx={{ gridColumn: '1/-1', mt: 0.5 }}
                     >

@@ -199,8 +199,8 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
       <Full><Section title="Membership">
         <FieldGrid>
           {/* The choices that would switch the person's permissions on or off are a team administrator's. */}
-          <MemberSelect label="Stage" choices={stageChoices(member)} value={stage} disabled={fieldBusy}
-            helperText={member.actions.stage_needs_admin ? 'This person has permissions on the team, so only a team administrator can make some stage changes.' : undefined}
+          <MemberSelect label="Member status" choices={stageChoices(member)} value={stage} disabled={fieldBusy}
+            helperText={member.actions.stage_needs_admin ? 'This person has permissions on the team, so only a team administrator can make some status changes.' : undefined}
             onChange={(event) => fields.set('stage', event.target.value)} />
           <MemberDateField label="Joined" value={fields.value('joined_on')} disabled={fieldBusy} onChange={(event) => fields.set('joined_on', event.target.value)} />
           {/* A former member needs both a reason and a date. */}

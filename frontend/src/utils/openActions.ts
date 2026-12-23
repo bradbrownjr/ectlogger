@@ -13,7 +13,7 @@ export function linkPath(teamId: number, link: OpenActionLink): string {
   const team = `/teams/${teamId}`;
   switch (link.kind) {
     case 'library': return link.item_kind === 'page' || link.item_kind === 'file' ? `${team}/library/${link.id}` : `${team}/library`;
-    case 'activity': return `${team}?tab=activities&activity=${link.id}`;
+    case 'activity': return `${team}/activities/${link.id}`;
     case 'callout': return `${team}/deployments/${link.id}`;
     case 'kit': return `${team}/equipment/${link.id}`;
     default: return `${team}/radio-plans/${link.id}`;

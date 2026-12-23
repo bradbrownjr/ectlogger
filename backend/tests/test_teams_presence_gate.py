@@ -1046,7 +1046,7 @@ async def test_when_the_keeper_is_gone_the_administrators_are_emailed(client, db
     me = (await request(client, "GET", drill, owner))["my_membership_id"]
     await request(client, "POST", drill + "/handover", owner, {"membership_id": me, "briefing": "Mine"})
     assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=12)) == 1
-    assert [mail.to for mail in outbox] == [owner.email] and "You're the keeper of Shelter drill" in outbox[0].html
+    assert [mail.to for mail in outbox] == [owner.email] and "You're running Shelter drill" in outbox[0].html
     assert [visit.state for visit in await visits(db)] == ["in"]
 
 

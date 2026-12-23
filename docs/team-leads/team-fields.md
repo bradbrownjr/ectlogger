@@ -14,7 +14,7 @@ permalink: /docs/team-leads/team-fields/
 
 Built in already: contact details, stations and the equipment they use, issued items. Add a field here only for something they don't cover, such as whether someone has an account on another system. A team administrator sets them up. A team can have up to 30 fields in use.
 
-Open them from the team's page: **Manage**, then the **More fields** tab.
+Open them from the team's page: **Manage**, then **More fields**.
 
 A badge, uniform shirt, vest, helmet, door key or access card, or team kit is an [issued item](/docs/team-leads/issued-items/), recorded on the member's **Staff** tab. It needs no field.
 

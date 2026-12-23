@@ -10,6 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
 import { teamCalloutApi, type CalloutList, type CalloutListItem } from '../../services/teamCallouts';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { answerText, countItems, EXERCISE_HEADING, isExpired, peopleText, timeLines } from '../../utils/callouts';
 import { teamTime } from '../../utils/tagBoard';
 
@@ -43,6 +44,7 @@ function CalloutCard({ item, to, zone }: { item: CalloutListItem; to: string; zo
 function CalloutsPage({ teamId }: { teamId: number }) {
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [list, setList] = useState<CalloutList>();
   const [error, setError] = useState('');
   useEffect(() => {

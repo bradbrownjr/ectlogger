@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
-  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Chip, CircularProgress, Container, Fab, IconButton, ListItemText, Menu, MenuItem, Paper, Stack,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, CircularProgress, Container, Fab, IconButton, ListItemText, Menu, MenuItem, Paper, Stack,
   Tooltip, Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -29,6 +29,7 @@ import {
   type TeamStationSearchResponse, type TeamUnitResponse,
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { emptySearch, groupBySearch, hasCanDoParams, searchFromCanDoParams, searchToSend } from '../../utils/teamStations';
 import {
   questionChanged, questionToSave, SAVED_VIEW_LIMIT, savedByLine, needsUpdateNotice, savedViewFromParam, searchFromSaved, viewDefinition, viewForSaved,
@@ -79,6 +80,7 @@ function TeamRosterPage() {
   const validId = Number.isSafeInteger(id) && id >= 1;
 
   const [team, setTeam] = useState<TeamDetail | null>(null);
+  usePageName(team?.name);
   const [members, setMembers] = useState<TeamMemberResponse[] | null>(null);
   const [actions, setActions] = useState<TeamActions | null>(null);
   // Roster staff only: the units a unit-scoped grant covers (empty when it covers the whole team).
@@ -320,20 +322,16 @@ function TeamRosterPage() {
           <BackArrow to={`/teams/${teamId}`} label={`Back to ${team.name}`} />Roster
           <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
         </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, ml: { xs: -0.5, sm: 0 } }}>
           {/* Roster staff: opens the station search; primary while it is open. */}
-          {staff && <Tooltip title={searchShown ? 'Hide the station search' : 'Search by what stations can do'}>
-            <IconButton size="small" aria-label="Search by what stations can do" aria-pressed={searchShown}
-              color={searchShown ? 'primary' : 'default'} onClick={() => setSearchOpen((open) => !open)}><FilterListIcon fontSize="small" /></IconButton>
-          </Tooltip>}
+          {staff && <Button size="small" color={searchShown ? 'primary' : 'inherit'} startIcon={<FilterListIcon />} sx={{ minHeight: 44 }}
+            aria-pressed={searchShown} onClick={() => setSearchOpen((open) => !open)}>Search stations</Button>}
           {/* Shows for those who may import (an administrator or whole-team roster manager, team not archived). */}
-          {mayImportRoster({ manages_whole_team: managesWholeTeam }, team) && <Tooltip title="Import a roster file">
-            <IconButton size="small" aria-label="Import" onClick={() => navigate(`/teams/${id}/roster/import`)}><FileUploadOutlinedIcon fontSize="small" /></IconButton>
-          </Tooltip>}
+          {mayImportRoster({ manages_whole_team: managesWholeTeam }, team) && <Button size="small" color="inherit" startIcon={<FileUploadOutlinedIcon />}
+            sx={{ minHeight: 44 }} onClick={() => navigate(`/teams/${id}/roster/import`)}>Import</Button>}
           {/* Shows for anyone who may download a roster file: the directory, the full roster, or both. */}
-          {(actions.export_directory || actions.export_staff_roster) && <Tooltip title="Export the roster">
-            <IconButton size="small" aria-label="Export the roster" onClick={() => setShowExport(true)}><FileDownloadOutlinedIcon fontSize="small" /></IconButton>
-          </Tooltip>}
+          {(actions.export_directory || actions.export_staff_roster) && <Button size="small" color="inherit" startIcon={<FileDownloadOutlinedIcon />}
+            sx={{ minHeight: 44 }} onClick={() => setShowExport(true)}>Export</Button>}
         </Box>
       </Box>
       {extraError && <Alert severity="error">{extraError}</Alert>}
@@ -370,17 +368,17 @@ function TeamRosterPage() {
               {/* The chip's built-in caption, or a saved view's whole question, who saved it and when. */}
               {selectedView ? <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
                 <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-                  <Typography variant="caption" color="text.secondary" component="p">{viewDefinition(builtinCaption, selectedView.search)}</Typography>
-                  {needsUpdateNotice(selectedView) && <Typography variant="caption" color="warning.main" component="p">{needsUpdateNotice(selectedView)}</Typography>}
-                  <Typography variant="caption" color="text.secondary" component="p">
-                    {savedByLine(selectedView, user?.prefer_utc)}{viewChanged && <Typography component="span" variant="caption" color="warning.main">{' '}Changed since saved.</Typography>}
+                  <Typography variant="body2" color="text.secondary" component="p">{viewDefinition(builtinCaption, selectedView.search)}</Typography>
+                  {needsUpdateNotice(selectedView) && <Typography variant="body2" color="warning.main" component="p">{needsUpdateNotice(selectedView)}</Typography>}
+                  <Typography variant="body2" color="text.secondary" component="p">
+                    {savedByLine(selectedView, user?.prefer_utc)}{viewChanged && <Typography component="span" variant="body2" color="warning.main">{' '}Changed since saved.</Typography>}
                   </Typography>
                 </Box>
                 {/* Whoever saved the view, or a team administrator. */}
                 {selectedView.can_change && <Tooltip title="Saved view options">
                   <IconButton size="small" aria-label="Saved view options" aria-haspopup="menu" onClick={(event) => setViewMenu(event.currentTarget)}><MoreVertIcon fontSize="small" /></IconButton>
                 </Tooltip>}
-              </Box> : <Typography variant="caption" color="text.secondary">{builtinCaption}</Typography>}
+              </Box> : <Typography variant="body2" color="text.secondary">{builtinCaption}</Typography>}
               <Menu anchorEl={viewMenu} open={Boolean(viewMenu)} onClose={() => setViewMenu(null)}>
                 <MenuItem disabled={!viewChanged} onClick={() => void saveViewChanges()}><ListItemText>Save changes</ListItemText></MenuItem>
                 <MenuItem onClick={() => { setViewMenu(null); setViewDialog('rename'); }}><ListItemText>Rename</ListItemText></MenuItem>

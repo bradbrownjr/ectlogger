@@ -91,6 +91,64 @@ The 📻 FM radio emoji is **retired from the UI** and reserved only for email s
 
 ---
 
+## Usability Rules and Their Sources
+
+Added 2026-12-23 with the Teams review. Many people running a team are retired volunteers, and others expect the app to work like the ones on their phone. Each rule names what the source says and, separately, what ECTLogger does about it.
+
+| The source says | What ECTLogger does |
+|---|---|
+| Hiding a site's main navigation cut its discoverability almost in half ([NN/g, hamburger menus](https://www.nngroup.com/articles/hamburger-menus/)) | The parts of a team are cards on its page, always in view. Only the less used actions go in a menu. See "One Way In" and "Few Buttons, Then More" |
+| An icon needs a text label beside it, since few icons mean the same thing to everyone ([NN/g, icon usability](https://www.nngroup.com/articles/icon-usability/)) | A button that does something carries a word. Icon-only is for the sort and view toggles, the back arrow, the download icons in a report's or record's title row, and a dialog's own controls |
+| Use at least 12-point type for older readers, and keep links from crowding each other ([NN/g, usability for seniors](https://www.nngroup.com/articles/usability-for-senior-citizens/), [improvements for seniors](https://www.nngroup.com/articles/usability-seniors-improvements/)) | Text on the Teams pages is `body2` (14px) or larger, body text is 16px, and buttons keep the 44px target. 14px is still under 12-point (16px), so put anything a person must act on in `body1` |
+| About half of the older people studied keep written steps for the sites they use, so moving things costs them ([NN/g, improvements for seniors](https://www.nngroup.com/articles/usability-seniors-improvements/)) | Pages people already know keep their layout. Move a button only for a reason worth relearning it, and update its help page in the same change |
+| Text needs 4.5:1 contrast, pages need a title that says what they are, and the same thing keeps the same name everywhere ([W3C, developing for older users](https://www.w3.org/WAI/older-users/developing/): 1.4.3, 2.4.2, 3.2.4) | See "Contrast", "Browser Tab Names" and "One Name per Thing" |
+
+### One Way In
+
+A part of a page has one way in. A team's page had tabs and cards for the same areas, and it wasn't clear how they differed (Brad, 2026-12-23). Cards lead to pages of their own; tabs are for views of one thing, such as a member's record. Never put both on a page for the same areas. Reference: `pages/teams/TeamHome.tsx`.
+
+What is happening now goes above everything else, with its one likely action on the row (`components/teams/OpenNow.tsx`).
+
+### Few Buttons, Then More
+
+- **Show what most people will press**: one contained button for the likeliest next step, then up to three outlined ones.
+- **Everything else is in `MoreMenu`** (`components/shared/MoreMenu.tsx`), a button with the word **More**, never three bare dots.
+- **Never put these in More**: the page's main action, anything urgent (Close, Heard, I'm OK, Report a problem), or a warning.
+- A list row has one main action. Its details and other actions open from the row, under **Details** or an arrow, with their labels.
+- A count shows only when it isn't zero.
+- Reference: `components/teams/boards/TagBoard.tsx`, `pages/teams/TeamAssetPage.tsx`.
+
+### Section Lists
+
+More than about six sections of settings are a list, each with its name and a line saying what it covers, not a row of tabs that scrolls out of sight. Each opens on its own with a back arrow to the list. Reference: `pages/teams/TeamManage.tsx`. The Admin panel keeps its tabs.
+
+### One Name per Thing
+
+| Use | Not |
+|---|---|
+| Roster | Members, for the page |
+| Run by, or "the person running it" | Keeper |
+| Member status | Stage, for a person. A deployment has a stage |
+| Confirm record | Still correct |
+| Library (a team's own), Shared library (everyone's) | Library for both |
+
+Code and API names (`keeper`, `stage`) stay as they are.
+
+### Contrast
+
+Text and the icons that carry meaning are at least 4.5:1 on whatever is behind them, striped rows included. MUI's own light-mode orange (`#ed6c02`, 3.1:1 on white) and light blue (`#0288d1`, 3.9:1) are below that, so `theme/themes.ts` sets darker ones (`LIGHT_WARNING`, `LIGHT_INFO`), and `stripedRows` darkens blue links and buttons on a tinted row. `theme/contrast.test.ts` measures them. Use the theme's colors, never a hex value of your own.
+
+### Browser Tab Names
+
+Every route has a name in `utils/pageTitle.ts::PAGE_TITLES`; the test fails for one without. A page about one thing adds that thing's name with `usePageName(net?.name)`, so several open tabs can be told apart.
+
+### Dates and Blank Values
+
+- A date with a time on the Teams pages is `formatShortDateTime` ("Dec 22, 2026, 6:37 PM EST"), with no seconds.
+- A list row leaves out a line that would only say "Unknown". A record's own page says **Not recorded**.
+
+---
+
 ## Typography
 
 MUI's default Roboto font stack is used throughout. Do not override `fontFamily` or set explicit `fontWeight` on page-level headings — use the variant's defaults so all pages look consistent.
@@ -131,7 +189,7 @@ Each page icon carries `fontSize: 32` and `color: 'text.primary'` via its `sx` p
 | Section title | `h5` or `h6` | No icon |
 | Card title | `subtitle1` or `body1` with `fontWeight="medium"` | |
 | Body / description | `body1` | Default weight |
-| Caption / meta | `body2` or `caption` with `color="text.secondary"` | |
+| Caption / meta | `body2` or `caption` with `color="text.secondary"` | `body2` (14px) on the Teams pages; see "Usability Rules and Their Sources" |
 | Chip / badge label | `caption` | |
 
 ### Professional UI
@@ -1142,7 +1200,7 @@ A page that lists things (Nets, Schedule, Teams) opens with one header row, buil
 - **Sort order and view mode are small icon toggles**: a `ToggleButtonGroup` with `size="small"` and `exclusive`, one icon per choice (`fontSize="small"`), each with a tooltip saying what it does ("Sort alphabetically"). Sort comes before view mode. Never a select box or a row of its own.
 - **Filter and feed links are small `IconButton`s** placed before the toggles. The filter button opens the page's filter row (see Filter Rows) and turns primary while it is open.
 - **The create action is the page's FAB** at the bottom right with a tooltip ("Create new schedule", "Start a team"), never a button in the header. See Floating Action Buttons.
-  - **Exception: a team's Activities tab** (Brad, 2026-12-22). **Start an activity** is a labelled contained button at the top of the list, with no FAB. Whoever starts one is often new to the app and standing at a door, and the button sits beside Log a meeting and Sign-in sheet, which are easy to confuse with it. Use one or the other, never both. Reference: `components/teams/boards/Activities.tsx`.
+  - **Exception: a team's Activities page** (Brad, 2026-12-22). **Start an activity** is a labelled contained button at the top of the list, with no FAB. Whoever starts one is often new to the app and standing at a door, and the button sits beside Log a meeting and Sign-in sheet, which are easy to confuse with it. Use one or the other, never both. Reference: `components/teams/boards/Activities.tsx`.
 - Reference: `pages/Scheduler.tsx`, "HEADER WITH SORT, FILTER, AND VIEW TOGGLE".
 
 ## Back Links

@@ -87,13 +87,13 @@ This does **not** depend on whether the net already has an active NCS. Several e
 
 A team's roster has its own roles. They are held on one team at a time and don't touch the three levels above. A global Admin has no access to a team by role; in [admin mode](/docs/admins/teams-support/) an admin gets a read-only view.
 
-**Stages**
+**Member status**
 
-A person's stage on a team decides whether they count as a **teammate**.
+A person's status on a team decides whether they count as a **teammate**.
 
 <div class="table-scroll" markdown="1">
 
-| Stage | Teammate | What it grants |
+| Member status | Teammate | What it grants |
 |---|---|---|
 | Interested | No | Nothing. A permission held while Interested is suspended |
 | Trainee | Yes | The team's page for members, and the directory while the team allows it. A permission held counts |
@@ -133,12 +133,12 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | See the full roster | Team administrators and roster managers; admins in admin mode |
 | Add a record | Team administrators and roster managers. A manager over units must put it in their units, and in no other |
 | Change a record, issue a unit number, add a title or unit, invite, or confirm it | The permission holder whose scope covers the record |
-| Move someone who holds a permission between Trainee, Active or Reserve and the other stages | Team administrators |
+| Move someone who holds a permission between Trainee, Active or Reserve and the other statuses | Team administrators |
 | Read or write a staff note | The permission holder whose scope covers the record, except on their own record. Admins in admin mode can read it |
 | Switch a record's email to the member's sign-in address | The member |
 | Change or confirm your own record | The member. Name and callsign come from the account |
 | See and change a record's issued items | The permission holder whose scope covers the record. The member sees their own, without notes, and can't change them |
-| Ask to change your stage, title or unit number | The member, unless Former |
+| Ask to change your status, title or unit number | The member, unless Former |
 | Approve or decline those requests | The permission holder whose scope covers the record |
 | Review account links | The permission holder whose scope covers the record |
 | Review applications | Team administrators and roster managers over the whole team |
@@ -150,7 +150,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Change the monthly report, mark it as submitted or reopen it | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Change team details, list or archive, restore | Team administrators |
 | Change settings, units and permissions | Team administrators, while the team isn't archived |
-| Open [Setup](/docs/team-leads/setting-up-a-team/#setup), or dismiss it for the team | Team administrators. Read only while the team is archived |
+| Open [Setup](/docs/team-leads/setting-up-a-team/#setup) | Team administrators. Read only while the team is archived |
 | Read the team's [decisions](/docs/team-leads/setting-up-a-team/#read-the-decisions) and the hints beside its settings | Team administrators and roster managers; admins in admin mode. Nobody can change a decision |
 | Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page, unless it is **Team only** |
 | Turn **Team only** on or off for a net or schedule | Anyone who can edit the net or schedule, while it has a team |
@@ -191,7 +191,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Open, change, close or reopen a deployment, add people, link it, or record who asked for the team | Team administrators and roster managers over the whole team; a roster manager over units when everyone on it is in their units. Not while the team is archived |
 | Record a call or an answer for someone on a deployment | Team administrators and roster managers, for the people they manage, while the deployment is open and the team isn't archived |
 | See a phone number or a staff note on a deployment | Whoever sees it on that person's record |
-| Record who asked for the team on a drill or activation | The activity's keeper, team administrators and roster managers over the whole team, while the team isn't archived |
+| Record who asked for the team on a drill or activation | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |
 | Read the team's locations by name and type | Teammates (the supported ones only), team administrators, roster managers, library editors, equipment managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See every location, supported or not, with its address, coordinates, notes and other columns | Anyone who holds a permission on the team: team administrators, roster managers, library editors and equipment managers; admins in admin mode |
 | Add, change, archive or restore a location, or import a site list | Team administrators, while the team isn't archived |

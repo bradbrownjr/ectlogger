@@ -60,8 +60,8 @@ async def get_board(db, team_id, board_id):
 
 def activity_url(team_id, board_id):
     """The one spelling for a link sent out of the app. The app still opens
-    the earlier ?tab=board&board= (utils/activities.ts)."""
-    return f"{settings.frontend_url.rstrip('/')}/teams/{team_id}?tab=activities&activity={board_id}"
+    the earlier ?tab=activities and ?tab=board (utils/activities.ts)."""
+    return f"{settings.frontend_url.rstrip('/')}/teams/{team_id}/activities/{board_id}"
 
 
 async def _people(db, access, membership_ids=None):
@@ -625,7 +625,7 @@ async def handover(db, access, board, user, data):
     previous = await db.scalar(select(func.max(TeamMemberTagEvent.at)).where(
         TeamMemberTagEvent.board_id == board.id, TeamMemberTagEvent.kind == "handover"))
     if not (previous or board.opened_at) <= effective <= recorded:
-        raise HTTPException(422, "Choose a time between the start of this keeper's shift and now.")
+        raise HTTPException(422, "Choose a time between when this person took over and now.")
     old = board.keeper_id
     board.keeper_id = member.user_id
     transfer = TeamMemberTagEvent(

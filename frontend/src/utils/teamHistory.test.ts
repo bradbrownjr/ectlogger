@@ -70,7 +70,7 @@ describe('describeTeamHistory', () => {
     expect(describeTeamHistory(entry('membership.profile_updated', { fields: ['phone_cell', 'address'] })))
       .toBe("Changed a member's details: cell phone, street address");
     expect(describeTeamHistory(entry('membership.updated', { fields: ['stage'] })))
-      .toBe("Changed a member's stage or dates: stage");
+      .toBe("Changed a member's status or dates: member status");
     expect(describeTeamHistory(entry('team.setting_changed', { changes: { 'retention.former_contact_days': [730, 200] } })))
       .toBe('Changed a setting: retention former contact days');
     expect(describeTeamHistory(entry('team.updated', { changes: { name: ['Old', 'New'] } })))
@@ -127,7 +127,7 @@ describe('describeTeamHistory', () => {
 
   it('tolerates details of the wrong shape', () => {
     expect(describeTeamHistory(entry('roster.exported', 'text'))).toBe('Exported the roster');
-    expect(describeTeamHistory(entry('membership.updated', { fields: 'stage' }))).toBe("Changed a member's stage or dates");
+    expect(describeTeamHistory(entry('membership.updated', { fields: 'stage' }))).toBe("Changed a member's status or dates");
     expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 'many' }))).toBe('Removed records under the retention settings');
   });
 });

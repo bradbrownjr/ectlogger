@@ -66,7 +66,7 @@ async def send_tag_board_digest(to_email, unsubscribe_token, url, board_name, pe
     # Names and the board's name are typed by people, so the template autoescapes.
     html = Template("""
     <html><body>
-    <p>{% if not unreached %}You're the keeper of {{ board }}.
+    <p>{% if not unreached %}You're running {{ board }}.
     {%- elif unreached.keeper %}{{ unreached.keeper }} is running {{ board }}, but this email can't reach them. You're getting it as a team administrator.
     {%- else %}No one is running {{ board }}. You're getting this as a team administrator.{% endif %} Check on:</p>
     <ul>

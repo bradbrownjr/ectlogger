@@ -1,4 +1,5 @@
 import { revisionFooter } from '../utils/logRevision';
+import { usePageName } from '../utils/pageTitle';
 import { parseUtc } from '../utils/dateUtils';
 import { formDate } from '../utils/ics214';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
@@ -223,6 +224,7 @@ const NetView: React.FC = () => {
     fetchNetStats,
     fetchAllUsers,
   } = useNetData(netId);
+  usePageName(net?.name);
   // Coverage sites, contacts and repeater/node results (coverage drills)
   const siteCoverage = useSiteCoverage(netId ? Number(netId) : null, !!net?.propagation_logging_enabled);
   const roleDialog = useDialog();

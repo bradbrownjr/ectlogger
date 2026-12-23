@@ -45,19 +45,19 @@ Cost, value and insurance are never shown to teammates, and the team's history r
 
 ## Transfer ownership
 
-On the item, click **Transfer ownership**, choose the **New owner**, the **Date transferred**, and add a note if you like. The ownership history lists every owner the item has had, newest first. Each row can carry one document, such as a transfer memo: click **Attach a document** (PDF, JPG or PNG). The file is private and downloads only for team administrators and equipment managers. A document is set once; to change it, correct the row and attach the new one to the correction.
+On the item, under **Ownership and value**, choose **More**, then **Transfer ownership**. Choose the **New owner**, the **Date transferred**, and add a note if you like. The ownership history lists every owner the item has had, newest first. Each row can carry one document, such as a transfer memo: choose **More** on the row, then **Attach a document** (PDF, JPG or PNG). The file is private and downloads only for team administrators and equipment managers. A document is set once; to change it, correct the row and attach the new one to the correction.
 
 Changing who owns an item never moves it. Where it is and who has it are still the [custody steps](/docs/team-leads/equipment/#check-items-out-and-back-in).
 
 ## Record a disposal
 
-**Record disposal** is for an item that has left the team for good. Choose the **Reason**: **Sold**, **Scrapped**, **Returned**, **Given away**, or **Used up or handed out for the team's purpose**; the **Date disposed of**; and for a sale, the **Sale price**.
+**Record disposal**, under **More**, is for an item that has left the team for good. Choose the **Reason**: **Sold**, **Scrapped**, **Returned**, **Given away**, or **Used up or handed out for the team's purpose**; the **Date disposed of**; and for a sale, the **Sale price**.
 
 Disposing of an item retires it. A kit with items still inside can't be disposed of until they are moved or retired, the same rule as retiring. A disposed item can't be restored from the list; the page says why. If the disposal was entered by mistake, correct it.
 
 ## Correct a row
 
-Nothing in the ownership history is edited or deleted. If a row is wrong, click **Correct** on it, fill in what it should have said, and say **What was wrong**. The correction is a new row that names the one it replaces. The original stays on the page, struck through. The current owner is always the newest row's.
+Nothing in the ownership history is edited or deleted. If a row is wrong, choose **More** on it, then **Correct**, fill in what it should have said, and say **What was wrong**. The correction is a new row that names the one it replaces. The original stays on the page, struck through. The current owner is always the newest row's.
 
 ## Donations
 

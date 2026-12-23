@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
-  Box, Chip, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography,
+  Box, Button, Chip, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
@@ -14,12 +14,13 @@ import {
   CATEGORY_LABELS, conditionColor, CONDITION_LABELS, makeModelLine, placeText, statusColor, STATUS_LABELS,
   type FlatEquipmentRow,
 } from '../../../utils/teamEquipment';
+import CardActionButton from '../../CardActionButton';
 import TitleLink from '../../shared/TitleLink';
 
 // ========== THE EQUIPMENT LIST ==========
 // One list of rows (kits with their contents nested under them, folded until opened) drawn twice:
 // a compact table from md up, and tight two-line cards below it. Details (owner, serial number,
-// notes) open from a row's chevron. Buttons come from the item's `actions`. The name opens the item's
+// notes) and the labelled actions open from a row's Details button. Which actions come from the item's `actions`. The name opens the item's
 // page, where its custody actions and history are. Assignment is where it is now (teams/custody.py);
 // the Due column shows only when some row has a due or review date, so a team that records no handoffs
 // sees the same list as before apart from Assignment.
@@ -62,15 +63,13 @@ function NameLink({ teamId, asset }: { teamId: number; asset: TeamAsset }) {
 }
 
 function Buttons({ asset, ...handlers }: { asset: TeamAsset } & AssetHandlers) {
-  const isKit = asset.category === 'kit';
-  const button = (label: string, icon: ReactNode, onClick: () => void, color?: 'error') => <Tooltip title={label}>
-    <IconButton size="small" aria-label={label} color={color} onClick={onClick}>{icon}</IconButton>
-  </Tooltip>;
-  return <Stack direction="row" spacing={0} justifyContent="flex-end" sx={{ flexShrink: 0 }}>
-    {asset.actions.edit && button(`Edit ${asset.name}`, <EditOutlinedIcon fontSize="small" />, () => handlers.onEdit(asset))}
-    {asset.actions.edit && isKit && button(`Add an item inside ${asset.name}`, <AddIcon fontSize="small" />, () => handlers.onAddInside(asset))}
-    {asset.actions.retire && button(`Retire ${asset.name}`, <ArchiveOutlinedIcon fontSize="small" />, () => handlers.onRetire(asset), 'error')}
-    {asset.actions.restore && button(`Restore ${asset.name}`, <UnarchiveOutlinedIcon fontSize="small" />, () => handlers.onRestore(asset))}
+  const { edit, retire, restore } = asset.actions;
+  if (!edit && !retire && !restore) return null;
+  return <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.5} sx={{ ml: -1, mt: 0.5 }}>
+    {edit && <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${asset.name}`} onClick={() => handlers.onEdit(asset)} />}
+    {edit && asset.category === 'kit' && <CardActionButton icon={<AddIcon />} label="Add inside" tooltip={`Add an item inside ${asset.name}`} onClick={() => handlers.onAddInside(asset)} />}
+    {retire && <CardActionButton icon={<ArchiveOutlinedIcon />} label="Retire" tooltip={`Retire ${asset.name}`} color="error" onClick={() => handlers.onRetire(asset)} />}
+    {restore && <CardActionButton icon={<UnarchiveOutlinedIcon />} label="Restore" tooltip={`Restore ${asset.name}`} color="primary" onClick={() => handlers.onRestore(asset)} />}
   </Stack>;
 }
 
@@ -82,21 +81,20 @@ function InsideToggle({ row, onToggleKit }: { row: FlatEquipmentRow; onToggleKit
     deleteIcon={<ExpandMoreIcon sx={{ transform: row.open ? 'rotate(180deg)' : undefined }} />} onDelete={() => onToggleKit(row.asset.id)} />;
 }
 
-// What the row hides until opened: owner, where it is kept, and what only staff are sent.
-function Details({ asset, showDetails }: { asset: TeamAsset; showDetails: boolean }) {
+// What the row hides until opened: owner, where it is kept, what only staff are sent, and the actions.
+function Details({ asset, showDetails, handlers }: { asset: TeamAsset; showDetails: boolean; handlers: AssetHandlers }) {
   return <Stack spacing={0.25}>
     <Typography variant="body2" color={asset.owner ? 'text.primary' : 'text.secondary'}>{ownerLine(asset)}</Typography>
     {placeText(asset) && <Typography variant="body2">Usually kept at: {placeText(asset)}</Typography>}
     {showDetails && asset.serial_number && <Typography variant="body2" color="text.secondary">Serial number {asset.serial_number}</Typography>}
     {showDetails && asset.notes && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{asset.notes}</Typography>}
+    <Buttons asset={asset} {...handlers} />
   </Stack>;
 }
 
 function DetailsToggle({ open, name, onClick }: { open: boolean; name: string; onClick: () => void }) {
-  return <Tooltip title={open ? 'Hide details' : 'Show details'}>
-    <IconButton size="small" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details of ${name}`} onClick={onClick}
-      sx={{ transform: open ? 'rotate(180deg)' : undefined }}><ExpandMoreIcon fontSize="small" /></IconButton>
-  </Tooltip>;
+  return <Button size="small" color="inherit" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details of ${name}`} onClick={onClick}
+    endIcon={<ExpandMoreIcon sx={{ transform: open ? 'rotate(180deg)' : undefined }} />} sx={{ textTransform: 'none', minHeight: { xs: 44, md: 32 } }}>Details</Button>;
 }
 
 export default function EquipmentList({ teamId, rows, showDetails, onToggleKit, ...handlers }: ListProps) {
@@ -116,7 +114,7 @@ export default function EquipmentList({ teamId, rows, showDetails, onToggleKit, 
       <Table size="small" aria-label="Equipment">
         <TableHead><TableRow>
           <TableCell>Name</TableCell><TableCell>Category</TableCell><TableCell>Condition and status</TableCell>
-          <TableCell>Assignment</TableCell>{showDue && <TableCell>Due</TableCell>}<TableCell>Usually kept at</TableCell><TableCell align="right">Actions</TableCell>
+          <TableCell>Assignment</TableCell>{showDue && <TableCell>Due</TableCell>}<TableCell>Usually kept at</TableCell><TableCell align="right" aria-label="Details" />
         </TableRow></TableHead>
         <TableBody>{rows.map((row) => {
           const { asset } = row;
@@ -137,13 +135,10 @@ export default function EquipmentList({ teamId, rows, showDetails, onToggleKit, 
               {showDue && <TableCell><Due asset={asset} /></TableCell>}
               <TableCell sx={{ overflowWrap: 'anywhere' }}>{placeText(asset)}</TableCell>
               <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                <Box sx={{ display: 'inline-flex', alignItems: 'center' }}>
-                  <Buttons asset={asset} {...handlers} />
-                  <DetailsToggle open={open} name={asset.name} onClick={() => toggleDetails(asset.id)} />
-                </Box>
+                <DetailsToggle open={open} name={asset.name} onClick={() => toggleDetails(asset.id)} />
               </TableCell>
             </TableRow>,
-            open && <TableRow key={`${asset.id}-details`}><TableCell colSpan={columns} sx={{ pl: 2 + row.depth * 3, pt: 0 }}><Details asset={asset} showDetails={showDetails} /></TableCell></TableRow>,
+            open && <TableRow key={`${asset.id}-details`}><TableCell colSpan={columns} sx={{ pl: 2 + row.depth * 3, pt: 0 }}><Details asset={asset} showDetails={showDetails} handlers={handlers} /></TableCell></TableRow>,
           ];
         })}</TableBody>
       </Table>
@@ -163,16 +158,13 @@ export default function EquipmentList({ teamId, rows, showDetails, onToggleKit, 
               {assetAssignmentText(asset) && <Typography variant="body2">{assetAssignmentText(asset)}</Typography>}
               <Due asset={asset} />
             </Box>
-            <Stack direction="row" alignItems="center" sx={{ flexShrink: 0 }}>
-              <Buttons asset={asset} {...handlers} />
-              <DetailsToggle open={open} name={asset.name} onClick={() => toggleDetails(asset.id)} />
-            </Stack>
+            <Box sx={{ flexShrink: 0 }}><DetailsToggle open={open} name={asset.name} onClick={() => toggleDetails(asset.id)} /></Box>
           </Stack>
           <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }}>
             <Chips asset={asset} />
             <InsideToggle row={row} onToggleKit={onToggleKit} />
           </Stack>
-          {open && <Box sx={{ mt: 1 }}><Details asset={asset} showDetails={showDetails} /></Box>}
+          {open && <Box sx={{ mt: 1 }}><Details asset={asset} showDetails={showDetails} handlers={handlers} /></Box>}
         </Box>;
       })}
     </Box>

@@ -89,7 +89,7 @@ Click **Change**. Saving makes a new version. The earlier one stays readable und
 
 **Who asked for the team** keeps who requested it, for which agency, when and how, who authorized it, the agency's incident number and any limits. A phone call is enough: enter it as **By phone**. What you leave out reads "Not recorded", and doesn't stop anything.
 
-A drill or activation on the **Activities** tab has the same section. The two are separate, so recording one doesn't fill in the other. If the activity already names who authorized it, its section shows that name until you enter one there.
+A drill or activation on the **Activities** page has the same section. The two are separate, so recording one doesn't fill in the other. If the activity already names who authorized it, its section shows that name until you enter one there.
 
 Who at an agency may activate the team is on [the agency's card](/docs/team-leads/served-agencies/#activating-the-team).
 
@@ -113,6 +113,6 @@ Their answers stay on the deployment under **Left the team since**. They come of
 - **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download. They are removed 90 days after the deployment closes, unless your team changes that under **Keeping records** in its settings.
 - **Nobody else** sees a deployment: not applicants, former members, section leaders, visitors, or an administrator of the site.
 
-The team's **History** tab lists each change under the **Deployments** chip. It names the deployment and its version, never what it asked or what anyone answered.
+The team's **History** page lists each change under the **Deployments** chip. It names the deployment and its version, never what it asked or what anyone answered.
 
 While a team is archived its deployments can be read and printed, but not changed or answered.

@@ -33,6 +33,7 @@ import { libraryDate } from '../../../utils/teamLibrary';
 import { useManagementMutation } from '../manage/managementRequests';
 import { stripedRows } from '../manage/ManagementControls';
 import AdminFilterBar from '../../admin/AdminFilterBar';
+import MoreMenu from '../../shared/MoreMenu';
 import TitleLink from '../../shared/TitleLink';
 import useLibraryDownload from '../library/useLibraryDownload';
 import MemberDialog from '../MemberDialog';
@@ -421,9 +422,11 @@ export default function MaintenanceSection({
                   {edit && plan && (
                     <>
                       {/* Only a dated task can be deferred. */}
-                      {task.due_on && <Button onClick={() => setAction({ kind: 'defer', task })}>Defer</Button>}
-                      <Button onClick={() => setAction({ kind: 'task', task })}>Edit task</Button>
-                      <Button onClick={() => setAction({ kind: 'archive', task })}>Archive task</Button>
+                      <MoreMenu describedAs={`More for ${task.name}`} items={[
+                        Boolean(task.due_on) && { label: 'Defer', onClick: () => setAction({ kind: 'defer', task }) },
+                        { label: 'Edit task', onClick: () => setAction({ kind: 'task', task }) },
+                        { label: 'Archive task', danger: true, onClick: () => setAction({ kind: 'archive', task }) },
+                      ]} />
                     </>
                   )}
                 </Box>
@@ -437,12 +440,12 @@ export default function MaintenanceSection({
             <Button variant="outlined" onClick={() => setAction({ kind: 'task' })}>
               Add task
             </Button>
-            <Button onClick={() => setAction({ kind: 'apply' })}>Apply a template</Button>
             {/* An exemption is available on an empty plan. */}
-            {!plan?.tasks.length && (
-              <Button onClick={() => setAction({ kind: 'plan' })}>No scheduled maintenance</Button>
-            )}
-            <Button onClick={() => setAction({ kind: 'work' })}>Record unscheduled work</Button>
+            <MoreMenu describedAs="More for maintenance" items={[
+              { label: 'Apply a template', onClick: () => setAction({ kind: 'apply' }) },
+              { label: 'Record unscheduled work', onClick: () => setAction({ kind: 'work' }) },
+              !plan.tasks.length && { label: 'No scheduled maintenance', onClick: () => setAction({ kind: 'plan' }) },
+            ]} />
           </Box>
         )}
         {/* ========== WORK HISTORY: includes corrections ========== */}

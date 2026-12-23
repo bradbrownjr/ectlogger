@@ -1,7 +1,7 @@
 import { Chip, Stack, Typography } from '@mui/material';
 import type { TeamImportSummary } from '../../../services/api';
 import TitleLink from '../../shared/TitleLink';
-import { formatDate, formatDateTime } from '../../../utils/dateUtils';
+import { formatDate, formatShortDateTime } from '../../../utils/dateUtils';
 import {
   CONFLICT_NOTE, importKindLabel, importCountParts, importCountsSentence, importReversalSentence, importStatusLabel, reconciledLabel, importHasSource,
 } from '../../../utils/teamImports';
@@ -31,9 +31,9 @@ export default function ImportBatchFacts({ batch, preferUtc, showFile = false, t
     </Stack>
     {showFile && importHasSource(batch.kind) && <Typography variant="body2" color="text.secondary">Source: {batch.namespace}</Typography>}
     <Typography variant="body2" color="text.secondary">
-      Uploaded {batch.created_by ? `by ${batch.created_by} ` : ''}{formatDateTime(batch.created_at, preferUtc)}
-      {batch.committed_at && `. Imported ${batch.committed_by ? `by ${batch.committed_by} ` : ''}${formatDateTime(batch.committed_at, preferUtc)}`}
-      {batch.reversed_at && `. Reversed ${batch.reversed_by ? `by ${batch.reversed_by} ` : ''}${formatDateTime(batch.reversed_at, preferUtc)}`}
+      Uploaded {batch.created_by ? `by ${batch.created_by} ` : ''}{formatShortDateTime(batch.created_at, preferUtc)}
+      {batch.committed_at && `. Imported ${batch.committed_by ? `by ${batch.committed_by} ` : ''}${formatShortDateTime(batch.committed_at, preferUtc)}`}
+      {batch.reversed_at && `. Reversed ${batch.reversed_by ? `by ${batch.reversed_by} ` : ''}${formatShortDateTime(batch.reversed_at, preferUtc)}`}
     </Typography>
     <Typography>{importCountsSentence(batch.counts)}{reversal ? `. ${reversal}` : ''}</Typography>
     {reconciled && <Typography variant="body2" color={batch.reconciled ? 'success.main' : 'error.main'}>{reconciled}</Typography>}

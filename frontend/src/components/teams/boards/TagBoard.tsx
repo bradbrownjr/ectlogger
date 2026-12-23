@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Chip, CircularProgress, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
-import ArrowBack from '@mui/icons-material/ArrowBack';
-import VolumeOff from '@mui/icons-material/VolumeOff';
-import VolumeUp from '@mui/icons-material/VolumeUp';
+import { Alert, Box, Chip, CircularProgress, Collapse, IconButton, Link, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useTagBoard } from '../../../hooks/useTagBoard';
 import type { TeamIdentity } from '../../../services/api';
-import { tagBoards, type AfterVoid, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
+import { tagBoards, type AfterVoid, type Header, type Entry, type Person, type Visit } from '../../../services/teamTagBoards';
 import { playAlertTone, readyAlertTone } from '../../../utils/alertTone';
-import { kindLabel } from '../../../utils/activities';
+import { activityPath, kindLabel } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
+import { usePageName } from '../../../utils/pageTitle';
 import { STORAGE_KEYS } from '../../../utils/localStorageKeys';
 import { afterVoidText, attendance, byPlace, heardSources, isOpen, isOverdue, isWaiting, newlyOverdue, personLabel, span, teamTime, zoneName } from '../../../utils/tagBoard';
 import { purposeLabels } from '../../../utils/meeting';
+import MoreMenu from '../../shared/MoreMenu';
+import BackArrow from '../BackArrow';
 import ServiceRequestCard from '../callouts/ServiceRequest';
 import BoardCode from './BoardCode';
 import BoardDialog, { channels, type Command } from './BoardDialog';
@@ -25,18 +26,20 @@ import MeetingDetailsDialog from './MeetingFields';
 import SheetDialog from './SheetDialog';
 import { useTagMove } from './useTagMove';
 
-type Props = { team: number; locations: TeamIdentity[]; initial: Header; back: () => void };
+type Props = { team: number; locations: TeamIdentity[]; initial: Header };
 const states = { in: 'In', out: 'Out', en_route: 'En route' };
 const events: Record<string, string> = {
   ...states, moved: 'Moved', restored: 'Put back', edited: 'Edited', voided: 'Voided', expected_out_changed: 'Expected out changed',
   expected_in_changed: 'Expected arrival changed',
   heard: 'Heard from', confirmed: 'Confirmed', roll_call_unanswered: 'No answer to roll call',
 };
+const panel = { p: { xs: 2, sm: 3 } };
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
 
 // ========== ONE ACTIVITY, OPEN OR PAST ==========
-export default function TagBoard({ team, locations, initial, back }: Props) {
+export default function TagBoard({ team, locations, initial }: Props) {
   const { view, offline, error, refresh, saved, pickerDirty, guestAdded } = useTagBoard(team, initial);
+  usePageName(view.name);
   const [command, setCommand] = useState<Command>();
   const [notice, setNotice] = useState('');
   const [acting, setActing] = useState(false);
@@ -108,6 +111,7 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
   const when = (value: string | null) => teamTime(value, view.timezone);
   const rowProps = { when, run: setCommand, acting, imOk, confirm, meeting: view.is_meeting, zone: view.timezone };
   const authority = [view.authorized_by_name, view.authorized_by_role, view.authorized_by_agency].filter(Boolean).join(' · ');
+  const closeNoun = view.kind ? kindLabel(view.kind).toLowerCase() : 'activity';
   const dismiss = () => setCommand(undefined);
   const reload = () => {
     dismiss();
@@ -121,61 +125,52 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
     }
     setCommand({ kind, person });
   };
+  // ---------- What the buttons show ----------
+  // A meeting's keeper needs three; the rest are in More. A drill or activation also keeps Start roll call
+  // in sight: it is how the team finds out who hasn't come back.
+  const running = Boolean(detail && actions.close);
+  const quietEnRoute = view.is_meeting && running;
+  const more = detail ? [
+    quietEnRoute && actions.en_route && { label: "I'm en route", onClick: () => setCommand({ kind: 'en_route', self: true }) },
+    actions.assisted_en_route && { label: 'Tag someone en route', onClick: () => void assist('en_route') },
+    actions.add_guest && { label: 'Add a guest', onClick: () => setCommand({ kind: 'guest' }) },
+    actions.start_roll_call && view.is_meeting && { label: 'Start roll call', disabled: acting, onClick: () => void act(() => api.startRollCall(view.id)) },
+    actions.everyone_out && !!view.in_count && { label: 'Tag everyone out', onClick: () => setCommand({ kind: 'everyone_out' }) },
+    actions.edit_meeting && { label: 'Purpose and notes', divided: true, onClick: () => setEditing('details') },
+    actions.change_kind && { label: 'Change kind', onClick: () => setEditing('kind') },
+    actions.handover && { label: 'Hand over', onClick: () => setCommand({ kind: 'handover' }) },
+    !closed && { label: sound ? 'Turn overdue sound off' : 'Turn overdue sound on', onClick: () => { if (!sound) playAlertTone(); setSound(!sound); } },
+    actions.export && { label: 'Sign-in sheet', divided: true, onClick: () => setSheet(true) },
+    actions.export && { label: 'Export CSV', disabled: acting, onClick: () => void exportCsv() },
+  ] : [];
+  // Sent oldest first.
+  const [newestHandover, ...earlierHandovers] = [...detail?.handovers ?? []].reverse();
+  const handover = (item: Entry) => <Alert severity="info" key={item.id}>
+    Handed over by {item.recorded_by} · {when(item.at)}<Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>
+  </Alert>;
+
   return <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
-    <Stack spacing={1}>
-      <Box sx={wrap}>
-        {/* One unit, so on a phone a long name wraps beside the arrow and never below it. */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-          <IconButton aria-label="Back to activities" sx={{ minWidth: 44, minHeight: 44 }} onClick={back}><ArrowBack /></IconButton>
-          <Typography variant="h5" component="h2" sx={{ minWidth: 0 }}>{view.name}</Typography>
-        </Box>
-        <Chip size="small" variant="outlined" label={kindLabel(view.kind)} />
-        {view.closed_at && <Chip size="small" label="Closed" />}
-      </Box>
-      {view.keeper && <Typography>Keeper · {view.keeper}</Typography>}
-      <Typography variant="body2" color="text.secondary">
-        {view.logged ? `Logged by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)} · ${zoneName(view.timezone)}` : <>Started by {view.opened_by} · {when(view.opened_at)}{view.closed_at && ` · Closed ${when(view.closed_at)}`} · {zoneName(view.timezone)}</>}
+    {/* ========== TITLE ROW: back to the activities ========== */}
+    <Box sx={wrap}>
+      {/* One unit, so on a phone a long name wraps beside the arrow and never below it. */}
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+        <BackArrow to={activityPath(team)} label="Back to activities" />{view.name}
       </Typography>
-      {/* A meeting's place, purposes and notes, for those who may see its people. */}
-      {view.place && <Typography>{view.place}</Typography>}
-      {!!view.purposes?.length && <Typography>Purpose · {view.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
-      {view.notes && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{view.notes}</Typography>}
-      {/* Limited headers omit operational details. */}
-      {authority && <Typography>Authorized by {authority}</Typography>}
-      {view.incident_label && <Typography>Reference · {view.incident_label}</Typography>}
-      {view.net_id && <Link component={RouterLink} to={`/nets/${view.net_id}`}>Net #{view.net_id}</Link>}
-      <Box sx={wrap}>
-        {attendance(view) && <Chip label={attendance(view)} color="primary" />}
-        {/* A meeting closed with someone still in says so beside its attendance. */}
-        {closed && view.is_meeting && view.attended_count != null && !!view.in_count && <Chip label={`${view.in_count} still in`} color="warning" />}
-        {actions.see_people && !(closed && view.is_meeting) && <>
-          <Chip label={`${view.en_route_count} en route`} />
-          <Chip label={`${view.overdue_count} overdue`} color={view.overdue_count ? 'warning' : 'default'} />
-          {!closed && <Typography variant="body2" color="text.secondary">
-            {view.check_minutes ? `Check interval ${view.check_minutes} min` : 'Check interval off'}
-          </Typography>}
-        </>}
-        {/* An open board can sound when someone becomes overdue. */}
-        {detail && !closed && <Tooltip title={sound ? 'Turn overdue sound off' : 'Turn overdue sound on'}>
-          <IconButton aria-label="Overdue sound" aria-pressed={sound} sx={{ minWidth: 44, minHeight: 44 }}
-            onClick={() => { if (!sound) playAlertTone(); setSound(!sound); }}>
-            {sound ? <VolumeUp /> : <VolumeOff />}
-          </IconButton>
-        </Tooltip>}
-      </Box>
-    </Stack>
+      {closed && <Chip size="small" label="Closed" />}
+    </Box>
     {notice && <Alert onClose={() => setNotice('')} severity="info">{notice}</Alert>}
     {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
     {error && <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert>}
     {failure && <Alert severity="error" onClose={() => setFailure('')}>{failure}</Alert>}
-    {/* Shows when the keeper has left the team, or their account is gone. Hand over is among the buttons for those who may. */}
+    {/* Shows when whoever ran it has left the team, or their account is gone. Hand over is in More for those who may. */}
     {!closed && !view.keeper && <Alert severity="warning">No one is running this activity.</Alert>}
+    {/* Shows while anyone is overdue on an open board. */}
+    {!closed && !!late.length && <Alert severity="warning">Overdue: {late.map(personLabel).join(', ')}</Alert>}
     {/* ========== ROLL CALL ========== */}
     {/* Shows while a roll call is open, above everything else on the board. */}
-    {detail && view.roll_call_started_at && <Box component="section" aria-label="Roll call"
-      sx={{ border: 1, borderColor: 'warning.main', borderRadius: 1, p: 1.5 }}>
+    {detail && view.roll_call_started_at && <Paper component="section" aria-label="Roll call" sx={{ ...panel, border: 1, borderColor: 'warning.main' }}>
       <Box sx={{ ...wrap, justifyContent: 'space-between' }}>
-        <Typography component="h3" variant="h6">Roll call · {unanswered.length} not answered</Typography>
+        <Typography component="h2" variant="h6">Roll call · {unanswered.length} not answered</Typography>
         {actions.end_roll_call && <Button variant="outlined" busy={acting} onClick={() => act(() => api.endRollCall(view.id))}>End roll call</Button>}
       </Box>
       <Typography variant="body2" color="text.secondary">Started {when(view.roll_call_started_at)}</Typography>
@@ -189,79 +184,109 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
           <HeardButtons row={row} acting={acting} imOk={imOk} run={setCommand} />
         </Box>)}
       </Stack>
-    </Box>}
+    </Paper>}
     {/* ========== SIGN-IN TABLETS ========== */}
     {/* With several meetings open, shows for whoever may choose which one the tablets are for. */}
-    {view.tablets === 'here' && <Typography variant="body2">The sign-in tablets show this meeting.</Typography>}
     {(view.tablets === 'choose' || view.tablets === 'elsewhere') && <Alert severity={view.tablets === 'choose' ? 'warning' : 'info'}
       action={<Button color="inherit" busy={acting} onClick={() => act(() => api.showOnTablets(view.id))}>Show this one</Button>}>
       {view.tablets === 'choose' ? 'More than one meeting is open, so the sign-in tablets are waiting for someone to choose one.'
         : 'The sign-in tablets show another meeting.'}
     </Alert>}
-    {/* ========== MEETING QR CODE ========== */}
-    {/* Shows on an open meeting for whoever is running it. Everyone else has a button beside Tag me in. */}
-    {actions.code && actions.close && <BoardCode team={team} board={view} onBoard />}
     {/* ========== "I WAS THERE" ========== */}
-    {/* The viewer's own entry on a closed board, until the keeper confirms it. */}
+    {/* The viewer's own entry on a closed board, until it is confirmed. */}
     {view.my_claim && <Alert severity={view.my_claim.status === 'waiting' ? 'info' : 'warning'}>
       {view.my_claim.status === 'waiting' ? 'Waiting to be confirmed' : 'Your entry was declined'}: {span(view.my_claim.in_at, view.my_claim.out_at, view.timezone)}
     </Alert>}
-    {/* Shows while anyone is overdue on an open board. */}
-    {!closed && !!late.length && <Alert severity="warning">Overdue: {late.map(personLabel).join(', ')}</Alert>}
-    {/* Each action is independent, including the two ways to record a visit. */}
-    <Box sx={wrap}>
-      {actions.tag_in && <Button variant="contained" busy={acting} onClick={tagMeIn}>Tag me in</Button>}
-      {actions.claim && <Button variant="contained" onClick={() => setCommand({ kind: 'claim' })}>I was there</Button>}
-      {actions.en_route && <Button variant="outlined" onClick={() => setCommand({ kind: 'en_route', self: true })}>En route</Button>}
-      {actions.code && !actions.close && <BoardCode team={team} board={view} onBoard={false} />}
-      {detail && <>
-        {actions.tag_others && <Button variant="contained" onClick={() => assist('in')}>Tag in</Button>}
-        {actions.assisted_en_route && <Button variant="outlined" onClick={() => assist('en_route')}>Tag someone en route</Button>}
-        {actions.add_guest && <Button onClick={() => setCommand({ kind: 'guest' })}>Add guest</Button>}
-        {actions.add_attendees && <Button variant="outlined" onClick={() => setEditing('attendees')}>Add attendees</Button>}
-        {actions.edit_meeting && <Button onClick={() => setEditing('details')}>Purpose and notes</Button>}
-        {actions.change_kind && <Button onClick={() => setEditing('kind')}>Change kind</Button>}
-        {actions.start_roll_call && <Button busy={acting} onClick={() => act(() => api.startRollCall(view.id))}>Start roll call</Button>}
-        {actions.handover && <Button onClick={() => setCommand({ kind: 'handover' })}>Hand over</Button>}
-        {actions.everyone_out && !!view.in_count && <Button onClick={() => setCommand({ kind: 'everyone_out' })}>Tag everyone out</Button>}
-        {actions.close && <Button color="error" onClick={() => setCommand({ kind: 'close' })}>Close</Button>}
-        {actions.export && <>
-          <Button busy={acting} onClick={exportCsv}>Export CSV</Button>
-          <Button onClick={() => setSheet(true)}>Sign-in sheet</Button>
+
+    {/* ========== WHAT IT IS, AND WHAT TO DO ========== */}
+    <Paper component="section" aria-label="About this activity" sx={panel}>
+      <Box sx={{ display: 'flex', gap: 3, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+          <Typography>{[kindLabel(view.kind), view.place, view.keeper && `Run by ${view.keeper}`].filter(Boolean).join(' · ')}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {view.logged ? `Logged by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)}`
+              : `Started ${when(view.opened_at)}${view.opened_by && view.opened_by !== view.keeper ? ` by ${view.opened_by}` : ''}${view.closed_at ? ` · Closed ${when(view.closed_at)}` : ''}`} {zoneName(view.timezone)}
+          </Typography>
+          {/* Purposes and notes, for those who may see its people. */}
+          {!!view.purposes?.length && <Typography variant="body2" color="text.secondary">{view.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
+          {/* Limited headers omit operational details. */}
+          {authority && <Typography variant="body2">Authorized by {authority}</Typography>}
+          {view.incident_label && <Typography variant="body2">Reference {view.incident_label}</Typography>}
+          {view.net_id && <Typography variant="body2"><Link component={RouterLink} to={`/nets/${view.net_id}`}>Net #{view.net_id}</Link></Typography>}
+          {view.tablets === 'here' && <Typography variant="body2" color="text.secondary">The sign-in tablets show this meeting.</Typography>}
+          {!closed && actions.see_people && !!view.check_minutes && <Typography variant="body2" color="text.secondary">
+            Overdue after {view.check_minutes} min without contact
+          </Typography>}
+          {view.notes && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 0.5 }}>{view.notes}</Typography>}
+        </Stack>
+        {/* The code itself, for whoever is running an open meeting on a screen people can walk up to.
+            On a phone, and for everyone else, it is a button. */}
+        {actions.code && running && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode team={team} board={view} onBoard /></Box>}
+      </Box>
+      {/* ---------- The main actions, then More ---------- */}
+      <Box sx={{ ...wrap, mt: 2 }}>
+        {actions.tag_in && <Button variant="contained" busy={acting} onClick={tagMeIn}>Tag me in</Button>}
+        {actions.claim && <Button variant="contained" onClick={() => setCommand({ kind: 'claim' })}>I was there</Button>}
+        {actions.en_route && !quietEnRoute && <Button variant="outlined" onClick={() => setCommand({ kind: 'en_route', self: true })}>I'm en route</Button>}
+        {detail && actions.tag_others && <Button variant="outlined" onClick={() => assist('in')}>Tag someone in</Button>}
+        {detail && actions.add_attendees && <Button variant="outlined" onClick={() => setEditing('attendees')}>Add attendees</Button>}
+        {detail && actions.start_roll_call && !view.is_meeting && <Button variant="outlined" busy={acting} onClick={() => act(() => api.startRollCall(view.id))}>Start roll call</Button>}
+        {actions.code && <Box sx={{ display: running ? { sm: 'none' } : undefined }}><BoardCode team={team} board={view} onBoard={false} /></Box>}
+        <MoreMenu items={more} />
+        {/* On the right, away from the buttons used all evening. */}
+        {running && <Box sx={{ ml: 'auto' }}><Button variant="outlined" color="error" onClick={() => setCommand({ kind: 'close' })}>Close {closeNoun}</Button></Box>}
+      </Box>
+    </Paper>
+
+    {newestHandover && handover(newestHandover)}
+    {!!earlierHandovers.length && <Box component="details">
+      <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary', py: 1 }}>Earlier handovers ({earlierHandovers.length})</Typography>
+      <Stack spacing={1}>{earlierHandovers.map(handover)}</Stack>
+    </Box>}
+
+    {/* ========== WHO IS HERE ========== */}
+    {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
+    {!detail && attendance(view) && <Typography>{attendance(view)}</Typography>}
+    {detail && <Paper component="section" aria-label="People" sx={panel}>
+      <Box sx={{ ...wrap, mb: 1 }}>
+        <Typography component="h2" variant="h6">People</Typography>
+        {attendance(view) && <Chip size="small" label={attendance(view)} color="primary" />}
+        {/* A meeting closed with someone still in says so beside its attendance. */}
+        {closed && view.is_meeting && view.attended_count != null && !!view.in_count && <Chip size="small" label={`${view.in_count} still in`} color="warning" />}
+        {!(closed && view.is_meeting) && <>
+          {!!view.en_route_count && <Chip size="small" label={`${view.en_route_count} en route`} />}
+          {!!view.overdue_count && <Chip size="small" label={`${view.overdue_count} overdue`} color="warning" />}
         </>}
-      </>}
-    </Box>
+      </Box>
+      <Stack spacing={2}>
+        {!detail.tags.length && <Typography color="text.secondary">{closed ? 'No one is listed.' : 'No one has tagged in yet.'}</Typography>}
+        {/* Shows on a closed board to whoever may confirm these entries, and to their authors. */}
+        {!!waiting.length && <Box component="section">
+          <Typography component="h3" variant="subtitle1" fontWeight="bold">To confirm ({waiting.length})</Typography>
+          <Stack component="ul" sx={stripedRows}>
+            {waiting.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
+          </Stack>
+        </Box>}
+        {byPlace(detail.tags).map(([place, rows], _, places) => <Box component="section" key={place}>
+          {/* A meeting has one place, already named above. */}
+          {(!view.is_meeting || places.length > 1 || place !== view.place) && <Typography component="h3" variant="subtitle1" fontWeight="bold">{place} ({rows.length})</Typography>}
+          <Stack component="ul" sx={stripedRows}>
+            {rows.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
+          </Stack>
+        </Box>)}
+        {/* Shows once anyone has left or a visit was voided; open on a closed board, where it is the record. */}
+        {!!departed.length && <Box component="details" open={closed}>
+          <Typography component="summary" variant="subtitle1" sx={{ fontWeight: 'bold', cursor: 'pointer', py: 1 }}>{view.logged ? 'Attendees' : `Left (${departed.length})`}</Typography>
+          <Stack component="ul" sx={stripedRows}>
+            {departed.map(row => <VisitRow key={row.id} {...rowProps} row={row} showPlace />)}
+          </Stack>
+        </Box>}
+      </Stack>
+    </Paper>}
     {/* ========== WHO ASKED FOR THE TEAM ========== */}
     {/* Shows on a drill or activation once it is recorded, and to whoever may record it. */}
     {detail && (detail.request || actions.record_request) && <ServiceRequestCard teamId={team} request={detail.request} zone={view.timezone} authority={authority} onReload={reload}
       save={actions.record_request ? async (data) => { await api.recordRequest(view.id, data); await refresh(false); } : undefined} />}
-    {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
-    {detail && <>
-      {detail.handovers.map(item => <Alert severity="info" key={item.id}>
-        Handed over by {item.recorded_by} · {when(item.at)}<Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>
-      </Alert>)}
-      {!detail.tags.length && <Typography color="text.secondary">{closed ? 'No one is listed.' : 'No one has tagged in yet.'}</Typography>}
-      {/* Shows on a closed board to whoever may confirm these entries, and to their authors. */}
-      {!!waiting.length && <Box component="section">
-        <Typography component="h3" variant="h6" gutterBottom>To confirm ({waiting.length})</Typography>
-        <Stack component="ul" sx={stripedRows}>
-          {waiting.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
-        </Stack>
-      </Box>}
-      {byPlace(detail.tags).map(([place, rows]) => <Box component="section" key={place}>
-        <Typography component="h3" variant="h6" gutterBottom>{place}</Typography>
-        <Stack component="ul" sx={stripedRows}>
-          {rows.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
-        </Stack>
-      </Box>)}
-      {/* Shows once anyone has left or a visit was voided; open on a closed board, where it is the record. */}
-      {!!departed.length && <Box component="details" open={Boolean(view.closed_at)}>
-        <Typography component="summary" variant="h6" sx={{ cursor: 'pointer', py: 1 }}>{view.logged ? 'Attendees' : `Left (${departed.length})`}</Typography>
-        <Stack component="ul" sx={stripedRows}>
-          {departed.map(row => <VisitRow key={row.id} {...rowProps} row={row} showPlace />)}
-        </Stack>
-      </Box>}
-    </>}
     {move.prompt}
     {sheet && <SheetDialog team={team} board={view} dismiss={() => setSheet(false)} />}
     {editing === 'kind' && <ChangeKindDialog team={team} board={view} locations={locations} dismiss={() => setEditing(undefined)}
@@ -284,7 +309,7 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
         }
         else {
           guestAdded();
-          setNotice(`${personLabel(result)} added.${actions.tag_others ? ' Choose Tag in to record their arrival.' : ''}`);
+          setNotice(`${personLabel(result)} added.${actions.tag_others ? ' Choose Tag someone in to record their arrival.' : ''}`);
         }
       }} />}
   </Stack>;
@@ -311,63 +336,82 @@ function HeardButtons({ row, acting, imOk, run }: RowActions) {
   </>;
 }
 
-// ========== VISIT AND RECORDER HISTORY ==========
+// ========== ONE PERSON'S VISIT ==========
+// The row says who, since when, and the one thing usually done next. Everything else is behind its arrow:
+// when they were last heard from, what they hold, the other actions and the history.
 // A person never chooses Tablet, so it isn't among the channels BoardDialog offers.
 const entryChannels = { ...channels, tablet: 'Tablet' };
 function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPlace }: RowActions & {
   when: (time: string | null) => string; confirm: (row: Visit) => void; meeting: boolean; zone: string; showPlace?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   // A finished visit to a meeting, or somebody's own entry, reads as the time they were there.
   const whole = (meeting || row.pending) && row.in_at && row.out_at;
-  // The board's own entries have no channel to show.
-  const latest = [...row.events].reverse().find(item => item.channel !== 'board');
   const a = row.actions;
-  return <Stack component="li" spacing={0.75}>
-    <Box sx={wrap}>
-      <Typography variant="subtitle1" component="h4" sx={{ textDecoration: row.voided_at ? 'line-through' : undefined }}>
-        {personLabel(row)}
-      </Typography>
-      <Chip size="small" color={isWaiting(row) ? 'warning' : 'default'}
-        label={row.voided_at ? row.pending ? 'Declined' : 'Void' : row.pending ? 'Not confirmed' : states[row.state]} />
-      {isOverdue(row) && <Chip size="small" color="warning"
-        label={row.past_arrival ? 'Overdue: past expected arrival' : row.not_heard ? 'Overdue: not heard from' : 'Overdue'} />}
-      {row.unanswered && <Chip size="small" variant="outlined" color="warning" label="Not answered" />}
-      {row.open_at_close && <Chip size="small" variant="outlined" label="Open at close" />}
+  // The heading above already says who is in and who has left.
+  const state = row.voided_at ? (row.pending ? 'Declined' : 'Void') : row.pending ? 'Not confirmed' : row.state === 'en_route' ? states.en_route : undefined;
+  const others = [
+    a.move && { label: 'Move me', onClick: () => run({ row, kind: 'moved', self: true }) },
+    a.assisted_move && !a.move && { label: 'Move', onClick: () => run({ row, kind: 'moved' }) },
+    row.actions.heard && !row.actions.im_ok && { label: 'Heard from', onClick: () => run({ row, kind: 'heard' }) },
+    a.edit && { label: 'Edit', onClick: () => run({ row, kind: 'edit' }) },
+  ].filter(item => item !== false);
+  return <Box component="li">
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ ...wrap, flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Box sx={wrap}>
+            <Typography component="h4" variant="subtitle1" sx={{ textDecoration: row.voided_at ? 'line-through' : undefined }}>{personLabel(row)}</Typography>
+            {state && <Chip size="small" color={isWaiting(row) ? 'warning' : 'default'} label={state} />}
+            {isOverdue(row) && <Chip size="small" color="warning"
+              label={row.past_arrival ? 'Overdue: past expected arrival' : row.not_heard ? 'Overdue: not heard from' : 'Overdue'} />}
+            {row.unanswered && <Chip size="small" variant="outlined" color="warning" label="Not answered" />}
+            {row.open_at_close && <Chip size="small" variant="outlined" label="Open at close" />}
+          </Box>
+          <Typography variant="body2" color="text.secondary">
+            {whole ? span(row.in_at!, row.out_at, zone) : `Since ${when(row.out_at ?? row.in_at ?? row.en_route_at)}`}{showPlace && row.place && ` · ${row.place}`}{row.task_label && ` · ${row.task_label}`}
+            {row.expected_in_at && ` · Expected ${when(row.expected_in_at)}`}
+            {row.expected_out_at && ` · Expected out ${when(row.expected_out_at)}`}
+          </Typography>
+        </Box>
+        {/* On your own row the self button stands in for the assisted one, so each action appears once. */}
+        <Box sx={wrap}>
+          {row.actions.im_ok && <Button variant="contained" busy={acting} onClick={() => imOk(row)}>I'm OK</Button>}
+          {a.tag_in && <Button variant="contained" onClick={() => run({ row, kind: 'in', self: true })}>Tag me in</Button>}
+          {a.tag_out && <Button variant="outlined" onClick={() => run({ row, kind: 'out', self: true })}>Tag me out</Button>}
+          {a.assisted_in && !a.tag_in && <Button variant="outlined" onClick={() => run({ row, kind: 'in' })}>Tag in</Button>}
+          {a.assisted_out && !a.tag_out && <Button variant="outlined" onClick={() => run({ row, kind: 'out' })}>Tag out</Button>}
+          {/* At a meeting, another attendee. Whoever may tag anyone out has the fuller form above. */}
+          {a.attendee_out && !a.assisted_out && <Button variant="outlined" onClick={() => run({ row, kind: 'attendee_out' })}>Tag out</Button>}
+          {a.confirm && <Button variant="contained" busy={acting} onClick={() => confirm(row)}>Confirm</Button>}
+          {a.void && row.pending && <Button variant="outlined" color="error" onClick={() => run({ row, kind: 'void' })}>Decline</Button>}
+        </Box>
+      </Box>
+      <Tooltip title={open ? 'Hide details' : 'Show details'}>
+        <IconButton aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details for ${personLabel(row)}`} onClick={() => setOpen(!open)}
+          sx={{ minWidth: 44, minHeight: 44, flexShrink: 0, transform: open ? 'rotate(180deg)' : undefined }}><ExpandMoreIcon /></IconButton>
+      </Tooltip>
     </Box>
-    <Typography variant="body2">
-      {whole ? span(row.in_at!, row.out_at, zone) : `Since ${when(row.out_at ?? row.in_at ?? row.en_route_at)}`}{showPlace && row.place && ` · ${row.place}`}{row.task_label && ` · ${row.task_label}`}
-      {row.expected_in_at && ` · Expected arrival ${when(row.expected_in_at)}`}
-      {row.expected_out_at && ` · Expected out ${when(row.expected_out_at)}`}
-      {row.travel_minutes != null && ` · Round trip ${row.travel_minutes} min`}
-    </Typography>
-    <LastHeard row={row} when={when} />
-    {/* The server supplies both the list and the warning independently. */}
-    {!!row.held_equipment.length && <Typography variant="body2">Holding · {row.held_equipment.join(', ')}</Typography>}
-    {row.equipment_note && <Alert severity="warning">{row.equipment_note}</Alert>}
-    {latest && <Box component="details">
-      <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary' }}>
-        {latest.recorded_by} · {latest.channel !== 'board' && `${entryChannels[latest.channel]} · `}History ({row.events.length})
-      </Typography>
-      {row.events.map(item => <Box key={item.id} sx={{ my: 1 }}>
-        <Typography variant="body2">{events[item.kind]} · {when(item.at)}{item.channel !== 'board' && ` · ${entryChannels[item.channel]}`}</Typography>
-        <Typography variant="caption">Recorded {item.recorded_at_device ? 'at' : 'by'} {item.recorded_by} · {when(item.recorded_at)}</Typography>
-        {item.note && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>}
-      </Box>)}
-    </Box>}
-    {/* On your own row the self button stands in for the assisted one, so each action appears once. */}
-    <Box sx={wrap}>
-      <HeardButtons row={row} acting={acting} imOk={imOk} run={run} />
-      {a.tag_in && <Button variant="contained" onClick={() => run({ row, kind: 'in', self: true })}>Tag me in</Button>}
-      {a.move && <Button onClick={() => run({ row, kind: 'moved', self: true })}>Move me</Button>}
-      {a.tag_out && <Button variant="contained" onClick={() => run({ row, kind: 'out', self: true })}>Tag me out</Button>}
-      {a.assisted_in && !a.tag_in && <Button onClick={() => run({ row, kind: 'in' })}>Tag in</Button>}
-      {a.assisted_move && !a.move && <Button onClick={() => run({ row, kind: 'moved' })}>Move</Button>}
-      {a.assisted_out && !a.tag_out && <Button onClick={() => run({ row, kind: 'out' })}>Tag out</Button>}
-      {/* At a meeting, another attendee. Whoever may tag anyone out has the fuller form above. */}
-      {a.attendee_out && !a.assisted_out && <Button onClick={() => run({ row, kind: 'attendee_out' })}>Tag out</Button>}
-      {a.confirm && <Button variant="contained" busy={acting} onClick={() => confirm(row)}>Confirm</Button>}
-      {a.edit && <Button onClick={() => run({ row, kind: 'edit' })}>Edit</Button>}
-      {a.void && <Button color="error" onClick={() => run({ row, kind: 'void' })}>{row.pending ? 'Decline' : 'Void'}</Button>}
-    </Box>
-  </Stack>;
+    {/* The server supplies both the list and the warning independently. The warning is never folded away. */}
+    {row.equipment_note && <Alert severity="warning" sx={{ my: 0.5 }}>{row.equipment_note}</Alert>}
+    <Collapse in={open} unmountOnExit>
+      <Stack spacing={1} sx={{ py: 1 }}>
+        <LastHeard row={row} when={when} />
+        {!!row.held_equipment.length && <Typography variant="body2">Holding {row.held_equipment.join(', ')}</Typography>}
+        {row.travel_minutes != null && <Typography variant="body2">Round trip {row.travel_minutes} min</Typography>}
+        {(!!others.length || (a.void && !row.pending)) && <Box sx={wrap}>
+          {others.map(item => item && <Button key={item.label} variant="outlined" onClick={item.onClick}>{item.label}</Button>)}
+          {a.void && !row.pending && <Button variant="outlined" color="error" onClick={() => run({ row, kind: 'void' })}>Void</Button>}
+        </Box>}
+        {!!row.events.length && <Box>
+          <Typography component="h5" variant="body2" fontWeight="bold">History</Typography>
+          {row.events.map(item => <Box key={item.id} sx={{ my: 0.75 }}>
+            <Typography variant="body2">{events[item.kind]} · {when(item.at)}{item.channel !== 'board' && ` · ${entryChannels[item.channel]}`}</Typography>
+            <Typography variant="body2" color="text.secondary">Recorded {item.recorded_at_device ? 'at' : 'by'} {item.recorded_by} · {when(item.recorded_at)}</Typography>
+            {item.note && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>}
+          </Box>)}
+        </Box>}
+      </Stack>
+    </Collapse>
+  </Box>;
 }

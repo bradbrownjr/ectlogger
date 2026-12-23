@@ -108,14 +108,14 @@ def _check_value(target, value, state):
     kind = target.kind
     if kind == "stage":
         if not isinstance(value, dict) or set(value) - {"stage", "historical_disposition", "participation"}:
-            raise HTTPException(422, "A status value means a stage, and may add a disposition or participation.")
+            raise HTTPException(422, "A status value means a member status, and may add a disposition or participation.")
         stage = value.get("stage")
         disposition = value.get("historical_disposition")
         participation = value.get("participation")
         if stage not in STAGES:
-            raise HTTPException(422, "Choose a listed stage.")
+            raise HTTPException(422, "Choose a listed member status.")
         if disposition is not None and (stage != "historical" or disposition not in DISPOSITIONS):
-            raise HTTPException(422, "Why they left goes with the Former stage only.")
+            raise HTTPException(422, "Why they left goes with the Former status only.")
         if participation is not None and (not isinstance(participation, list)
                                           or any(p not in PARTICIPATION for p in participation)):
             raise HTTPException(422, "Choose listed participation settings.")

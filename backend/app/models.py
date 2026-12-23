@@ -2941,7 +2941,6 @@ class TeamSetup(Base):
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
     steps = Column(Text, nullable=False, default="{}")  # JSON {step: "done" | "skipped"}
     finished_at = Column(UTCDateTime, nullable=True)
-    dismissed_at = Column(UTCDateTime, nullable=True)
     updated_at = Column(UTCDateTime, nullable=False)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 

@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { ActivityKind, Elsewhere, OpenActivity, Person } from '../services/teamTagBoards';
 
-// The team page's Activities tab: meetings, work sessions, drills and activations. The live list of
+// A team's Activities page: meetings, work sessions, drills and activations. The live list of
 // who is at one is its tag board (utils/tagBoard.ts).
 
 // ========== KINDS ==========
@@ -16,15 +16,16 @@ export const kindLabel = (kind: ActivityKind | null | undefined) => kind ? kindL
 export const runsAsMeeting = (kind: ActivityKind) => kind === 'meeting' || kind === 'work_session';
 
 // ========== ADDRESSES ==========
+const isId = (value: unknown) => /^[1-9]\d*$/.test(String(value ?? ''));
 /** The list, or one activity when its number is known. The server spells links the same way (tag_boards.activity_url). */
 export function activityPath(team: string | number | undefined, activity?: string | number | null) {
-  return `/teams/${team}?tab=activities${/^[1-9]\d*$/.test(String(activity ?? '')) ? `&activity=${activity}` : ''}`;
+  return `/teams/${team}/activities${isId(activity) ? `/${activity}` : ''}`;
 }
-/** What the address asks for. ?tab=board&board=12 is how links and printed QR codes were spelled before 2026-12-23. */
-export function activityAddress(params: URLSearchParams) {
+/** Where a link to the team page's old Activities tab goes now. Emails and printed QR codes carry
+ * ?tab=activities&activity=12, and ?tab=board&board=12 from before that. Undefined for any other address. */
+export function movedActivityPath(team: string | number | undefined, params: URLSearchParams) {
   const tab = params.get('tab');
-  const id = params.get('activity') ?? params.get('board');
-  return { onTab: tab === 'activities' || tab === 'board', id: id && /^[1-9]\d*$/.test(id) ? Number(id) : undefined };
+  return tab === 'activities' || tab === 'board' ? activityPath(team, params.get('activity') ?? params.get('board')) : undefined;
 }
 
 // ========== HOW LONG IT HAS BEEN OPEN ==========

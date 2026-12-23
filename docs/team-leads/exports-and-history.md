@@ -1,6 +1,6 @@
 ---
 title: Exports and history
-summary: Downloading the roster as a Directory or a Full roster file, what no export includes, and reading the team's History tab.
+summary: Downloading the roster as a Directory or a Full roster file, what no export includes, and reading the team's History page.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -17,7 +17,7 @@ The roster downloads as a spreadsheet file (CSV). Every download is written to t
 ## Download the roster
 
 1. Open the team and click **Roster**.
-2. Click the export icon beside the page title (**Export the roster**).
+2. Click **Export** beside the page title.
 3. If you may download both kinds, choose **What to export**. Otherwise the dialog shows the one you have.
 4. Tick the columns you want. A count above them says how many people the file will hold.
 5. Click **Download**.
@@ -30,7 +30,7 @@ A cell that starts with =, +, - or @ is saved with a quote in front, so a spread
 
 **Directory** — "Names, callsigns, and the contact details members share with the team." It is the same list a teammate sees on the Roster page, so a teammate may download it too. It holds teammates only (trainees, active members and reserves). An email address or phone number is filled in only for a person who turned on **Share my contact details with the team**; for everyone else the cell is empty. Its default columns are Name, Callsign, Titles, Unit number, Email and Cell phone.
 
-**Full roster** — "Everything you can see on the roster, except staff notes." Team administrators and roster managers get it. It holds every stage, including Interested, Former and External, and every column in the dialog. A roster manager over units gets only the records in their units. Its default columns are Name, Callsign, Stage, Units, Unit number, Email, Cell phone and Deployment.
+**Full roster** — "Everything you can see on the roster, except staff notes." Team administrators and roster managers get it. It holds every status, including Interested, Former and External, and every column in the dialog. A roster manager over units gets only the records in their units. Its default columns are Name, Callsign, Member status, Units, Unit number, Email, Cell phone and Deployment.
 
 In the Full roster the dialog groups the other columns under **Identity**, **Membership**, **Contact**, **Address**, **Sharing choices**, **Skills**, **Background check**, **Team fields**, **Issued items** and **Training**. The street address, town and county, the issued items and the training columns are never ticked at first. Tick them when you need them. Leads see everyone's contact details in this file, whether or not the person shares them with the team, so keep the file somewhere private.
 
@@ -40,7 +40,7 @@ In the Full roster the dialog groups the other columns under **Identity**, **Mem
 |---|---|---|
 | Identity | Name, First name, Last name, Callsign, GMRS callsign, Titles, Unit number | Yes |
 | Contact | Email, Cell phone, Home phone, Email source, OK to text, OK to call | Email, Cell phone and Home phone only, and only where the member shares |
-| Membership | Stage, Units, Date joined, Stage changed, Date left, Last confirmed, Confirmed by (account ID), Deployment, Participation | No |
+| Membership | Member status, Units, Date joined, Member status changed, Date left, Last confirmed, Confirmed by (account ID), Deployment, Participation | No |
 | Address | Street address, Town, County | No |
 | Sharing choices | Share with team, Share with section, Sharing changed, Sharing changed by (account ID), Reason for sharing change | No |
 | Skills | Skills, Other memberships | No |
@@ -79,7 +79,7 @@ The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Ag
 
 An export reads as "Exported the roster: full roster, 24 rows" or "directory, 18 rows". It names the kind and how many people were in the file, and never what was in it.
 
-Other rows say things like "Started the team", "Gave a permission: roster manager", "Changed a setting: who may start an activity", "Approved an application", "Saved a roster view: Deployable HF", "Changed a saved roster view: Deployable HF to HF nets", "Deleted a saved roster view: HF nets", "Asked for a change: stage" and "Removed records under the retention settings". When a person's details change, the row names the fields, such as "Changed a member's details: cell phone, email", and never what they were changed from or to. That is deliberate. The history is kept for the life of the team, so it never holds a contact detail that [Keeping records](/docs/team-leads/keeping-records/) would remove.
+Other rows say things like "Started the team", "Gave a permission: roster manager", "Changed a setting: who may start an activity", "Approved an application", "Saved a roster view: Deployable HF", "Changed a saved roster view: Deployable HF to HF nets", "Deleted a saved roster view: HF nets", "Asked for a change: member status" and "Removed records under the retention settings". When a person's details change, the row names the fields, such as "Changed a member's details: cell phone, email", and never what they were changed from or to. That is deliberate. The history is kept for the life of the team, so it never holds a contact detail that [Keeping records](/docs/team-leads/keeping-records/) would remove.
 
 A change of background check step reads "Changed a background check step: Submitted". It names the step and nothing else, not a date, an agency or an outcome.
 

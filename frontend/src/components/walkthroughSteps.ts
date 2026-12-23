@@ -26,7 +26,8 @@ export type WalkthroughIconName =
   | 'offNet'
   | 'close'
   | 'staff'
-  | 'reports';
+  | 'reports'
+  | 'teams';
 
 export interface WalkthroughStep {
   icon: WalkthroughIconName;
@@ -100,6 +101,14 @@ export const OPERATOR_STEPS: WalkthroughStep[] = [
     body:
       'The Traffic page is where you write and file messages, and where you find the ones addressed to you.',
     learnMore: '/docs/operators/filing-traffic/',
+  },
+  {
+    icon: 'teams',
+    title: 'Your team',
+    body:
+      'Teams lists the teams you are on. Open yours to see what is happening now: Tag me in when you arrive at a meeting. ' +
+      'My record holds your own details, and the cards lead to everything else.',
+    learnMore: '/docs/operators/your-team-record/',
   },
   {
     icon: 'profile',
@@ -180,6 +189,14 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
     body:
       'A recurring schedule creates each net for you. Add net staff and an NCS rotation so everyone knows whose week it is.',
     learnMore: '/docs/net-managers/recurring-schedules/',
+  },
+  {
+    icon: 'teams',
+    title: 'Run a team',
+    body:
+      'Press the + button on the Teams page to start one. Getting started on its page walks you through adding members and setting it up. ' +
+      'Activities is where you start a meeting, drill or activation.',
+    learnMore: '/docs/team-leads/setting-up-a-team/',
   },
   {
     icon: 'reports',

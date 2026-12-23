@@ -23,6 +23,8 @@ interface FoldingFormSectionProps {
   id: string;
   title: string;
   caption?: string;
+  /** The Teams screens use body2 (14px), the smallest size their text goes to. */
+  captionVariant?: 'caption' | 'body2';
   optionCount: number;
   // A folded list says what it holds instead of "N options": "20 items, 2 required"
   // (team training levels). Leave unset on a settings form.
@@ -40,6 +42,7 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
   id,
   title,
   caption,
+  captionVariant = 'caption',
   optionCount,
   summary,
   showLabel = 'Show options',
@@ -79,7 +82,7 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
         >
           {expanded ? 'Hide' : showLabel}
         </Typography>
-        {caption && <Typography variant="caption" component="span" color="text.secondary" sx={{ flexBasis: '100%' }}>
+        {caption && <Typography variant={captionVariant} component="span" color="text.secondary" sx={{ flexBasis: '100%' }}>
           {caption}
         </Typography>}
         {/* Shows when at least one option in the section is on */}

@@ -114,7 +114,7 @@ export default function MemberEquipment({ teamId, member, items, editable, mayGi
           {item.note && <Typography variant="body2" color="text.secondary">{item.note}</Typography>}
           {isOutOfService(item) && <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
             <Chip size="small" color="warning" label="Out of service" />
-            {item.out_of_service_reason && <Typography variant="caption" color="text.secondary">{item.out_of_service_reason}</Typography>}
+            {item.out_of_service_reason && <Typography variant="body2" color="text.secondary">{item.out_of_service_reason}</Typography>}
           </Box>}
         </Box>
         {/* Shows for the member and roster staff over the record. */}

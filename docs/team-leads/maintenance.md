@@ -24,7 +24,7 @@ Open **Equipment** and choose an item. Under **Maintenance**, choose **Add task*
 
 Choose **After return** or **After repair** to open a check on that handoff. An item counts as returned when it moves from a member to a place or a kit, whether by return, transfer, or a correction. It counts as back from repair when it moves out of repair to a place, a member, or a kit, including by a correction. If an after-return check is still open, returning the item again does not add a second check. **Before checkout** opens when you add the check and when equipment comes back into stock. It has no deadline. The checkout dialog lists outstanding checks for the item and its contents. You can still check it out.
 
-Use **Apply a template** to copy a category template onto an item. Manage the team's templates under **Equipment > Maintenance > Templates**. The starter names have no interval. Editing a copy affects only that item. Earlier work keeps the instructions it was recorded under.
+Choose **More**, then **Apply a template** to copy a category template onto an item. Manage the team's templates under **Equipment > Maintenance > Templates**. The starter names have no interval. Editing a copy affects only that item. Earlier work keeps the instructions it was recorded under.
 
 For equipment that needs no scheduled maintenance, choose **No scheduled maintenance** and enter the reason and review date. An item stays **Not reviewed** until someone chooses a plan. Use the **Not reviewed** filter on the equipment list to find those items.
 
@@ -34,7 +34,7 @@ Choose **Record work** beside the task. Enter the date, performer, work and resu
 
 A pass advances the schedule. Failed and inconclusive attempts keep the existing due date. **Last passed** shows the last qualifying work. **Last tried** shows a later unsuccessful attempt. To fix a mistake, open **Correct record** in the work history. Both entries stay visible.
 
-Choose **Defer** to record a reason and a revised target. The original due date and any failed result stay on the item. The task becomes overdue after the revised target passes.
+Choose **More** beside the task, then **Defer** to record a reason and a revised target. The original due date and any failed result stay on the item. The task becomes overdue after the revised target passes.
 
 ## Check readiness and print the work list
 

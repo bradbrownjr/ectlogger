@@ -167,7 +167,7 @@ async def test_no_hint_changes_what_any_write_does(client, db, owner, other, mon
 
 # ========== WHO MAY ==========
 
-SETUP_CALLS = [("GET", "/setup", None), ("PUT", "/setup/steps/names", {"status": "done"}), ("POST", "/setup/dismiss", None)]
+SETUP_CALLS = [("GET", "/setup", None), ("PUT", "/setup/steps/names", {"status": "done"})]
 STAFF_READS = [("GET", "/hints", None), ("GET", "/decisions", None)]
 
 
@@ -192,8 +192,7 @@ async def test_who_may_use_setup_and_read_decisions(client, db, team, other, adm
     for calls, expected in ((SETUP_CALLS, setup), (STAFF_READS, reads)):
         for method, path, body in calls:
             response = await _call(client, method, f"/{team.id}{path}", user, body)
-            wanted = 204 if expected == 200 and path == "/setup/dismiss" else expected
-            assert response.status_code == wanted, (viewer, path, response.text)
+            assert response.status_code == expected, (viewer, path, response.text)
     # The flags the app gates on agree with the routes.
     page = await _call(client, "GET", f"/{team.id}", user)
     if page.status_code == 200:
@@ -248,14 +247,6 @@ async def test_progress_is_the_teams_and_finishing_ends_the_offer(client, db, te
     assert await db.scalar(select(func.count()).select_from(TeamSetup)) == 1
     for step, body in (("invented", {"status": "done"}), ("names", {"status": "later"})):
         assert (await _call(client, "PUT", f"{path}/steps/{step}", owner, body)).status_code == 422
-
-
-async def test_dismissing_is_for_the_whole_team_and_setup_still_opens(client, db, team, owner, other):
-    await _member(db, team, other, grant="team_admin")
-    await _ok(client, "POST", f"/{team.id}/setup/dismiss", owner)
-    assert (await _ok(client, "GET", f"/{team.id}", other))["setup_unfinished"] is False
-    state = await _ok(client, "GET", f"/{team.id}/setup", other)
-    assert state["dismissed"] is True and state["may_change"] is True
 
 
 @pytest.mark.parametrize("kind", ["team", "section"])

@@ -26,7 +26,8 @@ import {
   type TeamLibraryPageVersionSummary,
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { formatDateTime } from '../../utils/dateUtils';
+import { usePageName } from '../../utils/pageTitle';
+import { formatShortDateTime } from '../../utils/dateUtils';
 import {
   adoptionFacts, DRAFT_WORDS, earlierFacts, formatFileSize, itemStatusLabel, ownerLine, printedDetails, reviewDue, visibilityLabel,
 } from '../../utils/teamLibrary';
@@ -53,7 +54,7 @@ function VersionDialog({ teamId, itemId, version, onClose }: {
 
   return <Dialog open fullWidth maxWidth="md" onClose={onClose} aria-labelledby="library-version-title">
     <DialogTitle id="library-version-title">
-      Saved {formatDateTime(version.saved_at, user?.prefer_utc)}{version.saved_by ? ` by ${version.saved_by}` : ''}
+      Saved {formatShortDateTime(version.saved_at, user?.prefer_utc)}{version.saved_by ? ` by ${version.saved_by}` : ''}
     </DialogTitle>
     <DialogContent>
       {error && <Alert severity="error">{error}</Alert>}
@@ -137,6 +138,7 @@ function PageView({ teamId, itemId }: { teamId: number; itemId: number }) {
   const [params, setParams] = useSearchParams();
   const [team, setTeam] = useState<TeamDetail>();
   const [item, setItem] = useState<TeamLibraryItemDetail>();
+  usePageName(item?.title);
   const [others, setOthers] = useState<TeamLibraryItem[]>([]);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -239,7 +241,7 @@ function PageView({ teamId, itemId }: { teamId: number; itemId: number }) {
           </Stack>
           {details.length > 0 && <Typography variant="body2" color="text.secondary">{details.join(' · ')}</Typography>}
           {beside && <Typography variant="body2" color="text.secondary">
-            Draft saved {formatDateTime(beside.updated_at, user?.prefer_utc)}{beside.updated_by ? ` by ${beside.updated_by}` : ''}
+            Draft saved {formatShortDateTime(beside.updated_at, user?.prefer_utc)}{beside.updated_by ? ` by ${beside.updated_by}` : ''}
           </Typography>}
           {item.description && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{item.description}</Typography>}
           {file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.file_name} ({formatFileSize(file.size)})</Typography>}
@@ -283,7 +285,7 @@ function PageView({ teamId, itemId }: { teamId: number; itemId: number }) {
         <List disablePadding>
           {item.page_versions.map((version, index) => <ListItem key={version.id} disablePadding divider={index < item.page_versions!.length - 1}>
             <ListItemButton onClick={() => setViewing(version)} sx={{ minHeight: 48 }}>
-              <ListItemText primary={formatDateTime(version.saved_at, user?.prefer_utc)} secondary={version.saved_by ?? undefined} />
+              <ListItemText primary={formatShortDateTime(version.saved_at, user?.prefer_utc)} secondary={version.saved_by ?? undefined} />
               {version.is_current && <Box component="span"><Chip size="small" variant="outlined" label="Current" /></Box>}
             </ListItemButton>
           </ListItem>)}

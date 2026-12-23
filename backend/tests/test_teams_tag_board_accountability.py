@@ -479,7 +479,7 @@ async def test_digest_once_per_interval_then_a_new_spell(client, db, world, cloc
     assert mail.to == w.owner.email and "Hall A" in mail.html and "past expected out" in mail.html
     assert "Private" not in mail.html and "Sam" not in mail.html
     assert "Times are in Eastern time." in mail.html and "America/New_York" not in mail.html
-    assert "Open the activity</a>" in mail.html and f"?tab=activities&amp;activity={w.board['id']}" in mail.html
+    assert "Open the activity</a>" in mail.html and f"/activities/{w.board['id']}" in mail.html
     assert w.account.callsign not in mail.subject and mail.subject.startswith("1 to check on: Practice (")
     # Sam joins the list; still one message per interval.
     assert await run(21) == 0 and await run(35) == 0
@@ -570,7 +570,7 @@ async def test_digest_follows_the_keeper_and_their_email_choices(client, db, wor
         patch.setattr(app_settings, "email_enabled", False)
         assert await tag_digest.send_overdue_digests(db, at(130)) == 0
     assert await tag_digest.send_overdue_digests(db, at(131)) == 1
-    assert outbox[-1].to == "pat@club-mail.org" and "You're the keeper of Practice. Check on:" in outbox[-1].html and len(outbox) == 6
+    assert outbox[-1].to == "pat@club-mail.org" and "You're running Practice. Check on:" in outbox[-1].html and len(outbox) == 6
 
 
 async def test_digest_timer_off_roll_call_and_closed_board(client, db, world, clock, outbox):
@@ -602,8 +602,8 @@ async def test_two_open_activities_get_an_email_each(client, db, world, clock, o
     assert await tag_digest.send_overdue_digests(db, at(21)) == 2
     assert await tag_digest.send_overdue_digests(db, at(22)) == 0
     first, other = outbox
-    assert "Practice" in first.subject and "Sam" in first.html and f"activity={w.board['id']}\"" in first.html
-    assert "Annex" in other.subject and "KC1OTH" in other.html and f"activity={second['id']}\"" in other.html
+    assert "Practice" in first.subject and "Sam" in first.html and f"activities/{w.board['id']}\"" in first.html
+    assert "Annex" in other.subject and "KC1OTH" in other.html and f"activities/{second['id']}\"" in other.html
     assert "Sam" not in other.html and "KC1OTH" not in first.html
     # One closing leaves the other's reminders alone.
     clock(23)

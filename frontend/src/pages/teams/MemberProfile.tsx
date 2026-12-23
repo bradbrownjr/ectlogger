@@ -16,6 +16,7 @@ import TeamError from '../../components/teams/TeamError';
 import TeamTabs from '../../components/teams/TeamTabs';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamMemberResponse, type TeamProfileUpdateWithCustom, type TeamUnitResponse } from '../../services/api';
+import { usePageName } from '../../utils/pageTitle';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { customValueToSend, sameCustomValue } from '../../utils/teamFields';
 import {
@@ -35,7 +36,7 @@ type Draft = Partial<Record<ProfileKey, unknown>>;
 // One wrapping line under the name: callsign, stage, joined date, unit number, current titles,
 // and freshness (TEAM-MANAGEMENT-NOTES 5.11): when the record was last confirmed and by whom, its
 // review date once the team set a review period, and the one-click confirm. On their own record
-// the member sees "Still correct"; staff confirm on the member's behalf. Editing a field is not a
+// the member confirms it themselves; staff confirm on the member's behalf. Editing a field is not a
 // confirmation. About no longer repeats these as rows.
 function MemberSummary({ teamId, member, own, onChanged }: { teamId: number; member: TeamMemberResponse; own: boolean; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -64,9 +65,9 @@ function MemberSummary({ teamId, member, own, onChanged }: { teamId: number; mem
       {member.actions.confirm && <>
         <Typography variant="body2" color="text.secondary">{confirmedText(member)}</Typography>
         {review && <Typography variant="body2" color={member.review_status === 'overdue' ? 'error' : 'text.secondary'}>{review}</Typography>}
-        <Tooltip title={own ? 'If nothing on your record has changed, choose Still correct.' : 'Confirm the record is correct, on the member\u2019s behalf.'}>
+        <Tooltip title={own ? 'If everything on your record is still right, choose Confirm record.' : 'Confirm the record is correct, on the member\u2019s behalf.'}>
           <span><Button size="small" variant="outlined" disabled={busy} onClick={confirm} sx={{ minHeight: { xs: 44, sm: 32 } }}>
-            {own ? 'Still correct' : 'Confirm record'}
+            Confirm record
           </Button></span>
         </Tooltip>
       </>}
@@ -262,6 +263,7 @@ function MemberProfilePage() {
   };
 
   const heading = member?.name || 'Member';
+  usePageName(member?.name);
   const own = member != null && ownMembershipId === member.id;
 
   // Wide (lg, as the roster): the tabs lay short fields two to a row from md up.

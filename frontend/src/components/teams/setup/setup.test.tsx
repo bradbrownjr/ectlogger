@@ -16,7 +16,7 @@ const hint = (over: Partial<TeamHint> = {}): TeamHint => ({
   edition: 'March 2018', url: 'https://example.org/source', reviewed: '2026-12-23', stale: false, conflict: null, ...over,
 });
 const state: TeamSetupState = {
-  steps: SETUP_STEPS.map(({ key }) => ({ key, status: null })), finished: false, dismissed: false, may_change: true,
+  steps: SETUP_STEPS.map(({ key }) => ({ key, status: null })), finished: false, may_change: true,
   my_membership_id: 1, backup: null, backup_title: 'Backup leader',
 };
 const step = { onDone: vi.fn(), onSkip: vi.fn(), onDirty: vi.fn(), teamId: 5 };

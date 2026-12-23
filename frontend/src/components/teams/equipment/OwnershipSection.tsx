@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import MoreMenu from '../../shared/MoreMenu';
 import { stripedRows } from '../manage/ManagementControls';
 import { useManagementMutation } from '../manage/managementRequests';
 import { AcquisitionDialog, DonationDialog, OwnershipDialog, type OwnershipMode } from './OwnershipDialogs';
@@ -34,6 +35,7 @@ export default function OwnershipSection({ teamId, asset, onChanged }: {
   /** Reload the item: its owner, retired state and version change with every ownership write. */
   onChanged: () => void;
 }) {
+  const navigate = useNavigate();
   const [ownership, setOwnership] = useState<TeamAssetOwnership>();
   const [members, setMembers] = useState<TeamLibraryPerson[]>([]);
   const [error, setError] = useState('');
@@ -114,12 +116,11 @@ export default function OwnershipSection({ teamId, asset, onChanged }: {
     {manage && ownership && <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 2 }}>
       <Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => setDialog({ type: 'acquisition' })}>Edit details</Button>
       {/* Shows for an item with no owner row yet. */}
-      {!ownership.disposed && !current && <Button variant="outlined" sx={{ minHeight: 44 }}
-        onClick={() => setDialog({ type: 'ownership', mode: 'acquire' })}>Set the owner</Button>}
-      {!ownership.disposed && current && <Button variant="outlined" sx={{ minHeight: 44 }}
-        onClick={() => setDialog({ type: 'ownership', mode: 'transfer' })}>Transfer ownership</Button>}
-      {!ownership.disposed && <Button variant="outlined" color="warning" sx={{ minHeight: 44 }}
-        onClick={() => setDialog({ type: 'ownership', mode: 'dispose' })}>Record disposal</Button>}
+      <MoreMenu describedAs="More for ownership" items={[
+        !ownership.disposed && !current && { label: 'Set the owner', onClick: () => setDialog({ type: 'ownership', mode: 'acquire' }) },
+        !ownership.disposed && Boolean(current) && { label: 'Transfer ownership', onClick: () => setDialog({ type: 'ownership', mode: 'transfer' }) },
+        !ownership.disposed && { label: 'Record disposal', danger: true, onClick: () => setDialog({ type: 'ownership', mode: 'dispose' }) },
+      ]} />
     </Stack>}
     {ownership?.restore_blocked && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{ownership.restore_blocked}</Typography>}
 
@@ -135,7 +136,7 @@ export default function OwnershipSection({ teamId, asset, onChanged }: {
               {eventDetail(event) && <Typography variant="body2" color="text.secondary">{eventDetail(event)}</Typography>}
               {event.note && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{event.note}</Typography>}
             </Box>
-            {eventSource(event) && <Typography variant="caption" color="text.secondary" component="p">{eventSource(event)}</Typography>}
+            {eventSource(event) && <Typography variant="body2" color="text.secondary" component="p">{eventSource(event)}</Typography>}
 
             {/* ---------- The row's document: a transfer memo, a bill of sale ---------- */}
             {event.document && <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" spacing={1}>
@@ -157,20 +158,16 @@ export default function OwnershipSection({ teamId, asset, onChanged }: {
 
             {/* ---------- This row's buttons ---------- */}
             {manage && <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 0.5 }}>
-              {!event.document && !isReplaced(event) && <Button size="small" variant="text" sx={{ minHeight: 44 }} disabled={Boolean(action.busy)}
-                onClick={() => { setAttachTo(event.id); fileInput.current?.click(); }}>Attach a document</Button>}
-              {mayAddDonation(event, a?.acquired_how) && <Button size="small" variant="text" sx={{ minHeight: 44 }}
-                onClick={() => setDialog({ type: 'donation', event })}>Add donation details</Button>}
-              {event.donation && <Button size="small" variant="text" sx={{ minHeight: 44 }}
-                onClick={() => setDialog({ type: 'donation', event })}>Edit donation details</Button>}
-              {event.donation?.letter_available && <Button size="small" variant="text" sx={{ minHeight: 44 }} component={RouterLink}
-                to={`/teams/${teamId}/equipment/${asset.id}/ownership/${event.id}/letter`}>Print acknowledgment letter</Button>}
-              {event.donation?.letter_available && !event.donation.acknowledgment_sent_on && <Button size="small" variant="text" sx={{ minHeight: 44 }}
-                disabled={Boolean(action.busy)} onClick={() => mark(event, 'letter')}>Mark sent</Button>}
-              {event.donation?.form_8282_due_on && !event.donation.form_8282_filed_on && <Button size="small" variant="text" sx={{ minHeight: 44 }}
-                disabled={Boolean(action.busy)} onClick={() => mark(event, 'form')}>Mark Form 8282 filed</Button>}
-              {!isReplaced(event) && <Button size="small" variant="text" sx={{ minHeight: 44 }}
-                onClick={() => setDialog({ type: 'ownership', mode: 'correct', event })}>Correct</Button>}
+              <MoreMenu describedAs={`More for this entry, ${eventTitle(event)}`} disabled={Boolean(action.busy)} items={[
+                !event.document && !isReplaced(event) && { label: 'Attach a document', onClick: () => { setAttachTo(event.id); fileInput.current?.click(); } },
+                mayAddDonation(event, a?.acquired_how) && { label: 'Add donation details', onClick: () => setDialog({ type: 'donation', event }) },
+                Boolean(event.donation) && { label: 'Edit donation details', onClick: () => setDialog({ type: 'donation', event }) },
+                Boolean(event.donation?.letter_available) && { label: 'Print acknowledgment letter',
+                  onClick: () => navigate(`/teams/${teamId}/equipment/${asset.id}/ownership/${event.id}/letter`) },
+                Boolean(event.donation?.letter_available && !event.donation.acknowledgment_sent_on) && { label: 'Mark letter sent', onClick: () => mark(event, 'letter') },
+                Boolean(event.donation?.form_8282_due_on && !event.donation.form_8282_filed_on) && { label: 'Mark Form 8282 filed', onClick: () => mark(event, 'form') },
+                !isReplaced(event) && { label: 'Correct', onClick: () => setDialog({ type: 'ownership', mode: 'correct', event }) },
+              ]} />
             </Stack>}
           </Box>)}
         </Box>}

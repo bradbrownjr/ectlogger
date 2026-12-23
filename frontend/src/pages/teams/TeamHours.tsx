@@ -12,6 +12,7 @@ import { RemoveEntryDialog, TimeEntryDialog } from '../../components/teams/hours
 import { recordDate } from '../../components/teams/MemberFields';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamHoursApi, type HoursEntry, type HoursReportData } from '../../services/teamHours';
+import { usePageName } from '../../utils/pageTitle';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../utils/teamExport';
 import { zoneName } from '../../utils/tagBoard';
@@ -37,6 +38,7 @@ function TeamHoursPage() {
   // The answer is kept with the period it was asked for, so old figures never sit under a new one.
   const [answer, setAnswer] = useState<{ period: string; data?: HoursReportData; error?: string; status?: number }>();
   const [teamName, setTeamName] = useState('');
+  usePageName(teamName);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
   // The Log time form: a new entry, one being changed, or one about to be removed.

@@ -18,6 +18,7 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamOwnerApi, type TeamAssetOwner, type TeamAssetOwnerList, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../utils/teamExport';
 import { OWNER_KIND_LABELS } from '../../utils/teamOwnership';
 
@@ -33,6 +34,7 @@ type Dialog =
 // details, and download the two reports. An owner is archived, never deleted: the history keeps its name.
 function OwnersPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [list, setList] = useState<TeamAssetOwnerList>();
   const [error, setError] = useState('');
   const [showArchived, setShowArchived] = useState(false);

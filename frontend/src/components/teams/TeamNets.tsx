@@ -5,7 +5,7 @@ import { teamApi, type TeamIdentity, type TeamLinkedActivity } from '../../servi
 import TeamOnlyChip from '../netview/TeamOnlyChip';
 import TitleLink from '../shared/TitleLink';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { formatDateTime } from '../../utils/dateUtils';
+import { formatShortDateTime } from '../../utils/dateUtils';
 
 type Activity = TeamIdentity & { kind: 'net' | 'schedule'; team_only: boolean };
 
@@ -48,7 +48,7 @@ export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; pref
     }}>
       <ListItemText sx={{ minWidth: 0, overflowWrap: 'anywhere', flexBasis: '45%' }}
         primary={<TitleLink to={`/${activity.kind === 'schedule' ? 'scheduler' : 'nets'}/${activity.id}`}>{activity.name}</TitleLink>}
-        secondary={date && formatDateTime(date, preferUtc)} />
+        secondary={date && formatShortDateTime(date, preferUtc)} />
       {activity.team_only && <TeamOnlyChip />}
       {label && <Chip label={label} size="small" variant="outlined" />}
       {linked?.may_unlink && <Button variant="text" sx={{ minHeight: 44 }} onClick={() => {

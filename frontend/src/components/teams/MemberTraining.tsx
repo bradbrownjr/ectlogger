@@ -419,7 +419,7 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
       if (!group.level) return <Box key="-">{levelBody(group.rows, null)}</Box>;
       const level = group.level;
       const signed = levelRecords.find((record) => record.level === level);
-      return <FoldingFormSection key={level} id={`member-training-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
+      return <FoldingFormSection captionVariant="body2" key={level} id={`member-training-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
         summary={levelProgressSummary(data.levels.find((item) => item.level === level))} showLabel="Show"
         optionCount={group.rows.length} expanded={Boolean(openLevels?.has(level))}
         chips={signed ? [signed.outcome === 'recommended' ? 'Signed off' : 'Needs additional training'] : []}

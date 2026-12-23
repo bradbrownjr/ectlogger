@@ -50,6 +50,7 @@ const ICONS: Record<WalkthroughIconName, React.ElementType> = {
   chat: ChatIcon,
   map: MapIcon,
   schedule: EventIcon,
+  teams: GroupsIcon,
   traffic: MailIcon,
   profile: PersonIcon,
   help: HelpOutlineIcon,

@@ -1,4 +1,5 @@
 import RevisionProjected from '../components/netview/RevisionProjected';
+import { usePageName } from '../utils/pageTitle';
 import EarlierCorrections from '../components/netview/EarlierCorrections';
 import RevisionOriginal from '../components/netview/RevisionOriginal';
 import { formDate } from '../utils/ics214';
@@ -286,6 +287,7 @@ const NetReport: React.FC = () => {
   const theme = useTheme();
   const { user } = useAuth();
   const [net, setNet] = useState<Net | null>(null);
+  usePageName(net?.name);
   const [stats, setStats] = useState<NetStats | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);

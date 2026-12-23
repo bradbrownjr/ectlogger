@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
 import { teamRadioPlanApi, type RadioPlan, type RadioPlanVersion } from '../../services/teamRadioPlans';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { approvalLine, shownVersion, versionLine } from '../../utils/radioPlan';
 import { exportRadioPlanCard } from '../../utils/radioPlanPdf';
 
@@ -24,7 +25,7 @@ function PlanPage({ teamId, planId }: { teamId: number; planId: number }) {
   const [params] = useSearchParams();
   const earlierId = Number(params.get('version')) || null;
   const [team, setTeam] = useState<TeamDetail>();
-  const [plan, setPlan] = useState<RadioPlan>();
+    const [plan, setPlan] = useState<RadioPlan>();
   const [mayEdit, setMayEdit] = useState(false);
   const [earlier, setEarlier] = useState<RadioPlanVersion>();
   const [error, setError] = useState('');
@@ -78,6 +79,8 @@ function PlanPage({ teamId, planId }: { teamId: number; planId: number }) {
   });
   const setArchived = (archive: boolean) => plan && void action.run('archive', archive ? 'Could not archive the plan.' : 'Could not restore the plan.', async () =>
     done((await (archive ? teamRadioPlanApi.archive : teamRadioPlanApi.restore)(teamId, planId, plan.version)).data));
+
+  usePageName(version?.name);
 
   const print = async () => {
     if (!version || !team || printing) return;

@@ -92,7 +92,7 @@ export default function LibraryReferences() {
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}>
         <BackArrow to="/teams" label="Back to Teams" />
-        <LibraryBooksIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Library
+        <LibraryBooksIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Shared library
       </Typography>
     </Box>
     <Typography color="text.secondary">Public manuals, task books, plans and forms from other organizations. Each team can pin the ones it uses.</Typography>
@@ -103,7 +103,7 @@ export default function LibraryReferences() {
     {references && <>
       {/* ========== SEARCH AND FILTER CHIPS ========== */}
       <Box>
-        <AdminFilterBar value={filter.query} onChange={(query) => setFilter((current) => ({ ...current, query }))} placeholder="Search the library…" />
+        <AdminFilterBar value={filter.query} onChange={(query) => setFilter((current) => ({ ...current, query }))} placeholder="Search the shared library…" />
         <ProgramChips programs={programs} total={filterReferences(references, filter, 'tag').length} value={filter.tag}
           onChange={(tag) => setFilter((current) => ({ ...current, tag }))} />
       </Box>

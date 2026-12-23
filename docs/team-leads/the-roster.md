@@ -1,6 +1,6 @@
 ---
 title: The roster
-summary: Finding who can work a band and mode, saving a search as a team view, adding a record for someone with no account, the six stages and what each one grants, units, titles and unit numbers, background check steps, confirming a record, and reviewing the changes members ask for.
+summary: Finding who can work a band and mode, saving a search as a team view, adding a record for someone with no account, the six statuses and what each one grants, units, titles and unit numbers, background check steps, confirming a record, and reviewing the changes members ask for.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -12,7 +12,7 @@ permalink: /docs/team-leads/the-roster/
 
 # The roster
 
-Open **Teams** in the top bar, open the team, and click **Roster**. As a team administrator or roster manager you see every record on it, with a search box, a row of views, and the staff columns: stage and participation, deployment, and when each record was last confirmed. A **+** button (**Add member**) at the bottom right adds a record. The icons beside the page title import a spreadsheet (see [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/)) and export the roster (see [Exports and history](/docs/team-leads/exports-and-history/)).
+Open **Teams** in the top bar, open the team, and click **Roster**. As a team administrator or roster manager you see every record on it, with a search box, a row of views, and the staff columns: status and participation, deployment, and when each record was last confirmed. A **+** button (**Add member**) at the bottom right adds a record. **Import** and **Export** beside the page title bring in a spreadsheet (see [Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/)) and download the roster (see [Exports and history](/docs/team-leads/exports-and-history/)).
 
 **Search name or callsign** narrows the list as you type. The views under it are chips, each with a count. Clicking one filters the list, and the line under the chips says what it holds. These built-in views are the same for every team. A team can add its own after them: see [Saved views](#saved-views).
 
@@ -42,9 +42,9 @@ A roster manager over units sees the whole list too. Only the records in their u
 
 ## Find who can work a band and mode
 
-The station search looks at members' stations, the ones they list on the **Stations** tab of their record. It is out of the way until you click the filter icon at the top right of the page, which turns blue while the search is open. It opens by itself while a search is on.
+The station search looks at members' stations, the ones they list on the **Stations** tab of their record. It is out of the way until you click **Search stations** at the top of the page. It opens by itself while a search is on.
 
-1. Click the filter icon. The first line reads **Needs**.
+1. Click **Search stations**. The first line reads **Needs**.
 2. On that line, pick what one station must have: **Station type**, **Band**, **Mode**, **Used for**, **Power** (**Battery** or **Backup power**) and **At least (watts)**. A part left on **Any** doesn't count. A Winlink mode or use adds **Path**.
 3. To ask for more than one thing, click **Add a line**. Each line is answered on its own, so 40m SSB at home and 2m FM in the truck are two lines. With two or more lines, choose **All lines** (every line must be met) or **Any line** (one is enough).
 4. Turn on **Tested only** to count a line only when its newest test worked. **Reviewed only** also needs a team lead to have reviewed that test.
@@ -78,7 +78,7 @@ Saved views are the team's, not yours alone. Everyone who manages the roster see
 
 **Save a view**
 
-1. Pick the built-in view you want, and open the station search (the filter icon) if the view needs one. Fill it in as for [any search](#find-who-can-work-a-band-and-mode).
+1. Pick the built-in view you want, and click **Search stations** if the view needs one. Fill it in as for [any search](#find-who-can-work-a-band-and-mode).
 2. Under the search, click **Save as view**.
 3. Type a name and click **Save**. A name is at most 60 characters and can't repeat another view's name, whatever its capital letters. A team can keep 50 views.
 
@@ -111,7 +111,7 @@ Use this for a volunteer who has not signed in to ECTLogger, or for someone you 
 1. On **Roster**, click **Add member**.
 2. Type a **First name** or a **Last name**. One of the two is required.
 3. Fill in **Callsign**, **Email**, **Cell phone** and **Home phone** if you have them.
-4. Choose the **Stage**. New records start at **Interested**. **Former** also asks for **Why they left** and **Date left**.
+4. Choose the **Member status**. New records start at **Interested**. **Former** also asks for **Why they left** and **Date left**.
 5. Under **Units**, choose the units the person belongs to. A whole-team lead can leave this empty. A roster manager over units must choose at least one, and the list offers only their own.
 6. Click **Add member**. The new record opens.
 
@@ -121,19 +121,19 @@ A record can't be deleted from the app. When someone leaves, move it to **Former
 
 ## Open a record
 
-Click a name on the roster. The line under the name shows the callsign, stage, joined date, unit number, current titles, and when the record was last confirmed, with **Confirm record** at the end.
+Click a name on the roster. The line under the name shows the callsign, status, joined date, unit number, current titles, and when the record was last confirmed, with **Confirm record** at the end.
 
-The tabs are **About**, **Contact and sharing**, **Participation** and **Stations** (their stations in **Home**, **Vehicles** and **Deployable** sections, then their **Equipment**), the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, stage and dates, unit number, titles, units, [issued items](/docs/team-leads/issued-items/), follow-ups and the staff note.
+The tabs are **About**, **Contact and sharing**, **Participation** and **Stations** (their stations in **Home**, **Vehicles** and **Deployable** sections, then their **Equipment**), the same as the member sees, and **Staff**, which only roster staff over the record see. **Staff** holds the account invite, status and dates, unit number, titles, units, [issued items](/docs/team-leads/issued-items/), follow-ups and the staff note.
 
-**Save changes** at the bottom saves what you changed on every tab at once, the stage, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next**, **Add title** or **Add an item**, act at once, as do the stations, equipment and tests on **Stations**.
+**Save changes** at the bottom saves what you changed on every tab at once, the status, dates and staff note included, and **Discard** drops it. The buttons on the **Staff** tab, such as **Issue next**, **Add title** or **Add an item**, act at once, as do the stations, equipment and tests on **Stations**.
 
-## Stages
+## Member status
 
-A person's stage is on their record and in the **Stage and participation** column. Change it on the record's **Staff** tab, under **Membership**: pick the **Stage**, set **Joined** if you know the date, and click **Save changes**.
+A person's status is on their record and in the **Status and participation** column. Change it on the record's **Staff** tab, under **Membership**: pick the **Member status**, set **Joined** if you know the date, and click **Save changes**.
 
 <div class="table-scroll" markdown="1">
 
-| Stage | What it means | What it grants |
+| Member status | What it means | What it grants |
 |---|---|---|
 | Interested | Interested in joining, not yet in training | Nothing. Not a teammate, and any permission held is suspended |
 | Trainee | In training | A teammate: sees the team's page and directory, and permissions count |
@@ -146,11 +146,11 @@ A person's stage is on their record and in the **Stage and participation** colum
 
 Moving someone to Former withdraws any change they had waiting for review.
 
-When a person holds a permission on the team, only a team administrator can move them between Trainee, Active or Reserve and the other stages, since that turns the permission on or off. A roster manager sees a note under **Stage** and only the stages they can choose.
+When a person holds a permission on the team, only a team administrator can move them between Trainee, Active or Reserve and the other statuses, since that turns the permission on or off. A roster manager sees a note under **Member status** and only the statuses they can choose.
 
 ### Hand over what someone holds
 
-A team administrator sees **Hand over** under **Membership** on the **Staff** tab. It lists the library items, open actions, activities, equipment and permissions the person holds, and moves the library items and open actions to a teammate in one step. When you set the stage to **Former**, the same list shows there. It never stops you from saving. See [Hand over a member's work](/docs/team-leads/open-actions/#hand-over-a-members-work).
+A team administrator sees **Hand over** under **Membership** on the **Staff** tab. It lists the library items, open actions, activities, equipment and permissions the person holds, and moves the library items and open actions to a teammate in one step. When you set the status to **Former**, the same list shows there. It never stops you from saving. See [Hand over a member's work](/docs/team-leads/open-actions/#hand-over-a-members-work).
 
 ## Put a record in a unit
 
@@ -214,7 +214,7 @@ A background check has four steps, kept on the member's record under **Contact a
 - **Approved** - the agency told the team the check is done.
 - **Unknown** - it hasn't been set. Every record starts here.
 
-There is no "not approved" step. ECTLogger never records the outcome of a check that did not clear, a date of birth, the form, a scan of it, or any detail of a result. The member sends the signed form to the agency, and the agency keeps it. If a check does not clear, handle the person's membership as you would any other change of stage.
+There is no "not approved" step. ECTLogger never records the outcome of a check that did not clear, a date of birth, the form, a scan of it, or any detail of a result. The member sends the signed form to the agency, and the agency keeps it. If a check does not clear, handle the person's membership as you would any other change of status.
 
 To set a step, open the member's **Contact and sharing** tab, pick the **Step**, and click **Save changes**. The step's date starts as today and can be changed. **Checked by** is one of the team's [served agencies](/docs/team-leads/served-agencies/). Choosing **Approved** fills it in from the agency set under **Settings**, when there is one. A roster manager over units changes only the records in their units.
 
@@ -232,13 +232,13 @@ Settings and the import and export columns are in [Set up a team](/docs/team-lea
 
 ## Confirm a record
 
-**Confirm record**, at the end of the line under the person's name, notes that someone checked the record's details and they are still right. The same line says when it was last confirmed and by whom. On their own record the member sees the same button as **Still correct**, and a lead can click **Confirm record** for them. To note a phone call or a paper form, record a follow-up instead. See [Keep records current](/docs/team-leads/keeping-records/#keep-records-current), which also covers the review period and reminders.
+**Confirm record**, at the end of the line under the person's name, notes that someone checked the record's details and they are still right. The same line says when it was last confirmed and by whom. The member has the same button on their own record, and a lead can click it for them. To note a phone call or a paper form, record a follow-up instead. See [Keep records current](/docs/team-leads/keeping-records/#keep-records-current), which also covers the review period and reminders.
 
 ## Review a change a member asks for
 
-A member changes most of their own record at once: contact details, address, **Background skills**, **Other teams**, **Deployment willingness**, how they take part, and the two sharing choices. Three things wait for you: their **stage**, a **title** and their **unit number**.
+A member changes most of their own record at once: contact details, address, **Background skills**, **Other teams**, **Deployment willingness**, how they take part, and the two sharing choices. Three things wait for you: their **status**, a **title** and their **unit number**.
 
-When a member asks, a panel appears at the top of the **Roster** tab: **1 change waiting**, or **3 changes waiting**. Each line gives the member, the field and the value they want, such as "Stage: Active", and any note they wrote.
+When a member asks, a panel appears at the top of the **Roster** tab: **1 change waiting**, or **3 changes waiting**. Each line gives the member, the field and the value they want, such as "Member status: Active", and any note they wrote.
 
 - **Approve** makes the change, the same as if you had made it on the record. A title is added with no unit or dates, which you can fill in on the record. A unit number with nothing typed means **Issue next**.
 - **Decline** asks you to confirm, and says "They will have to ask again." Declining sends the member no message.

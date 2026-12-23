@@ -41,7 +41,7 @@ function ActivityPlace({ teamId, data, activity, busy, save }: {
         </TextField>
         : <Typography variant="body2">{rowLabel(activity.row, data.categories)}</Typography>}
       {/* Why it is where it is, or why it was left off. */}
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {activity.row === 'off' ? `Left off: ${activity.reason ?? ''}`
           : activity.moved ? `Moved here. ECTLogger would use ${rowLabel(activity.default_row, data.categories)}.`
             : activity.why}

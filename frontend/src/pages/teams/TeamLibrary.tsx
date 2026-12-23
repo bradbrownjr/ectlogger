@@ -21,6 +21,7 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamLibraryApi, type LibraryReference, type TeamDetail, type TeamLibraryItem, type TeamLibraryItemKind, type TeamLibraryList } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { groupByCategory } from '../../utils/teamLibrary';
 import VisibilityChip from '../../components/teams/library/VisibilityChip';
 
@@ -38,6 +39,7 @@ type Dialog =
 // read it, and its `actions` say which buttons to draw. Editors (`may_edit`) also get the Add button.
 function LibraryPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [library, setLibrary] = useState<TeamLibraryList>();
   const [references, setReferences] = useState<LibraryReference[]>();
   const [error, setError] = useState('');

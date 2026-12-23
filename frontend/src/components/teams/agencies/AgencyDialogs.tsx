@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import MemberDialog from '../MemberDialog';
 import { MemberDateField } from '../MemberFields';
 import PeoplePicker from '../callouts/PeoplePicker';
@@ -87,9 +88,11 @@ export function AgencyDialog({ teamId, agency, withNotes, onClose, onSaved }: {
 
 // ========== ADD OR EDIT A CONTACT ==========
 // A person at the agency. Never a team member: they are on this list only.
-export function ContactDialog({ teamId, agency, contact, withNotes, onClose, onSaved }: {
+export function ContactDialog({ teamId, agency, contact, withNotes, onClose, onSaved, onRemove }: {
   teamId: number;
   agency: TeamAgency;
+  /** Asks before removing the contact being edited. */
+  onRemove?: () => void;
   /** The contact to edit; absent to add one. */
   contact?: TeamAgencyContact;
   withNotes: boolean;
@@ -149,5 +152,7 @@ export function ContactDialog({ teamId, agency, contact, withNotes, onClose, onS
     {/* Shows for agency staff only. */}
     {withNotes && <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
       helperText="Only team staff see it" inputProps={{ maxLength: 500 }} />}
+    {/* Shows while editing, never while adding. */}
+    {contact && onRemove && <Box><Button color="error" startIcon={<DeleteOutlineIcon />} disabled={Boolean(busy)} onClick={onRemove} sx={{ minHeight: 44 }}>Remove contact</Button></Box>}
   </MemberDialog>;
 }

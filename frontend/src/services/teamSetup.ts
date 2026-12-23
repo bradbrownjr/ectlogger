@@ -7,7 +7,6 @@ export type SetupStepStatus = 'done' | 'skipped';
 export interface TeamSetupState {
   steps: { key: SetupStepKey; status: SetupStepStatus | null }[];
   finished: boolean;
-  dismissed: boolean;
   /** False on an archived team. */
   may_change: boolean;
   my_membership_id: number | null;
@@ -57,7 +56,6 @@ export const teamSetupApi = {
   /** Records progress only; the step's values are saved by their own calls. */
   markStep: (teamId: number, step: SetupStepKey, status: SetupStepStatus) =>
     api.put<TeamSetupState>(`${path(teamId)}/setup/steps/${step}`, { status }),
-  dismiss: (teamId: number) => api.post<void>(`${path(teamId)}/setup/dismiss`),
   hints: (teamId: number) => api.get<{ catalog_version: string; hints: TeamHint[] }>(`${path(teamId)}/hints`),
   decisions: (teamId: number, beforeId?: number) =>
     api.get<TeamDecisionPage>(`${path(teamId)}/decisions`, { params: { before_id: beforeId } }),

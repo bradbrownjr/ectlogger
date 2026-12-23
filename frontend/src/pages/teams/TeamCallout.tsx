@@ -19,6 +19,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { teamApi } from '../../services/api';
 import { teamCalloutApi, type Callout, type CalloutListedPerson } from '../../services/teamCallouts';
 import { activityPath } from '../../utils/activities';
+import { usePageName } from '../../utils/pageTitle';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { exportCallList } from '../../utils/calloutPdf';
 import { audienceText, callsFirst, countItems, isExpired, peopleText } from '../../utils/callouts';
@@ -31,6 +32,7 @@ const REFRESH_MS = 30_000;
 // is asked and their own answer. The server decides which of these to send.
 function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number }) {
   const [callout, setCallout] = useState<Callout>();
+  usePageName(callout?.revision.title);
   const [teamName, setTeamName] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');

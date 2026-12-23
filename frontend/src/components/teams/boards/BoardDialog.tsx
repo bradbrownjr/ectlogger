@@ -212,7 +212,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     {picker && <Autocomplete options={options} value={member} onChange={(_, value) => setMember(value)}
       getOptionLabel={personLabel} getOptionKey={person => person.membership_id}
       isOptionEqualToValue={(a, b) => a.membership_id === b.membership_id}
-      renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'New keeper' : 'Person'} />} />}
+      renderInput={params => <TextField {...params} required label={kind === 'handover' ? 'Who runs it next' : 'Person'} />} />}
     {/* ========== MEETINGS ========== */}
     {kind === 'attendee_out' && <Typography>This records that they left now, in person, entered by you.</Typography>}
     {kind === 'everyone_out' && <Typography>

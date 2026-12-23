@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import {
-  Alert, Box, Chip, CircularProgress, Container, Fab, IconButton, Paper, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+  Alert, Box, Chip, CircularProgress, Container, Fab, Button, Paper, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
@@ -21,6 +21,7 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamLocationApi, type TeamDetail, type TeamLocation, type TeamLocationImportResult, type TeamLocationList } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import {
   filterLocations, LOCATION_CHIP_LABELS, locationTypeLabel, matchesChip, sortLocations, typesInUse, type LocationChip, type LocationSort,
 } from '../../utils/teamLocations';
@@ -46,6 +47,7 @@ function savedView(): View {
 // these a viewer is, is the server's call: nothing here hides what the server did not send.
 function LocationsPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [list, setList] = useState<TeamLocationList>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -115,7 +117,7 @@ function LocationsPage({ teamId }: { teamId: number }) {
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         {/* Team administrators only. */}
-        {manage && <Tooltip title="Import a site list"><IconButton aria-label="Import a site list" onClick={() => open({ type: 'import' })}><UploadFileIcon /></IconButton></Tooltip>}
+        {manage && <Button color="inherit" startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }} onClick={() => open({ type: 'import' })}>Import</Button>}
         <ToggleButtonGroup size="small" exclusive value={sort} aria-label="Sort the locations" onChange={(_, next: LocationSort | null) => { if (next) setSort(next); }}>
           <ToggleButton value="name" aria-label="Sort alphabetically"><Tooltip title="Sort alphabetically"><SortByAlphaIcon fontSize="small" /></Tooltip></ToggleButton>
           <ToggleButton value="type" aria-label="Sort by type"><Tooltip title="Sort by type"><CategoryOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>

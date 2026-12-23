@@ -1092,7 +1092,7 @@ export interface TeamDetail extends TeamOverview {
   section_link?: TeamOwnSectionLink | null;
   section?: TeamIdentity | null;
   version?: number | null;
-  /** Sent to a team administrator: Setup is neither finished nor dismissed. */
+  /** Sent to a team administrator: Setup is not finished. */
   setup_unfinished?: boolean | null;
   /** Sent to team staff: the decision log has an entry. */
   has_decisions?: boolean | null;

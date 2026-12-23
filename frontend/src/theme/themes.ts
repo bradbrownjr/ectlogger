@@ -16,6 +16,10 @@ export interface ThemeDefinition {
   dark: ThemeVariant;
 }
 
+// ========== STATUS COLORS, LIGHT MODE ==========
+export const LIGHT_WARNING = '#ad4e00';
+export const LIGHT_INFO = '#026aa7';
+
 export const DEFAULT_THEME_KEY = 'ectlogger-blue';
 
 export const THEMES: Record<string, ThemeDefinition> = {

@@ -59,7 +59,7 @@ export default function AddMemberDialog({ teamId, units, requireUnit, unitError,
     {field('email', 'Email', 255, 'email')}
     {field('phone_cell', 'Cell phone', 40, 'tel')}
     {field('phone_home', 'Home phone', 40, 'tel')}
-    <MemberSelect label="Stage" choices={STAGE_LABELS} value={draft.stage} disabled={busy}
+    <MemberSelect label="Member status" choices={STAGE_LABELS} value={draft.stage} disabled={busy}
       onChange={(event) => setDraft({ ...draft, stage: event.target.value as TeamStage })} />
     {/* Former records require both details at creation. */}
     {historical && <>

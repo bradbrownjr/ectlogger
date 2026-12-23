@@ -178,7 +178,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' } }}>
           {time('answer_by', 'Answer by')}{time('valid_until', 'Valid until')}{time('next_update_at', 'Next update')}
         </Box>
-        <Typography variant="caption" color="text.secondary">{zoneNote(options.timezone)} All optional.</Typography>
+        <Typography variant="body2" color="text.secondary">{zoneNote(options.timezone)} All optional.</Typography>
       </Paper>
 
       {/* ========== WHAT GOES WITH IT ========== */}

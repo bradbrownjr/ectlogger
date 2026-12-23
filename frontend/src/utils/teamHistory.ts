@@ -146,7 +146,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.unit_primary_changed': "Changed a member's primary unit",
   'membership.unit_removed': 'Removed a member from a unit',
   'membership.unlinked_by_merge': 'Unlinked an account merged into another',
-  'membership.updated': "Changed a member's stage or dates",
+  'membership.updated': "Changed a member's status or dates",
   'callout.closed': 'Closed a deployment',
   'callout.linked': "Changed a deployment's activity or net",
   'callout.list_printed': 'Printed a call list',
@@ -271,7 +271,7 @@ const FIELD_LABELS: Record<string, string> = {
   other_memberships: 'other memberships', background_check: 'background check',
   background_check_on: 'background check approved date', background_check_sent_on: 'background check sent date',
   background_check_submitted_on: 'background check submitted date', background_check_agency_id: 'background check agency',
-  joined_on: 'date joined', historical_on: 'date left',
+  stage: 'member status', joined_on: 'date joined', historical_on: 'date left',
   historical_disposition: 'why they left', unit_number: 'unit number', staff_note: 'staff note',
   // Library item fields.
   confirm_requested: 'read and understood',

@@ -899,7 +899,7 @@ def _create(read: ReadRow, state: TeamState, result: RowResult):
         apply["training"] = training
     if "stage" not in values:
         result.items.append({"field": "stage", "label": TARGETS["stage"].label, "current": None,
-                             "new": stage, "action": "set", "applied": True, "note": "The stage a new record starts at."})
+                             "new": stage, "action": "set", "applied": True, "note": "The member status a new record starts at."})
     result.apply = apply
 
 

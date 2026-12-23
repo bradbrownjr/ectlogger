@@ -1,6 +1,5 @@
-import { Box, Card, CardActions, CardContent, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Card, CardActions, CardContent, Chip, Stack, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
@@ -13,25 +12,25 @@ import { personLabel } from '../../../utils/tagBoard';
 import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading } from '../../../utils/teamAgencies';
 
 // ========== ONE CONTACT ROW ==========
-// Name and title, the primary or alternate chip, and the staff icons on one line; phones and the
+// Name and title, the primary or alternate chip, and the staff's Edit button on one line; phones and the
 // email under it as tap links. The note shows only when the server sent it (agency staff).
-function ContactRow({ contact, manage, onEdit, onRemove }: {
-  contact: TeamAgencyContact; manage: boolean; onEdit: () => void; onRemove: () => void;
+function ContactRow({ contact, manage, onEdit }: {
+  contact: TeamAgencyContact; manage: boolean; onEdit: () => void;
 }) {
   const { phone, phone_alt: phoneAlt, email } = contact;
   return <Box component="li" sx={{ py: 0.75, '&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' } }}>
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, minWidth: 0 }}>
-      <Typography sx={{ fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere', flex: '1 1 auto' }}>
-        <TitleLink onClick={manage ? onEdit : undefined}>{contactHeading(contact)}</TitleLink>
-      </Typography>
-      {contact.contact_role && <Chip size="small" variant="outlined" label={CONTACT_ROLE_LABELS[contact.contact_role]}
-        color={contact.contact_role === 'primary' ? 'primary' : 'default'} sx={{ flexShrink: 0 }} />}
-      {contact.may_activate && <Chip size="small" variant="outlined" label="May activate" sx={{ flexShrink: 0 }} />}
-      {/* Agency staff only: change or remove this contact. */}
-      {manage && <Box sx={{ display: 'flex', flexShrink: 0 }}>
-        <Tooltip title="Edit contact"><IconButton size="small" aria-label={`Edit ${contact.name}`} onClick={onEdit}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
-        <Tooltip title="Remove contact"><IconButton size="small" aria-label={`Remove ${contact.name}`} onClick={onRemove}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
-      </Box>}
+    <Box sx={{ display: 'flex', alignItems: 'flex-start', columnGap: 1, minWidth: 0 }}>
+      {/* The name and its chips wrap among themselves, so Edit stays at the right of the first line. */}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, flex: 1, minWidth: 0, pt: 0.5 }}>
+        <Typography sx={{ fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere' }}>
+          <TitleLink onClick={manage ? onEdit : undefined}>{contactHeading(contact)}</TitleLink>
+        </Typography>
+        {contact.contact_role && <Chip size="small" variant="outlined" label={CONTACT_ROLE_LABELS[contact.contact_role]}
+          color={contact.contact_role === 'primary' ? 'primary' : 'default'} sx={{ flexShrink: 0 }} />}
+        {contact.may_activate && <Chip size="small" variant="outlined" label="May activate" sx={{ flexShrink: 0 }} />}
+      </Box>
+      {/* Agency staff only. Remove contact is in the form this opens. */}
+      {manage && <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${contact.name}`} onClick={onEdit} />}
     </Box>
     {(phone || phoneAlt || email) && <Stack direction="row" useFlexGap flexWrap="wrap" columnGap={1.5} sx={{ minWidth: 0 }}>
       {phone && <ContactLink kind="phone" value={phone} />}
@@ -57,7 +56,7 @@ function Activation({ agency }: { agency: TeamAgency }) {
   if (!lines.length) return null;
   return <Box component="dl" sx={{ m: 0, mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
     {lines.map(({ label, text }) => <Box key={label} sx={{ mb: 0.5 }}>
-      <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
+      <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
       <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><SensitiveText text={text} /></Typography>
     </Box>)}
   </Box>;
@@ -66,7 +65,7 @@ function Activation({ agency }: { agency: TeamAgency }) {
 // ========== AGENCY CARD ==========
 // Name, type chip, the agreement line (staff), the note (staff), then the contacts. Staff get the
 // footer actions, ordered neutral, destructive, then the main action (DESIGN.md "Card Action Buttons").
-export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestore, onAddContact, onEditContact, onRemoveContact }: {
+export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestore, onAddContact, onEditContact }: {
   agency: TeamAgency;
   manage: boolean;
   onEdit: () => void;
@@ -74,7 +73,6 @@ export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestor
   onRestore: () => void;
   onAddContact: () => void;
   onEditContact: (contact: TeamAgencyContact) => void;
-  onRemoveContact: (contact: TeamAgencyContact) => void;
 }) {
   const agreement = agreementLine(agency);
   const open = !agency.archived;
@@ -93,7 +91,7 @@ export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestor
       {agency.contacts.length
         ? <Box component="ul" sx={{ listStyle: 'none', m: 0, mt: 1, p: 0 }}>
           {agency.contacts.map((contact) => <ContactRow key={contact.id} contact={contact} manage={manage && open}
-            onEdit={() => onEditContact(contact)} onRemove={() => onRemoveContact(contact)} />)}
+            onEdit={() => onEditContact(contact)} />)}
         </Box>
         : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>No contacts yet.</Typography>}
       <Activation agency={agency} />
@@ -104,7 +102,7 @@ export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestor
         {open ? <>
           <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip="Edit the agency" onClick={onEdit} />
           <CardActionButton icon={<ArchiveOutlinedIcon />} label="Archive" tooltip="Archive the agency" color="error" onClick={onArchive} />
-          <CardActionButton icon={<PersonAddAltOutlinedIcon />} label="Add" tooltip="Add a contact" color="primary" onClick={onAddContact} />
+          <CardActionButton icon={<PersonAddAltOutlinedIcon />} label="Add contact" color="primary" onClick={onAddContact} />
         </> : <CardActionButton icon={<UnarchiveOutlinedIcon />} label="Restore" tooltip="Restore the agency" color="primary" onClick={onRestore} />}
       </Box>
     </CardActions>}

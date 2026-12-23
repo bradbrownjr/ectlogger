@@ -199,7 +199,7 @@ While a team is archived, nobody can add, change, replace or remove anything in 
 
 ## History
 
-Each change is recorded on the team's History tab: an item added, changed, its file replaced, a draft saved or discarded, a version adopted, a reading recorded for a member, or an item removed, with the item's title. A change names the fields and never what they were changed to. See [Exports and history](/docs/team-leads/exports-and-history/#history).
+Each change is recorded on the team's History page: an item added, changed, its file replaced, a draft saved or discarded, a version adopted, a reading recorded for a member, or an item removed, with the item's title. A change names the fields and never what they were changed to. See [Exports and history](/docs/team-leads/exports-and-history/#history).
 
 ## Next
 

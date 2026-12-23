@@ -7,7 +7,7 @@ import { reviewDue } from './teamLibrary';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function membersTileText(count: number | null | undefined): string {
+export function rosterTileText(count: number | null | undefined): string {
   return count == null ? 'Who is on the team' : plural(count, 'member', 'members');
 }
 
@@ -46,6 +46,12 @@ export function openActionsTileText(open: readonly { overdue: boolean }[] | unde
   if (!open.length) return 'None open';
   const late = open.filter((action) => action.overdue).length;
   return [`${open.length} open`, late > 0 && `${late} overdue`].filter(Boolean).join(', ');
+}
+
+/** "2 open now", or the plain description when nothing is. */
+export function activitiesTileText(boards: readonly { closed_at: string | null }[] | undefined): string {
+  const open = boards?.filter((board) => !board.closed_at).length;
+  return open ? `${open} open now` : 'Meetings, drills and activations';
 }
 
 export { locationsTileText } from './teamLocations';

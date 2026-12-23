@@ -78,7 +78,7 @@ export default function HandOverDialog({ teamId, memberId, onClose, onChanged }:
             renderInput={(params) => <TextField {...params} label="Hand over to" helperText={`Moves ${what}.`} />} />}
           {/* ---------- Listed only ---------- */}
           <Held title="Activities they keep" note="Hand over each one on its own page."
-            rows={held.activities.map((row) => ({ key: String(row.id), content: <TitleLink to={`${team}?tab=activities&activity=${row.id}`}>{row.name}</TitleLink> }))} />
+            rows={held.activities.map((row) => ({ key: String(row.id), content: <TitleLink to={`${team}/activities/${row.id}`}>{row.name}</TitleLink> }))} />
           <Held title="Equipment" note="Record who has it now on the item's page."
             rows={held.equipment.map((row) => ({ key: String(row.id), content: <TitleLink to={`${team}/equipment/${row.id}`}>{row.name}</TitleLink> }))} />
           <Held title="Permissions" note={<>Not moved. Give or take back a permission on the <TitleLink to={`${team}/manage?tab=permissions`}>Permissions tab</TitleLink>.</>}

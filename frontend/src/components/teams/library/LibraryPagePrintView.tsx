@@ -5,7 +5,7 @@ import ReportMasthead from '../../report/ReportMasthead';
 import ReportFooter from '../../report/ReportFooter';
 import { DocBody, useOrderedListStarts } from '../../netview/NetDocPrintView';
 import { PRINT_PAGE_WIDTH } from '../../traffic/print/printStyles';
-import { formatDateTime } from '../../../utils/dateUtils';
+import { formatShortDateTime } from '../../../utils/dateUtils';
 import { DRAFT_WORDS } from '../../../utils/teamLibrary';
 import { printTaskListSx } from './pageStyles';
 
@@ -37,7 +37,7 @@ const LibraryPagePrintView: React.FC<LibraryPagePrintViewProps> = ({ id, teamNam
   return (
     <div ref={rootRef} style={{ width: PRINT_PAGE_WIDTH, backgroundColor: '#ffffff' }}>
       <ReportPaper id={id}>
-        <ReportMasthead eyebrow="Library" title={teamName} when={formatDateTime(now, preferUtc)} />
+        <ReportMasthead eyebrow="Library" title={teamName} when={formatShortDateTime(now, preferUtc)} />
         {/* ---------- A page that is not in force says so before anything else ---------- */}
         {draft && <Box sx={{ border: '2px solid #000', p: 1, mb: 1.5, fontSize: 18, fontWeight: 800 }}>{DRAFT_WORDS}</Box>}
         {/* ---------- The page's own title, and what edition it is ---------- */}
@@ -46,7 +46,7 @@ const LibraryPagePrintView: React.FC<LibraryPagePrintViewProps> = ({ id, teamNam
         <DocBody content={body} sx={printTaskListSx} imagesAsText />
         {/* ---------- Footer line: where the latest copy is ---------- */}
         <Box sx={{ mt: 3, fontSize: 12, color: 'text.secondary', overflowWrap: 'anywhere' }}>Latest copy: {address}</Box>
-        <ReportFooter generatedAt={formatDateTime(now, preferUtc)} credit="From ECTLogger" />
+        <ReportFooter generatedAt={formatShortDateTime(now, preferUtc)} credit="From ECTLogger" />
       </ReportPaper>
     </div>
   );

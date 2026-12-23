@@ -21,9 +21,9 @@ Admin mode is for helping a team that asks. Someone can't open their record, the
 Open the team from **Teams** in the top bar. The list shows the teams that chose to be listed. To reach a hidden team, open its address directly. In admin mode you can read:
 
 - The team's page, with its member count and the section it reports to.
-- The **Roster** and every record on it, in every stage, with the fields a team administrator would see, including the staff note and a former member's disposition. Invites are not shown.
-- The team's **History** tab, under **Manage**. Rows about library items and radio plans don't name the item or plan, since it might be a draft or a **Staff** item.
-- A member's request for a change to their stage, title or unit number.
+- The **Roster** and every record on it, in every status, with the fields a team administrator would see, including the staff note and a former member's disposition. Invites are not shown.
+- The team's **History** page, under **Manage**. Rows about library items and radio plans don't name the item or plan, since it might be a draft or a **Staff** item.
+- A member's request for a change to their status, title or unit number.
 
 - The team's **Library**, limited to **Public** and **Members** items. A draft and a **Staff** item stay hidden from you, as they are from any member.
 
@@ -53,7 +53,7 @@ Each time you read a team's records in admin mode, ECTLogger adds a row to the [
 
 Two reads don't write a row. One is a read you could make without admin mode, such as a team page you're a member of or a listed team's public page. The other is the **Teams** list.
 
-The team's own History tab shows nothing of your reading, and it shows nothing of your writing either, except a request you answered.
+The team's own History page shows nothing of your reading, and it shows nothing of your writing either, except a request you answered.
 
 ## Keeping the shared library
 
@@ -79,11 +79,11 @@ Click **Retire** on the entry and confirm. A retired entry leaves the shared lis
 
 ### What is logged
 
-Adding, changing and retiring an entry each write a row to the [activity log](/docs/admins/activity-log/) under **Shared library**. A change names the fields that changed, not their values, since the entries are public. The team's History tab doesn't show them.
+Adding, changing and retiring an entry each write a row to the [activity log](/docs/admins/activity-log/) under **Shared library**. A change names the fields that changed, not their values, since the entries are public. The team's History page doesn't show them.
 
 ## Other team events in the log
 
-These events show up in the activity log under **Teams**, whoever caused them: a team created, archived or restored, a permission granted or revoked, a section link requested, accepted, declined or ended, a team application approved, and a team member's stage changed.
+These events show up in the activity log under **Teams**, whoever caused them: a team created, archived or restored, a permission granted or revoked, a section link requested, accepted, declined or ended, a team application approved, and a team member's status changed.
 
 ## When an account is deleted or merged
 

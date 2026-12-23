@@ -161,7 +161,8 @@ function TeamFieldInput({ form, field }: { form: ProfileForm; field: TeamMemberC
 }
 
 export function TeamFieldsSection({ form }: { form: ProfileForm }) {
-  const fields = form.member.custom_fields ?? [];
+  // An archived field shows only where the record holds something in it.
+  const fields = (form.member.custom_fields ?? []).filter((field) => !field.archived || field.value != null);
   if (!fields.length) return null;
   return <Stack spacing={1.5} component="section" aria-label="Team fields">
     <Typography variant="subtitle1" component="h2">Team fields</Typography>
@@ -170,7 +171,7 @@ export function TeamFieldsSection({ form }: { form: ProfileForm }) {
         ? <TeamFieldInput key={field.field_id} form={form} field={field} />
         // A read-only value shows what the server sent; an archived field says so to staff.
         : <MemberFieldValue key={field.field_id} label={field.archived ? `${field.label} (archived)` : field.label}>
-          {(field.kind === 'date' && field.value ? recordDate(field.value) : field.display) ?? 'Unknown'}
+          {(field.kind === 'date' && field.value ? recordDate(field.value) : field.display) ?? 'Not recorded'}
         </MemberFieldValue>))}
     </FieldGrid>
   </Stack>;

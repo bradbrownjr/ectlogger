@@ -16,7 +16,7 @@ import { ManagementButton } from '../../components/teams/manage/ManagementContro
 import { useAuth } from '../../contexts/AuthContext';
 import { teamReportApi, type MonthlyReportData, type ReportEdit } from '../../services/teamReport';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { formatDateTime } from '../../utils/dateUtils';
+import { formatShortDateTime } from '../../utils/dateUtils';
 import { changeLine, MONTH_NAMES, monthLabel, monthValue } from '../../utils/monthlyReport';
 import { exportElementToPdf } from '../../utils/pdfExport';
 import { personLabel, zoneName } from '../../utils/tagBoard';
@@ -181,7 +181,7 @@ function MonthlyReportPage() {
       {!data.over && <Alert severity="info">{monthLabel(data.month)} isn&apos;t over, so it can&apos;t be marked as submitted yet.</Alert>}
       {data.submitted && <Alert severity="success" action={data.actions.reopen
         ? <Button color="inherit" sx={{ minHeight: 44 }} onClick={() => setConfirming('reopen')}>Reopen</Button> : undefined}>
-        Reviewed and entered in ARES Form 2 {formatDateTime(data.submitted.at, false)}{data.submitted.by && ` by ${data.submitted.by}`}.
+        Reviewed and entered in ARES Form 2 {formatShortDateTime(data.submitted.at, false)}{data.submitted.by && ` by ${data.submitted.by}`}.
         This page shows the figures as they were then.
       </Alert>}
       {/* Shows when the records count differently from what was submitted. */}

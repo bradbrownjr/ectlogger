@@ -1066,7 +1066,6 @@ CASES: Dict[tuple, Case] = {
     ("GET", "/api/teams/{team_id}/setup"): Case("b_admin", team),
     ("PUT", "/api/teams/{team_id}/setup/steps/{step}"): Case(
         "b_admin", lambda w: {"team_id": w.B, "step": "names"}, const({"status": "done"}), whole_team=True),
-    ("POST", "/api/teams/{team_id}/setup/dismiss"): Case("b_admin", team, whole_team=True),
     ("GET", "/api/teams/{team_id}/hints"): Case("b_admin", team),
     ("GET", "/api/teams/{team_id}/decisions"): Case("b_admin", team),
     ("PUT", "/api/teams/{team_id}/settings/{key}"): Case(

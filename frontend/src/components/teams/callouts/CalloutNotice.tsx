@@ -35,7 +35,7 @@ export default function CalloutNotice({ teamId, revision, zone }: { teamId: numb
         <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: late ? 600 : undefined }}>{text}</Typography>
       </Box>)}
     </Box>}
-    {times.length > 0 && <Typography variant="caption" color="text.secondary">{zoneNote(zone)}</Typography>}
+    {times.length > 0 && <Typography variant="body2" color="text.secondary">{zoneNote(zone)}</Typography>}
     {/* The version chosen when this was written. A newer one is said, never swapped in. */}
     {plan && <Typography variant="body2" sx={{ mt: 1 }}>
       Radio plan: {plan.may_open ? <Link component={RouterLink} to={`/teams/${teamId}/radio-plans/${plan.plan_id}`}>{plan.name}</Link> : plan.name}, version {plan.number}

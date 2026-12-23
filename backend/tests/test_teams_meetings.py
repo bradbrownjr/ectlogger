@@ -96,7 +96,7 @@ async def test_code_holds_the_address_and_tags_nobody(client, db, owner):
     team, target, users, _ = await build(db, owner)
     path, board = await opened(client, team, owner, **MEETING)
     code = await request(client, "GET", path + "/code", users["member"])
-    assert code["url"].endswith(f"/teams/{team.id}?tab=activities&activity={board['id']}")
+    assert code["url"].endswith(f"/teams/{team.id}/activities/{board['id']}")
     assert code["image"].startswith("data:image/png;base64,")
     for suffix in ("", "/header", "/code"):
         await request(client, "GET", path + suffix, owner)

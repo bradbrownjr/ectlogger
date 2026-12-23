@@ -169,7 +169,7 @@ export function SettingField({ setting, input, busy, options, onChange }: {
         inputProps={{ ...range, step: 1, 'aria-describedby': hint ? hintId : undefined }}
         sx={{ width: { xs: '100%', sm: 200 } }}
         onChange={(event) => onChange(event.target.value)} />
-      {hint && <Typography id={hintId} variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5, mx: 1.75 }}>{hint}</Typography>}
+      {hint && <Typography id={hintId} variant="body2" color="text.secondary" component="p" sx={{ mt: 0.5, mx: 1.75 }}>{hint}</Typography>}
     </Box>;
   }
   return <TextField label={setting.label} value={input == null ? '' : String(input)} helperText={caption}
@@ -194,10 +194,10 @@ export function RetentionField({ setting, input, busy, onChange }: {
   return <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5 }}>
     <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
       <Typography id={labelId}>{setting.label}</Typography>
-      {caption && <Typography variant="caption" color="text.secondary">{caption}</Typography>}
+      {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
     </Box>
     <TextField size="small" type="number" hiddenLabel value={keep ? '' : String(input ?? '')} disabled={busy || keep}
-      required={!keep && !readOnly} InputProps={{ readOnly, endAdornment: keep ? undefined : <Typography variant="caption" color="text.secondary">days</Typography> }}
+      required={!keep && !readOnly} InputProps={{ readOnly, endAdornment: keep ? undefined : <Typography variant="body2" color="text.secondary">days</Typography> }}
       inputProps={{ min: RETENTION_DAYS_MIN, max: RETENTION_DAYS_MAX, step: 1, 'aria-labelledby': labelId }}
       placeholder={keep ? 'Kept' : undefined} sx={{ width: 140 }}
       onChange={(event) => onChange(event.target.value)} />
@@ -318,7 +318,7 @@ export default function SettingsTab({ teamId, hintBasis }: {
         const members = settingsInSection(section.id, all);
         if (!members.length) return null;
         const retentionGroup = section.id === 'records';
-        return <FoldingFormSection key={section.id} id={`team-settings-${section.id}`} title={section.title} caption={section.caption}
+        return <FoldingFormSection captionVariant="body2" key={section.id} id={`team-settings-${section.id}`} title={section.title} caption={section.caption}
           optionCount={members.length} chips={settingChips(section.id, all)} expanded={Boolean(openSections?.[section.id])}
           onExpandedChange={(next) => setOpenSections((current) => ({ ...current, [section.id]: next }))}>
           {/* Numbers sit two to a row on a wide screen; switches and text rows take the full width. */}

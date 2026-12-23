@@ -164,7 +164,7 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
         {application && application.status !== 'pending' && <Alert severity="info">This application has already been decided.</Alert>}
         {/* ========== APPROVAL DETAILS ========== */}
         {decision === 'approve' && <>
-          <TextField select label="Stage" value={stage} onChange={(e) => setStage(e.target.value as TeamApplicationApprove['stage'])} disabled={busy}>
+          <TextField select label="Member status" value={stage} onChange={(e) => setStage(e.target.value as TeamApplicationApprove['stage'])} disabled={busy}>
             {approvalStages.map((value) => <MenuItem key={value} value={value}>{STAGE_LABELS[value]}</MenuItem>)}
           </TextField>
           <TextField select required label="Next step" value={nextStep} onChange={(e) => setNextStep(e.target.value as TeamApplicationApprove['next_step'])} disabled={busy}>

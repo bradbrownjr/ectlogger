@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
-import ChecklistIcon from '@mui/icons-material/Checklist';
+import { Alert, CircularProgress, Container, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import BackArrow from '../../components/teams/BackArrow';
-import TeamTabs from '../../components/teams/TeamTabs';
 import FieldsTab from '../../components/teams/manage/FieldsTab';
 import HistoryTab from '../../components/teams/manage/HistoryTab';
 import PermissionsTab from '../../components/teams/manage/PermissionsTab';
@@ -17,11 +16,12 @@ import UnitsTab from '../../components/teams/manage/UnitsTab';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { managementTabs } from '../../utils/teams';
 
 // ========== TEAM MANAGEMENT ==========
 function ManagementPage({ teamId }: { teamId: number }) {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const [team, setTeam] = useState<TeamDetail>();
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -44,27 +44,15 @@ function ManagementPage({ teamId }: { teamId: number }) {
 
   const tabs = team ? managementTabs(team.actions) : [];
   const requested = params.get('tab');
-  const tabId = tabs.find(({ id }) => id === requested)?.id ?? tabs[0]?.id;
+  // ?tab=settings opens one section; anything else, or one this viewer may not open, is the list.
+  const section = tabs.find(({ id }) => id === requested);
+  const tabId = section?.id;
+  usePageName(team?.name);
 
-  // Replace a missing or disallowed URL tab with the first available tab.
+  // The two forms keep unsaved edits while the viewer goes back to the list and in again.
   useEffect(() => {
     if (tabId) setVisited((current) => current.includes(tabId) ? current : [...current, tabId]);
-    if (tabId && tabId !== requested) {
-      setParams((current) => {
-        const next = new URLSearchParams(current);
-        next.set('tab', tabId);
-        return next;
-      }, { replace: true });
-    }
-  }, [requested, setParams, tabId]);
-
-  const selectTab = (nextTab: string) => {
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      next.set('tab', nextTab);
-      return next;
-    });
-  };
+  }, [tabId]);
 
   if (!Number.isSafeInteger(teamId) || teamId < 1) return <Alert severity="info">Team unavailable.</Alert>;
 
@@ -72,18 +60,31 @@ function ManagementPage({ teamId }: { teamId: number }) {
     {/* ========== TITLE AND TEAM BACK LINK ========== */}
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex',
       alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
-      Manage team
+      {section ? <BackArrow to={`/teams/${teamId}/manage`} label="Back to Manage team" />
+        : <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+      {section?.label ?? 'Manage team'}
       {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
-    {/* Guided setup can be opened again at any time (team administrators). */}
-    {team?.actions.see_setup && <Box><Button component={RouterLink} to={`/teams/${teamId}/setup`} variant="outlined"
-      startIcon={<ChecklistIcon />} sx={{ minHeight: 44 }}>Setup</Button></Box>}
     {error && <Alert severity="error">{error}</Alert>}
     {!team && !error && <CircularProgress aria-label="Loading team" />}
     {/* A direct URL still needs at least one management action from the API. */}
-    {team && !tabId && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography>You do not have permission to manage this team.</Typography></Paper>}
-    {team && tabId && <TeamTabs label="Manage team" tabs={tabs} value={tabId} onChange={selectTab}>
+    {team && !tabs.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography>You do not have permission to manage this team.</Typography></Paper>}
+    {/* ========== THE LIST: every section in view, each with what it is for (DESIGN.md "Section Lists") ========== */}
+    {team && !section && !!tabs.length && <Paper component="nav" aria-label="Manage team">
+      <List disablePadding>
+        {/* Guided setup can be opened again at any time (team administrators). */}
+        {[...(team.actions.see_setup ? [{ id: 'setup', label: 'Setup', about: 'The first questions about how your team works, and the reasons for its choices.', to: `/teams/${teamId}/setup` }] : []),
+          ...tabs.map(({ id, label, about }) => ({ id, label, about, to: `/teams/${teamId}/manage?tab=${id}` }))]
+          .map((row, index, rows) => <ListItem key={row.id} disablePadding divider={index < rows.length - 1}>
+            <ListItemButton component={RouterLink} to={row.to} sx={{ minHeight: 64, px: { xs: 2, sm: 3 }, gap: 1 }}>
+              <ListItemText primary={row.label} secondary={row.about} primaryTypographyProps={{ fontWeight: 'bold' }} />
+              <ChevronRightIcon color="action" />
+            </ListItemButton>
+          </ListItem>)}
+      </List>
+    </Paper>}
+    {/* ========== ONE SECTION ========== */}
+    {team && <Paper sx={section ? { p: { xs: 2, sm: 3 } } : { display: 'none' }}>
       {/* The two forms keep their unsaved edits between tabs while access still allows them. */}
       {team.actions.edit_team && (tabId === 'team' || visited.includes('team')) &&
         <div hidden={tabId !== 'team'}><TeamDetailsTab team={team} onUpdate={setTeam} /></div>}
@@ -104,7 +105,7 @@ function ManagementPage({ teamId }: { teamId: number }) {
       {team.kind === 'team' && team.actions.link_section && (tabId === 'section' || visited.includes('section')) &&
         <div hidden={tabId !== 'section'}><SectionTab team={team} refreshTeam={refreshTeam} /></div>}
       {tabId === 'section' && team.kind === 'section' && <SectionTab team={team} refreshTeam={refreshTeam} />}
-    </TeamTabs>}
+    </Paper>}
   </Stack>;
 }
 

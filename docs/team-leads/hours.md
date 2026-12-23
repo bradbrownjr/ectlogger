@@ -65,7 +65,7 @@ Hours are shown to one decimal place, worked from whole minutes, so a column of 
 | The net has not closed | Close the net. |
 | On the net over 12 hours with no check-out recorded. Not counted until the time is confirmed | Click **Open the net** and enter when they checked out, or that they were there the whole time. See [Check-out times](/docs/net-control/closing-the-net/#fixing-check-out-times-later). The net's managers are emailed about it once. |
 | On the net over 12 hours with no check-out recorded. Counted to the time logged until it's confirmed | The same. These hours are already in the totals, so check them before you use the figures. |
-| Questions about joined dates or stages | Open the person's record and check their stage and membership dates. |
+| Questions about joined dates or statuses | Open the person's record and check their status and membership dates. |
 | The check-in belongs to an account that is not linked to their record | [Invite them to link their account](/docs/team-leads/invites-and-account-links/). |
 | Logged under a callsign other than their primary one | If the log has the wrong callsign, correct it on the net. |
 | More than one record on the team has this callsign | Check the callsign on each record. |

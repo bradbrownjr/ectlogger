@@ -1,6 +1,6 @@
 ---
 title: Team leads
-summary: Keeping a team's roster and library. Records, stages, units, who may do what, applications, account links, exports, and how long details are kept.
+summary: Keeping a team's roster and library. Records, statuses, units, who may do what, applications, account links, exports, and how long details are kept.
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -20,16 +20,16 @@ A word about "team". On this path a team is a group of people on a roster, such 
 
 **A team** is a roster with a name, a description, a region and the programs it serves. It belongs to one of two kinds, chosen when you start it: a **team**, or a **section team**, which is a team that county or district teams report to.
 
-**A record** is one person on the roster. A record can have an account, or not. A volunteer who has never signed in to ECTLogger still has a record, and you keep it for them. When they sign up, an invite links their account to the record they already have, so their history and stage carry over. See [Invites and account links](/docs/team-leads/invites-and-account-links/).
+**A record** is one person on the roster. A record can have an account, or not. A volunteer who has never signed in to ECTLogger still has a record, and you keep it for them. When they sign up, an invite links their account to the record they already have, so their history and status carry over. See [Invites and account links](/docs/team-leads/invites-and-account-links/).
 
-**A stage** says where a person is with the team: Interested, Trainee, Active, Reserve, Former, or External. Trainee, Active and Reserve make someone a teammate. The other three grant nothing, and any permission a person holds is suspended while they are in one. The table is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
+**A status** says where a person is with the team: Interested, Trainee, Active, Reserve, Former, or External. Trainee, Active and Reserve make someone a teammate. The other three grant nothing, and any permission a person holds is suspended while they are in one. The table is in [Roles and permissions](/docs/reference/roles-and-permissions/#teams).
 
 **A unit** is a group inside the team, such as a town or a district. Units sit in a tree, up to three levels deep, and the team names the levels. A record can be in several units, with one marked primary.
 
 **A grant** is a permission a team administrator gives to a teammate who has an account. There are four:
 
 - **Team administrator** — manages the team: its details, units, settings, permissions, section link and history, and the whole roster.
-- **Roster manager** — keeps records. Over the whole team, or over one or more units. A roster manager over the whole team sees only the **Training** tab on the **Manage** page. A manager over units doesn't have the page.
+- **Roster manager** — keeps records. Over the whole team, or over one or more units. A roster manager over the whole team sees only **Training** under **Manage**. A manager over units doesn't have the page.
 - **Library editor** — keeps the team's library of documents. It gives no access to the roster. See [The team library](/docs/team-leads/library/).
 - **Equipment manager** — keeps the team's equipment list. It gives no access to the roster. See [Team equipment](/docs/team-leads/equipment/).
 
@@ -41,17 +41,17 @@ A title such as EC or AEC is a note on a record and grants nothing. Give the per
 
 **The roster is never public.** Nobody outside the team sees a person on it. A teammate sees the team's directory (names, callsigns, titles and unit numbers) and sees someone's email address and phone numbers only if that person chose to share them with the team. Everything else about a person stays with the people who keep the roster.
 
-**Roster staff.** A team administrator or a roster manager over the whole team sees every record in full. A roster manager over units sees the whole list, so they can find people, but only the basics for people outside their units: name, callsign, titles, unit number, stage, deployment and units. They open, change and export in full only the records in their own units.
+**Roster staff.** A team administrator or a roster manager over the whole team sees every record in full. A roster manager over units sees the whole list, so they can find people, but only the basics for people outside their units: name, callsign, titles, unit number, status, deployment and units. They open, change and export in full only the records in their own units.
 
 **Section leaders.** The administrators and whole-team roster managers of a section team a team is linked to see what the team chooses to share and what each person agrees to share with the section. They never see the team's records.
 
 **An administrator of the site.** In admin mode, a site administrator has read-only access to any team, and every read goes in the site's activity log. They can't change anything or download an export. See [Supporting a team in admin mode](/docs/admins/teams-support/).
 
-Two things hold for everyone, leads included. A staff note is never shown to the person it is about, to teammates or to a section. The History tab says which fields changed and never shows what they were changed to, so contact details are never in it.
+Two things hold for everyone, leads included. A staff note is never shown to the person it is about, to teammates or to a section. The History page says which fields changed and never shows what they were changed to, so contact details are never in it.
 
 ## The pages
 
-**[Activities](/docs/team-leads/activities/)** covers starting a meeting, drill or activation, arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next keeper, and running or logging a meeting.
+**[Activities](/docs/team-leads/activities/)** covers starting a meeting, drill or activation, arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next person, and running or logging a meeting.
 
 **[Team hours](/docs/team-leads/hours/)** covers the hours report: which time counts, fixing the time that doesn't, and downloading the report as a spreadsheet.
 
@@ -59,15 +59,15 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Setting up a team](/docs/team-leads/setting-up-a-team/)** — Starting a team, listing it, units and their level names, giving out the permissions, the settings, and linking to a section team.
 
-**[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six stages, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
+**[The roster](/docs/team-leads/the-roster/)** — Adding a record, the six statuses, units, titles and unit numbers, confirming a record, and reviewing the changes members ask for.
 
 **[Importing your roster spreadsheet](/docs/team-leads/importing-your-roster-spreadsheet/)** — Preparing a CSV file, mapping its columns and values, reviewing what the import will do, importing the same source again, reversing an import, and how long the original cells are kept.
 
-**[Applications](/docs/team-leads/applications/)** — Reading an application, approving it with a stage and a next step, or declining it.
+**[Applications](/docs/team-leads/applications/)** — Reading an application, approving it with a status and a next step, or declining it.
 
 **[Invites and account links](/docs/team-leads/invites-and-account-links/)** — Inviting a record to link an account, what happens when the person signs in with another address, and what never links a record by itself.
 
-**[Exports and history](/docs/team-leads/exports-and-history/)** — The Directory and Full roster downloads, what they leave out, and the History tab.
+**[Exports and history](/docs/team-leads/exports-and-history/)** — The Directory and Full roster downloads, what they leave out, and the History page.
 
 **[The team library](/docs/team-leads/library/)** — Adding files, links, written pages and checklists, pinning shared references, who sees each item, editions and review dates, replacing a file, adopting a change, asking members to confirm they have read it, earlier versions, and the Library editor permission.
 
@@ -95,7 +95,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Training](/docs/team-leads/training/)** — Choosing the courses your team asks for, marking which are required, recording what members have taken, and seeing who still needs a course or a renewal.
 
-**[Team fields](/docs/team-leads/team-fields/)** — The **More fields** tab: adding your team's own fields to member records for anything the built-in details don't cover, who sees and changes each one, contact-detail fields, exports, imports, and archiving a field.
+**[Team fields](/docs/team-leads/team-fields/)** — The **More fields** page: adding your team's own fields to member records for anything the built-in details don't cover, who sees and changes each one, contact-detail fields, exports, imports, and archiving a field.
 
 **[Building and training your team](/docs/team-leads/building-your-team/)** — What the ARES Plan and Task Book, FEMA's CERT program guide and the FCC's RACES rule ask of a team lead, each point cited: the emergency coordinator's duties, working with your agency, a training plan, practice, and being ready to deploy.
 

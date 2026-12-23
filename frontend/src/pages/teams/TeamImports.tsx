@@ -8,6 +8,7 @@ import ImportUploadCard from '../../components/teams/imports/ImportUploadCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamImportApi, type TeamDetail, type TeamImportSummary } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { teamViewKey } from '../../utils/teams';
 
 // ========== TEAM IMPORTS: UPLOAD AND LIST ==========
@@ -28,6 +29,7 @@ function TeamImportsPage() {
   const id = Number(teamId);
   const validId = Number.isSafeInteger(id) && id >= 1;
   const [team, setTeam] = useState<TeamDetail | null>(null);
+  usePageName(team?.name);
   const [batches, setBatches] = useState<TeamImportSummary[] | null>(null);
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(!validId);

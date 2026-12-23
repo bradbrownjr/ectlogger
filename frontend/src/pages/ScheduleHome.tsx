@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { usePageName } from '../utils/pageTitle';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Alert,
@@ -100,6 +101,7 @@ const ScheduleHome: React.FC = () => {
   const preferUtc = user?.prefer_utc || false;
 
   const [schedule, setSchedule] = useState<Schedule | null>(null);
+  usePageName(schedule?.name);
   const [status, setStatus] = useState<'loading' | 'ready' | 'not_found' | 'error'>('loading');
   const [currentNets, setCurrentNets] = useState<ScheduleNet[]>([]);
   // Until the list arrives, "no net is running" would be a guess, and showing

@@ -54,14 +54,14 @@ When someone leaves the team, their actions stay in their name, marked "not on t
 When someone steps back or leaves, give what they look after to a teammate in one step. Only team administrators can do this.
 
 1. Open the member's record and its **Staff** tab.
-2. Under **Membership**, click **Hand over**. If their stage is **Former**, the same place lists what is still with them.
+2. Under **Membership**, click **Hand over**. If their status is **Former**, the same place lists what is still with them.
 3. Read the list: library items they own or are deputy for, open actions, activities they keep, equipment they hold, and their permissions.
 4. In **Hand over to**, choose a trainee, active member or reserve.
 5. Click **Hand over**.
 
 The library items and open actions all move together. The team's history gets one row that names each of them.
 
-Permissions, activities and equipment are listed and don't move. Each has a link to where it is changed: the **Permissions** tab, the activity's page, or the item's page, where you record who has it now.
+Permissions, activities and equipment are listed and don't move. Each has a link to where it is changed: the **Permissions** page, the activity's page, or the item's page, where you record who has it now.
 
 If the teammate is already the owner or deputy of an item, they end up as its owner and the deputy is left blank.
 
@@ -76,4 +76,4 @@ Names show to people who can see the team's directory. Anyone else sees "Assigne
 
 While a team is archived, the list can be read and not changed.
 
-The team's **History** tab lists each change under the **Open actions** chip. It names the action, never how it was closed.
+The team's **History** page lists each change under the **Open actions** chip. It names the action, never how it was closed.

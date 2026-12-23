@@ -11,6 +11,7 @@ import { useManagementMutation } from '../../components/teams/manage/managementR
 import { useAuth } from '../../contexts/AuthContext';
 import { teamAgencyApi, teamApi, type TeamAgency, type TeamAgencyContact, type TeamAgencyList, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 
 type Dialog =
   | { type: 'agency'; agency?: TeamAgency }
@@ -25,6 +26,7 @@ type Dialog =
 // are never team members: they are on this list only, never on the roster.
 function AgenciesPage({ teamId }: { teamId: number }) {
   const [team, setTeam] = useState<TeamDetail>();
+  usePageName(team?.name);
   const [list, setList] = useState<TeamAgencyList>();
   const [error, setError] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -107,8 +109,7 @@ function AgenciesPage({ teamId }: { teamId: number }) {
           onArchive={() => open({ type: 'archive', agency })}
           onRestore={() => restore(agency)}
           onAddContact={() => open({ type: 'contact', agency })}
-          onEditContact={(contact) => open({ type: 'contact', agency, contact })}
-          onRemoveContact={(contact) => open({ type: 'remove', agency, contact })} />
+          onEditContact={(contact) => open({ type: 'contact', agency, contact })} />
       </Box>)}
     </Box>}
 
@@ -119,6 +120,7 @@ function AgenciesPage({ teamId }: { teamId: number }) {
     {/* ========== DIALOGS ========== */}
     {dialog?.type === 'agency' && <AgencyDialog teamId={teamId} agency={dialog.agency} withNotes={withNotes} onClose={closeDialog} onSaved={load} />}
     {dialog?.type === 'contact' && <ContactDialog teamId={teamId} agency={dialog.agency} contact={dialog.contact} withNotes={withNotes}
+      onRemove={() => { if (dialog.contact) open({ type: 'remove', agency: dialog.agency, contact: dialog.contact }); }}
       onClose={closeDialog} onSaved={load} />}
     {dialog?.type === 'archive' && <MemberDialog title={`Archive ${dialog.agency.name}?`} action="Archive" color="error" busy={Boolean(action.busy)}
       error={action.error} onClose={closeDialog} onSubmit={() => archive(dialog.agency)} onReload={() => { closeDialog(); load(); }}>

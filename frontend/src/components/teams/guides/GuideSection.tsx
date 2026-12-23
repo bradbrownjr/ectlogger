@@ -345,7 +345,7 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
                   <Stack component="ul" sx={stripedRows}>
                     {dialog.reports.map((r) => (
                       <Stack key={r.id} component="li">
-                        <Typography variant="caption">{libraryDate(r.reported_at)}</Typography>
+                        <Typography variant="body2">{libraryDate(r.reported_at)}</Typography>
                         <Typography sx={{ whiteSpace: 'pre-wrap' }}>{r.problem}</Typography>
                         {r.resolved_at && (
                           <Typography>

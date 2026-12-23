@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, CardActionArea, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
@@ -15,11 +15,11 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
-import TeamTabs from '../../components/teams/TeamTabs';
-import Activities from '../../components/teams/boards/Activities';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
+import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+import OpenNow, { useActivities } from '../../components/teams/OpenNow';
 import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
-import SetupOffer from '../../components/teams/setup/SetupOffer';
 import GettingStarted from '../../components/teams/GettingStarted';
 import AdminRequestPanel from '../../components/teams/AdminRequestPanel';
 import NeedsAttention from '../../components/teams/NeedsAttention';
@@ -27,16 +27,17 @@ import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, teamLocationApi, type TeamAgency, type TeamAsset, type TeamDetail, type TeamLibraryItem, type TeamLocationList, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { usePageName } from '../../utils/pageTitle';
 import { mayManageTeam } from '../../utils/teams';
-import { formatStatHours, hoursTileText } from '../../utils/teamHours';
+import { hoursTileText } from '../../utils/teamHours';
 import { teamAdminRequestApi, type AdminRequestState } from '../../services/teamAdminRequests';
 import { teamCalloutApi, type CalloutList } from '../../services/teamCallouts';
 import { teamOpenActionApi, type OpenAction } from '../../services/teamOpenActions';
 import { teamRadioPlanApi, type RadioPlan } from '../../services/teamRadioPlans';
 import { calloutsTileText, EXERCISE_HEADING, waitingForMe } from '../../utils/callouts';
 import { radioPlansTileText } from '../../utils/radioPlan';
-import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, membersTileText, openActionsTileText } from '../../utils/teamHome';
-import { activityAddress, activityPath } from '../../utils/activities';
+import { activitiesTileText, agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, rosterTileText, openActionsTileText } from '../../utils/teamHome';
+import { activityPath, movedActivityPath } from '../../utils/activities';
 import HomeTile from '../../components/teams/HomeTile';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
@@ -57,22 +58,13 @@ function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
 
 // ========== TEAM HOME ==========
 export default function TeamHome() {
-  // The open tab is in the address, so a refresh and the overdue email's button land on the right activity.
-  const [params, setParams] = useSearchParams();
-  const address = activityAddress(params);
-  const tab = address.onTab ? 'activities' : 'overview';
-  const setTab = (next: string) => setParams((current) => {
-    const updated = new URLSearchParams(current);
-    // Opening the tab lands on the list; an activity's own address opens it.
-    updated.delete('board');
-    updated.delete('activity');
-    if (next === 'activities') updated.set('tab', next);
-    else updated.delete('tab');
-    return updated;
-  });
+  const [params] = useSearchParams();
   const { teamId } = useParams();
   const { user, isAuthenticated, adminModeOpen } = useAuth();
+  // Activities was a tab here, and its links are in emails and on printed QR codes.
+  const moved = movedActivityPath(teamId, params);
   const [team, setTeam] = useState<TeamDetail | null>(null);
+  usePageName(team?.name);
   const [share, setShare] = useState<TeamSectionShare | null>(null);
   const [links, setLinks] = useState<TeamSectionLinkResponse[] | null>(null);
   const [error, setError] = useState('');
@@ -126,6 +118,18 @@ export default function TeamHome() {
     return () => { active = false; };
   }, [teamId, isAuthenticated, adminModeOpen, reload]);
 
+  const activities = useActivities(team?.id, Boolean(team?.actions.see_tag_boards));
+  // The viewer's own record. Admin mode reads the team as support and has none.
+  const [myRecord, setMyRecord] = useState<number | null>(null);
+  const seesMembers = Boolean(team?.actions.see_members_view);
+  useEffect(() => {
+    setMyRecord(null);
+    if (!team?.id || !seesMembers || !isAuthenticated || adminModeOpen) return undefined;
+    let active = true;
+    teamApi.me(team.id).then(({ data }) => { if (active) setMyRecord(data.membership_id); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [team?.id, seesMembers, isAuthenticated, adminModeOpen]);
+
   const mayManage = Boolean(team && mayManageTeam(team.actions));
 
   const overview = team && <Stack spacing={2}>
@@ -137,37 +141,26 @@ export default function TeamHome() {
         to={`/teams/${team.id}/deployments/${item.id}`} sx={{ minHeight: 44 }}>Answer</Button>}>
         {item.exercise ? `${EXERCISE_HEADING} deployment` : 'Deployment'}: {item.title}. {item.my_answer ? 'It has changed since you answered.' : 'No answer from you yet.'}
       </Alert>)}
-      {/* ========== HOURS ========== */}
-      {/* The member count is on the Members tile below. */}
-      {team.stats && [team.stats.hours_this_month, team.stats.hours_this_year].some((hours) => hours != null) && <Box component="section" aria-label="Team hours" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
-        {[{ label: 'Hours this month', value: team.stats.hours_this_month, period: '' }, { label: 'Hours this year', value: team.stats.hours_this_year, period: '?period=this-year' }].map(({ label, value, period }) => {
-          if (value == null) return null;
-          const figure = <><Typography variant="h5" component="div">{formatStatHours(value)}</Typography><Typography variant="body2" color="text.secondary">{label}</Typography></>;
-          const padding = { p: { xs: 1, sm: 2 }, textAlign: 'center' };
-          // A link only for those the API lets onto the Hours page.
-          return <Paper key={label}>{team.actions.see_hours
-            ? <CardActionArea component={RouterLink} to={`/teams/${team.id}/hours${period}`} sx={padding}>{figure}</CardActionArea>
-            : <Box sx={padding}>{figure}</Box>}</Paper>;
-        })}
-      </Box>}
-      {/* ========== SETUP ========== */}
-      {/* Sent only to a team administrator, until Setup is finished or dismissed for the team. */}
-      {isAuthenticated && team.setup_unfinished && <SetupOffer teamId={team.id} />}
-      {/* ========== GETTING STARTED ========== */}
-      {/* Team administrators of an open team only (the server applies the same rule: manage_grants). */}
-      {isAuthenticated && team.actions.manage_grants && <GettingStarted key={`${team.id}:${user?.id}`} teamId={team.id} userId={user?.id} />}
+      {/* ========== OPEN NOW ========== */}
+      <OpenNow teamId={team.id} boards={activities.boards} reload={activities.reload} />
       {/* ========== NEEDS ATTENTION ========== */}
       {/* Signed-in viewers only; renders nothing when the viewer has nothing to act on. */}
       {isAuthenticated && <NeedsAttention key={`${team.id}:${user?.id}:${adminModeOpen}`} teamId={team.id} />}
+      {/* ========== GETTING STARTED ========== */}
+      {/* Team administrators of an open team only (the server applies the same rule: manage_grants). */}
+      {isAuthenticated && team.actions.manage_grants && <GettingStarted key={`${team.id}:${user?.id}`} teamId={team.id} userId={user?.id}
+        setupUnfinished={Boolean(team.setup_unfinished)} />}
       {/* M3: Add training and capability attention when those records exist. */}
       {extraError && <Alert severity="error">{extraError}</Alert>}
       {/* Section share and section links appear only for eligible viewers. */}
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
-      {/* ========== TILES: Members, Hours, Library, Equipment, Agencies, Callouts, Open actions, Radio plans, Locations (DESIGN.md "Card Grids") ========== */}
-      <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+      {/* ========== TILES: the one way into each area (DESIGN.md "One Way In") ========== */}
+      <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+        {/* Teammates and staff (access.may_see_tag_boards). */}
+        {team.actions.see_tag_boards && <HomeTile icon={<HowToRegOutlinedIcon />} title="Activities" status={activitiesTileText(activities.boards)} to={activityPath(team.id)} />}
         {/* Shows for whoever may see the directory; the roster page is its own check. */}
-        {team.actions.see_directory && <HomeTile icon={<GroupsIcon />} title="Members" status={membersTileText(team.stats?.member_count)} to={`/teams/${team.id}/roster`} />}
+        {team.actions.see_directory && <HomeTile icon={<GroupsIcon />} title="Roster" status={rosterTileText(team.stats?.member_count)} to={`/teams/${team.id}/roster`} />}
         {/* Teammates and staff (access.may_see_hours), whether or not any time is recorded yet. */}
         {team.actions.see_hours && <HomeTile icon={<ScheduleIcon />} title="Hours" status={hoursTileText(team.stats)} to={`/teams/${team.id}/hours`} />}
         {/* What the viewer may read is the server's call, on the library page. */}
@@ -190,18 +183,14 @@ export default function TeamHome() {
       <AdminRequestPanel place="bottom" teamId={team.id} state={adminRequest} onChanged={() => setReload((value) => value + 1)} />
   </Stack>;
 
+  if (moved) return <Navigate replace to={moved} />;
+
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
     {/* No back link: the top bar's Teams goes to the list, as Schedule and Nets do. */}
     {/* A 404 covers both hidden and missing teams. */}
     {unavailable && <Paper sx={panelPadding}><Typography variant="h5" component="h1">Team unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
     {loading && <CircularProgress aria-label="Loading team" />}
-    {/* A signed-out visitor who followed a link to an activity, to a public or a hidden team. */}
-    {address.onTab && !isAuthenticated && !loading && <Alert severity="info"
-      action={<Button color="inherit" component={RouterLink} sx={{ minHeight: 44 }}
-        to={`/login?redirect=${encodeURIComponent(activityPath(teamId, address.id))}`}>Sign in</Button>}>
-      Sign in to see this team's activities.
-    </Alert>}
     {team && <>
       {/* ========== TEAM IDENTITY AND LINKS ========== */}
       <Paper component="header" sx={{ p: { xs: 2, sm: 4 } }}><Stack spacing={1.5}>
@@ -212,8 +201,9 @@ export default function TeamHome() {
           {team.section && <Typography variant="body2" color="text.secondary">Reports to: <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link></Typography>}
         </Stack>
         <ProgramChips programs={team.programs} />
-        {(team.actions.see_directory || mayManage || team.actions.apply) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          {team.actions.see_directory && <Button component={RouterLink} to={`/teams/${team.id}/roster`} variant="contained" startIcon={<GroupsIcon />} sx={{ minHeight: 44 }}>Roster</Button>}
+        {(myRecord || mayManage || team.actions.apply || (team.has_decisions && !team.actions.see_setup)) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+          {/* Your own details, training, stations and hours. The roster is a card below. */}
+          {myRecord && <Button component={RouterLink} to={`/teams/${team.id}/members/${myRecord}`} variant="outlined" startIcon={<BadgeOutlinedIcon />} sx={{ minHeight: 44 }}>My record</Button>}
           {/* Management opens only when at least one management tab is available. */}
           {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" startIcon={<SettingsIcon />} sx={{ minHeight: 44 }}>Manage</Button>}
           {/* Roster managers read the decision log; administrators have it on Setup. */}
@@ -221,13 +211,7 @@ export default function TeamHome() {
           {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
         </Stack></>}
       </Stack></Paper>
-      {/* Public visitors keep the existing overview without a private tab. */}
-      {team.actions.see_tag_boards
-        ? <TeamTabs label="Team" tabs={[{ id: 'overview', label: 'Overview' }, { id: 'activities', label: 'Activities' }]}
-            value={tab} onChange={setTab}>
-            {tab === 'activities' ? <Activities key={`${team.id}:${user?.id}`} team={team.id} locations={locations?.locations ?? []} /> : overview}
-          </TeamTabs>
-        : overview}
+      {overview}
     </>}
   </Stack></Container>;
 }

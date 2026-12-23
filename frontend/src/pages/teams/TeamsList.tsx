@@ -98,7 +98,7 @@ export default function TeamsList() {
           <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}><GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary' }} />Teams</Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             {/* The shared library (public documents every team can pin) is a page under this list. */}
-            <Button component={RouterLink} to="/teams/library" size="small" color="inherit" startIcon={<LibraryBooksIcon />} sx={{ minHeight: 44 }}>Library</Button>
+            <Button component={RouterLink} to="/teams/library" size="small" color="inherit" startIcon={<LibraryBooksIcon />} sx={{ minHeight: 44 }}>Shared library</Button>
             <ToggleButtonGroup value={sort} exclusive onChange={(_, next: TeamSortOrder | null) => { if (next) setSort(next); }} size="small">
               <ToggleButton value="name" aria-label="Sort alphabetically"><Tooltip title="Sort alphabetically"><SortByAlphaIcon fontSize="small" /></Tooltip></ToggleButton>
               <ToggleButton value="size" aria-label="Sort by number of members"><Tooltip title="Sort by number of members"><PeopleAltOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>

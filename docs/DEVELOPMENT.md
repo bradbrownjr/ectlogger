@@ -879,7 +879,7 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 - `TeamActions.see_hours` (`may_see_hours`) shows the tile and makes the team page's figures links. The response's `actions.export_csv` shows the download.
 - The period is the page's address and the API's `period`. Besides the forms above, the router reads `last-month` and `this-year` by the team's day, so a saved link moves with the calendar.
 - **Needs attention** sends `RECORD_REASONS` (`utils/teamHours.ts`) to the person's record and every other reason to the net or board it came from. A reason added to `MISSING` or `UNRESOLVED` that is fixed on the record goes in that list.
-- A board link opens that activity, `/teams/{id}?tab=activities&activity={board}`, or the Activities tab when the line has several.
+- A board link opens that activity, `/teams/{id}/activities/{board}`, or the list of activities when the line has several.
 - `formatHours` rounds as `team_page_hours` does (Python's half to even at x.25), so the two pages show one figure.
 - `GET /teams/{id}/hours.csv?period=` (`may_see_team_hours`): a row per person per activity, then a row per missing or unresolved entry with `Counted` No and no figures. Cells go through `spreadsheet_cell`, and each download is team history `roster.hours_exported`.
 
@@ -911,7 +911,7 @@ Tests: `backend/tests/test_teams_monthly_report.py`, with a month worked by hand
 
 Guided setup (`/teams/{id}/setup`, `pages/teams/TeamSetup.tsx`, `components/teams/setup/`) is another way into what **Manage** already saves. Each step calls the existing route for its values, with that route's rule and history, so there is no second copy of a setting, a default or a check.
 
-- **Progress** is the only thing Setup stores: `team_setups` (Alembic `0037`), one row per team with each step's `done` or `skipped`, `finished_at` and `dismissed_at`. No row means nobody has used it, and nothing else reads the row. `teams/setup.py::SETUP_STEPS` and `utils/teamSetup.ts::SETUP_STEPS` list the same steps in the same order. `tests/test_teams_setup.py` reads the second with a regular expression, so keep its one-line `key: '...'` shape.
+- **Progress** is the only thing Setup stores: `team_setups` (Alembic `0037`), one row per team with each step's `done` or `skipped`, and `finished_at`. No row means nobody has used it, and nothing else reads the row. `teams/setup.py::SETUP_STEPS` and `utils/teamSetup.ts::SETUP_STEPS` list the same steps in the same order. `tests/test_teams_setup.py` reads the second with a regular expression, so keep its one-line `key: '...'` shape.
 - **A new setting** in `teams/policy.py::REGISTER` goes in a Settings section, a Setup step or `utils/teams.ts::HIDDEN_SETTINGS`. The same test fails until it does.
 - **The backup leader** is a `TeamAppointment` titled "Backup leader", read through `setup.py::backup_leader`. It confers nothing and doesn't put its holder on the leadership list a section sees. Making that person an administrator is a separate call to the permissions route.
 - **Who.** `may_see_setup` and `may_change_setup` are team administrators, the second only while the team is open. `may_see_decisions` is roster staff and support access, and covers the hints too. The team page sends `setup_unfinished` to administrators and `has_decisions` to staff.
@@ -2749,7 +2749,8 @@ work session, and "tag board" for the live view inside it. In code both are a
 - `may_log_meeting` is for team administrators and whole-team roster managers,
   whatever `tag_board.who_may_open` says.
 - `tag_boards.activity_url` and `utils/activities.ts::activityPath` spell the
-  address. `?tab=board&board=` still opens, for links and QR codes already out.
+  address, `/teams/{id}/activities/{board}`. The older `?tab=activities&activity=` and
+  `?tab=board&board=` still open (`movedActivityPath`), for links and QR codes already out.
 
 Tests: `backend/tests/test_teams_activities.py`, `frontend/src/utils/activities.test.ts`.
 `backend/tests/test_teams_presence_gate.py` attacks all of it. Its `problems()`
