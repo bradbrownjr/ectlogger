@@ -478,7 +478,7 @@ async def test_digest_once_per_interval_then_a_new_spell(client, db, world, cloc
     assert mail.to == w.owner.email and "Hall A" in mail.html and "past expected out" in mail.html
     assert "Private" not in mail.html and "Sam" not in mail.html
     assert "Times are in Eastern time." in mail.html and "America/New_York" not in mail.html
-    assert "Open the board</a>" in mail.html and "?tab=board" in mail.html
+    assert "Open the activity</a>" in mail.html and f"?tab=activities&amp;activity={w.board['id']}" in mail.html
     assert w.account.callsign not in mail.subject and mail.subject.startswith("1 to check on: Practice (")
     # Sam joins the list; still one message per interval.
     assert await run(21) == 0 and await run(35) == 0
@@ -578,6 +578,24 @@ async def test_digest_timer_off_roll_call_and_closed_board(client, db, world, cl
     clock(700)
     await request(client, "POST", w.path + "/close", w.owner, {"acknowledged_membership_ids": [w.sam.id]})
     assert await tag_digest.send_overdue_digests(db, at(2000)) == 0
+
+
+async def test_two_open_activities_get_an_email_each(client, db, world, clock, outbox):
+    """Same team, same keeper. Neither one's turn uses up the other's."""
+    w = world
+    await start(client, w.path, w.owner, w.sam.id)
+    path, second = await opened(client, w.team, w.owner, name="Annex", check_minutes=20, seen_open_ids=[w.board["id"]])
+    await start(client, path, w.owner, w.pat.id)
+    assert await tag_digest.send_overdue_digests(db, at(21)) == 2
+    assert await tag_digest.send_overdue_digests(db, at(22)) == 0
+    first, other = outbox
+    assert "Practice" in first.subject and "Sam" in first.html and f"activity={w.board['id']}\"" in first.html
+    assert "Annex" in other.subject and "KC1OTH" in other.html and f"activity={second['id']}\"" in other.html
+    assert "Sam" not in other.html and "KC1OTH" not in first.html
+    # One closing leaves the other's reminders alone.
+    clock(23)
+    await request(client, "POST", path + "/close", w.owner, {"acknowledged_membership_ids": [w.pat.id]})
+    assert await tag_digest.send_overdue_digests(db, at(45)) == 1 and "Practice" in outbox[-1].subject
 
 
 async def test_one_board_failing_does_not_stop_the_rest(client, db, world, clock, outbox, monkeypatch):

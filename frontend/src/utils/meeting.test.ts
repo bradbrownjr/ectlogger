@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardPath, meetingWindow, personTime, placeFields, placeValue } from './meeting';
+import { meetingWindow, personTime, placeFields, placeValue } from './meeting';
 
 const zone = 'America/New_York';
 describe('meeting times', () => {
@@ -43,13 +43,5 @@ describe('meeting place', () => {
     const last = { location_id: 4, place_text: null };
     expect(placeFields(last, [{ id: 4 }])).toEqual({ site: '4', text: '' });
     expect(placeFields(last, [{ id: 5 }])).toEqual({ site: 'text', text: '' });
-  });
-});
-
-describe('boardPath', () => {
-  it('returns to the board that was scanned, and takes nothing but a number', () => {
-    expect(boardPath('3', '12')).toBe('/teams/3?tab=board&board=12');
-    expect(boardPath('3', null)).toBe('/teams/3?tab=board');
-    expect(boardPath('3', '1&x=2')).toBe('/teams/3?tab=board');
   });
 });

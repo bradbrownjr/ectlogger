@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.auth import create_access_token
@@ -381,7 +381,7 @@ async def test_last_used_is_saved_every_few_minutes_at_most(client, db, room):
 async def test_state_holds_these_things_and_no_others(client, db, room, owner):
     state = await tablet(client, room["key"])
     image = state["meeting"].pop("code_image")
-    assert state == {"team": "County", "device": "Front door",
+    assert state == {"team": "County", "device": "Front door", "choose": False,
                      "meeting": {"name": "Monthly", "place": "Fire station", "search": True}}
     # The same code the keeper shows.
     assert image == (await request(client, "GET", room["path"] + "/code", owner))["image"]
@@ -409,7 +409,7 @@ async def test_other_boards_do_not_exist(client, db, room, owner):
     person = await one(client, key, "avery")
     await request(client, "POST", path + "/close", owner, {})
     nothing = await tablet(client, key)
-    assert nothing == {"team": "County", "device": "Front door", "meeting": None}
+    assert nothing == {"team": "County", "device": "Front door", "meeting": None, "choose": False}
     refused = await find(client, key, "avery", 409), await tap(client, key, person, 409)
     shelter, _ = await opened(client, room["team"], owner, name="Shelter secret")
     await start(client, shelter, owner, room["avery"].id)
@@ -424,30 +424,32 @@ async def test_other_boards_do_not_exist(client, db, room, owner):
 
 
 async def test_several_open_boards(client, db, room, owner):
-    """A team has one open board today (uq_team_open_tag_board). Without that
-    index, a shelter's board must not hide the meeting or be reached instead of
-    it, and a tablet never picks between two meetings."""
+    """A shelter's board must not hide the meeting or be reached instead of
+    it, and a tablet never picks between two meetings by itself."""
     key, avery = room["key"], room["avery"]
     alone = await tablet(client, key)
     person = await one(client, key, "avery")
-    await db.execute(text("DROP INDEX uq_team_open_tag_board"))
     shelter = TeamTagBoard(team_id=room["team"].id, name="Shelter secret", opened_at=now(), place_text="Shelter secret")
     db.add(shelter)
     await db.flush()
-    db.add(TeamMemberTag(board_id=shelter.id, membership_id=avery.id, ordinal=1, state="in", in_at=now(), mobile=True))
+    at_shelter = TeamMemberTag(board_id=shelter.id, membership_id=avery.id, ordinal=1, state="in", in_at=now(), mobile=True)
+    db.add(at_shelter)
     await db.commit()
     assert await tablet(client, key) == alone
-    # Being in at the shelter is not on show, and changes nothing here.
+    # Being in at the shelter is not on show. The tap is refused without saying why.
     assert (await one(client, key, "avery")) == person
+    assert (await tap(client, key, person, 409)) == {"detail": tag_devices.CANT_TAG}
+    assert "helter" not in tag_devices.CANT_TAG and await events(db) == []
+    at_shelter.state, at_shelter.out_at = "out", now()
+    await db.commit()
     await tap(client, key, person)
-    assert (await db.scalars(select(TeamMemberTag.board_id).order_by(TeamMemberTag.id))).all() == [
-        shelter.id, room["board"]["id"]]
     leaving = await one(client, key, "avery")
     second = TeamTagBoard(team_id=room["team"].id, name="Second", opened_at=now(), is_meeting=True, place_text="Annex")
     db.add(second)
     await db.commit()
-    assert (await tablet(client, key))["meeting"] is None
-    await find(client, key, "avery", 409)
+    waiting = await tablet(client, key)
+    assert waiting["meeting"] is None and waiting["choose"]
+    assert (await find(client, key, "avery", 409)) == {"detail": tag_devices.SEVERAL_MEETINGS}
     await tap(client, key, leaving, 409)
     second.closed_at = now()
     await db.commit()
@@ -456,7 +458,8 @@ async def test_several_open_boards(client, db, room, owner):
 
 async def test_one_function_chooses_the_meeting():
     source = Path(tag_devices.__file__).read_text()
-    assert source.count("select(TeamTagBoard)") == 1 and source.count("await served_meeting(db, tablet)") == 3
+    assert "TeamTagBoard" not in source and source.count("boards.open_meetings(db, tablet.team.id") == 1
+    assert source.count("await served_meeting(db, tablet)") == 3
 
 
 # ========== SEARCH ==========

@@ -55,7 +55,7 @@ function FixLine({ teamId, activity, group, staff }: { teamId: number; activity:
     </Typography>
     {group.place === 'net' && activity.net_id != null &&
       <Button component={RouterLink} to={netPath(activity.net_id)} sx={linkButton}>Open the net</Button>}
-    {group.place === 'board' && <Button component={RouterLink} to={boardPath(teamId, activity.board_ids)} sx={linkButton}>Open Tag Board</Button>}
+    {group.place === 'board' && <Button component={RouterLink} to={boardPath(teamId, activity.board_ids)} sx={linkButton}>Open the activity</Button>}
   </Box>;
 }
 
@@ -139,7 +139,7 @@ function ActivityRow({ teamId, activity, wholeTeam }: { teamId: number; activity
         </>}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
           {activity.net_id != null && <Button component={RouterLink} to={netPath(activity.net_id)} sx={linkButton}>Open the net</Button>}
-          {activity.board_ids.length > 0 && <Button component={RouterLink} to={boardPath(teamId, activity.board_ids)} sx={linkButton}>Open Tag Board</Button>}
+          {activity.board_ids.length > 0 && <Button component={RouterLink} to={boardPath(teamId, activity.board_ids)} sx={linkButton}>Open the activity</Button>}
         </Box>
       </Stack>
     </Collapse>

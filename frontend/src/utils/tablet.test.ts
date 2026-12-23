@@ -27,8 +27,8 @@ describe('the sign-in tablet', () => {
   });
 
   it('sends a person it cannot find to the keeper', () => {
-    expect(noMatch('KC1OWN')).toBe('No match. See KC1OWN, who is keeping the board.');
-    expect(noMatch(null)).toBe('No match. See the person keeping the board.');
+    expect(noMatch('KC1OWN')).toBe('No match. See KC1OWN, who is running the meeting.');
+    expect(noMatch(null)).toBe('No match. See whoever is running the meeting.');
   });
 
   it('forgets its key only when the server refuses it', () => {

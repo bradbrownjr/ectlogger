@@ -1627,7 +1627,7 @@ def may_receive_guide_attention(a):
     return a.is_teammate and not a.archived
 
 
-# ========== TAG BOARD (TEAM-ACTIVATION-CALLOUTS.md 5.19, hub 7 and 8) ==========
+# ========== ACTIVITIES AND THEIR TAG BOARDS (TEAM-ACTIVATION-CALLOUTS.md 5.19, hub 7 and 8) ==========
 # A title, section link or support session never grants live presence access.
 # Losing teammate status also ends keeper and participant access.
 def may_see_tag_boards(a: TeamAccess) -> bool:
@@ -1764,7 +1764,21 @@ def may_mark_heard(a: TeamAccess, board, target: MemberTarget, visit, channel: s
     return channel in ("radio", "phone", "in_person") and may_assist_tags(a, board, target)
 
 
-# ---------- Meetings (M1A-9). Every rule here answers no on any other board. ----------
+# ---------- What kind of activity it is (M1A-11) ----------
+
+def may_change_activity_kind(a: TeamAccess, board) -> bool:
+    """Whoever answers for the activity, before or after it closes."""
+    return _answers_for_tag_board(a, board)
+
+
+def may_change_activity_line(a: TeamAccess, board, anyone_listed: bool) -> bool:
+    """Between a meeting or work session and a drill or activation. The two
+    treat places, the check interval and departures differently, so not once
+    anybody has a visit, voided ones left out."""
+    return may_change_activity_kind(a, board) and board.closed_at is None and not anyone_listed
+
+
+# ---------- Meetings and work sessions (M1A-9). These answer no on any other board. ----------
 
 @dataclass(frozen=True)
 class OwnTag:
@@ -1797,13 +1811,16 @@ def may_tag_everyone_out(a: TeamAccess, board) -> bool:
 
 
 def may_edit_meeting(a: TeamAccess, board) -> bool:
-    """The purposes and notes, often written up after the meeting ends."""
-    return board.is_meeting and _answers_for_tag_board(a, board)
+    """The purposes and notes, often written up after the meeting ends. A
+    drill or activation has them too: a report reads purposes on every kind."""
+    return (board.is_meeting or board.kind is not None) and _answers_for_tag_board(a, board)
 
 
 def may_log_meeting(a: TeamAccess) -> bool:
-    """A logged meeting is a board, so the same people may make one."""
-    return may_open_tag_board(a)
+    """Writing down who came, with nobody there to see it, is for those who
+    keep the whole roster, whatever tag_board.who_may_open says. Everyone else
+    sends their own "I was there" (may_claim_attendance)."""
+    return may_see_tag_boards(a) and not a.archived and (a.is_team_admin or a.roster_whole_team)
 
 
 def may_add_attendees(a: TeamAccess, board) -> bool:
@@ -1839,6 +1856,14 @@ def may_see_tag_visit(a: TeamAccess, board, target: MemberTarget, visit) -> bool
 def may_manage_tag_devices(a: TeamAccess) -> bool:
     """Pair, rename or revoke a tablet, and see the list of them."""
     return a.is_team_admin and not a.archived
+
+
+def may_choose_tablet_meeting(a: TeamAccess, board) -> bool:
+    """Put this open meeting on the team's tablets: its keeper, or whoever
+    manages the tablets."""
+    return (may_see_tag_boards(a) and not a.archived and board.team_id == a.team_id
+            and board.is_meeting and board.closed_at is None
+            and (board.keeper_id == a.user_id or may_manage_tag_devices(a)))
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,7 @@ summary: Reading the team's hours for a month, quarter, year or two dates, what 
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/hours/
@@ -39,13 +39,13 @@ Hours are shown to one decimal place, worked from whole minutes, so a column of 
 
 ## Fix time that is not counted
 
-**Needs attention** appears above the lists when somebody was there and their time can't be counted. Each line says why. Click the name, **Open the net** or **Open Tag Board** to get to where it is fixed.
+**Needs attention** appears above the lists when somebody was there and their time can't be counted. Each line says why. Click the name, **Open the net** or **Open the activity** to get to where it is fixed.
 
 <div class="table-scroll" markdown="1">
 
 | Line | What to do |
 |---|---|
-| Tagged in with no departure time | Open the tag board and use **Tag out**. See [Tag Board](/docs/team-leads/tag-board/). |
+| Tagged in with no departure time | Open the activity and use **Tag out**. See [Activities](/docs/team-leads/activities/#close-an-activity). |
 | The net has not closed | Close the net. |
 | Never checked out of a net that ran over 12 hours | If the net ended earlier than recorded, open the net, click **Edit net** and correct **Actual End Time**. A net that did run that long can't count them yet: a check-out time can't be entered after the net closes. |
 | Questions about joined dates or stages | Open the person's record and check their stage and membership dates. |

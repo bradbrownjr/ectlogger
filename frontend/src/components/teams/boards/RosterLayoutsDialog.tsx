@@ -122,7 +122,7 @@ export default function RosterLayoutsDialog({ team, dismiss }: { team: number; d
     <DialogContent>
       <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
         <Typography variant="body2" color="text.secondary">
-          An agency's own title, column headings and footer. Choose the team's usual one under Manage, Settings, Tag Board.
+          An agency's own title, column headings and footer. Choose the team's usual one under Manage, Settings, Activities.
         </Typography>
         {error && <Alert severity="error">{error}</Alert>}
         {!layouts && !error && <CircularProgress aria-label="Loading layouts" />}

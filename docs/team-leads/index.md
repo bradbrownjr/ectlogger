@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, stages, units, who may do
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -51,7 +51,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 ## The pages
 
-**[Tag Board](/docs/team-leads/tag-board/)** covers arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next keeper, and running or logging a meeting.
+**[Activities](/docs/team-leads/activities/)** covers starting a meeting, drill or activation, arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next keeper, and running or logging a meeting.
 
 **[Team hours](/docs/team-leads/hours/)** covers the hours report: which time counts, fixing the time that doesn't, and downloading the report as a spreadsheet.
 

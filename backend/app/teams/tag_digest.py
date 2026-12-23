@@ -1,4 +1,4 @@
-"""Tells a tag board's keeper who is overdue (TEAM-ACTIVATION-CALLOUTS.md 5.19).
+"""Tells an activity's keeper who is overdue (TEAM-ACTIVATION-CALLOUTS.md 5.19).
 
 One message listing everyone, never one per person. It goes when someone
 becomes overdue, then at most once per check interval while anyone still is.
@@ -101,9 +101,9 @@ async def _recipient(db, board):
     return keeper, viewers[keeper.id][0]
 
 
-async def deliver(address, token, team_id, board_name, people, zone, now):
+async def deliver(address, token, url, board_name, people, zone, now):
     from app.email.tag_board_digest import send_tag_board_digest
-    await send_tag_board_digest(address, token, team_id, board_name, people, zone, now)
+    await send_tag_board_digest(address, token, url, board_name, people, zone, now)
 
 
 async def _check(db, board, now):
@@ -155,7 +155,7 @@ async def _send_for_board(db, team_id, board_id, now):
     await db.commit()
 
     try:
-        await deliver(address, token, team_id, name, people, ZoneInfo(access.team_timezone), now)
+        await deliver(address, token, boards.activity_url(team_id, board_id), name, people, ZoneInfo(access.team_timezone), now)
     except Exception as exc:
         # Never the address or a name: this goes to the server's log.
         logger.error("TEAMS", f"Overdue digest failed for tag board {board_id} ({type(exc).__name__})")
@@ -171,7 +171,7 @@ async def _send_for_board(db, team_id, board_id, now):
 
 
 async def send_overdue_digests(db, now=None):
-    """Every open board's digest as of `now`. Returns how many were sent.
+    """Every open activity's digest as of `now`, one email for each. Returns how many were sent.
     Does nothing while outbound email is off. One board failing is logged and
     does not stop the others."""
     from app.config import settings

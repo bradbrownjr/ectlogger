@@ -10,8 +10,18 @@ export interface TagDevice {
   /** Not used for 90 days, so it no longer works. */
   unused: boolean;
 }
+export interface TagDeviceMeeting {
+  id: number;
+  name: string;
+  keeper: string | null;
+  opened_at: string;
+  /** The one the tablets show now. */
+  shown: boolean;
+}
 export interface TagDevices {
   devices: TagDevice[];
+  /** Open meetings and work sessions. */
+  meetings: TagDeviceMeeting[];
   /** False while the team's directory is off for members. */
   search: boolean;
 }

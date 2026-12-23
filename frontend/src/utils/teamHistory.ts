@@ -1,4 +1,6 @@
 import type { TeamHistoryEntry } from '../services/api';
+import type { ActivityKind } from '../services/teamTagBoards';
+import { kindLabel } from './activities';
 import { parseUtc } from './dateUtils';
 import { issuedKindLabel } from './issuedItems';
 import { combinationText, testResultLabel } from './teamStations';
@@ -155,14 +157,15 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.location_changed': 'Changed a location',
   'team.location_restored': 'Restored a location',
   'team.locations_imported': 'Imported a site list',
-  'team.tag_board_opened': 'Opened a tag board',
-  'team.tag_board_closed': 'Closed a tag board',
-  'team.tag_board_handover': 'Handed over a tag board',
+  'team.tag_board_opened': 'Started an activity',
+  'team.tag_board_closed': 'Closed an activity',
+  'team.tag_board_handover': 'Handed over an activity',
+  'team.activity_kind_changed': 'Changed the kind of an activity',
   'team.tag_roll_call_started': 'Started a roll call',
   'team.tag_roll_call_ended': 'Ended a roll call',
   'team.tag_overdue_digest': 'Emailed the keeper about overdue people',
-  'team.tag_guest_added': 'Added a guest to a tag board',
-  'team.tag_board_exported': 'Exported a tag board',
+  'team.tag_guest_added': 'Added a guest to an activity',
+  'team.tag_board_exported': "Exported an activity's attendance",
   'team.tag_sign_in_sheet_printed': 'Made a sign-in sheet',
   'team.roster_template_added': 'Added a sign-in sheet layout',
   'team.roster_template_changed': 'Changed a sign-in sheet layout',
@@ -172,10 +175,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.meeting_attendees_added': 'Added people to a logged meeting',
   'team.meeting_details_changed': "Changed a meeting's purposes or notes",
   'team.meeting_everyone_out': 'Tagged everyone out of a meeting',
-  'team.attendance_confirmed': 'Confirmed attendance on a tag board',
+  'team.attendance_confirmed': 'Confirmed attendance at an activity',
   'team.tag_device_paired': 'Paired a sign-in tablet',
   'team.tag_device_renamed': 'Renamed a sign-in tablet',
   'team.tag_device_revoked': 'Revoked a sign-in tablet',
+  'team.tag_device_meeting_chosen': 'Chose the meeting on the sign-in tablets',
   'team.grant_given': 'Gave a permission',
   'team.grant_revoked': 'Took back a permission',
   'team.restored': 'Restored the team',
@@ -577,6 +581,13 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       ].filter(Boolean).join(', ');
       break;
     }
+    case 'team.tag_board_opened':
+      // Not recorded before there were kinds.
+      extra = typeof details.kind === 'string' ? kindLabel(details.kind as ActivityKind) : '';
+      break;
+    case 'team.activity_kind_changed':
+      extra = `${kindLabel(details.from as ActivityKind | null)} to ${kindLabel(details.to as ActivityKind)}`;
+      break;
     case 'team.tag_roll_call_started':
       extra = plural(count(details.called), 'person called', 'people called');
       break;
@@ -624,7 +635,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
         count(details.drafts_deleted) > 0 && `${plural(count(details.drafts_deleted), 'draft', 'drafts')} deleted`,
         count(details.contacts_cleared) > 0 && `contact details removed for ${plural(count(details.contacts_cleared), 'former member', 'former members')}`,
         count(details.tag_whereabouts_cleared) > 0 && `places or tasks cleared from ${plural(count(details.tag_whereabouts_cleared), 'visit', 'visits')}`,
-        count(details.tag_notes_cleared) > 0 && `${plural(count(details.tag_notes_cleared), 'board note', 'board notes')} cleared`,
+        count(details.tag_notes_cleared) > 0 && `${plural(count(details.tag_notes_cleared), 'activity note', 'activity notes')} cleared`,
         count(details.imports_purged) > 0 && `original rows deleted for ${plural(count(details.imports_purged), 'import', 'imports')}`,
       ].filter(Boolean);
       extra = parts.join(', ');

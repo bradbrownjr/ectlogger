@@ -551,8 +551,8 @@ export const RENEW_MONTHS_MIN = 1;
 export const RENEW_MONTHS_MAX = 120;
 
 export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
-  { id: 'calendar', title: 'Team calendar', caption: 'The time zone for the Tag Board and maintenance dates.', keys: ['timezone'] },
-  { id: 'board', title: 'Tag Board', caption: 'Who can open a board, how to report travel and when someone is overdue.', keys: ['tag_board.who_may_open', 'tag_board.en_route', 'tag_board.check_minutes', 'tag_board.roster_template'] },
+  { id: 'calendar', title: 'Team calendar', caption: 'The time zone for activities and maintenance dates.', keys: ['timezone'] },
+  { id: 'board', title: 'Activities', caption: 'Who can start one, reporting en route, when someone is overdue, and the sign-in sheet.', keys: ['tag_board.who_may_open', 'tag_board.en_route', 'tag_board.check_minutes', 'tag_board.roster_template'] },
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
   { id: 'members', title: 'Members', caption: 'Who sees the directory, and unit numbers.', keys: ['roster_visible_to_members', 'unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
@@ -603,7 +603,7 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   'retention.draft_application_days': () => 'Application drafts',
   'retention.former_contact_days': () => 'Former members',
   'retention.import_source_days': () => 'Import rows',
-  'retention.tag_whereabouts_days': () => 'Tag board places, tasks and notes',
+  'retention.tag_whereabouts_days': () => 'Activity places, tasks and notes',
 };
 
 /** One short chip per setting in the section that is not at its default, for the folded row. */

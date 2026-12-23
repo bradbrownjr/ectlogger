@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Box, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
+import { tagBoards } from '../../../services/teamTagBoards';
 import { teamTablets, type PairingCode, type TagDevice } from '../../../services/teamTablets';
 import { SensitiveText } from '../../shared/Sensitive';
 import MemberDialog from '../MemberDialog';
@@ -40,11 +41,28 @@ export default function TabletsTab({ teamId }: { teamId: number }) {
     });
   };
 
+  const choose = (meeting: number) => void run('choose', 'Could not save that.', async () => {
+    await tagBoards(teamId).showOnTablets(meeting);
+    reload();
+  });
+  const shown = data.meetings.find(meeting => meeting.shown);
+
   return <Stack spacing={2}>
     <Typography>Put a tablet by the door and people can tag themselves in and out of a meeting without signing in.</Typography>
     {/* The directory setting hides names from members, so the tablet shows only the QR code. */}
     {!data.search && <Alert severity="info">Members can't see the team directory, so a tablet shows the meeting's QR code and no name search. To change that, turn on “Members see the team directory” in Settings.</Alert>}
     <Box><ManagementButton variant="contained" onClick={() => show({ kind: 'pair' })}>Pair a tablet</ManagementButton></Box>
+    {/* ---------- Which meeting they show ---------- */}
+    {/* Shows while more than one meeting or work session is open: with one, the tablets show that one. */}
+    {!!data.devices.length && data.meetings.length > 1 && <FormControl disabled={Boolean(busy)}>
+      <FormLabel id="tablet-meeting">Meeting on the tablets</FormLabel>
+      {!shown && <Typography variant="body2" color="text.secondary">The tablets are waiting for one of these to be chosen.</Typography>}
+      <RadioGroup aria-labelledby="tablet-meeting" value={shown?.id ?? ''} onChange={(_, value) => choose(Number(value))}>
+        {data.meetings.map(meeting => <FormControlLabel key={meeting.id} value={meeting.id} control={<Radio />} sx={{ overflowWrap: 'anywhere' }}
+          label={<>{meeting.name} · {meeting.keeper && <><SensitiveText text={meeting.keeper} /> · </>}{time(meeting.opened_at)}</>} />)}
+      </RadioGroup>
+      {!open && error && <Alert severity="error">{error}</Alert>}
+    </FormControl>}
     <ManagementList items={data.devices} label="tablets" empty="No tablets are paired."
       matches={(device, query) => device.name.toLocaleLowerCase().includes(query)}
       render={device => <Box key={device.id} component="li" sx={managementRow}>
@@ -76,7 +94,7 @@ export default function TabletsTab({ teamId }: { teamId: number }) {
     {/* ---------- Revoke ---------- */}
     {open?.kind === 'revoke' && <MemberDialog title={`Revoke ${open.device.name}?`} action="Revoke" color="error"
       busy={Boolean(busy)} error={error} onClose={close} onSubmit={submit}>
-      <Typography>It stops working straight away. People already tagged there stay on the board. To use it again, pair it again.</Typography>
+      <Typography>It stops working straight away. People already tagged in there stay in. To use it again, pair it again.</Typography>
     </MemberDialog>}
     {/* ---------- The code, shown once ---------- */}
     {code && <CodeDialog code={code} onClose={() => { setCode(undefined); reload(); }} />}

@@ -389,7 +389,9 @@ async def test_cross_team_references_and_archived_team(client, db, owner):
 
 # ========== CONCURRENCY AND DATABASE CONSTRAINTS ==========
 
-async def test_partial_indexes_independent_of_service(db, owner):
+async def test_partial_index_independent_of_service(db, owner):
+    """One open tag per person per board is the database's rule as well. One
+    open board per team stopped being one with M1A-11."""
     team = await create_team(db, owner, name="County")
     person = await _record(db, team, first_name="Sam")
 
@@ -397,12 +399,8 @@ async def test_partial_indexes_independent_of_service(db, owner):
         return TeamTagBoard(team_id=team.id, name="Work", opened_at=NOW)
 
     board = new_board()
-    db.add(board)
+    db.add_all([board, new_board()])
     await db.flush()
-    with pytest.raises(IntegrityError):
-        async with db.begin_nested():
-            db.add(new_board())
-            await db.flush()
 
     def visit(ordinal, state):
         return TeamMemberTag(board_id=board.id, membership_id=person.id, ordinal=ordinal, state=state, mobile=True)
@@ -449,7 +447,7 @@ async def test_two_real_connections_race_to_open_and_tag(client, tmp_path):
         winner, loser = sorted(results, key=lambda r: r.status_code)
         assert (winner.status_code, loser.status_code) == (201, 409)
         board = winner.json()
-        assert loser.json()["detail"]["board_id"] == board["id"]
+        assert [item["id"] for item in loser.json()["detail"]["open_activities"]] == [board["id"]]
         path = f"{root}/{board['id']}/tags"
         body = {"kind": "in", "membership_id": board["my_membership_id"], "channel": "self", "place": MOBILE}
         results = await asyncio.gather(*(call(client, "POST", path, user, body) for _ in range(2)))

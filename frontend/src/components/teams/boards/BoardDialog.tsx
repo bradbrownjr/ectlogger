@@ -3,13 +3,14 @@ import axios from 'axios';
 import { Alert, Autocomplete, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
 import { teamApi, type TeamIdentity } from '../../../services/api';
-import { tagBoards, type Board, type Channel, type Fields, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
+import { tagBoards, type Board, type Channel, type Fields, type Opening, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { instant, isOpen, personLabel, zoneName } from '../../../utils/tagBoard';
+import { useTagMove } from './useTagMove';
 
 export const channels = { self: 'Self', radio: 'Radio', phone: 'Phone', in_person: 'In person', paper: 'Paper' };
 const titles = {
-  open: 'Open board', guest: 'Add guest', handover: 'Hand over', close: 'Close board',
+  open: 'Start an activity', guest: 'Add guest', handover: 'Hand over', close: 'Close activity',
   in: 'Tag in', en_route: 'En route', moved: 'Move', out: 'Tag out', edit: 'Edit', void: 'Void', heard: 'Heard from',
   attendee_out: 'Tag out', everyone_out: 'Tag everyone out', claim: 'I was there',
 };
@@ -25,14 +26,15 @@ interface Props {
   /** The team's check interval, for a new board. */
   checkMinutes?: number;
   command: Command;
-  /** Board or meeting, above a new board's fields. */
+  /** With open: what starts it, and the choice of kind above the fields. */
+  start?: (data: Opening) => Promise<void>;
   children?: React.ReactNode;
   dismiss: () => void;
-  done: (result: Header | Visit | Person) => void;
-  reload: () => void;
+  done?: (result: Header | Visit | Person) => void;
+  reload?: () => void;
 }
 
-export default function BoardDialog({ team, board, locations, checkMinutes, command, children, dismiss, done, reload }: Props) {
+export default function BoardDialog({ team, board, locations, checkMinutes, command, start, children, dismiss, done, reload }: Props) {
   const { kind, self, row } = command;
   const detail = board && 'tags' in board ? board : undefined;
   const [busy, setBusy] = useState(false);
@@ -40,6 +42,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
   const [choices, setChoices] = useState<TeamIdentity[]>([]);
   const [member, setMember] = useState<Person | null>(null);
   const [checked, setChecked] = useState<number[]>([]);
+  const move = useTagMove();
   const [values, setValues] = useState<Record<string, string>>({
     channel: self ? 'self' : board?.is_meeting ? 'in_person' : 'radio', task: row?.task_label ?? '', travel: row?.travel_minutes?.toString() ?? '',
     expected: row?.expected_out_at?.slice(0, 16) ?? '', place: row?.place_text ?? '',
@@ -86,26 +89,26 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     const text = (key: string) => values[key]?.trim() || null;
     try {
       if (kind === 'open') {
-        done((await api.open({ name: values.name, check_minutes: values.check === '' ? undefined : Number(values.check), net_id: Number(values.net) || null, incident_label: text('reference'),
-          authorized_by_name: text('authority'), authorized_by_role: text('role'), authorized_by_agency: text('agency') })).data);
+        await start?.({ name: values.name, check_minutes: values.check === '' ? undefined : Number(values.check), net_id: Number(values.net) || null, incident_label: text('reference'),
+          authorized_by_name: text('authority'), authorized_by_role: text('role'), authorized_by_agency: text('agency') });
       } else if (kind === 'guest') {
-        done((await api.guest(id, { name: values.name, agency: text('agency'), title: text('title'),
+        done?.((await api.guest(id, { name: values.name, agency: text('agency'), title: text('title'),
           phone: text('phone'), email: text('email'), unit_id: Number(values.unit) || null })).data);
       } else if (kind === 'handover') {
-        done((await api.handover(id, { membership_id: selected!, briefing: values.note, effective_at: instant(values.at, zone) })).data);
+        done?.((await api.handover(id, { membership_id: selected!, briefing: values.note, effective_at: instant(values.at, zone) })).data);
       } else if (kind === 'close') {
-        done((await api.close(id, pending.map(person => person.membership_id))).data);
+        done?.((await api.close(id, pending.map(person => person.membership_id))).data);
       } else if (kind === 'heard') {
-        done((await api.heard(id, row!.id, { channel, at: instant(values.at, zone), note: text('note') })).data);
+        done?.((await api.heard(id, row!.id, { channel, at: instant(values.at, zone), note: text('note') })).data);
       } else if (kind === 'attendee_out') {
-        done((await api.attendeeOut(id, row!.id, row!.version)).data);
+        done?.((await api.attendeeOut(id, row!.id, row!.version)).data);
       } else if (kind === 'everyone_out') {
-        done((await api.everyoneOut(id, instant(values.at, zone))).data);
+        done?.((await api.everyoneOut(id, instant(values.at, zone))).data);
       } else if (kind === 'claim') {
-        done((await api.claim(id, { in_at: instant(values.in_at, zone)!, out_at: instant(values.out_at, zone)!,
+        done?.((await api.claim(id, { in_at: instant(values.in_at, zone)!, out_at: instant(values.out_at, zone)!,
           travel_minutes: text('travel') ? Number(values.travel) : null, note: text('note') })).data);
       } else if (kind === 'void') {
-        done((await api.void(id, row!.id, { version: row!.version, reason: values.note, channel })).data);
+        done?.((await api.void(id, row!.id, { version: row!.version, reason: values.note, channel })).data);
       } else {
         const fields: Fields = { channel, note: text('note') };
         // Preserve seconds on existing times and leave an archived place alone unless changed.
@@ -124,17 +127,23 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
           for (const key of ['en_route_at', 'in_at', 'out_at'] as const) {
             if (row![key] && values[key] !== row![key]?.slice(0, 16)) changes[key] = instant(values[key], zone)!;
           }
-          done((await api.edit(id, row!.id, changes)).data);
+          done?.((await api.edit(id, row!.id, changes)).data);
         } else {
-          done((await api.change(id, { ...fields, kind, membership_id: row?.membership_id ?? selected ?? board!.my_membership_id,
-            at: instant(values.at, zone), member_tag_id: row?.id, version: row?.version })).data);
+          const at = instant(values.at, zone);
+          const send = async (moving_from?: string) => {
+            done?.((await api.change(id, { ...fields, kind, membership_id: row?.membership_id ?? selected ?? board!.my_membership_id,
+              at, member_tag_id: row?.id, version: row?.version, moving_from })).data);
+          };
+          // Only a new visit can find them at another activity.
+          if (kind === 'in' || kind === 'en_route') await move.ask(kind, self ? undefined : personLabel((row ?? member)!), send);
+          else await send();
         }
       }
     } catch (err) {
       const conflict = axios.isAxiosError(err) && err.response?.status === 409 && err.response.data.detail;
-      // Someone opened a board first, or the set still present changed.
-      if (conflict?.board_id || conflict?.open_tags) {
-        reload();
+      // The set still present changed.
+      if (conflict?.open_tags) {
+        reload?.();
         return;
       }
       setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save the change.'));
@@ -143,13 +152,13 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     }
   };
 
-  return <MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'edit' || kind === 'heard' ? 'Save' : kind === 'claim' ? 'Send' : title}
+  return <><MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'open' ? 'Start' : kind === 'edit' || kind === 'heard' ? 'Save' : kind === 'claim' ? 'Send' : title}
     color={kind === 'void' || kind === 'close' ? 'error' : 'primary'} busy={busy} error={error} disabled={disabled}
     onClose={dismiss} onSubmit={submit} onReload={reload}>
     {children}
     {stale && <Alert severity="warning">This visit changed. Cancel and open the latest row.</Alert>}
     {/* ========== OPENING AND GUEST DETAILS ========== */}
-    {(kind === 'open' || kind === 'guest') && <TextField required label={kind === 'open' ? 'Board name' : 'Name'} {...field('name')} />}
+    {(kind === 'open' || kind === 'guest') && <TextField required label="Name" {...field('name')} />}
     {kind === 'open' && <>
       <TextField select label="Linked net" {...field('net')}>
         <MenuItem value="">None</MenuItem>
@@ -180,7 +189,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     {/* ========== MEETINGS ========== */}
     {kind === 'attendee_out' && <Typography>This records that they left now, in person, entered by you.</Typography>}
     {kind === 'everyone_out' && <Typography>
-      This tags out {inside === 1 ? 'the 1 person' : `the ${inside} people`} who {inside === 1 ? 'is' : 'are'} in. People en route stay on the board.
+      This tags out {inside === 1 ? 'the 1 person' : `the ${inside} people`} who {inside === 1 ? 'is' : 'are'} in. People en route stay listed.
     </Typography>}
     {kind === 'claim' && <Typography>{board?.keeper ? `${board.keeper} or a team lead` : 'A team lead'} confirms your entry before it counts.</Typography>}
     {(transition || kind === 'handover' || kind === 'edit' || kind === 'heard' || kind === 'everyone_out' || kind === 'claim') && <Typography variant="body2">
@@ -229,5 +238,5 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         control={<Checkbox checked={checked.includes(person.id)} onChange={(_, on) =>
           setChecked(on ? [...checked, person.id] : checked.filter(id => id !== person.id))} />} />)}
     </>}
-  </MemberDialog>;
+  </MemberDialog>{move.prompt}</>;
 }

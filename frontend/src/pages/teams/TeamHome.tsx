@@ -12,7 +12,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import TeamTabs from '../../components/teams/TeamTabs';
-import TagBoard from '../../components/teams/boards/TagBoard';
+import Activities from '../../components/teams/boards/Activities';
 import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
 import GettingStarted from '../../components/teams/GettingStarted';
@@ -24,7 +24,7 @@ import { getErrorMessage } from '../../utils/apiErrors';
 import { mayManageTeam } from '../../utils/teams';
 import { formatStatHours, hoursTileText } from '../../utils/teamHours';
 import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, membersTileText } from '../../utils/teamHome';
-import { boardPath } from '../../utils/meeting';
+import { activityAddress, activityPath } from '../../utils/activities';
 import HomeTile from '../../components/teams/HomeTile';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
@@ -45,13 +45,17 @@ function SectionLinks({ links }: { links: TeamSectionLinkResponse[] }) {
 
 // ========== TEAM HOME ==========
 export default function TeamHome() {
-  // The open tab is in the address, so a refresh and the overdue email's button land on the Tag Board.
+  // The open tab is in the address, so a refresh and the overdue email's button land on the right activity.
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'board' ? 'board' : 'overview';
+  const address = activityAddress(params);
+  const tab = address.onTab ? 'activities' : 'overview';
   const setTab = (next: string) => setParams((current) => {
     const updated = new URLSearchParams(current);
-    if (next === 'board') updated.set('tab', next);
-    else { updated.delete('tab'); updated.delete('board'); }
+    // Opening the tab lands on the list; an activity's own address opens it.
+    updated.delete('board');
+    updated.delete('activity');
+    if (next === 'activities') updated.set('tab', next);
+    else updated.delete('tab');
     return updated;
   });
   const { teamId } = useParams();
@@ -151,11 +155,11 @@ export default function TeamHome() {
     {unavailable && <Paper sx={panelPadding}><Typography variant="h5" component="h1">Team unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
     {loading && <CircularProgress aria-label="Loading team" />}
-    {/* A signed-out visitor who followed a link to the board, to a public or a hidden team. */}
-    {tab === 'board' && !isAuthenticated && !loading && <Alert severity="info"
+    {/* A signed-out visitor who followed a link to an activity, to a public or a hidden team. */}
+    {address.onTab && !isAuthenticated && !loading && <Alert severity="info"
       action={<Button color="inherit" component={RouterLink} sx={{ minHeight: 44 }}
-        to={`/login?redirect=${encodeURIComponent(boardPath(teamId, params.get('board')))}`}>Sign in</Button>}>
-      Sign in to see the tag board.
+        to={`/login?redirect=${encodeURIComponent(activityPath(teamId, address.id))}`}>Sign in</Button>}>
+      Sign in to see this team's activities.
     </Alert>}
     {team && <>
       {/* ========== TEAM IDENTITY AND LINKS ========== */}
@@ -176,9 +180,9 @@ export default function TeamHome() {
       </Stack></Paper>
       {/* Public visitors keep the existing overview without a private tab. */}
       {team.actions.see_tag_boards
-        ? <TeamTabs label="Team" tabs={[{ id: 'overview', label: 'Overview' }, { id: 'board', label: 'Tag Board' }]}
+        ? <TeamTabs label="Team" tabs={[{ id: 'overview', label: 'Overview' }, { id: 'activities', label: 'Activities' }]}
             value={tab} onChange={setTab}>
-            {tab === 'board' ? <TagBoard key={`${team.id}:${user?.id}`} team={team.id} locations={locations?.locations ?? []} /> : overview}
+            {tab === 'activities' ? <Activities key={`${team.id}:${user?.id}`} team={team.id} locations={locations?.locations ?? []} /> : overview}
           </TeamTabs>
         : overview}
     </>}
