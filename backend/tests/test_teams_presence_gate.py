@@ -493,6 +493,13 @@ async def test_a_member_typed_in_as_a_guest_is_asked_about(client, db, owner, tw
     # Someone else of the same name is a guest once the recorder says so.
     guest = await request(client, "POST", path, owner, {"name": name, "not_on_roster": True}, 201)
     assert guest["membership_id"] != mate.id
+    # A bracket on its own doesn't match the members who have no callsign.
+    mate_account = await db.get(type(users["teammate"]), users["teammate"].id)
+    callsign, mate_account.callsign = mate_account.callsign, None
+    await db.commit()
+    await request(client, "POST", path, owner, {"name": "Pat ( visitor )"}, 201)
+    mate_account.callsign = callsign
+    await db.commit()
     # A member already on this board isn't offered, and a guest or former member never is.
     await start(client, two["meeting"], owner, mate.id)
     await request(client, "POST", path, owner, {"name": name}, 201)

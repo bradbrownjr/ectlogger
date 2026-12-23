@@ -119,10 +119,10 @@ export function instant(value: string, timeZone: string) {
 /** What striking a visit that began as a move does to the person, before it is struck or after.
  * Nothing for any other visit. person is a name. */
 export function afterVoidText(result: AfterVoid, person: string, done = false) {
-  if (result.nowhere) return done ? `${person} is no longer shown as in anywhere.` : `${person} won't be shown as in anywhere.`;
+  if (result.nowhere) return done ? `${person} isn't tagged in anywhere now.` : `${person} won't be tagged in anywhere.`;
   if (!result.state) return undefined;
   const state = result.state === 'in' ? 'in at' : 'en route to';
-  return `${person} ${done ? 'is now shown as' : 'goes back to being'} ${state} ${result.activity ?? 'the activity they were moved from'}.`;
+  return `${person} ${done ? 'is back to being' : 'goes back to being'} ${state} ${result.activity ?? 'the activity they were moved from'}.`;
 }
 
 /** Who came, for a meeting that is over; who is in, for any other activity. Nothing

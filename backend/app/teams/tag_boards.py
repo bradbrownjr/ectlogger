@@ -618,7 +618,7 @@ async def _on_the_roster(db, access, board, name):
         TeamMemberTag.board_id == board.id, TeamMemberTag.state.in_(OPEN_STATES), TeamMemberTag.voided_at.is_(None))))
     return [identity for member, target, identity in (await _people(db, access)).values()
             if (" ".join((identity["name"] or "").split()).casefold() == typed
-                or (identity["callsign"] or "").upper() in words)
+                or (identity["callsign"] and identity["callsign"].upper() in words))
             and member.id not in listed and member.stage in A.TEAMMATE_STAGES
             and A.may_start_member_tag(access, board, target, "radio", "in")]
 
