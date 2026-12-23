@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
 import type { Elsewhere } from '../services/teamTagBoards';
-import { activityAddress, activityPath, alreadyOpenQuestion, elsewhereIn, kindLabel, moveQuestion, openActivitiesIn, openFor } from './activities';
+import { activityAddress, activityPath, alreadyOpenQuestion, elsewhereIn, kindLabel, moveQuestion, onRosterIn, openActivitiesIn, openFor } from './activities';
 
 const refused = (detail: unknown, status = 409) => {
   const config = { headers: new AxiosHeaders() };
@@ -53,6 +53,11 @@ describe('questions', () => {
   it('asks about one open activity by name', () => {
     expect(alreadyOpenQuestion([{ id: 1, name: 'Drill night', kind: 'drill' }])).toBe('Drill night is already open. Go to it, or start another?');
     expect(alreadyOpenQuestion([{ id: 1, name: 'A', kind: null }, { id: 2, name: 'B', kind: null }])).toBe('These are already open. Go to one, or start another?');
+  });
+  it('finds the members a guest may be', () => {
+    const members = [{ membership_id: 4, name: 'Morgan Lee', callsign: null }];
+    expect(onRosterIn(refused({ message: 'x', on_roster: members }))).toEqual(members);
+    expect(onRosterIn(refused('Another reason.'))).toBeUndefined();
   });
   it('tells the two refusals from every other error', () => {
     expect(elsewhereIn(refused({ message: 'x', elsewhere: there }))).toEqual(there);

@@ -167,7 +167,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.activity_kind_changed': 'Changed the kind of an activity',
   'team.tag_roll_call_started': 'Started a roll call',
   'team.tag_roll_call_ended': 'Ended a roll call',
-  'team.tag_overdue_digest': 'Emailed the keeper about overdue people',
+  'team.tag_overdue_digest': 'Emailed about overdue people',
   'team.tag_guest_added': 'Added a guest to an activity',
   'team.tag_board_exported': "Exported an activity's attendance",
   'team.tag_sign_in_sheet_printed': 'Made a sign-in sheet',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Entry, Header, Visit } from '../services/teamTagBoards';
-import { applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, span, teamTime, zoneName } from './tagBoard';
+import { afterVoidText, applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, span, teamTime, zoneName } from './tagBoard';
 
 const first = { id: 1, version: 2, place: 'Gym', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
 const next = { id: 2, version: 1, place: 'Mobile', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
@@ -71,9 +71,16 @@ describe('Tag Board', () => {
   it('only invalidates the assisted picker for a new, departed or voided visit', () => {
     const entry = { kind: 'en_route' } as Entry;
     expect(changesPicker({ ...first, events: [entry] })).toBe(true);
-    for (const kind of ['in', 'moved', 'edited', 'out', 'voided']) {
-      expect(changesPicker({ ...first, events: [entry, { ...entry, kind }] })).toBe(['out', 'voided'].includes(kind));
+    for (const kind of ['in', 'moved', 'edited', 'out', 'voided', 'restored']) {
+      expect(changesPicker({ ...first, events: [entry, { ...entry, kind }] })).toBe(['out', 'voided', 'restored'].includes(kind));
     }
+  });
+  it('says where striking a mistaken move leaves someone', () => {
+    const back = { state: 'in' as const, activity: null, nowhere: false };
+    expect(afterVoidText(back, 'Avery')).toBe('Avery goes back to being in at the activity they were moved from.');
+    expect(afterVoidText({ ...back, state: 'en_route', activity: 'Shelter drill' }, 'Avery', true)).toBe('Avery is now shown as en route to Shelter drill.');
+    expect(afterVoidText({ state: null, activity: null, nowhere: true }, 'Avery', true)).toBe('Avery is no longer shown as in anywhere.');
+    expect(afterVoidText({ state: null, activity: null, nowhere: false }, 'Avery')).toBeUndefined();
   });
   it('replaces the header and appends each handover once', () => {
     const handover = { id: 18, note: 'Change of shift' } as Entry;

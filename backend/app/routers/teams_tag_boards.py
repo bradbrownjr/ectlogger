@@ -22,7 +22,7 @@ async def _board_for(db, team_id, board_id, user, *, write=False):
 async def _commit_and_broadcast(db, board, *, left=None, meetings=False, **change):
     """Use ConnectionManager's targeted delivery, as for restricted net chat.
     Prepare under the team lock. No socket I/O until the lock is released.
-    left: the (board, row) somebody was tagged out of to come here.
+    left: the (board, row) that changed at another activity with this one.
     meetings: the other open meetings may show something else about the tablets."""
     from app.main import tag_board_manager, tag_list_manager
 
@@ -161,7 +161,8 @@ async def end_roll_call(team_id: int, board_id: int, db: Db, user: Viewer):
 
 @router.post("/{board_id}/guests", response_model=S.TeamTagPerson, status_code=201)
 async def add_guest(team_id: int, board_id: int, data: S.TeamTagGuest, db: Db, user: Viewer):
-    """Create an external membership and return its identity for assisted tagging."""
+    """Create an external membership and return its identity for assisted tagging. A name or
+    callsign on the roster is refused with on_roster until not_on_roster says it is someone else."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await boards.add_guest(db, access, board, user, data)
     await _commit_and_broadcast(db, board)
@@ -263,12 +264,20 @@ async def edit_tag(team_id: int, board_id: int, member_tag_id: int, data: S.Team
     return result
 
 
-@router.post("/{board_id}/tags/{member_tag_id}/void", response_model=S.TeamMemberTagResponse)
+@router.get("/{board_id}/tags/{member_tag_id}/after-void", response_model=S.TeamTagAfterVoid)
+async def after_void(team_id: int, board_id: int, member_tag_id: int, db: Db, user: Viewer):
+    """Where striking this visit would leave the person, for the dialog that asks."""
+    access, board = await _board_for(db, team_id, board_id, user)
+    return await boards.after_void(db, access, board, member_tag_id)
+
+
+@router.post("/{board_id}/tags/{member_tag_id}/void", response_model=S.TeamMemberTagVoided)
 async def void_tag(team_id: int, board_id: int, member_tag_id: int, data: S.TeamMemberTagVoid, db: Db, user: Viewer):
-    """Strike an incorrect visit with a reason and return the retained row."""
+    """Strike an incorrect visit with a reason and return the retained row. One
+    that began as a move puts the person back where they were (after_void)."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
-    result = await boards.correct_tag(db, access, board, user, member_tag_id, data, void=True)
-    await _commit_and_broadcast(db, board, row=result)
+    result, back = await boards.void_tag(db, access, board, user, member_tag_id, data)
+    await _commit_and_broadcast(db, board, row=result, left=back)
     return result
 
 

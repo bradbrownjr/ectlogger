@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Alert, Autocomplete, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
+import {
+  Alert, Autocomplete, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography,
+} from '@mui/material';
 import MemberDialog from '../MemberDialog';
+import { ManagementButton as Button } from '../manage/ManagementControls';
 import { teamApi, type TeamIdentity } from '../../../services/api';
-import { tagBoards, type Board, type Channel, type Fields, type Opening, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
+import { tagBoards, type AfterVoid, type Board, type Channel, type Fields, type Opening, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { instant, isOpen, personLabel, zoneName } from '../../../utils/tagBoard';
+import { onRosterIn } from '../../../utils/activities';
+import { afterVoidText, instant, isOpen, personLabel, zoneName } from '../../../utils/tagBoard';
 import { useTagMove } from './useTagMove';
 
 export const channels = { self: 'Self', radio: 'Radio', phone: 'Phone', in_person: 'In person', paper: 'Paper' };
@@ -18,6 +22,8 @@ export interface Command {
   kind: keyof typeof titles;
   self?: boolean;
   row?: Visit;
+  /** Already chosen in the picker. */
+  person?: Person;
 }
 interface Props {
   team: number;
@@ -31,17 +37,21 @@ interface Props {
   children?: React.ReactNode;
   dismiss: () => void;
   done?: (result: Header | Visit | Person) => void;
+  /** With guest: they turned out to be this member, so tag the member in. */
+  tagIn?: (person: Person) => void;
   reload?: () => void;
 }
 
-export default function BoardDialog({ team, board, locations, checkMinutes, command, start, children, dismiss, done, reload }: Props) {
+export default function BoardDialog({ team, board, locations, checkMinutes, command, start, children, dismiss, done, tagIn, reload }: Props) {
   const { kind, self, row } = command;
   const detail = board && 'tags' in board ? board : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [choices, setChoices] = useState<TeamIdentity[]>([]);
-  const [member, setMember] = useState<Person | null>(null);
+  const [member, setMember] = useState<Person | null>(command.person ?? null);
   const [checked, setChecked] = useState<number[]>([]);
+  const [afterVoid, setAfterVoid] = useState<AfterVoid>();
+  const [known, setKnown] = useState<Person[]>();
   const move = useTagMove();
   const [values, setValues] = useState<Record<string, string>>({
     channel: self ? 'self' : board?.is_meeting ? 'in_person' : 'radio', task: row?.task_label ?? '', travel: row?.travel_minutes?.toString() ?? '',
@@ -67,6 +77,14 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     request.then(setChoices).catch(err => setError(getErrorMessage(err, 'Could not load choices.')));
   }, [team, kind, needsUnit]);
 
+  // Striking a visit that began as a move puts the person back.
+  const struck = kind === 'void' && !row?.pending ? row?.id : undefined;
+  useEffect(() => {
+    if (!struck) return;
+    // Without the answer the dialog still works, and the result says what happened.
+    tagBoards(team).afterVoid(id, struck).then(res => setAfterVoid(res.data)).catch(() => undefined);
+  }, [team, id, struck]);
+
   const field = (key: string) => ({
     value: values[key] ?? '',
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => setValues({ ...values, [key]: event.target.value }),
@@ -83,7 +101,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     (kind === 'close' && pending.some(person => !checked.includes(person.id)));
 
   // ========== BOARD AND VISIT WRITES ==========
-  const submit = async () => {
+  const submit = async (notOnRoster = false) => {
     setBusy(true);
     setError('');
     const text = (key: string) => values[key]?.trim() || null;
@@ -93,7 +111,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
           authorized_by_name: text('authority'), authorized_by_role: text('role'), authorized_by_agency: text('agency') });
       } else if (kind === 'guest') {
         done?.((await api.guest(id, { name: values.name, agency: text('agency'), title: text('title'),
-          phone: text('phone'), email: text('email'), unit_id: Number(values.unit) || null })).data);
+          phone: text('phone'), email: text('email'), unit_id: Number(values.unit) || null, not_on_roster: notOnRoster })).data);
       } else if (kind === 'handover') {
         done?.((await api.handover(id, { membership_id: selected!, briefing: values.note, effective_at: instant(values.at, zone) })).data);
       } else if (kind === 'close') {
@@ -130,12 +148,12 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
           done?.((await api.edit(id, row!.id, changes)).data);
         } else {
           const at = instant(values.at, zone);
-          const send = async (moving_from?: string) => {
+          const send = async (moving_from?: string, now = false) => {
             done?.((await api.change(id, { ...fields, kind, membership_id: row?.membership_id ?? selected ?? board!.my_membership_id,
-              at, member_tag_id: row?.id, version: row?.version, moving_from })).data);
+              at: now ? null : at, member_tag_id: row?.id, version: row?.version, moving_from })).data);
           };
           // Only a new visit can find them at another activity.
-          if (kind === 'in' || kind === 'en_route') await move.ask(kind, self ? undefined : personLabel((row ?? member)!), send);
+          if (kind === 'in' || kind === 'en_route') await move.ask(kind, self ? undefined : personLabel((row ?? member)!), send, !!at);
           else await send();
         }
       }
@@ -146,6 +164,11 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         reload?.();
         return;
       }
+      const members = onRosterIn(err);
+      if (members?.length) {
+        setKnown(members);
+        return;
+      }
       setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save the change.'));
     } finally {
       setBusy(false);
@@ -154,7 +177,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
 
   return <><MemberDialog title={row ? `${title} · ${personLabel(row)}` : title} action={kind === 'open' ? 'Start' : kind === 'edit' || kind === 'heard' ? 'Save' : kind === 'claim' ? 'Send' : title}
     color={kind === 'void' || kind === 'close' ? 'error' : 'primary'} busy={busy} error={error} disabled={disabled}
-    onClose={dismiss} onSubmit={submit} onReload={reload}>
+    onClose={dismiss} onSubmit={() => void submit()} onReload={reload}>
     {children}
     {stale && <Alert severity="warning">This visit changed. Cancel and open the latest row.</Alert>}
     {/* ========== OPENING AND GUEST DETAILS ========== */}
@@ -181,6 +204,8 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         {detail?.guest_unit_ids.map(unit => <MenuItem key={unit} value={unit}>{choices.find(item => item.id === unit)?.name ?? `Unit #${unit}`}</MenuItem>)}
       </TextField>}
     </>}
+    {kind === 'void' && afterVoid && afterVoidText(afterVoid, personLabel(row!)) &&
+      <Alert severity={afterVoid.nowhere ? 'warning' : 'info'}>{afterVoidText(afterVoid, personLabel(row!))}</Alert>}
     {/* ========== KEEPER AND ASSISTED PICKERS ========== */}
     {picker && <Autocomplete options={options} value={member} onChange={(_, value) => setMember(value)}
       getOptionLabel={personLabel} getOptionKey={person => person.membership_id}
@@ -238,5 +263,22 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         control={<Checkbox checked={checked.includes(person.id)} onChange={(_, on) =>
           setChecked(on ? [...checked, person.id] : checked.filter(id => id !== person.id))} />} />)}
     </>}
-  </MemberDialog>{move.prompt}</>;
+  </MemberDialog>
+  {move.prompt}
+  {/* ========== IS THE GUEST A MEMBER? ========== */}
+  {/* Shows when a teammate this viewer can tag in has the name or callsign typed for a guest. */}
+  {known && <Dialog open fullWidth maxWidth="xs" onClose={busy ? undefined : () => setKnown(undefined)} aria-labelledby="guest-known">
+    <DialogTitle id="guest-known">Already on the roster?</DialogTitle>
+    <DialogContent><Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
+      {error && <Alert severity="error">{error}</Alert>}
+      <Typography>{known.map(personLabel).join(', ')} {known.length === 1 ? 'is on the roster. Tag in the member instead?' : 'are on the roster. Tag in one of them instead?'}</Typography>
+    </Stack></DialogContent>
+    <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+      <Button variant="outlined" color="inherit" busy={busy} onClick={() => void submit(true)}>Add as a guest</Button>
+      {known.map(person => <Button key={person.membership_id} variant="contained" disabled={busy} onClick={() => tagIn?.(person)}>
+        {known.length === 1 ? 'Tag in member' : `Tag in ${personLabel(person)}`}
+      </Button>)}
+    </DialogActions>
+  </Dialog>}
+  </>;
 }

@@ -248,7 +248,8 @@ async def test_midnight_overdue_and_close_exact_set(client, db, owner, other, mo
     await start(client, path, owner, offline.id, kind="en_route", place=MOBILE, expected_out_at=expected)
     clock += timedelta(hours=4)
     detail = await request(client, "GET", path, owner)
-    assert detail["in_count"] == detail["en_route_count"] == detail["overdue_count"] == 1
+    assert (detail["in_count"], detail["en_route_count"], detail["overdue_count"]) == (1, 1, 2)
+    assert detail["tags"][1]["overdue"] and not detail["tags"][1]["not_heard"]
     assert detail["tags"][0] == {**first, "overdue": True, "not_heard": True}
     assert await db.scalar(select(func.count()).select_from(TeamMemberTagEvent)) == 2
     assert (await db.get(TeamMemberTag, first["id"])).in_at.hour == 2

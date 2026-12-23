@@ -15,7 +15,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.models import (
     Net, NetTemplate, Team, TeamAppointment, TeamGrant, TeamLibraryItem, TeamMemberProfile, TeamMembership,
-    TeamPolicySetting, TeamSectionLink, TeamUnit, User,
+    TeamMemberTag, TeamPolicySetting, TeamSectionLink, TeamTagBoard, TeamUnit, User,
 )
 from app.services.creation_limits import (
     TEAMS, CreationEligibilityResponse, creation_eligibility_response, require_creation_eligibility,
@@ -261,10 +261,26 @@ async def update_team(team_id: int, data: S.TeamUpdate, db: Db, user: Viewer):
     return response
 
 
+async def _refuse_open_activities(db, team_id):
+    """Nobody can be tagged out of an archived team's activity and nobody is
+    emailed about it, so whoever is still in would stay in unseen."""
+    rows = (await db.execute(
+        select(TeamTagBoard.name, func.count(TeamMemberTag.id))
+        .outerjoin(TeamMemberTag, (TeamMemberTag.board_id == TeamTagBoard.id) & TeamMemberTag.voided_at.is_(None)
+                   & TeamMemberTag.state.in_(("en_route", "in")))
+        .where(TeamTagBoard.team_id == team_id, TeamTagBoard.closed_at.is_(None))
+        .group_by(TeamTagBoard.id, TeamTagBoard.name).order_by(TeamTagBoard.id))).all()
+    if rows:
+        listed = ", ".join(f"{name} ({f'{count} still in or en route' if count else 'no one is in'})" for name, count in rows)
+        raise HTTPException(409, f"Close {'this activity' if len(rows) == 1 else 'these activities'} first: {listed}.")
+
+
 async def _set_archived(db, team_id, user, version, *, archived):
     team, _ = await _team_for(db, team_id, user, A.may_edit_team, write=True)
     check_version(team, version)
     if archived != (team.archived_at is not None):
+        if archived:
+            await _refuse_open_activities(db, team.id)
         now = datetime.now(timezone.utc)
         team.archived_at = now if archived else None
         team.updated_at = now

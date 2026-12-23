@@ -538,26 +538,38 @@ async def test_digest_follows_the_keeper_and_their_email_choices(client, db, wor
     await request(client, "POST", w.path + "/handover", w.owner, {"membership_id": w.pat.id, "briefing": "Yours"})
     assert await tag_digest.send_overdue_digests(db, at(41)) == 1
     assert [mail.to for mail in outbox] == [w.owner.email, "pat@club-mail.org"]
-    # Notifications off, an address the mail server refused, email off for the
-    # site, and a keeper no longer on the team: nothing goes and no turn is used.
+    # Notifications off, or an address the mail server refused: the team's
+    # administrators get it instead, and are told why.
+    unreached = f"{w.account.callsign} is running Practice, but this email can't reach them. You're getting it as a team administrator."
     w.account.email_notifications = False
     await db.commit()
-    assert await tag_digest.send_overdue_digests(db, at(61)) == 0
+    assert await tag_digest.send_overdue_digests(db, at(61)) == 1
+    assert outbox[-1].to == w.owner.email and unreached in outbox[-1].html
     w.account.email_notifications = True
     block = EmailBlock(email="pat@club-mail.org", smtp_code=550, smtp_reply="No", blocked_at=NOW, skipped_count=0)
     await add(w, block)
-    assert await tag_digest.send_overdue_digests(db, at(62)) == 0
-    await db.delete(block)
-    w.pat.stage = "historical"
+    assert await tag_digest.send_overdue_digests(db, at(81)) == 1
+    assert outbox[-1].to == w.owner.email and unreached in outbox[-1].html
+    # An administrator who can't be emailed either: nothing goes and no turn is used.
+    w.owner.email_notifications = False
     await db.commit()
-    assert await tag_digest.send_overdue_digests(db, at(63)) == 0
+    assert await tag_digest.send_overdue_digests(db, at(101)) == 0
+    w.owner.email_notifications = True
+    # A keeper no longer on the team isn't running it, and the page says so.
+    w.pat.stage = "historical"
+    await db.delete(block)
+    await db.commit()
+    assert await tag_digest.send_overdue_digests(db, at(102)) == 1
+    assert outbox[-1].to == w.owner.email and "No one is running Practice. You're getting this as a team administrator." in outbox[-1].html
+    assert (await request(client, "GET", w.path + "/header", w.owner))["keeper"] is None
     w.pat.stage = "active"
     await db.commit()
+    assert (await request(client, "GET", w.path + "/header", w.owner))["keeper"] == w.account.callsign
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(app_settings, "email_enabled", False)
-        assert await tag_digest.send_overdue_digests(db, at(64)) == 0
-    assert await tag_digest.send_overdue_digests(db, at(65)) == 1
-    assert outbox[-1].to == "pat@club-mail.org" and len(outbox) == 3
+        assert await tag_digest.send_overdue_digests(db, at(130)) == 0
+    assert await tag_digest.send_overdue_digests(db, at(131)) == 1
+    assert outbox[-1].to == "pat@club-mail.org" and "You're the keeper of Practice. Check on:" in outbox[-1].html and len(outbox) == 6
 
 
 async def test_digest_timer_off_roll_call_and_closed_board(client, db, world, clock, outbox):

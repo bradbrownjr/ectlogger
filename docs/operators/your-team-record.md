@@ -232,7 +232,7 @@ Your row shows when you were last heard from. Checking in or chatting on the act
 
 ### If you're still in somewhere else
 
-You're tagged in at one activity at a time. If you're still in, or en route, at another one, you're asked "You're still in at Saturday shelter drill. Tag out there and tag in here?" Choose **Move** to do both. Tagging out there doesn't return equipment.
+You're tagged in at one activity at a time. If you're still in, or en route, at another one, you're asked "You're still in at Saturday shelter drill. Tag out there and tag in here?" Choose **Move** to do both. Tagging out there doesn't return equipment. If whoever runs an activity moves you by mistake and voids it, you go back to being in at the first one.
 
 ### At a meeting
 

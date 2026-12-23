@@ -55,6 +55,10 @@ The keeper and team administrators can record visits across the team. Roster man
 
 For a visitor, choose **Add guest** first. Enter their name and any details they give you. Choose a unit if required. Click **Add guest**, then choose them under **Tag in**. The guest has an External record and stays out of the member directory and headcount.
 
+If the name or callsign you type belongs to a member you can tag in, you're asked "Morgan Lee is on the roster. Tag in the member instead?" Choose **Tag in member**, or **Add as a guest** if it's someone else.
+
+There's no field for an expected arrival. For someone en route, the expected departure is when they should be done and leaving.
+
 ## Move someone from another activity
 
 A person is tagged in at one activity at a time, and being en route counts. When you tag in someone who is still at another one, you're asked first: "Morgan is still in at Saturday shelter drill. Tag out there and tag in here?"
@@ -62,14 +66,20 @@ A person is tagged in at one activity at a time, and being en route counts. When
 - Choose **Move** to do both. The other activity shows them leaving at that moment, with your name and the note "Moved to another activity."
 - Choose **Cancel** if they're still needed there.
 
-If you can't see who is at the other activity, the question says only that they're at another one. You can still move them. It also lists equipment they hold, if you may see that. Moving them doesn't return it.
+If you can't see who is at the other activity, the question says only that they're at another one. You can still move them, at the current time only. It also lists equipment they hold, if you may see that. Moving them doesn't return it.
 
 If they leave the other activity while the question is up, you're told and can tag them in here. A tag left open at an activity that has closed doesn't hold anyone back.
+
+### If you moved the wrong person
+
+Choose **Void** on their row and give the reason. They go back to being in, or en route, at the activity they came from, with their original arrival time. The dialog tells you this before you void. Both activities show who did it.
+
+They can't be put back if that activity has closed or they've been somewhere else since. If that leaves them not shown anywhere, you're told. Find out where they are and tag them in there.
 
 ## Update a visit
 
 1. When someone arrives, choose **Tag in** on their **En route** row.
-2. If they change places, choose **Move** on their row.
+2. If they change places, choose **Move** on their row. The time can't be earlier than their last move.
 3. When they leave, choose **Tag out**. You can enter their round trip travel minutes here. Travel stays separate from time on site.
 
 The app never tags anyone out for you. If they come back, use **Tag in** for a new visit. People who have left are listed under **Left**, below the places.
@@ -90,7 +100,7 @@ A check-in someone else typed with the person's callsign doesn't count, and neit
 A row is overdue in two cases:
 
 - **Overdue: not heard from** means the check interval has passed since the last contact. This is for people tagged in, not people en route.
-- **Overdue** means the expected departure has passed.
+- **Overdue** means the expected departure has passed. This includes people still en route.
 
 Overdue people are listed at the top of the activity and first at their place. When you reach someone, choose **Heard** on their row and pick **Radio**, **Phone** or **In person**. If a report was relayed, enter the time of the contact.
 
@@ -100,7 +110,7 @@ An open activity refreshes at least once a minute while the timer runs. It plays
 
 The keeper gets one email for each activity, listing everyone overdue there, with each person's place and last contact. It goes within a few minutes of someone becoming overdue, then at most once per check interval while anyone still is. With the interval off, it repeats at most once an hour. After a handover it goes to the new keeper.
 
-It goes to the address the keeper signs in with. If the keeper has turned off email notifications, none is sent. **Open the activity** in the email goes to it. Sign in first if asked.
+It goes to the address the keeper signs in with. If the keeper has turned off email notifications, or their address doesn't accept email, it goes to the team administrators instead and says why. It also goes to them when no one is running the activity. **Open the activity** in the email goes to it. Sign in first if asked.
 
 ## Call the roll
 
@@ -121,6 +131,8 @@ Someone who tags in after the roll call starts isn't on its list. Anyone unanswe
 3. Choose the new keeper. They need a linked account.
 4. Enter the effective time and a briefing.
 5. Click **Hand over**. Check the keeper's name at the top.
+
+"No one is running this activity" means the keeper has left the team or their account is gone. A team administrator or whole-team roster manager can use **Hand over** to choose someone, including themselves.
 
 ## Close an activity
 
@@ -211,6 +223,7 @@ The keeper, team administrators and whole-team roster managers can download an a
 There is one row for each visit that wasn't voided or waiting to be confirmed, with these columns: Row ID, Export number, Occasion, Date, Name, Callsign, Title, Agency, Phone, Email, Time in, Time out, Presence minutes, Travel minutes round trip, Recorded by and Channel.
 
 - Someone still tagged in has an empty **Time out**. Someone who reported en route and hasn't arrived has an empty **Time in**.
+- Each row has the minutes between its own two times. If someone's visits overlap, here or in another activity's file, the shared time is in both rows. The team's [Hours](/docs/team-leads/hours/) page counts it once.
 - Travel is in its own column and isn't part of **Presence minutes**.
 - A guest's agency and title are the ones entered with **Add guest**. A teammate's agency is your team.
 - Phone and email are filled in as on the [roster export](/docs/team-leads/exports-and-history/#the-two-kinds). A keeper who isn't roster staff gets them only for people who share their contact details with the team.

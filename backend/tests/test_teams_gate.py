@@ -871,6 +871,7 @@ BOARD_CASES = {
         whole_team=True),
     ("PATCH", VISIT): Case("b_admin", visit_params, const(
         {"channel": "phone", "version": 1, "travel_minutes": 10}), whole_team=True),
+    ("GET", VISIT + "/after-void"): Case("b_admin", visit_params, whole_team=True),
     ("POST", VISIT + "/void"): Case("b_admin", visit_params, const(
         {"channel": "phone", "version": 1, "reason": "Wrong name"}), whole_team=True),
 }

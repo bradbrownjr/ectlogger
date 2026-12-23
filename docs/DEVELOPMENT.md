@@ -2478,7 +2478,9 @@ The net socket never receives a board update, even for a linked net.
 The list of activities has `WS /api/ws/teams/tag-boards/team/{team_id}?token=<jwt>`
 (`tag_list_manager`, `may_see_tag_boards`). It sends `tag_boards_changed` after
 every committed change to any of the team's boards and carries nothing else, so
-each viewer reads the list again as themselves. Both paths start with
+each viewer reads the list again as themselves. Whoever opens either socket reads again on every
+`onopen`, the first included, since a change saved after the first read and
+before that moment was sent to nobody. Both paths start with
 `/api/ws/teams/tag-boards/` because `main.py::_omit_bearer_link` keeps that
 prefix, and the token in it, out of the access log.
 
@@ -2503,7 +2505,23 @@ work session, and "tag board" for the live view inside it. In code both are a
   target board and that visit's id and version. The same request with
   `moving_from` set to it tags them out there and in here in one transaction. A
   reference to a visit that has since changed asks again, and `elsewhere: null`
-  means they have already left. A tablet never moves anyone (`CANT_TAG`).
+  means they have already left. A tablet never moves anyone (`CANT_TAG`). A
+  recorder who may not see them there can't send `at`: any typed time gets the
+  one answer `MOVE_NOW`, or halving it would find when they arrived.
+- **Voiding a visit that began as a move** (`void_tag`) puts the person back on
+  the first visit in the same transaction, with a `restored` event beside the
+  `out` it undoes. `_left_to_come_here` finds that `out` by its `recorded_at`,
+  recorder and channel, which the two halves of a move share. Don't use the note:
+  retention clears it. `GET .../tags/{id}/after-void` gives the dialog the answer
+  beforehand. `restored` isn't contact, so "last heard" doesn't move.
+- **`keeper` is null on an open board nobody is running** (`keepers_present`: the
+  keeper is no longer a teammate, or the account is gone or inactive).
+  `keeper_id` stays as it was.
+- **`POST /{board_id}/guests` answers 409 with `on_roster`** when the name or
+  callsign is a teammate's this recorder could tag in, until `not_on_roster` is
+  sent. A name outside their picker is never mentioned.
+- `teams_core._refuse_open_activities` keeps a team with an open board from being
+  archived.
 - **Kind.** `TeamTagBoard.kind` is null on boards from before 0034 that weren't
   meetings. `is_meeting` always agrees with it (`schemas.MEETING_KINDS`), and the
   meeting rules read `is_meeting`. `PUT /{board_id}/kind` corrects it, and crosses
@@ -2514,6 +2532,10 @@ work session, and "tag board" for the live view inside it. In code both are a
   address. `?tab=board&board=` still opens, for links and QR codes already out.
 
 Tests: `backend/tests/test_teams_activities.py`, `frontend/src/utils/activities.test.ts`.
+`backend/tests/test_teams_presence_gate.py` attacks all of it. Its `problems()`
+replays every event and compares the result with the stored visits and the app's
+answers, so **a new event kind that opens or ends a visit must be added to its
+`replay()`**.
 
 **Last heard, roll call and the overdue digest.** `teams/accountability.py`
 works out last contact at read time, in a fixed number of queries per board.
@@ -2523,7 +2545,8 @@ Never trust `CheckIn.user_id` as proof of who checked in: it is looked up from
 the typed callsign. `checked_in_by_id` is the account that made the row. A
 row counts when that is the person's own account, or an account with an active
 NCS or Logger role given before the row's time. `teams/tag_digest.py` runs once
-a minute and emails the keeper; `TeamTagBoard.digest_sent_at` holds the last
+a minute and emails the keeper, or the team administrators when the keeper can't
+be emailed or is gone (`_recipients`); `TeamTagBoard.digest_sent_at` holds the last
 send across restarts. `collect_overdue` makes the list and `deliver` sends it,
 so another channel only needs a second `deliver`. Neither ever changes a tag.
 Tests: `backend/tests/test_teams_tag_board_accountability.py`.
@@ -2625,7 +2648,7 @@ write. These are the authoritative events:
 | `ping` | `main.py` keepalive |
 | `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover, a roll call starting or ending, a change to a meeting, or close. Board socket only. Also sent in place of `member_tag_changed` to a viewer who may not see that visit. `reload: true` means many rows changed. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker, roll call and close changes. |
 | `tag_boards_changed` | `routers/teams_tag_boards.py` after any committed change to one of the team's boards. List socket only, with no data. |
-| `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void, heard entry, or an "I was there" sent or confirmed. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
+| `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void (and for the visit it puts back, on that board), heard entry, or an "I was there" sent or confirmed. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
 
 **Client-originated (relayed, net socket only)** — the socket handler in `main.py` sanitizes whatever a
 client sends and rebroadcasts it verbatim to the net, defaulting the type to `message`.

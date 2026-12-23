@@ -64,6 +64,11 @@ def replay(events):
                 raise ValueError(f"{event.kind} from {state}")
             if event.kind != "moved":
                 state, times[event.kind + "_at"] = event.kind, event.at
+        elif event.kind == "restored":
+            if state != "out":
+                raise ValueError(f"restored from {state}")
+            state = "in" if "in_at" in times else "en_route"
+            del times["out_at"]
         elif event.kind == "voided":
             struck = True
         elif event.kind == "edited":
@@ -138,7 +143,7 @@ async def problems(session, *, app=True):
         for vid, bid in list(places.items()):
             if board_rows[bid].closed_at is not None and board_rows[bid].closed_at <= item.recorded_at:
                 del places[vid]
-        if item.kind in ("en_route", "in") and not (
+        if item.kind in ("en_route", "in", "restored") and not (
                 board_rows[row.board_id].closed_at and board_rows[row.board_id].closed_at <= item.recorded_at):
             places[row.id] = row.board_id
         elif item.kind in ("out", "voided"):
@@ -267,19 +272,23 @@ async def test_storm(raced, seed):
             result = await send("POST", path + "/tags", user, {**body, "moving_from": detail["elsewhere"]["reference"]})
             moves += result.status_code == 200
 
-    async def later(path, mid):
+    async def later(path, mid, kind=None):
         """Leave, change places, arrive or strike, with whatever version was on screen."""
         rows = [row for row in (await request(client, "GET", path, admin))["tags"]
                 if row["membership_id"] == mid and row["state"] != "out" and not row["voided_at"]]
         await asyncio.sleep(dice.random() / 100)
         if rows:
-            row, kind = rows[0], dice.choice(("out", "out", "moved", "in", "void"))
+            row, kind = rows[0], kind or dice.choice(("out", "out", "moved", "in", "void"))
             body = {"channel": "phone", "version": row["version"]}
             if kind == "void":
                 await send("POST", f"{path}/tags/{row['id']}/void", admin, {**body, "reason": "Wrong person"})
             else:
                 await send("POST", path + "/tags", admin, {
                     **body, "kind": kind, "membership_id": mid, "member_tag_id": row["id"], **({"place": HALL} if kind == "moved" else {})})
+
+    async def wrong_person(path, mid):
+        await arrive(path, mid)
+        await later(path, mid, "void")
 
     async def at_the_door(path, mid):
         headers = {"X-Tag-Device-Key": key}
@@ -303,15 +312,18 @@ async def test_storm(raced, seed):
         await send("PUT", path + "/kind", admin, dice.choice((
             {"kind": "drill"}, {"kind": "meeting", "place": {"place_text": "Annex"}})))
 
-    acts = [arrive] * 8 + [later] * 4 + [at_the_door, everyone_out, close, change_kind]
+    acts = [arrive] * 8 + [later] * 4 + [wrong_person] * 3 + [at_the_door, everyone_out, close, change_kind]
     for _ in range(12):
         await refill()
         paths = [f"{root}/{item['id']}" for item in await open_now()]
         await asyncio.gather(*(dice.choice(acts)(dice.choice(paths), dice.choice(people)) for _ in range(8)))
         async with sessions() as session:
             assert await problems(session, app=False) == []
-    # The storm did happen: people moved, and plenty was refused.
-    assert moves >= 3 and statuses[409] >= 5 and statuses[200] >= 20, (moves, statuses)
+    async with sessions() as session:
+        restored = await session.scalar(select(func.count()).select_from(TeamMemberTagEvent).where(
+            TeamMemberTagEvent.kind == "restored"))
+    # The storm did happen: people moved, some of them back, and plenty was refused.
+    assert restored and moves >= 3 and statuses[409] >= 5 and statuses[200] >= 20, (restored, moves, statuses)
 
 
 async def three_open(raced):
@@ -461,14 +473,31 @@ async def test_a_claim_mid_visit_joins_nothing_and_loses_nothing(client, db, own
     assert [visit.state for visit in await visits(db)] == ["out", "in"]
 
 
-async def test_a_guest_who_is_really_a_member(client, db, owner, two):  # noqa: F811
-    """Nothing matches a guest's name to the roster, so a member typed in as a
-    guest is at two activities under two records (see the gate report)."""
-    name = two["users"]["member"].name
-    guest = await request(client, "POST", two["meeting"] + "/guests", owner, {"name": name}, 201)
-    assert guest["membership_id"] != two["target"].id
-    await start(client, two["meeting"], owner, guest["membership_id"])
-    assert [visit.state for visit in await visits(db)] == ["in", "in"]
+async def test_a_member_typed_in_as_a_guest_is_asked_about(client, db, owner, two):  # noqa: F811
+    """By name or callsign, and only for a member the recorder could pick."""
+    team, users, target = two["team"], two["users"], two["target"]
+    mate = await membership(db, team, users["teammate"])
+    name, path = users["teammate"].name, two["meeting"] + "/guests"
+    before = await db.scalar(select(func.count()).select_from(TeamMembership))
+    for typed in (name, f"  {name.upper()} ", users["teammate"].callsign.lower(), f"Someone ({users['teammate'].callsign})"):
+        found, = (await request(client, "POST", path, owner, {"name": typed}, 409))["detail"]["on_roster"]
+        assert found["membership_id"] == mate.id
+    assert await db.scalar(select(func.count()).select_from(TeamMembership)) == before
+    # North's manager can't pick somebody in South, so nothing is said about them.
+    south = await db.scalar(select(TeamMemberProfile.membership_id).join(
+        TeamMembership, TeamMembership.id == TeamMemberProfile.membership_id).where(TeamMembership.user_id == users["unit_out"].id))
+    north = (await request(client, "GET", two["meeting"], users["unit_in"]))
+    assert south not in {person["membership_id"] for person in north["tag_choices"]} and north["guest_unit_ids"]
+    await request(client, "POST", path, users["unit_in"], {
+        "name": users["unit_out"].name, "unit_id": north["guest_unit_ids"][0]}, 201)
+    # Someone else of the same name is a guest once the recorder says so.
+    guest = await request(client, "POST", path, owner, {"name": name, "not_on_roster": True}, 201)
+    assert guest["membership_id"] != mate.id
+    # A member already on this board isn't offered, and a guest or former member never is.
+    await start(client, two["meeting"], owner, mate.id)
+    await request(client, "POST", path, owner, {"name": name}, 201)
+    await request(client, "POST", path, owner, {"name": name}, 201)
+    assert target.id not in {visit.membership_id for visit in await visits(db, board_id=two["boards"][1]["id"])}
 
 
 # ========== ATTACK 3: OPENING AN ACTIVITY TO PULL PEOPLE OFF ANOTHER ==========
@@ -545,9 +574,8 @@ async def test_a_raider_is_never_told_where_they_were(client, db, owner, raid, s
 
 
 async def test_what_the_raider_can_still_work_out(client, db, owner, raid):
-    """Three things outside the prompt that say where somebody is or was. Each
-    comes from a decision already made, so they are recorded here and not
-    changed: see the gate report. If one is closed, its lines go."""
+    """Two things outside the prompt that say where somebody is or was. Each
+    was decided, so they are recorded here. If one is closed, its lines go."""
     raider, mine, shelter = raid["raider"], raid["mine"], raid["shelter"]
     member, blake = raid["there"][:2]
 
@@ -556,20 +584,9 @@ async def test_what_the_raider_can_still_work_out(client, db, owner, raid):
 
     # 1. Every teammate reads how many are in at each activity, so a move shows where it came from.
     before, question = await count(), await asked(client, mine, raider, member.id)
-    # 2. The refusal of an early time finds when they arrived, by halving.
-    low, high = NOW - timedelta(hours=1), now()
-    arrived = (await visits(db, membership_id=member.id))[0].in_at
-    while high - low > timedelta(seconds=1):
-        middle = low + (high - low) / 2
-        if middle >= arrived:  # this one would move them, so a real raider stops here
-            high = middle
-            continue
-        await start(client, mine, raider, member.id, moving_from=question["reference"], at=middle.isoformat(), status=422)
-        low = middle
-    assert abs(arrived - low) <= timedelta(seconds=1)
     await start(client, mine, raider, member.id, moving_from=question["reference"])
     assert (before, await count()) == (4, 3)
-    # 3. Anyone may tag themselves in anywhere, and whoever is listed reads the whole board, even after leaving.
+    # 2. Anyone may tag themselves in anywhere, and whoever is listed reads the whole board, even after leaving.
     me = (await request(client, "GET", mine, raider))["my_membership_id"]
     row = await tag_me(client, shelter, raider, me, place=MOBILE)
     await change(client, shelter, raider, row, "out", "self")
@@ -577,20 +594,196 @@ async def test_what_the_raider_can_still_work_out(client, db, owner, raid):
     assert seen[blake.id] == "Lincoln School"
 
 
-async def test_striking_a_mistaken_move_leaves_them_nowhere(client, db, owner, raid):
-    """The wrong Avery is moved, and the raider strikes their own mistake. The
-    first board keeps the departure, so a person who never left the shelter
-    shows as gone. Nothing here is lost or unsigned, but no open board has
-    them (see the gate report)."""
-    member = raid["there"][0]
-    question = await asked(client, raid["mine"], raid["raider"], member.id)
-    row = await start(client, raid["mine"], raid["raider"], member.id, moving_from=question["reference"])
-    await request(client, "POST", f"{raid['mine']}/tags/{row['id']}/void", raid["raider"],
-                  {"version": row["version"], "channel": "radio", "reason": "Wrong Avery"})
-    left, struck = await visits(db, membership_id=member.id)
-    assert left.state == "out" and struck.voided_at is not None
-    # The shelter's keeper can put them back, as a second visit.
-    await start(client, raid["shelter"], owner, member.id)
+async def test_a_typed_time_tells_the_raider_nothing(client, db, owner, raid):
+    """Before and after they arrived, the future, and now: one answer. Those
+    who may see them there, and the person themselves, can still type a time."""
+    raider, mine, shelter = raid["raider"], raid["mine"], raid["shelter"]
+    member, blake = raid["there"][:2]
+    arrived = (await visits(db, membership_id=member.id))[0].in_at
+    question = await asked(client, mine, raider, member.id)
+    times = [arrived + timedelta(seconds=seconds) for seconds in (-86400, -1, 0, 0.01, 86400)] + [now()]
+    answers = [await start(client, mine, raider, member.id, moving_from=question["reference"], at=at.isoformat(), status=422)
+               for at in times]
+    assert answers == [{"detail": boards.MOVE_NOW}] * len(times)
+    # The question itself doesn't depend on the time either.
+    assert await start(client, mine, raider, member.id, at=times[0].isoformat(), status=409) == await start(
+        client, mine, raider, member.id, status=409)
+    await start(client, mine, raider, member.id, moving_from=question["reference"])
+    question = await asked(client, mine, owner, blake.id)
+    early = await start(client, mine, owner, blake.id, moving_from=question["reference"], at=times[0].isoformat(), status=422)
+    assert early["detail"] == "Enter a time after they tagged in at the other activity."
+    await start(client, mine, owner, blake.id, moving_from=question["reference"], at=now().isoformat())
+    # The raider's own visit there is theirs to time.
+    me = (await request(client, "GET", mine, raider))["my_membership_id"]
+    await tag_me(client, shelter, raider, me, place=MOBILE)
+    question = await tag_me(client, mine, raider, me, 409, place=MOBILE)
+    await tag_me(client, mine, raider, me, place=MOBILE, moving_from=question["detail"]["elsewhere"]["reference"], at=now().isoformat())
+
+
+async def after(client, path, user, row, status=200):
+    return await request(client, "GET", f"{path}/tags/{row['id']}/after-void", user, status=status)
+
+
+async def strike(client, path, user, row, status=200):
+    return await request(client, "POST", f"{path}/tags/{row['id']}/void", user,
+                         {"version": row["version"], "channel": "radio", "reason": "Wrong Avery"}, status)
+
+
+async def brought(client, path, user, mid, **extra):
+    question = await asked(client, path, user, mid)
+    return await start(client, path, user, mid, moving_from=question["reference"], **extra)
+
+
+async def test_striking_a_mistaken_move_puts_them_back(client, db, owner, raid, socket_db):  # noqa: F811
+    """The wrong Avery is moved, and the raider strikes their own mistake. Both
+    boards say so at once, signed, and nothing names the shelter to them."""
+    raider, mine, shelter = raid["raider"], raid["mine"], raid["shelter"]
+    member, before = raid["there"][0], raid["rows"][0]
+    row = await brought(client, mine, raider, member.id)
+    # Retention clears notes, so the note can't be what tells the move apart.
+    await db.execute(update(TeamMemberTagEvent).values(note=None))
+    await db.commit()
+    back = {"state": "in", "activity": None, "nowhere": False}
+    assert await after(client, mine, raider, row) == back
+    assert (await after(client, mine, owner, row))["activity"] == "Shelter activation"
+    await after(client, mine, raid["users"]["teammate"], row, 403)
+    async with socket(raid["ids"][0], owner) as (_, there), socket(raid["ids"][1], raider) as (_, here):
+        struck = await strike(client, mine, raider, row)
+        told, = [json.loads(frame["text"]) for frame in there]
+        heard = "".join(frame["text"] for frame in here)
+    assert struck["after_void"] == back and struck["voided_at"]
+    for secret in ("Shelter activation", "Lincoln School", "Generator watch"):
+        assert secret not in json.dumps(struck) + heard
+    assert (told["header"]["in_count"], told["data"]["state"], told["data"]["out_at"]) == (4, "in", None)
+    now_there = next(item for item in (await request(client, "GET", shelter, owner))["tags"] if item["id"] == before["id"])
+    # The same visit with its own arrival, place and task. The departure stays in its history.
+    for field in ("in_at", "place", "task_label", "ordinal"):
+        assert now_there[field] == before[field]
+    assert [event["kind"] for event in now_there["events"]] == ["in", "out", "restored"]
+    assert now_there["events"][-1]["recorded_by"] == raider.callsign
+    # Putting them back is not hearing from them.
+    assert now_there["last_heard_at"] == before["last_heard_at"]
+    # It can be done again, and undone again.
+    row = await brought(client, mine, raider, member.id)
+    assert (await strike(client, mine, raider, row))["after_void"] == back
+    left = next(item for item in (await request(client, "GET", shelter, owner))["tags"] if item["id"] == before["id"])
+    left = await change(client, shelter, owner, left, "out")
+    assert left["presence_minutes"] is not None
+    assert [visit.state for visit in await visits(db, membership_id=member.id) if visit.voided_at is None] == ["out"]
+
+
+async def test_back_to_en_route_and_through_a_chain(client, db, owner, two):  # noqa: F811
+    """First, Second, Third. Striking the last goes back one at a time, and to
+    en route when that is what they were."""
+    first, second = two["drill"], two["meeting"]
+    person = await _record(db, two["team"], first_name="Avery")
+    await db.commit()
+    third, _ = await another(client, two["team"], owner, *two["boards"], name="Third")
+    await start(client, first, owner, person.id, kind="en_route")
+    b = await brought(client, second, owner, person.id)
+    c = await brought(client, third, owner, person.id)
+    # Still at Third, so striking Second changes nothing about where they are.
+    assert await after(client, second, owner, b, 200) == {"state": None, "activity": None, "nowhere": False}
+    assert (await strike(client, third, owner, c))["after_void"]["state"] == "in"
+    b = next(item for item in (await request(client, "GET", second, owner))["tags"] if item["id"] == b["id"])
+    assert b["state"] == "in" and (await strike(client, second, owner, b))["after_void"]["state"] == "en_route"
+    assert [visit.state for visit in await visits(db, membership_id=person.id) if visit.voided_at is None] == ["en_route"]
+
+
+async def test_when_they_cannot_be_put_back_the_striker_is_told(client, db, owner, two):  # noqa: F811
+    team, drill, meeting = two["team"], two["drill"], two["meeting"]
+    people = [await _record(db, team, first_name=name) for name in ("Avery", "Blake", "Casey", "Drew")]
+    await db.commit()
+    avery, blake, casey, drew = (person.id for person in people)
+    nothing = {"state": None, "activity": None, "nowhere": False}
+    # Tagged in here with nothing before: an ordinary strike.
+    row = await start(client, meeting, owner, drew)
+    assert await after(client, meeting, owner, row) == (await strike(client, meeting, owner, row))["after_void"] == nothing
+    # Tagged out there and in here by hand, a moment apart, is not a move.
+    row = await start(client, drill, owner, casey)
+    await change(client, drill, owner, row, "out")
+    row = await start(client, meeting, owner, casey)
+    assert (await strike(client, meeting, owner, row))["after_void"] == nothing
+    # Moved, left, and then came to something else and left that too.
+    await start(client, drill, owner, blake)
+    row = await change(client, meeting, owner, await brought(client, meeting, owner, blake), "out")
+    third, _ = await another(client, team, owner, *two["boards"], name="Third")
+    await change(client, third, owner, await start(client, third, owner, blake), "out")
+    assert (await strike(client, meeting, owner, row))["after_void"] == nothing
+    # Moved, and the first activity has closed since.
+    await start(client, drill, owner, avery)
+    row = await brought(client, meeting, owner, avery)
+    await request(client, "POST", drill + "/close", owner, {"acknowledged_membership_ids": [two["target"].id]})
+    lost = {"state": None, "activity": None, "nowhere": True}
+    assert await after(client, meeting, owner, row) == (await strike(client, meeting, owner, row))["after_void"] == lost
+    assert {visit.state for visit in await visits(db) if visit.membership_id != two["target"].id} == {"out", "in"}
+    assert all(visit.voided_at for visit in await visits(db, state="in") if visit.membership_id != two["target"].id)
+
+
+async def test_a_visit_put_back_is_one_stay_in_the_hours_and_the_export(client, db, owner, two):  # noqa: F811
+    """Three hours at the drill with a mistaken move in the middle."""
+    drill, meeting, row = two["drill"], two["meeting"], two["row"]
+    began = now().replace(microsecond=0) - timedelta(hours=3)
+    # The drill had opened by then.
+    await db.execute(update(TeamTagBoard).values(opened_at=began))
+    await db.execute(update(TeamMembership).values(created_at=began - timedelta(days=9), stage_changed_at=began - timedelta(days=9)))
+    await db.execute(update(TeamMemberTag).values(in_at=began))
+    await db.execute(update(TeamMemberTagEvent).values(at=began))
+    await db.commit()
+    moved = await brought(client, meeting, owner, two["target"].id)
+    await strike(client, meeting, owner, moved)
+    row = next(item for item in (await request(client, "GET", drill, owner))["tags"] if item["id"] == row["id"])
+    await change(client, drill, owner, row, "out", at=(began + timedelta(minutes=179)).isoformat())
+    hours = (await call(client, "GET", f"/{two['team'].id}/hours?period={began.date()}..{now().date() + timedelta(days=1)}", owner)).json()
+    assert (hours["totals"]["minutes"], hours["totals"]["overlap_elsewhere_minutes"]) == (179, 0)
+    rows, _ = await exported(client, drill, owner)
+    assert [(item["Presence minutes"], item["Recorded by"]) for item in rows] == [("179", row["events"][0]["recorded_by"])]
+    await exported(client, meeting, owner, 409)
+
+
+async def test_a_strike_racing_everything(raced):
+    """Striking a move against another move, a close, and the same strike."""
+    first, second, third = await three_open(raced)
+    client, user = raced["client"], raced["user"]
+
+    def void(row):
+        return call(client, "POST", f"{second}/tags/{row['id']}/void", user, {
+            "version": row["version"], "channel": "radio", "reason": "Wrong"})
+
+    async def where(mid):
+        async with raced["sessions"]() as session:
+            assert await problems(session) == []
+            return (await session.execute(select(TeamTagBoard.name).join(
+                TeamMemberTag, TeamMemberTag.board_id == TeamTagBoard.id).where(
+                TeamMemberTag.membership_id == mid, TeamMemberTag.state.in_(OPEN), TeamMemberTag.voided_at.is_(None),
+                TeamTagBoard.closed_at.is_(None)))).scalars().all()
+
+    for mid in raced["people"][:3]:
+        await start(client, first, user, mid)
+        row = await brought(client, second, user, mid)
+        reference = (await asked(client, third, user, mid))["reference"]
+        struck, moved = await asyncio.gather(void(row), call(
+            client, "POST", third + "/tags", user, body_for(mid, moving_from=reference)))
+        assert sorted((struck.status_code, moved.status_code)) == [200, 409]
+        assert await where(mid) == (["First"] if struck.status_code == 200 else ["Third"])
+    mid = raced["people"][3]
+    await start(client, first, user, mid)
+    row = await brought(client, second, user, mid)
+    assert sorted(result.status_code for result in await asyncio.gather(void(row), void(row), void(row))) == [200, 403, 403]
+    assert await where(mid) == ["First"]
+    # Closing First: either it lists them, or it closed first and the strike says they are nowhere.
+    mid = raced["people"][4]
+    await start(client, first, user, mid)
+    row = await brought(client, second, user, mid)
+    inside = [item["membership_id"] for item in (await request(client, "GET", first, user))["tags"]
+              if item["state"] != "out" and not item["voided_at"]]
+    struck, closed = await asyncio.gather(void(row), call(
+        client, "POST", first + "/close", user, {"acknowledged_membership_ids": inside}))
+    assert struck.status_code == 200
+    if closed.status_code == 200:
+        assert struck.json()["after_void"]["nowhere"] and await where(mid) == []
+    else:
+        assert mid in {person["membership_id"] for person in closed.json()["detail"]["open_tags"]} and await where(mid) == ["First"]
 
 
 # ========== ATTACK 4: A TAG IS NOT A CHECK-IN ==========
@@ -734,8 +927,13 @@ async def test_time_passing_moves_nobody(client, db, owner, monkeypatch):
     monkeypatch.setattr(boards, "now", lambda: NOW + timedelta(days=7))
     rows = {row["membership_id"]: row for row in (await request(client, "GET", path, owner))["tags"]}
     assert (rows[target.id]["state"], rows[target.id]["overdue"], rows[target.id]["not_heard"]) == ("in", True, True)
-    # Somebody who set off a week ago and never arrived is not overdue (see the gate report).
-    assert (rows[waiting.id]["state"], rows[waiting.id]["overdue"], rows[waiting.id]["not_heard"]) == ("en_route", False, False)
+    # Somebody who set off a week ago and never arrived is overdue, and never "not heard from".
+    assert (rows[waiting.id]["state"], rows[waiting.id]["overdue"], rows[waiting.id]["not_heard"]) == ("en_route", True, False)
+    assert (await request(client, "GET", path, owner))["overdue_count"] == 2
+    listed = await tag_digest.collect_overdue(db, await A.load_team_access(db, team, owner), await db.get(
+        TeamTagBoard, rows[waiting.id]["events"] and (await visits(db))[0].board_id), boards.now())
+    assert [(person.en_route, person.reasons) for person in listed] == [
+        (False, ("not_heard", "past_expected")), (True, ("past_expected",))]
     refused = await request(client, "POST", path + "/close", owner, {"acknowledged_membership_ids": [target.id]}, 409)
     assert [person["membership_id"] for person in refused["detail"]["open_tags"]] == [target.id, waiting.id]
     assert await stored(db, TeamMemberTag, TeamMemberTagEvent) == before
@@ -761,39 +959,60 @@ async def test_no_way_round_the_guarded_close(client, db, owner, two):  # noqa: 
     assert [visit.state for visit in await visits(db)] == ["out"]
 
 
-async def test_archiving_the_team_freezes_everyone_where_they_are(client, db, owner, two):  # noqa: F811
-    """Nobody can be tagged out, and the activity can't be closed, until the
-    team is restored. They stay listed (see the gate report)."""
+async def test_a_team_is_not_archived_over_an_open_activity(client, db, owner, two):  # noqa: F811
+    """Nobody could be tagged out until it was restored. An empty one counts too."""
     team = await request(client, "GET", f"/{two['team'].id}", owner)
-    await request(client, "POST", f"/{team['id']}/archive", owner, {"version": team["version"]})
-    row, = (await request(client, "GET", two["drill"], owner))["tags"]
-    assert row["state"] == "in"
-    await change(client, two["drill"], owner, row, "out", status=403)
-    await request(client, "POST", two["drill"] + "/close", owner, {"acknowledged_membership_ids": [row["membership_id"]]}, 403)
-    team = await request(client, "GET", f"/{team['id']}", owner)
-    await request(client, "POST", f"/{team['id']}/restore", owner, {"version": team["version"]})
-    await change(client, two["drill"], owner, row, "out")
+
+    async def archive(status=409):
+        return await request(client, "POST", f"/{team['id']}/archive", owner, {"version": team["version"]}, status)
+
+    assert (await archive())["detail"] == (
+        "Close these activities first: Shelter drill (1 still in or en route), Monthly (no one is in).")
+    await request(client, "POST", two["drill"] + "/close", owner, {"acknowledged_membership_ids": [two["target"].id]})
+    assert (await archive())["detail"] == "Close this activity first: Monthly (no one is in)."
+    await request(client, "POST", two["meeting"] + "/close", owner, {})
+    assert (await archive(200))["archived"]
 
 
-async def test_when_the_keeper_is_gone_nobody_is_emailed(client, db, owner, two, outbox):  # noqa: F811
-    """The keeper's account is deleted, or the team archived, with somebody
-    in and overdue. The board still says so to whoever opens it, and no email
-    goes to anyone (see the gate report)."""
+async def test_when_the_keeper_is_gone_the_administrators_are_emailed(client, db, owner, two, outbox):  # noqa: F811
     team, account, drill = two["team"], two["users"]["teammate"], two["drill"]
-    await request(client, "POST", drill + "/handover", owner, {"membership_id": (await membership(db, team, account)).id, "briefing": "Yours"})
+    await request(client, "POST", drill + "/handover", owner, {
+        "membership_id": (await membership(db, team, account)).id, "briefing": "Yours"})
     late = now() + timedelta(hours=3)
-    assert await tag_digest.send_overdue_digests(db, late) == 1 and outbox[0].to == account.email
+    assert await tag_digest.send_overdue_digests(db, late) == 1 and [mail.to for mail in outbox] == [account.email]
     await unlink_deleted_account(db, account, owner)
     await db.delete(account)
     await db.commit()
-    assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=6)) == 0
-    # An administrator takes the board, and the emails start again.
+    # Everyone with the team administrator's title, and nobody else on staff.
+    second, _ = await person_with_account(db, team, "TWO", "Second", grants=[("team_admin", None)])
+    await db.commit()
+    assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=6)) == 1
+    assert {mail.to for mail in outbox[1:]} == {owner.email, second.email} and len(outbox) == 3
+    assert all("No one is running Shelter drill." in mail.html for mail in outbox[1:])
+    for path in (drill, drill + "/header"):
+        assert (await request(client, "GET", path, owner))["keeper"] is None
+    assert next(item for item in (await request(client, "GET", f"/{team.id}/tag-boards", owner))["boards"]
+                if item["name"] == "Shelter drill")["keeper"] is None
+    outbox.clear()
+    # One address failing keeps the list from nobody else, and it isn't sent twice.
+    send = tag_digest.deliver
+
+    async def one_fails(address, *rest):
+        if address == second.email:
+            raise OSError("refused")
+        await send(address, *rest)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tag_digest, "deliver", one_fails)
+        assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=9)) == 1
+    assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=9, minutes=1)) == 0
+    assert [mail.to for mail in outbox] == [owner.email]
+    outbox.clear()
+    # An administrator takes the board, and it is theirs alone again.
     me = (await request(client, "GET", drill, owner))["my_membership_id"]
     await request(client, "POST", drill + "/handover", owner, {"membership_id": me, "briefing": "Mine"})
-    assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=7)) == 1
-    shown = await request(client, "GET", f"/{team.id}", owner)
-    await request(client, "POST", f"/{team.id}/archive", owner, {"version": shown["version"]})
-    assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=14)) == 0
+    assert await tag_digest.send_overdue_digests(db, late + timedelta(hours=12)) == 1
+    assert [mail.to for mail in outbox] == [owner.email] and "You're the keeper of Shelter drill" in outbox[0].html
     assert [visit.state for visit in await visits(db)] == ["in"]
 
 
@@ -935,28 +1154,40 @@ async def test_what_a_tablet_gives_away_about_someone_elsewhere(client, db, owne
 
 # ========== ATTACK 9: TIMES TYPED IN LATER ==========
 
-async def test_times_are_checked_against_their_own_visit_only(client, db, owner, two):  # noqa: F811
-    """Two ways a late report makes the record say something untrue about
-    where a person was. Both need a refusal people would see, so they are
-    recorded here and not changed: see the gate report."""
+async def test_reports_typed_in_late(client, db, owner, two):  # noqa: F811
+    """An older place never replaces a newer one. An arrival that overlaps an
+    earlier visit is taken as reported, and the hours count each minute once."""
     drill, meeting, target = two["drill"], two["meeting"], two["target"]
-    began = now() - timedelta(hours=3)
+    began = now().replace(microsecond=0) - timedelta(hours=3)
     person = await _record(db, two["team"], first_name="Avery")
+    await db.execute(update(TeamTagBoard).values(opened_at=began))
+    await db.execute(update(TeamMembership).values(created_at=began - timedelta(days=9), stage_changed_at=began - timedelta(days=9)))
     await db.commit()
 
     def at(minutes):
         return (began + timedelta(minutes=minutes)).isoformat()
 
-    # An older move, reported after a newer one, becomes where they are now.
     row = await start(client, drill, owner, person.id, at=at(0))
     row = await change(client, drill, owner, row, "moved", at=at(120), place={"place_text": "Shelter"})
-    row = await change(client, drill, owner, row, "moved", at=at(60), place={"place_text": "Trailer"})
-    assert row["place"] == "Trailer"
-    # They leave, and the next arrival is typed in as before that: two places for an hour.
+    for early in (60, 119):
+        refused = await change(client, drill, owner, row, "moved", at=at(early), place={"place_text": "Trailer"}, status=422)
+        assert refused["detail"] == "Enter a time after their last move."
+    assert (await request(client, "GET", drill, owner))["tags"][-1]["place"] == "Shelter"
+    row = await change(client, drill, owner, row, "moved", at=at(120), place={"place_text": "Kitchen"})
+    # Out at 150, then in elsewhere from 90 to 180: 180 minutes on the clock, not 240.
     await change(client, drill, owner, row, "out", at=at(150))
-    await start(client, meeting, owner, person.id, at=at(90))
-    first, second = await visits(db, membership_id=person.id)
-    assert first.in_at < second.in_at < first.out_at
-    # The move itself can't do it: it leaves and arrives at one moment.
+    row = await start(client, meeting, owner, person.id, at=at(90))
+    await change(client, meeting, owner, row, "out")
+    out = (await visits(db, membership_id=person.id))[1].out_at
+    total = int((out - began).total_seconds() // 60)
+    hours = (await call(client, "GET", f"/{two['team'].id}/hours?period={began.date()}..{now().date() + timedelta(days=1)}", owner)).json()
+    mine, = [item for item in hours["people"] if item["membership_id"] == person.id]
+    assert mine["minutes"] in (total, total - 1) and mine["overlap_elsewhere_minutes"] == 60
+    # Each activity's own file has the whole visit, so the two together have the shared hour twice.
+    minutes = [int(item["Presence minutes"]) for path in (drill, meeting) for item in (await exported(client, path, owner))[0]
+               if item["Name"] == "Avery"]
+    assert minutes == [150, total - 90]
+    # The move itself can't overlap: it leaves and arrives at one moment.
     question = await asked(client, meeting, owner, target.id)
     await start(client, meeting, owner, target.id, at=at(0), moving_from=question["reference"], status=422)
+

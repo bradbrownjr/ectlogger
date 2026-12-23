@@ -7560,6 +7560,8 @@ class TeamTagGuest(TagBoardInput):
     phone: str | None = Field(None, max_length=40)
     email: EmailStr | None = Field(None, max_length=255)
     unit_id: int | None = None
+    # The answer to "is this the member of that name?" was no.
+    not_on_roster: bool = Field(False, strict=True)
 
 
 class TeamTagPlace(TagBoardInput):
@@ -7696,6 +7698,20 @@ class TeamMemberTagResponse(TeamTagPerson):
     actions: dict[str, bool]
 
 
+class TeamTagAfterVoid(BaseModel):
+    """What striking a visit does to where the person is (tag_boards.void_tag)."""
+    # How they are shown again at the activity they were moved from, or null.
+    state: Literal["en_route", "in"] | None
+    # That activity, for a viewer who may see it.
+    activity: str | None
+    # The visit began as a move and can't be undone, so no activity has them.
+    nowhere: bool
+
+
+class TeamMemberTagVoided(TeamMemberTagResponse):
+    after_void: TeamTagAfterVoid
+
+
 class TeamTagClaim(BaseModel):
     """The viewer's own "I was there" on this board."""
     status: Literal["waiting", "declined"]
@@ -7711,6 +7727,7 @@ class TeamTagBoardHeader(BaseModel):
     opened_by_id: int | None
     opened_by: str | None
     keeper_id: int | None
+    # Null on an open one with nobody running it: see tag_boards.keepers_present.
     keeper: str | None
     opened_at: datetime
     date: date

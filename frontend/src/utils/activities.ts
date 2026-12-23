@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { ActivityKind, Elsewhere, OpenActivity } from '../services/teamTagBoards';
+import type { ActivityKind, Elsewhere, OpenActivity, Person } from '../services/teamTagBoards';
 
 // The team page's Activities tab: meetings, work sessions, drills and activations. The live list of
 // who is at one is its tag board (utils/tagBoard.ts).
@@ -46,6 +46,9 @@ function conflict(err: unknown): Record<string, unknown> | undefined {
 export const openActivitiesIn = (err: unknown) => conflict(err)?.open_activities as OpenActivity[] | undefined;
 /** Where somebody is still tagged in; null when they left there after being asked; undefined for any other error. */
 export const elsewhereIn = (err: unknown) => conflict(err)?.elsewhere as Elsewhere | null | undefined;
+
+/** Members with the name or callsign just typed for a guest. */
+export const onRosterIn = (err: unknown) => conflict(err)?.on_roster as Person[] | undefined;
 
 /** The question before one person's tag moves. person is left out when it is the viewer's own. */
 export function moveQuestion(elsewhere: Elsewhere | null, kind: 'in' | 'en_route', person?: string) {

@@ -133,9 +133,11 @@ async def list_devices(db, access):
     shown = boards.meeting_on_tablets(meetings)
     labels = await boards._labels(db, {device.paired_by_id for device in devices}
                                   | {board.keeper_id for board in meetings})
+    run = await boards.keepers_present(db, meetings)
     zone = ZoneInfo(access.team_timezone)
     return dict(devices=[_summary(device, labels.get(device.paired_by_id)) for device in devices],
-                meetings=[dict(id=board.id, name=board.name, keeper=labels.get(board.keeper_id),
+                meetings=[dict(id=board.id, name=board.name,
+                               keeper=labels.get(board.keeper_id) if board.id in run else None,
                                opened_at=board.opened_at.astimezone(zone), shown=board is shown) for board in meetings],
                 search=access.roster_visible_to_members)
 
@@ -317,7 +319,7 @@ async def search(db, tablet, text):
          if matches(typed, item.person[2]["name"], item.person[2]["callsign"])),
         key=lambda item: ((item.person[2]["name"] or item.person[2]["callsign"]).casefold(), item.membership_id))
     keeper = None
-    if not found and board.keeper_id is not None:
+    if not found and await boards.keepers_present(db, [board]):
         # The callsign only, never a name.
         keeper = await db.scalar(select(User.callsign).where(User.id == board.keeper_id))
     return dict(

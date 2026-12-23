@@ -93,7 +93,7 @@ function List({ team, locations, go }: Props & { go: (id: number) => void }) {
     // Thirty people arriving in a minute is one read a second, not thirty.
     const soon = () => { timer ||= window.setTimeout(() => { timer = 0; void load(true); }, 1000); };
     const close = openTeamSocket(`tag-boards/team/${team}`, {
-      opened: retried => { setOffline(false); if (retried) soon(); },
+      opened: () => { setOffline(false); soon(); },
       received: event => { if (JSON.parse(event.data).type === 'tag_boards_changed') soon(); },
       dropped: () => setOffline(true),
     });

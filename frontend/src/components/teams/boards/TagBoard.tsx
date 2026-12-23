@@ -8,13 +8,13 @@ import { ManagementButton as Button, stripedRows } from '../manage/ManagementCon
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useTagBoard } from '../../../hooks/useTagBoard';
 import type { TeamIdentity } from '../../../services/api';
-import { tagBoards, type Header, type Visit } from '../../../services/teamTagBoards';
+import { tagBoards, type AfterVoid, type Header, type Person, type Visit } from '../../../services/teamTagBoards';
 import { playAlertTone, readyAlertTone } from '../../../utils/alertTone';
 import { kindLabel } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
 import { STORAGE_KEYS } from '../../../utils/localStorageKeys';
-import { attendance, byPlace, heardSources, isOpen, isOverdue, isWaiting, newlyOverdue, personLabel, span, teamTime, zoneName } from '../../../utils/tagBoard';
+import { afterVoidText, attendance, byPlace, heardSources, isOpen, isOverdue, isWaiting, newlyOverdue, personLabel, span, teamTime, zoneName } from '../../../utils/tagBoard';
 import { purposeLabels } from '../../../utils/meeting';
 import BoardCode from './BoardCode';
 import BoardDialog, { channels, type Command } from './BoardDialog';
@@ -27,7 +27,7 @@ import { useTagMove } from './useTagMove';
 type Props = { team: number; locations: TeamIdentity[]; initial: Header; back: () => void };
 const states = { in: 'In', out: 'Out', en_route: 'En route' };
 const events: Record<string, string> = {
-  ...states, moved: 'Moved', edited: 'Edited', voided: 'Voided', expected_out_changed: 'Expected out changed',
+  ...states, moved: 'Moved', restored: 'Put back', edited: 'Edited', voided: 'Voided', expected_out_changed: 'Expected out changed',
   heard: 'Heard from', confirmed: 'Confirmed', roll_call_unanswered: 'No answer to roll call',
 };
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
@@ -112,12 +112,12 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
     setNotice('Something changed. Check the latest details before trying again.');
     void refresh(false, true);
   };
-  const assist = async (kind: 'in' | 'en_route') => {
+  const assist = async (kind: 'in' | 'en_route', person?: Person) => {
     if (pickerDirty.current) {
       await refresh(false);
       if (pickerDirty.current) return;
     }
-    setCommand({ kind });
+    setCommand({ kind, person });
   };
   return <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
     <Stack spacing={1}>
@@ -130,7 +130,7 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
         <Chip size="small" variant="outlined" label={kindLabel(view.kind)} />
         {view.closed_at && <Chip size="small" label="Closed" />}
       </Box>
-      <Typography>Keeper · {view.keeper}</Typography>
+      {view.keeper && <Typography>Keeper · {view.keeper}</Typography>}
       <Typography variant="body2" color="text.secondary">
         {view.logged ? `Logged by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)} · ${zoneName(view.timezone)}` : <>Started by {view.opened_by} · {when(view.opened_at)}{view.closed_at && ` · Closed ${when(view.closed_at)}`} · {zoneName(view.timezone)}</>}
       </Typography>
@@ -166,6 +166,8 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
     {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
     {error && <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert>}
     {failure && <Alert severity="error" onClose={() => setFailure('')}>{failure}</Alert>}
+    {/* Shows when the keeper has left the team, or their account is gone. Hand over is among the buttons for those who may. */}
+    {!closed && !view.keeper && <Alert severity="warning">No one is running this activity.</Alert>}
     {/* ========== ROLL CALL ========== */}
     {/* Shows while a roll call is open, above everything else on the board. */}
     {detail && view.roll_call_started_at && <Box component="section" aria-label="Roll call"
@@ -263,9 +265,12 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
     {editing === 'attendees' && detail && <MeetingDialog team={team} mode="add" board={detail} locations={locations}
       dismiss={() => setEditing(undefined)}
       done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
-    {command && <BoardDialog team={team} board={view} locations={locations} command={command} dismiss={dismiss} reload={reload}
+    {command && <BoardDialog key={command.kind} team={team} board={view} locations={locations} command={command} dismiss={dismiss} reload={reload}
+      tagIn={person => void assist('in', person)}
       done={result => {
         dismiss();
+        const undone = 'state' in result && 'after_void' in result && afterVoidText(result.after_void as AfterVoid, personLabel(result), true);
+        if (undone) setNotice(undone);
         if ('opened_at' in result || 'state' in result) {
           saved(result);
           // Many rows changed, and the socket may be down.

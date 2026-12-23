@@ -1,4 +1,4 @@
-import type { Board, Header, HeardSource, Person, Update, Visit } from '../services/teamTagBoards';
+import type { AfterVoid, Board, Header, HeardSource, Person, Update, Visit } from '../services/teamTagBoards';
 
 export function personLabel(person: Person) {
   return [person.name, person.callsign].filter(Boolean).join(' · ') || `Member #${person.membership_id}`;
@@ -52,7 +52,7 @@ export function byPlace(rows: Visit[]) {
 // visit leaves that picker alone, as does arriving after En route.
 export function changesPicker(row: Visit) {
   const latest = row.events[row.events.length - 1];
-  return row.events.length === 1 || latest?.kind === 'out' || latest?.kind === 'voided';
+  return row.events.length === 1 || ['out', 'voided', 'restored'].includes(latest?.kind);
 }
 
 export function applyUpdate(board: Board, message: Update): Board {
@@ -114,6 +114,15 @@ export function instant(value: string, timeZone: string) {
     candidate += wall - Date.parse(displayed + 'Z');
   }
   throw new Error(`Choose a valid time in ${zoneName(timeZone)}.`);
+}
+
+/** What striking a visit that began as a move does to the person, before it is struck or after.
+ * Nothing for any other visit. person is a name. */
+export function afterVoidText(result: AfterVoid, person: string, done = false) {
+  if (result.nowhere) return done ? `${person} is no longer shown as in anywhere.` : `${person} won't be shown as in anywhere.`;
+  if (!result.state) return undefined;
+  const state = result.state === 'in' ? 'in at' : 'en route to';
+  return `${person} ${done ? 'is now shown as' : 'goes back to being'} ${state} ${result.activity ?? 'the activity they were moved from'}.`;
 }
 
 /** Who came, for a meeting that is over; who is in, for any other activity. Nothing

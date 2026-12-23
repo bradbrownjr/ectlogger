@@ -38,6 +38,7 @@ DENIED = "You do not have permission to do that."
 ALREADY_ON = "This person already has an open tag."
 STILL_ELSEWHERE = "This person is still tagged in at another activity."
 MOVED_NOTE = "Moved to another activity."
+MOVE_NOW = "This move can only be recorded at the current time."
 EQUIPMENT_NOTE = "Tagging out does not return equipment."
 # What a drill or activation is for, until somebody changes it.
 STARTING_PURPOSES = {"drill": ["exercise"], "activation": ["emergency"]}
@@ -118,8 +119,9 @@ async def recorder_names(db, events):
 
 
 def overdue(visit, instant):
-    """A prompt only. En route, departed and struck rows never count."""
-    return (visit.state == "in" and visit.voided_at is None and visit.expected_out_at is not None
+    """A prompt only. Departed and struck rows never count. En route does: somebody
+    who set off and never arrived is missing too."""
+    return (visit.state in OPEN_STATES and visit.voided_at is None and visit.expected_out_at is not None
             and visit.expected_out_at < instant)
 
 
@@ -152,6 +154,19 @@ def _board_actions(access, board, people, own, anyone_listed):
         everyone_out=A.may_tag_everyone_out(access, board), edit_meeting=A.may_edit_meeting(access, board),
         add_attendees=A.may_add_attendees(access, board), claim=A.may_claim_attendance(access, board, own),
     )
+
+
+async def keepers_present(db, boards):
+    """The ids of the open boards whose keeper is still a teammate with a
+    working account. The others have nobody running them."""
+    wanted = {board.keeper_id for board in boards if board.closed_at is None and board.keeper_id is not None}
+    if not wanted:
+        return set()
+    here = set((await db.execute(select(TeamMembership.team_id, TeamMembership.user_id).join(
+        User, User.id == TeamMembership.user_id).where(
+        TeamMembership.team_id.in_({board.team_id for board in boards}), TeamMembership.user_id.in_(wanted),
+        TeamMembership.stage.in_(A.TEAMMATE_STAGES), User.is_active.is_(True)))).tuples())
+    return {board.id for board in boards if board.closed_at is None and (board.team_id, board.keeper_id) in here}
 
 
 async def open_visits(db, board, instant):
@@ -231,13 +246,14 @@ async def headers(db, access, boards):
     instant = now()
     ids = [board.id for board in boards]
     labels = await _labels(db, {uid for board in boards for uid in (board.opened_by_id, board.keeper_id)})
+    run = await keepers_present(db, boards)
     visit = TeamMemberTag
     mine = visit.membership_id == access.membership_id
     present = visit.state == "in"
     confirmed = visit.pending.is_(False)
     counts = await db.execute(select(
         visit.board_id, func.count(case((present, 1))), func.count(case((visit.state == "en_route", 1))),
-        func.count(case((present & (visit.expected_out_at < instant), 1))),
+        func.count(case((visit.state.in_(OPEN_STATES) & (visit.expected_out_at < instant), 1))),
         func.count(case((mine & confirmed, 1))), func.count(case((mine & visit.state.in_(OPEN_STATES), 1))),
         func.count(case((mine & present, 1))), func.count(case((mine, 1))), func.count(case((~confirmed, 1))),
         func.count(distinct(case((confirmed & visit.in_at.is_not(None), visit.membership_id)))), func.count(),
@@ -256,7 +272,9 @@ async def headers(db, access, boards):
         actions = _board_actions(access, board, people, own, bool(visits))
         result = dict(
             id=board.id, team_id=board.team_id, name=board.name, opened_by_id=board.opened_by_id,
-            opened_by=labels.get(board.opened_by_id), keeper_id=board.keeper_id, keeper=labels.get(board.keeper_id),
+            opened_by=labels.get(board.opened_by_id), keeper_id=board.keeper_id,
+            # Null when nobody is running it now. A past one still names who did.
+            keeper=labels.get(board.keeper_id) if board.closed_at is not None or board.id in run else None,
             opened_at=board.opened_at.astimezone(zone), date=local_day(board.opened_at, access.team_timezone),
             timezone=access.team_timezone, closed_at=board.closed_at.astimezone(zone) if board.closed_at else None,
             in_count=inside, my_membership_id=access.membership_id, actions=actions,
@@ -591,6 +609,20 @@ async def handover(db, access, board, user, data):
     return _event_response(transfer, account_label(user), ZoneInfo(access.team_timezone))
 
 
+async def _on_the_roster(db, access, board, name):
+    """The teammates this recorder could tag in here whose name or callsign
+    was typed as a guest's. Anyone else on the roster is never mentioned."""
+    typed = " ".join(name.split()).casefold()
+    words = {word.strip("(),").upper() for word in name.split()}
+    listed = set(await db.scalars(select(TeamMemberTag.membership_id).where(
+        TeamMemberTag.board_id == board.id, TeamMemberTag.state.in_(OPEN_STATES), TeamMemberTag.voided_at.is_(None))))
+    return [identity for member, target, identity in (await _people(db, access)).values()
+            if (" ".join((identity["name"] or "").split()).casefold() == typed
+                or (identity["callsign"] or "").upper() in words)
+            and member.id not in listed and member.stage in A.TEAMMATE_STAGES
+            and A.may_start_member_tag(access, board, target, "radio", "in")]
+
+
 async def add_guest(db, access, board, user, data):
     # A unit manager must place the new record in a unit they cover. A
     # keeper can add a guest without gaining general unit assignment rights.
@@ -602,6 +634,9 @@ async def add_guest(db, access, board, user, data):
         unit = await get_team_unit(db, board.team_id, data.unit_id)
         if unit.archived_at:
             raise HTTPException(422, "Choose a unit that is in use.")
+    # A member typed in as a guest would be on the board as a second person.
+    if not data.not_on_roster and (found := await _on_the_roster(db, access, board, data.name)):
+        raise HTTPException(409, {"message": "This person is on the roster.", "on_roster": found})
     member = await new_guest(db, board, user, data, units)
     return dict(membership_id=member.id, name=data.name, callsign=None)
 
@@ -773,12 +808,17 @@ def _move_reference(board, visit):
     return hmac.new(settings.secret_key.encode(), text.encode(), hashlib.sha256).hexdigest()[:40]
 
 
-async def _where_they_are(db, access, board, visit, other):
-    """What the question may say. Any member may start an activity, so its
-    keeper is not told where people are unless they may see them there."""
+async def _sees_people(db, access, other):
+    """Any member may start an activity, so its keeper is not told where people
+    are unless they may see them there."""
     participating = await db.scalar(select(TeamMemberTag.id).where(
         TeamMemberTag.board_id == other.id, TeamMemberTag.membership_id == access.membership_id, *COUNTED).limit(1))
-    sees = A.may_see_tag_people(access, other, participating is not None)
+    return A.may_see_tag_people(access, other, participating is not None)
+
+
+async def _where_they_are(db, access, board, visit, other):
+    """What the question may say."""
+    sees = await _sees_people(db, access, other)
     held = []
     if A.may_see_tag_equipment(access, board, visit.membership_id):
         held = (await held_equipment(db, board.team_id))[visit.membership_id]
@@ -806,6 +846,9 @@ async def _leave_elsewhere(db, access, board, person, user, data, at, recorded):
             data.moving_from.encode(), _move_reference(board, visit).encode()):
         raise HTTPException(409, {"message": STILL_ELSEWHERE,
                                   "elsewhere": await _where_they_are(db, access, board, visit, other)})
+    # Whether a typed time is too early would say when they arrived there.
+    if data.at is not None and not await _sees_people(db, access, other):
+        raise HTTPException(422, MOVE_NOW)
     if at < (visit.in_at or visit.en_route_at):
         raise HTTPException(422, "Enter a time after they tagged in at the other activity.")
     leaving = SimpleNamespace(kind="out", channel=data.channel, note=MOVED_NOTE, place=None,
@@ -842,6 +885,11 @@ async def transition(db, access, board, person, visit, user, data, at, recorded,
     if data.kind == "moved":
         if not visit.in_at <= at <= recorded:
             raise HTTPException(422, "Choose a move time between arrival and now.")
+        # An older report entered late would become where they are now.
+        last = await db.scalar(select(func.max(TeamMemberTagEvent.at)).where(
+            TeamMemberTagEvent.member_tag_id == visit.id, TeamMemberTagEvent.kind == "moved"))
+        if last is not None and at < last:
+            raise HTTPException(422, "Enter a time after their last move.")
     else:
         visit.state = data.kind
         setattr(visit, data.kind + "_at", at)
@@ -917,6 +965,90 @@ async def correct_tag(db, access, board, user, member_tag_id, data, *, void=Fals
         note = data.note
     visit.version += 1
     return await _record(db, access, board, person, visit, user, data, kind, recorded, recorded, note)
+
+
+# ---------- Striking a visit that began as a move ----------
+
+async def _left_to_come_here(db, board, visit):
+    """(the visit it left, its board) when this visit began by moving the
+    person from another activity, or None. _leave_elsewhere and
+    the arrival are written together, so the two events share the moment they
+    were recorded, the recorder and the channel. The note says so too, but
+    retention clears notes."""
+    event = TeamMemberTagEvent
+    began = (await db.execute(select(
+        event.id, event.kind, event.recorded_at, event.recorded_by_id, event.recorded_by_device_id, event.channel)
+        .where(event.member_tag_id == visit.id).order_by(event.id).limit(1))).first()
+    # A tablet never moves anyone.
+    if began is None or began.kind not in OPEN_STATES or began.recorded_by_device_id is not None:
+        return None
+    row = (await db.execute(select(TeamMemberTag, TeamTagBoard).select_from(event)
+        .join(TeamMemberTag, TeamMemberTag.id == event.member_tag_id)
+        .join(TeamTagBoard, TeamTagBoard.id == TeamMemberTag.board_id).where(
+            TeamTagBoard.team_id == board.team_id, TeamTagBoard.id != board.id,
+            TeamMemberTag.membership_id == visit.membership_id, event.kind == "out", event.id < began.id,
+            event.recorded_at == began.recorded_at, event.recorded_by_id == began.recorded_by_id,
+            event.recorded_by_device_id.is_(None), event.channel == began.channel)
+        .order_by(event.id.desc()).limit(1))).first()
+    return None if row is None else tuple(row)
+
+
+async def _back_after_void(db, board, visit):
+    """(whether this visit began as a move, the (visit, its board) that
+    striking it puts them back on or None)."""
+    found = await _left_to_come_here(db, board, visit)
+    if found is None:
+        return False, None
+    left, other = found
+    if other.closed_at is not None or left.voided_at is not None or left.state != "out":
+        return True, None
+    # Nowhere else since. A meeting typed in afterward says nothing about now.
+    if await db.scalar(select(TeamMemberTag.id).join(TeamTagBoard, TeamTagBoard.id == TeamMemberTag.board_id).where(
+            TeamTagBoard.team_id == board.team_id, TeamTagBoard.logged_at.is_(None),
+            TeamMemberTag.membership_id == visit.membership_id, TeamMemberTag.id > visit.id, *COUNTED).limit(1)) is not None:
+        return True, None
+    return True, (left, other)
+
+
+async def _after_void(db, access, visit, moved, back):
+    """What striking the visit does to where the person is, for whoever may
+    strike it. The other activity is named only to someone who may see it."""
+    if back is not None:
+        left, other = back
+        return dict(state="in" if left.in_at else "en_route", nowhere=False,
+                    activity=other.name if await _sees_people(db, access, other) else None)
+    return dict(state=None, activity=None, nowhere=moved and visit.state in OPEN_STATES)
+
+
+async def after_void(db, access, board, member_tag_id):
+    """The same answer before it is struck."""
+    if not A.may_assist_tags(access, board):
+        raise HTTPException(403, DENIED)
+    visit = await _existing(db, board, member_tag_id)
+    person = await _person(db, access, visit.membership_id)
+    if not A.may_transition_tag(access, board, person[1], visit, "radio", "voided"):
+        raise HTTPException(403, DENIED)
+    return await _after_void(db, access, visit, *await _back_after_void(db, board, visit))
+
+
+async def void_tag(db, access, board, user, member_tag_id, data):
+    """(the struck row and what became of the person, (board, row) they went
+    back to or None). Striking a mistaken move undoes both halves: a person who
+    never left would otherwise be shown nowhere. The departure stays in the
+    history, and as with the move itself the recorder needs no rights there."""
+    row = await correct_tag(db, access, board, user, member_tag_id, data, void=True)
+    visit = await _existing(db, board, member_tag_id)
+    moved, back = await _back_after_void(db, board, visit)
+    row["after_void"] = await _after_void(db, access, visit, moved, back)
+    if back is None:
+        return row, None
+    left, other = back
+    left.state, left.out_at = row["after_void"]["state"], None
+    left.version += 1
+    recorded = now()
+    person = await _person(db, access, left.membership_id)
+    return row, (other, await _record(db, access, other, person, left, user, SimpleNamespace(channel=data.channel),
+                                      "restored", recorded, recorded, None))
 
 
 async def mark_heard(db, access, board, user, member_tag_id, data):

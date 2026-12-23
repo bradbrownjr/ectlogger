@@ -51,6 +51,8 @@ Change the name, description, country, region and programs, then click **Save**.
 
 **Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. **Restore** on the same tab brings the team back.
 
+[Close](/docs/team-leads/activities/#close-an-activity) any open activity first. If one is open, the team isn't archived, and the message lists each one with how many people are still in or en route.
+
 ## Units and their levels
 
 Units are optional. A team with one town and a dozen people may never need one. Add them when you want to give a roster manager part of the roster, or to see who belongs where.

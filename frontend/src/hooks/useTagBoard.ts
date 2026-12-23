@@ -53,9 +53,9 @@ export function useTagBoard(team: number, initial: Header) {
     // A successful self tag or header poll can already have loaded the detail.
     if (initial.actions.see_people) void refresh(false);
     const close = openTeamSocket(`tag-boards/${id}`, {
-      opened: retried => {
+      opened: () => {
         connected.current = true;
-        if (retried) void refresh();
+        void refresh();
         setOffline(false);
       },
       received: event => {

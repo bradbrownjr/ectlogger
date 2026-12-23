@@ -53,6 +53,14 @@ export interface Visit extends Person {
   actions: Record<'tag_in' | 'move' | 'tag_out' | 'assisted_in' | 'assisted_move' | 'assisted_out' | 'edit' | 'void' | 'im_ok' | 'heard' |
     'attendee_out' | 'confirm', boolean>;
 }
+/** What striking a visit does to where the person is. */
+export interface AfterVoid {
+  /** How they are shown again at the activity they were moved from. */
+  state: 'in' | 'en_route' | null;
+  /** That activity, for someone who may see it. */
+  activity: string | null;
+  nowhere: boolean;
+}
 // ========== MEETINGS ==========
 export type Purpose = 'business_meeting' | 'training' | 'exercise' | 'equipment_maintenance' | 'public_service' |
   'community_service' | 'emergency' | 'skywarn' | 'other';
@@ -79,7 +87,7 @@ interface AttendanceTimes {
 export interface MeetingAttendees {
   channel: 'paper' | 'in_person';
   attendees: (AttendanceTimes & { membership_id: number })[];
-  guests: (AttendanceTimes & Omit<Guest, 'unit_id'>)[];
+  guests: (AttendanceTimes & Omit<Guest, 'unit_id' | 'not_on_roster'>)[];
 }
 export interface MeetingLog extends MeetingAttendees {
   name: string;
@@ -97,7 +105,8 @@ export interface OpenActivity {
   name: string;
   kind: ActivityKind | null;
 }
-/** Where somebody being tagged in still is. activity and state are null for a recorder who may not know. */
+/** Where somebody being tagged in still is. activity and state are null for a recorder who may not know, and
+ * who can then move them only at the current time. */
 export interface Elsewhere {
   activity: string | null;
   state: 'in' | 'en_route' | null;
@@ -125,6 +134,7 @@ export interface MeetingOpening extends Opening {
 export interface Header extends Opening {
   id: number;
   opened_by: string | null;
+  /** Null on an open one with nobody running it. */
   keeper: string | null;
   opened_at: string;
   closed_at: string | null;
@@ -195,6 +205,8 @@ interface Guest {
   phone: string | null;
   email: string | null;
   unit_id: number | null;
+  /** The answer to "is this the member of that name?" was no. */
+  not_on_roster?: boolean;
 }
 
 // ========== SIGN-IN SHEET AND ITS LAYOUTS ==========
@@ -306,7 +318,8 @@ export function tagBoards(team: number) {
     change: (id: number, data: Change) => api.post<Visit>(`${root}/${id}/tags`, data),
     edit: (id: number, row: number, data: Fields & { version: number; in_at?: string; out_at?: string; en_route_at?: string }) =>
       api.patch<Visit>(`${root}/${id}/tags/${row}`, data),
+    afterVoid: (id: number, row: number) => api.get<AfterVoid>(`${root}/${id}/tags/${row}/after-void`),
     void: (id: number, row: number, data: { version: number; channel: Channel; reason: string }) =>
-      api.post<Visit>(`${root}/${id}/tags/${row}/void`, data),
+      api.post<Visit & { after_void: AfterVoid }>(`${root}/${id}/tags/${row}/void`, data),
   };
 }

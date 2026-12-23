@@ -1,9 +1,10 @@
 import { BACKEND_ORIGIN } from '../services/api';
 
 /** A Teams live connection that reconnects by itself, waiting longer each time up to 30 s.
- * retried is true once a connection has been lost, so the caller knows to read again. Returns its close. */
+ * opened: read again, on the first connection too. A change saved between the caller's first read and this moment
+ * was sent to nobody here. dropped's retried is true once an attempt has failed as well. Returns its close. */
 export function openTeamSocket(path: string, { opened, received, dropped }: {
-  opened: (retried: boolean) => void;
+  opened: () => void;
   received: (event: MessageEvent) => void;
   dropped: (retried: boolean) => void;
 }) {
@@ -20,7 +21,7 @@ export function openTeamSocket(path: string, { opened, received, dropped }: {
     socket = new WebSocket(url);
     socket.onopen = () => {
       if (stopped) return;
-      opened(attempts > 0);
+      opened();
       attempts = 0;
     };
     socket.onmessage = event => { if (!stopped) received(event); };
