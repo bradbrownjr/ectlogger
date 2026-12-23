@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -16,12 +16,19 @@ All notable changes to ECTLogger are documented here.
 
 ---
 
+# December 23, 2026
+
+## Improvements
+
+* **Net View: Catch a missed check-out** — When a net closes, you're now asked about any station that would be credited with more than 12 hours because its check-out wasn't recorded. Correct when the net ended, enter a check-out time, or confirm they stayed. If nobody answers, the net's manager gets one email with a link, so your log shows how long people really took part.
+
+---
+
 # December 22, 2026
 
 ## Improvements
 
 * **Statistics: Scheduled and ad hoc nets, and images to post** — The Statistics page now shows how many scheduled and ad hoc nets use ECTLogger beside the nets they've held, lays out its cards in two rows, and a new PNG button saves the figures and the check-in map as images ready to post.
-* **Net View: Catch a missed check-out** — When a net closes, you're now asked about any station that would be credited with more than 12 hours because its check-out wasn't recorded. Correct when the net ended, enter a check-out time, or confirm they stayed. If nobody answers, the net's manager gets one email with a link, so your log shows how long people really took part.
 
 ---
 
