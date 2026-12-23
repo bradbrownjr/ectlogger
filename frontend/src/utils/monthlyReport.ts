@@ -66,6 +66,10 @@ export function rowChoices(activity: Pick<ReportActivity, 'net_id'>, categories:
 
 export const activitiesIn = (activities: readonly ReportActivity[], row: ReportRow) =>
   activities.filter((activity) => activity.row === row);
+export const netSessions = (activities: readonly ReportActivity[]) => activities.filter((activity) => activity.net_session);
+
+/** What to save when a drafted text is edited: null (follow the draft) when it was left as drafted. */
+export const typedText = (text: string, drafted: string): string | null => (text.trim() === drafted.trim() ? null : text);
 
 // ---------- Since it was submitted ----------
 export function changeLine(change: ReportChange): string {

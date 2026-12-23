@@ -8,7 +8,7 @@ import type {
   MonthlyReportData, ReportEdit, ReportHeaderKey, ReportTextKey, ReportValueKey,
 } from '../../../services/teamReport';
 import {
-  categoryRows, formatValue, isHours, monthLabel, NET_ITEMS, typedNumber,
+  categoryRows, formatValue, isHours, monthLabel, NET_ITEMS, typedNumber, typedText,
 } from '../../../utils/monthlyReport';
 
 type Save = (edit: ReportEdit) => Promise<boolean>;
@@ -54,7 +54,7 @@ function HeaderRow({ name, item, label, data, busy, save }: Omit<Shared, 'teamId
   const toggle = () => { setText(entry.value); setOpen(!open); };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (await save({ header: { [name]: text.trim() || null } })) setOpen(false);
+    if (await save({ header: { [name]: typedText(text, entry.drafted)?.trim() || null } })) setOpen(false);
   };
   const shown = <>
     <Typography variant="body2" color="text.secondary">{label}</Typography>
@@ -170,7 +170,7 @@ function TextBlock({ name, label, data, busy, save }: Omit<Shared, 'teamId'> & {
       <TextField multiline minRows={3} maxRows={14} fullWidth size="small" value={text} autoFocus
         inputProps={{ maxLength: 8000, 'aria-label': label }} onChange={(event) => setText(event.target.value)} />
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        <ManagementButton variant="outlined" busy={busy} onClick={() => void send(text)}>Save</ManagementButton>
+        <ManagementButton variant="outlined" busy={busy} onClick={() => void send(typedText(text, entry.drafted))}>Save</ManagementButton>
         <ManagementButton onClick={() => setEditing(false)}>Cancel</ManagementButton>
         {entry.typed !== null && <ManagementButton busy={busy} onClick={() => void send(null)}>Use the drafted text</ManagementButton>}
       </Box>

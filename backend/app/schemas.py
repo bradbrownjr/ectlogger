@@ -7997,6 +7997,8 @@ class TeamReportActivity(BaseModel):
     net_id: int | None
     board_ids: list[int]
     row: TeamReportRow
+    # Counted in items 5 and 7, alone or beside its row.
+    net_session: bool
     default_row: TeamReportRow
     why: str
     moved: bool

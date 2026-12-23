@@ -34,6 +34,8 @@ export interface ReportActivity {
   net_id: number | null;
   board_ids: number[];
   row: ReportRow;
+  /** Counted in items 5 and 7, alone or beside its row. */
+  net_session: boolean;
   default_row: ReportRow;
   why: string;
   moved: boolean;

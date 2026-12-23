@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeLine, exactTime, formatValue, monthLabel, rowChoices, rowLabel, typedNumber } from './monthlyReport';
+import { changeLine, exactTime, formatValue, monthLabel, rowChoices, rowLabel, typedNumber, typedText } from './monthlyReport';
 
 const categories = { '8': 'Exercises', '9': 'Training events', '10': 'Public service events', '15': 'Unclassified events' };
 
@@ -26,6 +26,12 @@ describe('monthly report words', () => {
     expect(rowChoices({ net_id: null }, categories)).toEqual(['8', '9', '10', '15', 'off']);
     expect(rowLabel('9', categories)).toBe('9. Training events');
     expect(rowLabel('net', categories)).toBe('Net session (items 5 and 7)');
+  });
+
+  it('keeps following the draft when the text was saved as drafted', () => {
+    expect(typedText('Maine ', 'Maine')).toBeNull();
+    expect(typedText('', 'Maine')).toBe('');
+    expect(typedText('Vermont', 'Maine')).toBe('Vermont');
   });
 
   it('says what changed since submitting', () => {

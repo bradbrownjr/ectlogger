@@ -1,8 +1,9 @@
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Link, Stack, Typography } from '@mui/material';
+import TitleLink from '../../shared/TitleLink';
 import { recordDate } from '../MemberFields';
-import type { MonthlyReportData, ReportActivity, ReportValueKey } from '../../../services/teamReport';
-import { activitiesIn, exactTime } from '../../../utils/monthlyReport';
+import type { MonthlyReportData, ReportActivity, ReportRow, ReportValueKey } from '../../../services/teamReport';
+import { activitiesIn, exactTime, netSessions } from '../../../utils/monthlyReport';
 import { personLabel } from '../../../utils/tagBoard';
 import { boardPath, netPath, plural, recordPath } from '../../../utils/teamHours';
 
@@ -14,14 +15,13 @@ const list = { m: 0, pl: 2.5 } as const;
 const Note = ({ children }: { children: React.ReactNode }) =>
   <Typography variant="body2" color="text.secondary">{children}</Typography>;
 
-/** The activity's name, linked to its net or else its tag board, after its date. */
+/** The activity's name, linked to its net or else its own page, after its date. */
 export function ActivityName({ teamId, activity }: { teamId: number; activity: ReportActivity }) {
   return <>
     {recordDate(activity.date)}{' · '}
-    <Link component={RouterLink}
-      to={activity.net_id !== null ? netPath(activity.net_id) : boardPath(teamId, activity.board_ids)}>
+    <TitleLink to={activity.net_id !== null ? netPath(activity.net_id) : boardPath(teamId, activity.board_ids)}>
       {activity.name}
-    </Link>
+    </TitleLink>
   </>;
 }
 
@@ -47,7 +47,7 @@ function Members({ teamId, data }: { teamId: number; data: MonthlyReportData }) 
 }
 
 function Sessions({ teamId, data, stations }: { teamId: number; data: MonthlyReportData; stations?: boolean }) {
-  const sessions = activitiesIn(data.activities, 'net');
+  const sessions = netSessions(data.activities);
   if (!sessions.length) return <Note>No net sessions this month.</Note>;
   return <Box component="ul" sx={list}>
     {sessions.map((activity) => <Typography key={activity.key} component="li" variant="body2">
@@ -62,7 +62,7 @@ function Sessions({ teamId, data, stations }: { teamId: number; data: MonthlyRep
 
 // One of items 8 to 15: each event, and each member's time on it.
 function Events({ teamId, data, row }: { teamId: number; data: MonthlyReportData; row: string }) {
-  const events = data.activities.filter((activity) => activity.row === row);
+  const events = activitiesIn(data.activities, row as ReportRow);
   if (!events.length) return <Note>Nothing counted here this month.</Note>;
   const minutes = events.reduce((total, activity) => total + activity.minutes, 0);
   return <Stack spacing={1}>

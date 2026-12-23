@@ -2,7 +2,7 @@
 month, and each submitted month's snapshot
 
 Revision ID: 0035
-Revises: 0033
+Revises: 0034
 Create Date: 2026-12-23 00:16:18.830502
 
 """
@@ -15,7 +15,7 @@ import app.types  # noqa: F401  (autogenerate writes app.types.UTCDateTime())
 
 # revision identifiers, used by Alembic.
 revision: str = '0035'
-down_revision: Union[str, Sequence[str], None] = '0033'
+down_revision: Union[str, Sequence[str], None] = '0034'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -12,7 +12,7 @@ permalink: /docs/team-leads/monthly-report/
 
 # Monthly report
 
-The **Monthly report** page works out ARRL's Form 2, the monthly report an Emergency Coordinator (EC) sends to the Section Emergency Coordinator, from the team's nets and tag boards. It lists the items in the form's order. ARRL's site has no import, so you copy each value into it. ARRL describes each item in its [instructions for the automated Form 2](https://ares.arrl.org/aresform2instructions.pdf).
+The **Monthly report** page works out ARRL's Form 2, the monthly report an Emergency Coordinator (EC) sends to the Section Emergency Coordinator, from the team's nets and [activities](/docs/team-leads/activities/). It lists the items in the form's order. ARRL's site has no import, so you copy each value into it. ARRL describes each item in its [instructions for the automated Form 2](https://ares.arrl.org/aresform2instructions.pdf).
 
 Team administrators and roster managers can read the report. Team administrators and roster managers over the whole team can change it and mark it as submitted. A roster manager over units can only read it.
 
@@ -46,15 +46,15 @@ The page opens on last month. Choose another with **Month** and **Year**. Dates 
 
 Section, jurisdiction and Emergency Coordinator are remembered for the next month once you type them.
 
-Click an item's name to see the records behind it, with links to the nets, tag boards and people.
+Click an item's name to see the records behind it, with links to the nets, activities and people.
 
 Person-hours are the members' time, worked out as on [Team hours](/docs/team-leads/hours/#what-counts). External guests and travel are not in them. Hours are shown to one decimal place, and the exact time is listed under the item.
 
 ## Where an activity is counted
 
-Each activity is counted once. A net and the tag board linked to it are one activity.
+A net and the activity linked to it are one line in the report. Each line is one event in items 8 to 15, or a net session in items 5 and 7.
 
-- A tag board's meeting purposes decide the item. With more than one, the first in this list wins:
+- An activity's purposes decide the item. A drill starts with Exercise and an activation with Emergency. With more than one, the first in this list wins:
 
 <div class="table-scroll" markdown="1">
 
@@ -72,10 +72,11 @@ Each activity is counted once. A net and the tag board linked to it are one acti
 
 </div>
 
+- A net linked to a business meeting counts in items 5 and 7 as well, because the net was held too. With any other purpose, the net counts only in that item.
 - A net with no purpose is a net session, in items 5 and 7.
 - A net with a drill plan and no purpose goes to item 9. ARRL asks for special training nets, such as for a Simulated Emergency Test, to be reported there and not in item 5.
-- A tag board with no purpose goes to item 15.
-- A tag board with no purpose that nobody signed in on is left off.
+- An activity with no purpose goes to item 15.
+- An activity nobody signed in on is left off, unless a net is linked to it.
 
 To move an activity, choose another item in its **Counted in** box under **Activities**. To leave it off, choose **Left off the report** and say why.
 

@@ -14,7 +14,7 @@ const keys = ['members', 'net_sessions', 'nts_sessions', 'net_participants',
 
 const activity: ReportActivity = {
   key: 'board-3', name: 'Work night', date: '2026-11-18', started_at: '2026-11-18T18:00:00-05:00', open: false,
-  net_id: null, board_ids: [3], row: 'off', default_row: '15', why: 'No purpose set', moved: true, reason: 'Test board',
+  net_id: null, board_ids: [3], row: 'off', net_session: false, default_row: '15', why: 'No purpose set', moved: true, reason: 'Test board',
   minutes: 50, people: [], guests: [], stations: [], missing: [], unresolved: [],
 };
 const data: MonthlyReportData = {

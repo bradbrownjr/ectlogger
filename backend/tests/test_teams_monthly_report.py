@@ -183,7 +183,7 @@ async def test_the_hand_worked_month(w):
     by_date = {a["date"]: a for a in content["activities"]}
     assert by_date["2026-11-03"]["stations"] == ["K1VIS", "KC1AAAA", "KC1BBBB", "KC1CCCC", "KC1GGGG"]
     assert by_date["2026-11-14"]["why"].startswith("A net with a drill plan")
-    assert by_date["2026-11-12"]["why"] == "Purpose: Training"
+    assert by_date["2026-11-12"]["why"] == "Purpose: Training."
     assert [p["minutes"] for p in by_date["2026-11-12"]["guests"]] == [60]
     assert [(e["membership_id"], e["reason"]) for e in by_date["2026-11-25"]["missing"]] == [
         (people["b"].id, "still_tagged_in")]
@@ -227,19 +227,51 @@ async def test_the_report_agrees_with_the_hours_page(w):
     # What the team said it was comes before what the drill plan suggests.
     (["exercise"], True, True, "8"),
     (["skywarn"], False, True, "13"),
+    (["business_meeting"], False, True, "14"),
 ])
 async def test_default_row(purposes, drill, has_net, expected):
     activity = SimpleNamespace(net_id=1 if has_net else None, people=[1], missing=[], unresolved=[], not_counted=[])
     assert R.default_row(activity, purposes, drill)[0] == expected
 
 
-async def test_a_board_nobody_signed_in_on_is_left_off(w):
+async def test_a_net_at_a_meeting_is_a_net_session_and_a_meeting(w):
+    a, b = await w.person("KC1AAAA"), await w.person("KC1BBBB")
+    net = await net_named(w, "Thursday net", "11-12 19:00", "11-12 20:00")
+    meeting = await named(w, "Business night", "11-12 18:00", "11-12 20:00", ["business_meeting"], net=net)
+    await w.visit(meeting, a, "11-12 18:00", "11-12 20:00")
+    await w.check_in(net, b, "11-12 19:00")
+    special = await net_named(w, "Storm net", "11-13 19:00", "11-13 20:00")
+    storm = await named(w, "Storm watch", "11-13 18:00", "11-13 20:00", ["skywarn"], net=special)
+    await w.visit(storm, a, "11-13 18:00", "11-13 20:00")
+    await w.check_in(special, b, "11-13 19:00")
+    await w.db.commit()
+    content = await R.build(w.db, w.team, ZONE, MONTH, AT, None, {})
+    values = {key: entry["value"] for key, entry in content["values"].items()}
+    # The meeting: one event, 2 h + 1 h, and its net with B as one station. The storm net is special: item 13 alone.
+    assert (values["count_14"], values["hours_14"], values["net_sessions"], values["net_participants"]) == (1, 3.0, 1, 1)
+    assert values["count_13"] == 1
+    first = content["activities"][0]
+    assert first["net_session"] and first["why"] == "Purpose: Business meeting. Its net also counts in items 5 and 7."
+    rows = [row[1:4] for row in R.csv_rows(content, False) if row[1] == "Record"]
+    assert ["Record", "5", "Net session"] in rows and ["Record", "14", "Meetings"] in rows
+    # Moved to another item, it is that item's alone. Left off, it is nowhere.
+    for row, reason in (("11", None), ("off", "Test")):
+        moved = await R.build(w.db, w.team, ZONE, MONTH, AT, None,
+                              {"placements": {first["key"]: {"row": row, "reason": reason}}})
+        assert moved["values"]["net_sessions"]["value"] == 0, row
+
+
+async def test_an_activity_nobody_signed_in_on_is_left_off(w):
     await named(w, "Opened by mistake", "11-05 10:00", "11-05 10:01")
     await named(w, "Planned meeting", "11-06 10:00", "11-06 11:00", ["business_meeting"])
     await w.db.commit()
     content = await R.build(w.db, w.team, ZONE, MONTH, AT, None, {})
-    assert [(a["row"], a["reason"]) for a in content["activities"]] == [("off", "Nobody signed in."), ("14", None)]
-    assert content["values"]["count_15"]["value"] == 0 and content["values"]["count_14"]["value"] == 1
+    assert [(a["row"], a["reason"]) for a in content["activities"]] == [("off", "Nobody signed in.")] * 2
+    assert content["values"]["count_15"]["value"] == content["values"]["count_14"]["value"] == 0
+    # The meeting did take place: moving it back counts it.
+    key = content["activities"][1]["key"]
+    content = await R.build(w.db, w.team, ZONE, MONTH, AT, None, {"placements": {key: {"row": "14"}}})
+    assert content["values"]["count_14"]["value"] == 1
 
 
 async def test_the_current_month_counts_members_as_of_now(w):

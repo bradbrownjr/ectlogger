@@ -45,6 +45,10 @@ CATEGORIES = {
     "15": "Unclassified events",
 }
 ROWS = (NET_ROW, *CATEGORIES, OFF_ROW)
+# A net held at a business meeting is still a net session, so it counts in items
+# 5 and 7 as well as in the meeting's row. ARRL's item 5 sends only "special
+# training nets" and "other special nets" to the event items instead.
+SESSION_ROWS = (NET_ROW, "14")
 
 # Each event counts in one row, so with several purposes the first of these wins.
 # ARRL's items 8 to 15 say what each row holds. Equipment maintenance goes to 10
@@ -92,19 +96,23 @@ def _shown(drafted, typed):
 # ========== WHERE AN ACTIVITY IS COUNTED ==========
 
 def default_row(activity, purposes, has_drill):
-    """(row, why). The team's own purposes on the board come first. A net with
-    a drill plan and no purpose is a special training net, which ARRL's item 5
-    says to report under item 9."""
+    """(row, why). An activity nobody signed in on was most likely started by
+    mistake (each kind starts with a purpose, so a purpose doesn't say it took
+    place). Then the team's own purposes come first. A net with a drill plan
+    and no purpose is a special training net, which ARRL's item 5 says to
+    report under item 9."""
+    if activity.net_id is None and not (
+            activity.people or activity.missing or activity.unresolved or activity.not_counted):
+        return OFF_ROW, "Nobody signed in."
     for purpose, row, label in PURPOSE_ROWS:
         if purpose in purposes:
-            return row, f"Purpose: {label}"
+            also = " Its net also counts in items 5 and 7." if activity.net_id is not None and row in SESSION_ROWS else ""
+            return row, f"Purpose: {label}.{also}"
     if activity.net_id is not None:
         if has_drill:
             return "9", "A net with a drill plan. ARRL counts special training nets in item 9."
-        return NET_ROW, "A net"
-    if not (activity.people or activity.missing or activity.unresolved or activity.not_counted):
-        return OFF_ROW, "Nobody signed in."
-    return "15", "No purpose set"
+        return NET_ROW, "A net."
+    return "15", "No purpose set."
 
 
 # ========== ITEM 4 ==========
@@ -187,20 +195,21 @@ async def build(db, team, zone, month, instant, header, edits):
         found = sorted({p for board_id in activity.board_ids for p in purposes.get(board_id) or []})
         automatic, why = default_row(activity, found, activity.net_id in drills)
         moved = placements.get(activity.key)
+        row = moved["row"] if moved else automatic
         team_people = [dict(p.person, minutes=p.minutes) for p in activity.team]
         guests = [dict(p.person, minutes=p.minutes) for p in activity.externals]
         rows.append(dict(
             key=activity.key, name=activity.name, date=activity.day.isoformat(),
             started_at=activity.started_at.astimezone(ZoneInfo(zone)).isoformat(), open=activity.open,
             net_id=activity.net_id, board_ids=activity.board_ids,
-            row=moved["row"] if moved else automatic, default_row=automatic, why=why, moved=moved is not None,
+            row=row, net_session=activity.net_id is not None and row in SESSION_ROWS, default_row=automatic, why=why, moved=moved is not None,
             reason=(moved or {}).get("reason") or (why if not moved and automatic == OFF_ROW else None),
             minutes=sum(p["minutes"] for p in team_people), people=team_people, guests=guests,
             stations=sorted(stations.get(activity.net_id, ())),
             missing=activity.missing, unresolved=activity.unresolved))
 
     # ---------- Items 4 to 15 ----------
-    held = [a for a in rows if a["row"] == NET_ROW]
+    held = [a for a in rows if a["net_session"]]
     computed = {"members": len(members), "net_sessions": len(held), "nts_sessions": None,
                 "net_participants": sum(len(a["stations"]) for a in held)}
     minutes = {}
@@ -300,14 +309,14 @@ def csv_rows(content, submitted):
     for member in content["unknown_members"]:
         yield line("Record", "4", "Not counted", person=member, note=member["message"])
     for activity in content["activities"]:
-        if activity["row"] == NET_ROW:
+        if activity["net_session"]:
             yield line("Record", "5", "Net session", activity=activity)
             for callsign in activity["stations"]:
                 yield line("Record", "7", "Station", activity=activity,
                            person=dict(membership_id="", name="", callsign=callsign))
-        elif activity["row"] == OFF_ROW:
+        if activity["row"] == OFF_ROW:
             yield line("Record", "", "Left off the report", activity=activity, note=activity["reason"] or "")
-        else:
+        elif activity["row"] != NET_ROW:
             row, label = activity["row"], CATEGORIES[activity["row"]]
             if not activity["people"]:
                 yield line("Record", row, label, activity=activity, minutes=0)

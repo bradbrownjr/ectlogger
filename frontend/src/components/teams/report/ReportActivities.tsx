@@ -67,9 +67,9 @@ export default function ReportActivities({ teamId, data, busy, save }: {
   return <Paper component="section" aria-label="Activities" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
     <Typography variant="h6" component="h2">Activities</Typography>
     <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-      Each net and tag board is counted in one place. A net and its tag board are one activity.
+      Choose where each one is counted. A net and the activity linked to it are one line.
     </Typography>
-    <ManagementList items={data.activities} label="activities" empty="No nets or tag boards in this month."
+    <ManagementList items={data.activities} label="activities" empty="No nets or activities in this month."
       matches={(activity, query) => `${activity.name} ${activity.date} ${recordDate(activity.date)}`.toLocaleLowerCase().includes(query)}
       render={(activity) => <ActivityPlace key={activity.key} teamId={teamId} data={data} activity={activity} busy={busy} save={save} />} />
   </Paper>;

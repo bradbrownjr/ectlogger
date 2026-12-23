@@ -177,7 +177,7 @@ export default function HoursReport({ teamId, data }: { teamId: number; data: Ho
       <Typography variant="h6" component="h2" sx={{ mb: 1 }}>{data.whole_team ? 'Activities' : 'Your activities'}</Typography>
       {/* Newest first; the server sends them oldest first. */}
       <ManagementList items={[...data.activities].reverse()} label="activities" matches={matchesActivity}
-        empty={data.whole_team ? 'No nets or tag boards in this period.' : 'You have no nets or tag boards in this period.'}
+        empty={data.whole_team ? 'No nets or activities in this period.' : 'You have no nets or activities in this period.'}
         render={(activity) => <ActivityRow key={activity.key} teamId={teamId} activity={activity} wholeTeam={data.whole_team} />} />
     </Paper>
 
