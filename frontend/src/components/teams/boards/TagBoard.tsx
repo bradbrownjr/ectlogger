@@ -122,8 +122,11 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
   return <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
     <Stack spacing={1}>
       <Box sx={wrap}>
-        <IconButton aria-label="Back to activities" sx={{ minWidth: 44, minHeight: 44 }} onClick={back}><ArrowBack /></IconButton>
-        <Typography variant="h5" component="h2">{view.name}</Typography>
+        {/* One unit, so on a phone a long name wraps beside the arrow and never below it. */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          <IconButton aria-label="Back to activities" sx={{ minWidth: 44, minHeight: 44 }} onClick={back}><ArrowBack /></IconButton>
+          <Typography variant="h5" component="h2" sx={{ minWidth: 0 }}>{view.name}</Typography>
+        </Box>
         <Chip size="small" variant="outlined" label={kindLabel(view.kind)} />
         {view.closed_at && <Chip size="small" label="Closed" />}
       </Box>
