@@ -1,6 +1,21 @@
 {
-  "version": "2026.12.22",
+  "version": "2026.12.23",
   "entries": [
+    {
+      "version": "2026.12.23",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "title": "Bug Fixes",
+          "type": "bugfix",
+          "items": [
+            {
+              "text": "Net View: Unauthenticated messages blocked — Someone who wasn't signed in could make chat or status messages appear for everyone viewing a net. ECTLogger now ignores those messages, so you see only what it saved or net control sent."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "2026.12.22",
       "date": "2026-12-22",
