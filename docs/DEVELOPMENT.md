@@ -2829,10 +2829,12 @@ write. These are the authoritative events:
 | `tag_boards_changed` | `routers/teams_tag_boards.py` after any committed change to one of the team's boards. List socket only, with no data. |
 | `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void (and for the visit it puts back, on that board), heard entry, or an "I was there" sent or confirmed. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
 
-**Client-originated (relayed, net socket only)** — the socket handler in `main.py` sanitizes whatever a
-client sends and rebroadcasts it verbatim to the net, defaulting the type to `message`.
-The server does not generate or validate these; they are peer-to-peer nudges telling
-other clients to refetch:
+**Client-originated (relayed, net socket only)** — the socket handler in `main.py` relays only the types
+in `RELAYED_MESSAGE_TYPES`, and only from net control (`_may_relay`: `check_net_permission`
+with NCS and Logger, asked for each message). It drops everything else, so a guest or a
+station can't send other viewers a made-up `chat_message` or `net_status_change`. Until
+2026-12-23 it relayed any type from anyone. The server doesn't check their contents; they
+are peer-to-peer nudges telling other clients to refetch:
 
 | Type | Sent by | Effect on receivers |
 |---|---|---|

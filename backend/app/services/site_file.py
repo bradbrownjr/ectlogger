@@ -5,9 +5,11 @@ team's location import (routers/teams_locations.py). It only reads: matching
 columns, choosing a type and saving all happen afterward, through each
 feature's own save. The file is never stored.
 """
+import asyncio
 import csv
 import datetime as dt
 import io
+import zipfile
 from typing import Optional
 
 from fastapi import HTTPException, UploadFile
@@ -19,6 +21,9 @@ from app.schemas import SiteFileResponse
 # more than that.
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_FILE_ROWS = 2000
+# The parts of a workbook unpack in full before its first row is read, and a
+# 45 KB file can hold a million repeated strings (30 s to parse).
+MAX_UNPACKED_BYTES = 4 * 1024 * 1024
 MAX_FILE_COLUMNS = 40
 
 
@@ -41,6 +46,11 @@ def _read_xlsx(data: bytes, sheet: Optional[str]):
     # without it.
     import defusedxml  # noqa: F401
     from openpyxl import load_workbook
+    # Pictures don't count: they are never read.
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        if sum(part.file_size for part in archive.infolist()
+               if not part.filename.startswith("xl/media/")) > MAX_UNPACKED_BYTES:
+            raise HTTPException(status_code=413, detail="That workbook is too large to read. Save the sheet you need as CSV.")
     # data_only reads the value Excel last saved, never the formula.
     workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     try:
@@ -81,7 +91,7 @@ async def read_site_upload(file: UploadFile, sheet: Optional[str]) -> SiteFileRe
     name = (file.filename or '').lower()
     try:
         if name.endswith('.xlsx') or data[:2] == b'PK':
-            sheets, chosen, rows, truncated = _read_xlsx(data, sheet)
+            sheets, chosen, rows, truncated = await asyncio.to_thread(_read_xlsx, data, sheet)
         elif name.endswith('.csv') or name.endswith('.txt'):
             sheets, chosen, rows, truncated = _read_csv(data)
         else:

@@ -14,6 +14,7 @@ The rules pinned here:
   and refuses non-editors and oversized files
 """
 import io
+import zipfile
 
 import pytest
 from openpyxl import Workbook
@@ -219,3 +220,16 @@ async def test_a_coverage_report_cant_place_a_station_at_a_hidden_site(client, d
     resp = await client.put(f"/api/nets/{net.id}/can-hear-reports",
                             json={**payload, "coverage_site_id": sites["Naples Shelter"]["id"]}, headers=auth_headers(other))
     assert resp.status_code == 200, resp.text
+
+
+@pytest.mark.asyncio
+async def test_a_small_workbook_that_unpacks_huge_is_refused(client, db, owner):
+    net = await _net(db, owner)
+    packed = io.BytesIO(_xlsx([["Name"], ["Shelter"]]))
+    with zipfile.ZipFile(packed, "a", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/extra.xml", b" " * (5 * 1024 * 1024))
+    assert len(packed.getvalue()) < 100_000
+    resp = await client.post(
+        f"/api/nets/{net.id}/coverage-sites/read-file",
+        files={"file": ("sites.xlsx", packed.getvalue(), "application/octet-stream")}, headers=auth_headers(owner))
+    assert resp.status_code == 413 and "too large" in resp.json()["detail"]
