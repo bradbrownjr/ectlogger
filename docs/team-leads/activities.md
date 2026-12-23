@@ -50,14 +50,14 @@ The keeper and team administrators can record visits across the team. Roster man
 3. Choose the **Channel** you heard from them on. For a paper attendance sheet, choose **Paper**.
 4. Enter the time on the sheet or the time they reported. Leave it blank to use the current time.
 5. Choose a team location, enter a place name or choose **Mobile**.
-6. Fill in the task, expected departure and round trip travel minutes if known.
+6. Fill in the task, expected departure and round trip travel minutes if known. For someone en route, you can also enter **Expected arrival**.
 7. Click **Tag in** or **En route**.
 
 For a visitor, choose **Add guest** first. Enter their name and any details they give you. Choose a unit if required. Click **Add guest**, then choose them under **Tag in**. The guest has an External record and stays out of the member directory and headcount.
 
 If the name or callsign you type belongs to a member you can tag in, you're asked "Morgan Lee is on the roster. Tag in the member instead?" Choose **Tag in member**, or **Add as a guest** if it's someone else.
 
-There's no field for an expected arrival. For someone en route, the expected departure is when they should be done and leaving.
+**Expected arrival** is when someone en route should get there. If they aren't tagged in by then, they show as [overdue](#find-anyone-overdue). Leave it blank and someone en route is overdue only after their expected departure.
 
 ## Move someone from another activity
 
@@ -97,10 +97,13 @@ Each row shows when the person was last heard from and how. These count:
 
 A check-in someone else typed with the person's callsign doesn't count, and neither does one from before the tag began. Net control's entries stop counting if that operator steps down. A tap on a [sign-in tablet](#set-up-a-sign-in-tablet) starts or ends a visit and doesn't count as hearing from anyone, because anybody in the room can tap a name. If that tap is all there is, **Last heard** shows the arrival time and the check interval runs from it. **Edit** corrects the record and doesn't count as hearing from anyone.
 
-A row is overdue in two cases:
+A row is overdue in three cases:
 
 - **Overdue: not heard from** means the check interval has passed since the last contact. This is for people tagged in, not people en route.
+- **Overdue: past expected arrival** means someone en route isn't tagged in yet. Tagging them in ends it. The time stays on their row.
 - **Overdue** means the expected departure has passed. This includes people still en route.
+
+If an expected time is wrong, choose **Edit** on the row. An expected time never tags anyone in or out.
 
 Overdue people are listed at the top of the activity and first at their place. When you reach someone, choose **Heard** on their row and pick **Radio**, **Phone** or **In person**. If a report was relayed, enter the time of the contact.
 
@@ -108,7 +111,7 @@ An open activity refreshes at least once a minute while the timer runs. It plays
 
 ### The overdue email
 
-The keeper gets one email for each activity, listing everyone overdue there, with each person's place and last contact. It goes within a few minutes of someone becoming overdue, then at most once per check interval while anyone still is. With the interval off, it repeats at most once an hour. After a handover it goes to the new keeper.
+The keeper gets one email for each activity, listing everyone overdue there, with each person's place and last contact, and the expected arrival or departure they've passed. It goes within a few minutes of someone becoming overdue, then at most once per check interval while anyone still is. With the interval off, it repeats at most once an hour. After a handover it goes to the new keeper.
 
 It goes to the address the keeper signs in with. If the keeper has turned off email notifications, or their address doesn't accept email, it goes to the team administrators instead and says why. It also goes to them when no one is running the activity. **Open the activity** in the email goes to it. Sign in first if asked.
 

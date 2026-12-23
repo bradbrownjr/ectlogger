@@ -14,7 +14,7 @@ export function isWaiting(row: Visit) {
   return row.pending && !row.voided_at;
 }
 
-/** Overdue either way: past the expected departure, or not heard from within the check interval. */
+/** Overdue either way: past an expected arrival or departure, or not heard from within the check interval. */
 export function isOverdue(row: Visit) {
   return isOpen(row) && Boolean(row.overdue || row.not_heard);
 }
@@ -32,7 +32,8 @@ export const heardSources: Record<HeardSource, string> = {
 /** Whether time alone can change this board, so it needs refreshing with nobody touching it. */
 export function hasTimer(board: Board) {
   return !board.closed_at && board.tags.some(isOpen)
-    && Boolean(board.check_minutes || board.roll_call_started_at || board.net_id || board.tags.some(row => row.expected_out_at));
+    && Boolean(board.check_minutes || board.roll_call_started_at || board.net_id
+      || board.tags.some(row => row.expected_out_at || (row.state === 'en_route' && row.expected_in_at)));
 }
 
 // Groups the people still on the board by place, overdue first, so nobody who

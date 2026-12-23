@@ -118,11 +118,22 @@ async def recorder_names(db, events):
     return name
 
 
+def past_expected_out(visit, instant):
+    return (visit.state in OPEN_STATES and visit.voided_at is None and visit.expected_out_at is not None
+            and visit.expected_out_at < instant)
+
+
+def past_arrival(visit, instant):
+    """Still en route past the expected arrival. Arriving ends it: the time
+    stays on the row and no longer counts."""
+    return (visit.state == "en_route" and visit.voided_at is None and visit.expected_in_at is not None
+            and visit.expected_in_at < instant)
+
+
 def overdue(visit, instant):
     """A prompt only. Departed and struck rows never count. En route does: somebody
     who set off and never arrived is missing too."""
-    return (visit.state in OPEN_STATES and visit.voided_at is None and visit.expected_out_at is not None
-            and visit.expected_out_at < instant)
+    return past_expected_out(visit, instant) or past_arrival(visit, instant)
 
 
 def presence_minutes(visit):
@@ -251,9 +262,12 @@ async def headers(db, access, boards):
     mine = visit.membership_id == access.membership_id
     present = visit.state == "in"
     confirmed = visit.pending.is_(False)
+    # overdue() as SQL.
+    late_out = visit.state.in_(OPEN_STATES) & (visit.expected_out_at < instant)
+    late_in = (visit.state == "en_route") & (visit.expected_in_at < instant)
     counts = await db.execute(select(
         visit.board_id, func.count(case((present, 1))), func.count(case((visit.state == "en_route", 1))),
-        func.count(case((visit.state.in_(OPEN_STATES) & (visit.expected_out_at < instant), 1))),
+        func.count(case((late_out | late_in, 1))),
         func.count(case((mine & confirmed, 1))), func.count(case((mine & visit.state.in_(OPEN_STATES), 1))),
         func.count(case((mine & present, 1))), func.count(case((mine, 1))), func.count(case((~confirmed, 1))),
         func.count(distinct(case((confirmed & visit.in_at.is_not(None), visit.membership_id)))), func.count(),
@@ -403,12 +417,14 @@ async def _rows(db, access, board, visits, people, *, single=False):
         contact = status.get(visit.id, accountability.NO_STATUS)
         _, target, identity = people[visit.membership_id]
         times = {field: value.astimezone(zone) if (value := getattr(visit, field)) else None
-                 for field in ("en_route_at", "in_at", "out_at", "expected_out_at", "voided_at")}
+                 for field in ("en_route_at", "in_at", "out_at", "expected_out_at", "expected_in_at",
+                               "voided_at")}
         rows.append(dict(
             **identity, **times, id=visit.id, board_id=board.id, ordinal=visit.ordinal, version=visit.version,
             state=visit.state, place=_place(visit, places), location_id=visit.location_id, place_text=visit.place_text,
             mobile=visit.mobile, task_label=visit.task_label, travel_minutes=visit.travel_minutes,
-            presence_minutes=presence_minutes(visit), overdue=overdue(visit, instant), open_at_close=visit.open_at_close,
+            presence_minutes=presence_minutes(visit), overdue=overdue(visit, instant),
+            past_arrival=past_arrival(visit, instant), open_at_close=visit.open_at_close,
             pending=visit.pending,
             last_heard_at=contact.heard.at.astimezone(zone) if contact.heard else None,
             last_heard_source=contact.heard.source if contact.heard else None,
@@ -774,7 +790,7 @@ async def _existing(db, board, member_tag_id):
 async def _apply_fields(db, board, visit, data, *, skip_place=False):
     if "place" in data.model_fields_set and not skip_place:
         await _set_place(db, board, visit, data.place)
-    for field in ("task_label", "travel_minutes", "expected_out_at"):
+    for field in ("task_label", "travel_minutes", "expected_out_at", "expected_in_at"):
         if field in data.model_fields_set:
             setattr(visit, field, getattr(data, field))
 
@@ -959,9 +975,13 @@ async def correct_tag(db, access, board, user, member_tag_id, data, *, void=Fals
             if value is None or getattr(visit, field) is None:
                 raise HTTPException(422, "Only recorded times can be corrected.")
             setattr(visit, field, value.astimezone(timezone.utc))
+        if "expected_in_at" in fields and visit.en_route_at is None:
+            raise HTTPException(422, "Only someone who reported En route has an expected arrival.")
         await _apply_fields(db, board, visit, data)
         if fields == {"expected_out_at"}:
             kind = "expected_out_changed"
+        elif fields == {"expected_in_at"}:
+            kind = "expected_in_changed"
         note = data.note
     visit.version += 1
     return await _record(db, access, board, person, visit, user, data, kind, recorded, recorded, note)

@@ -55,7 +55,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
   const move = useTagMove();
   const [values, setValues] = useState<Record<string, string>>({
     channel: self ? 'self' : board?.is_meeting ? 'in_person' : 'radio', task: row?.task_label ?? '', travel: row?.travel_minutes?.toString() ?? '',
-    expected: row?.expected_out_at?.slice(0, 16) ?? '', place: row?.place_text ?? '',
+    expected: row?.expected_out_at?.slice(0, 16) ?? '', arrival: row?.expected_in_at?.slice(0, 16) ?? '', place: row?.place_text ?? '',
     // Someone new to a meeting is at its place unless changed here.
     site: row?.mobile ? 'mobile' : row?.location_id?.toString() ?? (board?.is_meeting && !row ? 'board' : 'text'),
     in_at: (kind === 'claim' && board?.is_meeting ? board.opened_at : row?.in_at)?.slice(0, 16) ?? '',
@@ -134,6 +134,8 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         if (kind !== 'out') {
           if (values.task !== (row?.task_label ?? '')) fields.task_label = text('task');
           if (values.expected !== (row?.expected_out_at?.slice(0, 16) ?? '')) fields.expected_out_at = instant(values.expected, zone);
+          // Only the En route and Edit forms show it, so no other change sends it.
+          if (values.arrival !== (row?.expected_in_at?.slice(0, 16) ?? '')) fields.expected_in_at = instant(values.arrival, zone);
           if (values.site !== 'board' && (!row || kind === 'moved' || values.site !== (row.mobile ? 'mobile' : row.location_id?.toString() ?? 'text')
             || values.place !== (row.place_text ?? ''))) {
             fields.place = values.site === 'mobile' ? { mobile: true } : values.site === 'text'
@@ -247,6 +249,9 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         </TextField>
         {values.site === 'text' && <TextField required label="Place name" {...field('place')} />}
         <TextField label="Task" {...field('task')} />
+        {/* A new En route, or a correction for someone who is or was expected. */}
+        {(kind === 'en_route' || (kind === 'edit' && row?.en_route_at && (row.state === 'en_route' || row.expected_in_at))) &&
+          time('arrival', 'Expected arrival')}
         {time('expected', 'Expected out')}
       </>}
     </>}

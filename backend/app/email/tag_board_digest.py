@@ -44,16 +44,23 @@ def clock(value, zone):
     return f"{local.strftime('%a, %b')} {local.day}, {local.strftime('%H:%M')}"
 
 
+def _reason(reason, person, zone):
+    """Why someone is listed, in the words of the email."""
+    if reason == "past_arrival":
+        return f"past expected arrival, {clock(person.expected_in_at, zone)}"
+    if reason == "past_expected":
+        return f"past expected out, {clock(person.expected_out_at, zone)}"
+    return {"not_heard": "not heard from", "unanswered": "no answer to the roll call"}[reason]
+
+
 async def send_tag_board_digest(to_email, unsubscribe_token, url, board_name, people, zone, now, unreached=None):
     """One email for everyone overdue: names, places and times, never a note
     or a task. Raises when the send fails, so the caller can try again."""
     rows = [dict(
         label=" · ".join(part for part in (person.name, person.callsign) if part) or "No name recorded",
         place=person.place or "No place recorded",
-        reasons=("still en route; " if person.en_route else "") + "; ".join(
-            f"past expected out, {clock(person.expected_out_at, zone)}" if reason == "past_expected"
-            else {"not_heard": "not heard from", "unanswered": "no answer to the roll call"}[reason]
-            for reason in person.reasons),
+        reasons=("still en route; " if person.en_route else "")
+        + "; ".join(_reason(reason, person, zone) for reason in person.reasons),
         heard=clock(person.last_heard_at, zone), source=SOURCES.get(person.source),
     ) for person in people]
     # Names and the board's name are typed by people, so the template autoescapes.

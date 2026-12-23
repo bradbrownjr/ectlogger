@@ -3816,6 +3816,8 @@ class TeamMemberTag(Base):
     in_at = Column(UTCDateTime)
     out_at = Column(UTCDateTime)
     expected_out_at = Column(UTCDateTime)
+    # When someone en route should get there. Means nothing once they're in.
+    expected_in_at = Column(UTCDateTime)
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     mobile = Column(Boolean, nullable=False, default=False)

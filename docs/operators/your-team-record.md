@@ -221,14 +221,14 @@ Opening the email's link changes nothing until you click. Nobody can link themse
 2. Choose **Activities**, then the one you're at under **Open now**. If nothing is open, ask whoever is running it when it will start.
 3. Choose **Tag me in** when you arrive. If you're still travelling and the team uses **En route**, choose that first.
 4. Choose a team location, enter a place name or choose **Mobile**.
-5. Enter your task and expected departure if you know them. Times use the team's time zone.
+5. Enter your task and expected departure if you know them. With **En route**, you can also enter **Expected arrival**. Times use the team's time zone.
 6. Click **Tag in** or **En route**. If you chose **En route**, choose **Tag me in** on your row when you arrive.
 7. Use **Move me** if you change places.
 8. Choose **Tag me out** when you leave. Enter your round trip travel minutes if known and click **Tag out**.
 
 The keeper, roster staff and other teammates with a visit at this activity can see where you are. If the keeper calls the roll, choose **I'm OK** on your row or at the top of the page. The button shows only during a roll call.
 
-Your row shows when you were last heard from. Checking in or chatting on the activity's linked net from your own account counts. If the team hasn't heard from you for a while, or you're past your expected departure, you show as **Overdue** and stay tagged in. If the activity has closed, tell the keeper when you left.
+Your row shows when you were last heard from. Checking in or chatting on the activity's linked net from your own account counts. If the team hasn't heard from you for a while, you're past your expected departure, or you're still en route past your expected arrival, you show as **Overdue**. You stay tagged in or en route. If the activity has closed, tell the keeper when you left.
 
 ### If you're still in somewhere else
 

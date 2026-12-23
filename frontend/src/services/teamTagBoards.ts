@@ -31,6 +31,8 @@ export interface Visit extends Person {
   mobile: boolean;
   task_label: string | null;
   expected_out_at: string | null;
+  /** When someone en route should get there. Means nothing once they're in. */
+  expected_in_at: string | null;
   en_route_at: string | null;
   in_at: string | null;
   out_at: string | null;
@@ -38,8 +40,10 @@ export interface Visit extends Person {
   open_at_close: boolean;
   /** The person's own "I was there", not confirmed. It counts for nothing yet. */
   pending: boolean;
-  /** Past the expected departure. */
+  /** Past the expected departure, or en route past the expected arrival. */
   overdue: boolean;
+  /** Still en route past the expected arrival. */
+  past_arrival: boolean;
   last_heard_at: string | null;
   last_heard_source: HeardSource | null;
   /** Longer than the board's check interval since last heard. */
@@ -187,6 +191,7 @@ export interface Fields {
   place?: { mobile: true } | { location_id: number } | { place_text: string };
   task_label?: string | null;
   expected_out_at?: string | null;
+  expected_in_at?: string | null;
   travel_minutes?: number | null;
 }
 interface Change extends Fields {

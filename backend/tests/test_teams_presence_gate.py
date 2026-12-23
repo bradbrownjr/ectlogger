@@ -73,7 +73,8 @@ def replay(events):
             struck = True
         elif event.kind == "edited":
             corrected = True
-        elif event.kind not in ("expected_out_changed", "heard", "roll_call_unanswered", "confirmed"):
+        elif event.kind not in ("expected_out_changed", "expected_in_changed", "heard", "roll_call_unanswered",
+                                "confirmed"):
             raise ValueError(f"unknown event {event.kind}")
     return state, struck, times, corrected
 
@@ -89,7 +90,7 @@ async def problems(session, *, app=True):
     visit = TeamMemberTag
     visit_rows = {row.id: row for row in await session.execute(select(
         visit.id, visit.board_id, visit.membership_id, visit.state, visit.voided_at, visit.pending, visit.open_at_close,
-        visit.en_route_at, visit.in_at, visit.out_at))}
+        visit.en_route_at, visit.in_at, visit.out_at, visit.expected_in_at))}
     event = TeamMemberTagEvent
     events = (await session.execute(select(
         event.id, event.board_id, event.member_tag_id, event.kind, event.at, event.recorded_at).order_by(event.id))).all()
@@ -102,6 +103,8 @@ async def problems(session, *, app=True):
 
     # ---------- Each visit is what its events say ----------
     here = defaultdict(dict)  # board id: {membership id: state} of everyone not back
+    missing = defaultdict(set)  # board id: who is still en route past their expected arrival
+    instant = boards.now()
     for vid, row in visit_rows.items():
         history, board = by_visit[vid], board_rows.get(row.board_id)
         if board is None or teams.get(row.membership_id) != board.team_id:
@@ -124,6 +127,10 @@ async def problems(session, *, app=True):
             found.append(f"visit {vid} is waiting to be confirmed, and open or confirmed")
         if state in OPEN and not struck:
             here[row.board_id][row.membership_id] = state
+        if row.expected_in_at is not None and "en_route_at" not in times:
+            found.append(f"visit {vid} has an expected arrival and was never en route")
+        if state == "en_route" and not struck and row.expected_in_at and row.expected_in_at < instant:
+            missing[row.board_id].add(row.membership_id)
         if board.closed_at is not None and board.logged_at is None and not row.pending:
             before = replay([item for item in history if item.recorded_at <= board.closed_at])
             if (before[0] in OPEN and not before[1]) != row.open_at_close:
@@ -169,6 +176,11 @@ async def problems(session, *, app=True):
                 counted = Counter(here[board.id].values())
                 if shown != here[board.id] or (detail["in_count"], detail["en_route_count"]) != (counted["in"], counted["en_route"]):
                     found.append(f"board {board.id} shows {shown}, {detail['in_count']} in; its events say {here[board.id]}")
+                flagged = {row["membership_id"] for row in detail["tags"] if row["past_arrival"]}
+                if flagged != missing[board.id] or any(row["past_arrival"] and not row["overdue"] for row in detail["tags"]):
+                    found.append(f"board {board.id} has {flagged} past their expected arrival; it is {missing[board.id]}")
+                if detail["overdue_count"] < len(missing[board.id]):
+                    found.append(f"board {board.id} counts {detail['overdue_count']} overdue, under those not arrived")
                 if any(not (row["name"] or row["callsign"]) for row in detail["tags"]):
                     found.append(f"board {board.id} has someone with no name")
     return found
@@ -210,6 +222,7 @@ async def test_the_checker_finds_what_it_looks_for(client, db, owner, two, engin
     assert "its events say in" in await spoiled(TeamMemberTag, visit.id, state="out")
     assert "in_at" in await spoiled(TeamMemberTag, visit.id, in_at=NOW - timedelta(days=1))
     assert "struck True" in await spoiled(TeamMemberTag, visit.id, voided_at=NOW)
+    assert "never en route" in await spoiled(TeamMemberTag, visit.id, expected_in_at=NOW)
     assert "open_at_close" in await spoiled(TeamTagBoard, drill, closed_at=now())
     assert "out from None" in await spoiled(TeamMemberTagEvent, arrival.id, kind="out")
     assert "which is gone" in await spoiled(TeamMemberTagEvent, arrival.id, member_tag_id=999)
@@ -266,11 +279,19 @@ async def test_storm(raced, seed):
         nonlocal moves
         user, channel = (accounts[mid], "self") if mid in accounts and dice.random() < .5 else (admin, "radio")
         body = {"kind": dice.choice(("in", "in", "en_route")), "channel": channel, "membership_id": mid, "place": MOBILE}
+        # No dice for the expected arrival, so each seed still storms as it did.
+        if body["kind"] == "en_route":
+            body["expected_in_at"] = (now() - timedelta(hours=1)).isoformat()
         result = await send("POST", path + "/tags", user, body)
         detail = result.json().get("detail")
         if result.status_code == 409 and isinstance(detail, dict) and detail["elsewhere"]:
             result = await send("POST", path + "/tags", user, {**body, "moving_from": detail["elsewhere"]["reference"]})
             moves += result.status_code == 200
+        if result.status_code == 200 and body["kind"] == "en_route" and mid % 2:
+            row = result.json()
+            corrected = await send("PATCH", f"{path}/tags/{row['id']}", admin, {
+                "channel": "phone", "version": row["version"], "expected_in_at": (now() + timedelta(hours=1)).isoformat()})
+            statuses["arrival corrected"] += corrected.status_code == 200
 
     async def later(path, mid, kind=None):
         """Leave, change places, arrive or strike, with whatever version was on screen."""
@@ -324,6 +345,7 @@ async def test_storm(raced, seed):
             TeamMemberTagEvent.kind == "restored"))
     # The storm did happen: people moved, some of them back, and plenty was refused.
     assert restored and moves >= 3 and statuses[409] >= 5 and statuses[200] >= 20, (restored, moves, statuses)
+    assert statuses["arrival corrected"], statuses
 
 
 async def three_open(raced):
