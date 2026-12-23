@@ -14,6 +14,8 @@ interface Props {
   /** A recurring schedule: offered as one repeating event to download. */
   schedule?: CalendarSchedule;
   location?: string;
+  /** Whether these dates are in the person's own calendar feed, which the menu then links to. */
+  feed?: boolean;
 }
 
 // File named after the net or schedule, e.g. "wssm-weekly-net.ics"
@@ -32,7 +34,7 @@ const download = (content: string, title: string) => {
 // ========== CALENDAR BUTTON ==========
 // One labelled card action. Its menu offers one date, every date of the
 // schedule, or both, depending on what the caller passes.
-const CalendarButton: React.FC<Props> = ({ event, eventLabel = 'This date', schedule, location = '' }) => {
+const CalendarButton: React.FC<Props> = ({ event, eventLabel = 'This date', schedule, location = '', feed = true }) => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -61,8 +63,8 @@ const CalendarButton: React.FC<Props> = ({ event, eventLabel = 'This date', sche
       {schedule && <MenuItem disabled>Schedule changes won't update this file</MenuItem>}
       {/* Signed-in users can manage their calendar feed from Profile. The
           divider keeps it from reading as part of the Every date group. */}
-      {isAuthenticated && <Divider />}
-      {isAuthenticated && <MenuItem onClick={() => {
+      {isAuthenticated && feed && <Divider />}
+      {isAuthenticated && feed && <MenuItem onClick={() => {
         close();
         navigate('/profile?tab=settings#calendar-feed');
       }}>Your calendar feed</MenuItem>}

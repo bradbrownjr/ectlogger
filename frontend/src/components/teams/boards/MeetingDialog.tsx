@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import axios from 'axios';
-import { Alert, Autocomplete, Box, Checkbox, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Checkbox, FormControlLabel, IconButton, MenuItem, Radio, RadioGroup, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import MemberDialog from '../MemberDialog';
 import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import { teamApi, type TeamIdentity } from '../../../services/api';
+import type { Planned } from '../../../services/teamPlanned';
 import { tagBoards, type Board, type ActivityKind, type Header, type MeetingOpening, type MeetingOptions, type Person, type Purpose } from '../../../services/teamTagBoards';
+import { activityKinds, kindLabels, runsAsMeeting } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { meetingWindow, notOver, personTime, placeFields, placeValue, type PlaceFields } from '../../../utils/meeting';
+import { meetingWindow, notOver, optionalPlace, personTime, placeFields, placeValue, type PlaceFields } from '../../../utils/meeting';
 import { sheetDate } from '../../../utils/signInSheet';
 import { instant, personLabel, zoneName } from '../../../utils/tagBoard';
 import { PlaceChoice, PurposeChoices } from './MeetingFields';
 
 /** What was typed in one of these windows, carried to the other. */
-export interface MeetingDraft { name: string; place: PlaceFields; purposes: Purpose[] }
+export interface MeetingDraft { kind: ActivityKind; name: string; place: PlaceFields; purposes: Purpose[] }
 interface Props {
   team: number;
-  /** live: start a meeting or work session now. log: type in one that is over. add: people left out of a logged one. */
+  /** live: start a meeting or work session now. log: type in any activity that is over. add: people left out of a logged one. */
   mode: 'live' | 'log' | 'add';
   board?: Board;
   locations: TeamIdentity[];
@@ -25,9 +27,11 @@ interface Props {
   /** With live: which of the two, and what starts it. */
   kind?: ActivityKind;
   start?: (data: MeetingOpening) => Promise<void>;
-  /** With live: already typed in Add a past meeting. */
+  /** With live: already typed in Add a past activity. */
   draft?: MeetingDraft;
-  /** With log: the meeting is still going on, so start it instead. */
+  /** With log: the planned activity this was, when nobody started it here. */
+  planned?: Planned;
+  /** With log: it is still going on, so start it instead. */
   startInstead?: (draft: MeetingDraft) => void;
   /** With live: the choice of kind, above the fields. */
   children?: ReactNode;
@@ -37,19 +41,23 @@ interface Props {
 interface Times { in: string; out: string; travel: string }
 interface GuestRow extends Times { key: number; name: string; agency: string; title: string; phone: string; email: string }
 const noTimes: Times = { in: '', out: '', travel: '' };
-const titles = { live: 'Start an activity', log: 'Add a past meeting', add: 'Add attendees' };
-const actionLabels = { live: 'Start', log: 'Save meeting', add: 'Add' };
+const titles = { live: 'Start an activity', log: 'Add a past activity', add: 'Add attendees' };
+const actionLabels = { live: 'Start', log: 'Save', add: 'Add' };
 
-export default function MeetingDialog({ team, mode, board, locations, names = [], kind = 'meeting', start, draft, startInstead, children, dismiss, done }: Props) {
+export default function MeetingDialog({ team, mode, board, locations, names = [], kind: startKind = 'meeting', start, draft, planned, startInstead, children, dismiss, done }: Props) {
   const [options, setOptions] = useState<MeetingOptions>();
   // The name the last meeting was looked up for, so typing doesn't ask on every letter.
   const [lookup, setLookup] = useState<string>();
-  const [name, setName] = useState(draft?.name ?? '');
-  const [place, setPlace] = useState<PlaceFields>(draft?.place ?? { site: 'text', text: '' });
-  const [chosen, setChosen] = useState<Purpose[]>(draft?.purposes ?? []);
+  // Add a past activity asks here. When starting one, the choice is above, in StartActivity.
+  const [pastKind, setPastKind] = useState<ActivityKind>(planned?.kind ?? 'meeting');
+  const kind = mode === 'log' ? pastKind : startKind;
+  const meeting = runsAsMeeting(kind);
+  const [name, setName] = useState(draft?.name ?? planned?.name ?? '');
+  const [place, setPlace] = useState<PlaceFields>(draft?.place ?? (planned ? placeFields(planned, locations) : { site: 'text', text: '' }));
+  const [chosen, setChosen] = useState<Purpose[]>(draft?.purposes ?? planned?.purposes ?? []);
   // What was typed here is never replaced by the last meeting's.
-  const touched = useRef({ name: Boolean(draft), place: Boolean(draft), purposes: Boolean(draft) });
-  const [when, setWhen] = useState({ date: '', start: '', end: '' });
+  const touched = useRef({ name: Boolean(draft ?? planned), place: Boolean(draft ?? planned), purposes: Boolean(draft ?? planned) });
+  const [when, setWhen] = useState({ date: planned?.starts_at.slice(0, 10) ?? '', start: planned?.starts_at.slice(11, 16) ?? '', end: planned?.ends_at.slice(11, 16) ?? '' });
   const [people, setPeople] = useState<Person[]>([]);
   const [times, setTimes] = useState<Record<number, Times>>({});
   const [guests, setGuests] = useState<GuestRow[]>([]);
@@ -133,10 +141,10 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
           phone: guest.phone.trim() || null, email: guest.email.trim() || null, ...own(guest) })),
       };
       done?.(mode === 'add' ? (await api.addAttendees(board!.id, attendance)).data
-        : (await api.logMeeting({ ...attendance, name, place: placeValue(place), purposes: chosen, notes: notes.trim() || null,
+        : (await api.logMeeting({ ...attendance, kind, planned_id: planned?.id, name, place: meeting ? placeValue(place) : optionalPlace(place), purposes: chosen, notes: notes.trim() || null,
           starts_at: instant(window!.start, zone)!, ends_at: instant(window!.end, zone)! })).data);
     } catch (err) {
-      setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save the meeting.'));
+      setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save it.'));
     } finally {
       setBusy(false);
     }
@@ -146,12 +154,17 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
     disabled={!options || (mode === 'add' && !people.length && !guests.length)} onClose={dismiss} onSubmit={submit}>
     {children}
     {/* ========== THE MEETING ========== */}
-    {mode === 'log' && <Typography>For a meeting that's already over, such as one on a paper sign-in sheet. For one going on now, use Start an activity.</Typography>}
+    {mode === 'log' && <>
+      <Typography>For an activity that's already over, from last week's paper sign-in sheet to a drill years ago. Leave out who was there if you don't have it.</Typography>
+      <RadioGroup aria-label="Kind" value={kind} sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }} onChange={(_, value) => setPastKind(value as ActivityKind)}>
+        {activityKinds.map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={kindLabels[value]} />)}
+      </RadioGroup>
+    </>}
     {mode !== 'add' && <>
       <Autocomplete freeSolo options={names} inputValue={name}
         onInputChange={(_, value, reason) => { if (reason !== 'reset') touched.current.name = true; setName(value); }}
         onChange={(_, value) => { touched.current.name = true; findLast(value ?? ''); }}
-        renderInput={params => <TextField {...params} required label={mode === 'live' ? 'Name' : 'Meeting name'} onBlur={() => findLast(name)} />} />
+        renderInput={params => <TextField {...params} required label="Name" onBlur={() => findLast(name)} />} />
       {mode === 'log' && <>
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' } }}>
           {(['date', 'start', 'end'] as const).map(key => <TextField key={key} required type={key === 'date' ? 'date' : 'time'}
@@ -159,14 +172,14 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
             sx={key === 'date' ? { gridColumn: { xs: '1 / -1', sm: 'auto' } } : undefined}
             onChange={event => setWhen({ ...when, [key]: event.target.value })} />)}
         </Box>
-        <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' The meeting ends the next day.'}</Typography>
+        <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>
         {/* Shows as soon as the end typed is later than now, before anyone fills in the rest. */}
         {notOver(window, zone) && <Alert severity="warning" action={startInstead && <Button color="inherit"
-          onClick={() => startInstead({ name, place, purposes: chosen })}>Start it now</Button>}>
-          This meeting isn't over yet. To take attendance while it's going on, start it instead.
+          onClick={() => startInstead({ kind, name, place, purposes: chosen })}>Start it now</Button>}>
+          This isn't over yet. To take attendance while it's going on, start it instead.
         </Alert>}
       </>}
-      <PlaceChoice value={place} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
+      <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
       <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
     </>}
     {/* ========== A MEETING RUN LIVE ========== */}
@@ -185,7 +198,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
         <Button variant="outlined" onClick={() => setPeople(current => [...current, ...returning])}>
           Everyone who came last time ({returning.length})
         </Button>
-        <Typography variant="body2" color="text.secondary">From the {sheetDate(last.date)} meeting of this name.</Typography>
+        <Typography variant="body2" color="text.secondary">From the {sheetDate(last.date)} activity of this name.</Typography>
       </Box>}
       <Autocomplete multiple disableCloseOnSelect options={choices} value={people} onChange={(_, value) => setPeople(value)}
         getOptionLabel={personLabel} getOptionKey={person => person.membership_id} renderTags={() => null}
@@ -194,7 +207,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
           <li key={key} {...props}><Checkbox checked={selected} sx={{ mr: 1 }} />{personLabel(person)}</li>}
         renderInput={params => <TextField {...params} label="Add people by name or callsign" />} />
       {!!(people.length + guests.length) && <Typography variant="body2" color="text.secondary">
-        Leave a time blank to use the meeting's. Travel is round trip, in minutes.
+        Leave a time blank to use the activity's. Travel is round trip, in minutes.
       </Typography>}
       <Stack component="ul" sx={stripedRows}>
         {people.map(person => <Box component="li" key={person.membership_id} sx={rowGrid}>

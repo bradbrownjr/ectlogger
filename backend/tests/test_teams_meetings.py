@@ -500,5 +500,5 @@ async def test_history_holds_counts_and_no_names(client, db, owner):
     team, target, users, _ = await build(db, owner)
     _, board = await log(client, team, owner, notes="Voted on dues", attendees=[{"membership_id": target.id}])
     entry = await db.scalar(select(TeamHistory).where(TeamHistory.action == "team.meeting_logged"))
-    assert json.loads(entry.details) == {"board_id": board["id"], "people": 1}
+    assert json.loads(entry.details) == {"board_id": board["id"], "people": 1, "kind": "meeting"}
     assert await db.scalar(select(TeamMemberProfile.id).where(TeamMemberProfile.membership_id == target.id))

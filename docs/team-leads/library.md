@@ -49,7 +49,7 @@ A text, CSV or Markdown file is also refused if it contains binary data or start
 
 #### File storage
 
-A team can store 500 MB of files, unless the person who runs the site has set another limit. Library files count toward it, earlier versions and drafts included, and so do training certificates, maintenance and sweep files, and ownership documents. A file that would go past the limit is refused. Remove files the team no longer needs, or ask the person who runs the site for more room.
+A team can store 500 MB of files, unless the person who runs the site has set another limit. Library files count toward it, earlier versions and drafts included, and so do training certificates, maintenance and sweep files, ownership documents, and files on [activities](/docs/team-leads/activities/#notes-and-the-after-action-report). A file that would go past the limit is refused. Remove files the team no longer needs, or ask the person who runs the site for more room.
 
 Members always download a file; it never opens as a page in the browser.
 

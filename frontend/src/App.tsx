@@ -348,6 +348,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId" element={<TeamHome />} />
           <Route path="/teams/:teamId/activities" element={<TeamActivities />} />
           <Route path="/teams/:teamId/activities/:activityId" element={<TeamActivities />} />
+          <Route path="/teams/:teamId/activities/planned/:plannedId" element={<TeamActivities />} />
           <Route path="/teams/:teamId/manage" element={<TeamManage />} />
           <Route path="/teams/:teamId/setup" element={<TeamSetup />} />
           <Route path="/teams/:teamId/roster" element={<TeamRoster />} />

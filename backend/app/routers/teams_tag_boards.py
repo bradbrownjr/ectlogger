@@ -1,13 +1,16 @@
 """Private team activities and their tag boards. Team history and each change
 commit together. Only the people route returns names of participants."""
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 
 from app import schemas as S
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
+from app.teams import activity_records as records
+from app.teams import library as L
 from app.teams import meetings
 from app.teams import service_requests
 from app.teams import tag_boards as boards
@@ -60,7 +63,7 @@ async def list_boards(team_id: int, db: Db, user: Viewer):
 
 @router.get("/meeting-options", response_model=S.TeamMeetingOptions)
 async def meeting_options(team_id: int, db: Db, user: Viewer, name: str | None = Query(None, max_length=200),
-                          kind: Literal["meeting", "work_session"] = "meeting", board_id: int | None = None):
+                          kind: S.ActivityKind = "meeting", board_id: int | None = None):
     """What the last meeting of this name can lend a new one. Also who can be
     listed at it, for someone who may type attendance in."""
     _, access = await _team_for(db, team_id, user, A.may_see_tag_boards)
@@ -198,7 +201,7 @@ async def add_guest(team_id: int, board_id: int, data: S.TeamTagGuest, db: Db, u
 
 @router.post("/meetings", response_model=S.TeamTagBoardHeader, status_code=201)
 async def log_meeting(team_id: int, data: S.TeamMeetingLog, db: Db, user: Viewer):
-    """Record a meeting that is over. An open board is not affected."""
+    """Record an activity that is over. An open board is not affected."""
     _, access = await _team_for(db, team_id, user, A.may_log_meeting, write=True)
     board = await meetings.log_meeting(db, access, user, data)
     result = await boards.header(db, access, board)
@@ -264,6 +267,62 @@ async def tag_out_attendee(team_id: int, board_id: int, member_tag_id: int, data
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     result = await meetings.tag_out_attendee(db, access, board, user, member_tag_id, data)
     await _commit_and_broadcast(db, board, row=result)
+    return result
+
+
+# ========== NOTES AND AFTER-ACTION REPORT ==========
+
+@router.put("/{board_id}/notes", response_model=S.TeamTagBoardHeader)
+async def save_notes(team_id: int, board_id: int, data: S.TeamActivityNotes, db: Db, user: Viewer):
+    """Replace the activity's notes, before or after it closes. Every teammate may read them."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await records.save_notes(db, access, board, user, data)
+    return await _meeting_changed(db, access, board)
+
+
+@router.put("/{board_id}/after-action", response_model=S.TeamTagBoardHeader)
+async def save_report(team_id: int, board_id: int, data: S.TeamActivityReport, db: Db, user: Viewer):
+    """Replace the after-action report. Every teammate may read it."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await records.save_report(db, access, board, user, data)
+    return await _meeting_changed(db, access, board)
+
+
+@router.post("/{board_id}/files", response_model=S.TeamTagBoardHeader, status_code=201)
+async def add_file(team_id: int, board_id: int, db: Db, user: Viewer, section: Annotated[S.ActivityRecordSection, Form()],
+                   file: Annotated[UploadFile, File(description="PDF, office document, text file or image, 20 MB at most")]):
+    """Attach a file to the notes or the after-action report."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    pending = await records.add_file(db, access, board, user, section, file)
+    try:
+        # In place before the row is, so a committed row always has its file.
+        pending.keep()
+        return await _meeting_changed(db, access, board)
+    except BaseException:
+        pending.final.unlink(missing_ok=True)
+        raise
+
+
+@router.get("/{board_id}/files/{file_id}")
+async def read_file(team_id: int, board_id: int, file_id: int, db: Db, user: Viewer):
+    """Download one attached file."""
+    access, board = await _board_for(db, team_id, board_id, user)
+    row = await records.get_file(db, access, board, file_id)
+    path = L.file_path(team_id, row.stored_name, L.ACTIVITY_FILE_DIR)
+    if not path.is_file():
+        raise HTTPException(404, "File not found.")
+    return FileResponse(path, media_type=row.content_type, headers={
+        "Content-Disposition": L.content_disposition(row.file_name), "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+
+@router.delete("/{board_id}/files/{file_id}", response_model=S.TeamTagBoardHeader)
+async def remove_file(team_id: int, board_id: int, file_id: int, db: Db, user: Viewer):
+    """Remove an attached file for good."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    path = await records.remove_file(db, access, board, user, file_id)
+    result = await _meeting_changed(db, access, board)
+    L.remove_files([path])
     return result
 
 

@@ -38,8 +38,9 @@ from typing import Dict, Optional
 from sqlalchemy import and_, delete, func, or_, select, update
 
 from app.models import (
-    Team, TeamApplication, TeamCallout, TeamCalloutAnswer, TeamCalloutAttempt, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamMemberTag,
-    TeamMemberTagEvent, TeamPolicySetting, TeamTagBoard,
+    Team, TeamActivitySeries, TeamApplication, TeamCallout, TeamCalloutAnswer, TeamCalloutAttempt, TeamMemberInvite,
+    TeamMemberProfile, TeamMembership, TeamMemberTag, TeamMemberTagEvent, TeamPlannedActivity, TeamPolicySetting,
+    TeamTagBoard,
 )
 from app.teams.custom_fields import clear_contact_values, has_contact_values
 from app.teams.history import record_team_history
@@ -217,6 +218,17 @@ async def _clear_tag_whereabouts(db, team_id, cutoff, counts):
     await db.execute(update(TeamTagBoard).where(
         TeamTagBoard.id.in_(boards),
         or_(TeamTagBoard.place_text.is_not(None), TeamTagBoard.location_id.is_not(None)),
+    ).values(place_text=None, location_id=None))
+    # The plan it was started from holds the same place, as does a date that
+    # passed without being started. A series still repeating keeps its place.
+    plan = TeamPlannedActivity
+    await db.execute(update(plan).where(
+        plan.team_id == team_id, or_(plan.board_id.in_(boards), plan.board_id.is_(None) & (plan.ends_at <= cutoff)),
+        or_(plan.place_text.is_not(None), plan.location_id.is_not(None)),
+    ).values(place_text=None, location_id=None))
+    await db.execute(update(TeamActivitySeries).where(
+        TeamActivitySeries.team_id == team_id, TeamActivitySeries.ended_at <= cutoff,
+        or_(TeamActivitySeries.place_text.is_not(None), TeamActivitySeries.location_id.is_not(None)),
     ).values(place_text=None, location_id=None))
     # A handover belongs directly to the board. Joining through a visit
     # would leave its briefing behind.

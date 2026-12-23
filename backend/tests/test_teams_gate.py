@@ -53,7 +53,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = (*callout_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, "tag-place-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = (*callout_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, "tag-place-b-secret", "planned-place-b-secret", "planned-details-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -980,6 +980,81 @@ MEETING_CASES = {
 }
 
 
+# ---------- Notes, after-action report and their files ----------
+async def _activity_file(client, db, w):
+    from app.models import TeamActivityFile
+    from app.teams import library as L
+    pending = L.PendingFile(w.B, "pdf", b"%PDF-1.4 minutes", L.ACTIVITY_FILE_DIR)
+    pending.keep()
+    db.add(TeamActivityFile(id=1, board_id=w.ids["board_id"], section="notes", stored_name=pending.stored_name,
+                            file_name="minutes.pdf", content_type="application/pdf", size=pending.size,
+                            sha256=pending.sha256, added_at=NOW))
+    await db.commit()
+
+
+async def _activity_file_body(db, w):
+    return Multipart(files={"file": ("minutes.pdf", b"%PDF-1.4 minutes", "application/pdf")}, data={"section": "notes"})
+
+
+def activity_file_params(w):
+    return {**board_params(w), "file_id": 1}
+
+
+MEETING_CASES.update({
+    ("PUT", BOARD + "/notes"): Case("b_admin", board_params, const({"notes": "Went well", "version": 0}), whole_team=True),
+    ("PUT", BOARD + "/after-action"): Case("b_admin", board_params, const({"went_well": "All", "version": 0}), whole_team=True),
+    ("POST", BOARD + "/files"): Case("b_admin", board_params, _activity_file_body, whole_team=True),
+    ("GET", BOARD + "/files/{file_id}"): Case("b_member", activity_file_params, prepare=_activity_file),
+    ("DELETE", BOARD + "/files/{file_id}"): Case("b_admin", activity_file_params, prepare=_activity_file, whole_team=True),
+})
+
+
+# ---------- Planned activities ----------
+PLANS = "/api/teams/{team_id}/planned-activities"
+PLAN = PLANS + "/{planned_id}"
+
+
+async def seed_planned(db, w, route):
+    """One plan for next week, or in the state the route needs."""
+    from app.models import TeamPlannedActivity
+    now = datetime.now(timezone.utc)
+    past = route[0] == "DELETE"
+    starts = now + timedelta(days=-7 if past else 7)
+    db.add(TeamPlannedActivity(
+        id=1, team_id=w.B, regular_on=starts.date(), kind="meeting", name="Monthly", starts_at=starts,
+        ends_at=starts + timedelta(hours=2), place_text="planned-place-b-secret", details="planned-details-b-secret",
+        created_by_id=w.uid["b_admin"], created_at=NOW, cancelled_at=NOW if route[1].endswith("/restore") else None))
+    await db.commit()
+
+
+def plan_params(w):
+    return {**team(w), "planned_id": 1}
+
+
+async def _plan_body(db, w):
+    starts = datetime.now(timezone.utc) + timedelta(days=9)
+    return {"kind": "meeting", "name": "Monthly", "place": {"place_text": "Station"}, "starts_at": starts.isoformat(),
+            "ends_at": (starts + timedelta(hours=2)).isoformat()}
+
+
+async def _plan_change(db, w):
+    return {**await _plan_body(db, w), "version": 1}
+
+
+PLAN_CASES = {
+    ("GET", PLANS): Case("b_member", team, teammates=True),
+    ("GET", PLAN): Case("b_member", plan_params, teammates=True),
+    ("GET", PLAN + "/code"): Case("b_member", plan_params, teammates=True),
+    ("POST", PLANS): Case("b_member", team, _plan_body, staff=False),
+    ("PUT", PLAN): Case("b_admin", plan_params, _plan_change, whole_team=True),
+    ("POST", PLAN + "/cancel"): Case("b_admin", plan_params, const({"version": 1}), whole_team=True),
+    ("POST", PLAN + "/restore"): Case("b_admin", plan_params, const({"version": 1}), whole_team=True),
+    ("DELETE", PLAN): Case("b_admin", plan_params, query="?version=1", whole_team=True),
+    # Any teammate who may start an activity.
+    ("POST", PLAN + "/start"): Case("b_member", plan_params, const({}), staff=False),
+}
+
+
 # ---------- Tag board exports, sign-in sheet and its layouts ----------
 TEMPLATE_LIST = "/api/teams/{team_id}/roster-templates"
 TEMPLATE = TEMPLATE_LIST + "/{template_id}"
@@ -1046,6 +1121,7 @@ PROCEDURE_CASES = procedure_gate_cases.cases(Case, const)
 CASES: Dict[tuple, Case] = {
     **BOARD_CASES,
     **MEETING_CASES,
+    **PLAN_CASES,
     **EXPORT_CASES,
     **DEVICE_CASES,
     **GUIDE_CASES,
@@ -1603,6 +1679,8 @@ async def test_gate(client, db, route):
         await seed_tag_board(db, w)
     if route in MEETING_CASES:
         await seed_meeting(db, w, route)
+    if route in PLAN_CASES:
+        await seed_planned(db, w, route)
     if route in EXPORT_CASES:
         await seed_roster_template(db, w)
     if route in DEVICE_CASES:

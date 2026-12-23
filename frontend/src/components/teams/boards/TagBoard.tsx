@@ -6,7 +6,7 @@ import { ManagementButton as Button, stripedRows } from '../manage/ManagementCon
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useTagBoard } from '../../../hooks/useTagBoard';
 import type { TeamIdentity } from '../../../services/api';
-import { tagBoards, type AfterVoid, type Header, type Entry, type Person, type Visit } from '../../../services/teamTagBoards';
+import { tagBoards, type AfterVoid, type Header, type Entry, type Person, type RecordSection, type Visit } from '../../../services/teamTagBoards';
 import { playAlertTone, readyAlertTone } from '../../../utils/alertTone';
 import { activityPath, kindLabel } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
@@ -18,6 +18,7 @@ import { purposeLabels } from '../../../utils/meeting';
 import MoreMenu from '../../shared/MoreMenu';
 import BackArrow from '../BackArrow';
 import ServiceRequestCard from '../callouts/ServiceRequest';
+import { RecordDialog, RecordSectionCard } from './ActivityRecord';
 import BoardCode from './BoardCode';
 import BoardDialog, { channels, type Command } from './BoardDialog';
 import ChangeKindDialog from './ChangeKindDialog';
@@ -46,6 +47,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
   const [failure, setFailure] = useState('');
   const [sheet, setSheet] = useState(false);
   const [editing, setEditing] = useState<'kind' | 'details' | 'attendees'>();
+  const [writing, setWriting] = useState<RecordSection>();
   const [sound, setSound] = useLocalStorage(STORAGE_KEYS.TAG_BOARD_SOUND, true);
   const detail = 'tags' in view ? view : undefined;
   const actions = view.actions;
@@ -130,19 +132,31 @@ export default function TagBoard({ team, locations, initial }: Props) {
   // in sight: it is how the team finds out who hasn't come back.
   const running = Boolean(detail && actions.close);
   const quietEnRoute = view.is_meeting && running;
-  const more = detail ? [
+  // ---------- Notes and after-action report ----------
+  // Each has its own place once there is something in it, and on a past activity, where people look for it.
+  // Until then it is in More. A meeting's report stays there: most have none.
+  const sections = ([
+    (view.has_notes || closed) && 'notes', (view.has_report || (closed && !view.is_meeting)) && 'after_action',
+  ] as const).filter((item): item is RecordSection => Boolean(item));
+  const record = sections.map(section => <RecordSectionCard key={section} team={team} board={view} section={section} edit={() => setWriting(section)} saved={saved} />);
+  const code = { team, id: view.id, name: view.name, kind: kindLabel(view.kind), lines: view.place ? [view.place] : [] };
+  const more = [
+    actions.write_record && !sections.includes('notes') && { label: 'Write notes', onClick: () => setWriting('notes') },
+    actions.write_record && !sections.includes('after_action') && { label: 'After-action report', onClick: () => setWriting('after_action') },
+    ...(detail ? [
     quietEnRoute && actions.en_route && { label: "I'm en route", onClick: () => setCommand({ kind: 'en_route', self: true }) },
     actions.assisted_en_route && { label: 'Tag someone en route', onClick: () => void assist('en_route') },
     actions.add_guest && { label: 'Add a guest', onClick: () => setCommand({ kind: 'guest' }) },
     actions.start_roll_call && view.is_meeting && { label: 'Start roll call', disabled: acting, onClick: () => void act(() => api.startRollCall(view.id)) },
     actions.everyone_out && !!view.in_count && { label: 'Tag everyone out', onClick: () => setCommand({ kind: 'everyone_out' }) },
-    actions.edit_meeting && { label: 'Purpose and notes', divided: true, onClick: () => setEditing('details') },
+    actions.edit_meeting && { label: 'Change purpose', divided: true, onClick: () => setEditing('details') },
     actions.change_kind && { label: 'Change kind', onClick: () => setEditing('kind') },
     actions.handover && { label: 'Hand over', onClick: () => setCommand({ kind: 'handover' }) },
     !closed && { label: sound ? 'Turn overdue sound off' : 'Turn overdue sound on', onClick: () => { if (!sound) playAlertTone(); setSound(!sound); } },
     actions.export && { label: 'Sign-in sheet', divided: true, onClick: () => setSheet(true) },
     actions.export && { label: 'Export CSV', disabled: acting, onClick: () => void exportCsv() },
-  ] : [];
+    ] : []),
+  ];
   // Sent oldest first.
   const [newestHandover, ...earlierHandovers] = [...detail?.handovers ?? []].reverse();
   const handover = (item: Entry) => <Alert severity="info" key={item.id}>
@@ -214,7 +228,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
             {view.logged ? `Added by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)}`
               : `Started ${when(view.opened_at)}${view.opened_by && view.opened_by !== view.keeper ? ` by ${view.opened_by}` : ''}${view.closed_at ? ` · Closed ${when(view.closed_at)}` : ''}`} {zoneName(view.timezone)}
           </Typography>
-          {/* Purposes and notes, for those who may see its people. */}
+          {/* For those who may see its people. */}
           {!!view.purposes?.length && <Typography variant="body2" color="text.secondary">{view.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
           {/* Limited headers omit operational details. */}
           {authority && <Typography variant="body2">Authorized by {authority}</Typography>}
@@ -224,11 +238,12 @@ export default function TagBoard({ team, locations, initial }: Props) {
           {!closed && actions.see_people && !!view.check_minutes && <Typography variant="body2" color="text.secondary">
             Overdue after {view.check_minutes} min without contact
           </Typography>}
-          {view.notes && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 0.5 }}>{view.notes}</Typography>}
+          {/* Written when it was planned. */}
+          {view.agenda && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 0.5 }}>{view.agenda}</Typography>}
         </Stack>
         {/* The code itself, for whoever is running an open activity on a screen people can walk up to.
             On a phone, and for everyone else, it is a button. */}
-        {actions.code && running && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode team={team} board={view} onBoard /></Box>}
+        {actions.code && running && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
       </Box>
       {/* ---------- The main actions, then More ---------- */}
       <Box sx={{ ...wrap, mt: 2 }}>
@@ -238,7 +253,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
         {detail && actions.tag_others && <Button variant="outlined" onClick={() => assist('in')}>Tag someone in</Button>}
         {detail && actions.add_attendees && <Button variant="outlined" onClick={() => setEditing('attendees')}>Add attendees</Button>}
         {detail && actions.start_roll_call && !view.is_meeting && <Button variant="outlined" busy={acting} onClick={() => act(() => api.startRollCall(view.id))}>Start roll call</Button>}
-        {actions.code && <Box sx={{ display: running ? { sm: 'none' } : undefined }}><BoardCode team={team} board={view} onBoard={false} /></Box>}
+        {actions.code && <Box sx={{ display: running ? { sm: 'none' } : undefined }}><BoardCode {...code} onBoard={false} /></Box>}
         <MoreMenu items={more} />
         {/* On the right, away from the buttons used all evening. */}
         {running && <Box sx={{ ml: 'auto' }}><Button variant="outlined" color="error" onClick={() => setCommand({ kind: 'close' })}>Close {closeNoun}</Button></Box>}
@@ -251,6 +266,8 @@ export default function TagBoard({ team, locations, initial }: Props) {
       <Stack spacing={1}>{earlierHandovers.map(handover)}</Stack>
     </Box>}
 
+    {/* ========== NOTES AND AFTER-ACTION REPORT: first on a past activity, below the people on an open one ========== */}
+    {closed && record}
     {/* ========== WHO IS HERE ========== */}
     {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
     {!detail && attendance(view) && <Typography>{attendance(view)}</Typography>}
@@ -290,6 +307,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
         </Box>}
       </Stack>
     </Paper>}
+    {!closed && record}
     {/* ========== WHO ASKED FOR THE TEAM ========== */}
     {/* Shows on a drill or activation once it is recorded, and to whoever may record it. */}
     {detail && (detail.request || actions.record_request) && <ServiceRequestCard teamId={team} request={detail.request} zone={view.timezone} authority={authority} onReload={reload}
@@ -300,6 +318,8 @@ export default function TagBoard({ team, locations, initial }: Props) {
       done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
     {editing === 'details' && <MeetingDetailsDialog team={team} board={view} dismiss={() => setEditing(undefined)}
       done={result => { setEditing(undefined); saved(result); }} />}
+    {writing && <RecordDialog team={team} board={view} section={writing} dismiss={() => setWriting(undefined)}
+      done={result => { setWriting(undefined); saved(result); }} />}
     {editing === 'attendees' && detail && <MeetingDialog team={team} mode="add" board={detail} locations={locations}
       dismiss={() => setEditing(undefined)}
       done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}

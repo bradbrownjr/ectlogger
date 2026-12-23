@@ -20,6 +20,8 @@ export function placeValue({ site, text }: PlaceFields): MeetingPlace {
   if (site === 'online') return { place_text: text.trim() ? `Online (${text.trim()})` : 'Online' };
   return site === 'text' ? { place_text: text.trim() } : { location_id: Number(site) };
 }
+/** A drill or activation may have had several places, so its own can be left blank. */
+export const optionalPlace = (place: PlaceFields) => place.site === 'text' && !place.text.trim() ? null : placeValue(place);
 export function placeFields(place: { location_id: number | null; place_text: string | null } | null | undefined,
   locations: { id: number }[]): PlaceFields {
   // A location archived since the last meeting can't be chosen again.

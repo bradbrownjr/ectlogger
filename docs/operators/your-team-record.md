@@ -236,13 +236,19 @@ You're tagged in at one activity at a time. If you're still in, or en route, at 
 
 ### With a QR code
 
-1. Scan the QR code where the activity is. If you're asked to sign in, you come back to the activity afterward. Scanning doesn't tag you in.
+1. Scan the QR code where the activity is. If you're asked to sign in, you come back to the activity afterward. Scanning doesn't tag you in. If it hasn't started yet, leave the page open. It changes when someone starts it.
 2. Tap **Tag me in**. At a drill or activation, choose where you are.
 3. Tap **Tag me out** on your row when you leave. Enter your round trip travel minutes there.
 
 If there's a tablet by the door, you can use it instead. Type at least two letters of your name or callsign, tap your name, then tap **Tag in**. Do the same when you leave. If it doesn't find you, or says it can't tag you in, use your phone or ask whoever is running the meeting.
 
 While you're tagged in, you can tap **Tag out** on another attendee's row if they left without doing it. It's recorded with your name.
+
+### See what's coming up, and what you missed
+
+On the team's page, **Coming up** shows the next activity the team has planned. The **Activities** card lists the rest. Open one for the time, place and agenda, and choose **Calendar** to add it to yours.
+
+Past activities are on the same page. One marked **Notes** or **After-action report** has something to read, whether you were there or not.
 
 ### If your tag-in wasn't recorded
 

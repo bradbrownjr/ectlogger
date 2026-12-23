@@ -144,6 +144,7 @@ def _team_library_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(library, "CERTIFICATE_DIR", tmp_path / "team_certificates")
     monkeypatch.setattr(library, "MAINTENANCE_DOCUMENT_DIR", tmp_path / "maintenance")
     monkeypatch.setattr(library, "OWNERSHIP_DOCUMENT_DIR", tmp_path / "team_ownership_documents")
+    monkeypatch.setattr(library, "ACTIVITY_FILE_DIR", tmp_path / "team_activity_files")
 
 
 @pytest_asyncio.fixture()

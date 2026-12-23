@@ -4,6 +4,7 @@ import { Alert, Box, Chip, Paper, Stack, Typography } from '@mui/material';
 import { ManagementButton as Button, stripedRows } from './manage/ManagementControls';
 import { useTagMove } from './boards/useTagMove';
 import TitleLink from '../shared/TitleLink';
+import { plannedApi, type Planned } from '../../services/teamPlanned';
 import { tagBoards, type Header } from '../../services/teamTagBoards';
 import { activityPath, kindLabel, openFor } from '../../utils/activities';
 import { getErrorMessage } from '../../utils/apiErrors';
@@ -63,10 +64,12 @@ export default function OpenNow({ teamId, boards, reload }: { teamId: number; bo
 /** The team's activities for its page: undefined until read, or when the viewer may not read them. */
 export function useActivities(teamId: number | undefined, allowed: boolean) {
   const [boards, setBoards] = useState<Header[]>();
+  const [plans, setPlans] = useState<Planned[]>();
   const load = useCallback(() => {
     if (!teamId || !allowed) return;
     tagBoards(teamId).list(false).then(({ data }) => setBoards(data.boards)).catch(() => undefined);
+    plannedApi(teamId).list().then(({ data }) => setPlans(data.planned)).catch(() => undefined);
   }, [teamId, allowed]);
-  useEffect(() => { setBoards(undefined); load(); }, [load]);
-  return { boards, reload: load };
+  useEffect(() => { setBoards(undefined); setPlans(undefined); load(); }, [load]);
+  return { boards, plans, reload: load };
 }

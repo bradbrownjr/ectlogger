@@ -53,6 +53,8 @@ CERTIFICATE_DIR = paths.DATA_DIR / "team_certificates"
 # folder of its own, also under DATA_DIR so it is backed up with everything else.
 MAINTENANCE_DOCUMENT_DIR = paths.DATA_DIR / "team_maintenance_documents"
 OWNERSHIP_DOCUMENT_DIR = paths.DATA_DIR / "team_ownership_documents"
+# Files on an activity's notes or after-action report (app/teams/activity_records.py).
+ACTIVITY_FILE_DIR = paths.DATA_DIR / "team_activity_files"
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_RECORD_FILES = 10  # files on one maintenance record or one antenna sweep
@@ -219,11 +221,11 @@ class PendingFile:
 async def stored_bytes(db: AsyncSession, team_id: int) -> int:
     """Everything the team has stored, from the sizes on the rows: library
     files (earlier and draft ones too), certificates, maintenance and sweep
-    documents, and ownership documents."""
+    documents, ownership documents, and activity files."""
     from app.models import (
-        TeamAntennaSweep, TeamAntennaSweepDocument, TeamAntennaSystem, TeamAsset, TeamAssetOwnershipEvent,
+        TeamActivityFile, TeamAntennaSweep, TeamAntennaSweepDocument, TeamAntennaSystem, TeamAsset, TeamAssetOwnershipEvent,
         TeamLibraryFile, TeamLibraryItem, TeamMaintenanceDocument, TeamMaintenanceRecord, TeamMembership,
-        TeamTrainingRecord,
+        TeamTagBoard, TeamTrainingRecord,
     )
     sums = (
         select(func.sum(TeamLibraryFile.size)).join(TeamLibraryItem, TeamLibraryItem.id == TeamLibraryFile.item_id)
@@ -239,6 +241,8 @@ async def stored_bytes(db: AsyncSession, team_id: int) -> int:
         .join(TeamAntennaSystem, TeamAntennaSystem.id == TeamAntennaSweep.system_id)
         .where(TeamAntennaSystem.team_id == team_id),
         select(func.sum(TeamAssetOwnershipEvent.document_size)).where(TeamAssetOwnershipEvent.team_id == team_id),
+        select(func.sum(TeamActivityFile.size)).join(TeamTagBoard, TeamTagBoard.id == TeamActivityFile.board_id)
+        .where(TeamTagBoard.team_id == team_id),
     )
     row = (await db.execute(select(*(query.scalar_subquery() for query in sums)))).one()
     return sum(int(size or 0) for size in row)

@@ -28,6 +28,7 @@ from app.routers.teams_callouts import router as teams_callouts_router
 from app.routers.teams_handover import router as teams_handover_router
 from app.routers.teams_open_actions import router as teams_open_actions_router
 from app.routers.teams_training import router as teams_training_router
+from app.routers.teams_planned import router as teams_planned_router
 from app.routers.teams_tag_boards import router as teams_tag_boards_router
 from app.routers.teams_tag_devices import router as teams_tag_devices_router
 from app.routers.teams_tag_exports import router as teams_tag_exports_router
@@ -70,6 +71,7 @@ router.include_router(teams_attention_router, prefix="/teams")
 # Before the boards, so /tag-boards/sheet-options is never read as a board id.
 router.include_router(teams_tag_exports_router, prefix="/teams")
 router.include_router(teams_tag_boards_router, prefix="/teams")
+router.include_router(teams_planned_router, prefix="/teams")
 router.include_router(teams_tag_devices_router, prefix="/teams")
 router.include_router(teams_hours_router, prefix="/teams")
 router.include_router(teams_monthly_report_router, prefix="/teams")

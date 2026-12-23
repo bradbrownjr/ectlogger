@@ -51,7 +51,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 ## The pages
 
-**[Activities](/docs/team-leads/activities/)** covers starting a meeting, drill or activation, arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next person, and running or logging a meeting.
+**[Activities](/docs/team-leads/activities/)** covers planning or starting a meeting, drill or activation, arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next person, running a meeting, and keeping notes and after-action reports.
 
 **[Team hours](/docs/team-leads/hours/)** covers the hours report: which time counts, fixing the time that doesn't, and downloading the report as a spreadsheet.
 

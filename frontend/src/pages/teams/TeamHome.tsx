@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -18,6 +18,10 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import OpenNow, { useActivities } from '../../components/teams/OpenNow';
+import ComingUp from '../../components/teams/boards/ComingUp';
+import { StartPlanned } from '../../components/teams/boards/PlannedActions';
+import type { Planned } from '../../services/teamPlanned';
+import { nextPlanned } from '../../utils/planned';
 import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
 import GettingStarted from '../../components/teams/GettingStarted';
@@ -119,6 +123,9 @@ export default function TeamHome() {
   }, [teamId, isAuthenticated, adminModeOpen, reload]);
 
   const activities = useActivities(team?.id, Boolean(team?.actions.see_tag_boards));
+  const next = nextPlanned(activities.plans);
+  const [starting, setStarting] = useState<Planned>();
+  const navigate = useNavigate();
   // The viewer's own record. Admin mode reads the team as support and has none.
   const [myRecord, setMyRecord] = useState<number | null>(null);
   const seesMembers = Boolean(team?.actions.see_members_view);
@@ -143,6 +150,9 @@ export default function TeamHome() {
       </Alert>)}
       {/* ========== OPEN NOW ========== */}
       <OpenNow teamId={team.id} boards={activities.boards} reload={activities.reload} />
+      {/* ========== THE NEXT PLANNED ACTIVITY ========== */}
+      {next && <ComingUp team={team.id} plans={[next]} start={setStarting} />}
+      {starting && <StartPlanned team={team.id} plan={starting} dismiss={() => setStarting(undefined)} go={(id) => navigate(activityPath(team.id, id))} />}
       {/* ========== NEEDS ATTENTION ========== */}
       {/* Signed-in viewers only; renders nothing when the viewer has nothing to act on. */}
       {isAuthenticated && <NeedsAttention key={`${team.id}:${user?.id}:${adminModeOpen}`} teamId={team.id} />}

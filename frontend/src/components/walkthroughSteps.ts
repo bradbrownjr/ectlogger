@@ -195,7 +195,7 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
     title: 'Run a team',
     body:
       'Press the + button on the Teams page to start one. Getting started on its page walks you through adding members and setting it up. ' +
-      'Activities is where you start a meeting, drill or activation.',
+      'Activities is where you start or plan a meeting, drill or activation.',
     learnMore: '/docs/team-leads/setting-up-a-team/',
   },
   {

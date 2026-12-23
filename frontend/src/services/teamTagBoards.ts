@@ -96,12 +96,16 @@ export interface MeetingAttendees {
   guests: (AttendanceTimes & Omit<Guest, 'unit_id' | 'not_on_roster'>)[];
 }
 export interface MeetingLog extends MeetingAttendees {
+  kind: ActivityKind;
   name: string;
-  place: MeetingPlace;
+  /** Null only for a drill or activation. */
+  place: MeetingPlace | null;
   purposes: Purpose[];
   notes: string | null;
   starts_at: string;
   ends_at: string;
+  /** The planned activity this was, when nobody started it here. */
+  planned_id?: number;
 }
 
 // ========== ACTIVITIES ==========
@@ -137,6 +141,21 @@ export interface MeetingOpening extends Opening {
   place: MeetingPlace;
   purposes: Purpose[];
 }
+// ---------- Notes, after-action report and their files ----------
+export type RecordSection = 'notes' | 'after_action';
+export interface ActivityFile {
+  id: number;
+  section: RecordSection;
+  file_name: string;
+  size: number;
+  added_by: string | null;
+  added_at: string;
+}
+export interface AfterAction {
+  went_well: string | null;
+  to_improve: string | null;
+  follow_up: string | null;
+}
 export interface Header extends Opening {
   id: number;
   opened_by: string | null;
@@ -164,11 +183,22 @@ export interface Header extends Opening {
   pending_count?: number | null;
   purposes?: Purpose[] | null;
   place?: string | null;
+  /** Whether there is something to read. The rest comes with one activity, not with the list. */
+  has_notes?: boolean;
+  has_report?: boolean;
   notes?: string | null;
+  notes_version?: number | null;
+  went_well?: string | null;
+  to_improve?: string | null;
+  follow_up?: string | null;
+  report_version?: number | null;
+  files?: ActivityFile[] | null;
+  /** What was written when it was planned. */
+  agenda?: string | null;
   actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
     'add_guest' | 'add_guest_without_unit' | 'handover' | 'close' |
     'start_roll_call' | 'end_roll_call' | 'export' | 'code' | 'tag_out_attendees' | 'everyone_out' |
-    'edit_meeting' | 'add_attendees' | 'record_request' | 'claim' | 'change_kind' | 'change_line', boolean>;
+    'edit_meeting' | 'write_record' | 'add_attendees' | 'record_request' | 'claim' | 'change_kind' | 'change_line', boolean>;
 }
 export interface ActivityList {
   boards: Header[];
@@ -310,7 +340,21 @@ export function tagBoards(team: number) {
       api.get<MeetingOptions>(`${root}/meeting-options`, { params }),
     logMeeting: (data: MeetingLog) => api.post<Header>(`${root}/meetings`, data),
     addAttendees: (id: number, data: MeetingAttendees) => api.post<Header>(`${root}/${id}/attendees`, data),
-    editMeeting: (id: number, data: { purposes: Purpose[]; notes: string | null }) => api.put<Header>(`${root}/${id}/meeting`, data),
+    editMeeting: (id: number, data: { purposes: Purpose[] }) => api.put<Header>(`${root}/${id}/meeting`, data),
+    /** version: notes_version as it was read. The server refuses the save if somebody saved since. */
+    saveNotes: (id: number, notes: string | null, version: number) => api.put<Header>(`${root}/${id}/notes`, { notes, version }),
+    saveReport: (id: number, data: AfterAction, version: number) => api.put<Header>(`${root}/${id}/after-action`, { ...data, version }),
+    addFile: (id: number, section: RecordSection, file: File, progress: (percent: number) => void) => {
+      const form = new FormData();
+      form.append('section', section);
+      form.append('file', file);
+      return api.post<Header>(`${root}/${id}/files`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: event => { if (event.total) progress(Math.round((event.loaded / event.total) * 100)); },
+      });
+    },
+    file: (id: number, file: number) => api.get<Blob>(`${root}/${id}/files/${file}`, { responseType: 'blob' }),
+    removeFile: (id: number, file: number) => api.delete<Header>(`${root}/${id}/files/${file}`),
     code: (id: number) => api.get<{ url: string; image: string }>(`${root}/${id}/code`),
     everyoneOut: (id: number, at: string | null) => api.post<Header>(`${root}/${id}/everyone-out`, { at }),
     attendeeOut: (id: number, row: number, version: number) => api.post<Visit>(`${root}/${id}/tags/${row}/attendee-out`, { version }),

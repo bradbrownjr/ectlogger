@@ -128,9 +128,10 @@ export function afterVoidText(result: AfterVoid, person: string, done = false) {
   return `${person} ${done ? 'is back to being' : 'goes back to being'} ${state} ${result.activity}.`;
 }
 
-/** Who came, for a meeting that is over; who is in, for any other activity. Nothing
- * for a finished meeting whose people this viewer may not see. */
+/** Who is in, or who came once it is over. Nothing when no attendance was recorded, or when this viewer may
+ * not see a finished activity's people. A drill or activation may close with people still in the field. */
 export function attendance(board: Header) {
-  if (!board.is_meeting || !board.closed_at) return `${board.in_count} in`;
-  return board.attended_count == null ? undefined : `${board.attended_count} attended`;
+  if (!board.closed_at) return `${board.in_count} in`;
+  return [board.attended_count && `${board.attended_count} attended`, !board.is_meeting && board.in_count && `${board.in_count} still in`]
+    .filter(Boolean).join(', ') || undefined;
 }

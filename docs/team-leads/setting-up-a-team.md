@@ -158,7 +158,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 
 | Setting | Default | What it does |
 |---|---|---|
-| Who may start an activity | Members | Choose **Staff** to limit starting one to team administrators and roster managers. |
+| Who may start an activity | Members | Choose **Staff** to limit planning and starting one to team administrators and roster managers. |
 | Show En route on activities | On | Lets people report that they are on the way before they arrive. |
 | Overdue after (minutes) | 60 | The check interval a new drill or activation [starts with](/docs/team-leads/activities/#find-anyone-overdue), 0 to 1440. 0 turns it off. The person starting one can change it for that one. Meetings and work sessions start with it off. |
 | Sign-in sheet layout | Plain headings | The [agency layout](/docs/team-leads/activities/#use-an-agencys-layout) a printed sign-in sheet starts with. It lists published layouts. |

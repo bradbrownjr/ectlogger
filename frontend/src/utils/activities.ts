@@ -21,6 +21,8 @@ const isId = (value: unknown) => /^[1-9]\d*$/.test(String(value ?? ''));
 export function activityPath(team: string | number | undefined, activity?: string | number | null) {
   return `/teams/${team}/activities${isId(activity) ? `/${activity}` : ''}`;
 }
+/** One activity planned ahead. A printed QR code carries it (app/teams/planned.py). */
+export const plannedPath = (team: string | number | undefined, planned: string | number) => `/teams/${team}/activities/planned/${planned}`;
 /** Where a link to the team page's old Activities tab goes now. Emails and printed QR codes carry
  * ?tab=activities&activity=12, and ?tab=board&board=12 from before that. Undefined for any other address. */
 export function movedActivityPath(team: string | number | undefined, params: URLSearchParams) {

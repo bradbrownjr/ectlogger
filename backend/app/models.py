@@ -4017,9 +4017,87 @@ class TeamTagBoard(Base):
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     notes = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    # The after-action report's three parts (app/teams/activity_records.py).
+    # Every teammate may read these and the notes. Each version number stops
+    # one person's save from replacing another's.
+    went_well = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    to_improve = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    follow_up = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    notes_version = Column(Integer, nullable=False, default=0, server_default="0")
+    report_version = Column(Integer, nullable=False, default=0, server_default="0")
     # Set when the board was typed in afterward. opened_at and closed_at are
-    # then the meeting's own start and end.
+    # then the activity's own start and end.
     logged_at = Column(UTCDateTime)
+
+
+class TeamActivityFile(Base):
+    """A file attached to an activity's notes or its after-action report. Stored
+    as a library file is (app/teams/library.py), in a folder of its own."""
+    __tablename__ = "team_activity_files"
+
+    id = Column(Integer, primary_key=True)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"), nullable=False, index=True)
+    section = Column(String(20), nullable=False)  # schemas.ActivityRecordSection
+    stored_name = Column(String(80), nullable=False)
+    file_name = Column(EncryptedText(TEAM_TAG_PURPOSE), nullable=False)
+    content_type = Column(String(100), nullable=False)
+    size = Column(Integer, nullable=False)
+    sha256 = Column(String(64), nullable=False)
+    added_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    added_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamActivitySeries(Base):
+    """A planned activity that repeats (app/teams/planned.py). It holds what each
+    new date starts with. Times are by the team's clock, so 7 PM stays 7 PM
+    when daylight saving time changes."""
+    __tablename__ = "team_activity_series"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    name = Column(String(200), nullable=False)
+    repeat = Column(String(20), nullable=False)  # schemas.ActivityRepeat
+    # Which one of the month, 1 to 4, or -1 for the last. Null when it repeats by weeks.
+    nth = Column(Integer)
+    # The newest date made so far, before anyone moved it. The next is counted from here.
+    last_on = Column(Date, nullable=False)
+    start_time = Column(String(5), nullable=False)  # "19:00"
+    minutes = Column(Integer, nullable=False)
+    location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
+    place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    purposes = Column(JSON)
+    details = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    ended_at = Column(UTCDateTime)
+
+
+class TeamPlannedActivity(Base):
+    """One date of an activity that hasn't started. It is not a TeamTagBoard, so
+    nothing that looks for open activities can find it. Starting it opens a
+    board and sets board_id."""
+    __tablename__ = "team_planned_activities"
+    __table_args__ = (UniqueConstraint("series_id", "regular_on", name="uq_team_planned_activity_date"),)
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    series_id = Column(Integer, ForeignKey("team_activity_series.id", ondelete="SET NULL"), index=True)
+    # The day the series gave it, by the team's clock. It stays when the date is moved.
+    regular_on = Column(Date, nullable=False)
+    kind = Column(String(20), nullable=False)
+    name = Column(String(200), nullable=False)
+    starts_at = Column(UTCDateTime, nullable=False)
+    ends_at = Column(UTCDateTime, nullable=False)
+    location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
+    place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    purposes = Column(JSON)
+    details = Column(EncryptedText(TEAM_TAG_PURPOSE))
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    created_at = Column(UTCDateTime, nullable=False)
+    cancelled_at = Column(UTCDateTime)
+    cancelled_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="SET NULL"), index=True)
+    version = Column(Integer, nullable=False, default=1)
 
 
 class TeamMemberTag(Base):

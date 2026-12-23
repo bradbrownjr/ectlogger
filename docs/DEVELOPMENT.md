@@ -2746,8 +2746,8 @@ work session, and "tag board" for the live view inside it. In code both are a
   meetings. `is_meeting` always agrees with it (`schemas.MEETING_KINDS`), and the
   meeting rules read `is_meeting`. `PUT /{board_id}/kind` corrects it, and crosses
   between the two sorts only while nobody is listed.
-- `may_log_meeting` is for team administrators and whole-team roster managers,
-  whatever `tag_board.who_may_open` says.
+- `may_log_meeting` (**Add a past activity**, any kind) is for team administrators
+  and whole-team roster managers, whatever `tag_board.who_may_open` says.
 - `tag_boards.activity_url` and `utils/activities.ts::activityPath` spell the
   address, `/teams/{id}/activities/{board}`. The older `?tab=activities&activity=` and
   `?tab=board&board=` still open (`movedActivityPath`), for links and QR codes already out.
@@ -2818,6 +2818,36 @@ or grants something must use `tag_boards.COUNTED`**, which leaves out voided
 and pending visits. A pending visit is shown only to its author and whoever may
 confirm it, and never makes its author a participant.
 Tests: `backend/tests/test_teams_meetings.py`, `frontend/src/utils/meeting.test.ts`.
+
+**Planned activities.** `teams/planned.py`, `routers/teams_planned.py` (revision
+0046). A plan is a `TeamPlannedActivity`, never a `TeamTagBoard`, so hours,
+reports, overdue checks and tablets can't take one for an open activity. A
+person presses Start, and `start_plan` opens the board under the team lock and
+sets `board_id`; a second press returns the same board.
+
+- A repeating plan has a `TeamActivitySeries`, and lists one date at a time.
+  `roll` makes the next after each write, or when the list is read after a date
+  went by, so there is no scheduled job. The series keeps the clock time and the
+  date it was counted from, so 7 PM stays 7 PM across a clock change and moving
+  one date doesn't move the pattern. `nth` is 1 to 4, or -1 for the last one of the
+  month; a 5th becomes -1. "This date and all later ones" ends the series and
+  starts another.
+- The QR code holds the plan's address. `detail` answers with `open_board_id` for
+  any date of the series, so one printed code serves them all.
+- Retention clears a plan's place with its board's. A series still repeating
+  keeps its own.
+
+Tests: `backend/tests/test_teams_planned.py`, `frontend/src/utils/planned.test.ts`.
+
+**Notes, after-action report and files.** `teams/activity_records.py`. Every
+teammate may read them (`may_read_activity_record`); who was there stays limited
+as before. **The list carries only `has_notes` and `has_report`**; the text comes
+with one activity. Each has its own version, and a stale save is a 409. History
+says who saved, never what. The report's three parts follow the strengths, areas
+for improvement and corrective actions of the After-Action Report/Improvement
+Plan ([Massachusetts template](https://www.mass.gov/doc/template-after-action-report-and-improvement-plan-aarip/download),
+[Missouri HSEEP template](https://sema.dps.mo.gov/docs/programs/executive/MERC/hseep-after-action-report-template.pdf)).
+Files live in `data/team_activity_files` and count toward the team's storage.
 
 **Sign-in tablets.** `teams/tag_devices.py` (revision 0033). A tablet stands in
 a public room with nobody signed in, so its credential is not a session. A

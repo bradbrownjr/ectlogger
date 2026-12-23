@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Entry, Header, Visit } from '../services/teamTagBoards';
-import { afterVoidText, applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, span, teamTime, zoneName } from './tagBoard';
+import { attendance, afterVoidText, applyUpdate, byPlace, changesPicker, hasTimer, instant, isOverdue, newlyOverdue, personLabel, span, teamTime, zoneName } from './tagBoard';
 
 const first = { id: 1, version: 2, place: 'Gym', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
 const next = { id: 2, version: 1, place: 'Mobile', state: 'in', overdue: false, events: [] as Entry[] } as Visit;
@@ -137,5 +137,19 @@ describe('times and zones in words', () => {
     expect(zoneName(zone)).toBe('Eastern time');
     expect(zoneName('America/Chicago')).toBe('Central time');
     expect(zoneName('UTC')).toBe('UTC');
+  });
+});
+
+describe('attendance', () => {
+  const board = (fields: object) => attendance({ closed_at: '2026-12-01', in_count: 0, attended_count: 0, is_meeting: false, ...fields } as never);
+  it('says who is in while it is open, and who came once it is over', () => {
+    expect(board({ closed_at: null, in_count: 3 })).toBe('3 in');
+    expect(board({ attended_count: 4 })).toBe('4 attended');
+    expect(board({ attended_count: 4, in_count: 1 })).toBe('4 attended, 1 still in');
+    expect(board({ attended_count: 4, in_count: 1, is_meeting: true })).toBe('4 attended');
+  });
+  it('says nothing when none was recorded, or it is not this viewer\'s to see', () => {
+    expect(board({})).toBeUndefined();
+    expect(board({ attended_count: null })).toBeUndefined();
   });
 });

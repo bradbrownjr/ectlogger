@@ -126,7 +126,10 @@ async def test_limited_header_and_self_channel(client, db, owner):
     for user in (None, users["section_lead"], users["stranger"], users["support"]):
         await request(client, "GET", path + "/header", user, status=403)
     header = await request(client, "GET", path + "/header", member)
-    assert header == (await request(client, "GET", f"/{team.id}/tag-boards", member))["boards"][0]
+    # The list says whether there are notes. Their text and files come with the one activity.
+    record = ("notes", "notes_version", "went_well", "to_improve", "follow_up", "report_version", "files", "agenda")
+    assert {key: value for key, value in header.items() if key not in record} == (
+        await request(client, "GET", f"/{team.id}/tag-boards", member))["boards"][0]
     assert header["in_count"] == 1 and header["actions"]["tag_in"] and header["actions"]["see_people"]
     # A teammate who isn't there still sees who is, and can change nothing.
     seen = await request(client, "GET", path, member)

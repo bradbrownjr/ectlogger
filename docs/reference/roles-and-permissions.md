@@ -191,6 +191,12 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Open, change, close or reopen a deployment, add people, link it, or record who asked for the team | Team administrators and roster managers over the whole team; a roster manager over units when everyone on it is in their units. Not while the team is archived |
 | Record a call or an answer for someone on a deployment | Team administrators and roster managers, for the people they manage, while the deployment is open and the team isn't archived |
 | See a phone number or a staff note on a deployment | Whoever sees it on that person's record |
+| Plan an activity, and start one that was planned | Whoever may start an activity: teammates with an account, or team administrators and roster managers when the team limits it to staff. Not while the team is archived |
+| See what's planned, and its QR code | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
+| Change, cancel or put back a planned activity | Whoever planned it, team administrators and roster managers over the whole team, while the team isn't archived |
+| Read an activity's notes, after-action report and their files | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
+| Write an activity's notes or after-action report, and attach or remove files | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |
+| Add a past activity | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Record who asked for the team on a drill or activation | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |
 | Read the team's locations by name and type | Teammates (the supported ones only), team administrators, roster managers, library editors, equipment managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See every location, supported or not, with its address, coordinates, notes and other columns | Anyone who holds a permission on the team: team administrators, roster managers, library editors and equipment managers; admins in admin mode |

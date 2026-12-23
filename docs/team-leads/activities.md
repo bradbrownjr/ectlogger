@@ -1,6 +1,6 @@
 ---
 title: Activities
-summary: Start a meeting, work session, drill or activation, record arrivals and departures, move people between activities, find anyone overdue, call the roll, close, add a past meeting, set up a sign-in tablet, and send attendance to a served agency.
+summary: Start or plan a meeting, work session, drill or activation, record arrivals and departures, move people between activities, find anyone overdue, call the roll, close, keep notes and an after-action report, add a past activity, set up a sign-in tablet, and send attendance to a served agency.
 kind: How-to
 audience: Whoever runs an activity, team administrators and roster managers
 owner: KC1JMH
@@ -14,11 +14,11 @@ permalink: /docs/team-leads/activities/
 
 An activity is a meeting, a work session, a drill or an activation. Each has a **tag board**, the live list of who's on the way, who's at each place and who's left. The person running it is shown after **Run by**.
 
-On the team's page, **Open now** lists what's running, with **Tag me in** beside a meeting. The **Activities** card there opens the list of what's open and what's past. Choose one to open it. The arrow before its name goes back to the list, and the links above it go to the list or straight to the team's page.
+On the team's page, **Open now** lists what's running, with **Tag me in** beside a meeting. **Coming up** there shows the next one [planned](#plan-an-activity). The **Activities** card opens the list of what's open, what's coming up and what's past. Once there are more than five past ones, **Last of each kind** shows the newest meeting, drill, activation and work session, so people can catch up on what they missed. Choose one to open it. The arrow before its name goes back to the list, and the links above it go to the list or straight to the team's page.
 
-An activity's page shows what it is, where it is and who runs it, then the buttons you're likely to need, then **People**. **More** holds the rest, such as **Hand over**, **Purpose and notes** and **Export CSV**. Buttons you can't use don't show.
+An activity's page shows what it is, where it is and who runs it, then the buttons you're likely to need, then **People**. **More** holds the rest, such as **Hand over**, **Change purpose** and **Export CSV**. Buttons you can't use don't show.
 
-While an activity is open, every trainee, active member and reserve on the team can see who is there and where. Once it closes, its people and places stay with those who were there, whoever ran it, team administrators and roster managers. Notes written about a person, a meeting's notes and handover briefings are only for those same people, open or closed. Nobody outside the team sees any of it. A teammate who isn't there yet can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
+While an activity is open, every trainee, active member and reserve on the team can see who is there and where. Once it closes, its people and places stay with those who were there, whoever ran it, team administrators and roster managers. Notes written about a person and handover briefings are only for those same people, open or closed. The activity's own [notes and after-action report](#notes-and-the-after-action-report) are for the whole team, so people who weren't there can read them. Nobody outside the team sees any of it. A teammate who isn't there yet can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
 
 ## Start an activity
 
@@ -33,7 +33,7 @@ While an activity is open, every trainee, active member and reserve on the team 
 | Kind | How it runs |
 |---|---|
 | Meeting, Work session | It has a place and purposes. The check interval starts at 0, so nobody is marked overdue for not being heard from. You can tag everyone out at the end. See [Run a meeting](#run-a-meeting). |
-| Drill, Activation | Each person has their own place, and picks it when they tag in. The check interval is on. You can add an incident reference and who authorized the work. The purpose starts as Exercise for a drill and Emergency for an activation. Change it with **Purpose and notes**. |
+| Drill, Activation | Each person has their own place, and picks it when they tag in. The check interval is on. You can add an incident reference and who authorized the work. The purpose starts as Exercise for a drill and Emergency for an activation. Change it with **Change purpose**. |
 
 </div>
 
@@ -44,6 +44,40 @@ Every open activity has a **QR code** that opens it. On a phone, choose **QR cod
 If you picked the wrong kind, choose **More**, then **Change kind**. Whoever is running it, team administrators and whole-team roster managers can. Once someone is tagged in or it has closed, a meeting or work session can't become a drill or activation, or the other way around.
 
 By default any teammate with an account can start an activity. A team administrator can limit that to staff in [Settings](/docs/team-leads/setting-up-a-team/#settings).
+
+## Plan an activity
+
+Plan one ahead so the team can see it, put it on their calendars, and you can print its QR code. Whoever may start an activity may plan one. Planning doesn't open anything, and nothing starts by itself.
+
+1. On the **Activities** page, choose **Plan an activity**.
+2. Choose the kind and enter a name. The place and purposes come from the last one of that name. Change what's different.
+3. Enter the date, start and end. An end earlier than the start is the next day.
+4. Under **Repeats**, choose how often it happens, or leave it at **Doesn't repeat**. The choices come from the date, such as "Every Thursday" or "4th Thursday of each month".
+5. Add an agenda, or what to bring. Everyone on the team can read it.
+6. Click **Plan it**.
+
+It's listed under **Coming up**, for the team only. ECTLogger doesn't email anyone about it. **Calendar**, on its page, adds that date to a Google, Apple or Outlook calendar. If the date changes later, add it again.
+
+### Print its QR code
+
+Open the planned activity and choose the QR code, then **Download PDF** for a page to put on the door. The same code works before and after the start. Someone who scans it early sees when and where it is, and the page changes to the activity when it starts. For a repeating activity, one printed page works for every date.
+
+### Start it
+
+On the day, choose **Start** beside it under **Coming up**, or open it and choose **Start**. You run it until you hand over. If something else is already open, you see that first.
+
+### Change or cancel it
+
+Whoever planned it, team administrators and whole-team roster managers can.
+
+- **Change** opens the same form. For a repeating one, choose **Only this date** or **This date and all later ones**. To stop it repeating, choose the second and set **Repeats** to **Doesn't repeat**.
+- **More**, then **Cancel this activity** works the same way. It stays listed as **Cancelled** until its date passes, so people see it's off. **Put it back** undoes one date.
+
+Only the next date of a repeating activity is listed. The one after it appears once that one starts, is cancelled or passes. To skip a holiday, cancel that date.
+
+### If it wasn't started
+
+A date that passed without being started stays listed for 30 days, for those who can do something about it. A team administrator or whole-team roster manager can choose **Add to past** to [record it](#add-a-past-activity), with the details filled in. Whoever planned it can open it and choose **More**, then **Remove from the list**, or **Move to a new date**.
 
 ## Record a visit
 
@@ -152,7 +186,7 @@ Someone who tags in after the roll call starts isn't on its list. Anyone unanswe
 3. Tick each person you're leaving tagged in.
 4. Click **Close activity**.
 
-It moves to **Past activities**. Whoever ran it or roster staff can still record a departure with **Tag out**. Edits and voids stop at close, except on a [past meeting you typed in](#add-a-past-meeting).
+It moves to **Past activities**. Whoever ran it or roster staff can still record a departure with **Tag out**. Edits and voids stop at close, except on a [past activity you typed in](#add-a-past-activity).
 
 Tagging out does not return equipment. Record a return in [Equipment](/docs/team-leads/equipment/). A linked net keeps its own check-ins. Closing either leaves the other open.
 
@@ -169,7 +203,21 @@ A work session runs the same way.
 
 Anyone tagged in at a meeting can tag another attendee out when they leave. It's recorded as in person, at that moment, with the name of the person who did it. They can't change anything else, and it isn't offered at a drill or activation.
 
-**Purpose and notes**, under **More**, can be changed during the meeting or after it closes, by whoever runs it, team administrators and whole-team roster managers. The people who were there can read them.
+**Change purpose**, under **More**, works during the meeting or after it closes, for whoever runs it, team administrators and whole-team roster managers.
+
+## Notes and the after-action report
+
+Any activity can hold notes, such as a meeting's minutes, and an after-action report. Everyone on the team can read both, including people who weren't there. Leave out medical and other private details about a person.
+
+Whoever ran the activity, team administrators and whole-team roster managers can write them, while it's open or after it closes.
+
+1. Open the activity. Under **Notes** or **After-action report**, choose **Write**. If you don't see the section, choose **More**, then **Write notes** or **After-action report**.
+2. Type them in, or choose **Attach a file** for minutes or a report you already have. A file can be up to 20 MB, of the types the [library](/docs/team-leads/library/) takes, and counts toward the team's file storage. One activity holds up to 10.
+3. Click **Save**.
+
+The report asks what went well, what to improve and what happens next. Those are the parts of FEMA's After-Action Report and Improvement Plan: strengths, areas for improvement and corrective actions. For a task with a person and a due date, add an [open action](/docs/team-leads/open-actions/).
+
+The list of past activities marks the ones with notes or a report. If someone else saves while you're writing, your save is refused so theirs isn't lost. Copy your text, open it again and add to theirs.
 
 ## Set up a sign-in tablet
 
@@ -202,16 +250,17 @@ When a meeting is open, the tablet shows its name, its place and its QR code. Pe
 
 If a tablet is lost or no longer needed, choose **Revoke** beside it. It stops working at its next request. A tablet nobody uses for 90 days also stops, and has to be paired again. Pairing, renaming and revoking are listed in the team's History.
 
-## Add a past meeting
+## Add a past activity
 
-Use this to type in a paper sign-in sheet, or a meeting you didn't run in the app. It doesn't affect anything that's open. Only team administrators and whole-team roster managers can add one. Anyone else who was there can send [I was there](/docs/operators/your-team-record/#if-your-tag-in-wasnt-recorded).
+Use this for any activity that's already over: a meeting on a paper sign-in sheet, last month's drill, or an activation from years ago that belongs in the team's history. It doesn't affect anything that's open. Only team administrators and whole-team roster managers can add one. Anyone else who was there can send [I was there](/docs/operators/your-team-record/#if-your-tag-in-wasnt-recorded).
 
-1. On the **Activities** page, choose **Add a past meeting**, beside **Past activities**.
-2. Enter the date, start and end. An end earlier than the start is the next day. If the end hasn't come yet, choose **Start it now** to run the meeting live with what you've typed so far. Check the name, place and purposes, which come from the last meeting.
-3. Choose **Everyone who came last time**, then remove anyone who didn't come. Add others by name or callsign.
-4. Enter times for anyone who came late or left early, and round trip travel if they gave it. A blank time uses the meeting's.
+1. On the **Activities** page, choose **Add a past activity**, beside **Past activities**.
+2. Choose the kind, then enter the date, start and end. An end earlier than the start is the next day. If the end hasn't come yet, choose **Start it now** to run it live with what you've typed so far. Check the name, place and purposes, which come from the last one of that name. A drill or activation can leave the place blank.
+3. Choose **Everyone who came last time**, then remove anyone who didn't come. Add others by name or callsign. If there's no record of who came, leave the list empty.
+4. Enter times for anyone who came late or left early, and round trip travel if they gave it. A blank time uses the activity's.
 5. Choose **Add guest** for visitors.
-6. Choose where the list came from under **Recorded from**, add notes, and click **Save meeting**.
+6. Choose where the list came from under **Recorded from**, and click **Save**.
+7. Add [notes, a report or files](#notes-and-the-after-action-report) on the page that opens.
 
 You're shown as the person who ran it. Each person's **History** shows that you recorded it, how and when. To fix a mistake, use **Edit** or **Void** on the row. **Add attendees** adds anyone you missed.
 
@@ -248,7 +297,7 @@ A visit keeps its **Row ID** in every export. If you export the same activity ag
 3. For a blank sheet, check **Expected people**. It starts with everyone from the last activity of the same name. Add or remove anyone.
 4. Choose a **Layout** and click **Download PDF**.
 
-The sheet prints on Letter paper, landscape, with columns for name, title, agency, phone, email, round trip travel, time in and time out. A blank sheet, or one for an open activity, has empty lines for walk-ins. Enter what people write on it under [Record a visit](#record-a-visit), with the channel **Paper**, or with [Add a past meeting](#add-a-past-meeting) once it's over. It is not ICS-211.
+The sheet prints on Letter paper, landscape, with columns for name, title, agency, phone, email, round trip travel, time in and time out. A blank sheet, or one for an open activity, has empty lines for walk-ins. Enter what people write on it under [Record a visit](#record-a-visit), with the channel **Paper**, or with [Add a past meeting](#add-a-past-activity) once it's over. It is not ICS-211.
 
 ## Use an agency's layout
 

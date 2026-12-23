@@ -1,4 +1,4 @@
-"""Meetings and work sessions (M1A-9 and M1A part 5, TEAM-ACTIVATION-CALLOUTS.md
+"""Meetings and work sessions, and activities typed in afterward (M1A-9 and M1A part 5, TEAM-ACTIVATION-CALLOUTS.md
 5.19 "Logging a meeting or work session").
 
 A meeting is a board, so attendance is the same visits and events as on any
@@ -17,8 +17,10 @@ from types import SimpleNamespace
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from app import schemas as S
 from app.models import TeamMemberTag, TeamMemberTagEvent, TeamTagBoard
 from app.teams import access as A
+from app.teams import planned
 from app.teams import tag_boards as boards
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
@@ -135,8 +137,8 @@ def _label(identity):
 # ========== LOG A MEETING ==========
 
 async def log_meeting(db, access, user, data):
-    """A board already closed. Its visits are over too, so nobody is moved
-    from an activity they are at now."""
+    """A board already closed, of any kind. Its visits are over too, so nobody
+    is moved from an activity they are at now."""
     if not A.may_log_meeting(access):
         raise HTTPException(403, boards.DENIED)
     recorded = now()
@@ -144,16 +146,23 @@ async def log_meeting(db, access, user, data):
     if start >= end:
         raise HTTPException(422, "The end must be later than the start.")
     if end > recorded:
-        raise HTTPException(422, "This meeting isn't over yet. To take attendance now, use Start an activity.")
+        raise HTTPException(422, "This isn't over yet. To take attendance now, use Start an activity.")
+    meeting = data.kind in S.MEETING_KINDS
+    if data.place is not None:
+        fields = await boards.meeting_fields(db, access, data)
+    else:
+        fields = dict(purposes=data.purposes, notes=data.notes or None)
+    fields["purposes"] = fields["purposes"] or boards.STARTING_PURPOSES.get(data.kind, [])
     board = TeamTagBoard(
         team_id=access.team_id, name=data.name, opened_at=start, closed_at=end, logged_at=recorded,
-        opened_by_id=user.id, keeper_id=user.id, closed_by_id=user.id, is_meeting=True, kind="meeting", check_minutes=0,
-        **await boards.meeting_fields(db, access, data))
+        opened_by_id=user.id, keeper_id=user.id, closed_by_id=user.id, is_meeting=meeting, kind=data.kind, check_minutes=0, **fields)
     db.add(board)
     await db.flush()
+    if data.planned_id is not None:
+        await planned.recorded_as(db, access, data.planned_id, board)
     count = await _add_people(db, access, board, user, data, recorded)
     record_team_history(db, board.team_id, "team.meeting_logged", user, details={
-        "board_id": board.id, "people": count})
+        "board_id": board.id, "people": count, "kind": board.kind})
     return board
 
 
@@ -171,7 +180,10 @@ async def add_attendees(db, access, board, user, data):
 async def edit_meeting(db, access, board, user, data):
     if not A.may_edit_meeting(access, board):
         raise HTTPException(403, boards.DENIED)
-    board.purposes, board.notes = data.purposes, data.notes or None
+    board.purposes = data.purposes
+    if "notes" in data.model_fields_set and (data.notes or None) != board.notes:
+        board.notes = data.notes or None
+        board.notes_version += 1
     record_team_history(db, board.team_id, "team.meeting_details_changed", user, details={"board_id": board.id})
     await db.flush()
 

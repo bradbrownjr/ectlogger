@@ -1,7 +1,7 @@
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union
 from pydantic import AfterValidator
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from app.models import LOCKABLE_USER_FIELDS, UserRole, NetStatus, StationStatus, FormDisposition, TrafficAction, RelayMethod, TrafficTestCategory
 from app.auth import validate_password_strength
 from app.utils import normalize_email, normalize_spotter_number, looks_like_email_or_url, safe_redirect_path
@@ -8498,7 +8498,140 @@ class TeamActivityKindChange(TagBoardInput):
 
 
 class TeamMeetingDetails(MeetingFields):
-    """Replaces both."""
+    """Replaces the purposes, and the notes when they are sent."""
+
+
+# ---------- Notes and after-action report (teams/activity_records.py) ----------
+ActivityRecordSection = Literal["notes", "after_action"]
+
+
+class TeamActivityNotes(TagBoardInput):
+    notes: MeetingNotes | None = None
+    # notes_version as it was read. A newer one refuses the save.
+    version: int = Field(ge=0, strict=True)
+
+
+class TeamActivityReport(TagBoardInput):
+    went_well: MeetingNotes | None = None
+    to_improve: MeetingNotes | None = None
+    follow_up: MeetingNotes | None = None
+    version: int = Field(ge=0, strict=True)
+
+
+class TeamActivityFileResponse(BaseModel):
+    id: int
+    section: ActivityRecordSection
+    file_name: str
+    size: int
+    added_by: str | None
+    added_at: datetime
+
+
+# ---------- Planned activities (teams/planned.py) ----------
+ActivityRepeat = Literal["weekly", "two_weeks", "monthly", "quarterly", "yearly"]
+MONTHLY_REPEATS = ("monthly", "quarterly", "yearly")
+PlanScope = Literal["one", "all"]
+
+
+class TeamPlannedFields(TagBoardInput):
+    kind: ActivityKind
+    name: TagLabel
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+    place: MeetingPlace | None = None
+    purposes: list[MeetingPurpose] = Field(default_factory=list, max_length=9)
+    details: Annotated[str, Field(max_length=5000)] | None = None
+    repeat: ActivityRepeat | None = None
+    # "The last Thursday" when the 4th Thursday is also the last one.
+    repeat_last: bool = Field(False, strict=True)
+
+    @field_validator("purposes")
+    @classmethod
+    def each_purpose_once(cls, value):
+        return list(dict.fromkeys(value))
+
+    @model_validator(mode="after")
+    def check_plan(self):
+        if self.kind in MEETING_KINDS and self.place is None:
+            raise ValueError("Choose the meeting's place.")
+        if self.starts_at >= self.ends_at:
+            raise ValueError("The end must be later than the start.")
+        if self.ends_at - self.starts_at > timedelta(days=14):
+            raise ValueError("An activity can be planned for up to 14 days.")
+        if self.repeat_last and self.repeat not in MONTHLY_REPEATS:
+            raise ValueError("Only a monthly, quarterly or yearly activity can be on the last one of the month.")
+        return self
+
+
+class TeamPlannedChange(TeamPlannedFields):
+    version: int = Field(ge=1, strict=True)
+    # all: this date and every later one.
+    scope: PlanScope = "one"
+
+
+class TeamPlannedCancel(TagBoardInput):
+    version: int = Field(ge=1, strict=True)
+    scope: PlanScope = "one"
+
+
+class TeamPlannedVersion(TagBoardInput):
+    version: int = Field(ge=1, strict=True)
+
+
+class TeamPlannedStart(TagBoardInput):
+    # As TeamTagBoardOpen.
+    seen_open_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(default_factory=list, max_length=500)
+
+
+class TeamPlannedResponse(BaseModel):
+    id: int
+    version: int
+    kind: ActivityKind
+    name: str
+    starts_at: datetime
+    ends_at: datetime
+    timezone: str
+    place: str | None
+    location_id: int | None
+    place_text: str | None
+    purposes: list[str]
+    details: str | None
+    repeat: ActivityRepeat | None
+    # The day the repeat is counted from, and whether it is the last one of its month.
+    repeat_from: date
+    repeat_last: bool
+    cancelled: bool
+    # Its end has passed and it was never started.
+    past: bool
+    planned_by: str | None
+    board_id: int | None
+    actions: dict[str, bool]
+
+
+class TeamPlannedList(BaseModel):
+    planned: list[TeamPlannedResponse]
+    actions: dict[str, bool]
+
+
+class TeamPlannedNext(BaseModel):
+    id: int
+    starts_at: datetime
+
+
+class TeamPlannedLast(BaseModel):
+    id: int
+    name: str
+    kind: ActivityKind | None
+    date: date
+
+
+class TeamPlannedDetail(TeamPlannedResponse):
+    # The open activity this address is for: its own, or another date's of the same series.
+    open_board_id: int | None
+    # For a date that is over: the series' next one.
+    next: TeamPlannedNext | None
+    # The last activity of this name, or of this kind, to read up on.
+    last: TeamPlannedLast | None
 
 
 class AttendanceTimes(TagBoardInput):
@@ -8534,10 +8667,20 @@ class TeamMeetingAttendees(TagBoardInput):
 
 
 class TeamMeetingLog(TeamMeetingAttendees, MeetingFields):
+    kind: ActivityKind = "meeting"
     name: TagLabel
-    place: MeetingPlace
+    # A drill or activation may have had several, so it can be left out.
+    place: MeetingPlace | None = None
     starts_at: AwareDatetime
     ends_at: AwareDatetime
+    # The planned activity this was, when nobody started it here.
+    planned_id: int | None = None
+
+    @model_validator(mode="after")
+    def meeting_has_place(self):
+        if self.kind in MEETING_KINDS and self.place is None:
+            raise ValueError("Choose the meeting's place.")
+        return self
 
 
 class TeamTagClaimRequest(TagBoardInput):
@@ -8773,7 +8916,19 @@ class TeamTagBoardHeader(BaseModel):
     pending_count: int | None = None
     purposes: list[str] | None = None
     place: str | None = None
+    # Whether there is something to read. The text and files come with one
+    # activity, not with the list.
+    has_notes: bool = False
+    has_report: bool = False
     notes: str | None = None
+    notes_version: int | None = None
+    went_well: str | None = None
+    to_improve: str | None = None
+    follow_up: str | None = None
+    report_version: int | None = None
+    files: list[TeamActivityFileResponse] | None = None
+    # What was written when it was planned.
+    agenda: str | None = None
     en_route_count: int | None = None
     overdue_count: int | None = None
     check_minutes: int | None = None

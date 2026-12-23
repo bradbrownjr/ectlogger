@@ -35,6 +35,8 @@ interface Props {
   /** With open: what starts it, and the choice of kind above the fields. */
   start?: (data: Opening) => Promise<void>;
   children?: React.ReactNode;
+  /** With open: already typed in Add a past activity. */
+  name?: string;
   dismiss: () => void;
   done?: (result: Header | Visit | Person) => void;
   /** With guest: they turned out to be this member, so tag the member in. */
@@ -42,7 +44,7 @@ interface Props {
   reload?: () => void;
 }
 
-export default function BoardDialog({ team, board, locations, checkMinutes, command, start, children, dismiss, done, tagIn, reload }: Props) {
+export default function BoardDialog({ team, board, locations, checkMinutes, command, start, children, name = '', dismiss, done, tagIn, reload }: Props) {
   const { kind, self, row } = command;
   const detail = board && 'tags' in board ? board : undefined;
   const [busy, setBusy] = useState(false);
@@ -60,7 +62,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     site: row?.mobile ? 'mobile' : row?.location_id?.toString() ?? (board?.is_meeting && !row ? 'board' : 'text'),
     in_at: (kind === 'claim' && board?.is_meeting ? board.opened_at : row?.in_at)?.slice(0, 16) ?? '',
     out_at: (kind === 'claim' && board?.is_meeting ? board.closed_at : row?.out_at)?.slice(0, 16) ?? '',
-    en_route_at: row?.en_route_at?.slice(0, 16) ?? '', check: checkMinutes?.toString() ?? '',
+    en_route_at: row?.en_route_at?.slice(0, 16) ?? '', check: checkMinutes?.toString() ?? '', name,
   });
   const api = tagBoards(team);
   const id = board?.id ?? 0;

@@ -2031,9 +2031,10 @@ def may_see_tag_people(a: TeamAccess, board, participating: bool) -> bool:
 
 
 def may_see_tag_notes(a: TeamAccess, board, participating: bool) -> bool:
-    """What was written about people there, the meeting's notes and handover
-    briefings. A note can say anything ("Knee is bad"), so a teammate who is
-    only looking sees who is where and not these, open or closed."""
+    """What was written about people there, and handover briefings. A note can
+    say anything ("Knee is bad"), so a teammate who is only looking sees who is
+    where and not these, open or closed. The activity's own notes are different:
+    may_read_activity_record."""
     return (may_see_tag_boards(a) and board.team_id == a.team_id
             and (a.is_roster_staff or board.keeper_id == a.user_id or participating))
 
@@ -2208,6 +2209,43 @@ def may_edit_meeting(a: TeamAccess, board) -> bool:
     """The purposes and notes, often written up after the meeting ends. A
     drill or activation has them too: a report reads purposes on every kind."""
     return (board.is_meeting or board.kind is not None) and _answers_for_tag_board(a, board)
+
+
+def may_read_activity_record(a: TeamAccess, board) -> bool:
+    """The activity's notes, after-action report and attached files. Every
+    teammate, so whoever wasn't there can catch up (Brad, 2026-12-23)."""
+    return may_see_tag_boards(a) and board.team_id == a.team_id
+
+
+def may_write_activity_record(a: TeamAccess, board) -> bool:
+    return _answers_for_tag_board(a, board)
+
+
+# ---------- Planned activities (app/teams/planned.py) ----------
+
+def may_plan_activity(a: TeamAccess) -> bool:
+    """Whoever may start one may plan one."""
+    return may_open_tag_board(a)
+
+
+def may_see_planned_activity(a: TeamAccess, plan) -> bool:
+    return may_see_tag_boards(a) and plan.team_id == a.team_id
+
+
+def may_change_planned_activity(a: TeamAccess, plan) -> bool:
+    """Whoever planned it, and those who keep the whole roster."""
+    return (may_see_planned_activity(a, plan) and not a.archived
+            and (plan.created_by_id == a.user_id or a.is_team_admin or a.roster_whole_team))
+
+
+def may_start_planned_activity(a: TeamAccess, plan) -> bool:
+    """Any teammate who may start one: whoever planned it may not be there."""
+    return (may_see_planned_activity(a, plan) and may_open_tag_board(a)
+            and plan.board_id is None and plan.cancelled_at is None)
+
+
+def may_show_planned_code(a: TeamAccess, plan) -> bool:
+    return may_see_planned_activity(a, plan) and not a.archived and plan.cancelled_at is None
 
 
 def may_log_meeting(a: TeamAccess) -> bool:

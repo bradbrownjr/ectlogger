@@ -19,7 +19,9 @@ export function PurposeChoices({ value, onChange }: { value: Purpose[]; onChange
 }
 
 // ========== PLACE ==========
-export function PlaceChoice({ value, onChange, locations }: {
+export function PlaceChoice({ value, onChange, locations, optional }: {
+  /** A drill or activation may have no one place. */
+  optional?: boolean;
   value: PlaceFields; onChange: (value: PlaceFields) => void; locations: TeamIdentity[];
 }) {
   return <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
@@ -28,32 +30,30 @@ export function PlaceChoice({ value, onChange, locations }: {
       <MenuItem value="online">Online</MenuItem>
       {locations.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
     </TextField>
-    {(value.site === 'text' || value.site === 'online') && <TextField required={value.site === 'text'} value={value.text}
+    {(value.site === 'text' || value.site === 'online') && <TextField required={value.site === 'text' && !optional} value={value.text}
       label={value.site === 'online' ? 'Service, such as Zoom' : 'Place name'} inputProps={{ maxLength: 180 }}
       onChange={event => onChange({ ...value, text: event.target.value })} />}
   </Box>;
 }
 
-// ========== PURPOSES AND NOTES OF AN ACTIVITY ALREADY STARTED ==========
+// ========== PURPOSES OF AN ACTIVITY ALREADY STARTED ==========
 export default function MeetingDetailsDialog({ team, board, dismiss, done }: {
   team: number; board: Header; dismiss: () => void; done: (result: Header) => void;
 }) {
   const [chosen, setChosen] = useState<Purpose[]>(board.purposes ?? []);
-  const [notes, setNotes] = useState(board.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async () => {
     setBusy(true);
     setError('');
     try {
-      done((await tagBoards(team).editMeeting(board.id, { purposes: chosen, notes: notes.trim() || null })).data);
+      done((await tagBoards(team).editMeeting(board.id, { purposes: chosen })).data);
     } catch (err) {
       setError(getErrorMessage(err, 'Could not save the change.'));
       setBusy(false);
     }
   };
-  return <MemberDialog title="Purpose and notes" action="Save" maxWidth="sm" busy={busy} error={error} onClose={dismiss} onSubmit={submit}>
+  return <MemberDialog title="Change purpose" action="Save" maxWidth="sm" busy={busy} error={error} onClose={dismiss} onSubmit={submit}>
     <PurposeChoices value={chosen} onChange={setChosen} />
-    <TextField multiline minRows={4} label="Notes" inputProps={{ maxLength: 10000 }} value={notes} onChange={event => setNotes(event.target.value)} />
   </MemberDialog>;
 }

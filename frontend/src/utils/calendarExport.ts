@@ -7,6 +7,8 @@ export interface CalendarEvent {
   uid: string;
   title: string;
   start: string;
+  /** Left out: an hour after the start, as for a net. */
+  end?: string;
   description: string;
   location: string;
   url: string;
@@ -19,6 +21,7 @@ export interface CalendarSchedule {
   schedule_config?: { time?: string; timezone?: string; day_of_week?: number; week_of_month?: number[] };
 }
 const days = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+const eventEnd = (event: CalendarEvent) => event.end ? new Date(event.end) : new Date(Date.parse(event.start) + CALENDAR_DURATION_MINUTES * 60000);
 const compact = (date: Date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const escapeText = (s: string) => s.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 // Count UTF-8 bytes rather than JavaScript characters, and never split a code point.
@@ -40,7 +43,7 @@ const calendar = (lines: string[]) => [...['BEGIN:VCALENDAR', 'VERSION:2.0', 'PR
 const eventFields = (event: CalendarEvent) => [`UID:${event.uid}`, `DTSTAMP:${compact(new Date())}`, `SUMMARY:${escapeText(event.title)}`, `DESCRIPTION:${escapeText(event.description)}`, `LOCATION:${escapeText(event.location)}`, `URL:${event.url}`];
 export function netCalendar(event: CalendarEvent): string {
   const start = new Date(event.start);
-  return calendar(['BEGIN:VEVENT', ...eventFields(event), `DTSTART:${compact(start)}`, `DTEND:${compact(new Date(start.getTime() + CALENDAR_DURATION_MINUTES * 60000))}`, 'END:VEVENT']);
+  return calendar(['BEGIN:VEVENT', ...eventFields(event), `DTSTART:${compact(start)}`, `DTEND:${compact(eventEnd(event))}`, 'END:VEVENT']);
 }
 // Google has not published a reference for these Calendar TEMPLATE parameters.
 // https://support.google.com/calendar/answer/41207 documents creating an event;
@@ -50,7 +53,7 @@ export function netCalendar(event: CalendarEvent): string {
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 export function googleCalendarUrl(event: CalendarEvent, displayZone = browserZone()): string {
   const start = new Date(event.start);
-  const params = new URLSearchParams({ action: 'TEMPLATE', text: event.title, dates: `${compact(start)}/${compact(new Date(start.getTime() + CALENDAR_DURATION_MINUTES * 60000))}`, details: [event.description, event.url].filter(Boolean).join('\n'), location: event.location, ctz: displayZone });
+  const params = new URLSearchParams({ action: 'TEMPLATE', text: event.title, dates: `${compact(start)}/${compact(eventEnd(event))}`, details: [event.description, event.url].filter(Boolean).join('\n'), location: event.location, ctz: displayZone });
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 export function recurrenceRule(schedule: CalendarSchedule): string | null {

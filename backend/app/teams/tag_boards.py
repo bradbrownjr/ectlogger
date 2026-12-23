@@ -27,7 +27,7 @@ from app.models import (
     TeamTagBoard, TeamTagDevice, TeamUnitAssignment, User,
 )
 from app.teams import access as A
-from app.teams import accountability, custody, service_requests
+from app.teams import accountability, activity_records, custody, service_requests
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.members import check_version, member_target, new_member_record, now
@@ -164,6 +164,7 @@ def _board_actions(access, board, people, own, anyone_listed):
         change_line=A.may_change_activity_line(access, board, anyone_listed),
         everyone_out=A.may_tag_everyone_out(access, board), edit_meeting=A.may_edit_meeting(access, board),
         add_attendees=A.may_add_attendees(access, board),
+        write_record=A.may_write_activity_record(access, board),
         record_request=A.may_record_activity_request(access, board), claim=A.may_claim_attendance(access, board, own),
     )
 
@@ -253,11 +254,13 @@ def _tablets(access, board, meetings):
     return "choose" if shown is None else "here" if shown.id == board.id else "elsewhere"
 
 
-async def headers(db, access, boards):
+async def headers(db, access, boards, *, full=False):
     """List and poll share one projection. Even a long list never loads
-    places, event notes or the team's roster."""
+    places, event notes or the team's roster. full adds the text and files of
+    the notes and the after-action report, for one activity's own page."""
     instant = now()
     ids = [board.id for board in boards]
+    with_files = await activity_records.sections_with_files(db, ids)
     labels = await _labels(db, {uid for board in boards for uid in (board.opened_by_id, board.keeper_id)})
     run = await keepers_present(db, boards)
     visit = TeamMemberTag
@@ -296,7 +299,10 @@ async def headers(db, access, boards):
             in_count=inside, my_membership_id=access.membership_id, actions=actions,
             kind=board.kind, is_meeting=board.is_meeting, tablets=_tablets(access, board, meetings), logged=board.logged_at is not None,
             my_claim=_own_claim(claims, board, access, own),
+            **activity_records.summary(access, board, with_files),
         )
+        if full:
+            result.update(await activity_records.full(db, access, board, _labels))
         # A teammate without a tag receives no operational details, even in the past list.
         if people:
             unanswered = 0
@@ -313,8 +319,7 @@ async def headers(db, access, boards):
                           incident_label=board.incident_label, authorized_by_name=board.authorized_by_name,
                           authorized_by_role=board.authorized_by_role, authorized_by_agency=board.authorized_by_agency,
                           attended_count=attended, pending_count=_pending_count(access, board, pending),
-                          purposes=board.purposes or [], place=board.place_text or places.get(board.location_id),
-                          notes=board.notes if A.may_see_tag_notes(access, board, own.confirmed) else None)
+                          purposes=board.purposes or [], place=board.place_text or places.get(board.location_id))
         results.append(result)
     return results
 
@@ -334,7 +339,7 @@ async def list_boards(db, access):
 
 
 async def header(db, access, board):
-    return (await headers(db, access, [board]))[0]
+    return (await headers(db, access, [board], full=True))[0]
 
 
 async def held_equipment(db, team_id):
@@ -502,7 +507,7 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
         # The writer's membership, actions and equipment visibility never
         # determine the receiving viewer's buttons or warning.
         notes = A.may_see_tag_notes(viewer, board, own.confirmed)
-        current = dict(common, my_membership_id=viewer.membership_id, notes=board.notes if notes else None,
+        current = dict(common, my_membership_id=viewer.membership_id,
                        actions=_board_actions(viewer, board, True, own, bool(visits)),
                        tablets=_tablets(viewer, board, meetings), my_claim=_own_claim(claims, board, viewer, own),
                        pending_count=_pending_count(viewer, board, pending))
@@ -525,7 +530,8 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
 
 # ========== BOARD WRITES ==========
 
-async def open_board(db, access, user, data):
+async def open_board(db, access, user, data, *, plan=None):
+    """plan: the planned activity being started, whose place was checked when it was planned."""
     if not A.may_open_tag_board(access):
         raise HTTPException(403, DENIED)
     # A second tap, or two people starting the same thing at once: under the
@@ -547,7 +553,11 @@ async def open_board(db, access, user, data):
     if data.check_minutes is None:
         # People sitting in a room are never overdue.
         fields["check_minutes"] = 0 if data.is_meeting else access.tag_board_check_minutes
-    if data.is_meeting:
+    if plan is not None:
+        # A drill's or activation's place is where to go first. Each person still says where they are.
+        fields.update(location_id=plan.location_id, place_text=plan.place_text,
+                      purposes=plan.purposes or STARTING_PURPOSES.get(plan.kind, []))
+    elif data.is_meeting:
         fields.update(await meeting_fields(db, access, data))
     elif data.kind is not None:
         fields["purposes"] = data.purposes or STARTING_PURPOSES[data.kind]

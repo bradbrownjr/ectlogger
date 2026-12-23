@@ -206,9 +206,18 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.roster_template_changed': 'Changed a sign-in sheet layout',
   'team.roster_template_removed': 'Removed a sign-in sheet layout',
   'team.member_tag_voided': 'Struck a tag',
-  'team.meeting_logged': 'Added a past meeting',
-  'team.meeting_attendees_added': 'Added people to a past meeting',
-  'team.meeting_details_changed': "Changed a meeting's purposes or notes",
+  'team.meeting_logged': 'Added a past activity',
+  'team.meeting_attendees_added': 'Added people to a past activity',
+  'team.meeting_details_changed': "Changed an activity's purposes",
+  'team.activity_notes_saved': "Changed an activity's notes",
+  'team.after_action_saved': 'Changed an after-action report',
+  'team.activity_file_added': 'Attached a file to an activity',
+  'team.activity_file_removed': 'Removed a file from an activity',
+  'team.activity_planned': 'Planned an activity',
+  'team.planned_activity_changed': 'Changed a planned activity',
+  'team.planned_activity_cancelled': 'Cancelled a planned activity',
+  'team.planned_activity_restored': 'Put back a planned activity',
+  'team.planned_activity_removed': 'Removed a planned activity that had passed',
   'team.meeting_everyone_out': 'Tagged everyone out of a meeting',
   'team.attendance_confirmed': 'Confirmed attendance at an activity',
   'team.tag_device_paired': 'Paired a sign-in tablet',
@@ -673,6 +682,15 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'team.tag_board_opened':
       // Not recorded before there were kinds.
       extra = typeof details.kind === 'string' ? kindLabel(details.kind as ActivityKind) : '';
+      break;
+    case 'team.activity_planned':
+      extra = [details.name, kindLabel(details.kind as ActivityKind), details.repeat ? 'repeats' : ''].filter(Boolean).join(', ');
+      break;
+    case 'team.planned_activity_changed':
+    case 'team.planned_activity_cancelled':
+    case 'team.planned_activity_restored':
+    case 'team.planned_activity_removed':
+      extra = [details.name, details.all === true && 'this date and later ones'].filter(Boolean).join(', ');
       break;
     case 'team.activity_kind_changed':
       extra = `${kindLabel(details.from as ActivityKind | null)} to ${kindLabel(details.to as ActivityKind)}`;
