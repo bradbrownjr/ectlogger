@@ -2,7 +2,7 @@
 digest. A false "heard from" is the failure these guard against, so each
 source that counts sits beside the lookalike that must not."""
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -671,3 +671,19 @@ async def test_net_outputs_and_rows_are_untouched(client, db, owner, outbox):
     assert await net_rows() == stored
     assert await net_outputs(client, net, owner) == baseline
     assert (await db.get(TeamTagBoard, board["id"])).net_id == net.id
+
+
+async def test_an_arrival_saved_between_the_two_reads():
+    """The visit is read before its events. Someone marked in between the two
+    has an arrival event and no arrival time on the visit yet, which made the
+    activity's page fail."""
+    from app.teams.accountability import _tag_contacts
+
+    left = datetime(2026, 12, 23, 15, 0, tzinfo=timezone.utc)
+    arrived = left + timedelta(minutes=20)
+    events = [SimpleNamespace(kind="en_route", at=left, channel="phone"), SimpleNamespace(kind="in", at=arrived, channel="radio")]
+    read_early = SimpleNamespace(en_route_at=left, in_at=None)
+    assert [contact.at for contact in _tag_contacts(read_early, events)] == [left, arrived]
+    # A corrected time on the visit still wins over the one first recorded.
+    corrected = SimpleNamespace(en_route_at=left, in_at=arrived - timedelta(minutes=5))
+    assert _tag_contacts(corrected, events)[1].at == arrived - timedelta(minutes=5)

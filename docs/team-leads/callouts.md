@@ -110,7 +110,7 @@ Their answers stay on the callout under **Left the team since**. They come off t
 - **Team administrators and roster managers** see every callout, everyone on it, and the calls and answers.
 - **Team administrators and roster managers over the whole team** open and change callouts and record calls for anyone. **A roster manager over units** can do that when everyone on the callout is in their units. On any other callout they record calls for their own people only.
 - **Members** see the callouts that include them, what is asked, who asked for the team, and their own answers. They don't see who else is on it, any count, or the calls made to them.
-- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download.
+- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download. They are removed 90 days after the callout closes, unless your team changes that under **Keeping records** in its settings.
 - **Nobody else** sees a callout: not applicants, former members, section leaders, visitors, or an administrator of the site.
 
 The team's **History** tab lists each change under the **Callouts** chip. It names the callout and its version, never what it asked or what anyone answered.

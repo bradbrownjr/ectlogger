@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.teams import access as A
 from app.teams import callouts as C
+from app.teams.retention import apply_retention
 from tests.conftest import auth_headers
 from tests.test_teams_agencies import _extra_user
 from tests.test_teams_custom_fields import NOW, _record, build, call
@@ -746,6 +747,44 @@ async def test_notes_stay_out_of_history_exports_and_the_activity_log(w):
     # A teammate with no answers has no such section.
     other = await call(w.client, "GET", f"/{w.team.id}/me/export.json", w.users["teammate"])
     assert "callout_answers" not in other.json()
+
+
+async def test_notes_go_after_the_teams_retention_days(w):
+    """90 days after a callout closes its notes go and everything else stays.
+    An open callout, however old, and one reopened keep theirs."""
+    async def noted(**extra):
+        callout = await w.open("member", "paper", **extra)
+        await w.attempt(callout, "paper", note=CALL_NOTE)
+        await w.staff_answer(callout, "paper", "unavailable", note=STAFF_NOTE)
+        await w.answer(callout, note=OWN_NOTE)
+        return callout
+
+    async def close(callout):
+        return await w.revise(callout, stage="closed")
+
+    async def notes_left(callout):
+        rows = [note for model in (TeamCalloutAttempt, TeamCalloutAnswer)
+                for note in await w.db.scalars(select(model.note).where(model.callout_id == callout["id"]))]
+        return len(rows), sum(note is not None for note in rows)
+
+    old, still_open, reopened = await noted(), await noted(title="Open"), await noted(title="Reopened")
+    closed = await close(old)
+    await w.revise(await close(reopened), stage="standby")
+    before = await w.read(old)
+    cutoff = datetime.fromisoformat(closed["closed_at"]) + timedelta(days=90)
+    await apply_retention(w.db, cutoff - timedelta(microseconds=1))
+    assert await notes_left(old) == (3, 3)
+    assert (await apply_retention(w.db, cutoff))[w.team.id]["callout_notes_cleared"] == 3
+    assert await notes_left(old) == (3, 0)
+    assert await notes_left(still_open) == await notes_left(reopened) == (3, 3)
+    after = await w.read(old)
+    for person in before["people"]:
+        for row in person["attempts"] + person["answers"]:
+            row["note"] = None
+    for row in before["my_answers"]:
+        row["note"] = None
+    assert after == before
+    assert "callout_notes_cleared" not in (await apply_retention(w.db, cutoff)).get(w.team.id, {})
 
 
 async def test_nothing_is_sent(w, monkeypatch):

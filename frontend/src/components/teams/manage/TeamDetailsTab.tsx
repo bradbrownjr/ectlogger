@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Box, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamDetail } from '../../../services/api';
+import { teamCalloutApi } from '../../../services/teamCallouts';
+import { openCalloutsNote } from '../../../utils/callouts';
 import MemberDialog from '../MemberDialog';
 import TeamError from '../TeamError';
 import TeamProgramsField from '../TeamProgramsField';
@@ -25,8 +27,19 @@ export default function TeamDetailsTab({ team, onUpdate }: {
   const form = draft?.fields ?? teamFields(team);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [saved, setSaved] = useState(false);
+  // What the archive confirmation says about callouts still open; empty when there are none.
+  const [calloutNote, setCalloutNote] = useState('');
   const { busy, error, run, clearError } = useManagementMutation();
   const dirty = Boolean(draft && JSON.stringify(form) !== JSON.stringify(teamFields(draft.base)));
+
+  useEffect(() => {
+    if (!archiveOpen) return undefined;
+    let active = true;
+    setCalloutNote('');
+    teamCalloutApi(team.id).list().then(({ data }) => { if (active) setCalloutNote(openCalloutsNote(data.callouts)); })
+      .catch(() => { if (active) setCalloutNote('Could not check for open callouts.'); });
+    return () => { active = false; };
+  }, [archiveOpen, team.id]);
 
   function change<K extends keyof typeof form>(field: K, value: typeof form[K]) {
     // Keep the version the editor saw when they began editing, even if another tab refreshes access.
@@ -117,6 +130,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
     {archiveOpen && <MemberDialog title="Archive team" action="Archive" color="error" busy={busy === 'archive'}
       error={error} onReload={reloadTeam} onClose={() => { setArchiveOpen(false); clearError(); }} onSubmit={() => changeArchive(true)}>
       <Typography>Archiving hides the team from public discovery and stops new applications. It pauses roster, settings, unit and permission changes. The team keeps its records and any existing section link. A team administrator can restore it.</Typography>
+      {calloutNote && <Alert severity="warning">{calloutNote}</Alert>}
     </MemberDialog>}
   </Stack>;
 }

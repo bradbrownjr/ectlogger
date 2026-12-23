@@ -712,6 +712,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
         count(details.contacts_cleared) > 0 && `contact details removed for ${plural(count(details.contacts_cleared), 'former member', 'former members')}`,
         count(details.tag_whereabouts_cleared) > 0 && `places or tasks cleared from ${plural(count(details.tag_whereabouts_cleared), 'visit', 'visits')}`,
         count(details.tag_notes_cleared) > 0 && `${plural(count(details.tag_notes_cleared), 'activity note', 'activity notes')} cleared`,
+        count(details.callout_notes_cleared) > 0 && `${plural(count(details.callout_notes_cleared), 'callout note', 'callout notes')} cleared`,
         count(details.imports_purged) > 0 && `original rows deleted for ${plural(count(details.imports_purged), 'import', 'imports')}`,
       ].filter(Boolean);
       extra = parts.join(', ');

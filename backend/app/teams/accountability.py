@@ -152,8 +152,9 @@ async def _net_contacts(db, board, visits, instant):
 
 def _tag_contacts(visit, events):
     """The person's own contact events. A corrected arrival time replaces the
-    one first recorded."""
-    return [Contact(getattr(visit, event.kind + "_at") if event.kind in ARRIVALS else event.at, event.channel)
+    one first recorded. The visits are read before the events, so an arrival
+    saved in between is not on the visit yet: its event's own time stands."""
+    return [Contact((getattr(visit, event.kind + "_at") if event.kind in ARRIVALS else None) or event.at, event.channel)
             for event in events if event.kind in CONTACT_KINDS and event.channel != NOT_CONTACT_CHANNEL]
 
 

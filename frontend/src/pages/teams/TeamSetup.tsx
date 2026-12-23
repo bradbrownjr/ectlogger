@@ -3,6 +3,7 @@ import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
+import MemberDialog from '../../components/teams/MemberDialog';
 import DecisionLog from '../../components/teams/setup/DecisionLog';
 import { AppointmentStep, BackupStep, ProgramsStep } from '../../components/teams/setup/PeopleSteps';
 import SettingsStep from '../../components/teams/setup/SettingsStep';
@@ -44,6 +45,9 @@ function AdministratorSetup({ team, onTeam }: { team: TeamDetail; onTeam: (team:
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<SetupData>();
   const [error, setError] = useState('');
+  // Whether the open step has unsaved typing, and what was clicked that would lose it.
+  const [dirty, setDirty] = useState(false);
+  const [leaving, setLeaving] = useState<() => void>();
   const hints = useTeamHints(team.id, `${team.programs.join()}/${team.country}`);
 
   const reload = useCallback(async () => { setData(await loadSetup(team)); }, [team]);
@@ -53,6 +57,15 @@ function AdministratorSetup({ team, onTeam }: { team: TeamDetail; onTeam: (team:
       .catch((err) => { if (active) setError(getErrorMessage(err, 'Could not load Setup.')); });
     return () => { active = false; };
   }, [team]);
+
+  // Closing the tab with unsaved typing asks first, as All steps, Skip and Previous do.
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  const leave = (go: () => void) => { if (dirty) setLeaving(() => go); else go(); };
 
   // The open step is in the address, so Back and a refresh work. No step is the summary.
   const step = setupStep(params.get('step'));
@@ -75,13 +88,14 @@ function AdministratorSetup({ team, onTeam }: { team: TeamDetail; onTeam: (team:
     const previous = stepBefore(step.key);
     const common = {
       onDone: () => mark(step.key, 'done'),
-      onSkip: () => { mark(step.key, 'skipped').catch((err) => setError(getErrorMessage(err, 'Could not skip this step.'))); },
-      onPrevious: previous && (() => open(previous)),
+      onSkip: () => leave(() => { mark(step.key, 'skipped').catch((err) => setError(getErrorMessage(err, 'Could not skip this step.'))); }),
+      onPrevious: previous && (() => leave(() => open(previous))),
+      onDirty: setDirty,
     };
     return <Paper sx={panel}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
         <Typography variant="body2" color="text.secondary">Step {position + 1} of {SETUP_STEPS.length}</Typography>
-        <Button onClick={() => open()} sx={{ minHeight: 44 }}>All steps</Button>
+        <Button onClick={() => leave(() => open())} sx={{ minHeight: 44 }}>All steps</Button>
       </Stack>
       <Typography variant="h6" component="h2" sx={{ mb: 2 }}>{step.title}</Typography>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -99,6 +113,11 @@ function AdministratorSetup({ team, onTeam }: { team: TeamDetail; onTeam: (team:
         onSaved={(saved) => setData((current) => current && {
           ...current, settings: current.settings.map((item) => (item.key === saved.key ? saved : item)),
         })} />}
+      {/* Shows when All steps, Skip or Previous is clicked with unsaved typing. */}
+      {leaving && <MemberDialog title="Discard changes?" action="Discard" color="error" busy={false}
+        onClose={() => setLeaving(undefined)} onSubmit={() => { setLeaving(undefined); leaving(); }}>
+        <Typography>Your changes to this step aren&apos;t saved.</Typography>
+      </MemberDialog>}
     </Paper>;
   }
 

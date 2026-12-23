@@ -17,6 +17,8 @@ What each rule covers, and nothing else:
   whatever the setting.
 - retention.tag_whereabouts_days: after a board closes, remove location
   references, place text, tasks and all event notes. Keep participation.
+  The same number of days after a callout closes, remove the notes on its
+  calls and answers. Who was called, when, and what they answered stay.
 
 A current member's record, the team history, and anything outside Teams are
 never touched. A removed value is never written to the history.
@@ -35,7 +37,7 @@ from typing import Dict, Optional
 from sqlalchemy import and_, delete, func, or_, select, update
 
 from app.models import (
-    Team, TeamApplication, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamMemberTag,
+    Team, TeamApplication, TeamCallout, TeamCalloutAnswer, TeamCalloutAttempt, TeamMemberInvite, TeamMemberProfile, TeamMembership, TeamMemberTag,
     TeamMemberTagEvent, TeamPolicySetting, TeamTagBoard,
 )
 from app.teams.custom_fields import clear_contact_values, has_contact_values
@@ -202,6 +204,19 @@ async def _clear_tag_whereabouts(db, team_id, cutoff, counts):
         counts["tag_notes_cleared"] = notes.rowcount
 
 
+async def _clear_callout_notes(db, team_id, cutoff, counts):
+    """Notes on calls and answers, once the callout has been closed that long.
+    Reopening one clears closed_at, so its clock starts over at the next close."""
+    closed = select(TeamCallout.id).where(TeamCallout.team_id == team_id, TeamCallout.closed_at <= cutoff)
+    cleared = 0
+    for model in (TeamCalloutAttempt, TeamCalloutAnswer):
+        result = await db.execute(update(model).where(
+            model.callout_id.in_(closed), model.note.is_not(None)).values(note=None))
+        cleared += result.rowcount or 0
+    if cleared:
+        counts["callout_notes_cleared"] = cleared
+
+
 async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: datetime) -> Dict[str, int]:
     def days(key):
         return _days(settings[key] if key in settings else REGISTER[key].default)
@@ -247,7 +262,9 @@ async def _apply_to_team(db, team_id: int, settings: Dict[str, object], now: dat
 
     whereabouts = days("retention.tag_whereabouts_days")
     if whereabouts is not None:
-        await _clear_tag_whereabouts(db, team_id, now - timedelta(days=whereabouts), counts)
+        cutoff = now - timedelta(days=whereabouts)
+        await _clear_tag_whereabouts(db, team_id, cutoff, counts)
+        await _clear_callout_notes(db, team_id, cutoff, counts)
 
     if any(counts.values()):
         record_team_history(db, team_id, "retention.applied", None, None, dict(counts), actor_label=RETENTION_ACTOR)

@@ -14,7 +14,7 @@ import StepFrame, { type StepProps } from './StepFrame';
 // ========== SETTINGS IN SETUP ==========
 // The Settings tab's own fields and its own save, a few at a time. Changing one here or there is the
 // same change.
-export default function SettingsStep({ step, settings, hints, onSaved, onReload, teamId, onDone, onSkip, onPrevious }: StepProps & {
+export default function SettingsStep({ step, settings, hints, onSaved, onReload, teamId, onDone, onSkip, onPrevious, onDirty }: StepProps & {
   step: SetupStepInfo;
   settings: TeamSettingResponse[];
   hints: TeamHint[];
@@ -54,7 +54,7 @@ export default function SettingsStep({ step, settings, hints, onSaved, onReload,
 
   const reloadStep = () => { setDrafts({}); setReasons({}); setErrors({}); onReload(); };
 
-  return <StepFrame busy={Boolean(busy)} error={error} dirty={changes.length > 0} onSubmit={save} onSkip={onSkip} onPrevious={onPrevious}>
+  return <StepFrame busy={Boolean(busy)} error={error} dirty={changes.length > 0} onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
     {shown.map((setting) => {
       const hint = hintFor(hints, setting.key);
       const change = (value: unknown) => setDrafts((current) => ({ ...current, [setting.key]: value }));

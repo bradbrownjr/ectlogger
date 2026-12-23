@@ -19,7 +19,7 @@ const state: TeamSetupState = {
   steps: SETUP_STEPS.map(({ key }) => ({ key, status: null })), finished: false, dismissed: false, may_change: true,
   my_membership_id: 1, backup: null, backup_title: 'Backup leader',
 };
-const step = { onDone: vi.fn(), onSkip: vi.fn(), teamId: 5 };
+const step = { onDone: vi.fn(), onSkip: vi.fn(), onDirty: vi.fn(), teamId: 5 };
 const member = (id: number, name: string, stage = 'active') => ({ id, name, stage, has_account: true, version: 1 }) as TeamMemberResponse;
 
 // ========== HINTS ==========

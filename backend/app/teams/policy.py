@@ -116,7 +116,7 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("tag_board.roster_template", None, GRANT_TEAM_ADMIN, "5.19",
                 "Sign-in sheet layout"),
     PolicyEntry("retention.tag_whereabouts_days", 90, GRANT_TEAM_ADMIN, "5.19, 8",
-                "Remove places, tasks and notes this many days after an activity closes"),
+                "Remove places, tasks and notes this many days after an activity or callout closes"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
     # marks a record stale: Unset; staleness shown but unjudged"). Null: no
     # record is ever called due or overdue, and no reminder is sent

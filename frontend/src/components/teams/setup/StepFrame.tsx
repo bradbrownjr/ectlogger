@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react';
+import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { Box, Stack } from '@mui/material';
 import FormWizardFooter from '../../forms/FormWizardFooter';
 import { ManagementButton } from '../manage/ManagementControls';
@@ -15,9 +15,11 @@ export interface StepProps {
   onDone: () => Promise<void>;
   onSkip: () => void;
   onPrevious?: () => void;
+  /** Told when the step has typing that isn't saved, so the page can ask before leaving it. */
+  onDirty: (dirty: boolean) => void;
 }
 
-export default function StepFrame({ busy, error, onReload, dirty, disabled, onSubmit, onSkip, onPrevious, children }: {
+export default function StepFrame({ busy, error, onReload, dirty, disabled, onSubmit, onSkip, onPrevious, onDirty, children }: {
   busy: boolean;
   error: string;
   onReload?: () => void;
@@ -27,8 +29,13 @@ export default function StepFrame({ busy, error, onReload, dirty, disabled, onSu
   onSubmit: () => void;
   onSkip: () => void;
   onPrevious?: () => void;
+  onDirty?: StepProps['onDirty'];
   children: ReactNode;
 }) {
+  useEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty, onDirty]);
   const submit = (event: FormEvent) => { event.preventDefault(); onSubmit(); };
   return <Box component="form" onSubmit={submit}>
     <Stack spacing={2}>

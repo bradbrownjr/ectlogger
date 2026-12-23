@@ -186,3 +186,10 @@ const LEFT_OUT: Record<string, string> = { historical: 'former', interested: 'in
 /** "2 former, 1 interested", the records a callout never goes to. */
 export const leftOutText = (leftOut: Record<string, number>) =>
   Object.entries(leftOut).map(([stage, n]) => `${n} ${LEFT_OUT[stage] ?? stage}`).join(', ');
+
+/** For the archive confirmation: names the callouts still open, which archiving would freeze. */
+export function openCalloutsNote(callouts: readonly { title: string; closed_at: string | null }[]): string {
+  const open = callouts.filter((callout) => !callout.closed_at).map((callout) => callout.title);
+  if (!open.length) return '';
+  return `${open.length === 1 ? 'A callout is' : `${open.length} callouts are`} still open: ${open.join(', ')}. While the team is archived, nobody can answer or change ${open.length === 1 ? 'it' : 'them'}.`;
+}

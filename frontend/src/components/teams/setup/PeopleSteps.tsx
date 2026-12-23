@@ -21,7 +21,7 @@ const TEAMMATES = ['trainee', 'active', 'reserve'];
 // ========== BACKUP LEADER ==========
 // Saved as an ordinary title on the member's record, which gives no permission. Giving one is a
 // separate question, asked after the save.
-export function BackupStep({ teamId, state, members, grants, hints, onSaved, onDone, onSkip, onPrevious }: StepProps & {
+export function BackupStep({ teamId, state, members, grants, hints, onSaved, onDone, onSkip, onPrevious, onDirty }: StepProps & {
   state: TeamSetupState;
   members: TeamMemberResponse[];
   grants: TeamGrantResponse[];
@@ -75,7 +75,7 @@ export function BackupStep({ teamId, state, members, grants, hints, onSaved, onD
   }
 
   return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={!dirty && current === null}
-    onSubmit={save} onSkip={onSkip} onPrevious={onPrevious}>
+    onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
     <Typography>Who takes over when you&apos;re away?</Typography>
     {/* A new team has only its founder on the roster. */}
     {!others.length
@@ -95,7 +95,7 @@ export function BackupStep({ teamId, state, members, grants, hints, onSaved, onD
 }
 
 // ========== YOUR APPOINTMENT ==========
-export function AppointmentStep({ team, state, me, hints, today, onSaved, onDone, onSkip, onPrevious }: Omit<StepProps, 'teamId'> & {
+export function AppointmentStep({ team, state, me, hints, today, onSaved, onDone, onSkip, onPrevious, onDirty }: Omit<StepProps, 'teamId'> & {
   team: TeamDetail;
   state: TeamSetupState;
   /** The administrator's own record. */
@@ -123,7 +123,7 @@ export function AppointmentStep({ team, state, me, hints, today, onSaved, onDone
   });
 
   return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load Setup.', onSaved)} dirty={dirty} disabled={dirty ? !title.trim() : !held.length}
-    onSubmit={save} onSkip={onSkip} onPrevious={onPrevious}>
+    onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
     <Typography>ECTLogger records an appointment. It doesn&apos;t make one or change what you can do here.</Typography>
     {/* Titles already on the record; they are ended on the member's own page. */}
     {held.length > 0 && <Box>
@@ -142,7 +142,7 @@ export function AppointmentStep({ team, state, me, hints, today, onSaved, onDone
 }
 
 // ========== PROGRAMS AND COUNTRY ==========
-export function ProgramsStep({ team, hints, onSaved, onReload, onDone, onSkip, onPrevious }: Omit<StepProps, 'teamId'> & {
+export function ProgramsStep({ team, hints, onSaved, onReload, onDone, onSkip, onPrevious, onDirty }: Omit<StepProps, 'teamId'> & {
   team: TeamDetail;
   hints: TeamHint[];
   onSaved: (team: TeamDetail) => void;
@@ -162,7 +162,7 @@ export function ProgramsStep({ team, hints, onSaved, onReload, onDone, onSkip, o
     try { await onDone(); } finally { onSaved(data); }
   });
 
-  return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load the team.', onReload)} dirty={dirty} onSubmit={save} onSkip={onSkip} onPrevious={onPrevious}>
+  return <StepFrame busy={Boolean(busy)} error={error} onReload={() => void run('reload', 'Could not load the team.', onReload)} dirty={dirty} onSubmit={save} onSkip={onSkip} onPrevious={onPrevious} onDirty={onDirty}>
     <TeamProgramsField programs={draft.programs} disabled={Boolean(busy)} onChange={(programs) => setDraft({ ...draft, programs })} />
     <CountryRegionFields country={draft.country} region={draft.region} disabled={Boolean(busy)} onChange={(next) => setDraft({ ...draft, ...next })} />
     <Typography variant="body2" color="text.secondary">These decide which hints you see. With no program chosen there are none.</Typography>

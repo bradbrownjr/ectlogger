@@ -613,7 +613,7 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   'retention.draft_application_days': () => 'Application drafts',
   'retention.former_contact_days': () => 'Former members',
   'retention.import_source_days': () => 'Import rows',
-  'retention.tag_whereabouts_days': () => 'Activity places, tasks and notes',
+  'retention.tag_whereabouts_days': () => 'Places, tasks and notes',
 };
 
 /** One short chip per setting in the section that is not at its default, for the folded row. */

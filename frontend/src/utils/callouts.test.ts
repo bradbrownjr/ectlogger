@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CalloutAnswer, CalloutAttempt, CalloutCounts, CalloutList, CalloutListedPerson, CalloutOptions } from '../services/teamCallouts';
 import {
   ANSWERS, answered, answerInput, answerText, audienceText, callsFirst, calloutsTileText, chosenIds, countItems, EMPTY_REQUEST, leftOutText, leftTeam,
-  OPEN_STAGES, reachedText, requestDraft, requestInput, requestIsBlank, requestLines, STAGES, timeLines, toCall, toCallReason, waitingForMe, wallTime,
+  openCalloutsNote, OPEN_STAGES, reachedText, requestDraft, requestInput, requestIsBlank, requestLines, STAGES, timeLines, toCall, toCallReason, waitingForMe, wallTime,
 } from './callouts';
 import { describeTeamHistory, historyCategory } from './teamHistory';
 
@@ -136,6 +136,18 @@ describe('the request record', () => {
     expect(requestDraft(saved, ZONE)).toEqual({ ...draft, requested_by: 'Duty officer' });
     expect(requestLines(saved, ZONE, NOW).map(({ label }) => label)).toEqual(['Requested by', 'Request made', 'Authorized by']);
     expect(requestLines(saved, ZONE, NOW)[0].text).toBe('Duty officer, County EMA');
+  });
+});
+
+describe('openCalloutsNote', () => {
+  const item = (title: string, closed_at: string | null = null) => ({ title, closed_at });
+  it('names only the open ones, and says nothing without any', () => {
+    expect(openCalloutsNote([])).toBe('');
+    expect(openCalloutsNote([item('Old storm', '2026-12-01T00:00:00Z')])).toBe('');
+    expect(openCalloutsNote([item('Storm'), item('Old storm', '2026-12-01T00:00:00Z')]))
+      .toBe('A callout is still open: Storm. While the team is archived, nobody can answer or change it.');
+    expect(openCalloutsNote([item('Storm'), item('Drill')]))
+      .toBe('2 callouts are still open: Storm, Drill. While the team is archived, nobody can answer or change them.');
   });
 });
 

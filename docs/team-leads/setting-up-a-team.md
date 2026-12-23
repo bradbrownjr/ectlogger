@@ -38,7 +38,7 @@ Setup shows the team's main choices in six steps. The team works without it, on 
 
 1. Click **Start**, or **Edit** beside one step.
 2. Change what you need, then click **Save and continue**. With nothing changed, the button says **Continue** and marks the step done.
-3. Click **Skip** to leave a step for later.
+3. Click **Skip** to leave a step for later. If you typed something you haven't saved, **Skip**, **Previous** and **All steps** ask before discarding it.
 
 | Step | What it asks |
 |---|---|
@@ -46,7 +46,7 @@ Setup shows the team's main choices in six steps. The team works without it, on 
 | Your appointment | Your title, who appointed you and the effective date. ECTLogger records an appointment. It doesn't make one. |
 | Programs and country | The team's programs, country and region. These decide which [hints](#hints) you see. |
 | Time zone and units | The team's time zone and its [unit level names](#units-and-their-levels). |
-| Access and records | Whether members see the directory, who may start an activity, and how long an activity's places, tasks and notes are kept. |
+| Access and records | Whether members see the directory, who may start an activity, and how long places, tasks and notes from activities and callouts are kept. |
 | Training and reviews | A link to the team's training list, and the days between record reviews. |
 
 Each step saves on its own, to the same place as the rest of **Manage**. Changing something in Setup or in **Settings** is the same change. Every team administrator sees the same progress.
@@ -92,7 +92,7 @@ Open the team, click **Manage**, and stay on the **Team** tab.
 
 Change the name, description, country, region and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
 
-**Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. **Restore** on the same tab brings the team back.
+**Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. If a callout is still open, the confirmation names it. Close the callout first if people are still answering. **Restore** on the same tab brings the team back.
 
 [Close](/docs/team-leads/activities/#close-an-activity) any open activity first. If one is open, the team isn't archived, and the message lists each one with how many people are still in or en route.
 
@@ -138,7 +138,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 | Show En route on activities | On | Lets people report that they are on the way before they arrive. |
 | Overdue after (minutes) | 60 | The check interval a new drill or activation [starts with](/docs/team-leads/activities/#find-anyone-overdue), 0 to 1440. 0 turns it off. The person starting one can change it for that one. Meetings and work sessions start with it off. |
 | Sign-in sheet layout | Plain headings | The [agency layout](/docs/team-leads/activities/#use-an-agencys-layout) a printed sign-in sheet starts with. It lists published layouts. |
-| Remove places, tasks and notes this many days after an activity closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits and travel minutes stay. |
+| Remove places, tasks and notes this many days after an activity or callout closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits, travel minutes and callout answers stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
 | First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
