@@ -1,6 +1,7 @@
-"""Private team Tag Board REST endpoints. Team history and each change
+"""Private team activities and their tag boards. Team history and each change
 commit together. Only the people route returns names of participants."""
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Query
 
@@ -18,19 +19,32 @@ async def _board_for(db, team_id, board_id, user, *, write=False):
     return access, await boards.get_board(db, team.id, board_id)
 
 
-async def _commit_and_broadcast(db, board, **change):
+async def _commit_and_broadcast(db, board, *, left=None, meetings=False, **change):
     """Use ConnectionManager's targeted delivery, as for restricted net chat.
-    Prepare under the team lock. No socket I/O until the lock is released."""
-    from app.main import tag_board_manager
+    Prepare under the team lock. No socket I/O until the lock is released.
+    left: the (board, row) somebody was tagged out of to come here.
+    meetings: the other open meetings may show something else about the tablets."""
+    from app.main import tag_board_manager, tag_list_manager
 
-    board_id = board.id
-    audience = tag_board_manager.get_online_users(board_id)
-    updates = await boards.live_updates(db, board, audience, **change) if audience else {}
+    team_id = board.team_id
+    changes = [(board, change)]
+    if left is not None:
+        changes.append((left[0], dict(row=left[1])))
+    if meetings:
+        changes += [(other, {}) for other in await boards.open_meetings(db, team_id) if other.id != board.id]
+    updates = []
+    for item, what in changes:
+        audience = tag_board_manager.get_online_users(item.id)
+        if audience:
+            updates.append((item.id, await boards.live_updates(db, item, audience, **what)))
     await db.commit()
     timestamp = datetime.now(timezone.utc).isoformat()
-    for user_id, payload in updates.items():
-        await tag_board_manager.broadcast(
-            dict(payload, timestamp=timestamp), board_id, only_for_user_ids={user_id})
+    for board_id, messages in updates:
+        for user_id, payload in messages.items():
+            await tag_board_manager.broadcast(
+                dict(payload, timestamp=timestamp), board_id, only_for_user_ids={user_id})
+    # Carries nothing: each list is read again by whoever has it open.
+    await tag_list_manager.broadcast(dict(type="tag_boards_changed", timestamp=timestamp), team_id)
 
 
 # ========== BOARD READS ==========
@@ -43,10 +57,13 @@ async def list_boards(team_id: int, db: Db, user: Viewer):
 
 
 @router.get("/meeting-options", response_model=S.TeamMeetingOptions)
-async def meeting_options(team_id: int, db: Db, user: Viewer, name: str | None = Query(None, max_length=200)):
-    """Who can be listed at a meeting, and what the last one of this name can lend it."""
-    _, access = await _team_for(db, team_id, user, A.may_log_meeting)
-    return await meetings.options(db, access, name)
+async def meeting_options(team_id: int, db: Db, user: Viewer, name: str | None = Query(None, max_length=200),
+                          kind: Literal["meeting", "work_session"] = "meeting", board_id: int | None = None):
+    """What the last meeting of this name can lend a new one. Also who can be
+    listed at it, for someone who may type attendance in."""
+    _, access = await _team_for(db, team_id, user, A.may_see_tag_boards)
+    board = await boards.get_board(db, team_id, board_id) if board_id is not None else None
+    return await meetings.options(db, access, name, kind, board)
 
 
 @router.get("/{board_id}/code", response_model=S.TeamTagBoardCode)
@@ -74,11 +91,31 @@ async def board_detail(team_id: int, board_id: int, db: Db, user: Viewer):
 
 @router.post("", response_model=S.TeamTagBoardHeader, status_code=201)
 async def open_board(team_id: int, data: S.TeamTagBoardOpen, db: Db, user: Viewer):
-    """Open a named board. A conflict returns the existing board ID."""
+    """Start an activity. A conflict lists the open ones missing from seen_open_ids."""
     _, access = await _team_for(db, team_id, user, A.may_open_tag_board, write=True)
     board = await boards.open_board(db, access, user, data)
     result = await boards.header(db, access, board)
-    await _commit_and_broadcast(db, board)
+    await _commit_and_broadcast(db, board, meetings=True)
+    return result
+
+
+@router.put("/{board_id}/kind", response_model=S.TeamTagBoardHeader)
+async def change_kind(team_id: int, board_id: int, data: S.TeamActivityKindChange, db: Db, user: Viewer):
+    """Correct what an activity was started as."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await boards.change_kind(db, access, board, user, data)
+    result = await boards.header(db, access, board)
+    await _commit_and_broadcast(db, board, meetings=True, reload=True)
+    return result
+
+
+@router.post("/{board_id}/tablets", response_model=S.TeamTagBoardHeader)
+async def show_on_tablets(team_id: int, board_id: int, db: Db, user: Viewer):
+    """The team's sign-in tablets show this meeting until it closes."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await boards.choose_tablet_meeting(db, access, board, user)
+    result = await boards.header(db, access, board)
+    await _commit_and_broadcast(db, board, meetings=True)
     return result
 
 
@@ -98,7 +135,7 @@ async def close_board(team_id: int, board_id: int, data: S.TeamTagBoardClose, db
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     await boards.close_board(db, access, board, user, data)
     result = await boards.header(db, access, board)
-    await _commit_and_broadcast(db, board)
+    await _commit_and_broadcast(db, board, meetings=True)
     return result
 
 
@@ -139,7 +176,7 @@ async def log_meeting(team_id: int, data: S.TeamMeetingLog, db: Db, user: Viewer
     _, access = await _team_for(db, team_id, user, A.may_log_meeting, write=True)
     board = await meetings.log_meeting(db, access, user, data)
     result = await boards.header(db, access, board)
-    await db.commit()
+    await _commit_and_broadcast(db, board)
     return result
 
 
@@ -208,10 +245,12 @@ async def tag_out_attendee(team_id: int, board_id: int, member_tag_id: int, data
 
 @router.post("/{board_id}/tags", response_model=S.TeamMemberTagResponse)
 async def change_tag(team_id: int, board_id: int, data: S.TeamMemberTagChange, db: Db, user: Viewer):
-    """Record En route, Tag in, a move or Tag out and return the visit."""
+    """Record En route, Tag in, a move or Tag out and return the visit. For
+    someone open at another activity the conflict describes it, and the same
+    request with its reference as moving_from tags them out there as well."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
-    result = await boards.change_tag(db, access, board, user, data)
-    await _commit_and_broadcast(db, board, row=result)
+    result, left = await boards.change_tag(db, access, board, user, data)
+    await _commit_and_broadcast(db, board, row=result, left=left)
     return result
 
 

@@ -58,7 +58,7 @@ const OPTIONAL_NUMBER_SETTINGS = new Set(['unit_number_start', 'review_period_da
 const PICKER_SETTINGS: Record<string, { none: string; hint: string }> = {
   'background_check.agency_id': { none: 'None chosen', hint: 'Members are told to send the form here. Add agencies under Manage > Agencies.' },
   'background_check.form_id': { none: 'None chosen', hint: 'Members download it from the library. It must be adopted and visible to members.' },
-  'tag_board.roster_template': { none: 'Plain headings', hint: 'Add layouts on the Tag Board tab, under Sheet layouts.' },
+  'tag_board.roster_template': { none: 'Plain headings', hint: 'Add layouts on the Activities tab, under Sheet layouts.' },
 };
 type PickerOptions = Record<string, { id: number; name: string }[]>;
 

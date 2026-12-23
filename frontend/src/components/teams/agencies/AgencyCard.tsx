@@ -8,6 +8,7 @@ import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import CardActionButton from '../../CardActionButton';
 import Sensitive from '../../shared/Sensitive';
+import TitleLink from '../../shared/TitleLink';
 import type { TeamAgency, TeamAgencyContact } from '../../../services/api';
 import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading, telHref } from '../../../utils/teamAgencies';
 
@@ -38,7 +39,9 @@ function ContactRow({ contact, manage, onEdit, onRemove }: {
   const { phone, phone_alt: phoneAlt, email } = contact;
   return <Box component="li" sx={{ py: 0.75, '&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' } }}>
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-      <Typography sx={{ fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere', flex: '1 1 auto' }}>{contactHeading(contact)}</Typography>
+      <Typography sx={{ fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere', flex: '1 1 auto' }}>
+        <TitleLink onClick={manage ? onEdit : undefined}>{contactHeading(contact)}</TitleLink>
+      </Typography>
       {contact.contact_role && <Chip size="small" variant="outlined" label={CONTACT_ROLE_LABELS[contact.contact_role]}
         color={contact.contact_role === 'primary' ? 'primary' : 'default'} sx={{ flexShrink: 0 }} />}
       {/* Agency staff only: change or remove this contact. */}
@@ -74,7 +77,9 @@ export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestor
   return <Card variant="outlined" sx={{ display: 'flex', flexDirection: 'column', width: '100%', opacity: open ? 1 : 0.75 }}>
     <CardContent sx={{ flex: '1 1 auto', pb: 1 }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-        <Typography variant="h6" component="h2" sx={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>{agency.name}</Typography>
+        <Typography variant="h6" component="h2" sx={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
+          <TitleLink onClick={manage && open ? onEdit : undefined}>{agency.name}</TitleLink>
+        </Typography>
         <Chip size="small" label={agencyKindLabel(agency.kind)} />
         {!open && <Chip size="small" variant="outlined" label="Archived" />}
       </Box>

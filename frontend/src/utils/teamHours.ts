@@ -1,4 +1,5 @@
 import type { HoursActivity, HoursFigures, HoursIssue, HoursPerson, HoursReportData } from '../services/teamHours';
+import { activityPath } from './activities';
 import { personLabel } from './tagBoard';
 
 // ========== TEAM HOURS ==========
@@ -164,9 +165,9 @@ export function recordPath(teamId: number, membershipId: number, reason?: string
 }
 
 export const netPath = (netId: number) => `/nets/${netId}`;
-// The one board an activity has. With several, the Tag Board tab, where past boards are listed.
+// The one tag board a line has. With several, the Activities tab, where they are all listed.
 export const boardPath = (teamId: number, boardIds: readonly number[]) =>
-  `/teams/${teamId}?tab=board${boardIds.length === 1 ? `&board=${boardIds[0]}` : ''}`;
+  activityPath(teamId, boardIds.length === 1 ? boardIds[0] : undefined);
 
 export const notCountedRows = (data: Pick<HoursReportData, 'activities'>) =>
   data.activities.filter((activity) => activity.not_counted.length).reverse();

@@ -97,7 +97,7 @@ async def test_code_holds_the_address_and_tags_nobody(client, db, owner):
     team, target, users, _ = await build(db, owner)
     path, board = await opened(client, team, owner, **MEETING)
     code = await request(client, "GET", path + "/code", users["member"])
-    assert code["url"].endswith(f"/teams/{team.id}?tab=board&board={board['id']}")
+    assert code["url"].endswith(f"/teams/{team.id}?tab=activities&activity={board['id']}")
     assert code["image"].startswith("data:image/png;base64,")
     for suffix in ("", "/header", "/code"):
         await request(client, "GET", path + suffix, owner)
@@ -283,11 +283,16 @@ async def test_log_refuses_bad_times_people_and_viewers(client, db, owner):
     for user in (None, users["stranger"], users["section_lead"], users["support"]):
         await log(client, team, user, 403)
     assert await db.scalar(select(func.count()).select_from(TeamTagBoard)) == 0
-    await log(client, team, users["member"])
+    # Members and unit managers may start a meeting and never type a past one in.
+    for key in ("member", "teammate", "unit_in", "unit_out"):
+        listing = await request(client, "GET", f"/{team.id}/tag-boards", users[key])
+        assert listing["actions"]["open"] and not listing["actions"]["log_meeting"], key
+        await log(client, team, users[key], 403)
+        await request(client, "GET", f"/{team.id}/tag-boards/meeting-options", users[key])
+    await log(client, team, users["roster_mgr"])
     await setting(client, team, owner, "tag_board.who_may_open", "staff")
-    listing = await request(client, "GET", f"/{team.id}/tag-boards", users["member"])
-    assert not listing["actions"]["log_meeting"]
-    await log(client, team, users["member"], 403)
+    assert (await request(client, "GET", f"/{team.id}/tag-boards", users["roster_mgr"]))["actions"]["log_meeting"]
+    await log(client, team, users["roster_mgr"])
     await request(client, "GET", f"/{team.id}/tag-boards/meeting-options", users["member"], status=403)
     await log(client, team, owner)
 
@@ -332,9 +337,17 @@ async def test_last_time_is_offered_only_to_someone_who_may_see_it(client, db, o
     assert left.id not in {person["membership_id"] for person in staff["people"]}
     assert (await request(client, "GET", path + "?name=%20MONTHLY", owner))["last"]["ids"] == [target.id]
     assert (await request(client, "GET", path + "?name=Other", owner))["last"] is None
-    # Who came, and where, stays with staff and those who were there.
-    assert (await request(client, "GET", path, users["teammate"]))["last"] is None
-    assert (await request(client, "GET", path, users["member"]))["last"]["ids"] == [target.id]
+    # Who came, and where, stays with staff and those who were there. Someone
+    # who only starts a meeting types nobody in, so no roster comes with it.
+    lent = await request(client, "GET", path, users["teammate"])
+    assert lent["last"] is None and lent["people"] == [] and lent["name"] == "Monthly"
+    lent = await request(client, "GET", path, users["member"])
+    assert lent["last"]["location_id"] == site.id and lent["last"]["ids"] == [] and lent["people"] == []
+    # Nor for an open or unlogged one they name. Its keeper gets the list.
+    logged, _ = await log(client, team, owner)
+    adding = f"{path}?board_id={logged.split('/')[-1]}"
+    await request(client, "GET", adding, users["member"], status=403)
+    assert target.id in {person["membership_id"] for person in (await request(client, "GET", adding, owner))["people"]}
 
 
 # ========== "I WAS THERE" ==========

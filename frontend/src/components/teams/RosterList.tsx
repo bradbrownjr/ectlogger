@@ -1,11 +1,14 @@
-import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Card, CardContent, Chip, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Card, CardContent, Chip, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { TeamMemberResponse } from '../../services/api';
 import { DEPLOYMENT_LABELS, memberLabel } from '../../utils/teams';
 import { backgroundChip } from '../../utils/teamBackgroundCheck';
 import { rosterTrainingChips, rosterTrainingLevel } from '../../utils/teamTraining';
 import Sensitive from '../shared/Sensitive';
+import TitleLink from '../shared/TitleLink';
 import { MemberBadges, recordDate } from './MemberFields';
+
+// The name keeps a touch-sized target in the table and on a phone.
+const nameTarget = { display: 'inline-flex', alignItems: 'center', minHeight: 44 };
 
 const titleText = (member: TeamMemberResponse) => member.titles?.join(', ') ?? '';
 
@@ -83,9 +86,7 @@ export default function RosterList({ members, staff, profilePath, reasons }: {
           <TableBody>{members.map((member) => (
             <TableRow key={member.id} hover>
               <TableCell>
-                <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', textAlign: 'left', justifyContent: 'flex-start', minWidth: 0 }}>
-                  {member.name || 'Unnamed'}
-                </Button>
+                <TitleLink to={profilePath(member)} fontWeight={500} sx={nameTarget}>{member.name || 'Unnamed'}</TitleLink>
               </TableCell>
               {showCallsign && <TableCell>{member.callsign}</TableCell>}
               {showTitle && <TableCell>{titleText(member)}</TableCell>}
@@ -104,9 +105,7 @@ export default function RosterList({ members, staff, profilePath, reasons }: {
         {members.map((member) => (
           <Card variant="outlined" key={member.id}>
             <CardContent sx={{ overflowWrap: 'anywhere' }}>
-              <Button component={RouterLink} to={profilePath(member)} sx={{ minHeight: 44, textTransform: 'none', p: 0, textAlign: 'left', justifyContent: 'flex-start', minWidth: 0 }}>
-                {member.name || 'Unnamed'}
-              </Button>
+              <TitleLink to={profilePath(member)} fontWeight={500} sx={nameTarget}>{member.name || 'Unnamed'}</TitleLink>
               <Typography variant="body2" color="text.secondary">
                 {[member.callsign, titleText(member), member.unit_number != null ? `Unit ${member.unit_number}` : ''].filter(Boolean).join(' · ') || 'No callsign'}
               </Typography>

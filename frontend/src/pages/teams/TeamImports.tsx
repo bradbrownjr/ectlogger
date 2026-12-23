@@ -74,7 +74,7 @@ function TeamImportsPage() {
       {batches.length > 0 && <Stack spacing={1} component="ul" aria-label="Imports" sx={{ listStyle: 'none', p: 0, m: 0 }}>
         {batches.map((batch) => <Paper key={batch.id} component="li" variant="outlined" sx={{ p: 2, '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box sx={{ minWidth: 0, flex: '1 1 260px' }}><ImportBatchFacts batch={batch} preferUtc={user?.prefer_utc} showFile /></Box>
+            <Box sx={{ minWidth: 0, flex: '1 1 260px' }}><ImportBatchFacts batch={batch} preferUtc={user?.prefer_utc} showFile to={`/teams/${id}/roster/import/${batch.id}`} /></Box>
             <Button component={RouterLink} to={`/teams/${id}/roster/import/${batch.id}`} variant="outlined" color="inherit" sx={{ minHeight: 44 }}
               aria-label={`${batch.status === 'draft' ? 'Continue' : 'Open'} ${batch.source_name}`}>
               {batch.status === 'draft' ? 'Continue' : 'Open'}

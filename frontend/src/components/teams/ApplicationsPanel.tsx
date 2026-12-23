@@ -13,6 +13,7 @@ import AdminFilterBar from '../admin/AdminFilterBar';
 import { SensitiveText } from '../shared/Sensitive';
 import ApplicationAnswer from './ApplicationAnswer';
 import TeamError from './TeamError';
+import TitleLink from '../shared/TitleLink';
 
 const pageSize = 25;
 const touchTarget = { minHeight: 44 };
@@ -61,7 +62,7 @@ export default function ApplicationsPanel({ teamId, members, preferUtc, onChange
               {item.submitted_at ? formatDate(item.submitted_at, preferUtc) : 'Unknown date'}
             </Typography>
             <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography fontWeight={500}>{item.name || 'Applicant'}</Typography>
+              <Typography fontWeight={500}><TitleLink onClick={() => setSelected(item)}>{item.name || 'Applicant'}</TitleLink></Typography>
               {item.interests && <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{item.interests}</Typography>}
             </Box>
           </Stack>

@@ -534,7 +534,7 @@ describe('settings sections', () => {
       setting('retention.tag_whereabouts_days', 120, 90)];
     expect(settingChips('board', rows)).toEqual(['Staff only', 'En route off', 'Overdue after 20 min']);
     expect(settingChips('board', [setting('tag_board.check_minutes', 0, 60)])).toEqual(['Check interval off']);
-    expect(settingChips('records', rows)).toEqual(['Tag board places, tasks and notes']);
+    expect(settingChips('records', rows)).toEqual(['Activity places, tasks and notes']);
   });
 
   it('opens a section only when a setting in it differs from its default', async () => {

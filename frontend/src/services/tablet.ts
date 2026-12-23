@@ -19,6 +19,8 @@ export interface TabletState {
   team: string;
   device: string;
   meeting: TabletMeeting | null;
+  /** Several are open and nobody has said which one this tablet is for. */
+  choose: boolean;
 }
 export interface TabletPerson {
   /** Good for one tap, at this tablet. */

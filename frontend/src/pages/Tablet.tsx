@@ -172,8 +172,13 @@ function Door({ tabletKeyValue, onUnpaired }: { tabletKeyValue: string; onUnpair
       {meeting && <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.6rem', sm: '2.1rem' } }}>{meeting.name}</Typography>}
       {meeting?.place && <Typography variant="h6" component="p">{meeting.place}</Typography>}
     </Box>}
-    {/* Also when some other board is open: the server says nothing about it. */}
-    {state && !meeting && <Box sx={{ m: 'auto', textAlign: 'center' }}>
+    {/* Several are open, and the tablet never guesses which one it is standing at. */}
+    {state?.choose && <Box sx={{ m: 'auto', textAlign: 'center' }}>
+      <Typography variant="h4" component="h1">More than one meeting is open</Typography>
+      <Typography variant="h6" component="p" color="text.secondary" sx={{ mt: 1 }}>Ask whoever is running yours to choose it for this tablet.</Typography>
+    </Box>}
+    {/* Also when a drill or an activation is open: the server says nothing about it. */}
+    {state && !meeting && !state.choose && <Box sx={{ m: 'auto', textAlign: 'center' }}>
       <Typography variant="h4" component="h1">No meeting is open</Typography>
       <Typography variant="h6" component="p" color="text.secondary" sx={{ mt: 1 }}>Names appear here once one starts.</Typography>
     </Box>}
@@ -199,7 +204,7 @@ function Meeting({ meeting, tabletKeyValue, offline, onFailure }: {
       <Box component="img" src={meeting.code_image} alt="QR code that opens this meeting"
         sx={{ width: '100%', maxWidth: meeting.search ? 260 : 420, display: 'block', borderRadius: 1 }} />
       <Typography sx={{ fontSize: 18 }}>Scan, sign in, then tap Tag me in.</Typography>
-      {!meeting.search && <Typography>No phone? See the person keeping the board.</Typography>}
+      {!meeting.search && <Typography>No phone? See whoever is running the meeting.</Typography>}
     </Stack>
   </Box>;
 }

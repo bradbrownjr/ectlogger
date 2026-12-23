@@ -7420,6 +7420,9 @@ class TagBoardInput(BaseModel):
 MeetingPurpose = Literal["business_meeting", "training", "exercise", "equipment_maintenance", "public_service",
                          "community_service", "emergency", "skywarn", "other"]
 MeetingNotes = Annotated[str, Field(max_length=10000)]
+# What an activity is. The first two are run as meetings (teams/meetings.py).
+ActivityKind = Literal["meeting", "work_session", "drill", "activation"]
+MEETING_KINDS = ("meeting", "work_session")
 
 
 class MeetingPlace(TagBoardInput):
@@ -7445,7 +7448,12 @@ class MeetingFields(TagBoardInput):
 
 class TeamTagBoardOpen(MeetingFields):
     name: TagLabel
+    # Left out: a meeting when is_meeting says so, else an activity of no stated kind.
+    kind: ActivityKind | None = None
     is_meeting: bool = Field(False, strict=True)
+    # The open activities the person was shown before starting another. One
+    # that is missing here refuses the start (tag_boards.open_board).
+    seen_open_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(default_factory=list, max_length=500)
     place: MeetingPlace | None = None
     authorized_by_name: TagLabel | None = None
     authorized_by_role: TagLabel | None = None
@@ -7457,11 +7465,23 @@ class TeamTagBoardOpen(MeetingFields):
 
     @model_validator(mode="after")
     def meeting_fields(self):
-        if self.is_meeting and self.place is None:
+        if self.kind is None and self.is_meeting:
+            self.kind = "meeting"
+        meeting = self.kind in MEETING_KINDS
+        if self.is_meeting and not meeting:
+            raise ValueError("A drill or activation is not a meeting.")
+        self.is_meeting = meeting
+        if meeting and self.place is None:
             raise ValueError("Choose the meeting's place.")
-        if not self.is_meeting and (self.place or self.purposes or self.notes):
-            raise ValueError("Only a meeting has a place, purposes and notes.")
+        if not meeting and (self.place or self.notes or (self.purposes and self.kind is None)):
+            raise ValueError("Only a meeting or work session has a place and notes.")
         return self
+
+
+class TeamActivityKindChange(TagBoardInput):
+    kind: ActivityKind
+    # Only when a drill or activation becomes a meeting or work session.
+    place: MeetingPlace | None = None
 
 
 class TeamMeetingDetails(MeetingFields):
@@ -7571,9 +7591,14 @@ class TeamMemberTagChange(TeamTagFields):
     # departure to a later visit by the same person.
     member_tag_id: int | None = None
     version: int | None = Field(None, ge=1, strict=True)
+    # A yes to "tag out there and tag in here?": the reference that question
+    # came with (tag_boards._leave_elsewhere).
+    moving_from: str | None = Field(None, min_length=1, max_length=64)
 
     @model_validator(mode="after")
     def check_transition(self):
+        if self.moving_from is not None and self.member_tag_id is not None:
+            raise ValueError("Only a new tag can move someone from another activity.")
         if (self.member_tag_id is None) != (self.version is None):
             raise ValueError("Send the tag ID and version together.")
         if self.kind in ("out", "moved") and self.member_tag_id is None:
@@ -7694,7 +7719,12 @@ class TeamTagBoardHeader(BaseModel):
     in_count: int
     my_membership_id: int
     actions: dict[str, bool]
+    # Null on one started before there were kinds.
+    kind: ActivityKind | None
     is_meeting: bool
+    # With several meetings open, for someone who may choose which one the
+    # sign-in tablets show: this one, another one, or nobody has chosen.
+    tablets: Literal["here", "elsewhere", "choose"] | None = None
     # Typed in afterward.
     logged: bool
     my_claim: TeamTagClaim | None = None
@@ -7743,8 +7773,19 @@ class TeamTagDeviceResponse(BaseModel):
     unused: bool
 
 
+class TeamTagDeviceMeeting(BaseModel):
+    id: int
+    name: str
+    keeper: str | None
+    opened_at: datetime
+    # The one the tablets show now (tag_boards.meeting_on_tablets).
+    shown: bool
+
+
 class TeamTagDeviceList(BaseModel):
     devices: list[TeamTagDeviceResponse]
+    # The open meetings and work sessions.
+    meetings: list[TeamTagDeviceMeeting]
     # False while the team keeps its directory from members: a tablet then
     # shows the meeting and its QR code and searches nobody.
     search: bool
@@ -7772,6 +7813,8 @@ class TabletState(BaseModel):
     team: str
     device: str
     meeting: TabletMeeting | None
+    # Several are open and nobody has said which one this is for.
+    choose: bool
 
 
 class TabletSearch(TagBoardInput):
@@ -8028,6 +8071,7 @@ class TeamMeetingLast(BaseModel):
 class TeamMeetingOptions(BaseModel):
     name: str
     timezone: str
+    # Empty for someone who only starts a meeting and types nobody in.
     people: list[TeamTagPerson]
     last: TeamMeetingLast | None
 
@@ -8127,9 +8171,9 @@ class TeamTagSheetRequest(TagBoardInput):
     @model_validator(mode="after")
     def complete(self):
         if self.board_id is None and not (self.blank and self.name):
-            raise ValueError("A sheet with no board is blank and needs a name.")
+            raise ValueError("A sheet with no activity is blank and needs a name.")
         if not self.blank and (self.name or self.on or self.membership_ids):
-            raise ValueError("A filled sheet takes its name, date and people from the board.")
+            raise ValueError("A filled sheet takes its name, date and people from the activity.")
         return self
 
 

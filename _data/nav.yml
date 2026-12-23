@@ -128,8 +128,8 @@
   items:
     - title: Setting up a team
       url: /docs/team-leads/setting-up-a-team/
-    - title: Tag Board
-      url: /docs/team-leads/tag-board/
+    - title: Activities
+      url: /docs/team-leads/activities/
     - title: The roster
       url: /docs/team-leads/the-roster/
     - title: Importing your roster spreadsheet

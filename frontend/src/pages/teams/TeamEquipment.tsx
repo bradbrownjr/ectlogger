@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, Chip, CircularProgress, Container, Fab, Link, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Container, Fab, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import AntennaSection from '../../components/teams/sweeps/AntennaSection';
 import BackArrow from '../../components/teams/BackArrow';
+import TitleLink from '../../components/shared/TitleLink';
 import AssetDialog from '../../components/teams/equipment/AssetDialog';
 import EquipmentList from '../../components/teams/equipment/EquipmentList';
 import MemberDialog from '../../components/teams/MemberDialog';
@@ -137,7 +138,7 @@ function EquipmentPage({ teamId }: { teamId: number }) {
       <Box component="ul" sx={stripedRows}>
         {mine.map((asset) => <Box component="li" key={asset.id}>
           <Stack direction="row" justifyContent="space-between" useFlexGap flexWrap="wrap" columnGap={1} alignItems="center">
-            <Link component={RouterLink} to={`/teams/${teamId}/equipment/${asset.id}`} fontWeight="medium" sx={{ overflowWrap: 'anywhere' }}>{asset.name}</Link>
+            <TitleLink to={`/teams/${teamId}/equipment/${asset.id}`} fontWeight="medium">{asset.name}</TitleLink>
             <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5} alignItems="center">
               {dueText(asset.custody) && <Typography variant="body2" color={asset.custody?.overdue_since ? 'error' : 'text.secondary'}>{dueText(asset.custody)}</Typography>}
               {asset.custody?.overdue_since && <Chip size="small" color="error" label="Overdue" />}

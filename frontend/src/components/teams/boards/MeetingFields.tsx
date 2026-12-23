@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Checkbox, FormControl, FormControlLabel, FormGroup, FormLabel, TextField } from '@mui/material';
+import { Box, Checkbox, FormControl, FormControlLabel, FormGroup, FormLabel, MenuItem, TextField } from '@mui/material';
 import MemberDialog from '../MemberDialog';
+import type { TeamIdentity } from '../../../services/api';
 import { tagBoards, type Header, type Purpose } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { purposeLabels, purposes } from '../../../utils/meeting';
+import { purposeLabels, purposes, type PlaceFields } from '../../../utils/meeting';
 
 // ========== PURPOSES ==========
 export function PurposeChoices({ value, onChange }: { value: Purpose[]; onChange: (value: Purpose[]) => void }) {
@@ -17,7 +18,23 @@ export function PurposeChoices({ value, onChange }: { value: Purpose[]; onChange
   </FormControl>;
 }
 
-// ========== PURPOSES AND NOTES OF A MEETING ALREADY ON THE BOARD ==========
+// ========== PLACE ==========
+export function PlaceChoice({ value, onChange, locations }: {
+  value: PlaceFields; onChange: (value: PlaceFields) => void; locations: TeamIdentity[];
+}) {
+  return <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+    <TextField select label="Place" value={value.site} onChange={event => onChange({ site: event.target.value, text: '' })}>
+      <MenuItem value="text">Enter a place</MenuItem>
+      <MenuItem value="online">Online</MenuItem>
+      {locations.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
+    </TextField>
+    {(value.site === 'text' || value.site === 'online') && <TextField required={value.site === 'text'} value={value.text}
+      label={value.site === 'online' ? 'Service, such as Zoom' : 'Place name'} inputProps={{ maxLength: 180 }}
+      onChange={event => onChange({ ...value, text: event.target.value })} />}
+  </Box>;
+}
+
+// ========== PURPOSES AND NOTES OF AN ACTIVITY ALREADY STARTED ==========
 export default function MeetingDetailsDialog({ team, board, dismiss, done }: {
   team: number; board: Header; dismiss: () => void; done: (result: Header) => void;
 }) {

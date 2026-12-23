@@ -1,34 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link as RouterLink, useSearchParams } from 'react-router-dom';
-import {
-  Alert, Box, Chip, CircularProgress, Fab, IconButton, Link, ListItemButton, ListItemText,
-  Radio, RadioGroup, FormControlLabel, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
+import { Link as RouterLink } from 'react-router-dom';
+import { Alert, Box, Chip, CircularProgress, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
-import History from '@mui/icons-material/History';
-import SortByAlpha from '@mui/icons-material/SortByAlpha';
 import VolumeOff from '@mui/icons-material/VolumeOff';
 import VolumeUp from '@mui/icons-material/VolumeUp';
-import { ManagementButton as Button, ManagementList, stripedRows } from '../manage/ManagementControls';
+import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useTagBoard } from '../../../hooks/useTagBoard';
 import type { TeamIdentity } from '../../../services/api';
 import { tagBoards, type Header, type Visit } from '../../../services/teamTagBoards';
 import { playAlertTone, readyAlertTone } from '../../../utils/alertTone';
+import { kindLabel } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
 import { STORAGE_KEYS } from '../../../utils/localStorageKeys';
-import { byPlace, heardSources, isOpen, isOverdue, isWaiting, newlyOverdue, personLabel, span, teamTime, zoneName } from '../../../utils/tagBoard';
+import { attendance, byPlace, heardSources, isOpen, isOverdue, isWaiting, newlyOverdue, personLabel, span, teamTime, zoneName } from '../../../utils/tagBoard';
 import { purposeLabels } from '../../../utils/meeting';
 import BoardCode from './BoardCode';
 import BoardDialog, { channels, type Command } from './BoardDialog';
+import ChangeKindDialog from './ChangeKindDialog';
 import MeetingDialog from './MeetingDialog';
 import MeetingDetailsDialog from './MeetingFields';
-import RosterLayoutsDialog from './RosterLayoutsDialog';
 import SheetDialog from './SheetDialog';
+import { useTagMove } from './useTagMove';
 
-type Props = { team: number; locations: TeamIdentity[] };
+type Props = { team: number; locations: TeamIdentity[]; initial: Header; back: () => void };
 const states = { in: 'In', out: 'Out', en_route: 'En route' };
 const events: Record<string, string> = {
   ...states, moved: 'Moved', edited: 'Edited', voided: 'Voided', expected_out_changed: 'Expected out changed',
@@ -36,120 +32,15 @@ const events: Record<string, string> = {
 };
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
 
-// ========== BOARD LIST ==========
-export default function TagBoard({ team, locations }: Props) {
-  const [list, setList] = useState<Header[]>();
-  const [mayOpen, setMayOpen] = useState(false);
-  const [may, setMay] = useState({ log_meeting: false, sheet: false, manage_templates: false });
-  const [sheet, setSheet] = useState(false);
-  const [layouts, setLayouts] = useState(false);
-  // ?board= keeps a past board on screen across a refresh. The open board needs none.
-  const [params, setParams] = useSearchParams();
-  const wanted = useRef(Number(params.get('board')));
-  const [checkMinutes, setCheckMinutes] = useState<number>();
-  const [selected, select] = useState<Header>();
-  const [opening, setOpening] = useState<'board' | 'meeting' | 'log'>();
-  // Set by the back arrow, so the list shows even while a board is open.
-  const browsing = useRef(false);
-  const [sort, setSort] = useState('recent');
-  const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let active = true;
-    tagBoards(team).list().then(({ data }) => {
-      if (!active) return;
-      setList(data.boards);
-      setMayOpen(data.actions.open);
-      setMay(data.actions);
-      setCheckMinutes(data.check_minutes);
-      select(data.boards.find(item => item.id === wanted.current)
-        ?? (browsing.current ? undefined : data.boards.find(item => !item.closed_at)));
-      setError('');
-    }).catch(err => {
-      if (active) setError(getErrorMessage(err, 'Could not load tag boards.'));
-    });
-    return () => { active = false; };
-  }, [team, revision]);
-  const remember = (id?: number) => {
-    wanted.current = id ?? 0;
-    setParams(current => {
-      const next = new URLSearchParams(current);
-      if (id) next.set('board', String(id));
-      else next.delete('board');
-      return next;
-    }, { replace: true });
-  };
-  const reload = (browse = false) => {
-    browsing.current = browse;
-    remember();
-    setOpening(undefined);
-    select(undefined);
-    setList(undefined);
-    setRevision(value => value + 1);
-  };
-  if (error) return <Alert severity="error" action={<Button onClick={() => reload()}>Retry</Button>}>{error}</Alert>;
-  if (!list) return <CircularProgress aria-label="Loading tag boards" />;
-  if (selected) return <BoardView key={selected.id} team={team} initial={selected} locations={locations} back={() => reload(true)} />;
-  const past = sort === 'recent' ? list : [...list].sort((a, b) => a.name.localeCompare(b.name));
-  const current = list.some(item => !item.closed_at);
-  const names = [...new Set(list.map(item => item.name))];
-  const show = (item: Header) => { remember(item.id); select(item); };
-  // A new board is one of these; the choice is above either form's fields.
-  const kindChoice = <RadioGroup row aria-label="Kind of board" value={opening} onChange={(_, value) => setOpening(value as 'board' | 'meeting')}>
-    <FormControlLabel value="board" control={<Radio />} label="Tag board" />
-    <FormControlLabel value="meeting" control={<Radio />} label="Meeting" />
-  </RadioGroup>;
-  return <Stack spacing={2}>
-    <Box sx={{ ...wrap, justifyContent: 'space-between' }}>
-      <Typography component="h2" variant="h6">{current ? 'Boards' : 'Past boards'}</Typography>
-      <ToggleButtonGroup exclusive size="small" value={sort} onChange={(_, next) => next && setSort(next)}>
-        <Tooltip title="Newest first"><ToggleButton value="recent" aria-label="Newest first"><History fontSize="small" /></ToggleButton></Tooltip>
-        <Tooltip title="Sort alphabetically"><ToggleButton value="name" aria-label="Sort alphabetically"><SortByAlpha fontSize="small" /></ToggleButton></Tooltip>
-      </ToggleButtonGroup>
-    </Box>
-    {/* Shows for those who may type in a meeting, make a sheet ahead of a board, or set up its layouts. */}
-    {(may.log_meeting || may.sheet || may.manage_templates) && <Box sx={wrap}>
-      {may.log_meeting && <Button variant="outlined" onClick={() => setOpening('log')}>Log a meeting</Button>}
-      {may.sheet && <Button variant="outlined" onClick={() => setSheet(true)}>Sign-in sheet</Button>}
-      {may.manage_templates && <Button onClick={() => setLayouts(true)}>Sheet layouts</Button>}
-    </Box>}
-    {sheet && <SheetDialog team={team} names={names} dismiss={() => setSheet(false)} />}
-    {layouts && <RosterLayoutsDialog team={team} dismiss={() => setLayouts(false)} />}
-    <ManagementList items={past} label="boards" empty="No past boards." matches={(item, query) => item.name.toLowerCase().includes(query)}
-      render={item => <li key={item.id}><ListItemButton onClick={() => show(item)}>
-        <ListItemText sx={{ overflowWrap: 'anywhere' }} primary={item.name}
-          secondary={[teamTime(item.opened_at, item.timezone), item.keeper, attendance(item)].filter(Boolean).join(' · ')} />
-        {!item.closed_at && <Chip size="small" color="primary" label="Open" />}
-        {!!item.pending_count && <Chip size="small" color="warning" label={`${item.pending_count} to confirm`} />}
-      </ListItemButton></li>} />
-    {/* The list grants opening even when there are no past boards. A team has one open board at a time. */}
-    {mayOpen && !current && <Tooltip title="Open board"><Fab color="primary" aria-label="Open board"
-      sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={() => setOpening('board')}><AddIcon /></Fab></Tooltip>}
-    {opening === 'board' && <BoardDialog team={team} checkMinutes={checkMinutes} command={{ kind: 'open' }}
-      dismiss={() => setOpening(undefined)} reload={reload}
-      done={result => { setOpening(undefined); if ('opened_at' in result) select(result); }}>{kindChoice}</BoardDialog>}
-    {(opening === 'meeting' || opening === 'log') && <MeetingDialog key={opening} team={team} mode={opening === 'log' ? 'log' : 'live'}
-      locations={locations} names={names} dismiss={() => setOpening(undefined)} reload={reload}
-      done={result => { setOpening(undefined); show(result); }}>{opening === 'meeting' && kindChoice}</MeetingDialog>}
-  </Stack>;
-}
-
-/** Who came, for a meeting that is over; who is in, for any other board. Nothing
- * for a finished meeting whose people this viewer may not see. */
-function attendance(board: Header) {
-  if (!board.is_meeting || !board.closed_at) return `${board.in_count} in`;
-  return board.attended_count == null ? undefined : `${board.attended_count} attended`;
-}
-
-// ========== CURRENT OR PAST BOARD ==========
-function BoardView({ team, locations, initial, back }: Props & { initial: Header; back: () => void }) {
+// ========== ONE ACTIVITY, OPEN OR PAST ==========
+export default function TagBoard({ team, locations, initial, back }: Props) {
   const { view, offline, error, refresh, saved, pickerDirty, guestAdded } = useTagBoard(team, initial);
   const [command, setCommand] = useState<Command>();
   const [notice, setNotice] = useState('');
   const [acting, setActing] = useState(false);
   const [failure, setFailure] = useState('');
   const [sheet, setSheet] = useState(false);
-  const [editing, setEditing] = useState<'details' | 'attendees'>();
+  const [editing, setEditing] = useState<'kind' | 'details' | 'attendees'>();
   const [sound, setSound] = useLocalStorage(STORAGE_KEYS.TAG_BOARD_SOUND, true);
   const detail = 'tags' in view ? view : undefined;
   const actions = view.actions;
@@ -173,11 +64,13 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
   useEffect(() => sound && !closed ? readyAlertTone() : undefined, [sound, closed]);
 
   // Roll call and "I'm OK" need no form.
-  const act = async (send: () => Promise<{ data: Header | Visit }>) => {
+  const move = useTagMove();
+  const act = async (send: () => Promise<{ data: Header | Visit } | void>) => {
     setActing(true);
     setFailure('');
     try {
-      saved((await send()).data);
+      const result = await send();
+      if (result) saved(result.data);
     } catch (err) {
       setFailure(getErrorMessage(err, 'Could not save the change.'));
       void refresh(false, true);
@@ -191,14 +84,14 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
     setFailure('');
     try {
       const response = await api.exportCsv(view.id);
-      const name = filenameFromDisposition(response.headers['content-disposition'], 'tag-board.csv');
+      const name = filenameFromDisposition(response.headers['content-disposition'], 'activity.csv');
       saveBlob(response.data, name);
       // The server names a repeat export a re-run.
       setNotice(/-re-run-\d+-of-export-1-/.test(name)
         ? 'Exported again. Rows with a Row ID already in the master sheet are repeats.'
         : 'Exported.');
     } catch (err) {
-      setFailure(await blobErrorMessage(err, 'Could not export the board.'));
+      setFailure(await blobErrorMessage(err, 'Could not export the attendance.'));
     } finally {
       setActing(false);
     }
@@ -207,7 +100,8 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
   const confirm = (row: Visit) => act(() => api.confirm(view.id, row.id, row.version));
   // At a meeting the place is already known, so arriving is one tap.
   const tagMeIn = () => view.is_meeting
-    ? act(() => api.change(view.id, { kind: 'in', channel: 'self', membership_id: view.my_membership_id, at: null }))
+    ? act(() => move.ask('in', undefined, async moving_from => saved((await api.change(view.id,
+      { kind: 'in', channel: 'self', membership_id: view.my_membership_id, at: null, moving_from })).data)))
     : setCommand({ kind: 'in', self: true });
   const when = (value: string | null) => teamTime(value, view.timezone);
   const rowProps = { when, run: setCommand, acting, imOk, confirm, meeting: view.is_meeting, zone: view.timezone };
@@ -215,7 +109,7 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
   const dismiss = () => setCommand(undefined);
   const reload = () => {
     dismiss();
-    setNotice('The board changed. Check the latest details before trying again.');
+    setNotice('Something changed. Check the latest details before trying again.');
     void refresh(false, true);
   };
   const assist = async (kind: 'in' | 'en_route') => {
@@ -228,13 +122,17 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
   return <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
     <Stack spacing={1}>
       <Box sx={wrap}>
-        <IconButton aria-label="Back to boards" onClick={back}><ArrowBack /></IconButton>
-        <Typography variant="h5" component="h2">{view.name}</Typography>
+        {/* One unit, so on a phone a long name wraps beside the arrow and never below it. */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          <IconButton aria-label="Back to activities" sx={{ minWidth: 44, minHeight: 44 }} onClick={back}><ArrowBack /></IconButton>
+          <Typography variant="h5" component="h2" sx={{ minWidth: 0 }}>{view.name}</Typography>
+        </Box>
+        <Chip size="small" variant="outlined" label={kindLabel(view.kind)} />
         {view.closed_at && <Chip size="small" label="Closed" />}
       </Box>
       <Typography>Keeper · {view.keeper}</Typography>
       <Typography variant="body2" color="text.secondary">
-        {view.logged ? `Logged by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)} · ${zoneName(view.timezone)}` : <>Opened by {view.opened_by} · {when(view.opened_at)}{view.closed_at && ` · Closed ${when(view.closed_at)}`} · {zoneName(view.timezone)}</>}
+        {view.logged ? `Logged by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)} · ${zoneName(view.timezone)}` : <>Started by {view.opened_by} · {when(view.opened_at)}{view.closed_at && ` · Closed ${when(view.closed_at)}`} · {zoneName(view.timezone)}</>}
       </Typography>
       {/* A meeting's place, purposes and notes, for those who may see its people. */}
       {view.place && <Typography>{view.place}</Typography>}
@@ -288,6 +186,14 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
         </Box>)}
       </Stack>
     </Box>}
+    {/* ========== SIGN-IN TABLETS ========== */}
+    {/* With several meetings open, shows for whoever may choose which one the tablets are for. */}
+    {view.tablets === 'here' && <Typography variant="body2">The sign-in tablets show this meeting.</Typography>}
+    {(view.tablets === 'choose' || view.tablets === 'elsewhere') && <Alert severity={view.tablets === 'choose' ? 'warning' : 'info'}
+      action={<Button color="inherit" busy={acting} onClick={() => act(() => api.showOnTablets(view.id))}>Show this one</Button>}>
+      {view.tablets === 'choose' ? 'More than one meeting is open, so the sign-in tablets are waiting for someone to choose one.'
+        : 'The sign-in tablets show another meeting.'}
+    </Alert>}
     {/* ========== MEETING QR CODE ========== */}
     {/* Shows on an open meeting for whoever is running it. Everyone else has a button beside Tag me in. */}
     {actions.code && actions.close && <BoardCode team={team} board={view} onBoard />}
@@ -310,6 +216,7 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
         {actions.add_guest && <Button onClick={() => setCommand({ kind: 'guest' })}>Add guest</Button>}
         {actions.add_attendees && <Button variant="outlined" onClick={() => setEditing('attendees')}>Add attendees</Button>}
         {actions.edit_meeting && <Button onClick={() => setEditing('details')}>Purpose and notes</Button>}
+        {actions.change_kind && <Button onClick={() => setEditing('kind')}>Change kind</Button>}
         {actions.start_roll_call && <Button busy={acting} onClick={() => act(() => api.startRollCall(view.id))}>Start roll call</Button>}
         {actions.handover && <Button onClick={() => setCommand({ kind: 'handover' })}>Hand over</Button>}
         {actions.everyone_out && !!view.in_count && <Button onClick={() => setCommand({ kind: 'everyone_out' })}>Tag everyone out</Button>}
@@ -347,11 +254,14 @@ function BoardView({ team, locations, initial, back }: Props & { initial: Header
         </Stack>
       </Box>}
     </>}
+    {move.prompt}
     {sheet && <SheetDialog team={team} board={view} dismiss={() => setSheet(false)} />}
+    {editing === 'kind' && <ChangeKindDialog team={team} board={view} locations={locations} dismiss={() => setEditing(undefined)}
+      done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
     {editing === 'details' && <MeetingDetailsDialog team={team} board={view} dismiss={() => setEditing(undefined)}
       done={result => { setEditing(undefined); saved(result); }} />}
     {editing === 'attendees' && detail && <MeetingDialog team={team} mode="add" board={detail} locations={locations}
-      dismiss={() => setEditing(undefined)} reload={reload}
+      dismiss={() => setEditing(undefined)}
       done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
     {command && <BoardDialog team={team} board={view} locations={locations} command={command} dismiss={dismiss} reload={reload}
       done={result => {

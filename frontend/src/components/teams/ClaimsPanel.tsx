@@ -8,6 +8,7 @@ import { formatDateTime } from '../../utils/dateUtils';
 import { CLAIMS_SECTION_ID } from '../../utils/teamInvites';
 import Sensitive, { SensitiveText } from '../shared/Sensitive';
 import MemberDialog from './MemberDialog';
+import TitleLink from '../shared/TitleLink';
 
 const touchTarget = { minHeight: 44 };
 
@@ -80,7 +81,7 @@ export default function ClaimsPanel({ teamId, claims, preferUtc, onChanged }: {
           alignItems={{ sm: 'center' }} justifyContent="space-between"
           sx={{ border: { xs: 1, sm: 0 }, borderColor: 'divider', borderRadius: 1, p: { xs: 1.5, sm: 0 } }}>
           <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            <Typography>{record || `Record ${claim.membership_id}`}</Typography>
+            <Typography><TitleLink to={`/teams/${teamId}/members/${claim.membership_id}`}>{record || `Record ${claim.membership_id}`}</TitleLink></Typography>
             <Typography variant="body2" color="text.secondary">
               Invite sent to <Sensitive kind="email" value={claim.invite_email} />
             </Typography>

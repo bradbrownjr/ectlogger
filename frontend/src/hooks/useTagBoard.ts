@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BACKEND_ORIGIN } from '../services/api';
 import { tagBoards, type Board, type Header, type Update, type Visit } from '../services/teamTagBoards';
 import { applyUpdate, changesPicker, hasTimer } from '../utils/tagBoard';
 import { getErrorMessage } from '../utils/apiErrors';
+import { openTeamSocket } from '../utils/teamSocket';
 
 // Mounted for one board only. A header-only viewer never requests the people list.
 export function useTagBoard(team: number, initial: Header) {
@@ -36,7 +36,7 @@ export function useTagBoard(team: number, initial: Header) {
         setError('');
       }
     } catch (err) {
-      if (request.current === next) setError(getErrorMessage(err, 'Could not refresh the board.'));
+      if (request.current === next) setError(getErrorMessage(err, 'Could not refresh the activity.'));
     } finally {
       if (request.current === next) pending.current = null;
     }
@@ -52,26 +52,13 @@ export function useTagBoard(team: number, initial: Header) {
     }
     // A successful self tag or header poll can already have loaded the detail.
     if (initial.actions.see_people) void refresh(false);
-    let stopped = false;
-    let retry = 0;
-    let attempts = 0;
-    let socket: WebSocket;
-    function connect() {
-      const token = localStorage.getItem('token');
-      if (!token) return;
-      const url = new URL(`${BACKEND_ORIGIN}/api/ws/teams/tag-boards/${id}`, window.location.origin);
-      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      url.searchParams.set('token', token);
-      socket = new WebSocket(url);
-      socket.onopen = () => {
-        if (stopped) return;
+    const close = openTeamSocket(`tag-boards/${id}`, {
+      opened: retried => {
         connected.current = true;
-        if (attempts) void refresh();
-        attempts = 0;
+        if (retried) void refresh();
         setOffline(false);
-      };
-      socket.onmessage = event => {
-        if (stopped) return;
+      },
+      received: event => {
         const message: Update = JSON.parse(event.data);
         if (message.type !== 'tag_board_changed' && message.type !== 'member_tag_changed') return;
         pending.current?.push(message);
@@ -86,23 +73,18 @@ export function useTagBoard(team: number, initial: Header) {
         if (attended) void refresh();
         if (message.type === 'tag_board_changed' &&
           (called || message.reload || message.data.closed_at || message.handover || message.data.actions.tag_others)) void refresh();
-      };
-      socket.onclose = () => {
-        if (stopped) return;
+      },
+      dropped: retried => {
         connected.current = false;
         setOffline(true);
         // A reconnect can be refused after a grant or participation ends.
-        if (attempts) void refresh(true, true);
-        retry = window.setTimeout(connect, Math.min(30000, 1000 * 2 ** attempts++));
-      };
-    }
-    connect();
+        if (retried) void refresh(true, true);
+      },
+    });
     return () => {
       connected.current = false;
-      stopped = true;
       request.current++;
-      window.clearTimeout(retry);
-      socket?.close();
+      close();
     };
   }, [id, initial, people, refresh]);
 

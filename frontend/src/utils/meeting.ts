@@ -9,11 +9,6 @@ export const purposeLabels: Record<Purpose, string> = {
 };
 export const purposes = Object.keys(purposeLabels) as Purpose[];
 
-/** The Tag Board tab, on one board when its number is known. */
-export function boardPath(team: string | number | undefined, board?: string | null) {
-  return `/teams/${team}?tab=board${board && /^\d+$/.test(board) ? `&board=${board}` : ''}`;
-}
-
 // ========== PLACE ==========
 export interface PlaceFields {
   /** 'text', 'online' or a team location's id. */

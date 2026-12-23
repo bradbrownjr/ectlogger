@@ -23,12 +23,13 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import timedelta
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from sqlalchemy import func, or_, select, update
 
 from app.config import settings
-from app.models import Team, TeamMemberTag, TeamTagBoard, TeamTagDevice, TeamTagDeviceCode, User
+from app.models import Team, TeamMemberTag, TeamTagDevice, TeamTagDeviceCode, User
 from app.teams import access as A
 from app.teams import meetings
 from app.teams import tag_boards as boards
@@ -52,7 +53,10 @@ CHANNEL = "tablet"
 BAD_CODE = "That code doesn't work. Ask a team administrator for a new one."
 NOT_PAIRED = "This tablet is not paired."
 NO_MEETING = "No meeting is open."
+SEVERAL_MEETINGS = "More than one meeting is open. Ask whoever is running yours to choose it for this tablet."
 NO_SEARCH = "Names can't be searched here."
+# Anyone can tap anyone's name, so this never says why.
+CANT_TAG = "This tablet can't tag you in. Use your phone, or ask whoever is running the meeting."
 CHANGED = "That was already recorded, or something changed. Search again."
 
 
@@ -125,8 +129,14 @@ async def list_devices(db, access):
     devices = (await db.scalars(select(TeamTagDevice).where(
         TeamTagDevice.team_id == access.team_id, TeamTagDevice.revoked_at.is_(None)
     ).order_by(func.lower(TeamTagDevice.name), TeamTagDevice.id))).all()
-    labels = await boards._labels(db, {device.paired_by_id for device in devices})
+    meetings = await boards.open_meetings(db, access.team_id)
+    shown = boards.meeting_on_tablets(meetings)
+    labels = await boards._labels(db, {device.paired_by_id for device in devices}
+                                  | {board.keeper_id for board in meetings})
+    zone = ZoneInfo(access.team_timezone)
     return dict(devices=[_summary(device, labels.get(device.paired_by_id)) for device in devices],
+                meetings=[dict(id=board.id, name=board.name, keeper=labels.get(board.keeper_id),
+                               opened_at=board.opened_at.astimezone(zone), shown=board is shown) for board in meetings],
                 search=access.roster_visible_to_members)
 
 
@@ -204,29 +214,32 @@ async def authenticate(db, key):
 # ========== WHAT IT READS ==========
 
 async def served_meeting(db, tablet):
-    """The one place that says which meeting a tablet serves, or None. The
-    state, a search and a tag all ask here and nowhere else, so a tablet set to
-    one meeting is a change to this function.
+    """The one place that says which meeting a tablet serves: (the board or
+    None, whether that is because somebody has to choose). The state, a search
+    and a tag all ask here and nowhere else.
 
-    Nothing here assumes a team has one open board. Another kind of board never
-    hides the meeting, and with two meetings open the tablet serves neither:
-    recording somebody at the wrong one is worse than sending them to the keeper."""
-    open_boards = (await db.scalars(select(TeamTagBoard).where(
-        TeamTagBoard.team_id == tablet.team.id, TeamTagBoard.closed_at.is_(None))
-        .order_by(TeamTagBoard.id).execution_options(populate_existing=True))).all()
-    allowed = [board for board in open_boards if A.may_device_see_board(tablet.access, board)]
-    return allowed[0] if len(allowed) == 1 else None
+    A drill or activation never hides the meeting. With two meetings open the
+    tablet serves the one chosen for it, and until then neither: recording
+    somebody at the wrong one is worse than sending them to the keeper."""
+    allowed = [board for board in await boards.open_meetings(db, tablet.team.id, fresh=True)
+               if A.may_device_see_board(tablet.access, board)]
+    board = boards.meeting_on_tablets(allowed)
+    return board, board is None and bool(allowed)
+
+
+def _no_meeting(choose):
+    return HTTPException(409, SEVERAL_MEETINGS if choose else NO_MEETING)
 
 
 async def state(db, tablet):
-    board = await served_meeting(db, tablet)
+    board, choose = await served_meeting(db, tablet)
     meeting = None
     if board is not None:
         places = await boards._places(db, board.team_id) if board.location_id is not None else {}
         meeting = dict(name=board.name, place=board.place_text or places.get(board.location_id),
                        code_image=meetings.code_for(board)["image"],
                        search=A.may_device_search(tablet.access, board))
-    return dict(team=tablet.team.name, device=tablet.device.name, meeting=meeting)
+    return dict(team=tablet.team.name, device=tablet.device.name, meeting=meeting, choose=choose)
 
 
 @dataclass(frozen=True)
@@ -291,9 +304,9 @@ def matches(typed, name, callsign):
 
 
 async def search(db, tablet, text):
-    board = await served_meeting(db, tablet)
+    board, choose = await served_meeting(db, tablet)
     if board is None:
-        raise HTTPException(409, NO_MEETING)
+        raise _no_meeting(choose)
     if not A.may_device_search(tablet.access, board):
         raise HTTPException(403, NO_SEARCH)
     typed = _words(text)
@@ -325,9 +338,9 @@ async def tag(db, tablet, reference):
     tablet = await _load(db, tablet.device.key_hash, team) if team is not None else None
     if tablet is None:
         raise HTTPException(401, NOT_PAIRED)
-    board = await served_meeting(db, tablet)
+    board, choose = await served_meeting(db, tablet)
     if board is None:
-        raise HTTPException(409, NO_MEETING)
+        raise _no_meeting(choose)
     found = next((item for item in await _findable(db, tablet, board)
                   if hmac.compare_digest(item.reference.encode(), reference.encode())), None)
     # One answer for a made-up, stolen or used reference and for a person who
@@ -335,6 +348,9 @@ async def tag(db, tablet, reference):
     if found is None:
         raise HTTPException(409, CHANGED)
     if found.visit_id is None:
+        # Moving somebody takes their own yes, or a person who is answerable for it.
+        if await boards.open_elsewhere(db, board, found.membership_id) is not None:
+            raise HTTPException(409, CANT_TAG)
         visit = await boards.new_visit(db, board, found.membership_id)
     else:
         visit = await boards._existing(db, board, found.visit_id)

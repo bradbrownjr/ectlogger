@@ -879,7 +879,7 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 - `TeamActions.see_hours` (`may_see_hours`) shows the tile and makes the team page's figures links. The response's `actions.export_csv` shows the download.
 - The period is the page's address and the API's `period`. Besides the forms above, the router reads `last-month` and `this-year` by the team's day, so a saved link moves with the calendar.
 - **Needs attention** sends `RECORD_REASONS` (`utils/teamHours.ts`) to the person's record and every other reason to the net or board it came from. A reason added to `MISSING` or `UNRESOLVED` that is fixed on the record goes in that list.
-- A board link opens `/teams/{id}?tab=board`, the Tag Board tab. There is no address for one closed board.
+- A board link opens that activity, `/teams/{id}?tab=activities&activity={board}`, or the Activities tab when the line has several.
 - `formatHours` rounds as `team_page_hours` does (Python's half to even at x.25), so the two pages show one figure.
 - `GET /teams/{id}/hours.csv?period=` (`may_see_team_hours`): a row per person per activity, then a row per missing or unresolved entry with `Counted` No and no figures. Cells go through `spreadsheet_cell`, and each download is team history `roster.hours_exported`.
 
@@ -2466,7 +2466,7 @@ idle clock is still saved every time, because it is a security timer.
 
 The net endpoint is `WS /api/ws/nets/{net_id}?token=<jwt>`.
 
-The Tag Board endpoint is `WS /api/ws/teams/tag-boards/{board_id}?token=<jwt>`.
+A team's tag board (one activity) has `WS /api/ws/teams/tag-boards/{board_id}?token=<jwt>`.
 It uses a separate `tag_board_manager` keyed by board ID. Each connection and
 reconnect requires an active account with `may_see_tag_people`. The server
 ignores client messages. A teammate who can only read the header polls
@@ -2474,6 +2474,46 @@ ignores client messages. A teammate who can only read the header polls
 `X-Background-Request: 1`. Board updates use `only_for_user_ids` so each
 viewer receives their own actions and only the equipment they may see.
 The net socket never receives a board update, even for a linked net.
+
+The list of activities has `WS /api/ws/teams/tag-boards/team/{team_id}?token=<jwt>`
+(`tag_list_manager`, `may_see_tag_boards`). It sends `tag_boards_changed` after
+every committed change to any of the team's boards and carries nothing else, so
+each viewer reads the list again as themselves. Both paths start with
+`/api/ws/teams/tag-boards/` because `main.py::_omit_bearer_link` keeps that
+prefix, and the token in it, out of the access log.
+
+**Activities.** A person reads "activity" for the meeting, drill, activation or
+work session, and "tag board" for the live view inside it. In code both are a
+`TeamTagBoard`; tables, routes and message types keep the older name.
+
+- **A team may have several open** (revision 0034 dropped `uq_team_open_tag_board`,
+  which allowed one). A drill and a meeting do overlap, and the index sent people
+  to the wrong board. In its place, `POST /tag-boards` takes `seen_open_ids`, the
+  open activities the person was shown. Under the team lock, any other open one
+  refuses the start with 409 and `open_activities`, which also stops a double
+  click. Don't assume one open board anywhere.
+- **A person has one open tag across the team's open activities**, en route
+  included. MySQL has no partial indexes and no index can span "board is open",
+  so `tag_boards.new_visit` enforces it under the team lock. Every open visit is
+  made there. **Never build an open `TeamMemberTag` anywhere else.** A tag left
+  open on a closed board doesn't count.
+- **Moving.** `_leave_elsewhere` answers 409 with `elsewhere`: the activity's name
+  only when `may_see_tag_people` allows it (any member may start an activity, so
+  its keeper must not learn where people are), and `reference`, an HMAC over the
+  target board and that visit's id and version. The same request with
+  `moving_from` set to it tags them out there and in here in one transaction. A
+  reference to a visit that has since changed asks again, and `elsewhere: null`
+  means they have already left. A tablet never moves anyone (`CANT_TAG`).
+- **Kind.** `TeamTagBoard.kind` is null on boards from before 0034 that weren't
+  meetings. `is_meeting` always agrees with it (`schemas.MEETING_KINDS`), and the
+  meeting rules read `is_meeting`. `PUT /{board_id}/kind` corrects it, and crosses
+  between the two sorts only while nobody is listed.
+- `may_log_meeting` is for team administrators and whole-team roster managers,
+  whatever `tag_board.who_may_open` says.
+- `tag_boards.activity_url` and `utils/activities.ts::activityPath` spell the
+  address. `?tab=board&board=` still opens, for links and QR codes already out.
+
+Tests: `backend/tests/test_teams_activities.py`, `frontend/src/utils/activities.test.ts`.
 
 **Last heard, roll call and the overdue digest.** `teams/accountability.py`
 works out last contact at read time, in a fixed number of queries per board.
@@ -2511,8 +2551,8 @@ ordinary departure per person. Each of those rules answers no on any other
 board. `GET /{board_id}/code` returns the board's address and its QR code from
 `utils.qr_data_uri`, which two-factor setup also uses. A meeting logged
 afterward is a board created closed, with `logged_at` set and the meeting's own
-times in `opened_at` and `closed_at`, so it never meets the one-open-board
-index. Only that kind takes edits, voids and new people after it closes.
+times in `opened_at` and `closed_at`, so it moves nobody and is never asked
+about when another starts. Only that kind takes edits, voids and new people after it closes.
 "I was there" (`POST /{board_id}/claims`, any closed board) is a
 `TeamMemberTag` with `pending`. **Any new read of visits that counts, exports
 or grants something must use `tag_boards.COUNTED`**, which leaves out voided
@@ -2534,8 +2574,11 @@ nothing else.
   code, and up to eight search results. An open board that isn't a meeting
   answers exactly as no board does. Everything it returns is public.
 - **`tag_devices.served_meeting` alone decides which meeting a tablet serves.** The
-  state, a search and a tag all ask it, and it doesn't rely on a team having one
-  open board: with two meetings open the tablet serves neither.
+  state, a search and a tag all ask it. With two meetings open the tablet serves
+  the one with `on_tablets` (`POST /{board_id}/tablets`: its keeper or a team
+  administrator), and until somebody chooses it serves neither and says `choose`.
+  Closing the chosen meeting clears the flag. The choice is the team's, not each
+  tablet's.
 - A search result's id is an HMAC over the device, board, person, action and the
   person's current visit. It works for one tap and means nothing to any other route.
 - A tag goes through `tag_boards.transition`, the same as a signed-in one, with
@@ -2581,6 +2624,7 @@ write. These are the authoritative events:
 | `net_deleted` | `services/net_purge.py::purge_net` (and `purge_template`, once per net): the net and everything in it was deleted: `DELETE /nets/{id}`, Close and delete on a demo net, or the scheduler's demo-net expiry. `data` is `net_id` and `template_id` (null for a net with no schedule); a viewer leaves the net's page |
 | `ping` | `main.py` keepalive |
 | `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover, a roll call starting or ending, a change to a meeting, or close. Board socket only. Also sent in place of `member_tag_changed` to a viewer who may not see that visit. `reload: true` means many rows changed. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker, roll call and close changes. |
+| `tag_boards_changed` | `routers/teams_tag_boards.py` after any committed change to one of the team's boards. List socket only, with no data. |
 | `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void, heard entry, or an "I was there" sent or confirmed. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
 
 **Client-originated (relayed, net socket only)** — the socket handler in `main.py` sanitizes whatever a

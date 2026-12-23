@@ -25,7 +25,7 @@ export const tagDone = (person: Pick<TabletPerson, 'name' | 'callsign' | 'action
   `${person.name || person.callsign || 'You'} tagged ${person.action}`;
 
 export const noMatch = (keeper: string | null) =>
-  `No match. See ${keeper ? `${keeper}, who is` : 'the person'} keeping the board.`;
+  `No match. See ${keeper ? `${keeper}, who is` : 'whoever is'} running the meeting.`;
 
 export interface Failure {
   /** The key no longer works: forget it and pair again. */

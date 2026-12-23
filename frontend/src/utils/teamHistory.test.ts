@@ -103,14 +103,14 @@ describe('describeTeamHistory', () => {
     expect(describeTeamHistory(entry('team.tag_roll_call_started', { board_id: 4, called: 1 }))).toBe('Started a roll call: 1 person called');
     expect(describeTeamHistory(entry('team.tag_roll_call_ended', { board_id: 4, unanswered: 2 }))).toBe('Ended a roll call: 2 not answered');
     expect(describeTeamHistory(entry('team.tag_overdue_digest', { board_id: 4, overdue: 3 }))).toBe('Emailed the keeper about overdue people: 3 people');
-    expect(describeTeamHistory(entry('team.tag_board_exported', { board_id: 4, export_number: 1, rows: 1 }))).toBe('Exported a tag board: 1 row');
-    expect(describeTeamHistory(entry('team.tag_board_exported', { board_id: 4, export_number: 2, rows: 3 }))).toBe('Exported a tag board: 3 rows, export 2');
+    expect(describeTeamHistory(entry('team.tag_board_exported', { board_id: 4, export_number: 1, rows: 1 }))).toBe("Exported an activity's attendance: 1 row");
+    expect(describeTeamHistory(entry('team.tag_board_exported', { board_id: 4, export_number: 2, rows: 3 }))).toBe("Exported an activity's attendance: 3 rows, export 2");
     expect(describeTeamHistory(entry('team.tag_sign_in_sheet_printed', { board_id: null, rows: 0, blank: true }))).toBe('Made a sign-in sheet: blank, 0 people');
   });
 
   it('reports only what a retention run removed', () => {
     expect(describeTeamHistory(entry('retention.applied', { tag_whereabouts_cleared: 1, tag_notes_cleared: 3 })))
-      .toBe('Removed records under the retention settings: places or tasks cleared from 1 visit, 3 board notes cleared');
+      .toBe('Removed records under the retention settings: places or tasks cleared from 1 visit, 3 activity notes cleared');
     expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 2, drafts_deleted: 1, contacts_cleared: 3 })))
       .toBe('Removed records under the retention settings: 2 closed applications deleted, 1 draft deleted, contact details removed for 3 former members');
     expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 0, drafts_deleted: 0, contacts_cleared: 1 })))

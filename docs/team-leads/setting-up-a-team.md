@@ -4,7 +4,7 @@ summary: Starting a team, the Getting started list, listing it so people can app
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -83,17 +83,17 @@ Each row shows who gave the permission and when. **Remove** takes it back. Two l
 
 ## Settings
 
-Open **Settings** on the **Manage** page, change what you need, and click **Save**. The folding sections include **Team calendar**, **[Tag Board](/docs/team-leads/tag-board/)**, **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
+Open **Settings** on the **Manage** page, change what you need, and click **Save**. The folding sections include **Team calendar**, **[Activities](/docs/team-leads/activities/)**, **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
 
 <div class="table-scroll" markdown="1">
 
 | Setting | Default | What it does |
 |---|---|---|
-| Who may open a tag board | Members | Choose **Staff** to limit opening a board to team administrators and roster managers. |
-| Show En route on the tag board | On | Lets people report that they are on the way before they arrive. |
-| Overdue after (minutes) | 60 | The check interval a new [Tag Board](/docs/team-leads/tag-board/#find-anyone-overdue) starts with, 0 to 1440. 0 turns it off. The person opening a board can change it for that board. |
-| Sign-in sheet layout | Plain headings | The [agency layout](/docs/team-leads/tag-board/#use-an-agencys-layout) a printed sign-in sheet starts with. It lists published layouts. |
-| Remove places, tasks and notes this many days after a board closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits and travel minutes stay. |
+| Who may start an activity | Members | Choose **Staff** to limit starting one to team administrators and roster managers. |
+| Show En route on tag boards | On | Lets people report that they are on the way before they arrive. |
+| Overdue after (minutes) | 60 | The check interval a new drill or activation [starts with](/docs/team-leads/activities/#find-anyone-overdue), 0 to 1440. 0 turns it off. The person starting one can change it for that one. Meetings and work sessions start with it off. |
+| Sign-in sheet layout | Plain headings | The [agency layout](/docs/team-leads/activities/#use-an-agencys-layout) a printed sign-in sheet starts with. It lists published layouts. |
+| Remove places, tasks and notes this many days after an activity closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits and travel minutes stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
 | First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |

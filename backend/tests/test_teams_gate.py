@@ -862,6 +862,7 @@ BOARD_CASES = {
         {"membership_id": w.ids["member"], "briefing": "All clear"}), whole_team=True),
     ("POST", BOARD + "/close"): Case("b_admin", board_params, lambda db, w: _const(
         {"acknowledged_membership_ids": [w.ids["south_rec"]]}), whole_team=True),
+    ("PUT", BOARD + "/kind"): Case("b_admin", board_params, const({"kind": "drill"}), whole_team=True),
     ("POST", BOARD + "/roll-call"): Case("b_admin", board_params, whole_team=True),
     ("POST", BOARD + "/roll-call/end"): Case("b_admin", board_params, prepare=_open_roll_call, whole_team=True),
     ("POST", VISIT + "/heard"): Case("b_admin", visit_params, const({"channel": "phone"}), whole_team=True),
@@ -907,10 +908,11 @@ MEETING_STATES = {
 }
 MEETING_CASES = {
     ("GET", BOARD_LIST + "/meeting-options"): Case("b_member", team, query="?name=Drill"),
-    ("POST", BOARD_LIST + "/meetings"): Case("b_member", team, lambda db, w: _const({
+    ("POST", BOARD_LIST + "/meetings"): Case("b_admin", team, lambda db, w: _const({
         "name": "Monthly", "place": {"place_text": "Station"}, "channel": "paper",
         "starts_at": MEETING_TIMES["in_at"], "ends_at": MEETING_TIMES["out_at"],
-        "attendees": [{"membership_id": w.ids["member"]}]}), staff=False),
+        "attendees": [{"membership_id": w.ids["member"]}]}), whole_team=True),
+    ("POST", BOARD + "/tablets"): Case("b_admin", board_params, whole_team=True),
     ("GET", BOARD + "/code"): Case("b_member", board_params),
     ("PUT", BOARD + "/meeting"): Case("b_admin", board_params, const(
         {"purposes": ["training"], "notes": "Went well"}), whole_team=True),

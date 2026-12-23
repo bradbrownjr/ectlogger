@@ -5,34 +5,36 @@ import CloseIcon from '@mui/icons-material/Close';
 import MemberDialog from '../MemberDialog';
 import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import { teamApi, type TeamIdentity } from '../../../services/api';
-import { tagBoards, type Board, type Header, type MeetingOptions, type Person, type Purpose } from '../../../services/teamTagBoards';
+import { tagBoards, type Board, type ActivityKind, type Header, type MeetingOpening, type MeetingOptions, type Person, type Purpose } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { meetingWindow, personTime, placeFields, placeValue } from '../../../utils/meeting';
 import { sheetDate } from '../../../utils/signInSheet';
 import { instant, personLabel, zoneName } from '../../../utils/tagBoard';
-import { PurposeChoices } from './MeetingFields';
+import { PlaceChoice, PurposeChoices } from './MeetingFields';
 
 interface Props {
   team: number;
-  /** live: open a meeting now. log: type in one that is over. add: people left out of a logged one. */
+  /** live: start a meeting or work session now. log: type in one that is over. add: people left out of a logged one. */
   mode: 'live' | 'log' | 'add';
   board?: Board;
   locations: TeamIdentity[];
-  /** Earlier board names. */
+  /** Earlier activity names. */
   names?: string[];
-  /** Board or meeting, above a new board's fields. */
+  /** With live: which of the two, and what starts it. */
+  kind?: ActivityKind;
+  start?: (data: MeetingOpening) => Promise<void>;
+  /** With live: the choice of kind, above the fields. */
   children?: ReactNode;
   dismiss: () => void;
-  done: (result: Header) => void;
-  reload: () => void;
+  done?: (result: Header) => void;
 }
 interface Times { in: string; out: string; travel: string }
 interface GuestRow extends Times { key: number; name: string; agency: string; title: string; phone: string; email: string }
 const noTimes: Times = { in: '', out: '', travel: '' };
-const titles = { live: 'Open a meeting', log: 'Log a meeting', add: 'Add attendees' };
-const actionLabels = { live: 'Open meeting', log: 'Save meeting', add: 'Add' };
+const titles = { live: 'Start an activity', log: 'Log a meeting', add: 'Add attendees' };
+const actionLabels = { live: 'Start', log: 'Save meeting', add: 'Add' };
 
-export default function MeetingDialog({ team, mode, board, locations, names = [], children, dismiss, done, reload }: Props) {
+export default function MeetingDialog({ team, mode, board, locations, names = [], kind = 'meeting', start, children, dismiss, done }: Props) {
   const [options, setOptions] = useState<MeetingOptions>();
   // The name the last meeting was looked up for, so typing doesn't ask on every letter.
   const [lookup, setLookup] = useState<string>();
@@ -57,9 +59,10 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
   // ========== STARTING FROM THE LAST MEETING ==========
   const known = useRef(locations);
   known.current = locations;
+  const adding = board?.id;
   useEffect(() => {
     let active = true;
-    tagBoards(team).meetingOptions(lookup).then(({ data }) => {
+    tagBoards(team).meetingOptions({ name: lookup, kind, board_id: adding }).then(({ data }) => {
       if (!active) return;
       setOptions(data);
       if (!touched.current.name) setName(data.name);
@@ -69,7 +72,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
       if (active) setError(getErrorMessage(err, 'Could not load the choices.'));
     });
     return () => { active = false; };
-  }, [team, lookup]);
+  }, [team, lookup, kind, adding]);
   useEffect(() => {
     if (mode !== 'live') return;
     teamApi.linked(team).then(res => setNets(res.data.nets)).catch(err => setError(getErrorMessage(err, 'Could not load choices.')));
@@ -109,8 +112,8 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
     try {
       const api = tagBoards(team);
       if (mode === 'live') {
-        done((await api.open({ is_meeting: true, name, place: placeValue(place), purposes: chosen,
-          net_id: Number(net) || null, check_minutes: Number(check) || 0 })).data);
+        await start?.({ kind, name, place: placeValue(place), purposes: chosen,
+          net_id: Number(net) || null, check_minutes: Number(check) || 0 });
         return;
       }
       const own = (value: Times) => ({
@@ -123,16 +126,12 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
         guests: guests.map(guest => ({ name: guest.name, agency: guest.agency.trim() || null, title: guest.title.trim() || null,
           phone: guest.phone.trim() || null, email: guest.email.trim() || null, ...own(guest) })),
       };
-      done(mode === 'add' ? (await api.addAttendees(board!.id, attendance)).data
+      done?.(mode === 'add' ? (await api.addAttendees(board!.id, attendance)).data
         : (await api.logMeeting({ ...attendance, name, place: placeValue(place), purposes: chosen, notes: notes.trim() || null,
           starts_at: instant(window!.start, zone)!, ends_at: instant(window!.end, zone)! })).data);
     } catch (err) {
-      // Someone opened a board first: show it.
-      if (axios.isAxiosError(err) && err.response?.status === 409 && err.response.data.detail?.board_id) {
-        reload();
-        return;
-      }
       setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save the meeting.'));
+    } finally {
       setBusy(false);
     }
   };
@@ -145,7 +144,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
       <Autocomplete freeSolo options={names} inputValue={name}
         onInputChange={(_, value, reason) => { if (reason !== 'reset') touched.current.name = true; setName(value); }}
         onChange={(_, value) => { touched.current.name = true; findLast(value ?? ''); }}
-        renderInput={params => <TextField {...params} required label="Meeting name" onBlur={() => findLast(name)} />} />
+        renderInput={params => <TextField {...params} required label={mode === 'live' ? 'Name' : 'Meeting name'} onBlur={() => findLast(name)} />} />
       {mode === 'log' && <>
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' } }}>
           {(['date', 'start', 'end'] as const).map(key => <TextField key={key} required type={key === 'date' ? 'date' : 'time'}
@@ -155,17 +154,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
         </Box>
         <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' The meeting ends the next day.'}</Typography>
       </>}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        <TextField select label="Place" value={place.site}
-          onChange={event => { touched.current.place = true; setPlace({ site: event.target.value, text: '' }); }}>
-          <MenuItem value="text">Enter a place</MenuItem>
-          <MenuItem value="online">Online</MenuItem>
-          {locations.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
-        </TextField>
-        {(place.site === 'text' || place.site === 'online') && <TextField required={place.site === 'text'} value={place.text}
-          label={place.site === 'online' ? 'Service, such as Zoom' : 'Place name'} inputProps={{ maxLength: 180 }}
-          onChange={event => { touched.current.place = true; setPlace({ ...place, text: event.target.value }); }} />}
-      </Box>
+      <PlaceChoice value={place} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
       <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
     </>}
     {/* ========== A MEETING RUN LIVE ========== */}
@@ -184,7 +173,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
         <Button variant="outlined" onClick={() => setPeople(current => [...current, ...returning])}>
           Everyone who came last time ({returning.length})
         </Button>
-        <Typography variant="body2" color="text.secondary">From the {sheetDate(last.date)} board of this name.</Typography>
+        <Typography variant="body2" color="text.secondary">From the {sheetDate(last.date)} meeting of this name.</Typography>
       </Box>}
       <Autocomplete multiple disableCloseOnSelect options={choices} value={people} onChange={(_, value) => setPeople(value)}
         getOptionLabel={personLabel} getOptionKey={person => person.membership_id} renderTags={() => null}

@@ -1,4 +1,4 @@
-"""The email that tells a tag board's keeper who is overdue
+"""The email that tells an activity's keeper who is overdue
 (app/teams/tag_digest.py, TEAM-ACTIVATION-CALLOUTS.md 5.19)."""
 from jinja2 import Template
 from markupsafe import Markup
@@ -44,7 +44,7 @@ def clock(value, zone):
     return f"{local.strftime('%a, %b')} {local.day}, {local.strftime('%H:%M')}"
 
 
-async def send_tag_board_digest(to_email, unsubscribe_token, team_id, board_name, people, zone, now):
+async def send_tag_board_digest(to_email, unsubscribe_token, url, board_name, people, zone, now):
     """One email for everyone overdue: names, places and times, never a note
     or a task. Raises when the send fails, so the caller can try again."""
     rows = [dict(
@@ -65,11 +65,11 @@ async def send_tag_board_digest(to_email, unsubscribe_token, team_id, board_name
     Last heard {{ row.heard }}{% if row.source %} ({{ row.source }}){% endif %}.</li>
     {% endfor %}</ul>
     <p>Times are in {{ zone }}. Everyone listed is still tagged in or en route.</p>
-    <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">Open the board</a></p>
+    <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">Open the activity</a></p>
     <p>{{ app_name }}</p>{{ footer }}
     </body></html>
     """, autoescape=True).render(
-        board=board_name, rows=rows, zone=ZONE_NAMES.get(zone.key, zone.key), url=f"{settings.frontend_url.rstrip('/')}/teams/{team_id}?tab=board",
+        board=board_name, rows=rows, zone=ZONE_NAMES.get(zone.key, zone.key), url=url,
         app_name=settings.app_name, footer=Markup(get_unsubscribe_footer(unsubscribe_token)))
     # The time keeps mail programs from threading one digest under the last.
     # "To check on": the list also holds people who only missed a roll call.

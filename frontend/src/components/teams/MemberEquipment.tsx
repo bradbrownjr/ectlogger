@@ -6,6 +6,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import CardGiftcardOutlinedIcon from '@mui/icons-material/CardGiftcardOutlined';
 import { managementRow, stripedRows } from './manage/ManagementControls';
 import MemberDialog from './MemberDialog';
+import TitleLink from '../shared/TitleLink';
 import GiveToTeamDialog from './equipment/GiveToTeamDialog';
 import TeamError from './TeamError';
 import { teamApi, type TeamEquipmentResponse } from '../../services/api';
@@ -107,7 +108,9 @@ export default function MemberEquipment({ teamId, member, items, editable, onCha
     {items.length > 0 && <Stack component="ul" spacing={0.5} sx={stripedRows}>
       {items.map((item) => <Box component="li" key={item.id} sx={managementRow}>
         <Box sx={{ minWidth: 0, flex: '1 1 14rem' }}>
-          <Typography variant="body2">{itemLine(item)}</Typography>
+          <Typography variant="body2">
+            <TitleLink onClick={editable ? () => setEditing(item) : undefined}>{itemLine(item)}</TitleLink>
+          </Typography>
           {item.note && <Typography variant="body2" color="text.secondary">{item.note}</Typography>}
           {isOutOfService(item) && <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
             <Chip size="small" color="warning" label="Out of service" />

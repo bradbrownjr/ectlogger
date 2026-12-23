@@ -13,6 +13,7 @@ import {
   fieldDraftIssues, fieldSummary, moveId, newFieldBody, splitFields, type FieldDraft,
 } from '../../../utils/teamFields';
 import MemberDialog from '../MemberDialog';
+import TitleLink from '../../shared/TitleLink';
 import { ManagementButton, ManagementFeedback, managementRow, stripedRows } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
 
@@ -145,7 +146,7 @@ export default function FieldsTab({ teamId }: { teamId: number }) {
   function fieldRow(field: TeamCustomField, index: number) {
     return <Box component="li" key={field.id} sx={managementRow}>
       <Box sx={{ flex: '1 1 200px', minWidth: 0 }}>
-        <Typography>{field.label}</Typography>
+        <Typography><TitleLink onClick={field.archived ? undefined : () => openEdit(field)}>{field.label}</TitleLink></Typography>
         <Typography variant="body2" color="text.secondary">{fieldSummary(field)}</Typography>
         {(field.contact_detail || field.exportable === false) && <Typography variant="body2" color="text.secondary">
           {[field.contact_detail && 'Contact detail', field.exportable === false && 'Not in exports'].filter(Boolean).join(' · ')}

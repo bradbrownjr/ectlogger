@@ -33,6 +33,7 @@ import { libraryDate } from '../../../utils/teamLibrary';
 import { useManagementMutation } from '../manage/managementRequests';
 import { stripedRows } from '../manage/ManagementControls';
 import AdminFilterBar from '../../admin/AdminFilterBar';
+import TitleLink from '../../shared/TitleLink';
 import useLibraryDownload from '../library/useLibraryDownload';
 import MemberDialog from '../MemberDialog';
 import { DefinitionDialog, WorkDialog } from './MaintenanceForms';
@@ -319,9 +320,7 @@ export default function MaintenanceSection({
         <Box component="ul" sx={stripedRows}>
           {needs.map((component) => (
             <li key={component.asset_id}>
-              <Link component={RouterLink} to={`/teams/${team}/equipment/${component.asset_id}#maintenance`}>
-                {component.name}
-              </Link>
+              <TitleLink to={`/teams/${team}/equipment/${component.asset_id}#maintenance`}>{component.name}</TitleLink>
               : {component.tasks.join(', ')}
             </li>
           ))}
@@ -364,7 +363,10 @@ export default function MaintenanceSection({
             {plan.tasks.map((task) => (
               <Box component="li" key={task.task_id}>
                 <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" gap={1}>
-                  <Typography fontWeight="medium">{task.name}</Typography>
+                  {/* The name opens the task for someone who may change the plan. */}
+                  <Typography fontWeight="medium">
+                    <TitleLink onClick={edit ? () => setAction({ kind: 'task', task }) : undefined}>{task.name}</TitleLink>
+                  </Typography>
                   <StatusChip status={task.status} />
                 </Stack>
                 <Typography variant="body2">

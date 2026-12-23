@@ -7,6 +7,7 @@ import {
 import GuideSection from '../../components/teams/guides/GuideSection';
 import AntennaSection from '../../components/teams/sweeps/AntennaSection';
 import BackArrow from '../../components/teams/BackArrow';
+import TitleLink from '../../components/shared/TitleLink';
 import MaintenanceSection from '../../components/teams/maintenance/MaintenanceSection';
 import CustodyDialog, { type CustodyMode } from '../../components/teams/equipment/CustodyDialog';
 import OwnershipSection from '../../components/teams/equipment/OwnershipSection';
@@ -78,7 +79,9 @@ function EventRow({ event, teamId }: { event: TeamCustodyEvent; teamId: number }
             <Link component={RouterLink} to={`/teams/${teamId}/equipment/${p.id}`}>{p.name}</Link></span>)}
         </Typography>}
         {awayNotReturned(manifest).length > 0 && <Typography variant="body2" color="text.secondary">
-          Away: {awayNotReturned(manifest).map((p) => `${p.name} (${p.kind === 'missing' ? 'missing' : 'out for repair'})`).join(', ')}
+          Away: {awayNotReturned(manifest).map((p, i) => <span key={p.id}>{i ? ', ' : ''}
+            <Link component={RouterLink} to={`/teams/${teamId}/equipment/${p.id}`}>{p.name}</Link>
+            {` (${p.kind === 'missing' ? 'missing' : 'out for repair'})`}</span>)}
         </Typography>}
         {manifest.not_back.length > 0 && <Typography variant="body2" color="error">Did not come back: {names(manifest.not_back)}</Typography>}
         {manifest.damaged.length > 0 && <Typography variant="body2" color="warning.main">Came back damaged: {names(manifest.damaged)}</Typography>}
@@ -193,7 +196,7 @@ function AssetPage({ teamId, assetId }: { teamId: number; assetId: number }) {
         <Typography variant="h6" component="h2" gutterBottom>Inside it</Typography>
         <Box component="ul" sx={stripedRows}>
           {asset.contents.map((item) => <Box component="li" key={item.id}>
-            <Link component={RouterLink} to={`/teams/${teamId}/equipment/${item.id}`}>{item.name}</Link>
+            <TitleLink to={`/teams/${teamId}/equipment/${item.id}`}>{item.name}</TitleLink>
             {item.content_count > 0 && <Typography component="span" variant="body2" color="text.secondary"> ({item.content_count} inside)</Typography>}
           </Box>)}
         </Box>

@@ -1,4 +1,4 @@
-import type { Board, HeardSource, Person, Update, Visit } from '../services/teamTagBoards';
+import type { Board, Header, HeardSource, Person, Update, Visit } from '../services/teamTagBoards';
 
 export function personLabel(person: Person) {
   return [person.name, person.callsign].filter(Boolean).join(' · ') || `Member #${person.membership_id}`;
@@ -114,4 +114,11 @@ export function instant(value: string, timeZone: string) {
     candidate += wall - Date.parse(displayed + 'Z');
   }
   throw new Error(`Choose a valid time in ${zoneName(timeZone)}.`);
+}
+
+/** Who came, for a meeting that is over; who is in, for any other activity. Nothing
+ * for a finished meeting whose people this viewer may not see. */
+export function attendance(board: Header) {
+  if (!board.is_meeting || !board.closed_at) return `${board.in_count} in`;
+  return board.attended_count == null ? undefined : `${board.attended_count} attended`;
 }

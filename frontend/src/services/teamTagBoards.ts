@@ -90,8 +90,26 @@ export interface MeetingLog extends MeetingAttendees {
   ends_at: string;
 }
 
+// ========== ACTIVITIES ==========
+export type ActivityKind = 'meeting' | 'drill' | 'activation' | 'work_session';
+export interface OpenActivity {
+  id: number;
+  name: string;
+  kind: ActivityKind | null;
+}
+/** Where somebody being tagged in still is. activity and state are null for a recorder who may not know. */
+export interface Elsewhere {
+  activity: string | null;
+  state: 'in' | 'en_route' | null;
+  /** Sent back as moving_from. It names that one visit, as it was. */
+  reference: string;
+  held_equipment: string[];
+  equipment_note: string | null;
+}
+
 export interface Opening {
   name: string;
+  kind?: ActivityKind | null;
   net_id?: number | null;
   incident_label?: string | null;
   authorized_by_name?: string | null;
@@ -101,7 +119,6 @@ export interface Opening {
   check_minutes?: number;
 }
 export interface MeetingOpening extends Opening {
-  is_meeting: true;
   place: MeetingPlace;
   purposes: Purpose[];
 }
@@ -118,7 +135,11 @@ export interface Header extends Opening {
   roll_call_started_at?: string | null;
   unanswered_count?: number;
   my_membership_id: number;
+  /** Null on one started before there were kinds. */
+  kind: ActivityKind | null;
   is_meeting: boolean;
+  /** With several meetings open, for someone who may choose: what the sign-in tablets show. */
+  tablets?: 'here' | 'elsewhere' | 'choose' | null;
   /** Typed in afterward. */
   logged: boolean;
   my_claim?: Claim | null;
@@ -131,7 +152,12 @@ export interface Header extends Opening {
   actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
     'add_guest' | 'add_guest_without_unit' | 'handover' | 'close' |
     'start_roll_call' | 'end_roll_call' | 'export' | 'code' | 'tag_out_attendees' | 'everyone_out' |
-    'edit_meeting' | 'add_attendees' | 'claim', boolean>;
+    'edit_meeting' | 'add_attendees' | 'claim' | 'change_kind' | 'change_line', boolean>;
+}
+export interface ActivityList {
+  boards: Header[];
+  check_minutes: number;
+  actions: { open: boolean; log_meeting: boolean; sheet: boolean; manage_templates: boolean };
 }
 export interface Board extends Header {
   tags: Visit[];
@@ -159,6 +185,8 @@ interface Change extends Fields {
   at: string | null;
   member_tag_id?: number;
   version?: number;
+  /** Elsewhere.reference, once the person or the recorder has said yes. */
+  moving_from?: string;
 }
 interface Guest {
   name: string;
@@ -244,17 +272,20 @@ export function rosterLayouts(team: number) {
 export function tagBoards(team: number) {
   const root = `/teams/${team}/tag-boards`;
   return {
-    list: () => api.get<{ boards: Header[]; check_minutes: number;
-      actions: { open: boolean; log_meeting: boolean; sheet: boolean; manage_templates: boolean } }>(root),
+    list: (background = false) => api.get<ActivityList>(root, background ? BACKGROUND_REQUEST_CONFIG : undefined),
     // A POST: the server records each export.
     exportCsv: (id: number) => api.post<Blob>(`${root}/${id}/export`, undefined, { responseType: 'blob' }),
     sheetOptions: (board_id?: number, name?: string) =>
       api.get<SheetOptions>(`${root}/sheet-options`, { params: { board_id, name } }),
     sheet: (data: SheetRequest) => api.post<Sheet>(`${root}/sheet`, data),
-    header: (id: number) => api.get<Header>(`${root}/${id}/header`, BACKGROUND_REQUEST_CONFIG),
+    header: (id: number, background = true) => api.get<Header>(`${root}/${id}/header`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
     read: (id: number, background = false) => api.get<Board>(`${root}/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
-    open: (data: Opening | MeetingOpening) => api.post<Header>(root, data),
-    meetingOptions: (name?: string) => api.get<MeetingOptions>(`${root}/meeting-options`, { params: { name } }),
+    /** seen: the open activities the person was shown first. */
+    open: (data: Opening | MeetingOpening, seen: number[]) => api.post<Header>(root, { ...data, seen_open_ids: seen }),
+    changeKind: (id: number, kind: ActivityKind, place?: MeetingPlace) => api.put<Header>(`${root}/${id}/kind`, { kind, place }),
+    showOnTablets: (id: number) => api.post<Header>(`${root}/${id}/tablets`),
+    meetingOptions: (params: { name?: string; kind?: ActivityKind; board_id?: number }) =>
+      api.get<MeetingOptions>(`${root}/meeting-options`, { params }),
     logMeeting: (data: MeetingLog) => api.post<Header>(`${root}/meetings`, data),
     addAttendees: (id: number, data: MeetingAttendees) => api.post<Header>(`${root}/${id}/attendees`, data),
     editMeeting: (id: number, data: { purposes: Purpose[]; notes: string | null }) => api.put<Header>(`${root}/${id}/meeting`, data),

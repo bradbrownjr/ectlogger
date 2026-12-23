@@ -16,7 +16,7 @@ interface Props {
   team: number;
   /** Left out: a blank sheet made ahead of any board. */
   board?: Header;
-  /** Earlier board names, offered when there is no board. */
+  /** Earlier activity names, offered when there is no board. */
   names?: string[];
   dismiss: () => void;
 }
@@ -84,7 +84,7 @@ export default function SheetDialog({ team, board, names = [], dismiss }: Props)
       disabled={!options || (!board && !name.trim())} onClose={dismiss} onSubmit={submit}>
       {board ? <RadioGroup aria-label="Sheet contents" value={blank ? 'blank' : 'filled'}
         onChange={(_, value) => setBlank(value === 'blank')}>
-        <FormControlLabel value="filled" control={<Radio />} label="Filled in from this board" />
+        <FormControlLabel value="filled" control={<Radio />} label="Filled in from this activity" />
         <FormControlLabel value="blank" control={<Radio />} label="Blank, with expected people" />
       </RadioGroup> : <>
         <Autocomplete freeSolo options={names} inputValue={name} onInputChange={(_, value) => setName(value)}
@@ -104,7 +104,7 @@ export default function SheetDialog({ team, board, names = [], dismiss }: Props)
           </li>}
           renderInput={params => <TextField {...params} label="Expected people" />} />
         {options.last_date && <Typography variant="body2" color="text.secondary">
-          Starts with everyone on the {sheetDate(options.last_date)} board of the same name.
+          Starts with everyone on the {sheetDate(options.last_date)} activity of the same name.
         </Typography>}
       </>}
       <TextField select label="Layout" value={layout ?? ''} InputLabelProps={{ shrink: true }}

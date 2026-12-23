@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
-import { Chip, CircularProgress, Link, Typography } from '@mui/material';
+import { Chip, CircularProgress, Typography } from '@mui/material';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -12,6 +10,7 @@ import type { TeamLibraryItem } from '../../../services/api';
 import { formatFileSize, itemStatusLabel, KIND_LABELS, ownerLine, reviewDue, libraryDate } from '../../../utils/teamLibrary';
 import CompactRow from './CompactRow';
 import VisibilityChip from './VisibilityChip';
+import TitleLink from '../../shared/TitleLink';
 
 // ========== ONE OF A TEAM'S OWN MATERIALS ==========
 // A file, link or page in "Our materials": its kind icon, title (which downloads, opens or reads it),
@@ -45,19 +44,17 @@ export default function LibraryItemRow({ teamId, item, titleOf, busyFileId, onDo
   ].filter(Boolean).join(' · ');
 
   // ---------- The title opens the item: a file downloads, a link goes out, a page is read here ----------
-  let heading: ReactNode;
-  if (item.kind === 'link' && item.url) {
-    heading = <Link href={item.url} target="_blank" rel="noopener noreferrer" variant="subtitle1" fontWeight="medium">{item.title}</Link>;
-  } else if (item.kind === 'page') {
-    heading = <Link component={RouterLink} to={`/teams/${teamId}/library/${item.id}`} variant="subtitle1" fontWeight="medium">{item.title}</Link>;
-  } else if (item.kind === 'file' && item.file) {
-    heading = <Link component="button" type="button" variant="subtitle1" fontWeight="medium" textAlign="left" onClick={() => onDownload(item)}
-      sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-      {item.title}{busyFileId === item.file.id && <CircularProgress size={16} aria-label="Downloading" />}
-    </Link>;
-  } else {
-    heading = <Typography variant="subtitle1" fontWeight="medium">{item.title}</Typography>;
-  }
+  const file = item.kind === 'file' ? item.file : null;
+  const title = <TitleLink variant="subtitle1" fontWeight="medium"
+    to={item.kind === 'page' ? `/teams/${teamId}/library/${item.id}` : undefined}
+    href={item.kind === 'link' ? item.url ?? undefined : undefined}
+    onClick={file ? () => onDownload(item) : undefined}
+    sx={file ? { display: 'inline-flex', alignItems: 'center', gap: 1 } : undefined}>
+    {item.title}{file && busyFileId === file.id && <CircularProgress size={16} aria-label="Downloading" />}
+  </TitleLink>;
+  // With nothing to open, the plain name keeps the title size.
+  const opens = item.kind === 'page' || (item.kind === 'link' && item.url) || file;
+  const heading = opens ? title : <Typography variant="subtitle1" fontWeight="medium">{item.title}</Typography>;
 
   const details = [ownerLine(item)].filter(Boolean)[0];
   return <CompactRow label={item.title} icon={<Icon fontSize="small" aria-label={KIND_LABELS[item.kind]} role="img" />} title={heading}

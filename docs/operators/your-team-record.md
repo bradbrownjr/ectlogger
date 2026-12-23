@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -218,7 +218,7 @@ Opening the email's link changes nothing until you click. Nobody can link themse
 ## Tag yourself in
 
 1. Open **Teams** and choose your team.
-2. Choose **Tag Board**. If you see only **Past boards**, ask the keeper when the board will open.
+2. Choose **Activities**, then the one you're at under **Open now**. If nothing is open, ask whoever is running it when it will start.
 3. Choose **Tag me in** when you arrive. If you're still travelling and the team uses **En route**, choose that first.
 4. Choose a team location, enter a place name or choose **Mobile**.
 5. Enter your task and expected departure if you know them. Times use the team's time zone.
@@ -226,28 +226,32 @@ Opening the email's link changes nothing until you click. Nobody can link themse
 7. Use **Move me** if you change places.
 8. Choose **Tag me out** when you leave. Enter your round trip travel minutes if known and click **Tag out**.
 
-The keeper, roster staff and other teammates with a visit on this board can see where you are. If the keeper calls the roll, choose **I'm OK** on your row or at the top of the board. The button shows only during a roll call.
+The keeper, roster staff and other teammates with a visit at this activity can see where you are. If the keeper calls the roll, choose **I'm OK** on your row or at the top of the page. The button shows only during a roll call.
 
-Your row shows when you were last heard from. Checking in or chatting on the board's linked net from your own account counts. If the team hasn't heard from you for a while, or you're past your expected departure, you show as **Overdue** and stay tagged in. If the board has closed, tell the keeper when you left.
+Your row shows when you were last heard from. Checking in or chatting on the activity's linked net from your own account counts. If the team hasn't heard from you for a while, or you're past your expected departure, you show as **Overdue** and stay tagged in. If the activity has closed, tell the keeper when you left.
+
+### If you're still in somewhere else
+
+You're tagged in at one activity at a time. If you're still in, or en route, at another one, you're asked "You're still in at Saturday shelter drill. Tag out there and tag in here?" Choose **Move** to do both. Tagging out there doesn't return equipment.
 
 ### At a meeting
 
-1. Scan the QR code the keeper shows. If you're asked to sign in, you come back to the board afterward. Scanning doesn't tag you in.
+1. Scan the QR code the keeper shows. If you're asked to sign in, you come back to the meeting afterward. Scanning doesn't tag you in.
 2. Tap **Tag me in**.
 3. Tap **Tag me out** on your row when you leave. Enter your round trip travel minutes there.
 
-If there's a tablet by the door, you can use it instead. Type at least two letters of your name or callsign, tap your name, then tap **Tag in**. Do the same when you leave. If it doesn't find you, see the keeper.
+If there's a tablet by the door, you can use it instead. Type at least two letters of your name or callsign, tap your name, then tap **Tag in**. Do the same when you leave. If it doesn't find you, or says it can't tag you in, use your phone or ask whoever is running the meeting.
 
 While you're tagged in, you can tap **Tag out** on another attendee's row if they left without doing it. It's recorded with your name.
 
 ### If you forgot to tag in
 
-1. Open the closed board under **Tag Board** and choose **I was there**.
+1. On the **Activities** tab, choose it under **Past activities**, then choose **I was there**.
 2. Enter your times and round trip travel, then click **Send**.
 
-It counts once the keeper or a team lead confirms it. The board shows you if it's waiting or was declined. If it was declined, you can send it again.
+It counts once the keeper or a team lead confirms it. The page shows you if it's waiting or was declined. If it was declined, you can send it again.
 
-Tagging out does not return equipment. A net check-in is separate. See [Tag Board](/docs/team-leads/tag-board/) if you're keeping the board.
+Tagging out does not return equipment. A net check-in is separate. See [Activities](/docs/team-leads/activities/) if you're running one.
 
 ## Your hours
 

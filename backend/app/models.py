@@ -3730,16 +3730,11 @@ TEAM_TAG_PURPOSE = "ectlogger-teams-presence-v1"
 
 
 class TeamTagBoard(Base):
-    """A team's sign-in sheet. Neither the authorizing person nor the optional
-    net link confers any authority. The keeper starts as the opener."""
+    """An activity (a meeting, drill, activation or work session) and its live
+    sign-in sheet, the tag board. A team may have several open at once.
+    Neither the authorizing person nor the optional net link confers any
+    authority. The keeper starts as the opener."""
     __tablename__ = "team_tag_boards"
-    # MySQL has no partial indexes. Never turn these into unconditional
-    # uniqueness there. All writers also serialize under the team lock.
-    __table_args__ = (
-        Index("uq_team_open_tag_board", "team_id", unique=True,
-              sqlite_where=text("closed_at IS NULL"), postgresql_where=text("closed_at IS NULL"))
-        .ddl_if(dialect=("sqlite", "postgresql")),
-    )
 
     id = Column(Integer, primary_key=True)
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -3766,6 +3761,12 @@ class TeamTagBoard(Base):
     # Meetings (app/teams/meetings.py). A meeting's place is where its
     # attendees are unless their own tag says otherwise.
     is_meeting = Column(Boolean, nullable=False, default=False, server_default="0")
+    # schemas.ActivityKind. Null on a board opened before there were kinds.
+    # is_meeting always agrees with it (tag_boards.MEETING_KINDS).
+    kind = Column(String(20))
+    # The meeting somebody chose for the team's sign-in tablets while several
+    # are open. At most one per team (tag_devices.choose_meeting).
+    on_tablets = Column(Boolean, nullable=False, default=False, server_default="0")
     purposes = Column(JSON)  # schemas.MeetingPurpose
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
@@ -3780,6 +3781,9 @@ class TeamMemberTag(Base):
     Keep the Cumberland County EMA attendance roster's round-trip minutes
     separate from the interval between arrival and departure (5.19)."""
     __tablename__ = "team_member_tags"
+    # MySQL has no partial indexes. Never turn this into unconditional
+    # uniqueness there. All writers also serialize under the team lock, which
+    # is what keeps a person at one open activity (tag_boards.new_visit).
     __table_args__ = (
         UniqueConstraint("board_id", "membership_id", "ordinal", name="uq_team_member_tag_visit"),
         Index("uq_team_open_member_tag", "board_id", "membership_id", unique=True,

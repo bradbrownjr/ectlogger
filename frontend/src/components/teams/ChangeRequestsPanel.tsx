@@ -4,6 +4,7 @@ import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { teamApi, type TeamChangeResponse } from '../../services/api';
 import { CHANGE_FIELD_LABELS, memberError, proposedChangeLabel, STALE_MEMBER_MESSAGE } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
+import TitleLink from '../shared/TitleLink';
 import TeamError from './TeamError';
 
 // ========== PENDING CHANGE REQUESTS (STAFF) ==========
@@ -70,7 +71,7 @@ export default function ChangeRequestsPanel({ teamId, requests, nameFor, version
         {requests.map((request) => (
           <Stack key={request.id} direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between">
             <Box sx={{ overflowWrap: 'anywhere' }}>
-              <Typography>{nameFor(request.membership_id)}</Typography>
+              <Typography><TitleLink to={`/teams/${teamId}/members/${request.membership_id}`}>{nameFor(request.membership_id)}</TitleLink></Typography>
               <Typography variant="body2" color="text.secondary">
                 {CHANGE_FIELD_LABELS[request.field as keyof typeof CHANGE_FIELD_LABELS] ?? request.field}: {proposedChangeLabel(request)}
               </Typography>

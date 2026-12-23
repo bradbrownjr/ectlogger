@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Autocomplete, Box, Button, Chip, FormControlLabel, IconButton, Link, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
+  Autocomplete, Box, Button, Chip, FormControlLabel, IconButton, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
@@ -19,6 +19,7 @@ import {
   TASK_BOOK_LEVELS,
 } from '../../utils/teamTraining';
 import FoldingFormSection from '../forms/FoldingFormSection';
+import TitleLink from '../shared/TitleLink';
 import FilePicker from './library/FilePicker';
 import { stripedRows } from './manage/ManagementControls';
 import MemberDialog from './MemberDialog';
@@ -44,10 +45,7 @@ interface Draft {
 // ========== COURSE NAME ==========
 // The course's short name, linked to its page when it has one.
 function CourseName({ course }: { course?: TeamTrainingCourse | null }) {
-  const name = courseName(course);
-  return course?.url
-    ? <Link href={course.url} target="_blank" rel="noopener noreferrer">{name}</Link>
-    : <>{name}</>;
+  return <TitleLink href={course?.url ?? undefined}>{courseName(course)}</TitleLink>;
 }
 
 // The record's fields saved but its certificate file did not: the message is shown as written.
@@ -340,7 +338,7 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
     return <Stack key={row.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
       <Box sx={{ overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 auto' }}>
         <Typography>
-          {title}
+          <TitleLink href={row.course?.url ?? undefined}>{title}</TitleLink>
           {record?.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
         </Typography>
         <Typography variant="body2" color="text.secondary">

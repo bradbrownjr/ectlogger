@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText,
-  DialogTitle, Link, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
+  DialogTitle, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { teamApi, type TeamIdentity, type TeamLinkedActivity } from '../../services/api';
 import TeamOnlyChip from '../netview/TeamOnlyChip';
+import TitleLink from '../shared/TitleLink';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { formatDateTime } from '../../utils/dateUtils';
 
@@ -47,9 +47,7 @@ export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; pref
       borderRadius: { xs: 1, md: 0 }, mb: { xs: 1, md: 0 }, px: { xs: 1.5, md: 0 },
     }}>
       <ListItemText sx={{ minWidth: 0, overflowWrap: 'anywhere', flexBasis: '45%' }}
-        primary={<Link component={RouterLink} to={`/${activity.kind === 'schedule' ? 'scheduler' : 'nets'}/${activity.id}`}>
-          {activity.name}
-        </Link>}
+        primary={<TitleLink to={`/${activity.kind === 'schedule' ? 'scheduler' : 'nets'}/${activity.id}`}>{activity.name}</TitleLink>}
         secondary={date && formatDateTime(date, preferUtc)} />
       {activity.team_only && <TeamOnlyChip />}
       {label && <Chip label={label} size="small" variant="outlined" />}

@@ -1142,6 +1142,7 @@ A page that lists things (Nets, Schedule, Teams) opens with one header row, buil
 - **Sort order and view mode are small icon toggles**: a `ToggleButtonGroup` with `size="small"` and `exclusive`, one icon per choice (`fontSize="small"`), each with a tooltip saying what it does ("Sort alphabetically"). Sort comes before view mode. Never a select box or a row of its own.
 - **Filter and feed links are small `IconButton`s** placed before the toggles. The filter button opens the page's filter row (see Filter Rows) and turns primary while it is open.
 - **The create action is the page's FAB** at the bottom right with a tooltip ("Create new schedule", "Start a team"), never a button in the header. See Floating Action Buttons.
+  - **Exception: a team's Activities tab** (Brad, 2026-12-22). **Start an activity** is a labelled contained button at the top of the list, with no FAB. Whoever starts one is often new to the app and standing at a door, and the button sits beside Log a meeting and Sign-in sheet, which are easy to confuse with it. Use one or the other, never both. Reference: `components/teams/boards/Activities.tsx`.
 - Reference: `pages/Scheduler.tsx`, "HEADER WITH SORT, FILTER, AND VIEW TOGGLE".
 
 ## Back Links
@@ -1150,6 +1151,17 @@ Added 2026-12-08, after the Teams pages each opened with a "← Teams" or "← R
 
 - **A page the top bar leads to, or one opened straight from its list, has no back link**: the net view, a schedule's page, a team's page. The top bar's own item is the way back.
 - **A page under one of those** (a net's report or statistics, an ICS form, a team's roster, a member's profile) puts a small back `IconButton` with `ArrowBack` and `aria-label="Back to ..."` **before its title, in the title row**, never a button on a row of its own. Reference: `components/report/ReportPageHeader.tsx`.
+
+## Clickable Titles (`TitleLink.tsx`)
+
+Added 2026-12-23, after the Teams lists named things that had a page or a window of their own and did nothing when clicked.
+
+- **The name of a thing is the way into it.** In a list, card or table, a title with its own page or window is a link. Use `components/shared/TitleLink.tsx`, never a hand-styled `Link`, a text `Button` or a `Typography` with `onClick`.
+- **Same look everywhere**: the text keeps its colour and underlines on hover, as a schedule card's name does. Keyboard focus shows the standard outline.
+- **Use `to` whenever the thing has an address**, so middle click and Copy link work. `href` is for a document outside the app (new tab). `onClick` is only for a window or a download with no address.
+- **Link only what this viewer may open**, using what the server already sends (`actions`, `may_*`). With no way in, `TitleLink` shows plain text. A title that opens an edit window follows the same rule as the row's Edit button, which stays.
+- **A row that is clickable as a whole stays that way** and holds no second link or button.
+- A link inside a sentence ("Reports to", "Moves with") is an ordinary `Link`, not a title.
 
 ## Filter Rows
 

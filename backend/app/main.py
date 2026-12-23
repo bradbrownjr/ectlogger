@@ -337,30 +337,54 @@ class ConnectionManager:
 manager = ConnectionManager()
 # A board and a net can have the same numeric ID. Never share their sockets.
 tag_board_manager = ConnectionManager()
+# Keyed by team: whoever has its list of activities on screen.
+tag_list_manager = ConnectionManager()
 
 
 @app.websocket("/api/ws/teams/tag-boards/{board_id}")
 async def tag_board_socket(websocket: WebSocket, board_id: int, token: Optional[str] = None):
+    from app.models import TeamTagBoard
+    from app.teams.access import tag_board_viewers
+
+    async def may_watch(db, user):
+        board = await db.get(TeamTagBoard, board_id)
+        return board is not None and user.id in await tag_board_viewers(db, board, {user.id})
+
+    await _team_socket(websocket, token, tag_board_manager, board_id, may_watch)
+
+
+# Under the same path, so the access log leaves its token out too (_omit_bearer_link).
+@app.websocket("/api/ws/teams/tag-boards/team/{team_id}")
+async def tag_list_socket(websocket: WebSocket, team_id: int, token: Optional[str] = None):
+    """Says that the team's list of activities changed and nothing else. The
+    page reads the list again, as the person it is signed in as."""
+    from app.models import Team
+    from app.teams.access import load_team_access, may_see_tag_boards
+
+    async def may_watch(db, user):
+        team = await db.get(Team, team_id)
+        return team is not None and may_see_tag_boards(await load_team_access(db, team, user))
+
+    await _team_socket(websocket, token, tag_list_manager, team_id, may_watch)
+
+
+async def _team_socket(websocket, token, connections, key, may_watch):
     """Authorize before accepting and release the database before waiting for disconnect."""
     from app.auth import verify_token
     from app.dependencies import user_from_token_payload
-    from app.models import TeamTagBoard
-    from app.teams.access import tag_board_viewers
 
     viewer_id = None
     if token:
         async with AsyncSessionLocal() as db:
             user = await user_from_token_payload(db, verify_token(token))
-            if user and user.is_active:
-                board = await db.get(TeamTagBoard, board_id)
-                if board and user.id in await tag_board_viewers(db, board, {user.id}):
-                    viewer_id = user.id
+            if user and user.is_active and await may_watch(db, user):
+                viewer_id = user.id
     # Missing boards and denied viewers get the same refusal, never a guest socket.
     if viewer_id is None:
         await websocket.close(code=1008)
         return
 
-    await tag_board_manager.connect(websocket, board_id, viewer_id)
+    await connections.connect(websocket, key, viewer_id)
     try:
         # Only committed REST writes publish. Discard both text and binary input.
         while (await websocket.receive())["type"] != "websocket.disconnect":
@@ -368,7 +392,7 @@ async def tag_board_socket(websocket: WebSocket, board_id: int, token: Optional[
     except WebSocketDisconnect:
         pass
     finally:
-        tag_board_manager.disconnect(websocket, board_id)
+        connections.disconnect(websocket, key)
 
 
 async def _ws_heartbeat_loop():

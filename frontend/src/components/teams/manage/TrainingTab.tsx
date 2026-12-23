@@ -12,6 +12,7 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import AdminFilterBar from '../../admin/AdminFilterBar';
 import CardActionButton from '../../CardActionButton';
 import FoldingFormSection from '../../forms/FoldingFormSection';
+import TitleLink from '../../shared/TitleLink';
 import {
   teamApi, type TeamTrainingCategory, type TeamTrainingCourse, type TeamTrainingKind, type TeamTrainingList,
   type TeamTrainingOwnCourse, type TeamTrainingRequirement, type TeamTrainingStart,
@@ -39,10 +40,13 @@ const ownAsCourses = (data: TeamTrainingList): TeamTrainingCourse[] => data.own_
 
 // ========== AN ITEM'S NAME AND KIND ==========
 // The code in bold and the title, or the title in bold; a task gets a small "Task" chip and its category.
-function ItemTitle({ course, fallback }: { course?: TeamTrainingCourse | null; fallback?: string }) {
+function ItemTitle({ course, fallback, onOpen }: { course?: TeamTrainingCourse | null; fallback?: string; onOpen?: () => void }) {
   return <>
     <Typography>
-      {course?.code ? <><strong>{course.code}</strong> {course.title}</> : <strong>{course?.title ?? fallback}</strong>}
+      {/* The team's own item opens for editing; otherwise the name goes to the course's page. */}
+      <TitleLink onClick={onOpen} href={onOpen ? undefined : course?.url ?? undefined}>
+        {course?.code ? <><strong>{course.code}</strong> {course.title}</> : <strong>{course?.title ?? fallback}</strong>}
+      </TitleLink>
       {isTask(course) && <Chip size="small" label="Task" sx={{ ml: 1 }} />}
     </Typography>
     {course?.category && <Typography variant="body2" color="text.secondary">{categoryLabel(course.category)}</Typography>}
@@ -300,7 +304,7 @@ function OwnItems({ data, busy, onEdit, onArchive }: {
         const reason = usedOn(course);
         return <Box component="li" key={course.id} sx={managementRow}>
           <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
-            <ItemTitle course={ownAsCourses({ ...data, own_courses: [course] })[0]} />
+            <ItemTitle course={ownAsCourses({ ...data, own_courses: [course] })[0]} onOpen={busy ? undefined : () => onEdit(course)} />
             {reason && <Typography variant="body2" color="text.secondary">{reason}</Typography>}
           </Box>
           <Stack direction="row" spacing={1} flexShrink={0}>
@@ -391,7 +395,9 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
           return <Box component="li" key={row.id} sx={managementRow}>
             <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
               <Typography>
-                {row.course?.code ? <><strong>{row.course.code}</strong> {row.course.title}</> : <strong>{row.course?.title ?? name}</strong>}
+                <TitleLink href={row.course?.url ?? undefined}>
+                  {row.course?.code ? <><strong>{row.course.code}</strong> {row.course.title}</> : <strong>{row.course?.title ?? name}</strong>}
+                </TitleLink>
               </Typography>
               {accepted && <Typography variant="body2" color="text.secondary">{accepted}</Typography>}
               {/* One line of chips: Task, what the Task Book calls it, Retired, then a task's category. */}

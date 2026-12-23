@@ -73,3 +73,10 @@ out. Drop the column with a revision and remove it from the model. The API and t
 frontend no longer carry it (removed with the owners screens).
 
 **Added:** 2026-12-16, branch `teams/owners` (roadmap M3A-6).
+
+## Earlier address of a team's activities
+
+- **What:** `?tab=board` and `?tab=board&board=12` still open the Activities tab and an activity (`frontend/src/utils/activities.ts::activityAddress`, and the `board` parameter dropped in `Activities.tsx` and `TeamHome.tsx`). `POST /tag-boards` also still takes `is_meeting: true` with no `kind`.
+- **Why it still exists:** the Teams test site sent overdue emails and showed QR codes with the old address before M1A-11.
+- **Remove when:** Teams has been on production for 90 days, and no QR code printed from the test site is in use.
+- **Added:** 2026-12-23, M1A-11.

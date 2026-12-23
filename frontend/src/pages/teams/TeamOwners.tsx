@@ -10,6 +10,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import BackArrow from '../../components/teams/BackArrow';
+import TitleLink from '../../components/shared/TitleLink';
 import MemberDialog from '../../components/teams/MemberDialog';
 import OwnerDialog from '../../components/teams/equipment/OwnerDialog';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
@@ -112,7 +113,9 @@ function OwnersPage({ teamId }: { teamId: number }) {
           <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} alignItems="center">
-                <Typography fontWeight="medium" sx={{ overflowWrap: 'anywhere' }}>{owner.name}</Typography>
+                <Typography fontWeight="medium" sx={{ overflowWrap: 'anywhere' }}>
+                  <TitleLink onClick={manage && !owner.archived ? () => open({ type: 'owner', owner }) : undefined}>{owner.name}</TitleLink>
+                </Typography>
                 <Chip size="small" variant="outlined" label={OWNER_KIND_LABELS[owner.kind]} />
                 {owner.is_nonprofit && <Chip size="small" variant="outlined" color="primary" label="Nonprofit" />}
                 {owner.archived && <Chip size="small" variant="outlined" label="Archived" />}
