@@ -32,6 +32,9 @@ export type PrintGuide = Review & {
   kit_name: string;
   reasons: string[];
   title: string;
+  /** Sent from the second adopted version on. */
+  adopted_version?: number;
+  adopted_at?: string | null;
   contents: {
     name: string;
     category: TeamAssetCategory;

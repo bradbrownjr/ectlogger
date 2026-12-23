@@ -4,7 +4,7 @@ summary: Write and test a kit guide, record measured runtime and print a copy fo
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-17
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/kit-guides/
@@ -12,7 +12,7 @@ permalink: /docs/team-leads/kit-guides/
 
 # Kit guides
 
-Open **Equipment** and choose a kit. Under **Operating guides**, choose **Link a guide** to use a page or file from the [team library](/docs/team-leads/library/). The library controls who can read it. **Unlink** removes the guide from this kit and leaves the document in the library.
+Open **Equipment** and choose a kit. Under **Operating guides**, choose **Link a guide** to use a page or file from the [team library](/docs/team-leads/library/). The library controls who can read it. The kit shows the adopted version, and a draft change to it only once that is [adopted](/docs/team-leads/library/#adopt-a-page-or-file). **Unlink** removes the guide from this kit and leaves the document in the library.
 
 ## Write a guide
 

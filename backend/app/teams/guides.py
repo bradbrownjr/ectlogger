@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from app.models import (TeamAsset, TeamKitGuide, TeamKitGuideReport, TeamLibraryFile, TeamLibraryItem,
                         TeamLibraryPageVersion, User)
-from app.teams import access as A, assets, custody, maintenance
+from app.teams import access as A, assets, custody, library_versions, maintenance
 
 OUTLINE = "\n\n".join(f"## {heading}" for heading in (
     "Connections", "Accessories and substitutes", "Software and settings", "Setup", "Shutdown",
@@ -216,4 +216,9 @@ async def print_data(db, kit, state, access):
         if file is None or not A.may_read_library_file(access, item, file):
             raise HTTPException(404, "Guide file not found.")
         result.update(file_name=printable(file.file_name), uploaded_at=file.uploaded_at)
+    # Once a change has been adopted, the print names the same version as the
+    # library. Before that it counts saved texts, as it always has.
+    adopted = await library_versions.adopted_of(db, item)
+    if adopted is not None and adopted.number > 1:
+        result.update(adopted_version=adopted.number, adopted_at=adopted.adopted_at)
     return result

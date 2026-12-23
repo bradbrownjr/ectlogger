@@ -255,7 +255,8 @@ async def test_archived_team_keeps_its_drafts_readable_to_its_admins(client, db)
 
 async def test_library_editor_edits_and_history_is_recorded(client, db):
     w = await build(db)
-    item = await add_item(client, w, as_user="editor", kind="page", url=None, body="v1")
+    # A draft item: once adopted, a new text waits beside it (test_teams_library_versions.py).
+    item = await add_item(client, w, as_user="editor", kind="page", url=None, body="v1", status="draft")
     r = await client.patch(f"/api/teams/{w.T}/library/{item['id']}", headers=headers(w.u["editor"]),
                            json={"version": item["version"], "body": "v2", "title": "Net script"})
     assert r.status_code == 200, r.text
@@ -271,6 +272,9 @@ async def test_library_editor_edits_and_history_is_recorded(client, db):
     old_id = detail["page_versions"][-1]["id"]
     r = await client.get(f"/api/teams/{w.T}/library/{item['id']}/versions/{old_id}", headers=headers(w.u["editor"]))
     assert r.json()["body"] == "v1"
+    r = await client.patch(f"/api/teams/{w.T}/library/{item['id']}", headers=headers(w.u["editor"]),
+                           json={"version": detail["version"], "status": "adopted"})
+    assert r.status_code == 200, r.text
     member_view = await client.get(f"/api/teams/{w.T}/library/{item['id']}", headers=headers(w.u["teammate"]))
     assert member_view.json()["page_versions"] is None
     r = await client.get(f"/api/teams/{w.T}/library/{item['id']}/versions/{old_id}", headers=headers(w.u["teammate"]))
@@ -463,7 +467,7 @@ async def test_a_file_is_reachable_only_through_its_own_team_and_item(client, db
 
 async def test_replacing_a_file_keeps_history(client, db):
     w = await build(db)
-    item = (await upload(client, w, visibility="members")).json()
+    item = (await upload(client, w, visibility="members", status="draft")).json()
     r = await client.post(f"/api/teams/{w.T}/library/{item['id']}/file", headers=headers(w.u["editor"]),
                           files={"file": ("plan-v2.pdf", PDF + b"v2", "application/pdf")},
                           data={"version": str(item["version"])})
@@ -474,6 +478,9 @@ async def test_replacing_a_file_keeps_history(client, db):
     # The history names who uploaded each file; the item's own file summary does not.
     assert all(f["uploaded_by"] for f in detail["files"])
     assert detail["file"].get("uploaded_by") is None
+    r = await client.patch(f"/api/teams/{w.T}/library/{item['id']}", headers=headers(w.u["editor"]),
+                           json={"version": detail["version"], "status": "adopted"})
+    assert r.status_code == 200, r.text
     old = detail["files"][1]["id"]
     old_url = f"/api/teams/{w.T}/library/{item['id']}/files/{old}"
     assert (await client.get(old_url, headers=headers(w.u["editor"]))).content == PDF

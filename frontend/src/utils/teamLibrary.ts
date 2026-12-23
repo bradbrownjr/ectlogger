@@ -1,7 +1,8 @@
 import type {
-  LibraryReference, LibraryReferenceInput, TeamLibraryItem, TeamLibraryItemDetail, TeamLibraryItemFields,
+  LibraryReference, LibraryReferenceInput, TeamLibraryAdoption, TeamLibraryItem, TeamLibraryItemDetail, TeamLibraryItemFields,
   TeamLibraryItemKind, TeamLibraryStatus, TeamLibraryVisibility,
 } from '../services/api';
+import { formatDate } from './dateUtils';
 import { localDate } from './teams';
 
 // ========== TEAM LIBRARY HELPERS ==========
@@ -77,6 +78,31 @@ export function itemStatusLabel(
   if (item.status !== 'superseded') return null;
   const newer = item.superseded_by_id != null ? titleOf(item.superseded_by_id) : undefined;
   return newer ? `Replaced by ${newer}` : 'Replaced';
+}
+
+// ========== ADOPTED VERSIONS ==========
+// Said on the page and in its PDF, so a printed draft can't pass for the version in force.
+export const DRAFT_WORDS = 'Draft, not adopted';
+
+/** "Version 2 · Adopted Dec 23, 2026 · Approved by County EMA". Nothing for a first version with no approval
+ *  recorded, so an item that was never revised reads as it always has. */
+export function adoptionFacts(adoption: TeamLibraryAdoption | null | undefined, preferUtc?: boolean): string[] {
+  if (!adoption || (adoption.number === 1 && !adoption.approved_by)) return [];
+  return [`Version ${adoption.number}`, adoption.adopted_at && `Adopted ${formatDate(adoption.adopted_at, preferUtc)}`,
+    adoption.approved_by && `Approved by ${adoption.approved_by}`].filter((part): part is string => Boolean(part));
+}
+
+/** An earlier version's line under its number. */
+export function earlierFacts(row: TeamLibraryAdoption, preferUtc?: boolean): string {
+  return [row.adopted_at && `Adopted ${formatDate(row.adopted_at, preferUtc)}`, row.adopted_by && `by ${row.adopted_by}`,
+    row.effective_on && `Effective ${libraryDate(row.effective_on)}`,
+    row.approved_by ? `Approved by ${row.approved_by}` : 'Approval not recorded'].filter(Boolean).join(' \u00b7 ');
+}
+
+/** Whether a file item's own page says more than its row: a draft, an approval, or who has read it. */
+export function fileHasPage(item: Pick<TeamLibraryItem, 'kind' | 'has_draft' | 'adoption' | 'confirmation' | 'actions'>): boolean {
+  return item.kind === 'file' && Boolean(item.has_draft || item.actions.adopt || item.confirmation || item.actions.see_confirmations
+    || adoptionFacts(item.adoption).length);
 }
 
 /** True once the review date has passed. A review date of today is not yet due ("Review by"). */
@@ -309,6 +335,7 @@ export interface ItemDraft {
   visibility: TeamLibraryVisibility;
   url: string;
   body: string;
+  confirm_requested: boolean;
 }
 
 /** A new item. A pin is deliberate, so it starts adopted; anything else starts as a draft that only
@@ -317,7 +344,7 @@ export function emptyItemDraft(kind: TeamLibraryItemKind): ItemDraft {
   return {
     title: '', category: kind === 'page' ? 'checklist' : 'manual', description: '', edition: '', effective_on: '',
     review_on: '', owner_membership_id: null, deputy_membership_id: null,
-    status: kind === 'reference' ? 'adopted' : 'draft', superseded_by_id: null, visibility: 'members', url: '', body: '',
+    status: kind === 'reference' ? 'adopted' : 'draft', superseded_by_id: null, visibility: 'members', url: '', body: '', confirm_requested: false,
   };
 }
 
@@ -326,7 +353,8 @@ export const itemDraftFrom = (item: TeamLibraryItemDetail): ItemDraft => ({
   effective_on: item.effective_on ?? '', review_on: item.review_on ?? '',
   owner_membership_id: item.owner?.membership_id ?? null, deputy_membership_id: item.deputy?.membership_id ?? null,
   status: item.status, superseded_by_id: item.superseded_by_id, visibility: item.visibility,
-  url: item.url ?? '', body: item.body ?? '',
+  // A draft waiting beside the page in force is what an editor goes on writing.
+  url: item.url ?? '', body: item.draft?.body ?? item.body ?? '', confirm_requested: Boolean(item.confirm_requested),
 });
 
 /** The fields every kind of item sends. */
@@ -358,6 +386,7 @@ export function itemPatch(initial: ItemDraft, draft: ItemDraft, kind: TeamLibrar
   for (const key of shown) if (before[key] !== after[key]) patch[key] = after[key];
   if (kind === 'link' && initial.url.trim() !== draft.url.trim()) patch.url = draft.url.trim();
   if (kind === 'page' && initial.body !== draft.body) patch.body = draft.body;
+  if (initial.confirm_requested !== draft.confirm_requested) patch.confirm_requested = draft.confirm_requested;
   return patch;
 }
 

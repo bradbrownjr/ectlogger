@@ -69,7 +69,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Exports and history](/docs/team-leads/exports-and-history/)** — The Directory and Full roster downloads, what they leave out, and the History tab.
 
-**[The team library](/docs/team-leads/library/)** — Adding files, links, written pages and checklists, pinning shared references, who sees each item, editions and review dates, replacing a file, earlier versions of a page, and the Library editor permission.
+**[The team library](/docs/team-leads/library/)** — Adding files, links, written pages and checklists, pinning shared references, who sees each item, editions and review dates, replacing a file, adopting a change, asking members to confirm they have read it, earlier versions, and the Library editor permission.
 
 **[Team equipment](/docs/team-leads/equipment/)** — Registering radios, kits and other gear, owners, what is inside each kit, condition, the last known holder, retiring an item, and the Equipment manager permission.
 
@@ -86,6 +86,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, adopting a plan, its printed card, and its channels on the team's nets.
 
 **[Callouts](/docs/team-leads/callouts/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
+
+**[Open actions](/docs/team-leads/open-actions/)** covers what the team still has to do, who has it, how it was closed, and handing a member's work to someone else.
 
 **[Team locations](/docs/team-leads/locations/)** — The shelters, EOCs, PODs and other places the team supports: what a member sees and what stays with the team's staff, importing an agency's site list, and archiving a location.
 

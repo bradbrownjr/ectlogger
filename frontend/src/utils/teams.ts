@@ -329,6 +329,16 @@ export function attentionRows(teamId: number, items: readonly TeamAttentionItem[
       case 'grant_inventory':
         return { key, overdue: false, to: `/teams/${teamId}/equipment?filter=inventory_due`,
           text: `${counted(count, 'grant-funded item', 'grant-funded items')} to count: not inventoried in the last two years` };
+      // ---------- Procedures and open actions ----------
+      case 'library_confirm':
+        return { key, overdue: false, to: `/teams/${teamId}/library/${item.item_id}`,
+          text: `${item.title ?? 'A library item'}: confirm you have read it` };
+      case 'own_action_overdue':
+        return { key, overdue: true, to: `/teams/${teamId}/open-actions`,
+          text: `${item.title ?? 'An open action'}: was due ${reviewDate(item.on)}` };
+      case 'actions_overdue':
+        return { key, overdue: true, to: `/teams/${teamId}/open-actions`,
+          text: `${counted(count, 'open action', 'open actions')} past the due date` };
       case 'library_review':
       default:
         return { key, overdue: item.status === 'overdue',

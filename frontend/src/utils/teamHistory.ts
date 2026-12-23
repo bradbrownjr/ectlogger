@@ -85,6 +85,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'invite.claim_refused': 'Refused an account link',
   'invite.revoked': 'Cancelled an invite',
   'invite.sent': 'Sent an invite',
+  'library.adopted': 'Adopted a library item',
+  'library.confirmation_recorded': 'Recorded that a member read a library item',
+  'library.draft_discarded': "Discarded a library item's draft",
+  'library.draft_saved': "Saved a library item's draft",
   'library.file_replaced': 'Replaced a library file',
   'library.item_added': 'Added a library item',
   'library.item_changed': 'Changed a library item',
@@ -106,6 +110,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.change_withdrawn': 'Withdrew a change request',
   'membership.claimed': 'Linked an account by invite',
   'membership.confirmed': 'Confirmed a record is still correct',
+  'membership.handed_over': 'Handed over library items and open actions',
   'membership.follow_up_recorded': 'Recorded a follow-up',
   'membership.item_changed': 'Changed an issued item',
   'membership.item_issued': 'Recorded an issued item',
@@ -150,6 +155,9 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'callout.reopened': 'Reopened a callout',
   'callout.request_recorded': 'Recorded the request for a callout',
   'callout.revised': 'Changed a callout',
+  'open_action.added': 'Added an open action',
+  'open_action.changed': 'Changed an open action',
+  'open_action.closed': 'Closed an open action',
   'radio_plan.adopted': 'Adopted a radio plan',
   'radio_plan.archived': 'Archived a radio plan',
   'radio_plan.draft_discarded': "Discarded a radio plan's draft",
@@ -236,7 +244,7 @@ export const TRAINING_START_LABELS: Record<string, string> = {
   blank: 'Start blank',
 };
 
-const GRANT_KIND_LABELS: Record<string, string> = {
+export const GRANT_KIND_LABELS: Record<string, string> = {
   team_admin: 'team administrator',
   roster_manager: 'roster manager',
   library_editor: 'library editor',
@@ -258,6 +266,10 @@ const FIELD_LABELS: Record<string, string> = {
   joined_on: 'date joined', historical_on: 'date left',
   historical_disposition: 'why they left', unit_number: 'unit number', staff_note: 'staff note',
   // Library item fields.
+  confirm_requested: 'read and understood',
+  // Open action fields.
+  due_on: 'due date', source: 'where it came from', holder: 'who has it', what: 'what needs doing', retest_on: 'retest date',
+  retest_result: 'retest result',
   owner_membership_id: 'owner', deputy_membership_id: 'deputy', superseded_by_id: 'superseded by',
   reference_id: 'shared reference', effective_on: 'effective date', review_on: 'review date',
   sort_order: 'order', body: 'page text', url: 'web address',
@@ -363,6 +375,20 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'team.grant_revoked':
       extra = typeof details.kind === 'string' ? GRANT_KIND_LABELS[details.kind] ?? words(details.kind) : '';
       break;
+    case 'library.adopted':
+      extra = [typeof details.title === 'string' && details.title, typeof details.number === 'number' && `version ${details.number}`].filter(Boolean).join(', ');
+      break;
+    case 'membership.handed_over': {
+      // Who to, then every item and action by name, so the row says what moved.
+      const items = Array.isArray(details.library) ? details.library.map(asRecord) : [];
+      const moved = [...items.map((item) => `${item.title}${item.role === 'deputy' ? ' (deputy)' : ''}`), ...names(details.actions)];
+      return `Handed over ${plural(count(details.count), 'item', 'items')}${typeof details.to === 'string' ? ` to ${details.to}` : ''}: ${moved.join('; ')}`;
+    }
+    case 'library.confirmation_recorded':
+    case 'library.draft_discarded':
+    case 'library.draft_saved':
+    case 'open_action.added':
+    case 'open_action.closed':
     case 'library.item_added':
     case 'library.item_removed':
     case 'library.file_replaced':
@@ -443,6 +469,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     }
     case 'library.item_changed':
+    case 'open_action.changed':
     case 'asset.changed': {
       const title = typeof details.title === 'string' ? details.title : typeof details.name === 'string' ? details.name : '';
       const fields = names(details.fields).map(words).join(', ');
@@ -699,7 +726,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'callouts' | 'radio' | 'locations' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'callouts' | 'actions' | 'radio' | 'locations' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -709,6 +736,7 @@ export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
   { id: 'callouts', label: 'Callouts' },
+  { id: 'actions', label: 'Open actions' },
   { id: 'radio', label: 'Radio plans' },
   { id: 'locations', label: 'Locations' },
   { id: 'settings', label: 'Settings' },
@@ -728,6 +756,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('library.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
   if (action.startsWith('callout.')) return 'callouts';
+  if (action.startsWith('open_action.')) return 'actions';
   if (action.startsWith('radio_plan.')) return 'radio';
   if (action.startsWith('team.location')) return 'locations';
   if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';

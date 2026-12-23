@@ -1,10 +1,10 @@
 ---
 title: The team library
-summary: Adding files, links, written pages, checklists and pinned shared references to a team's library, choosing who sees each one, editions and review dates, replacing a file, earlier versions of a page, removing an item, and giving someone the Library editor permission.
+summary: Adding files, links, written pages, checklists and pinned shared references to a team's library, choosing who sees each one, editions and review dates, replacing a file, adopting a change, asking members to confirm they have read an item, earlier versions, removing an item, and giving someone the Library editor permission.
 kind: How-to
 audience: Team administrators and library editors
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/library/
@@ -39,7 +39,7 @@ Each item is two lines: its title with its tags at the end (Draft, who can see i
 2. Fill in the form. Only the **Title** is required, plus the file, the **Web address**, the **Page text** or the **Shared reference** for that kind.
 3. Click **Save**.
 
-A new file, link or page starts as a **Draft**, which only team administrators and library editors can see. Open it with **Edit** and set **Status** to **Adopted** when it is ready for the people it is for. A pinned reference starts as **Adopted**.
+A new file, link or page starts as a **Draft**, which only team administrators and library editors can see. When it is ready for the people it is for, [adopt it](#adopt-a-page-or-file). A pinned reference starts as **Adopted**.
 
 ### Upload a file
 
@@ -116,19 +116,61 @@ Use the **Edition**, **Effective date** and **Review date** to show which versio
 
 Removing the item that replaced another leaves the old item marked "Replaced", with no title.
 
+## Adopt a page or file
+
+Adopting puts a page or file in force: from then on, the people it is for read it. ECTLogger records who adopted it and when.
+
+1. Open the draft. Click a page's title, or **Details** in a file's opened row.
+2. Click **Adopt**.
+3. Type who approved it in **Approved by**, such as a name and agency. Leave it blank if nobody signed off on it.
+4. Check the **Effective date** and click **Adopt**.
+
+Setting **Status** to **Adopted** in **Edit** does the same without an approval.
+
+### Change something your team already uses
+
+A change to an adopted page's text, or a new file for an adopted item, is saved as a **draft beside it**. Members keep reading the adopted version until you adopt the draft.
+
+1. Click **Edit** on a page and change the **Page text**, or click **Replace file** on a file.
+2. Save. The item shows a **Newer draft** tag to team administrators and library editors. Nobody else is told there is a draft.
+3. On the item's page, click **View draft** to read it. It says "Draft, not adopted" at the top, and so does its PDF.
+4. Click **Adopt** to put it in force, or **Discard draft** to delete it.
+
+Saving again changes the same draft. You can't change the **Status** while a draft waits.
+
+The title, category, description, edition, owner, deputy and dates aren't part of a draft. They change as soon as you save them. So do a link's address and a pinned reference.
+
+From the second version on, the page shows the version number, the day it was adopted and who approved it. A first version shows them once an approval is recorded. An item adopted before December 2026 is version 1, with no approval recorded.
+
+### Earlier adopted versions
+
+**Earlier adopted versions**, on the item's page, lists every version that has been in force, with its dates and who approved it. Click one to read the page or download the file. Only team administrators and library editors see the list.
+
+## Ask members to confirm they have read it
+
+For something everyone needs to know, open an adopted page or file with **Edit** and tick **Ask members to confirm they have read it**. The box appears for an item that members can see.
+
+Each teammate then sees it under **Needs attention** on the team's home page, and an **I have read and understood this** button on the item. No email is sent.
+
+On the item, team administrators, roster managers and library editors see how many have confirmed. **Show names** lists who has and who hasn't, if you can see the team's directory. For a member with no account, click **Record** beside their name once they tell you they have read it. Your callsign goes with it. A confirmation can't be taken back.
+
+When you adopt a new version, tick **Ask everyone to confirm again** if the change matters to everyone. Otherwise what people said about the earlier version still counts.
+
+A confirmation says that someone read a document. It isn't training: it doesn't touch their training record, their levels or a task book, and nothing waits for it.
+
 ## Replace a file
 
-Click **Replace file** on a file item and choose the new file. The item keeps its title, dates and place in the library, and members who open it get the new file. The same size and type rules apply.
+Click **Replace file** on a file item and choose the new file. The item keeps its title, dates and place in the library, and the same size and type rules apply. If the item is a draft, the new file takes the old one's place at once. If it is adopted, the new file waits as [a draft beside it](#change-something-your-team-already-uses).
 
 The earlier file is kept, for people who can change the library only. Open the item with **Edit** and look under **Earlier files**: each shows its name, date, who uploaded it and its size, with a **Download** button. Members never see or download an earlier file.
 
 ## Earlier versions of a page
 
-Every save that changes a page's text adds a version to the list. Open the page and look under **Earlier versions**, which only team administrators and library editors see. Each row shows when it was saved and by whom, and the newest is marked **Current**. Click a row to read that version. A version can be read but not restored: to bring text back, copy it from the version into **Edit**.
+Every save of a draft page's text, and every version adopted after the first, is added to a list. Open the page and look under **Earlier versions** (**Saved texts** once the page has earlier adopted versions), which only team administrators and library editors see. Each row shows when it was saved and by whom, and the newest is marked **Current**. Click a row to read that version. A version can be read but not restored: to bring text back, copy it from the version into **Edit**.
 
 ## Download a page as a PDF
 
-Anyone who can read a page can click **Download PDF** on it. The file starts with the team's name and the page title, then the edition and dates, then the text, with the page's address at the end so a printed copy says where to find the latest. Each sheet is footed with the team and page names and "Page X of Y". The button is off while a page is empty.
+Anyone who can read a page can click **Download PDF** on it. The PDF of a draft says "Draft, not adopted" above the title and at the foot of each sheet. The file starts with the team's name and the page title, then the edition and dates, then the text, with the page's address at the end so a printed copy says where to find the latest. Each sheet is footed with the team and page names and "Page X of Y". The button is off while a page is empty.
 
 ## Remove an item
 
@@ -153,7 +195,7 @@ While a team is archived, nobody can add, change, replace or remove anything in 
 
 ## History
 
-Each change is recorded on the team's History tab: an item added, changed, its file replaced, or removed, with the item's title. A change names the fields and never what they were changed to. See [Exports and history](/docs/team-leads/exports-and-history/#history).
+Each change is recorded on the team's History tab: an item added, changed, its file replaced, a draft saved or discarded, a version adopted, a reading recorded for a member, or an item removed, with the item's title. A change names the fields and never what they were changed to. See [Exports and history](/docs/team-leads/exports-and-history/#history).
 
 ## Next
 

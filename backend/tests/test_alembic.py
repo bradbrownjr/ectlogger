@@ -129,3 +129,43 @@ def test_unused_table_with_rows_is_not_dropped(tmp_path):
         conn.execute(text("INSERT INTO template_announcements (template_id, text) VALUES (1, 'x')"))
     with pytest.raises(RuntimeError, match="template_announcements holds 1 rows"):
         _upgrade(engine)
+
+
+def test_adopted_library_items_become_version_1(tmp_path):
+    """0040: every page and file out of draft keeps its text or file as
+    version 1, and nothing already stored changes."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'library.db'}")
+    with engine.begin() as conn:
+        create_and_stamp(conn)
+        command.downgrade(alembic_config(conn), "0039")
+        item = text("INSERT INTO team_library_items (id, team_id, kind, title, category, body, url, status, visibility, "
+                    "sort_order, effective_on, created_at, updated_at, version) VALUES (:id, 1, :kind, 'T', 'procedure', "
+                    ":body, :url, :status, 'members', 0, '2026-01-02', '2026-01-01 00:00:00.000000', :updated, 4)")
+        for id_, kind, status, body in ((1, "page", "adopted", "# One\n\n\"quoted\""), (2, "page", "draft", "not yet"),
+                                        (3, "page", "superseded", None), (4, "file", "adopted", None),
+                                        (5, "link", "adopted", None), (6, "file", "draft", None),
+                                        (7, "file", "adopted", None)):
+            conn.execute(item, dict(id=id_, kind=kind, status=status, body=body,
+                                    url="https://example.com" if kind == "link" else None,
+                                    updated="2026-02-02 00:00:00.000000" if id_ == 1 else None))
+        for id_, item_id, current in ((11, 4, 0), (12, 4, 1), (13, 6, 1)):
+            conn.execute(text("INSERT INTO team_library_files (id, item_id, file_name, stored_name, content_type, size, "
+                              "sha256, uploaded_at, is_current) VALUES (:id, :item, 'a.pdf', :stored, 'application/pdf', 1, "
+                              "'0', '2026-01-01 00:00:00.000000', :current)"),
+                         dict(id=id_, item=item_id, stored=f"{id_}.pdf", current=current))
+        read = "SELECT id, team_id, kind, title, body, url, status, effective_on, updated_at, version FROM team_library_items"
+        items, files = conn.execute(text(read)).fetchall(), conn.execute(text("SELECT * FROM team_library_files")).fetchall()
+        command.upgrade(alembic_config(conn), "head")
+        assert conn.execute(text(read)).fetchall() == items
+        assert conn.execute(text("SELECT * FROM team_library_files")).fetchall() == files
+        rows = conn.execute(text("SELECT item_id, number, state, body, file_id, effective_on, updated_at, adopted_at, "
+                                 "approved_by, adopted_by_label FROM team_library_versions ORDER BY item_id")).fetchall()
+        created, unknown = "2026-01-01 00:00:00.000000", (None, None, None)
+        assert rows == [
+            (1, 1, "adopted", "# One\n\n\"quoted\"", None, "2026-01-02", "2026-02-02 00:00:00.000000", *unknown),
+            (3, 1, "adopted", "", None, "2026-01-02", created, *unknown),
+            (4, 1, "adopted", None, 12, "2026-01-02", created, *unknown),
+            (7, 1, "adopted", None, None, "2026-01-02", created, *unknown),
+        ]
+        assert set(conn.execute(text("SELECT confirm_requested, confirm_from_number FROM team_library_items")).fetchall()) == {(0, None)}
+    assert _differences(engine) == []

@@ -1318,6 +1318,8 @@ export interface TeamMemberActions {
   review_station_tests?: boolean;
   /** Member page only, present only when true: a Former record still holds training that staff may delete on request. */
   delete_training?: boolean;
+  /** Member page only, present only when true: see what they hold and hand it over (team administrators). */
+  hand_over?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -1696,7 +1698,8 @@ export interface TeamFollowUpResult {
 export interface TeamAttentionItem {
   kind: 'applications' | 'change_requests' | 'claims' | 'reviews' | 'own_review' | 'training' | 'library_review'
     | 'own_background_check' | 'background_checks' | 'equipment_acknowledge' | 'own_equipment_overdue'
-    | 'equipment_overdue' | 'equipment_to_recover' | 'form_8282' | 'grant_inventory' | 'own_maintenance' | 'maintenance_overdue' | 'maintenance_failed_blocking' | 'antenna_sweep_needed' | 'antenna_sweep_review' | 'kit_guide_review' | 'kit_guide_problems';
+    | 'equipment_overdue' | 'equipment_to_recover' | 'form_8282' | 'grant_inventory' | 'own_maintenance' | 'maintenance_overdue' | 'maintenance_failed_blocking' | 'antenna_sweep_needed' | 'antenna_sweep_review' | 'kit_guide_review' | 'kit_guide_problems'
+    | 'library_confirm' | 'own_action_overdue' | 'actions_overdue';
   task_id?: number;
   on?: string | null;
   count?: number;
@@ -2279,6 +2282,16 @@ export interface TeamLibraryFileSummary {
   /** Only in an item's file history (editors). */
   uploaded_by?: string | null;
 }
+/** The version in force of a page or file, and who agreed to it. */
+export interface TeamLibraryAdoption {
+  version_id: number;
+  number: number;
+  /** Null when it was adopted before versions were kept. */
+  adopted_at: string | null;
+  effective_on: string | null;
+  approved_by: string | null;
+  adopted_by: string | null;
+}
 export interface TeamLibraryItem extends TeamVersion {
   id: number;
   kind: TeamLibraryItemKind;
@@ -2301,7 +2314,16 @@ export interface TeamLibraryItem extends TeamVersion {
   file: TeamLibraryFileSummary | null;
   created_at: string;
   updated_at: string | null;
-  actions: { edit: boolean; delete: boolean; replace_file: boolean; see_history: boolean };
+  adoption: TeamLibraryAdoption | null;
+  /** Library editors only; null for everyone else. */
+  has_draft: boolean | null;
+  confirm_requested: boolean | null;
+  /** The viewer's own "read and understood", when they are asked for it. */
+  confirmation: { confirmed_at: string | null; number: number | null; recorded_by: string | null } | null;
+  actions: {
+    edit: boolean; delete: boolean; replace_file: boolean; see_history: boolean;
+    adopt: boolean; confirm: boolean; see_confirmations: boolean;
+  };
 }
 export interface TeamLibraryList {
   items: TeamLibraryItem[];
@@ -2322,6 +2344,21 @@ export interface TeamLibraryItemDetail extends TeamLibraryItem {
   /** History, for library editors only, newest first. */
   page_versions: TeamLibraryPageVersionSummary[] | null;
   files: TeamLibraryFileSummary[] | null;
+  /** Library editors only: the change waiting beside the version in force, and the versions it replaced. */
+  draft: {
+    number: number; body: string | null; file: TeamLibraryFileSummary | null; updated_at: string; updated_by: string | null;
+  } | null;
+  earlier: (TeamLibraryAdoption & { file: TeamLibraryFileSummary | null })[] | null;
+}
+/** Which teammates have confirmed reading the version in force. people is null for a viewer without the directory. */
+export interface TeamLibraryConfirmations {
+  version_id: number;
+  number: number;
+  confirmed: number;
+  not_confirmed: number;
+  people: {
+    member: TeamLibraryPerson; confirmed_at: string | null; number: number | null; recorded_by: string | null; may_record: boolean;
+  }[] | null;
 }
 /** What every kind of item has; sent as the upload form's `data` and inside a link, page or pin. */
 export interface TeamLibraryItemFields {
@@ -2343,7 +2380,7 @@ export type TeamLibraryItemCreate = TeamLibraryItemFields & (
   | { kind: 'reference'; reference_id: number }
 );
 export type TeamLibraryItemUpdate = Partial<TeamLibraryItemFields> & TeamVersion
-  & { url?: string; body?: string };
+  & { url?: string; body?: string; confirm_requested?: boolean };
 
 // ========== TEAM LOCATIONS (backend routers/teams_locations.py) ==========
 // The places a team supports or works from. Team staff read every location with its address, coordinates, notes and
@@ -2981,6 +3018,20 @@ export const teamLibraryApi = {
     api.patch<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/${itemId}`, data),
   removeItem: (teamId: number, itemId: number, version: number) =>
     api.delete<void>(`${teamPath(teamId)}/library/${itemId}`, { data: { version } }),
+  // ---------- Adopted versions ----------
+  adopt: (teamId: number, itemId: number, data: TeamVersion & { approved_by: string | null; effective_on: string | null; ask_again: boolean }) =>
+    api.post<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/${itemId}/adopt`, data),
+  discardDraft: (teamId: number, itemId: number, version: number) =>
+    api.delete<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/${itemId}/draft`, { data: { version } }),
+  adoptedText: (teamId: number, itemId: number, versionId: number) =>
+    api.get<TeamLibraryAdoption & { body: string }>(`${teamPath(teamId)}/library/${itemId}/adopted/${versionId}`),
+  // ---------- Read and understood: a member for themselves; staff for a member with no account ----------
+  confirm: (teamId: number, itemId: number, versionId: number) =>
+    api.post<TeamLibraryItemDetail>(`${teamPath(teamId)}/library/${itemId}/confirm`, { version_id: versionId }),
+  confirmations: (teamId: number, itemId: number) =>
+    api.get<TeamLibraryConfirmations>(`${teamPath(teamId)}/library/${itemId}/confirmations`),
+  recordConfirmation: (teamId: number, itemId: number, membershipId: number, versionId: number) =>
+    api.post<TeamLibraryConfirmations>(`${teamPath(teamId)}/library/${itemId}/confirmations/${membershipId}`, { version_id: versionId }),
   /** A file's bytes as a blob: the route needs the sign-in header, so a plain link cannot be used. */
   downloadFile: (teamId: number, itemId: number, fileId: number) =>
     api.get<Blob>(`${teamPath(teamId)}/library/${itemId}/files/${fileId}`, { responseType: 'blob' }),

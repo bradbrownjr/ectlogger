@@ -59,6 +59,7 @@ import TeamAgencies from './pages/teams/TeamAgencies';
 import TeamCallout from './pages/teams/TeamCallout';
 import TeamCalloutEdit from './pages/teams/TeamCalloutEdit';
 import TeamCallouts from './pages/teams/TeamCallouts';
+import TeamOpenActions from './pages/teams/TeamOpenActions';
 import TeamRadioPlan from './pages/teams/TeamRadioPlan';
 import TeamRadioPlanEdit from './pages/teams/TeamRadioPlanEdit';
 import TeamRadioPlans from './pages/teams/TeamRadioPlans';
@@ -365,6 +366,8 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/radio-plans/:planId" element={<TeamRadioPlan />} />
           <Route path="/teams/:teamId/radio-plans/:planId/edit" element={<TeamRadioPlanEdit />} />
           {/* A team's callouts: staff run them, and a member reads and answers the ones that name them. */}
+          {/* Open actions: teammates read the list; staff who keep it add and change */}
+          <Route path="/teams/:teamId/open-actions" element={<TeamOpenActions />} />
           <Route path="/teams/:teamId/callouts" element={<TeamCallouts />} />
           <Route path="/teams/:teamId/callouts/new" element={<TeamCalloutEdit />} />
           <Route path="/teams/:teamId/callouts/:calloutId" element={<TeamCallout />} />

@@ -268,6 +268,15 @@ A team keeps its documents in a library: plans, procedures, checklists, forms an
 
 **Shared references** are public documents from other organizations, such as ARRL's ARES Plan. A team pins the ones it uses and adds a note, shown as "Our note" when you open the row. Your team's page lists only the ones it pinned. Below them, **More in the shared library** opens the full list, which is also under **Library** at the top of the **Teams** page. There you can search, narrow the list to a program such as ARES or CERT with the chips under the search box, and move through it 25 at a time.
 
+### Confirm you have read something
+
+Your team can ask you to confirm that you have read a document. It appears under **Needs attention** on the team's home page, and the item has a **Not confirmed yet** tag.
+
+1. Open the item and read it, or download the file.
+2. Click **I have read and understood this**.
+
+Your team's leads can see that you confirmed it, and when. Other members can't. It isn't a training record. If the document changes, your team may ask you again. If you have no account, tell a team lead and they can record it for you.
+
 What you see depends on who you are. Each item is for **Public** (anyone who can see the team's page), **Members** (trainees, active members and reserves) or **Staff** (the team's leads). If you aren't on the team, you see only the public items. Drafts are seen only by the people who keep the library. Whether a document is meant for you is the team's choice, so ask a team lead if one you expect isn't there. Only team administrators and library editors can add or change anything. See [The team library](/docs/team-leads/library/).
 
 ## Agencies your team works for
@@ -277,6 +286,10 @@ The **Agencies** tile on the team's page opens the agencies your team serves, su
 ## Your team's radio plan
 
 The **Radio plans** tile on the team's page opens the plans your team has adopted: the channel to try first, what to try when it fails, and when to listen. Click a plan's name to read it, then **Print card** for a one-page copy to keep with your radio. It needs no internet. See [Radio plans](/docs/team-leads/radio-plan/).
+
+## Your team's open actions
+
+The **Open actions** tile on the team's page lists what the team still has to do. One tagged **Yours** is yours to finish. When it's done, click **Close**, say how, and click **Close action**. The whole team can read what you write. One past its due date also shows under **Needs attention**. See [Open actions](/docs/team-leads/open-actions/).
 
 ## When your team asks for help
 
@@ -292,7 +305,7 @@ Your team's leads see your answer and your note. Other members don't. See [Callo
 
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to callouts, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to callouts, the documents you confirmed reading, the open actions you have or had, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

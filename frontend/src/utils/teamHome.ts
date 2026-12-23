@@ -40,4 +40,12 @@ export function agenciesTileText(agencies: readonly Pick<TeamAgency, 'archived' 
   return [plural(open.length, 'agency', 'agencies'), contacts > 0 && plural(contacts, 'contact', 'contacts')].filter(Boolean).join(', ');
 }
 
+/** "3 open, 1 overdue". */
+export function openActionsTileText(open: readonly { overdue: boolean }[] | undefined): string {
+  if (!open) return 'What needs doing and who has it';
+  if (!open.length) return 'None open';
+  const late = open.filter((action) => action.overdue).length;
+  return [`${open.length} open`, late > 0 && `${late} overdue`].filter(Boolean).join(', ');
+}
+
 export { locationsTileText } from './teamLocations';

@@ -1023,6 +1023,28 @@ Training certificates (revision `0017`, `routers/teams_training.py`) reuse the s
 
 `app/teams/library_seed.py` adds the shared references ECTLogger ships, at startup. It inserts a `seed_key` that is not in the table and never updates an existing row, so an admin's edit stands and a retired row stays retired. The concept documents chose the entries, and each was opened and read on 2026-12-09 (`CHECKED`): its title, issuer and edition are what the document states, a value it does not state is null, and every entry is seeded as `current` (none is seeded broken). Retiring a seeded entry is permanent, since its `seed_key` stays in the table. Tests: `backend/tests/test_teams_library.py`, and the library cases in `test_teams_gate.py`.
 
+### Adopted versions, and read and understood
+
+Revision `0040`, `teams/library_versions.py`. **What is in force is on the item**: `TeamLibraryItem.body` for a page, the `is_current` `TeamLibraryFile` for a file. Every reader (page, download, kit guide and its print, background check form) reads those and needs no check of its own. A change to a page or file that is not in status `draft` is written only to its `TeamLibraryVersion` in state `draft`, and reaches the item in `adopt()`. Never write a draft onto the item or mark its file current.
+
+- `PATCH` with `body`, and the replace-file route, choose by `in_force(item)`: in place for a draft item, beside it for one in force. `draft`, `has_draft`, `earlier` and `GET .../adopted/{version_id}` are the only responses that carry anything else, for `may_see_library_drafts` only. `test_teams_library_versions.py` calls every GET under `/api/teams` with real ids for every role and looks for the draft's text, file name and bytes.
+- An item in force has one `adopted` version, a draft item none; `change_status` keeps them in step and refuses (409) while a draft waits. Links and references have no versions. Partial unique indexes allow one draft and one adopted version per item.
+- `item.version` is the only save token, and a draft save bumps it. A draft save leaves `updated_at` alone, because members see it.
+- `_drop_file` is the only place a discarded file is deleted. It keeps a file that any version names, or that is current.
+- Migration `0040` made version 1 for every page and file out of draft, with `adopted_at`, `adopted_by` and `approved_by` null: nobody recorded them.
+- `confirm_requested` asks teammates to confirm; `confirm_from_number` is the oldest version whose confirmation still counts, moved by "ask again". `TeamLibraryConfirmation` is per version and membership, so it works with no account (`recorded_by_*`). Nothing in training reads it.
+
+## Teams: open actions and handing over
+
+`teams/open_actions.py`, `teams/handover.py`, `routers/teams_open_actions.py`, `routers/teams_handover.py`, revision `0040`; rules under "OPEN ACTIONS" in `access.py`.
+
+- `TeamOpenAction` holds at most one link (`LINKS`: one nullable column per kind). `readable_links` looks a title up by the linked record's own rule for each viewer, so an action never names a draft, a staff item or a callout to someone who can't open it. A new linkable kind goes in `LINKS`, `readable_links`, and the code that deletes that record (it must null the column: SQLite foreign keys are off).
+- `closed_at` is the state. There is no reopen; a closed action accepts only `retest_on` and `retest_result`. Closing never writes to the linked record.
+- Overdue compares `due_on` with the team's own day. The holder gets `own_action_overdue`, team administrators the `actions_overdue` count. No email.
+- `hand_over` moves library ownership and open actions, in one transaction with one `membership.handed_over` history row. The client sends the list it showed; a difference is a 409. It must never touch `TeamGrant`, `held_by_membership_id` or a tag board's keeper.
+
+Tests: `test_teams_open_actions.py`, `procedure_gate_cases.py`.
+
 ## Teams: background check steps
 
 A record holds a step (`unknown`, `not_started`, `sent`, `submitted`, `approved`), a date for

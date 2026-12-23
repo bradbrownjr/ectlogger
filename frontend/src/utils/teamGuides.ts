@@ -18,6 +18,8 @@ export function reviewed({ reviewed_on, reviewer_callsign }: Pick<Guide, 'review
     : 'Not reviewed for this kit';
 }
 export function revision(guide: PrintGuide) {
+  // Once a change has been adopted, the print names the same version as the library.
+  if (guide.adopted_version) return 'Version ' + guide.adopted_version + ' · Adopted ' + libraryDate(guide.adopted_at);
   return guide.kind === 'page'
     ? 'Version ' + guide.page_version + ' · Saved ' + libraryDate(guide.saved_at)
     : 'Uploaded ' + libraryDate(guide.uploaded_at);

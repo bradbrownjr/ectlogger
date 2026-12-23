@@ -17,6 +17,8 @@ from app.routers.teams_members import roster_rows
 from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams import callouts
+from app.teams import library_versions
+from app.teams import open_actions
 from app.teams.constants import STAGES
 from app.teams.custom_fields import column_key, display, load_fields, load_team_values, load_values
 from app.teams.fields import FIELD_GROUPS
@@ -318,6 +320,13 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     own_callouts = await callouts.own_download(db, team.id, member.id)
     if own_callouts:
         result["callout_answers"] = own_callouts
+    # What they confirmed reading, and the open actions they have or had, when there are any.
+    own_confirmations = await library_versions.own_download(db, access)
+    if own_confirmations:
+        result["read_and_understood"] = own_confirmations
+    own_actions = await open_actions.own_download(db, team.id, member.id)
+    if own_actions:
+        result["open_actions"] = own_actions
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

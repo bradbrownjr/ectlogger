@@ -4,7 +4,7 @@ summary: Finding who can work a band and mode, saving a search as a team view, a
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/the-roster/
@@ -145,6 +145,10 @@ A person's stage is on their record and in the **Stage and participation** colum
 </div>
 
 Moving someone to Former withdraws any change they had waiting for review.
+
+### Hand over what someone holds
+
+A team administrator sees **Hand over** under **Membership** on the **Staff** tab. It lists the library items, open actions, activities, equipment and permissions the person holds, and moves the library items and open actions to a teammate in one step. When you set the stage to **Former**, the same list shows there. It never stops you from saving. See [Hand over a member's work](/docs/team-leads/open-actions/#hand-over-a-members-work).
 
 ## Put a record in a unit
 

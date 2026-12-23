@@ -7,6 +7,7 @@ import {
 import MemberDialog from './MemberDialog';
 import TeamError from './TeamError';
 import { FieldGrid, Full, MemberDateField, MemberSelect, recordDate } from './MemberFields';
+import HandOverDialog, { LeavingHoldings } from './HandOverDialog';
 import MemberInvites from './MemberInvites';
 import MemberIssuedItems from './MemberIssuedItems';
 import MemberTraining from './MemberTraining';
@@ -20,7 +21,8 @@ type Dialog =
   | { kind: 'removeUnit'; id: number; name: string }
   | { kind: 'clearContact'; deleteTraining: boolean }
   | { kind: 'deleteTraining' }
-  | { kind: 'followUp' };
+  | { kind: 'followUp' }
+  | { kind: 'handOver' };
 
 // Runs one staff call. The dialog or button that started it shows the busy state and the error.
 type Submit = (call: () => Promise<unknown>, fallback: string) => Promise<boolean>;
@@ -148,6 +150,8 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const working = useRef(false);
+  // Counts what was handed over, so the list of what is left is read again.
+  const [handed, setHanded] = useState(0);
 
   if (version == null) return null;
   const stage = fields.value('stage');
@@ -203,6 +207,9 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
               error={!fields.value('historical_on')} onChange={(event) => fields.set('historical_on', event.target.value)} />
           </>}
         </FieldGrid>
+        {/* Team administrators: what this person holds. Named when they are leaving, and never in the way of the save. */}
+        {member.actions.hand_over && historical && <LeavingHoldings key={handed} teamId={teamId} memberId={member.id} version={version} onHandOver={() => open({ kind: 'handOver' })} />}
+        {member.actions.hand_over && !historical && <Box><Button {...action} onClick={() => open({ kind: 'handOver' })}>Hand over</Button></Box>}
       </Section></Full>
 
       {/* ========== ACCOUNT LINK INVITE ========== */}
@@ -320,6 +327,7 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
     {dialog?.kind === 'endTitle' && <EndTitleDialog item={dialog.item} {...dialogProps} />}
     {dialog?.kind === 'unit' && <UnitDialog units={addable} {...dialogProps} />}
     {dialog?.kind === 'number' && <NumberDialog {...dialogProps} />}
+    {dialog?.kind === 'handOver' && <HandOverDialog teamId={teamId} memberId={member.id} onClose={() => setDialog(null)} onChanged={() => { setHanded((n) => n + 1); onChanged(); }} />}
     {dialog?.kind === 'followUp' && <FollowUpDialog {...dialogProps} />}
     {dialog?.kind === 'clearContact' && <MemberDialog title="Remove contact details?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
       onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, {

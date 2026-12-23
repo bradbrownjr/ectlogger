@@ -1,13 +1,15 @@
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Chip, CircularProgress, Typography } from '@mui/material';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined';
 import LinkIcon from '@mui/icons-material/Link';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import CardActionButton from '../../CardActionButton';
 import type { TeamLibraryItem } from '../../../services/api';
-import { formatFileSize, itemStatusLabel, KIND_LABELS, ownerLine, reviewDue, libraryDate } from '../../../utils/teamLibrary';
+import { fileHasPage, formatFileSize, itemStatusLabel, KIND_LABELS, ownerLine, reviewDue, libraryDate } from '../../../utils/teamLibrary';
 import CompactRow from './CompactRow';
 import VisibilityChip from './VisibilityChip';
 import TitleLink from '../../shared/TitleLink';
@@ -36,6 +38,10 @@ export default function LibraryItemRow({ teamId, item, titleOf, busyFileId, onDo
   onReplace: (item: TeamLibraryItem) => void;
   onRemove: (item: TeamLibraryItem) => void;
 }) {
+  const navigate = useNavigate();
+  const page = `/teams/${teamId}/library/${item.id}`;
+  // A file has a page of its own once there is a draft, an approval or a reading to show on it.
+  const details = fileHasPage(item);
   const Icon = KIND_ICONS[item.kind];
   const status = itemStatusLabel(item, titleOf);
   const facts = [
@@ -56,20 +62,25 @@ export default function LibraryItemRow({ teamId, item, titleOf, busyFileId, onDo
   const opens = item.kind === 'page' || (item.kind === 'link' && item.url) || file;
   const heading = opens ? title : <Typography variant="subtitle1" fontWeight="medium">{item.title}</Typography>;
 
-  const details = [ownerLine(item)].filter(Boolean)[0];
+  const people = [ownerLine(item)].filter(Boolean)[0];
   return <CompactRow label={item.title} icon={<Icon fontSize="small" aria-label={KIND_LABELS[item.kind]} role="img" />} title={heading}
     chips={<>
       {status && <Chip size="small" label={status} color={item.status === 'draft' ? 'default' : 'warning'} variant={item.status === 'draft' ? 'outlined' : 'filled'} />}
+      {/* Library editors only: a change that members don't see until it is adopted. */}
+      {item.has_draft && <Chip size="small" color="warning" variant="outlined" label="Newer draft" component={RouterLink} to={`${page}?view=draft`} clickable />}
+      {/* The viewer's own: the team asked them to read it. */}
+      {item.confirmation && !item.confirmation.confirmed_at && <Chip size="small" color="warning" label="Not confirmed yet" component={RouterLink} to={page} clickable />}
       {/* Only people who may change the library are told who else may see an item. */}
       {item.actions.edit && <VisibilityChip visibility={item.visibility} />}
       {reviewDue(item.review_on) && <Chip size="small" color="warning" variant="outlined" label="Review due" title={`Review by ${libraryDate(item.review_on)}`} />}
     </>}
     facts={facts ? <span>{facts}</span> : undefined}
-    details={(item.description || details) ? <>
+    details={(item.description || people) ? <>
       {item.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{item.description}</Typography>}
-      {details && <Typography variant="body2" color="text.secondary">{details}</Typography>}
+      {people && <Typography variant="body2" color="text.secondary">{people}</Typography>}
     </> : undefined}
-    actions={(item.actions.edit || item.actions.replace_file || item.actions.delete) ? <>
+    actions={(details || item.actions.edit || item.actions.replace_file || item.actions.delete) ? <>
+      {details && <CardActionButton icon={<DescriptionOutlinedIcon />} label="Details" tooltip={`Details of ${item.title}`} onClick={() => navigate(page)} />}
       {item.actions.edit && <CardActionButton icon={<EditOutlinedIcon />} label="Edit" tooltip={`Edit ${item.title}`} onClick={() => onEdit(item)} />}
       {item.actions.replace_file && <CardActionButton icon={<SwapHorizIcon />} label="Replace file" tooltip={`Replace the file of ${item.title}`} onClick={() => onReplace(item)} />}
       {item.actions.delete && <CardActionButton icon={<DeleteOutlineIcon />} label="Remove" color="error" tooltip={`Remove ${item.title}`} onClick={() => onRemove(item)} />}

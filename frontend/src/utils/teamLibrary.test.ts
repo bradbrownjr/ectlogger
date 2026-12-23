@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  emptyItemDraft, emptyReferenceDraft, fileProblem, FILE_EMPTY, FILE_TOO_LARGE, FILE_TYPE_REFUSED, filterReferences, formatFileSize,
+  adoptionFacts, earlierFacts, fileHasPage, emptyItemDraft, emptyReferenceDraft, fileProblem, FILE_EMPTY, FILE_TOO_LARGE, FILE_TYPE_REFUSED, filterReferences, formatFileSize,
   groupByCategory, itemDraftFrom, itemDraftProblem, itemFields, itemPatch, itemStatusLabel, libraryDate, libraryDownloadName,
   LIBRARY_CATEGORIES, MAX_FILE_BYTES, ownerLine, pageAddress, pinnedCategory, printedDetails, referenceDraftFrom, referenceInput,
   referenceStatusChip, pageCountFor, pageOf, pinnedReferenceIds, programCounts, referenceFacts, reviewDue, visibilityLabel, VISIBILITY_CHOICES,
 } from './teamLibrary';
-import type { LibraryReference, TeamLibraryItemDetail } from '../services/api';
+import type { LibraryReference, TeamLibraryAdoption, TeamLibraryItemDetail } from '../services/api';
 
 const reference = (extra: Partial<LibraryReference> = {}): LibraryReference => ({
   id: 1, title: 'ARES Task Book', organization: 'ARRL', url: 'https://example.org/task-book.pdf', category: 'task_book',
@@ -13,12 +13,17 @@ const reference = (extra: Partial<LibraryReference> = {}): LibraryReference => (
   status: 'current', superseded_by_id: null, retired: false, updated_at: null, version: 1, ...extra,
 });
 
+const adoption = (extra: Partial<TeamLibraryAdoption> = {}): TeamLibraryAdoption => ({
+  version_id: 9, number: 1, adopted_at: null, effective_on: null, approved_by: null, adopted_by: null, ...extra,
+});
+
 const detail = (extra: Partial<TeamLibraryItemDetail> = {}): TeamLibraryItemDetail => ({
   id: 5, kind: 'page', title: 'Go kit check', category: 'checklist', description: null, url: null, reference: null, edition: '2',
   effective_on: '2026-01-05', review_on: '2027-01-05', owner: { membership_id: 7, name: 'Pat Doe', callsign: 'W1AW' }, deputy: null,
   status: 'adopted', superseded_by_id: null, visibility: 'members', sort_order: 0, file: null, created_at: '2026-12-01T00:00:00+00:00',
-  updated_at: null, version: 3, actions: { edit: true, delete: true, replace_file: false, see_history: true },
-  body: '- [ ] Radio', page_versions: null, files: null, ...extra,
+  updated_at: null, version: 3, body: '- [ ] Radio', page_versions: null, files: null, draft: null, earlier: null,
+  adoption: adoption(), has_draft: false, confirm_requested: false, confirmation: null,
+  actions: { edit: true, delete: true, replace_file: false, see_history: true, adopt: false, confirm: false, see_confirmations: false }, ...extra,
 });
 
 describe('groupByCategory', () => {
@@ -337,5 +342,34 @@ describe('shared library list helpers', () => {
   it('collects pinned reference ids', () => {
     const items = [{ reference: { id: 4 } }, { reference: null }, { reference: { id: 9 } }] as never;
     expect([...pinnedReferenceIds(items)]).toEqual([4, 9]);
+  });
+});
+
+describe('adopted versions', () => {
+  it('says nothing for an item that was never revised or approved', () => {
+    expect(adoptionFacts(null)).toEqual([]);
+    expect(adoptionFacts(adoption())).toEqual([]);
+    expect(adoptionFacts(adoption({ adopted_at: '2026-12-23T15:00:00+00:00', adopted_by: 'W1AW' }))).toEqual([]);
+  });
+  it('names the version, the day and who approved it', () => {
+    expect(adoptionFacts(adoption({ number: 2, adopted_at: '2026-12-23T15:00:00+00:00', approved_by: 'County EMA' }), true)[2]).toBe('Approved by County EMA');
+    expect(adoptionFacts(adoption({ approved_by: 'County EMA' }))).toEqual(['Version 1', 'Approved by County EMA']);
+    expect(adoptionFacts(adoption({ number: 2 }))).toEqual(['Version 2']);
+    expect(earlierFacts(adoption({ effective_on: '2026-01-05' }))).toBe('Effective Jan 5, 2026 \u00b7 Approval not recorded');
+  });
+  it('edits the waiting draft, and sends only a changed text', () => {
+    const waiting = detail({ draft: { number: 2, body: 'New', file: null, updated_at: '2026-12-23T15:00:00+00:00', updated_by: null } });
+    const before = itemDraftFrom(waiting);
+    expect(before.body).toBe('New');
+    expect(itemPatch(before, { ...before, title: 'Renamed' }, 'page')).toEqual({ title: 'Renamed' });
+    expect(itemPatch(before, { ...before, confirm_requested: true }, 'page')).toEqual({ confirm_requested: true });
+  });
+  it('gives a file its own page only once there is something to show on it', () => {
+    const file = detail({ kind: 'file' });
+    expect(fileHasPage(file)).toBe(false);
+    expect(fileHasPage({ ...file, has_draft: true })).toBe(true);
+    expect(fileHasPage({ ...file, confirmation: { confirmed_at: null, number: null, recorded_by: null } })).toBe(true);
+    expect(fileHasPage({ ...file, adoption: adoption({ number: 2 }) })).toBe(true);
+    expect(fileHasPage({ ...file, kind: 'page', has_draft: true })).toBe(false);
   });
 });

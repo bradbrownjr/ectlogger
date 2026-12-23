@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Autocomplete, Box, Button, CircularProgress, MenuItem, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, Checkbox, CircularProgress, FormControlLabel, FormHelperText, MenuItem, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useAuth } from '../../../contexts/AuthContext';
 import MarkdownEditor from '../../shared/MarkdownEditor';
@@ -104,7 +104,10 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
   const submit = () => void run('save', 'Could not save the item.', async () => {
     const fields = itemFields(draft);
     if (item && detail) {
-      const patch = itemPatch(itemDraftFrom(detail), { ...draft, body: itemKind === 'page' ? tidyMarkdown(draft.body) : draft.body }, itemKind);
+      const before = itemDraftFrom(detail);
+      // Text nobody touched is sent as it was: tidying it would start a draft of an adopted page.
+      const body = itemKind === 'page' && draft.body !== before.body ? tidyMarkdown(draft.body) : draft.body;
+      const patch = itemPatch(before, { ...draft, body }, itemKind);
       if (Object.keys(patch).length) await teamLibraryApi.updateItem(teamId, item.id, { ...patch, version: detail.version });
     } else if (itemKind === 'file' && file) {
       setProgress(0);
@@ -120,6 +123,10 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
     onClose();
   });
 
+  // An adopted page or file: its text or file changes as a draft, and its status waits for that draft.
+  const adopted = Boolean(item && detail && detail.status !== 'draft' && (itemKind === 'page' || itemKind === 'file'));
+  const waiting = Boolean(detail?.draft);
+  const askable = (itemKind === 'page' || itemKind === 'file') && draft.status === 'adopted' && draft.visibility !== 'staff';
   const title = item ? `Edit ${item.title}` : { file: 'Upload a file', link: 'Add a link', page: 'Write a page', reference: 'Pin a shared reference' }[itemKind];
   const unpinned = references.filter((ref) => !items.some((other) => other.reference?.id === ref.id));
   const earlierFiles = (detail?.files ?? []).filter((row) => !row.is_current);
@@ -158,7 +165,7 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
       {itemKind === 'link' && <TextField label="Web address" required type="url" value={draft.url} disabled={Boolean(busy)}
         inputProps={{ maxLength: 2000 }} helperText="Starts with http:// or https://" onChange={(event) => set('url', event.target.value)} />}
       {itemKind === 'page' && <MarkdownEditor label="Page text" value={draft.body} disabled={Boolean(busy)} renderSx={taskListSx}
-        helperText="A line that starts with - [ ] shows as a checklist box." onChange={(value) => set('body', value)} />}
+        helperText={`A line that starts with - [ ] shows as a checklist box.${adopted ? ' A new text is saved as a draft. Members read the adopted one until the draft is adopted.' : ''}`} onChange={(value) => set('body', value)} />}
 
       {itemKind !== 'reference' && <>
         <TextField label="Edition" value={draft.edition} disabled={Boolean(busy)} inputProps={{ maxLength: 200 }}
@@ -169,8 +176,8 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
       </>}
 
       {/* ---------- Status, and which item replaced this one ---------- */}
-      <TextField select label="Status" value={draft.status} disabled={Boolean(busy)}
-        helperText={draft.status === 'draft' ? 'Only team administrators and library editors see a draft.' : undefined}
+      <TextField select label="Status" value={draft.status} disabled={Boolean(busy) || waiting}
+        helperText={waiting ? 'Adopt or discard the draft before changing this.' : draft.status === 'draft' ? 'Only team administrators and library editors see a draft.' : undefined}
         onChange={(event) => set('status', event.target.value as ItemDraft['status'])}>
         <MenuItem value="draft">Draft</MenuItem>
         <MenuItem value="adopted">Adopted</MenuItem>
@@ -192,6 +199,13 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
           <Box><Typography>{label}</Typography><Typography variant="body2" color="text.secondary">{help}</Typography></Box>
         </MenuItem>)}
       </TextField>
+
+      {/* ---------- Read and understood: only for a page or file members can read now ---------- */}
+      {item && (askable || draft.confirm_requested) && <Box>
+        <FormControlLabel label="Ask members to confirm they have read it" sx={{ minHeight: 44 }}
+          control={<Checkbox checked={draft.confirm_requested} disabled={Boolean(busy)} onChange={(event) => set('confirm_requested', event.target.checked)} />} />
+        <FormHelperText>Team staff see who has and hasn&apos;t. It is not a training record.</FormHelperText>
+      </Box>}
 
       {/* ---------- File history, for library editors ---------- */}
       {item && itemKind === 'file' && <Stack spacing={1}>

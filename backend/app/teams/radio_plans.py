@@ -21,10 +21,10 @@ from datetime import datetime, timezone
 from typing import Dict, Iterable, List, Optional
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from app import schemas as S
-from app.models import Frequency, TeamRadioPlan, TeamRadioPlanEntry, TeamRadioPlanVersion
+from app.models import Frequency, TeamOpenAction, TeamRadioPlan, TeamRadioPlanEntry, TeamRadioPlanVersion
 from app.services.channel_plan import PLAN_ROLES
 from app.services.frequency_merge import MERGE_FIELDS
 from app.teams.people import account_label
@@ -233,6 +233,8 @@ async def discard_draft(db, plan: Plan) -> bool:
     await db.flush()
     if len(plan.versions) > 1:
         return False
+    await db.execute(update(TeamOpenAction).where(TeamOpenAction.radio_plan_id == plan.row.id)
+                     .values(radio_plan_id=None))
     await db.delete(plan.row)
     return True
 

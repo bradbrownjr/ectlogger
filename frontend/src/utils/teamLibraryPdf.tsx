@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import LibraryPagePrintView from '../components/teams/library/LibraryPagePrintView';
 import { pdfFileStem } from './markdownDocsPdf';
 import { exportElementToPdf } from './pdfExport';
-import { hasPrintableBody, pageAddress, printedDetails } from './teamLibrary';
+import { DRAFT_WORDS, hasPrintableBody, pageAddress, printedDetails } from './teamLibrary';
 import type { TeamLibraryItemDetail } from '../services/api';
 
 const PRINT_VIEW_ID = 'team-library-print-view';
@@ -19,8 +19,12 @@ export async function exportLibraryPagePdf(opts: {
   team: { id: number; name: string };
   item: Pick<TeamLibraryItemDetail, 'id' | 'title' | 'body' | 'edition' | 'effective_on' | 'review_on'>;
   preferUtc: boolean;
+  /** Printed above the title and in every page's footer. */
+  draft?: boolean;
+  /** Which version, and who approved it (utils/teamLibrary.ts::adoptionFacts). */
+  version?: string[];
 }): Promise<void> {
-  const { team, item, preferUtc } = opts;
+  const { team, item, preferUtc, draft = false, version = [] } = opts;
   if (!hasPrintableBody(item.body)) return;
 
   const host = document.createElement('div');
@@ -34,7 +38,8 @@ export async function exportLibraryPagePdf(opts: {
           id={PRINT_VIEW_ID}
           teamName={team.name}
           title={item.title}
-          details={printedDetails(item)}
+          draft={draft}
+          details={[...version, ...printedDetails(item)]}
           body={item.body ?? ''}
           address={pageAddress(window.location.origin, team.id, item.id)}
           preferUtc={preferUtc}
@@ -42,10 +47,10 @@ export async function exportLibraryPagePdf(opts: {
       );
     });
     await exportElementToPdf(PRINT_VIEW_ID, {
-      filename: `${pdfFileStem(team.name)}_${pdfFileStem(item.title)}`,
+      filename: `${pdfFileStem(team.name)}_${pdfFileStem(item.title)}${draft ? '_draft' : ''}`,
       orientation: 'portrait',
       // Every page names the team and the page, with "Page X of Y".
-      pageFooter: `${team.name} · ${item.title}`,
+      pageFooter: [team.name, item.title, draft && DRAFT_WORDS].filter(Boolean).join(' · '),
     });
   } finally {
     root.unmount();

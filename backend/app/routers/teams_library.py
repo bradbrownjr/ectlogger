@@ -10,6 +10,11 @@ for each item, and every write through access.may_edit_library under the
 team's write lock. An item that the viewer may not read answers 404, the
 same as one that does not exist. File bytes are sent only by the download
 route here, as an attachment.
+
+A change to an adopted page's text or an adopted item's file is a draft
+beside it (app/teams/library_versions.py). Only the item's `draft`,
+`has_draft` and `earlier` fields and the adopted/{version_id} route carry
+anything but the version in force, and only to library editors.
 """
 import json
 from datetime import datetime, timezone
@@ -25,14 +30,16 @@ from sqlalchemy.exc import IntegrityError
 from app import schemas as S
 from app.audit import field_changes, record_event
 from app.models import (
-    LibraryReference, TeamAsset, TeamKitGuide, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamMemberProfile, TeamMembership, User,
+    LibraryReference, TeamAsset, TeamKitGuide, TeamLibraryFile, TeamLibraryItem, TeamLibraryPageVersion, TeamLibraryVersion,
+    TeamMemberProfile, TeamMembership, TeamOpenAction, User,
 )
 from app.routers.teams_core import Db, SignedIn, Viewer, _support_read, _team_for
 from app.teams import access as A
 from app.teams import library as L
-from app.teams.constants import LIBRARY_CATEGORIES, REFERENCE_CATEGORIES
+from app.teams import library_versions as V
+from app.teams.constants import LIBRARY_CATEGORIES, REFERENCE_CATEGORIES, TEAMMATE_STAGES
 from app.teams.history import record_team_history
-from app.teams.members import check_version
+from app.teams.members import check_version, load_member, load_team_targets
 from app.teams.people import display_callsign, display_name
 
 router = APIRouter()
@@ -187,6 +194,25 @@ async def _people(db, team_id, membership_ids):
             for m, u, p in rows}
 
 
+def _adoption(access, row, model=S.TeamLibraryAdoption, **extra):
+    """A version's number and who agreed to it, as this viewer may read them."""
+    return model(version_id=row.id, number=row.number, adopted_at=row.adopted_at, effective_on=row.effective_on,
+                 approved_by=row.approved_by if A.may_see_library_approval(access) else None,
+                 adopted_by=row.adopted_by_label if A.may_see_library_people(access) else None, **extra)
+
+
+async def _version_facts(db, item_ids):
+    """({item id: its version in force}, the items with a draft), without any
+    page's text."""
+    if not item_ids:
+        return {}, set()
+    v = TeamLibraryVersion
+    rows = (await db.execute(
+        select(v.id, v.item_id, v.number, v.state, v.adopted_at, v.effective_on, v.approved_by, v.adopted_by_label)
+        .where(v.item_id.in_(item_ids), v.state.in_(("adopted", "draft"))))).all()
+    return {row.item_id: row for row in rows if row.state == "adopted"}, {row.item_id for row in rows if row.state == "draft"}
+
+
 async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemResponse):
     """One response per item, in the order given. The caller has already
     kept only items this viewer may read."""
@@ -207,10 +233,16 @@ async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemRes
     linked = set()
     if ids and A.may_edit_library(access):
         linked = set(await db.scalars(select(TeamKitGuide.item_id).where(TeamKitGuide.item_id.in_(ids))))
+    adopted, drafted = await _version_facts(db, ids)
+    editor = A.may_see_library_drafts(access)
+    # The viewer's own confirmations, never anyone else's.
+    asked = [item for item in items if A.may_confirm_library_item(access, item)]
+    own = await V.confirmations_of(db, asked, access.membership_id) if asked else {}
     responses = []
     for item in items:
         ref = refs.get(item.reference_id)
         file = files.get(item.id)
+        confirmed, number = own.get(item.id, {}).get(access.membership_id, (None, None))
         responses.append(model(
             id=item.id, kind=item.kind, title=item.title, category=item.category, description=item.description,
             url=item.url, reference=_reference_response(ref) if ref is not None else None, edition=item.edition,
@@ -218,8 +250,15 @@ async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemRes
             owner=people.get(item.owner_membership_id), deputy=people.get(item.deputy_membership_id),
             status=item.status, superseded_by_id=item.superseded_by_id, visibility=item.visibility,
             sort_order=item.sort_order, file=_file_summary(file) if file is not None else None,
+            adoption=_adoption(access, adopted[item.id]) if item.id in adopted else None,
+            has_draft=item.id in drafted if editor else None,
+            confirm_requested=item.confirm_requested if editor else None,
+            confirmation=S.TeamLibraryOwnConfirmation(
+                confirmed_at=confirmed.confirmed_at if confirmed is not None else None, number=number,
+                recorded_by=confirmed.recorded_by_label if confirmed is not None else None) if item in asked else None,
             created_at=item.created_at, updated_at=item.updated_at, version=item.version,
-            actions=A.library_item_actions(access, item, linked=item.id in linked),
+            actions=dict(A.library_item_actions(access, item, linked=item.id in linked),
+                         adopt=A.may_adopt_library_item(access, item, item.id in drafted)),
         ))
     return responses
 
@@ -237,6 +276,12 @@ async def _item_detail(db, team_id, access, item) -> S.TeamLibraryItemDetail:
         detail.guide_kits = [S.TeamAssetRef(id=key, name=name) for key, name in kits]
     if item.kind == "page":
         detail.body = item.body
+    draft = await V.draft_of(db, item) if A.may_see_library_drafts(access) else None
+    if draft is not None:
+        file = await db.get(TeamLibraryFile, draft.file_id) if draft.file_id is not None else None
+        detail.draft = S.TeamLibraryDraft(number=draft.number, body=draft.body, updated_at=draft.updated_at,
+                                          updated_by=draft.updated_by_label,
+                                          file=_file_summary(file) if file is not None else None)
     if A.may_see_library_history(access):
         if item.kind == "page":
             rows = (await db.execute(
@@ -251,7 +296,14 @@ async def _item_detail(db, team_id, access, item) -> S.TeamLibraryItemDetail:
                 select(TeamLibraryFile, User).outerjoin(User, User.id == TeamLibraryFile.uploaded_by_id)
                 .where(TeamLibraryFile.item_id == item.id).order_by(TeamLibraryFile.id.desc())
             )).all()
-            detail.files = [_file_summary(row).model_copy(update={"uploaded_by": _saved_by(u)}) for row, u in rows]
+            # The draft's file is on the draft, not in the history.
+            waiting = draft.file_id if draft is not None else None
+            detail.files = [_file_summary(row).model_copy(update={"uploaded_by": _saved_by(u)})
+                            for row, u in rows if row.id != waiting]
+        replaced = (await V.versions_of(db, [item.id], states=("replaced",))).get(item.id, [])
+        by_id = {file.id: file for file in detail.files or []}
+        detail.earlier = [_adoption(access, row, S.TeamLibraryEarlierVersion, file=by_id.get(row.file_id))
+                          for row in replaced]
     return detail
 
 
@@ -346,24 +398,41 @@ async def team_library_page_version(team_id: int, item_id: int, version_id: int,
     raise HTTPException(404, "Version not found.")
 
 
+@router.get("/{team_id}/library/{item_id}/adopted/{version_id}", response_model=S.TeamLibraryAdoptedText)
+async def team_library_adopted_version(team_id: int, item_id: int, version_id: int, db: Db, user: Viewer):
+    """An adopted version of a page, as it was adopted. Library editors only."""
+    team, access = await _team_for(db, team_id, user)
+    item = await _readable_item(db, team, access, item_id)
+    if not A.may_see_library_history(access):
+        raise HTTPException(403, "Only library editors can see earlier versions.")
+    row = await db.get(TeamLibraryVersion, version_id)
+    if row is None or row.item_id != item.id or row.state == "draft" or item.kind != "page":
+        raise HTTPException(404, "Version not found.")
+    return _adoption(access, row, S.TeamLibraryAdoptedText, body=row.body or "")
+
+
 @router.get("/{team_id}/library/{item_id}/files/{file_id}")
 async def download_library_file(team_id: int, item_id: int, file_id: int, db: Db, user: Viewer):
     """The file's bytes, as an attachment named as uploaded. The current
-    file for anyone who may read the item; a replaced one for library
-    editors only. The type is the one stored at upload, and the response
-    is never shown inline or cached."""
+    file for anyone who may read the item; a replaced one, or the draft
+    waiting to replace it, for library editors only. The type is the one
+    stored at upload, and the response is never shown inline or cached."""
     team, access = await _team_for(db, team_id, user)
     item = await _readable_item(db, team, access, item_id)
     row = await db.scalar(select(TeamLibraryFile).where(TeamLibraryFile.id == file_id, TeamLibraryFile.item_id == item.id))
     if row is None:
         raise HTTPException(404, "File not found.")
-    if not A.may_read_library_file(access, item, row):
+    draft = await V.draft_of(db, item)
+    is_draft = draft is not None and draft.file_id == row.id
+    if is_draft and not A.may_read_library_file(access, item, row, is_draft=True):
+        raise HTTPException(404, "File not found.")  # nobody else is told there is a draft
+    if not A.may_read_library_file(access, item, row, is_draft=is_draft):
         raise HTTPException(403, "Only library editors can download an earlier file.")
     path = L.file_path(team.id, row.stored_name)
     if not path.is_file():
         raise HTTPException(404, "File not found.")
     if A.note_support_read(db, access, user, team, "library file",
-                           rule=lambda x: A.may_read_library_file(x, item, row)):
+                           rule=lambda x: A.may_read_library_file(x, item, row, is_draft=is_draft)):
         await db.commit()
     return FileResponse(path, media_type=row.content_type, headers={
         "Content-Disposition": L.content_disposition(row.file_name),
@@ -389,11 +458,13 @@ async def create_library_item(db, team, access, user, data: S.TeamLibraryItemCre
     values = data.model_dump()
     await L.check_item_links(db, team.id, values)
     now = datetime.now(timezone.utc)
-    item = TeamLibraryItem(team_id=team.id, **values, created_by_id=user.id, created_at=now)
+    status = values.pop("status")
+    item = TeamLibraryItem(team_id=team.id, **values, status="draft", created_by_id=user.id, created_at=now)
     db.add(item)
     await db.flush()
     if item.kind == "page":
         _page_version(db, item, user)
+    await V.change_status(db, item, status, user)
     record_team_history(db, team.id, "library.item_added", user, details=_about(item))
     return item
 
@@ -427,11 +498,14 @@ async def add_library_file(
 
     pending = L.PendingFile(team.id, ext, content)
     try:
-        item = TeamLibraryItem(team_id=team.id, kind="file", **values, created_by_id=user.id,
+        status = values.pop("status")
+        item = TeamLibraryItem(team_id=team.id, kind="file", **values, status="draft", created_by_id=user.id,
                                created_at=datetime.now(timezone.utc))
         db.add(item)
         await db.flush()
         db.add(L.file_row(item.id, file_name, content_type, pending, user))
+        await db.flush()
+        await V.change_status(db, item, status, user)
         record_team_history(db, team.id, "library.item_added", user, details=_about(item))
         await db.commit()
     except BaseException:
@@ -444,7 +518,11 @@ async def add_library_file(
 @router.patch("/{team_id}/library/{item_id}", response_model=S.TeamLibraryItemDetail)
 async def update_library_item(team_id: int, item_id: int, data: S.TeamLibraryItemUpdate, db: Db, user: Viewer):
     """Change the supplied fields if `version` is current (409 otherwise).
-    A changed page body is kept as a new page version."""
+    A new body for a draft item is kept as a new page version. For an item in
+    force it is saved as the draft beside it: `body` still answers what is in
+    force, and `draft` what waits. The other fields apply at once. Making a
+    page or file adopted here records who and when; adopt also takes who
+    approved it."""
     team, access = await _team_for(db, team_id, user, A.may_edit_library, write=True)
     item = await _team_item(db, team.id, item_id)
     check_version(item, data.version)
@@ -455,16 +533,39 @@ async def update_library_item(team_id: int, item_id: int, data: S.TeamLibraryIte
             raise HTTPException(400, f"A {item.kind} item has no {field.replace('_id', '').replace('_', ' ')}.")
     await L.check_item_links(db, team.id, values, item_id=item.id)
 
-    changes = field_changes(item, values, values)
+    # Taken before the status moves: a body sent with "adopted" on a draft item is what is adopted.
+    body = values.pop("body", None)
+    status = values.pop("status", item.status)
+    direct = body is not None and (not V.in_force(item) or status == "draft")
+    if direct:
+        values["body"] = body
+    ask = values.pop("confirm_requested", item.confirm_requested)
+    compared = {**values, "status": status, "confirm_requested": ask}
+    changes = field_changes(item, compared, compared)
+    if V.in_force(item) and status == "draft":
+        await V.change_status(db, item, status, user)
     for field, value in values.items():
         setattr(item, field, value)
+    await db.flush()
+    await V.change_status(db, item, status, user)
+    if "effective_on" in changes:
+        # A correction to the date of what is in force; the draft gets its own when adopted.
+        await db.execute(update(TeamLibraryVersion).where(
+            TeamLibraryVersion.item_id == item.id, TeamLibraryVersion.state == "adopted")
+            .values(effective_on=item.effective_on))
+    await V.ask_to_confirm(db, item, ask)
+    drafted = body is not None and not direct and await V.save_page_draft(db, item, body, user)
     item.version += 1
-    item.updated_at = datetime.now(timezone.utc)
-    item.updated_by_id = user.id
+    if changes or not drafted:
+        # Members see when an item was updated, so a saved draft leaves it alone.
+        item.updated_at = datetime.now(timezone.utc)
+        item.updated_by_id = user.id
     if "body" in changes:
         _page_version(db, item, user)
     if changes:
         record_team_history(db, team.id, "library.item_changed", user, details=_about(item, fields=sorted(changes)))
+    if drafted:
+        record_team_history(db, team.id, "library.draft_saved", user, details=_about(item))
     await _commit_item(db)
     return await _item_detail(db, team.id, access, item)
 
@@ -475,8 +576,10 @@ async def replace_library_file(
     file: Annotated[UploadFile, File(description="PDF, office document, text file or image, 20 MB at most")],
     version: Annotated[int, Form(ge=1, description="The item's version")],
 ):
-    """Replace a file item's file (multipart: `file` and `version`). The
-    earlier file is kept as history for library editors."""
+    """Replace a file item's file (multipart: `file` and `version`). On a
+    draft item the earlier file is kept as history for library editors. On an
+    item in force the new file waits as the draft beside it, in place of any
+    draft file there."""
     team, access = await _team_for(db, team_id, user, A.may_edit_library, write=True)
     item = await _team_item(db, team.id, item_id)
     check_version(item, version)
@@ -487,20 +590,136 @@ async def replace_library_file(
     ext, content_type = L.check_upload(file_name, content)
 
     pending = L.PendingFile(team.id, ext, content)
+    dropped = []
     try:
-        await db.execute(update(TeamLibraryFile).where(TeamLibraryFile.item_id == item.id)
-                         .values(is_current=False))
-        db.add(L.file_row(item.id, file_name, content_type, pending, user))
+        row = L.file_row(item.id, file_name, content_type, pending, user)
+        if V.in_force(item):
+            dropped = await V.save_file_draft(db, item, row, user)
+        else:
+            await db.execute(update(TeamLibraryFile).where(TeamLibraryFile.item_id == item.id)
+                             .values(is_current=False))
+            db.add(row)
+            item.updated_at = datetime.now(timezone.utc)
+            item.updated_by_id = user.id
         item.version += 1
-        item.updated_at = datetime.now(timezone.utc)
-        item.updated_by_id = user.id
-        record_team_history(db, team.id, "library.file_replaced", user, details=_about(item))
+        record_team_history(db, team.id, "library.draft_saved" if V.in_force(item) else "library.file_replaced", user,
+                            details=_about(item))
         await db.commit()
     except BaseException:
         pending.discard()
         raise
     pending.keep()
+    L.remove_files(dropped)
     return await _item_detail(db, team.id, access, item)
+
+
+# ========== TEAM LIBRARY: ADOPT OR DISCARD A DRAFT ==========
+
+async def _versioned_item(db, team_id, item_id, user, version):
+    team, access = await _team_for(db, team_id, user, A.may_edit_library, write=True)
+    item = await _team_item(db, team.id, item_id)
+    check_version(item, version)
+    if item.kind not in V.VERSIONED_KINDS:
+        raise HTTPException(400, "Only a page or file has versions.")
+    return team, access, item
+
+
+@router.post("/{team_id}/library/{item_id}/adopt", response_model=S.TeamLibraryItemDetail)
+async def adopt_library_item(team_id: int, item_id: int, data: S.TeamLibraryAdopt, db: Db, user: Viewer):
+    """Put the draft in force: the one beside the adopted version, or an item
+    never adopted. Members read it from now on, and the version it replaces
+    stays readable by library editors. A left-out effective date keeps the
+    item's own on a first adoption, and is not recorded otherwise."""
+    team, access, item = await _versioned_item(db, team_id, item_id, user, data.version)
+    if item.status == "adopted" and await V.draft_of(db, item) is None:
+        raise HTTPException(409, V.NO_DRAFT)
+    keep = item.status == "draft" and "effective_on" not in data.model_fields_set
+    row = await V.adopt(db, item, user, approved_by=data.approved_by, ask_again=data.ask_again,
+                        effective_on=item.effective_on if keep else data.effective_on)
+    item.version += 1
+    item.updated_at = datetime.now(timezone.utc)
+    item.updated_by_id = user.id
+    record_team_history(db, team.id, "library.adopted", user, details=_about(item, number=row.number))
+    await db.commit()
+    return await _item_detail(db, team.id, access, item)
+
+
+@router.delete("/{team_id}/library/{item_id}/draft", response_model=S.TeamLibraryItemDetail)
+async def discard_library_draft(team_id: int, item_id: int, data: S.TeamVersion, db: Db, user: Viewer):
+    """Delete the draft beside an adopted page or file. What is in force is untouched."""
+    team, access, item = await _versioned_item(db, team_id, item_id, user, data.version)
+    paths = await V.discard_draft(db, item)
+    item.version += 1
+    record_team_history(db, team.id, "library.draft_discarded", user, details=_about(item))
+    await db.commit()
+    L.remove_files(paths)
+    return await _item_detail(db, team.id, access, item)
+
+
+# ========== TEAM LIBRARY: READ AND UNDERSTOOD ==========
+
+@router.post("/{team_id}/library/{item_id}/confirm", response_model=S.TeamLibraryItemDetail)
+async def confirm_library_item(team_id: int, item_id: int, data: S.TeamLibraryConfirm, db: Db, user: Viewer):
+    """The signed-in member has read this version and understood it. 409 when
+    a newer version has been adopted since they opened it."""
+    team, access = await _team_for(db, team_id, user, write=True)
+    item = await _readable_item(db, team, access, item_id)
+    if not A.may_confirm_library_item(access, item):
+        raise HTTPException(403, "This item isn't asking you to confirm that you have read it.")
+    await V.confirm(db, item, access.membership_id, data.version_id)
+    await db.commit()
+    return await _item_detail(db, team.id, access, item)
+
+
+async def _confirmations(db, team_id, access, item) -> S.TeamLibraryConfirmations:
+    version = await V.adopted_of(db, item)
+    given = (await V.confirmations_of(db, [item])).get(item.id, {})
+    people = []
+    for member, account, profile, target, *_ in (await load_team_targets(db, team_id)).values():
+        if member.stage not in TEAMMATE_STAGES:
+            continue
+        row, number = given.get(member.id, (None, None))
+        people.append(S.TeamLibraryConfirmationPerson(
+            member=S.TeamLibraryPerson(membership_id=member.id, name=display_name(member, account, profile),
+                                       callsign=display_callsign(member, account, profile)),
+            confirmed_at=row.confirmed_at if row is not None else None, number=number,
+            recorded_by=row.recorded_by_label if row is not None else None,
+            may_record=row is None and A.may_record_library_confirmation(access, item, target, member.user_id is not None)))
+    people.sort(key=lambda p: (p.confirmed_at is not None, (p.member.name or p.member.callsign or "").casefold(),
+                               p.member.membership_id))
+    confirmed = sum(p.confirmed_at is not None for p in people)
+    return S.TeamLibraryConfirmations(version_id=version.id, number=version.number, confirmed=confirmed,
+                                      not_confirmed=len(people) - confirmed,
+                                      people=people if A.may_see_library_people(access) else None)
+
+
+@router.get("/{team_id}/library/{item_id}/confirmations", response_model=S.TeamLibraryConfirmations)
+async def library_confirmations(team_id: int, item_id: int, db: Db, user: Viewer):
+    """Which teammates have confirmed reading an item, those who haven't
+    first. Staff only, while the item is asking."""
+    team, access = await _team_for(db, team_id, user)
+    item = await _readable_item(db, team, access, item_id)
+    if not A.may_see_library_confirmations(access, item):
+        raise HTTPException(403, "Only team staff can see who has read this, while the team is being asked.")
+    return await _confirmations(db, team.id, access, item)
+
+
+@router.post("/{team_id}/library/{item_id}/confirmations/{membership_id}", response_model=S.TeamLibraryConfirmations)
+async def record_library_confirmation(team_id: int, item_id: int, membership_id: int, data: S.TeamLibraryConfirm,
+                                      db: Db, user: Viewer):
+    """Staff write down that a member with no account has read the version in
+    force. The row names who recorded it."""
+    team, access = await _team_for(db, team_id, user, write=True)
+    item = await _readable_item(db, team, access, item_id)
+    if not A.may_see_library_confirmations(access, item):
+        raise HTTPException(403, "Only team staff can record this, while the team is being asked.")
+    member, _, _, target = await load_member(db, team.id, membership_id, access)
+    if not A.may_record_library_confirmation(access, item, target, member.user_id is not None):
+        raise HTTPException(403, "Members with an account confirm this themselves.")
+    if await V.confirm(db, item, member.id, data.version_id, recorded_by=user):
+        record_team_history(db, team.id, "library.confirmation_recorded", user, member, details=_about(item))
+    await db.commit()
+    return await _confirmations(db, team.id, access, item)
 
 
 @router.delete("/{team_id}/library/{item_id}", status_code=204)
@@ -520,6 +739,9 @@ async def delete_library_item(team_id: int, item_id: int, data: S.TeamVersion, d
     # SQLite here enforces no foreign key, so clear and delete the dependents by hand.
     await db.execute(update(TeamLibraryItem).where(TeamLibraryItem.superseded_by_id == item.id)
                      .values(superseded_by_id=None))
+    await db.execute(update(TeamOpenAction).where(TeamOpenAction.library_item_id == item.id)
+                     .values(library_item_id=None))
+    await V.delete_versions(db, item)
     await db.execute(delete(TeamLibraryPageVersion).where(TeamLibraryPageVersion.item_id == item.id))
     await db.execute(delete(TeamLibraryFile).where(TeamLibraryFile.item_id == item.id))
     record_team_history(db, team.id, "library.item_removed", user, details=_about(item))

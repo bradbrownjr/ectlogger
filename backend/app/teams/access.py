@@ -386,7 +386,7 @@ def may_read_library_item(a: TeamAccess, item) -> bool:
         # Editors, and still the team's administrators and library editors
         # once it is archived: archiving makes the library read-only, it does
         # not hide the team's own drafts from them.
-        return a.is_team_admin or a.is_library_editor
+        return may_see_library_drafts(a)
     if item.visibility == "public":
         return may_see_public_page(a)
     if item.visibility == "members":
@@ -396,12 +396,20 @@ def may_read_library_item(a: TeamAccess, item) -> bool:
     return False  # an unknown visibility reads as hidden
 
 
-def may_read_library_file(a: TeamAccess, item, file) -> bool:
-    """The current file: anyone who may read the item. A replaced file (the
-    file history): only those who may edit the library."""
+def may_see_library_drafts(a: TeamAccess) -> bool:
+    """The draft waiting beside a page or file in force, that there is one,
+    and its file: the readers of a draft item, archived team included. Nobody
+    else is told, not even roster staff."""
+    return a.is_team_admin or a.is_library_editor
+
+
+def may_read_library_file(a: TeamAccess, item, file, *, is_draft=False) -> bool:
+    """The current file: anyone who may read the item. The draft waiting to
+    replace it (is_draft), and a replaced file (the file history): only
+    library editors."""
     if not may_read_library_item(a, item):
         return False
-    return file.is_current or may_edit_library(a)
+    return file.is_current or (may_see_library_drafts(a) if is_draft else may_edit_library(a))
 
 
 def may_see_library_history(a: TeamAccess) -> bool:
@@ -414,6 +422,39 @@ def may_see_library_people(a: TeamAccess) -> bool:
     to someone who may see the team's directory: a public item never
     discloses who is on the roster."""
     return may_see_directory(a)
+
+
+def may_see_library_approval(a: TeamAccess) -> bool:
+    """Who approved a version, as typed: the team's own readers. It may name
+    a person, so a public item leaves it out for a visitor."""
+    return may_see_members_view(a)
+
+
+# ---------- Read and understood (app/teams/library_versions.py) ----------
+# A member confirms the version in force and sees only their own answer. Staff
+# who may read the item see how many have and haven't, and who, when they may
+# see the directory. Staff record it for a member with no account; a member
+# with one confirms it themselves. It is not training and gates nothing.
+
+def library_item_asks(item) -> bool:
+    """Whether teammates are being asked: switched on, in force, and open to
+    every member. A staff item asks nobody, since most could not open it."""
+    return (bool(item.confirm_requested) and item.kind in ("page", "file") and item.status == "adopted"
+            and item.visibility != "staff")
+
+
+def may_confirm_library_item(a: TeamAccess, item) -> bool:
+    return (library_item_asks(item) and a.is_teammate and a.membership_id is not None and not a.archived
+            and may_read_library_item(a, item))
+
+
+def may_see_library_confirmations(a: TeamAccess, item) -> bool:
+    return library_item_asks(item) and _library_staff(a) and may_read_library_item(a, item)
+
+
+def may_record_library_confirmation(a: TeamAccess, item, t: "MemberTarget", has_account: bool) -> bool:
+    return (may_see_library_confirmations(a, item) and may_see_library_people(a) and not has_account
+            and t.stage in TEAMMATE_STAGES and (may_edit_library(a) or may_manage_member(a, t)))
 
 
 def may_remove_library_item(a, linked):
@@ -429,7 +470,14 @@ def library_item_actions(a: TeamAccess, item, *, linked=False) -> Dict[str, bool
         "delete": may_remove_library_item(a, linked),
         "replace_file": edit and item.kind == "file",
         "see_history": may_see_library_history(a) and item.kind in ("file", "page"),
+        "confirm": may_confirm_library_item(a, item),
+        "see_confirmations": may_see_library_confirmations(a, item),
     }
+
+
+def may_adopt_library_item(a: TeamAccess, item, has_draft: bool) -> bool:
+    """Put a draft in force: the one beside a page or file, or an item never adopted."""
+    return may_edit_library(a) and item.kind in ("page", "file") and (has_draft or item.status == "draft")
 
 
 def note_library_support_read(db: AsyncSession, a: TeamAccess, user, team, items, what: str) -> bool:
@@ -438,6 +486,62 @@ def note_library_support_read(db: AsyncSession, a: TeamAccess, user, team, items
     items = list(items)
     return note_support_read(db, a, user, team, what,
                              rule=lambda x: all(may_read_library_item(x, item) for item in items))
+
+
+# =============================================================================
+# OPEN ACTIONS AND HANDING OVER (5.18; app/teams/open_actions.py, handover.py)
+# =============================================================================
+# The team's list of what needs doing. It fits the tiers already here:
+#
+#   read      the members' view: teammates, and a site admin in admin mode
+#             (logged). Never section leadership, an applicant, a former,
+#             interested or external member, or a visitor.
+#   change    team administrators, whole-team roster managers and library
+#             editors, until the team is archived. A roster manager over units
+#             reads only, since an action belongs to the whole team.
+#   close     the same people, and whoever has the action.
+#   links     named only to a viewer who may read what is linked, by that
+#             record's own rule. An action never opens a draft or a callout.
+#   holder    named to directory viewers, and to the holder.
+#
+# Handing over is the team administrator's. It moves library items and open
+# actions, and never a permission, an activity or equipment.
+
+def may_see_open_actions(a: TeamAccess) -> bool:
+    return may_see_members_view(a)
+
+
+def may_manage_open_actions(a: TeamAccess) -> bool:
+    return (a.is_team_admin or a.roster_whole_team or a.is_library_editor) and not a.archived
+
+
+def may_close_open_action(a: TeamAccess, action) -> bool:
+    if action.closed_at is not None or a.archived:
+        return False
+    return may_manage_open_actions(a) or has_open_action(a, action)
+
+
+def has_open_action(a: TeamAccess, action) -> bool:
+    return a.is_teammate and a.membership_id is not None and action.holder_membership_id == a.membership_id
+
+
+def may_see_action_holder(a: TeamAccess, action) -> bool:
+    return may_see_directory(a) or has_open_action(a, action)
+
+
+def attention_open_actions(a: TeamAccess) -> bool:
+    """The count of overdue actions, whoever has them, for team administrators."""
+    return a.is_team_admin and not a.archived
+
+
+def attention_own_open_action(a: TeamAccess, action) -> bool:
+    return has_open_action(a, action) and not a.archived
+
+
+def may_hand_over(a: TeamAccess) -> bool:
+    """See everything a member holds, and move their library items and open
+    actions to a teammate."""
+    return a.is_team_admin and not a.archived
 
 
 # =============================================================================
@@ -466,6 +570,13 @@ def may_see_radio_plans(a: TeamAccess) -> bool:
 def may_see_radio_plan_drafts(a: TeamAccess) -> bool:
     """Drafts, earlier versions and archived plans."""
     return _library_staff(a)
+
+
+def may_read_radio_plan(a: TeamAccess, plan) -> bool:
+    """One plan (radio_plans.Plan): a teammate reads it while a version is
+    adopted and it is not archived."""
+    return may_see_radio_plans(a) and (
+        may_see_radio_plan_drafts(a) or (plan.adopted is not None and plan.row.archived_at is None))
 
 
 def may_edit_radio_plans(a: TeamAccess) -> bool:

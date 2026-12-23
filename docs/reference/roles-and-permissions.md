@@ -151,6 +151,14 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Open a **Team only** net from its link, its schedule's page, reports or statistics | Anyone, as for any other net |
 | Read the team's history | Team administrators; admins in admin mode |
 | Read the team's library | **Public** items: anyone who can see the team's page. **Members** items: teammates, team administrators, roster managers, library editors, and admins in admin mode. **Staff** items: team administrators, roster managers and library editors. Drafts: team administrators and library editors |
+| Read a library item's draft change and its earlier adopted versions, and adopt or discard a draft | Team administrators and library editors. Adopting and discarding need a team that isn't archived |
+| Ask members to confirm they have read an adopted page or file | Team administrators and library editors, while the team isn't archived |
+| Confirm you have read a library item | Teammates, for themselves, while the item asks. For a member with no account: team administrators, library editors, and roster managers over that member |
+| See who has confirmed reading a library item | Team administrators, roster managers and library editors. Names need access to the team's directory. A member sees only their own |
+| Read the team's open actions | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
+| Add or change an open action | Team administrators, library editors, and roster managers for the whole team, while the team isn't archived |
+| Close an open action | The same people, and the member who has it |
+| See everything a member holds, and hand over their library items and open actions | Team administrators, while the team isn't archived. Permissions, activities and equipment are listed, never moved |
 | Add, change, replace the file of or remove a library item | Team administrators and library editors, while the team isn't archived |
 | See an item's earlier files or earlier page versions | Team administrators and library editors |
 | Download a library page as a PDF | Anyone who can read the page |
@@ -188,7 +196,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 
 </div>
 
-While a team is archived, nobody can change its roster, settings, units, permissions, library, agencies, radio plans, callouts or locations, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
+While a team is archived, nobody can change its roster, settings, units, permissions, library, open actions, agencies, radio plans, callouts or locations, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
 
 ## The grid
 

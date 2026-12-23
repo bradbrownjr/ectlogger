@@ -22,7 +22,9 @@ from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams import custody as C
 from app.teams import guides as G
+from app.teams import library_versions as V
 from app.teams import maintenance as M
+from app.teams import open_actions
 from app.teams import sweeps as W
 from app.teams import ownership as O
 from app.teams import training as T
@@ -37,7 +39,7 @@ KIND_ORDER = ("own_review", "own_background_check", "equipment_acknowledge", "ow
               "applications", "change_requests", "claims", "training", "background_checks", "equipment_overdue",
               "equipment_to_recover", "form_8282", "grant_inventory", "library_review",
               "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
-              "kit_guide_review", "kit_guide_problems")
+              "kit_guide_review", "kit_guide_problems", "library_confirm", "own_action_overdue", "actions_overdue")
 
 
 @router.get("/{team_id}/attention", response_model=S.TeamAttentionResponse, response_model_exclude_none=True)
@@ -168,6 +170,23 @@ async def attention(team_id: int, db: Db, user: SignedIn):
             items.append(S.TeamAttentionItem(
                 kind="library_review", status=OVERDUE if item.review_on < today else DUE, on=item.review_on,
                 item_id=item.id, item_kind=item.kind, title=item.title))
+
+    # ---------- Library items the viewer is asked to confirm they have read ----------
+    asking = [item for item in await db.scalars(select(TeamLibraryItem).where(
+        TeamLibraryItem.team_id == team.id, TeamLibraryItem.confirm_requested.is_(True)))
+        if A.may_confirm_library_item(access, item)]
+    if asking:
+        confirmed = await V.confirmations_of(db, asking, access.membership_id)
+        items.extend(S.TeamAttentionItem(kind="library_confirm", item_id=item.id, item_kind=item.kind, title=item.title)
+                     for item in asking if item.id not in confirmed)
+
+    # ---------- Open actions past their due date (teams/open_actions.py) ----------
+    if access.is_teammate:
+        late = await open_actions.overdue(db, access)
+        items.extend(S.TeamAttentionItem(kind="own_action_overdue", item_id=row.id, title=row.what, status=OVERDUE,
+                                         on=row.due_on) for row in late if A.attention_own_open_action(access, row))
+        if late and A.attention_open_actions(access):
+            items.append(S.TeamAttentionItem(kind="actions_overdue", count=len(late), on=late[0].due_on))
 
     # ---------- Equipment custody (teams/custody.py) ----------
     # Shown, never acted on: a due date passing, a pending acknowledgment or a

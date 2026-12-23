@@ -50,10 +50,6 @@ async def _editable(db, team_id, plan_id, user, *, archived=False):
     return team, access, plan
 
 
-def _readable(access, plan: R.Plan) -> bool:
-    return A.may_see_radio_plan_drafts(access) or (plan.adopted is not None and plan.row.archived_at is None)
-
-
 async def _responses(db, access, plans) -> list[S.RadioPlanResponse]:
     staff = A.may_see_radio_plan_drafts(access)
     shared = await R.shared_frequencies(db, [e for p in plans for entries in p.entries.values() for e in entries])
@@ -91,7 +87,7 @@ async def list_radio_plans(team_id: int, db: Db, user: Viewer, include_archived:
     archived plans after the others."""
     team, access = await _team_for(db, team_id, user, A.may_see_radio_plans)
     staff = A.may_see_radio_plan_drafts(access)
-    plans = [p for p in await R.load_plans(db, team.id) if _readable(access, p)
+    plans = [p for p in await R.load_plans(db, team.id) if A.may_read_radio_plan(access, p)
              and (p.row.archived_at is None or include_archived)]
     plans.sort(key=lambda p: p.row.archived_at is not None)
     response = S.RadioPlanList(plans=await _responses(db, access, plans), may_edit=A.may_edit_radio_plans(access),
@@ -130,7 +126,7 @@ async def get_radio_plan(team_id: int, plan_id: int, db: Db, user: Viewer):
     """One plan. 404 for a teammate when only a draft exists, or it is archived."""
     team, access = await _team_for(db, team_id, user, A.may_see_radio_plans)
     plan = await _plan(db, team.id, plan_id)
-    if not _readable(access, plan):
+    if not A.may_read_radio_plan(access, plan):
         raise HTTPException(404, PLAN_NOT_FOUND)
     response = (await _responses(db, access, [plan]))[0]
     if A.note_support_read(db, access, user, team, "radio plans", rule=A.may_see_radio_plans):

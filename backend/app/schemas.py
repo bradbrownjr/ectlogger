@@ -5361,6 +5361,9 @@ class TeamMemberActions(BaseModel):
     # training records or level sign-offs that staff may delete on the
     # member's request (access.may_delete_former_training).
     delete_training: bool | None = None
+    # Member page only, and only when true: see what this person holds and
+    # hand it over (access.may_hand_over).
+    hand_over: bool | None = None
 
 
 class TeamFollowUpCreate(TeamVersion):
@@ -5419,12 +5422,18 @@ class TeamAttentionItem(BaseModel):
       "overdue"), until it is marked filed.
     - grant_inventory: equipment staff, grant-funded items whose last physical
       inventory is missing or over two years old (count, `on` the earliest day
-      one fell due, none when every one has no date)."""
+      one fell due, none when every one has no date).
+    - library_confirm: a page or file the viewer is asked to confirm they have
+      read and hasn't (item_id, item_kind, title).
+    - own_action_overdue: an open action the viewer has, past its due date
+      (item_id the action's id, title what it says, status "overdue", `on`).
+    - actions_overdue: team administrators, open actions past their due date
+      (count, `on` the earliest)."""
     kind: Literal["applications", "change_requests", "claims", "reviews", "own_review", "training", "library_review",
                   "own_background_check", "background_checks", "equipment_acknowledge", "own_equipment_overdue",
                   "equipment_overdue", "equipment_to_recover", "form_8282", "grant_inventory",
                   "own_maintenance", "maintenance_overdue", "maintenance_failed_blocking", "antenna_sweep_needed", "antenna_sweep_review",
-                  "kit_guide_review", "kit_guide_problems"]
+                  "kit_guide_review", "kit_guide_problems", "library_confirm", "own_action_overdue", "actions_overdue"]
     on: date | None = None
     count: int | None = None
     # training: members missing a required course (missing), members with a
@@ -5811,11 +5820,29 @@ class TeamLibraryItemUpdate(TeamVersion):
     superseded_by_id: int | None = None
     visibility: LibraryVisibility | None = None
     sort_order: int | None = Field(None, ge=0, le=100_000, strict=True)
+    # Ask teammates to confirm they have read the version in force.
+    confirm_requested: bool | None = None
 
     @model_validator(mode="after")
     def required_stay_set(self):
         return _no_nulls(self, ("title", "category", "url", "body", "reference_id", "status", "visibility",
-                                "sort_order"))
+                                "sort_order", "confirm_requested"))
+
+
+class TeamLibraryAdopt(TeamVersion):
+    """Put a draft in force. approved_by is who agreed to it, as typed. Left
+    out, the item reads "Approved by: not recorded"."""
+    model_config = {"extra": "forbid"}
+    approved_by: Annotated[str, Field(max_length=200), AfterValidator(clean_text)] | None = None
+    effective_on: date | None = None
+    # When teammates are being asked to read the item: ask everyone again.
+    ask_again: bool = False
+
+
+class TeamLibraryConfirm(BaseModel):
+    """version_id: the version that was read, so a newer one is never confirmed by mistake."""
+    model_config = {"extra": "forbid"}
+    version_id: int = Field(gt=0, strict=True)
 
 
 class TeamLibraryPerson(BaseModel):
@@ -5841,6 +5868,31 @@ class TeamLibraryItemActions(BaseModel):
     delete: bool
     replace_file: bool
     see_history: bool
+    # Read and understood: answer for oneself, and see who has.
+    confirm: bool
+    see_confirmations: bool
+    # Put the draft in force: the one beside it, or the item itself.
+    adopt: bool = False
+
+
+class TeamLibraryAdoption(BaseModel):
+    """A version of a page or file as it was adopted. A null adopted_at is an
+    item adopted before versions were kept."""
+    version_id: int
+    number: int
+    adopted_at: datetime | None = None
+    effective_on: date | None = None
+    # The team's own readers only.
+    approved_by: str | None = None
+    # Directory viewers only.
+    adopted_by: str | None = None
+
+
+class TeamLibraryOwnConfirmation(BaseModel):
+    """The viewer's own answer to "read and understood", null while not confirmed."""
+    confirmed_at: datetime | None = None
+    number: int | None = None
+    recorded_by: str | None = None
 
 
 class TeamLibraryItemResponse(BaseModel):
@@ -5864,6 +5916,13 @@ class TeamLibraryItemResponse(BaseModel):
     sort_order: int
     # The current file, for a file item.
     file: TeamLibraryFileSummary | None = None
+    # The version in force, for a page or file out of draft.
+    adoption: TeamLibraryAdoption | None = None
+    # Library editors only: a draft is waiting, and teammates are asked to read it.
+    has_draft: bool | None = None
+    confirm_requested: bool | None = None
+    # Only while the viewer is being asked.
+    confirmation: TeamLibraryOwnConfirmation | None = None
     created_at: datetime
     updated_at: datetime | None = None
     version: int
@@ -5882,9 +5941,50 @@ class TeamLibraryPageVersionSummary(BaseModel):
     is_current: bool
 
 
+class TeamLibraryDraft(BaseModel):
+    """The change waiting beside the version in force."""
+    number: int
+    body: str | None = None
+    file: TeamLibraryFileSummary | None = None
+    updated_at: datetime
+    updated_by: str | None = None
+
+
+class TeamLibraryEarlierVersion(TeamLibraryAdoption):
+    # The file it adopted, for a file item. A page's text is read by version.
+    file: TeamLibraryFileSummary | None = None
+
+
+class TeamLibraryAdoptedText(TeamLibraryAdoption):
+    body: str
+
+
+class TeamLibraryConfirmationPerson(BaseModel):
+    member: TeamLibraryPerson
+    confirmed_at: datetime | None = None
+    number: int | None = None
+    recorded_by: str | None = None
+    # Staff may write it down for this person, who has no account.
+    may_record: bool = False
+
+
+class TeamLibraryConfirmations(BaseModel):
+    """Who has confirmed reading an item. people is null for a viewer who may
+    not see the team's directory, who gets the counts."""
+    version_id: int
+    number: int
+    confirmed: int
+    not_confirmed: int
+    people: list[TeamLibraryConfirmationPerson] | None = None
+
+
 class TeamLibraryItemDetail(TeamLibraryItemResponse):
     guide_kits: list["TeamAssetRef"] | None = None
+    # What is in force; never the draft.
     body: str | None = None
+    # Library editors only.
+    draft: TeamLibraryDraft | None = None
+    earlier: list[TeamLibraryEarlierVersion] | None = None
     # History, sent only to those who may edit the library: every saved page
     # body (without the text) and every file ever uploaded, newest first.
     page_versions: list[TeamLibraryPageVersionSummary] | None = None
@@ -5893,6 +5993,151 @@ class TeamLibraryItemDetail(TeamLibraryItemResponse):
 
 class TeamLibraryPageVersionResponse(TeamLibraryPageVersionSummary):
     body: str
+
+
+# ========== OPEN ACTIONS AND HANDING OVER (teams/open_actions.py, handover.py) ==========
+ActionLinkKind = Literal["library", "activity", "callout", "kit", "radio_plan"]
+ActionWhat = Annotated[str, Field(min_length=1, max_length=500), AfterValidator(_library_text("Say what needs doing"))]
+ActionClosing = Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(_library_text("Say how it was closed"))]
+ActionRetestResult = Annotated[str, Field(max_length=2000), AfterValidator(clean_text)]
+ActionSource = Annotated[str, Field(max_length=300), AfterValidator(clean_text)]
+
+
+class OpenActionLinkInput(BaseModel):
+    model_config = {"extra": "forbid"}
+    kind: ActionLinkKind
+    id: int = Field(gt=0, strict=True)
+
+
+class OpenActionCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+    what: ActionWhat
+    holder_membership_id: int | None = Field(None, gt=0, strict=True)
+    due_on: date | None = None
+    source: ActionSource | None = None
+    link: OpenActionLinkInput | None = None
+    retest_on: date | None = None
+
+
+class OpenActionUpdate(TeamVersion):
+    """Send only the fields to change. A closed action takes only its retest."""
+    model_config = {"extra": "forbid"}
+    what: ActionWhat | None = None
+    holder_membership_id: int | None = Field(None, gt=0, strict=True)
+    due_on: date | None = None
+    source: ActionSource | None = None
+    link: OpenActionLinkInput | None = None
+    retest_on: date | None = None
+    retest_result: ActionRetestResult | None = None
+
+    @model_validator(mode="after")
+    def required_stay_set(self):
+        return _no_nulls(self, ("what",))
+
+
+class OpenActionClose(TeamVersion):
+    model_config = {"extra": "forbid"}
+    how: ActionClosing
+
+
+class OpenActionLink(BaseModel):
+    kind: ActionLinkKind
+    id: int
+    title: str
+    # A library link: a page opens on its own page, a link or reference in the list.
+    item_kind: str | None = None
+
+
+class OpenActionHolder(TeamLibraryPerson):
+    on_team: bool
+
+
+class OpenActionActions(BaseModel):
+    edit: bool
+    close: bool
+
+
+class OpenActionResponse(BaseModel):
+    id: int
+    what: str
+    # Null with holder_hidden: someone has it, and the viewer may not see the directory.
+    holder: OpenActionHolder | None = None
+    holder_hidden: bool = False
+    mine: bool = False
+    due_on: date | None = None
+    overdue: bool = False
+    source: str | None = None
+    link: OpenActionLink | None = None
+    # Someone who may change the action, but not open what it links to.
+    link_hidden: bool = False
+    created_at: datetime
+    created_by: str | None = None
+    closed_at: datetime | None = None
+    closed_by: str | None = None
+    closed_how: str | None = None
+    retest_on: date | None = None
+    retest_result: str | None = None
+    version: int
+    actions: OpenActionActions
+
+
+class OpenActionList(BaseModel):
+    open: list[OpenActionResponse]
+    # Newest first.
+    closed: list[OpenActionResponse]
+    may_add: bool
+
+
+class OpenActionOptions(BaseModel):
+    """What the form offers. people is null when the viewer may not see the directory."""
+    people: list[TeamLibraryPerson] | None = None
+    links: list[OpenActionLink]
+
+
+class HeldLibraryItem(BaseModel):
+    item_id: int
+    title: str
+    kind: str
+    status: str
+    role: Literal["owner", "deputy"]
+
+
+class HeldAction(BaseModel):
+    id: int
+    what: str
+    due_on: date | None = None
+
+
+class HeldPermission(BaseModel):
+    kind: str
+    unit: str | None = None
+
+
+class TeamMemberHoldings(BaseModel):
+    """Everything a member holds. library and actions can be handed over; the
+    rest is changed where it lives."""
+    member: TeamLibraryPerson
+    library: list[HeldLibraryItem]
+    actions: list[HeldAction]
+    activities: list["TeamIdentity"]
+    equipment: list["TeamAssetRef"]
+    permissions: list[HeldPermission]
+    # Teammates it can go to.
+    people: list[TeamLibraryPerson]
+
+
+class HandOverItem(BaseModel):
+    model_config = {"extra": "forbid"}
+    item_id: int = Field(gt=0, strict=True)
+    role: Literal["owner", "deputy"]
+
+
+class TeamHandOver(BaseModel):
+    """library and actions: the list as it was shown. 409 when it has changed."""
+    model_config = {"extra": "forbid"}
+    to_membership_id: int = Field(gt=0, strict=True)
+    library: list[HandOverItem] = Field(max_length=5000)
+    actions: list[Annotated[int, Field(gt=0, strict=True)]] = Field(max_length=5000)
 
 # ========== TEAMS EQUIPMENT (routers/teams_assets.py) ==========
 # The team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13, M3A-2). Values

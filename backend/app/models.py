@@ -3116,6 +3116,11 @@ class TeamLibraryItem(Base):
     is read only by those who may edit the library. owner, deputy and
     superseded_by must belong to the same team, checked in
     app/teams/library.py, since SQLite enforces no foreign key here.
+
+    Once a page or file is out of draft, body and the current
+    TeamLibraryFile are the version in force, which is what every reader
+    gets. A change to either waits on a TeamLibraryVersion in state "draft"
+    and reaches this row only when it is adopted (teams/library_versions.py).
     """
     __tablename__ = "team_library_items"
     __table_args__ = (UniqueConstraint("team_id", "reference_id", name="uq_team_library_reference"),)
@@ -3138,6 +3143,10 @@ class TeamLibraryItem(Base):
     superseded_by_id = Column(Integer, ForeignKey("team_library_items.id", ondelete="SET NULL"), nullable=True)
     visibility = Column(String(10), nullable=False, default="members")  # constants.LIBRARY_VISIBILITIES
     sort_order = Column(Integer, nullable=False, default=0)
+    # Teammates are asked to confirm they have read it. A confirmation counts
+    # when it is of this version number or a later one.
+    confirm_requested = Column(Boolean, nullable=False, default=False, server_default="0")
+    confirm_from_number = Column(Integer, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(UTCDateTime, nullable=False)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -3177,6 +3186,90 @@ class TeamLibraryPageVersion(Base):
     body = Column(Text, nullable=False)
     saved_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     saved_at = Column(UTCDateTime, nullable=False)
+
+
+class TeamLibraryVersion(Base):
+    """An adopted version of a page or file, or the draft waiting to replace
+    it (app/teams/library_versions.py). state: "draft" (at most one per item,
+    beside the version in force), "adopted" (in force, at most one) or
+    "replaced" (an earlier adopted one). A version keeps its own copy of a
+    page's text, and names its file. Once adopted, neither is written again.
+
+    An item that was never adopted has none: its text is on the item itself.
+    adopted_at null is an item adopted before versions were kept."""
+    __tablename__ = "team_library_versions"
+    # MySQL has no partial indexes; all writers also serialize under the team lock.
+    __table_args__ = (
+        UniqueConstraint("item_id", "number", name="uq_team_library_version"),
+        Index("uq_team_library_version_draft", "item_id", unique=True,
+              sqlite_where=text("state = 'draft'"), postgresql_where=text("state = 'draft'"))
+        .ddl_if(dialect=("sqlite", "postgresql")),
+        Index("uq_team_library_version_adopted", "item_id", unique=True,
+              sqlite_where=text("state = 'adopted'"), postgresql_where=text("state = 'adopted'"))
+        .ddl_if(dialect=("sqlite", "postgresql")),
+    )
+
+    id = Column(Integer, primary_key=True)
+    item_id = Column(Integer, ForeignKey("team_library_items.id", ondelete="CASCADE"), nullable=False, index=True)
+    number = Column(Integer, nullable=False)
+    state = Column(String(10), nullable=False, default="draft")
+    body = Column(Text)  # page kind
+    file_id = Column(Integer, ForeignKey("team_library_files.id", ondelete="SET NULL"), index=True)  # file kind
+    effective_on = Column(Date)
+    approved_by = Column(String(200))  # as typed, often the EMA
+    adopted_at = Column(UTCDateTime)
+    adopted_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    adopted_by_label = Column(String(255))
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    updated_by_label = Column(String(255))
+
+
+class TeamLibraryConfirmation(Base):
+    """A member has read a version of a library item and understood it. Not
+    training: nothing about courses, levels or task books reads it, and
+    nothing depends on it. recorded_by is set when staff wrote it down for
+    someone with no account."""
+    __tablename__ = "team_library_confirmations"
+    __table_args__ = (UniqueConstraint("version_id", "membership_id", name="uq_team_library_confirmation"),)
+
+    id = Column(Integer, primary_key=True)
+    version_id = Column(Integer, ForeignKey("team_library_versions.id", ondelete="CASCADE"), nullable=False)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    confirmed_at = Column(UTCDateTime, nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    recorded_by_label = Column(String(255))
+
+
+class TeamOpenAction(Base):
+    """Something the team has to do (app/teams/open_actions.py): what, who has
+    it, by when, where it came from and how it was closed. The source is typed
+    or one of the links; closing an action changes nothing on what it links
+    to. Open while closed_at is null. The retest is an optional second look."""
+    __tablename__ = "team_open_actions"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    what = Column(String(500), nullable=False)
+    holder_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), index=True)
+    due_on = Column(Date)
+    source = Column(String(300))  # as typed: "After-action review, October drill"
+    # At most one of these (open_actions.LINKS).
+    library_item_id = Column(Integer, ForeignKey("team_library_items.id", ondelete="SET NULL"), index=True)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="SET NULL"), index=True)
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="SET NULL"), index=True)
+    kit_id = Column(Integer, ForeignKey("team_assets.id", ondelete="SET NULL"), index=True)
+    radio_plan_id = Column(Integer, ForeignKey("team_radio_plans.id", ondelete="SET NULL"), index=True)
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    created_by_label = Column(String(255))
+    closed_at = Column(UTCDateTime)
+    closed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    closed_by_label = Column(String(255))
+    closed_how = Column(Text)
+    retest_on = Column(Date)
+    retest_result = Column(Text)
+    version = Column(Integer, nullable=False, default=1)
 
 
 class TeamRadioPlan(Base):
