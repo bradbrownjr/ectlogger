@@ -27,7 +27,7 @@ from app.models import (
     TeamTagBoard, TeamTagDevice, TeamUnitAssignment, User,
 )
 from app.teams import access as A
-from app.teams import accountability, custody
+from app.teams import accountability, custody, service_requests
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.members import check_version, member_target, new_member_record, now
@@ -163,7 +163,8 @@ def _board_actions(access, board, people, own, anyone_listed):
         change_kind=A.may_change_activity_kind(access, board),
         change_line=A.may_change_activity_line(access, board, anyone_listed),
         everyone_out=A.may_tag_everyone_out(access, board), edit_meeting=A.may_edit_meeting(access, board),
-        add_attendees=A.may_add_attendees(access, board), claim=A.may_claim_attendance(access, board, own),
+        add_attendees=A.may_add_attendees(access, board),
+        record_request=A.may_record_activity_request(access, board), claim=A.may_claim_attendance(access, board, own),
     )
 
 
@@ -456,7 +457,9 @@ async def board_detail(db, access, board):
     # with the action, so the client never has to reconstruct their grant.
     guest_units = [unit_id for unit_id in sorted(access.roster_units)
                    if A.may_add_tag_guest(access, board, A.MemberTarget(0, "external", frozenset({unit_id})))]
-    return dict(**result, tags=rows, handovers=handovers, tag_choices=choices, keeper_choices=keepers,
+    request = await service_requests.request_response(
+        db, await service_requests.load_request(db, board_id=board.id))
+    return dict(**result, request=request, tags=rows, handovers=handovers, tag_choices=choices, keeper_choices=keepers,
                 guest_unit_ids=guest_units)
 
 

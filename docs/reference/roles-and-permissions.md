@@ -162,13 +162,19 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | See an item's cost, value, insurance and grant details, its ownership history and documents, its donations, and the owners' nonprofit details | Team administrators and equipment managers. Admins in admin mode read the owner names only |
 | Add, change, archive or restore an owner; transfer or dispose of an item; correct a row; attach a document; record a donation; print or mark sent an acknowledgment letter; mark Form 8282 filed; download the two owner reports | Team administrators and equipment managers, while the team isn't archived |
 | Give a member's own equipment item to the team | The member, team administrators and equipment managers, while the team isn't archived |
-| Read the team's agencies and the phone numbers and email addresses of the people there | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
+| Read the team's agencies, the phone numbers and email addresses of the people there, and who may activate the team | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See an agency's agreement, its review date, and notes on agencies and their contacts | Team administrators and roster managers over the whole team; admins in admin mode |
 | Add, change, archive or restore an agency, and add, change or remove its contacts | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Read the team's adopted radio plans and print their cards | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | Read a radio plan's draft and earlier versions, and archived plans | Team administrators, roster managers and library editors |
 | Write, adopt, discard, archive or restore a radio plan | Team administrators and library editors, while the team isn't archived |
 | See a team's radio plan channels first in the frequency list of a net or schedule linked to it | Teammates who can edit the net or schedule |
+| Read every callout, with everyone on it, the calls and the answers | Team administrators and roster managers |
+| Read a callout that includes you, and answer it for yourself | Teammates; answering stops when the callout closes or the team is archived |
+| Open, change, close or reopen a callout, add people, link it, or record who asked for the team | Team administrators and roster managers over the whole team; a roster manager over units when everyone on it is in their units. Not while the team is archived |
+| Record a call or an answer for someone on a callout | Team administrators and roster managers, for the people they manage, while the callout is open and the team isn't archived |
+| See a phone number or a staff note on a callout | Whoever sees it on that person's record |
+| Record who asked for the team on a drill or activation | The activity's keeper, team administrators and roster managers over the whole team, while the team isn't archived |
 | Read the team's locations by name and type | Teammates (the supported ones only), team administrators, roster managers, library editors, equipment managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See every location, supported or not, with its address, coordinates, notes and other columns | Anyone who holds a permission on the team: team administrators, roster managers, library editors and equipment managers; admins in admin mode |
 | Add, change, archive or restore a location, or import a site list | Team administrators, while the team isn't archived |
@@ -182,7 +188,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 
 </div>
 
-While a team is archived, nobody can change its roster, settings, units, permissions, library, agencies, radio plans or locations, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
+While a team is archived, nobody can change its roster, settings, units, permissions, library, agencies, radio plans, callouts or locations, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
 
 ## The grid
 

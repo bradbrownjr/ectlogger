@@ -55,9 +55,19 @@ async def _managed_agency(db, team_id, agency_id, user, *, open_only=True):
     return team, access, agency
 
 
+async def _acceptors(db, access, agency_ids):
+    """A function from an agency id to its acceptors as this viewer may see them."""
+    if not A.may_see_directory(access):
+        return lambda _: None
+    found = await R.acceptors_by_agency(db, agency_ids)
+    return lambda agency_id: found.get(agency_id, [])
+
+
 async def _response(db, access, agency) -> S.TeamAgencyResponse:
     contacts = await R.agency_contacts(db, agency)
-    return S.TeamAgencyResponse(**R.agency_response(agency, contacts, notes=A.may_see_agency_notes(access)))
+    acceptors = await _acceptors(db, access, [agency.id])
+    return S.TeamAgencyResponse(**R.agency_response(agency, contacts, notes=A.may_see_agency_notes(access),
+                                                    acceptors=acceptors(agency.id)))
 
 
 # ========== READS ==========
@@ -73,8 +83,9 @@ async def list_agencies(team_id: int, db: Db, user: Viewer,
     team, access = await _team_for(db, team_id, user, A.may_see_agencies)
     notes = A.may_see_agency_notes(access)
     rows = await R.team_agencies(db, team.id, include_archived=include_archived)
+    acceptors = await _acceptors(db, access, [agency.id for agency, _ in rows])
     response = S.TeamAgencyList(
-        agencies=[S.TeamAgencyResponse(**R.agency_response(a, c, notes=notes)) for a, c in rows],
+        agencies=[S.TeamAgencyResponse(**R.agency_response(a, c, notes=notes, acceptors=acceptors(a.id))) for a, c in rows],
         may_manage=A.may_manage_agencies(access), may_see_notes=notes,
         archived_count=await R.archived_count(db, team.id),
     )
@@ -88,12 +99,15 @@ async def list_agencies(team_id: int, db: Db, user: Viewer,
 @router.post("/{team_id}/agencies", response_model=S.TeamAgencyResponse, status_code=201)
 async def add_agency(team_id: int, data: S.TeamAgencyCreate, db: Db, user: Viewer):
     """Add an agency. Request: name, kind, and optionally agreement,
-    agreement_review_on and notes. Response: the agency, with no contacts."""
+    agreement_review_on, activation_by, mission_scope, reporting_chain,
+    acceptor_ids (team members, by membership id) and notes. Response: the
+    agency, with no contacts."""
     team, access = await _team_for(db, team_id, user, A.may_manage_agencies, write=True)
-    agency = TeamServedAgency(team_id=team.id, **data.model_dump(), created_at=R.now(), created_by_id=user.id,
+    agency = TeamServedAgency(team_id=team.id, **data.model_dump(exclude={"acceptor_ids"}), created_at=R.now(), created_by_id=user.id,
                               version=1)
     db.add(agency)
     await db.flush()
+    await R.set_acceptors(db, agency, data.acceptor_ids or [])
     record_team_history(db, team.id, "agency.added", user, details=R.agency_details(agency))
     await db.commit()
     return await _response(db, access, agency)
@@ -107,6 +121,8 @@ async def update_agency(team_id: int, agency_id: int, data: S.TeamAgencyUpdate, 
     check_version(agency, data.version)
     values = data.model_dump(exclude_unset=True, exclude={"version"})
     changed = R.apply_changes(agency, values, R.AGENCY_FIELDS)
+    if "acceptor_ids" in values and await R.set_acceptors(db, agency, values["acceptor_ids"]):
+        changed.append("acceptors")
     if changed:
         R.touch(agency, user)
         record_team_history(db, team.id, "agency.changed", user, details=R.agency_details(agency, fields=changed))
@@ -152,8 +168,8 @@ def _note_moved(db, team, user, agency, moved):
 @router.post("/{team_id}/agencies/{agency_id}/contacts", response_model=S.TeamAgencyResponse, status_code=201)
 async def add_contact(team_id: int, agency_id: int, data: S.TeamAgencyContactCreate, db: Db, user: Viewer):
     """Add a person at the agency, last in its list. Request: name, and
-    optionally title, contact_role (primary or alternate), phone,
-    phone_alt, email and notes. A new primary makes the earlier primary
+    optionally title, contact_role (primary or alternate), may_activate,
+    phone, phone_alt, email and notes. A new primary makes the earlier primary
     alternate. Response: the agency with its contacts."""
     team, access, agency = await _managed_agency(db, team_id, agency_id, user)
     contacts = await R.agency_contacts(db, agency)

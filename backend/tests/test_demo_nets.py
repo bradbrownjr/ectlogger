@@ -20,6 +20,7 @@ from sqlalchemy import (
     func, insert, select,
 )
 
+from app.encrypted_types import EncryptedText
 from app.database import Base
 from app.types import UTCDateTime
 from sqlalchemy import JSON
@@ -516,7 +517,7 @@ def _value_for(column, n: int):
         return date.today()
     if isinstance(kind, Time):
         return dt_module.time(19, 0)
-    if isinstance(kind, (String, Text)):
+    if isinstance(kind, (String, Text, EncryptedText)):
         return f"x{n}"[: kind.length] if getattr(kind, "length", None) else f"x{n}"
     raise AssertionError(f"No test value for {column.table.name}.{column.name} ({kind!r})")
 

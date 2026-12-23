@@ -12,6 +12,7 @@ import SettingsInputAntennaIcon from '@mui/icons-material/SettingsInputAntenna';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import TeamTabs from '../../components/teams/TeamTabs';
 import Activities from '../../components/teams/boards/Activities';
@@ -26,7 +27,9 @@ import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, teamLocationApi, 
 import { getErrorMessage } from '../../utils/apiErrors';
 import { mayManageTeam } from '../../utils/teams';
 import { formatStatHours, hoursTileText } from '../../utils/teamHours';
+import { teamCalloutApi, type CalloutList } from '../../services/teamCallouts';
 import { teamRadioPlanApi, type RadioPlan } from '../../services/teamRadioPlans';
+import { calloutsTileText, EXERCISE_HEADING, waitingForMe } from '../../utils/callouts';
 import { radioPlansTileText } from '../../utils/radioPlan';
 import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, membersTileText } from '../../utils/teamHome';
 import { activityAddress, activityPath } from '../../utils/activities';
@@ -77,11 +80,12 @@ export default function TeamHome() {
   const [assets, setAssets] = useState<TeamAsset[]>();
   const [agencies, setAgencies] = useState<TeamAgency[]>();
   const [radioPlans, setRadioPlans] = useState<RadioPlan[]>();
+  const [callouts, setCallouts] = useState<CalloutList>();
   const [locations, setLocations] = useState<TeamLocationList>();
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setRadioPlans(undefined); setLocations(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
+    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setRadioPlans(undefined); setCallouts(undefined); setLocations(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
     const id = Number(teamId);
     if (!Number.isSafeInteger(id) || id < 1) { setUnavailable(true); setLoading(false); return () => { active = false; }; }
     teamApi.get(id).then(async (response) => {
@@ -98,6 +102,7 @@ export default function TeamHome() {
       requests.push(teamLibraryApi.list(id).then((result) => { if (active) setLibraryItems(result.data.items); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamAssetApi.list(id).then((result) => { if (active) setAssets(result.data.items); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamRadioPlanApi.list(id).then((result) => { if (active) setRadioPlans(result.data.plans); }).catch(() => undefined));
+      if (detail.actions.see_members_view) requests.push(teamCalloutApi(id).list().then((result) => { if (active) setCallouts(result.data); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamAgencyApi.list(id).then((result) => { if (active) setAgencies(result.data.agencies); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamLocationApi.list(id).then((result) => { if (active) setLocations(result.data); }).catch(() => undefined));
       const results = await Promise.allSettled(requests);
@@ -114,6 +119,12 @@ export default function TeamHome() {
   const mayManage = Boolean(team && mayManageTeam(team.actions));
 
   const overview = team && <Stack spacing={2}>
+      {/* ========== CALLOUTS WAITING FOR THE VIEWER ========== */}
+      {/* Shows for each open callout that names them and has no answer from them to its current version. */}
+      {waitingForMe(callouts).map((item) => <Alert key={item.id} severity="warning" action={<Button color="inherit" component={RouterLink}
+        to={`/teams/${team.id}/callouts/${item.id}`} sx={{ minHeight: 44 }}>Answer</Button>}>
+        {item.exercise ? `${EXERCISE_HEADING} callout` : 'Callout'}: {item.title}. {item.my_answer ? 'It has changed since you answered.' : 'No answer from you yet.'}
+      </Alert>)}
       {/* ========== HOURS ========== */}
       {/* The member count is on the Members tile below. */}
       {team.stats && [team.stats.hours_this_month, team.stats.hours_this_year].some((hours) => hours != null) && <Box component="section" aria-label="Team hours" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
@@ -141,7 +152,7 @@ export default function TeamHome() {
       {/* Section share and section links appear only for eligible viewers. */}
       {share && <SectionSummary share={share} />}
       {links && <SectionLinks links={links} />}
-      {/* ========== TILES: Members, Hours, Library, Equipment, Agencies, Radio plans, Locations (DESIGN.md "Card Grids") ========== */}
+      {/* ========== TILES: Members, Hours, Library, Equipment, Agencies, Callouts, Radio plans, Locations (DESIGN.md "Card Grids") ========== */}
       <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
         {/* Shows for whoever may see the directory; the roster page is its own check. */}
         {team.actions.see_directory && <HomeTile icon={<GroupsIcon />} title="Members" status={membersTileText(team.stats?.member_count)} to={`/teams/${team.id}/roster`} />}
@@ -153,6 +164,8 @@ export default function TeamHome() {
         {team.actions.see_members_view && <HomeTile icon={<Inventory2OutlinedIcon />} title="Equipment" status={equipmentTileText(assets)} to={`/teams/${team.id}/equipment`} />}
         {/* Teammates and staff only, the same people as the members' view (access.may_see_agencies). */}
         {team.actions.see_members_view && <HomeTile icon={<AccountBalanceOutlinedIcon />} title="Agencies" status={agenciesTileText(agencies)} to={`/teams/${team.id}/agencies`} />}
+        {/* Staff always; a member once a callout has named them. */}
+        {callouts && (callouts.sees_all || callouts.callouts.length > 0) && <HomeTile icon={<CampaignOutlinedIcon />} title="Callouts" status={calloutsTileText(callouts)} to={`/teams/${team.id}/callouts`} />}
         {/* Teammates and staff only (access.may_see_radio_plans). */}
         {team.actions.see_members_view && <HomeTile icon={<SettingsInputAntennaIcon />} title="Radio plans" status={radioPlansTileText(radioPlans)} to={`/teams/${team.id}/radio-plans`} />}
         {/* Teammates and staff only (access.may_see_locations); the page shows each viewer only what the server sent. */}

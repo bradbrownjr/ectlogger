@@ -8,6 +8,7 @@ from app.utils import normalize_email, normalize_spotter_number, looks_like_emai
 from app.logo_accent import logo_accent_colors
 from app.services.report_sections import parse_sections, validate_section_keys
 from app.services.skip_dates import LABEL_MAX_LENGTH, normalized_fields, validate_rule
+from app.teams.constants import PROGRAMS
 from app.teams.stations import (
     BANDS as STATION_BANDS, MAX_COMBINATIONS as STATION_MAX_COMBINATIONS, MODES as STATION_MODES,
     POWER_SOURCES as STATION_POWER_SOURCES, ordered as ordered_station_values,
@@ -4244,8 +4245,6 @@ def _team_name(value: str) -> str:
 
 
 def _team_programs(values: list[str]) -> list[str]:
-    from app.teams.constants import PROGRAMS
-
     if any(value not in PROGRAMS for value in values):
         raise ValueError("Choose a listed program")
     return list(dict.fromkeys(values))
@@ -6645,7 +6644,7 @@ class TeamCustodyResult(BaseModel):
 AgencyKind = Literal["emergency_management", "public_safety", "health_hospital", "shelter_relief", "government", "other"]
 AgencyName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a name"))]
 ContactRole = Literal["primary", "alternate"]
-AGENCY_OPTIONAL_TEXT = ("agreement", "notes")
+AGENCY_OPTIONAL_TEXT = ("agreement", "activation_by", "mission_scope", "reporting_chain", "notes")
 CONTACT_OPTIONAL_TEXT = ("title", "phone", "phone_alt", "email", "notes")
 
 
@@ -6665,12 +6664,20 @@ def _agency_email(value):
 AgencyEmail = Annotated[str, Field(max_length=255), AfterValidator(_agency_email)]
 
 
+AgencyAcceptors = Annotated[list[int], Field(max_length=50)]
+
+
 class TeamAgencyCreate(BaseModel):
     model_config = {"extra": "forbid"}
     name: AgencyName
     kind: AgencyKind = "emergency_management"
     agreement: str | None = Field(None, max_length=200)
     agreement_review_on: date | None = None
+    activation_by: str | None = Field(None, max_length=300)
+    mission_scope: str | None = Field(None, max_length=1000)
+    reporting_chain: str | None = Field(None, max_length=500)
+    # Team members who may accept a request, by membership id: the whole list.
+    acceptor_ids: AgencyAcceptors | None = None
     notes: str | None = Field(None, max_length=1000)
 
     @model_validator(mode="after")
@@ -6685,11 +6692,16 @@ class TeamAgencyUpdate(TeamVersion):
     kind: AgencyKind | None = None
     agreement: str | None = Field(None, max_length=200)
     agreement_review_on: date | None = None
+    activation_by: str | None = Field(None, max_length=300)
+    mission_scope: str | None = Field(None, max_length=1000)
+    reporting_chain: str | None = Field(None, max_length=500)
+    # Team members who may accept a request, by membership id: the whole list.
+    acceptor_ids: AgencyAcceptors | None = None
     notes: str | None = Field(None, max_length=1000)
 
     @model_validator(mode="after")
     def tidy(self):
-        _no_nulls(self, ("name", "kind"))
+        _no_nulls(self, ("name", "kind", "acceptor_ids"))
         return _blank_to_none(self, AGENCY_OPTIONAL_TEXT)
 
 
@@ -6698,6 +6710,7 @@ class TeamAgencyContactCreate(BaseModel):
     name: AgencyName
     title: str | None = Field(None, max_length=100)
     contact_role: ContactRole | None = None
+    may_activate: bool = Field(False, strict=True)
     phone: str | None = Field(None, max_length=40)
     phone_alt: str | None = Field(None, max_length=40)
     email: AgencyEmail | None = None
@@ -6714,6 +6727,7 @@ class TeamAgencyContactUpdate(TeamVersion):
     name: AgencyName | None = None
     title: str | None = Field(None, max_length=100)
     contact_role: ContactRole | None = None
+    may_activate: bool = Field(False, strict=True)
     phone: str | None = Field(None, max_length=40)
     phone_alt: str | None = Field(None, max_length=40)
     email: AgencyEmail | None = None
@@ -6721,7 +6735,7 @@ class TeamAgencyContactUpdate(TeamVersion):
 
     @model_validator(mode="after")
     def tidy(self):
-        _no_nulls(self, ("name",))
+        _no_nulls(self, ("name", "may_activate"))
         return _blank_to_none(self, CONTACT_OPTIONAL_TEXT)
 
 
@@ -6735,6 +6749,7 @@ class TeamAgencyContactResponse(BaseModel):
     name: str
     title: str | None = None
     contact_role: str | None = None
+    may_activate: bool = False
     phone: str | None = None
     phone_alt: str | None = None
     email: str | None = None
@@ -6744,10 +6759,21 @@ class TeamAgencyContactResponse(BaseModel):
     version: int
 
 
+class TeamAgencyAcceptorResponse(BaseModel):
+    membership_id: int
+    name: str | None = None
+    callsign: str | None = None
+
+
 class TeamAgencyResponse(BaseModel):
     id: int
     name: str
     kind: str
+    activation_by: str | None = None
+    mission_scope: str | None = None
+    reporting_chain: str | None = None
+    # Null for a viewer who may not see the team's directory. Only people still on the team.
+    acceptors: list[TeamAgencyAcceptorResponse] | None = None
     # Only for viewers who may see agency notes (access.may_see_agency_notes).
     agreement: str | None = None
     agreement_review_on: date | None = None
@@ -6944,6 +6970,365 @@ class RadioPlanNetChannels(BaseModel):
     """team is the name to head the group with, null when there is nothing to show."""
     team: str | None = None
     channels: list[RadioPlanNetChannel] = []
+
+
+# ========== TEAM CALLOUTS (routers/teams_callouts.py) ==========
+# Values match app/teams/callouts.py and app/teams/service_requests.py.
+# frontend/src/utils/callouts.ts holds the words for them.
+CalloutStage = Literal["normal", "advisory", "standby", "activated", "demobilizing", "closed"]
+CalloutProgram = Literal[tuple(PROGRAMS)]
+CalloutTitle = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a title"))]
+CalloutInstructions = Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(_library_text("Say what people are asked to do"))]
+CalloutNote = Annotated[str, Field(max_length=1000), AfterValidator(clean_text)]
+CalloutIds = Annotated[list[Annotated[int, Field(strict=True, gt=0)]], Field(max_length=1000)]
+CalloutVoice = Literal["phone", "radio"]
+CalloutAnswerKind = Literal["acknowledged", "available", "unavailable", "needs_call"]
+
+
+class ServiceRequestFields(BaseModel):
+    """Who asked for the team and who authorized it, as told. Send the whole
+    record. version is the saved one's, or null for the first."""
+    model_config = {"extra": "forbid"}
+    version: int | None = Field(None, ge=1, strict=True)
+    agency_id: int | None = None
+    requested_by: Annotated[str, Field(max_length=200), AfterValidator(clean_text)] | None = None
+    requested_at: AwareDatetime | None = None
+    method: Literal["phone", "radio", "in_person", "written"] | None = None
+    authorized_by: Annotated[str, Field(max_length=200), AfterValidator(clean_text)] | None = None
+    authorized_at: AwareDatetime | None = None
+    incident_number: Annotated[str, Field(max_length=100), AfterValidator(clean_text)] | None = None
+    limits: Annotated[str, Field(max_length=1000), AfterValidator(clean_text)] | None = None
+
+
+class ServiceRequestResponse(BaseModel):
+    """A null field is "Not recorded"."""
+    agency_id: int | None = None
+    agency: str | None = None
+    requested_by: str | None = None
+    requested_at: datetime | None = None
+    method: str | None = None
+    authorized_by: str | None = None
+    authorized_at: datetime | None = None
+    incident_number: str | None = None
+    limits: str | None = None
+    recorded_at: datetime
+    recorded_by: str | None = None
+    version: int
+
+
+class CalloutAudience(BaseModel):
+    """The whole team, some units with the units under them, or picked people."""
+    model_config = {"extra": "forbid"}
+    kind: Literal["team", "units", "people"]
+    unit_ids: CalloutIds = Field(default_factory=list)
+    membership_ids: CalloutIds = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def names_somebody(self):
+        if self.kind == "units" and not self.unit_ids:
+            raise ValueError("Choose at least one unit")
+        if self.kind == "people" and not self.membership_ids:
+            raise ValueError("Choose at least one person")
+        self.unit_ids = list(dict.fromkeys(self.unit_ids)) if self.kind == "units" else []
+        self.membership_ids = list(dict.fromkeys(self.membership_ids)) if self.kind == "people" else []
+        return self
+
+
+class CalloutContent(BaseModel):
+    """What one revision says."""
+    model_config = {"extra": "forbid"}
+    title: CalloutTitle
+    stage: CalloutStage
+    program: CalloutProgram | None = None
+    instructions: CalloutInstructions
+    answer_by: AwareDatetime | None = None
+    valid_until: AwareDatetime | None = None
+    next_update_at: AwareDatetime | None = None
+    radio_plan_version_id: int | None = None
+
+    @model_validator(mode="after")
+    def times_in_order(self):
+        if self.answer_by and self.valid_until and self.answer_by > self.valid_until:
+            raise ValueError("The answer-by time is after the callout stops being valid")
+        return self
+
+
+class CalloutOpen(CalloutContent):
+    # No default: whoever opens it says which.
+    exercise: bool = Field(strict=True)
+    audience: CalloutAudience
+    activity_id: int | None = None
+    net_id: int | None = None
+    request: ServiceRequestFields | None = None
+
+    @model_validator(mode="after")
+    def starts_open(self):
+        if self.stage == "closed":
+            raise ValueError("Open the callout at another stage")
+        return self
+
+
+class CalloutRevise(CalloutContent):
+    """A null audience keeps the people already on it."""
+    version: int = Field(ge=1, strict=True)
+    audience: CalloutAudience | None = None
+
+
+class CalloutAddPeople(TeamVersion):
+    model_config = {"extra": "forbid"}
+    membership_ids: CalloutIds = Field(min_length=1)
+
+
+class CalloutLinks(TeamVersion):
+    """Both links, null for none."""
+    model_config = {"extra": "forbid"}
+    activity_id: int | None = None
+    net_id: int | None = None
+
+
+class CalloutAnswerFields(BaseModel):
+    model_config = {"extra": "forbid"}
+    answer: CalloutAnswerKind
+    available_from: AwareDatetime | None = None
+    available_until: AwareDatetime | None = None
+    note: CalloutNote | None = None
+
+    @model_validator(mode="after")
+    def times_go_with_available(self):
+        if self.answer != "available" and (self.available_from or self.available_until):
+            raise ValueError("Only an available answer has times")
+        if self.available_from and self.available_until and self.available_from >= self.available_until:
+            raise ValueError("The end time must be after the start time")
+        return self
+
+
+class CalloutOwnAnswer(CalloutAnswerFields):
+    """revision is the one the member was reading."""
+    revision: int = Field(ge=1, strict=True)
+
+
+class CalloutStaffAnswer(CalloutOwnAnswer):
+    channel: CalloutVoice
+    at: AwareDatetime | None = None  # now when left out
+
+
+class CalloutAttemptCreate(BaseModel):
+    """One call. answer is what they said, if they gave one."""
+    model_config = {"extra": "forbid"}
+    revision: int = Field(ge=1, strict=True)
+    channel: CalloutVoice
+    reached: bool = Field(strict=True)
+    at: AwareDatetime | None = None
+    note: CalloutNote | None = None
+    answer: CalloutAnswerFields | None = None
+
+    @model_validator(mode="after")
+    def answer_needs_somebody(self):
+        if self.answer is not None and not self.reached:
+            raise ValueError("Someone who was not reached has not answered")
+        return self
+
+
+class CalloutRadioPlan(BaseModel):
+    plan_id: int
+    version_id: int
+    number: int
+    name: str
+    # The version in force now, when that is another one.
+    current_number: int | None = None
+    # Whether this viewer can open the plan's page.
+    may_open: bool
+
+
+class CalloutPerson(BaseModel):
+    membership_id: int
+    name: str | None = None
+    callsign: str | None = None
+
+
+class CalloutAudienceResponse(BaseModel):
+    kind: str
+    unit_ids: list[int]
+    units: list[str]
+    count: int
+    # Named on a replaced revision. The current one's are CalloutResponse.people.
+    people: list[CalloutPerson] | None = None
+
+
+class CalloutRevisionResponse(BaseModel):
+    number: int
+    title: str
+    stage: str
+    program: str | None = None
+    instructions: str
+    answer_by: datetime | None = None
+    valid_until: datetime | None = None
+    next_update_at: datetime | None = None
+    radio_plan: CalloutRadioPlan | None = None
+    created_at: datetime
+    created_by: str | None = None
+    # When the next revision replaced this one.
+    replaced_at: datetime | None = None
+    # Staff only.
+    audience: CalloutAudienceResponse | None = None
+
+
+class CalloutAttemptResponse(BaseModel):
+    id: int
+    channel: str
+    reached: bool
+    at: datetime
+    note: str | None = None
+    recorded_at: datetime
+    recorded_by: str | None = None
+
+
+class CalloutAnswerResponse(BaseModel):
+    id: int
+    revision: int
+    answer: str
+    available_from: datetime | None = None
+    available_until: datetime | None = None
+    note: str | None = None
+    channel: str
+    at: datetime
+    recorded_at: datetime
+    # Null when they answered for themselves.
+    recorded_by: str | None = None
+
+
+class CalloutPhone(BaseModel):
+    kind: Literal["cell", "home"]
+    number: str
+
+
+class CalloutPersonResponse(CalloutPerson):
+    """One person on the current revision, for staff. Each fact is its own
+    field: attempts, answers and whether they have left the team."""
+    left_team: bool
+    added_at: datetime | None = None
+    added_by: str | None = None
+    # Null when this viewer may not see their contact details.
+    phones: list[CalloutPhone] | None = None
+    ok_to_call: bool | None = None
+    attempts: list[CalloutAttemptResponse]
+    # Newest first; the first one counts.
+    answers: list[CalloutAnswerResponse]
+    # Why they are on the call list: they asked for a call, they have not
+    # answered, or they answered an earlier revision. Null when they are not.
+    to_call: Literal["asked", "no_answer", "earlier"] | None = None
+    may_record: bool
+
+
+class CalloutCounts(BaseModel):
+    """People on the current revision who are still on the team. Each number
+    counts one fact; they overlap and none is worked out from another."""
+    people: int
+    reached: int
+    no_answer: int
+    acknowledged: int
+    available: int
+    unavailable: int
+    needs_call: int
+    # Whose latest answer was to a revision before asked_number, included above too.
+    earlier: int
+    left_team: int
+
+
+class CalloutLinkedActivity(BaseModel):
+    id: int
+    name: str
+    closed: bool
+
+
+class CalloutLinkedNet(BaseModel):
+    id: int
+    name: str
+
+
+class CalloutActions(BaseModel):
+    change: bool = False
+    # Reopen a closed callout: change, once it is closed.
+    reopen: bool = False
+    answer: bool = False
+    print: bool = False
+
+
+class CalloutListItem(BaseModel):
+    id: int
+    exercise: bool
+    title: str
+    stage: str
+    program: str | None = None
+    number: int
+    asked_number: int
+    answer_by: datetime | None = None
+    valid_until: datetime | None = None
+    opened_at: datetime
+    closed_at: datetime | None = None
+    # Whether the viewer is on the current revision.
+    included: bool
+    # The viewer's own latest answer, when they are on it.
+    my_answer: CalloutAnswerResponse | None = None
+    counts: CalloutCounts | None = None  # staff only
+
+
+class CalloutList(BaseModel):
+    callouts: list[CalloutListItem]
+    may_open: bool
+    # The viewer reads every callout, not only their own.
+    sees_all: bool
+    timezone: str
+
+
+class CalloutResponse(BaseModel):
+    id: int
+    exercise: bool
+    version: int
+    timezone: str
+    opened_at: datetime
+    opened_by: str | None = None
+    closed_at: datetime | None = None
+    # Staff: the revision in force. A member no longer on it: the last one that named them.
+    revision: CalloutRevisionResponse
+    # The newest revision that asked for an answer. One to an earlier revision is out of date.
+    asked_number: int
+    earlier: list[CalloutRevisionResponse]
+    included: bool
+    my_answers: list[CalloutAnswerResponse]
+    request: ServiceRequestResponse | None = None
+    activity: CalloutLinkedActivity | None = None
+    net: CalloutLinkedNet | None = None
+    actions: CalloutActions
+    # Staff only.
+    counts: CalloutCounts | None = None
+    people: list[CalloutPersonResponse] | None = None
+
+
+class CalloutOptionPerson(CalloutPerson):
+    unit_ids: list[int]
+
+
+class CalloutOptionPlan(BaseModel):
+    version_id: int
+    name: str
+    number: int
+
+
+class CalloutOptions(BaseModel):
+    """Everything the callout form offers this viewer, in one answer."""
+    whole_team: bool
+    people: list[CalloutOptionPerson]
+    units: list[TeamIdentity]
+    # Units, each with the units under it, by id: {unit: [every unit it covers]}.
+    unit_covers: dict[int, list[int]]
+    # Roster records a callout leaves out, by stage.
+    left_out: dict[str, int]
+    radio_plans: list[CalloutOptionPlan]
+    activities: list[CalloutLinkedActivity]
+    nets: list[CalloutLinkedNet]
+    programs: list[str]
+    timezone: str
 
 
 # ========== TEAMS LOCATIONS (routers/teams_locations.py) ==========
@@ -8361,6 +8746,8 @@ class TeamMeetingOptions(BaseModel):
 
 
 class TeamTagBoardResponse(TeamTagBoardHeader):
+    # Who asked for the team. Null when nobody has recorded it.
+    request: ServiceRequestResponse | None = None
     tags: list[TeamMemberTagResponse]
     handovers: list[TeamTagEventResponse]
     tag_choices: list[TeamTagPerson]

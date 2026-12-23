@@ -40,21 +40,28 @@ export const contactHeading = (contact: Pick<TeamAgencyContact, 'name' | 'title'
 
 // ---------- Forms ----------
 
-export type AgencyDraft = { name: string; kind: TeamAgencyKind; agreement: string; agreement_review_on: string; notes: string };
+export type AgencyDraft = {
+  name: string; kind: TeamAgencyKind; agreement: string; agreement_review_on: string; activation_by: string; mission_scope: string;
+  reporting_chain: string; acceptor_ids: number[]; notes: string;
+};
 export type ContactDraft = {
-  name: string; title: string; contact_role: TeamAgencyContactRole | ''; phone: string; phone_alt: string; email: string; notes: string;
+  name: string; title: string; contact_role: TeamAgencyContactRole | ''; may_activate: boolean; phone: string; phone_alt: string; email: string; notes: string;
 };
 
-export const emptyAgencyDraft = (): AgencyDraft => ({ name: '', kind: 'emergency_management', agreement: '', agreement_review_on: '', notes: '' });
-export const emptyContactDraft = (): ContactDraft => ({ name: '', title: '', contact_role: '', phone: '', phone_alt: '', email: '', notes: '' });
+export const emptyAgencyDraft = (): AgencyDraft => ({
+  name: '', kind: 'emergency_management', agreement: '', agreement_review_on: '', activation_by: '', mission_scope: '', reporting_chain: '',
+  acceptor_ids: [], notes: '',
+});
+export const emptyContactDraft = (): ContactDraft => ({ name: '', title: '', contact_role: '', may_activate: false, phone: '', phone_alt: '', email: '', notes: '' });
 
 export const agencyDraftFrom = (agency: TeamAgency): AgencyDraft => ({
   name: agency.name, kind: agency.kind, agreement: agency.agreement ?? '', agreement_review_on: agency.agreement_review_on ?? '',
-  notes: agency.notes ?? '',
+  activation_by: agency.activation_by ?? '', mission_scope: agency.mission_scope ?? '', reporting_chain: agency.reporting_chain ?? '',
+  acceptor_ids: agency.acceptors?.map((person) => person.membership_id) ?? [], notes: agency.notes ?? '',
 });
 
 export const contactDraftFrom = (contact: TeamAgencyContact): ContactDraft => ({
-  name: contact.name, title: contact.title ?? '', contact_role: contact.contact_role ?? '', phone: contact.phone ?? '',
+  name: contact.name, title: contact.title ?? '', contact_role: contact.contact_role ?? '', may_activate: contact.may_activate, phone: contact.phone ?? '',
   phone_alt: contact.phone_alt ?? '', email: contact.email ?? '', notes: contact.notes ?? '',
 });
 
@@ -63,7 +70,10 @@ const blank = (value: string) => value.trim() || null;
 /** The fields to send. Notes and the agreement only when this viewer may see them, so a save never clears what it
  * was not sent. */
 export function agencyFields(draft: AgencyDraft, withNotes: boolean): Partial<TeamAgencyFields> & Pick<TeamAgencyFields, 'name'> {
-  const fields: Partial<TeamAgencyFields> & Pick<TeamAgencyFields, 'name'> = { name: draft.name.trim(), kind: draft.kind };
+  const fields: Partial<TeamAgencyFields> & Pick<TeamAgencyFields, 'name'> = {
+    name: draft.name.trim(), kind: draft.kind, activation_by: blank(draft.activation_by), mission_scope: blank(draft.mission_scope),
+    reporting_chain: blank(draft.reporting_chain), acceptor_ids: draft.acceptor_ids,
+  };
   if (withNotes) {
     fields.agreement = blank(draft.agreement);
     fields.agreement_review_on = draft.agreement_review_on || null;
@@ -74,7 +84,7 @@ export function agencyFields(draft: AgencyDraft, withNotes: boolean): Partial<Te
 
 export function contactFields(draft: ContactDraft, withNotes: boolean): Partial<TeamAgencyContactFields> & Pick<TeamAgencyContactFields, 'name'> {
   const fields: Partial<TeamAgencyContactFields> & Pick<TeamAgencyContactFields, 'name'> = {
-    name: draft.name.trim(), title: blank(draft.title), contact_role: draft.contact_role || null,
+    name: draft.name.trim(), title: blank(draft.title), contact_role: draft.contact_role || null, may_activate: draft.may_activate,
     phone: blank(draft.phone), phone_alt: blank(draft.phone_alt), email: blank(draft.email),
   };
   if (withNotes) fields.notes = blank(draft.notes);
@@ -83,7 +93,10 @@ export function contactFields(draft: ContactDraft, withNotes: boolean): Partial<
 
 /** Only what changed, for a PATCH. */
 export function changedFields<T extends object>(before: Partial<T>, after: Partial<T>): Partial<T> {
-  return Object.fromEntries(Object.entries(after).filter(([key, value]) => (before as Record<string, unknown>)[key] !== value)) as Partial<T>;
+  return Object.fromEntries(Object.entries(after).filter(([key, value]) => {
+    const was = (before as Record<string, unknown>)[key];
+    return Array.isArray(value) ? JSON.stringify(value) !== JSON.stringify(was) : was !== value;
+  })) as Partial<T>;
 }
 
 export const nameProblem = (name: string) => (name.trim() ? null : 'Enter a name.');

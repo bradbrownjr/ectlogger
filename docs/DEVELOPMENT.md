@@ -1105,6 +1105,55 @@ lock); the rest are `replaced`.
 Tests: `tests/test_teams_radio_plans.py`, `radio_plan_gate_cases.py`,
 `utils/radioPlan.test.ts`.
 
+## Teams: callouts
+
+A callout (`teams/callouts.py`, `routers/teams_callouts.py`, revision `0039`)
+is a call list and a record. **Nothing in it sends anything.** `TeamCallout`
+holds the exercise flag, the links and the version; `TeamCalloutRevision` what
+was asked; `TeamCalloutRecipient` who that revision named;
+`TeamCalloutAttempt` and `TeamCalloutAnswer` the calls and the answers.
+
+- **Each fact is stored and counted by itself.** Reached, answered, available,
+  assigned, present and authorized never set one another. `reached` in
+  `callouts.counts` reads attempts only and the rest read answers only. No
+  answer is "No answer yet". Don't add a field, count or color that merges
+  two of them.
+- **A revision is never written again.** `add_revision` writes the next number
+  with its own recipient rows: worked out anew when an audience is sent,
+  copied from the last one (`carried`) when it is null. A late addition is a
+  row on the current revision, with `added_at` and who. Identical content adds
+  nothing. Closing is a revision at stage `closed`, and `closed_at` is set
+  while that is the newest.
+- **Only a new ask reopens the call list.** `asks_again` is true on the first
+  revision, on a reopening, and when an `ASK_FIELDS` value changes. An answer to
+  `asked_number` or later stands; closing asks nobody again.
+- **The people are teammates when the revision is made.** Someone who leaves
+  keeps their row and is counted under `left_team` only.
+- **Answers and attempts are append only.** The latest by `at`, then id, is
+  the answer. Both take the revision the person was reading, and a newer one
+  is a 409.
+- **Links are pointers.** `board_id` and `net_id` are checked to be the team's
+  own and otherwise not read or written. `tests/test_teams_callouts.py`
+  checks both directions.
+- **Access** is `access.py` "CALLOUTS". A member gets the newest revision that
+  named them (`visible_revision`) and 404 for any other callout. Phones and
+  notes ask the record's own rules for each person. Site administrators get
+  nothing, unlike the rest of Teams.
+- **The request record** (`teams/service_requests.py`,
+  `TeamServiceRequest`) hangs off a callout or a tag board, one each, with its
+  own version. A blank field reads "Not recorded", and no rule reads any of it.
+  On an agency, `may_activate`, `activation_by`, `mission_scope`,
+  `reporting_chain` and `TeamAgencyAcceptor` are records in the same way.
+- **History** (`callout.*`, `team.activity_request_recorded`) holds the title,
+  number and exercise flag. Notes and instructions are encrypted
+  (`TEAM_CALLOUT_PURPOSE`). An answer or attempt writes no history row; the
+  row itself says who recorded it. Printing the list does write one.
+- `utils/callouts.ts` has the words. The printed list (`CallListPrint`) repeats
+  the exercise banner on every sheet.
+
+Tests: `tests/test_teams_callouts.py`, `callout_gate_cases.py`,
+`utils/callouts.test.ts`, `components/teams/callouts/CallListPrint.test.tsx`.
+
 ## Teams: issued items
 
 What a team issued to a member (TEAM-ROSTER-DATA-POINTS.md sections 2 to 4), built in so a team administrator never makes team fields for it: revision `0012`, `app/teams/issued_items.py` (kinds, field rules, writes), `routers/teams_issued_items.py` (add, change, return, remove). `team_issued_items` holds one row per item: `kind` (`id_badge`, `uniform_shirt`, `vest`, `helmet`, `door_access`, `kit`, `other`), `name` (required only for `other`), `size` (shirt, vest, helmet), `number` (ID badge, door access; never a door code), `issued_on` (null is unknown and **nothing ever fills it in**), `returned_on` (set means returned; the row stays), `note`, created and updated by and at, and a version. `number` and `note` are `EncryptedText`. `issued_items.item_problem` is the one rule check, for the routes and the import.

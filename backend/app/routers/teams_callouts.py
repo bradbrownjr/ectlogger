@@ -1,0 +1,273 @@
+"""Team callouts by phone and radio (app/teams/callouts.py;
+TEAM-ACTIVATION-CALLOUTS.md 5.14, 5.15).
+
+Who may do what is access.py "CALLOUTS". The access check comes before any
+callout is looked up, and one the viewer may not read answers 404 as a missing
+one does. Writes take the team's write lock. A change to the callout takes its
+version, and an answer or a call takes the revision the person was reading
+(409 when a newer one exists).
+
+Team history names the callout and its revision, never what it asked, an
+answer or a note. An attempt or answer adds no history row: those tables are
+append only and name who recorded each row. Nothing here sends anything.
+"""
+from fastapi import APIRouter, HTTPException, Response
+
+from app import schemas as S
+from app.models import TeamCallout, TeamCalloutRecipient
+from app.routers.teams_core import Db, Viewer, _team_for
+from app.teams import access as A
+from app.teams import callouts as C
+from app.teams import service_requests as R
+from app.teams.history import record_team_history
+from app.teams.members import check_version
+from app.teams.people import account_label
+
+router = APIRouter()
+
+NOT_FOUND = "Callout not found."
+CLOSED = "This callout is closed. Reopen it to change it."
+STALE = "Someone else changed this. Reload to see their change."
+
+
+# ========== LOADING ==========
+
+async def _callout(db, access, callout_id) -> C.Callout:
+    found = await C.load_callouts(db, access.team_id, callout_id)
+    if not found or C.visible_revision(access, found[0]) is None:
+        raise HTTPException(404, NOT_FOUND)
+    return found[0]
+
+
+async def _response(db, access, callout_id) -> S.CalloutResponse:
+    callout = await _callout(db, access, callout_id)
+    request = await R.request_response(db, await R.load_request(db, callout_id=callout_id))
+    return await C.callout_response(db, access, callout, request)
+
+
+async def _saved(db, access, callout_id) -> S.CalloutResponse:
+    await db.commit()
+    return await _response(db, access, callout_id)
+
+
+async def _changing(db, team_id, callout_id, user, version, *, closed_too=False):
+    """For someone who may change the callout: every person on it is theirs."""
+    team, access = await _team_for(db, team_id, user, A.may_open_callouts, write=True)
+    callout = await _callout(db, access, callout_id)
+    people = await C.load_people(db, access, {r.membership_id for r in callout.audience})
+    if not A.may_change_callout(access, [person.target for person in people.values()]):
+        raise HTTPException(403, "This callout includes people outside the units you manage.")
+    if callout.row.closed_at is not None and not closed_too:
+        raise HTTPException(400, CLOSED)
+    if version is not None:
+        check_version(callout.row, version)
+    return team, access, callout
+
+
+def _about(callout_row, revision, **extra) -> dict:
+    """History details: which callout and revision, never what it asked."""
+    return {"callout_id": callout_row.id, "name": revision.title, "number": revision.number,
+            "exercise": callout_row.exercise, **extra}
+
+
+# ========== READS ==========
+
+@router.get("/{team_id}/callouts", response_model=S.CalloutList)
+async def list_callouts(team_id: int, db: Db, user: Viewer):
+    """Callouts, open ones first. Staff get all of them with counts; a member
+    gets the ones that name them, with their own latest answer."""
+    _, access = await _team_for(db, team_id, user, A.may_see_callouts)
+    return await C.list_response(db, access)
+
+
+@router.get("/{team_id}/callouts/options", response_model=S.CalloutOptions)
+async def callout_options(team_id: int, db: Db, user: Viewer):
+    """What the callout form offers: the people and units this person may call,
+    how many records are left out and why, adopted radio plans, activities and
+    the team's nets."""
+    _, access = await _team_for(db, team_id, user, A.may_open_callouts)
+    return await C.options_response(db, access)
+
+
+@router.get("/{team_id}/callouts/{callout_id}", response_model=S.CalloutResponse)
+async def get_callout(team_id: int, callout_id: int, db: Db, user: Viewer):
+    """One callout. Staff also get everyone on it with attempts, answers and
+    the phone numbers they may see. A member gets what was asked and their own
+    answers; one since taken off it gets the last version that named them."""
+    _, access = await _team_for(db, team_id, user, A.may_see_callouts)
+    return await _response(db, access, callout_id)
+
+
+# ========== OPEN AND REVISE ==========
+
+@router.post("/{team_id}/callouts", response_model=S.CalloutResponse, status_code=201)
+async def open_callout(team_id: int, data: S.CalloutOpen, db: Db, user: Viewer):
+    """Open a callout. The people are worked out now and stay as they are
+    until someone changes them. Nothing is sent to anyone."""
+    team, access = await _team_for(db, team_id, user, A.may_open_callouts, write=True)
+    units, people = await C.resolve_audience(db, access, data.audience)
+    await C.check_radio_plan(db, team.id, data.radio_plan_version_id)
+    row = TeamCallout(team_id=team.id, exercise=data.exercise, opened_at=C.now(), opened_by_id=user.id,
+                      opened_by_label=account_label(user), version=1)
+    await C.check_links(db, row, data.activity_id, data.net_id)
+    db.add(row)
+    await db.flush()
+    revision = await C.add_revision(db, row, 1, data, user, kind=data.audience.kind, units=units,
+                                    recipients=[dict(membership_id=p.member.id) for p in people])
+    record_team_history(db, team.id, "callout.opened", user,
+                        details=_about(row, revision, stage=revision.stage, people=len(people)))
+    if data.request is not None:
+        await R.save_request(db, team.id, data.request, user, callout_id=row.id)
+    return await _saved(db, access, row.id)
+
+
+@router.post("/{team_id}/callouts/{callout_id}/revisions", response_model=S.CalloutResponse)
+async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, db: Db, user: Viewer):
+    """Replace what the callout says or who it goes to. The earlier version
+    stays readable. Send every field; a null audience keeps the people already
+    on it. Stage "closed" closes the callout, and any other stage reopens a
+    closed one. Sending what it already says adds nothing."""
+    team, access, callout = await _changing(db, team_id, callout_id, user, data.version, closed_too=True)
+    row, current = callout.row, callout.current
+    was_closed = row.closed_at is not None
+    if was_closed and data.stage == "closed":
+        raise HTTPException(400, CLOSED)
+    await C.check_radio_plan(db, team.id, data.radio_plan_version_id, kept=current.radio_plan_version_id)
+    kind, units, recipients = current.audience_kind, current.audience_units, C.carried(callout)
+    if data.audience is not None:
+        named, people = await C.resolve_audience(db, access, data.audience)
+        if ((data.audience.kind, named, {p.member.id for p in people})
+                != (kind, units, {r["membership_id"] for r in recipients})):
+            kind, units, recipients = data.audience.kind, named, [dict(membership_id=p.member.id) for p in people]
+    unchanged = kind == current.audience_kind and units == current.audience_units and (
+        {r["membership_id"] for r in recipients} == {r.membership_id for r in callout.audience})
+    if unchanged and C.same_content(current, data):
+        return await _response(db, access, callout_id)
+    revision = await C.add_revision(db, row, current.number + 1, data, user, kind=kind, units=units,
+                                    recipients=recipients, asks_again=C.asks_again(callout, data))
+    row.closed_at = C.now() if data.stage == "closed" else None
+    row.version += 1
+    details = _about(row, revision, stage=revision.stage, people=len(recipients))
+    if data.stage == "closed":
+        record_team_history(db, team.id, "callout.closed", user, details=details)
+    elif was_closed:
+        record_team_history(db, team.id, "callout.reopened", user, details=details)
+    else:
+        record_team_history(db, team.id, "callout.revised", user, details=details)
+    return await _saved(db, access, callout_id)
+
+
+@router.post("/{team_id}/callouts/{callout_id}/people", response_model=S.CalloutResponse)
+async def add_callout_people(team_id: int, callout_id: int, data: S.CalloutAddPeople, db: Db, user: Viewer):
+    """Add people to the version in force, marked with who added them and when."""
+    team, access, callout = await _changing(db, team_id, callout_id, user, data.version)
+    wanted = [mid for mid in dict.fromkeys(data.membership_ids) if not callout.includes(mid)]
+    people = await C.load_people(db, access, wanted)
+    if any(mid not in people or not people[mid].on_team for mid in wanted):
+        raise HTTPException(422, "Choose people who are on the team.")
+    if not A.may_change_callout(access, [person.target for person in people.values()]):
+        raise HTTPException(403, "Choose units or people you manage.")
+    if wanted:
+        for mid in wanted:
+            db.add(TeamCalloutRecipient(revision_id=callout.current.id, membership_id=mid, added_at=C.now(),
+                                        added_by_id=user.id, added_by_label=account_label(user)))
+            record_team_history(db, team.id, "callout.person_added", user, people[mid].member,
+                                details=_about(callout.row, callout.current))
+        callout.row.version += 1
+    return await _saved(db, access, callout_id)
+
+
+@router.put("/{team_id}/callouts/{callout_id}/links", response_model=S.CalloutResponse)
+async def link_callout(team_id: int, callout_id: int, data: S.CalloutLinks, db: Db, user: Viewer):
+    """Say which activity and net go with it, null for none. Neither of them
+    changes, now or later, and no one is tagged or checked in."""
+    team, access, callout = await _changing(db, team_id, callout_id, user, data.version, closed_too=True)
+    row = callout.row
+    before = (row.board_id, row.net_id)
+    await C.check_links(db, row, data.activity_id, data.net_id)
+    if (row.board_id, row.net_id) != before:
+        row.version += 1
+        record_team_history(db, team.id, "callout.linked", user, details=_about(row, callout.current))
+    return await _saved(db, access, callout_id)
+
+
+@router.put("/{team_id}/callouts/{callout_id}/request", response_model=S.CalloutResponse)
+async def record_callout_request(team_id: int, callout_id: int, data: S.ServiceRequestFields, db: Db, user: Viewer):
+    """Record who asked for the team and who authorized it, at the record's own
+    version. Allowed after the callout closes."""
+    team, access, callout = await _changing(db, team_id, callout_id, user, None, closed_too=True)
+    if await R.save_request(db, team.id, data, user, callout_id=callout_id):
+        record_team_history(db, team.id, "callout.request_recorded", user,
+                            details=_about(callout.row, callout.current))
+    return await _saved(db, access, callout_id)
+
+
+@router.post("/{team_id}/callouts/{callout_id}/printed", status_code=204)
+async def callout_printed(team_id: int, callout_id: int, db: Db, user: Viewer):
+    """Write down that the call list was printed, since it carries the phone
+    numbers this person may see. The app makes the page from what it has."""
+    team, access = await _team_for(db, team_id, user, A.may_read_every_callout, write=True)
+    callout = await _callout(db, access, callout_id)
+    record_team_history(db, team.id, "callout.list_printed", user,
+                        details=_about(callout.row, callout.current, people=len(callout.audience)))
+    await db.commit()
+    return Response(status_code=204)
+
+
+# ========== CALLS AND ANSWERS ==========
+
+def _still_reading(callout, revision):
+    if callout.row.closed_at is not None:
+        raise HTTPException(400, "This callout is closed.")
+    if revision != callout.current.number:
+        raise HTTPException(409, STALE)
+
+
+async def _recording(db, team_id, callout_id, membership_id, user, revision):
+    team, access = await _team_for(db, team_id, user, A.may_open_callouts, write=True)
+    callout = await _callout(db, access, callout_id)
+    person = (await C.load_people(db, access, {membership_id})).get(membership_id)
+    if person is None or not callout.includes(membership_id):
+        raise HTTPException(404, "This person is not on the callout.")
+    if not person.on_team:
+        raise HTTPException(400, "This person has left the team.")
+    if not A.may_record_for_callout(access, person.target):
+        raise HTTPException(403, "You do not have permission for this member action.")
+    _still_reading(callout, revision)
+    return access, callout
+
+
+@router.post("/{team_id}/callouts/{callout_id}/people/{membership_id}/attempts", response_model=S.CalloutResponse)
+async def record_attempt(team_id: int, callout_id: int, membership_id: int, data: S.CalloutAttemptCreate, db: Db,
+                         user: Viewer):
+    """One try at reaching someone, with what they answered if they did. The
+    two are stored apart: being reached is not an answer."""
+    access, callout = await _recording(db, team_id, callout_id, membership_id, user, data.revision)
+    at = C.happened(data.at)
+    C.add_attempt(db, callout, membership_id, data, at, user)
+    if data.answer is not None:
+        C.add_answer(db, callout, membership_id, data.answer, data.channel, at, user)
+    return await _saved(db, access, callout_id)
+
+
+@router.post("/{team_id}/callouts/{callout_id}/people/{membership_id}/answers", response_model=S.CalloutResponse)
+async def record_answer(team_id: int, callout_id: int, membership_id: int, data: S.CalloutStaffAnswer, db: Db,
+                        user: Viewer):
+    """An answer with no new call, such as a correction or one heard on a net.
+    The earlier answers stay."""
+    access, callout = await _recording(db, team_id, callout_id, membership_id, user, data.revision)
+    C.add_answer(db, callout, membership_id, data, data.channel, C.happened(data.at), user)
+    return await _saved(db, access, callout_id)
+
+
+@router.post("/{team_id}/callouts/{callout_id}/answer", response_model=S.CalloutResponse)
+async def answer_callout(team_id: int, callout_id: int, data: S.CalloutOwnAnswer, db: Db, user: Viewer):
+    """The signed-in member's own answer. It assigns nobody and tags nobody in."""
+    _, access = await _team_for(db, team_id, user, A.may_see_callouts, write=True)
+    callout = await _callout(db, access, callout_id)
+    if not callout.includes(access.membership_id) or not A.may_answer_callout(
+            access, A.MemberTarget(access.membership_id, access.stage)):
+        raise HTTPException(403, "You are not on this callout.")
+    _still_reading(callout, data.revision)
+    C.add_answer(db, callout, access.membership_id, data, "app", C.now(), user)
+    return await _saved(db, access, callout_id)

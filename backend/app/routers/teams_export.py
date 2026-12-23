@@ -16,6 +16,7 @@ from app.routers.teams_core import Db, SignedIn, Viewer, _load_team, _team_for
 from app.routers.teams_members import roster_rows
 from app.teams import access as A
 from app.teams import background_check as BG
+from app.teams import callouts
 from app.teams.constants import STAGES
 from app.teams.custom_fields import column_key, display, load_fields, load_team_values, load_values
 from app.teams.fields import FIELD_GROUPS
@@ -313,6 +314,10 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
         result["training_levels"] = [
             {"level": r.level, "signed_on": r.signed_on, "signed_by": signers.get(r.signed_by_id),
              "outcome": r.outcome, "comments": r.comments} for r in own_levels]
+    # Their answers to callouts, without any note, when there are any.
+    own_callouts = await callouts.own_download(db, team.id, member.id)
+    if own_callouts:
+        result["callout_answers"] = own_callouts
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

@@ -1,4 +1,5 @@
 import api, { BACKGROUND_REQUEST_CONFIG } from './api';
+import type { ServiceRequest, ServiceRequestInput } from './teamCallouts';
 
 export interface Person {
   membership_id: number;
@@ -166,7 +167,7 @@ export interface Header extends Opening {
   actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
     'add_guest' | 'add_guest_without_unit' | 'handover' | 'close' |
     'start_roll_call' | 'end_roll_call' | 'export' | 'code' | 'tag_out_attendees' | 'everyone_out' |
-    'edit_meeting' | 'add_attendees' | 'claim' | 'change_kind' | 'change_line', boolean>;
+    'edit_meeting' | 'add_attendees' | 'record_request' | 'claim' | 'change_kind' | 'change_line', boolean>;
 }
 export interface ActivityList {
   boards: Header[];
@@ -174,6 +175,8 @@ export interface ActivityList {
   actions: { open: boolean; log_meeting: boolean; sheet: boolean; manage_templates: boolean };
 }
 export interface Board extends Header {
+  /** Who asked for the team. Null when nobody has recorded it. */
+  request: ServiceRequest | null;
   tags: Visit[];
   handovers: Entry[];
   tag_choices: Person[];
@@ -295,6 +298,7 @@ export function tagBoards(team: number) {
     sheetOptions: (board_id?: number, name?: string) =>
       api.get<SheetOptions>(`${root}/sheet-options`, { params: { board_id, name } }),
     sheet: (data: SheetRequest) => api.post<Sheet>(`${root}/sheet`, data),
+    recordRequest: (id: number, data: ServiceRequestInput) => api.put<Board>(`${root}/${id}/request`, data),
     header: (id: number, background = true) => api.get<Header>(`${root}/${id}/header`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
     read: (id: number, background = false) => api.get<Board>(`${root}/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
     /** seen: the open activities the person was shown first. */

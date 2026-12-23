@@ -278,9 +278,21 @@ The **Agencies** tile on the team's page opens the agencies your team serves, su
 
 The **Radio plans** tile on the team's page opens the plans your team has adopted: the channel to try first, what to try when it fails, and when to listen. Click a plan's name to read it, then **Print card** for a one-page copy to keep with your radio. It needs no internet. See [Radio plans](/docs/team-leads/radio-plan/).
 
+## When your team asks for help
+
+If a callout includes you, the team's page says so at the top, with an **Answer** button. The **Callouts** tile lists the callouts that have included you. ECTLogger doesn't send them to you, so your team may phone you or call on the radio.
+
+1. Read what is asked, and what the stage asks of you. A callout for practice says **EXERCISE** at the top.
+2. Choose **I'm available**, **I'm not available**, **I've read it** or **Call me**. If you're available, you can say from when until when.
+3. Click **Send answer**.
+
+Being available isn't an assignment, so wait to be given one. **Change answer** replaces your answer, and your earlier ones are kept. If your team changes what the callout asks, you are asked to answer again.
+
+Your team's leads see your answer and your note. Other members don't. See [Callouts](/docs/team-leads/callouts/).
+
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to callouts, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

@@ -85,6 +85,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, adopting a plan, its printed card, and its channels on the team's nets.
 
+**[Callouts](/docs/team-leads/callouts/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
+
 **[Team locations](/docs/team-leads/locations/)** — The shelters, EOCs, PODs and other places the team supports: what a member sees and what stays with the team's staff, importing an agency's site list, and archiving a location.
 
 **[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.
@@ -99,4 +101,4 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 ## Not here
 
-What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). The library's files, links and pages are in [The team library](/docs/team-leads/library/). Callouts are not built yet, and nothing here covers them.
+What a member does on their own record is in [Your team record](/docs/operators/your-team-record/). Applying is in [Joining a team](/docs/operators/joining-a-team/). The columns of an export and the full permission grid are in [Roles and permissions](/docs/reference/roles-and-permissions/#teams). The library's files, links and pages are in [The team library](/docs/team-leads/library/).

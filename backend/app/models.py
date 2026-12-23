@@ -2699,9 +2699,11 @@ class TeamServedAgency(Base):
 
     kind: teams/agencies.py AGENCY_KINDS. agreement: the MOU or procedure's
     name or reference, as typed; agreement_review_on is its review date.
-    Activation authority, delegates and the reporting chain belong to
-    callouts (M5) and are not here. archived_at hides the agency from the
-    list; the row and its contacts are kept."""
+    activation_by says who there may activate the team when it isn't one of
+    the contacts marked may_activate. mission_scope is what the team may do
+    for the agency, and reporting_chain who the team answers to. The team's
+    own people who may accept a request are TeamAgencyAcceptor. archived_at
+    hides the agency from the list; the row and its contacts are kept."""
     __tablename__ = "team_served_agencies"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -2710,6 +2712,9 @@ class TeamServedAgency(Base):
     kind = Column(String(30), nullable=False)
     agreement = Column(String(200), nullable=True)
     agreement_review_on = Column(Date, nullable=True)
+    activation_by = Column(String(300), nullable=True)
+    mission_scope = Column(String(1000), nullable=True)
+    reporting_chain = Column(String(500), nullable=True)
     notes = Column(String(1000), nullable=True)
     archived_at = Column(UTCDateTime, nullable=True)
     archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -2718,6 +2723,17 @@ class TeamServedAgency(Base):
     updated_at = Column(UTCDateTime, nullable=True)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     version = Column(Integer, nullable=False, default=1)
+
+
+class TeamAgencyAcceptor(Base):
+    """Someone on the team's roster who may accept a request from the agency.
+    A record of what was agreed with the agency: it grants nothing in the app."""
+    __tablename__ = "team_agency_acceptors"
+    __table_args__ = (UniqueConstraint("agency_id", "membership_id", name="uq_team_agency_acceptor"),)
+
+    id = Column(Integer, primary_key=True)
+    agency_id = Column(Integer, ForeignKey("team_served_agencies.id", ondelete="CASCADE"), nullable=False)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
 
 
 class TeamLocation(Base):
@@ -2774,6 +2790,8 @@ class TeamAgencyContact(Base):
     name = Column(String(200), nullable=False)
     title = Column(String(100), nullable=True)
     contact_role = Column(String(20), nullable=True)
+    # May activate the team for the agency. A record only.
+    may_activate = Column(Boolean, nullable=False, default=False, server_default="0")
     phone = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     phone_alt = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     email = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
@@ -3981,6 +3999,138 @@ class TeamTagBoardExport(Base):
     exported_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     row_count = Column(Integer, nullable=False)
     row_ids = Column(JSON, nullable=False)
+
+
+# ========== CALLOUTS (TEAM-ACTIVATION-CALLOUTS.md 5.14, 5.15) ==========
+TEAM_CALLOUT_PURPOSE = "ectlogger-teams-callouts-v1"
+
+
+class TeamCallout(Base):
+    """One callout to a team, by phone and radio (app/teams/callouts.py). This
+    row holds the revisions, answers and links together; what people were asked
+    is on TeamCalloutRevision. Nothing is sent from it.
+
+    exercise never changes after opening. board_id and net_id only say which
+    activity and net go with it: neither changes the other."""
+    __tablename__ = "team_callouts"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    exercise = Column(Boolean, nullable=False)
+    opened_at = Column(UTCDateTime, nullable=False)
+    opened_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    opened_by_label = Column(String(255))
+    # Set exactly while the newest revision's stage is "closed".
+    closed_at = Column(UTCDateTime)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="SET NULL"), index=True)
+    net_id = Column(Integer, ForeignKey("nets.id", ondelete="SET NULL"), index=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamCalloutRevision(Base):
+    """What a callout asked, and of whom, at one revision. Never written again:
+    a change adds the next number, and the highest number is in force."""
+    __tablename__ = "team_callout_revisions"
+    __table_args__ = (UniqueConstraint("callout_id", "number", name="uq_team_callout_revision"),)
+
+    id = Column(Integer, primary_key=True)
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"), nullable=False)
+    number = Column(Integer, nullable=False)
+    title = Column(String(200), nullable=False)
+    stage = Column(String(20), nullable=False)  # teams/callouts.py STAGES
+    program = Column(String(20))  # constants.PROGRAMS: SKYWARN, ARES. A label, never a stage.
+    # Whether an answer to an earlier revision no longer counts as an answer to this one.
+    asks_again = Column(Boolean, nullable=False, default=True)
+    audience_kind = Column(String(10), nullable=False)  # team, units or people
+    audience_units = Column(JSON, nullable=False, default=list)  # [{"id", "name"}], as they were
+    instructions = Column(EncryptedText(TEAM_CALLOUT_PURPOSE), nullable=False)
+    answer_by = Column(UTCDateTime)
+    valid_until = Column(UTCDateTime)
+    next_update_at = Column(UTCDateTime)
+    radio_plan_version_id = Column(Integer, ForeignKey(
+        # Named: the usual name is longer than PostgreSQL and MySQL allow.
+        "team_radio_plan_versions.id", ondelete="SET NULL", name="fk_team_callout_revisions_radio_plan"))
+    created_at = Column(UTCDateTime, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    created_by_label = Column(String(255))
+
+
+class TeamCalloutRecipient(Base):
+    """One person a revision was addressed to, worked out when it was made and
+    not again. added_at is set on someone added by hand afterward, and is
+    carried to the next revision with them."""
+    __tablename__ = "team_callout_recipients"
+    __table_args__ = (UniqueConstraint("revision_id", "membership_id", name="uq_team_callout_recipient"),)
+
+    id = Column(Integer, primary_key=True)
+    revision_id = Column(Integer, ForeignKey("team_callout_revisions.id", ondelete="CASCADE"), nullable=False)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    added_at = Column(UTCDateTime)
+    added_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    added_by_label = Column(String(255))
+
+
+class TeamCalloutAttempt(Base):
+    """One try at reaching someone. reached means somebody spoke to them, and
+    is not an answer. Append only."""
+    __tablename__ = "team_callout_attempts"
+
+    id = Column(Integer, primary_key=True)
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"), nullable=False, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    channel = Column(String(10), nullable=False)  # phone or radio
+    reached = Column(Boolean, nullable=False)
+    at = Column(UTCDateTime, nullable=False)
+    note = Column(EncryptedText(TEAM_CALLOUT_PURPOSE))
+    recorded_at = Column(UTCDateTime, nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    recorded_by_label = Column(String(255))
+
+
+class TeamCalloutAnswer(Base):
+    """What someone answered, and to which revision. Append only: the latest by
+    time counts, and a correction is another row."""
+    __tablename__ = "team_callout_answers"
+
+    id = Column(Integer, primary_key=True)
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"), nullable=False, index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    revision_number = Column(Integer, nullable=False)
+    answer = Column(String(20), nullable=False)  # teams/callouts.py ANSWERS
+    available_from = Column(UTCDateTime)
+    available_until = Column(UTCDateTime)
+    note = Column(EncryptedText(TEAM_CALLOUT_PURPOSE))
+    channel = Column(String(10), nullable=False)  # app when they answered themselves, else phone or radio
+    at = Column(UTCDateTime, nullable=False)
+    recorded_at = Column(UTCDateTime, nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    recorded_by_label = Column(String(255))
+
+
+class TeamServiceRequest(Base):
+    """Who asked for the team and who authorized it, for one callout or one
+    activity (app/teams/service_requests.py). Every field is as it was told and
+    may be blank, which reads "Not recorded" and stops nothing."""
+    __tablename__ = "team_service_requests"
+    __table_args__ = (UniqueConstraint("callout_id", name="uq_team_service_request_callout"),
+                      UniqueConstraint("board_id", name="uq_team_service_request_board"))
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"))
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"))
+    agency_id = Column(Integer, ForeignKey("team_served_agencies.id", ondelete="SET NULL"))
+    requested_by = Column(String(200))
+    requested_at = Column(UTCDateTime)
+    method = Column(String(10))  # teams/service_requests.py METHODS
+    authorized_by = Column(String(200))
+    authorized_at = Column(UTCDateTime)
+    incident_number = Column(String(100))
+    limits = Column(EncryptedText(TEAM_CALLOUT_PURPOSE))
+    recorded_at = Column(UTCDateTime, nullable=False)
+    recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    recorded_by_label = Column(String(255))
+    version = Column(Integer, nullable=False, default=1)
 
 
 class TeamRosterTemplate(Base):

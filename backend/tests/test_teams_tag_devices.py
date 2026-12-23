@@ -111,6 +111,7 @@ async def test_key_opens_no_teams_route(client, db):
     await gate.guide_gate_cases.seed(db, w, gate.NOW)
     await gate.sweep_gate_cases.seed(client, db, w)
     await gate.radio_plan_gate_cases.seed(db, w, gate.NOW)
+    await gate.callout_gate_cases.seed(db, w, gate.NOW)
     await gate.seed_maintenance(db, w)
     admin = await db.get(User, w.uid["b_admin"])
     key = await paired(client, await db.get(Team, w.B), admin)

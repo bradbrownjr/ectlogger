@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { MenuItem, Stack, TextField } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
 import { MemberDateField } from '../MemberFields';
+import PeoplePicker from '../callouts/PeoplePicker';
 import { SensitiveTextField } from '../../shared/Sensitive';
 import { useManagementMutation } from '../manage/managementRequests';
 import { teamAgencyApi, type TeamAgency, type TeamAgencyContact } from '../../../services/api';
+import { teamCalloutApi, type CalloutPerson } from '../../../services/teamCallouts';
 import {
   AGENCY_KINDS, AGENCY_KIND_LABELS, agencyDraftFrom, agencyFields, changedFields, CONTACT_ROLE_LABELS, contactDraftFrom,
   contactFields, emailProblem, emptyAgencyDraft, emptyContactDraft, nameProblem, type AgencyDraft, type ContactDraft,
@@ -27,6 +29,13 @@ export function AgencyDialog({ teamId, agency, withNotes, onClose, onSaved }: {
   const { busy, error, run } = useManagementMutation();
   const set = <K extends keyof AgencyDraft>(key: K, value: AgencyDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const problem = nameProblem(draft.name);
+  // Everyone who may change agencies may call the whole team, so the callout form's list is this one too.
+  const [people, setPeople] = useState<CalloutPerson[]>(agency?.acceptors ?? []);
+  useEffect(() => {
+    let active = true;
+    teamCalloutApi(teamId).options().then(({ data }) => { if (active) setPeople(data.people); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [teamId]);
 
   const submit = () => {
     setTouched(true);
@@ -53,6 +62,16 @@ export function AgencyDialog({ teamId, agency, withNotes, onClose, onSaved }: {
     <TextField select label="Type" value={draft.kind} onChange={(e) => set('kind', e.target.value as AgencyDraft['kind'])} fullWidth>
       {AGENCY_KINDS.map((kind) => <MenuItem key={kind} value={kind}>{AGENCY_KIND_LABELS[kind]}</MenuItem>)}
     </TextField>
+    {/* ---------- Activating the team: a record that grants nothing in the app ---------- */}
+    <Typography variant="subtitle2" component="h3">Activating the team</Typography>
+    <TextField label="Who there may activate the team" value={draft.activation_by} onChange={(e) => set('activation_by', e.target.value)} fullWidth multiline
+      helperText="For anyone you can't mark on their own contact, such as whoever is on duty" inputProps={{ maxLength: 300 }} />
+    <TextField label="What the team may do" value={draft.mission_scope} onChange={(e) => set('mission_scope', e.target.value)} fullWidth multiline
+      helperText="For example radio at the EOC and at open shelters" inputProps={{ maxLength: 1000 }} />
+    <TextField label="Reports to" value={draft.reporting_chain} onChange={(e) => set('reporting_chain', e.target.value)} fullWidth multiline
+      helperText="Who the team answers to while it is activated" inputProps={{ maxLength: 500 }} />
+    <PeoplePicker label="Team members who may accept a request" people={people} value={draft.acceptor_ids} onChange={(ids) => set('acceptor_ids', ids)}
+      helperText="A record of what you agreed. It gives them no access in ECTLogger." />
     {/* Shows for agency staff only: the agreement and the note are theirs. */}
     {withNotes && <>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -117,6 +136,7 @@ export function ContactDialog({ teamId, agency, contact, withNotes, onClose, onS
       <MenuItem value="primary">{CONTACT_ROLE_LABELS.primary}</MenuItem>
       <MenuItem value="alternate">{CONTACT_ROLE_LABELS.alternate}</MenuItem>
     </TextField>
+    <FormControlLabel control={<Checkbox checked={draft.may_activate} onChange={(e) => set('may_activate', e.target.checked)} />} label="May activate the team" />
     {/* Phone and email go through SensitiveTextField, which hides them in Public mode. */}
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
       <SensitiveTextField kind="phone" label="Phone" type="tel" value={draft.phone} onChange={(e) => set('phone', e.target.value)}

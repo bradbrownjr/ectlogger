@@ -56,6 +56,9 @@ import TeamAssetPage from './pages/teams/TeamAssetPage';
 import TeamDonationLetter from './pages/teams/TeamDonationLetter';
 import TeamOwners from './pages/teams/TeamOwners';
 import TeamAgencies from './pages/teams/TeamAgencies';
+import TeamCallout from './pages/teams/TeamCallout';
+import TeamCalloutEdit from './pages/teams/TeamCalloutEdit';
+import TeamCallouts from './pages/teams/TeamCallouts';
 import TeamRadioPlan from './pages/teams/TeamRadioPlan';
 import TeamRadioPlanEdit from './pages/teams/TeamRadioPlanEdit';
 import TeamRadioPlans from './pages/teams/TeamRadioPlans';
@@ -361,6 +364,11 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/radio-plans/new" element={<TeamRadioPlanEdit />} />
           <Route path="/teams/:teamId/radio-plans/:planId" element={<TeamRadioPlan />} />
           <Route path="/teams/:teamId/radio-plans/:planId/edit" element={<TeamRadioPlanEdit />} />
+          {/* A team's callouts: staff run them, and a member reads and answers the ones that name them. */}
+          <Route path="/teams/:teamId/callouts" element={<TeamCallouts />} />
+          <Route path="/teams/:teamId/callouts/new" element={<TeamCalloutEdit />} />
+          <Route path="/teams/:teamId/callouts/:calloutId" element={<TeamCallout />} />
+          <Route path="/teams/:teamId/callouts/:calloutId/edit" element={<TeamCalloutEdit />} />
           {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}
           <Route path="/teams/:teamId/locations" element={<TeamLocations />} />
           <Route path="/teams/invite/:token" element={<TeamInvite />} />

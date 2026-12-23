@@ -16,6 +16,7 @@ import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../ut
 import { STORAGE_KEYS } from '../../../utils/localStorageKeys';
 import { afterVoidText, attendance, byPlace, heardSources, isOpen, isOverdue, isWaiting, newlyOverdue, personLabel, span, teamTime, zoneName } from '../../../utils/tagBoard';
 import { purposeLabels } from '../../../utils/meeting';
+import ServiceRequestCard from '../callouts/ServiceRequest';
 import BoardCode from './BoardCode';
 import BoardDialog, { channels, type Command } from './BoardDialog';
 import ChangeKindDialog from './ChangeKindDialog';
@@ -230,6 +231,10 @@ export default function TagBoard({ team, locations, initial, back }: Props) {
         </>}
       </>}
     </Box>
+    {/* ========== WHO ASKED FOR THE TEAM ========== */}
+    {/* Shows on a drill or activation once it is recorded, and to whoever may record it. */}
+    {detail && (detail.request || actions.record_request) && <ServiceRequestCard teamId={team} request={detail.request} zone={view.timezone} authority={authority} onReload={reload}
+      save={actions.record_request ? async (data) => { await api.recordRequest(view.id, data); await refresh(false); } : undefined} />}
     {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
     {detail && <>
       {detail.handovers.map(item => <Alert severity="info" key={item.id}>

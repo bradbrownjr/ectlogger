@@ -142,6 +142,14 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.unit_removed': 'Removed a member from a unit',
   'membership.unlinked_by_merge': 'Unlinked an account merged into another',
   'membership.updated': "Changed a member's stage or dates",
+  'callout.closed': 'Closed a callout',
+  'callout.linked': "Changed a callout's activity or net",
+  'callout.list_printed': 'Printed a call list',
+  'callout.opened': 'Opened a callout',
+  'callout.person_added': 'Added to a callout',
+  'callout.reopened': 'Reopened a callout',
+  'callout.request_recorded': 'Recorded the request for a callout',
+  'callout.revised': 'Changed a callout',
   'radio_plan.adopted': 'Adopted a radio plan',
   'radio_plan.archived': 'Archived a radio plan',
   'radio_plan.draft_discarded': "Discarded a radio plan's draft",
@@ -169,6 +177,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.tag_board_opened': 'Started an activity',
   'team.tag_board_closed': 'Closed an activity',
   'team.tag_board_handover': 'Handed over an activity',
+  'team.activity_request_recorded': 'Recorded the request for an activity',
   'team.activity_kind_changed': 'Changed the kind of an activity',
   'team.tag_roll_call_started': 'Started a roll call',
   'team.tag_roll_call_ended': 'Ended a roll call',
@@ -259,7 +268,8 @@ const FIELD_LABELS: Record<string, string> = {
   location_type: 'type', is_supported: 'supported', coordinates: 'coordinates', details: 'extra columns',
   // Agency and agency contact fields.
   agreement_review_on: 'agreement review date', contact_role: 'primary or alternate', phone_alt: 'second phone',
-  contact_order: 'order of contacts',
+  contact_order: 'order of contacts', may_activate: 'may activate the team', activation_by: 'who may activate the team',
+  mission_scope: 'what the team may do', reporting_chain: 'who the team reports to', acceptors: 'who may accept a request',
   // Station fields.
   max_power_watts: 'power', power_sources: 'power sources', backup_hours: 'hours on backup power',
   // Team field settings.
@@ -455,6 +465,18 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [typeof details.station === 'string' ? details.station : '', combination, result].filter(Boolean).join(', ');
       break;
     }
+    case 'callout.closed':
+    case 'callout.linked':
+    case 'callout.list_printed':
+    case 'callout.opened':
+    case 'callout.person_added':
+    case 'callout.reopened':
+    case 'callout.request_recorded':
+    case 'callout.revised':
+      // Which callout and version, and whether it was an exercise. Never what it asked, an answer or a note.
+      extra = [typeof details.name === 'string' && details.name, typeof details.number === 'number' && `version ${details.number}`,
+        details.exercise === true && 'exercise'].filter(Boolean).join(', ');
+      break;
     case 'radio_plan.adopted':
     case 'radio_plan.archived':
     case 'radio_plan.draft_discarded':
@@ -677,7 +699,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
 // ========== HISTORY LIST: FILTERS, GROUPS AND DATES ==========
 // Pure helpers for components/teams/manage/HistoryTab.tsx.
 
-export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'radio' | 'locations' | 'settings' | 'imports';
+export type HistoryFilter = 'all' | 'members' | 'training' | 'equipment' | 'library' | 'agencies' | 'callouts' | 'radio' | 'locations' | 'settings' | 'imports';
 
 export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -686,6 +708,7 @@ export const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'equipment', label: 'Equipment' },
   { id: 'library', label: 'Library' },
   { id: 'agencies', label: 'Agencies' },
+  { id: 'callouts', label: 'Callouts' },
   { id: 'radio', label: 'Radio plans' },
   { id: 'locations', label: 'Locations' },
   { id: 'settings', label: 'Settings' },
@@ -704,6 +727,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('asset.') || action.startsWith('team.asset_')) return 'equipment';
   if (action.startsWith('library.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
+  if (action.startsWith('callout.')) return 'callouts';
   if (action.startsWith('radio_plan.')) return 'radio';
   if (action.startsWith('team.location')) return 'locations';
   if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';

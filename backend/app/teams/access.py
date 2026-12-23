@@ -479,6 +479,72 @@ def may_use_radio_plan_channels(a: TeamAccess) -> bool:
 
 
 # =============================================================================
+# CALLOUTS (TEAM-ACTIVATION-CALLOUTS.md 5.14, 5.15; app/teams/callouts.py)
+# =============================================================================
+# Reached, answered, available, assigned, present and authorized are separate
+# facts, and none of these rules reads one to decide another. Nothing here is
+# deployment authority, and running a callout opens no contact details.
+#
+#   staff     team administrators and roster managers read every callout:
+#             who it went to, the attempts and the answers.
+#   change    open, revise, close, add people, link, record the request: a
+#             team administrator or whole-team roster manager; a roster manager
+#             over units while everyone on the callout is in their units.
+#   record    an attempt or an answer for someone: staff over that person.
+#   a member  the callouts that name them, and their own answers only. They
+#             answer for themselves while they are a teammate.
+#   phones    whoever reads the record's CONTACT group.
+#   notes     whoever reads the record's RESTRICTED group. A member reads the
+#             notes they wrote themselves (callouts.py).
+# Nobody else: not a site administrator in admin mode, section leadership, an
+# applicant, a former, interested or external member, or a visitor.
+
+def may_see_callouts(a: TeamAccess) -> bool:
+    """Ask at all. A member then gets only the callouts that name them."""
+    return a.is_teammate and a.user_id is not None and a.membership_id is not None
+
+
+def may_read_every_callout(a: TeamAccess) -> bool:
+    return may_see_callouts(a) and a.is_roster_staff
+
+
+def may_open_callouts(a: TeamAccess) -> bool:
+    return may_read_every_callout(a) and not a.archived
+
+
+def may_call_whole_team(a: TeamAccess) -> bool:
+    return may_open_callouts(a) and (a.is_team_admin or a.roster_whole_team)
+
+
+def may_change_callout(a: TeamAccess, audience: Iterable["MemberTarget"]) -> bool:
+    """audience: everyone the callout is, or would be, addressed to."""
+    return may_open_callouts(a) and all(in_roster_scope(a, t) for t in audience)
+
+
+def may_record_for_callout(a: TeamAccess, t: "MemberTarget") -> bool:
+    return may_open_callouts(a) and may_manage_member(a, t) and t.stage in TEAMMATE_STAGES
+
+
+def may_answer_callout(a: TeamAccess, t: "MemberTarget") -> bool:
+    return may_see_callouts(a) and not a.archived and is_self(a, t)
+
+
+def may_see_callout_phones(a: TeamAccess, t: "MemberTarget") -> bool:
+    return CONTACT in member_read_groups(a, t)
+
+
+def may_see_callout_notes(a: TeamAccess, t: "MemberTarget") -> bool:
+    return RESTRICTED in member_read_groups(a, t)
+
+
+def may_record_activity_request(a: TeamAccess, board) -> bool:
+    """Who asked for the team at a drill or activation: whoever runs it, open or closed,
+    since a verbal request is often written down later. Read with the
+    activity's people (may_see_tag_people)."""
+    return board.kind in ("drill", "activation") and _answers_for_tag_board(a, board)
+
+
+# =============================================================================
 # EQUIPMENT (TEAM-ASSETS-CUSTODY.md 5.13, M3A-2)
 # =============================================================================
 # The register is for the team, never the public: a stranger, an applicant,
@@ -641,6 +707,11 @@ def may_give_equipment_to_team(a: TeamAccess, t: "MemberTarget") -> bool:
 #                mode (logged). Never section leadership, whatever the
 #                section share says; never an applicant, a former, interested
 #                or external member, a stranger or a signed-out visitor.
+#   activation   who there may activate the team, what the team may do and who
+#                it answers to: with the list, so a member can tell a real
+#                request from another. The team's own people who may accept a
+#                request: only to someone who may see the directory. None of
+#                it grants anything in the app.
 #   notes and    agency and contact notes, the agreement and its review
 #   agreement    date: team administrators and whole-team roster managers
 #                (the people who keep the list), and a support admin reading

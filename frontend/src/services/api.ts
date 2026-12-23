@@ -2864,6 +2864,8 @@ export interface TeamAgencyContact {
   name: string;
   title: string | null;
   contact_role: TeamAgencyContactRole | null;
+  /** May activate the team for the agency. */
+  may_activate: boolean;
   phone: string | null;
   phone_alt: string | null;
   email: string | null;
@@ -2880,6 +2882,11 @@ export interface TeamAgency {
   agreement: string | null;
   agreement_review_on: string | null;
   notes: string | null;
+  activation_by: string | null;
+  mission_scope: string | null;
+  reporting_chain: string | null;
+  /** The team's people who may accept a request. Null when the viewer may not see the directory. */
+  acceptors: { membership_id: number; name: string | null; callsign: string | null }[] | null;
   archived: boolean;
   contacts: TeamAgencyContact[];
   created_at: string;
@@ -2897,12 +2904,17 @@ export interface TeamAgencyFields {
   kind: TeamAgencyKind;
   agreement: string | null;
   agreement_review_on: string | null;
+  activation_by: string | null;
+  mission_scope: string | null;
+  reporting_chain: string | null;
+  acceptor_ids: number[];
   notes: string | null;
 }
 export interface TeamAgencyContactFields {
   name: string;
   title: string | null;
   contact_role: TeamAgencyContactRole | null;
+  may_activate: boolean;
   phone: string | null;
   phone_alt: string | null;
   email: string | null;

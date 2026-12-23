@@ -1,34 +1,16 @@
-import { Box, Card, CardActions, CardContent, Chip, IconButton, Link, Stack, Tooltip, Typography } from '@mui/material';
-import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
-import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import { Box, Card, CardActions, CardContent, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import CardActionButton from '../../CardActionButton';
-import Sensitive from '../../shared/Sensitive';
+import ContactLink from '../../shared/ContactLink';
+import { SensitiveText } from '../../shared/Sensitive';
 import TitleLink from '../../shared/TitleLink';
 import type { TeamAgency, TeamAgencyContact } from '../../../services/api';
-import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading, telHref } from '../../../utils/teamAgencies';
-
-// ========== ONE PHONE NUMBER OR EMAIL ADDRESS ==========
-// A tap link (tel: or mailto:) with its icon button. Both sit inside Sensitive, so in Public mode
-// neither the value nor a link holding it is in the page until the viewer reveals it.
-function ContactLink({ kind, value }: { kind: 'phone' | 'email'; value: string }) {
-  const href = kind === 'phone' ? telHref(value) : `mailto:${value}`;
-  const Icon = kind === 'phone' ? PhoneOutlinedIcon : EmailOutlinedIcon;
-  return <Sensitive kind={kind} value={value}>
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
-      <Tooltip title={kind === 'phone' ? 'Call' : 'Send an email'}>
-        <IconButton href={href} size="small" aria-label={kind === 'phone' ? `Call ${value}` : `Email ${value}`} sx={{ ml: -0.75 }}>
-          <Icon fontSize="small" />
-        </IconButton>
-      </Tooltip>
-      <Link href={href} variant="body2" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{value}</Link>
-    </Box>
-  </Sensitive>;
-}
+import { personLabel } from '../../../utils/tagBoard';
+import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading } from '../../../utils/teamAgencies';
 
 // ========== ONE CONTACT ROW ==========
 // Name and title, the primary or alternate chip, and the staff icons on one line; phones and the
@@ -38,12 +20,13 @@ function ContactRow({ contact, manage, onEdit, onRemove }: {
 }) {
   const { phone, phone_alt: phoneAlt, email } = contact;
   return <Box component="li" sx={{ py: 0.75, '&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' } }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, minWidth: 0 }}>
       <Typography sx={{ fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere', flex: '1 1 auto' }}>
         <TitleLink onClick={manage ? onEdit : undefined}>{contactHeading(contact)}</TitleLink>
       </Typography>
       {contact.contact_role && <Chip size="small" variant="outlined" label={CONTACT_ROLE_LABELS[contact.contact_role]}
         color={contact.contact_role === 'primary' ? 'primary' : 'default'} sx={{ flexShrink: 0 }} />}
+      {contact.may_activate && <Chip size="small" variant="outlined" label="May activate" sx={{ flexShrink: 0 }} />}
       {/* Agency staff only: change or remove this contact. */}
       {manage && <Box sx={{ display: 'flex', flexShrink: 0 }}>
         <Tooltip title="Edit contact"><IconButton size="small" aria-label={`Edit ${contact.name}`} onClick={onEdit}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
@@ -56,6 +39,27 @@ function ContactRow({ contact, manage, onEdit, onRemove }: {
       {email && <ContactLink kind="email" value={email} />}
     </Stack>}
     {contact.notes && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{contact.notes}</Typography>}
+  </Box>;
+}
+
+// ========== ACTIVATING THE TEAM ==========
+// Who there may activate the team, what it may do for them, who it reports to and which of the team's
+// people may accept a request. Each line shows only when it is recorded; a record, not a permission.
+function Activation({ agency }: { agency: TeamAgency }) {
+  const lines = [
+    // The contacts marked "May activate" are above; this is anyone else, in words.
+    { label: 'May activate the team', text: agency.activation_by },
+    { label: 'What the team may do', text: agency.mission_scope },
+    { label: 'Reports to', text: agency.reporting_chain },
+    // The server sends names only to someone who may see the team's directory.
+    { label: 'May accept a request', text: agency.acceptors?.map(personLabel).join(', ') },
+  ].filter((line) => line.text);
+  if (!lines.length) return null;
+  return <Box component="dl" sx={{ m: 0, mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+    {lines.map(({ label, text }) => <Box key={label} sx={{ mb: 0.5 }}>
+      <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
+      <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><SensitiveText text={text} /></Typography>
+    </Box>)}
   </Box>;
 }
 
@@ -92,6 +96,7 @@ export default function AgencyCard({ agency, manage, onEdit, onArchive, onRestor
             onEdit={() => onEditContact(contact)} onRemove={() => onRemoveContact(contact)} />)}
         </Box>
         : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>No contacts yet.</Typography>}
+      <Activation agency={agency} />
     </CardContent>
     {/* ========== CARD ACTIONS: agency staff only ========== */}
     {manage && <CardActions disableSpacing sx={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 0.5, pt: 0 }}>

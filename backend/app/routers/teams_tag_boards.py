@@ -3,13 +3,15 @@ commit together. Only the people route returns names of participants."""
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from app import schemas as S
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import meetings
+from app.teams import service_requests
 from app.teams import tag_boards as boards
+from app.teams.history import record_team_history
 
 router = APIRouter(prefix="/{team_id}/tag-boards")
 
@@ -107,6 +109,19 @@ async def change_kind(team_id: int, board_id: int, data: S.TeamActivityKindChang
     result = await boards.header(db, access, board)
     await _commit_and_broadcast(db, board, meetings=True, reload=True)
     return result
+
+
+@router.put("/{board_id}/request", response_model=S.TeamTagBoardResponse)
+async def record_request(team_id: int, board_id: int, data: S.ServiceRequestFields, db: Db, user: Viewer):
+    """Record who asked for the team at an activation or a drill and who
+    authorized it, open or closed. It changes nothing else about the activity."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    if not A.may_record_activity_request(access, board):
+        raise HTTPException(403, "You do not have permission to change this activity.")
+    if await service_requests.save_request(db, team_id, data, user, board_id=board.id):
+        record_team_history(db, team_id, "team.activity_request_recorded", user, details={"board_id": board.id})
+        await _commit_and_broadcast(db, board, reload=True)
+    return await boards.board_detail(db, access, board)
 
 
 @router.post("/{board_id}/tablets", response_model=S.TeamTagBoardHeader)

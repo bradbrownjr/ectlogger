@@ -4,7 +4,7 @@ summary: Recording the agencies a team works for, such as the county EMA, a hosp
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-15
+revised: 2026-12-23
 review_by: 2027-12-15
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/served-agencies/
@@ -38,13 +38,24 @@ Each agency is a card with its name, its type and, for team staff, a line such a
 
 Each contact is a short row: name and title, a Primary or Alternate tag, then the phone numbers and email. Tapping a number calls it on a phone; tapping the address opens a new email. The pencil icon edits a contact and the bin icon removes it. A removed contact is deleted.
 
+## Activating the team
+
+Write down what you have agreed with the agency before you need it. Click **Edit** on the card and fill in what applies:
+
+- **Who there may activate the team**: for anyone you can't mark by name, such as whoever is on duty. For a person on the list, edit the contact and tick **May activate the team** instead. Their row then says "May activate".
+- **What the team may do**, such as radio at the EOC and at open shelters.
+- **Reports to**: who the team answers to while it is activated.
+- **Team members who may accept a request**. This is a record only and gives them no permission in ECTLogger. Someone who leaves the team drops off it.
+
+When a request comes in, record it on the [callout](/docs/team-leads/callouts/#record-who-asked) or the activity.
+
 ## Archive an agency
 
 Click **Archive** on the card. The agency leaves the list and keeps its contacts. To see it again, click **Show archived** at the top of the page, then **Restore** on its card.
 
 ## Who sees what
 
-- **Every teammate** (trainees, active members and reserves) sees the agencies and their contacts' names, titles, phone numbers and email addresses. A member at a shelter needs the shelter manager's number.
+- **Every teammate** (trainees, active members and reserves) sees the agencies and their contacts' names, titles, phone numbers and email addresses. A member at a shelter needs the shelter manager's number. They also see who may activate the team, what it may do and who it reports to. The team members who may accept a request are shown to those who can see the team's directory.
 - **Team administrators and roster managers over the whole team** also see the agreement, its review date and the notes, and add, change and archive agencies and contacts. A roster manager over units sees the list as a teammate does.
 - **Nobody outside the team** sees it: not applicants, former members, section leaders or visitors.
 - An administrator of the site in admin mode can read it, and the read goes in the site's activity log.
@@ -52,7 +63,3 @@ Click **Archive** on the card. The agency leaves the list and keeps its contacts
 Phone numbers and email addresses are hidden while Public mode is on, like a member's contact details.
 
 The team's **History** tab lists each change under the **Agencies** chip. It names the agency and the person, never a phone number, an email address, a note or the agreement.
-
-## Not here yet
-
-Who at the agency may activate the team, the team members approved to act for it, and the reporting chain belong to callouts, which are not built yet.

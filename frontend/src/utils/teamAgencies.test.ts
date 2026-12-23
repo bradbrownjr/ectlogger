@@ -31,16 +31,20 @@ describe('served agencies', () => {
 
   it('sends notes and the agreement only for staff, and blanks as null', () => {
     const draft = { ...emptyAgencyDraft(), name: ' County EMA ', agreement: ' ', notes: 'Side door' };
-    expect(agencyFields(draft, false)).toEqual({ name: 'County EMA', kind: 'emergency_management' });
-    expect(agencyFields(draft, true)).toEqual({ name: 'County EMA', kind: 'emergency_management', agreement: null, agreement_review_on: null, notes: 'Side door' });
+    // Who may activate the team is on the list every member reads, so it is not a staff field.
+    const unsaid = { activation_by: null, mission_scope: null, reporting_chain: null, acceptor_ids: [] };
+    expect(agencyFields(draft, false)).toEqual({ name: 'County EMA', kind: 'emergency_management', ...unsaid });
+    expect(agencyFields(draft, true)).toEqual({ name: 'County EMA', kind: 'emergency_management', ...unsaid, agreement: null, agreement_review_on: null, notes: 'Side door' });
     const contact = { ...emptyContactDraft(), name: 'Dana', contact_role: 'primary' as const, phone: '207-555-0142', notes: 'n' };
-    expect(contactFields(contact, false)).toEqual({ name: 'Dana', title: null, contact_role: 'primary', phone: '207-555-0142', phone_alt: null, email: null });
+    expect(contactFields(contact, false)).toEqual({ name: 'Dana', title: null, contact_role: 'primary', may_activate: false, phone: '207-555-0142', phone_alt: null, email: null });
     expect(contactFields(contact, true).notes).toBe('n');
   });
 
   it('sends only what changed', () => {
     expect(changedFields<{ name: string; notes: string | null }>({ name: 'A', notes: null }, { name: 'A', notes: 'x' })).toEqual({ notes: 'x' });
     expect(changedFields({ name: 'A' }, { name: 'A' })).toEqual({});
+    expect(changedFields({ ids: [1, 2] }, { ids: [1, 2] })).toEqual({});
+    expect(changedFields({ ids: [1, 2] }, { ids: [1] })).toEqual({ ids: [1] });
   });
 
   it('checks the name and the email lightly', () => {

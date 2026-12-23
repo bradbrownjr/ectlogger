@@ -24,6 +24,7 @@ from app.routers.teams_issued_items import router as teams_issued_items_router
 from app.routers.teams_agencies import router as teams_agencies_router
 from app.routers.teams_locations import router as teams_locations_router
 from app.routers.teams_radio_plans import router as teams_radio_plans_router
+from app.routers.teams_callouts import router as teams_callouts_router
 from app.routers.teams_training import router as teams_training_router
 from app.routers.teams_tag_boards import router as teams_tag_boards_router
 from app.routers.teams_tag_devices import router as teams_tag_devices_router
@@ -56,6 +57,7 @@ router.include_router(teams_ownership_router, prefix="/teams")
 router.include_router(teams_agencies_router, prefix="/teams")
 router.include_router(teams_locations_router, prefix="/teams")
 router.include_router(teams_radio_plans_router, prefix="/teams")
+router.include_router(teams_callouts_router, prefix="/teams")
 router.include_router(teams_training_router, prefix="/teams")
 router.include_router(teams_attention_router, prefix="/teams")
 # Before the boards, so /tag-boards/sheet-options is never read as a board id.
