@@ -28,7 +28,7 @@ A cell that starts with =, +, - or @ is saved with a quote in front, so a spread
 
 ## The two kinds
 
-**Directory** — "Names, callsigns, and the contact details members share with the team." It is the same list a teammate sees on the Roster page, so a teammate may download it too while the team has **Members see the team directory** turned on. It holds teammates only (trainees, active members and reserves). An email address or phone number is filled in only for a person who turned on **Share my contact details with the team**; for everyone else the cell is empty. Its default columns are Name, Callsign, Titles, Unit number, Email and Cell phone.
+**Directory** — "Names, callsigns, and the contact details members share with the team." It is the same list a teammate sees on the Roster page, so a teammate may download it too. It holds teammates only (trainees, active members and reserves). An email address or phone number is filled in only for a person who turned on **Share my contact details with the team**; for everyone else the cell is empty. Its default columns are Name, Callsign, Titles, Unit number, Email and Cell phone.
 
 **Full roster** — "Everything you can see on the roster, except staff notes." Team administrators and roster managers get it. It holds every stage, including Interested, Former and External, and every column in the dialog. A roster manager over units gets only the records in their units. Its default columns are Name, Callsign, Stage, Units, Unit number, Email, Cell phone and Deployment.
 
@@ -75,11 +75,11 @@ The list is newest first, 50 at a time; **Load more** adds older rows. Each row 
 
 When the same person does the same thing several times in one minute, such as adding nine equipment items, the rows fold into one that says "Added 9 equipment items". Click the arrow beside it to see each one.
 
-The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Agencies**, **Callouts**, **Open actions**, **Radio plans**, **Locations**, **Settings** and **Imports**, narrow it to one kind of change. They act on the rows already loaded, so click **Load more** to look further back.
+The chips above the list, **All**, **Members**, **Equipment**, **Library**, **Agencies**, **Deployments**, **Open actions**, **Radio plans**, **Locations**, **Settings** and **Imports**, narrow it to one kind of change. They act on the rows already loaded, so click **Load more** to look further back.
 
 An export reads as "Exported the roster: full roster, 24 rows" or "directory, 18 rows". It names the kind and how many people were in the file, and never what was in it.
 
-Other rows say things like "Started the team", "Gave a permission: roster manager", "Changed a setting: members see the team directory", "Approved an application", "Saved a roster view: Deployable HF", "Changed a saved roster view: Deployable HF to HF nets", "Deleted a saved roster view: HF nets", "Asked for a change: stage" and "Removed records under the retention settings". When a person's details change, the row names the fields, such as "Changed a member's details: cell phone, email", and never what they were changed from or to. That is deliberate. The history is kept for the life of the team, so it never holds a contact detail that [Keeping records](/docs/team-leads/keeping-records/) would remove.
+Other rows say things like "Started the team", "Gave a permission: roster manager", "Changed a setting: who may start an activity", "Approved an application", "Saved a roster view: Deployable HF", "Changed a saved roster view: Deployable HF to HF nets", "Deleted a saved roster view: HF nets", "Asked for a change: stage" and "Removed records under the retention settings". When a person's details change, the row names the fields, such as "Changed a member's details: cell phone, email", and never what they were changed from or to. That is deliberate. The history is kept for the life of the team, so it never holds a contact detail that [Keeping records](/docs/team-leads/keeping-records/) would remove.
 
 A change of background check step reads "Changed a background check step: Submitted". It names the step and nothing else, not a date, an agency or an outcome.
 

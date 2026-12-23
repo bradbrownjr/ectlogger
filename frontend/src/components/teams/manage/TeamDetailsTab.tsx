@@ -37,7 +37,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
     let active = true;
     setCalloutNote('');
     teamCalloutApi(team.id).list().then(({ data }) => { if (active) setCalloutNote(openCalloutsNote(data.callouts)); })
-      .catch(() => { if (active) setCalloutNote('Could not check for open callouts.'); });
+      .catch(() => { if (active) setCalloutNote('Could not check for open deployments.'); });
     return () => { active = false; };
   }, [archiveOpen, team.id]);
 

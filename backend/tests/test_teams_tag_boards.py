@@ -108,9 +108,9 @@ async def test_teammate_can_open_and_hand_over(client, db, owner, other, stage):
     after = await request(client, "POST", path + "/handover", other,
                           {"membership_id": recipient, "briefing": "Blue door", "effective_at": board["opened_at"]})
     assert after["keeper_id"] == owner.id and after["opened_by_id"] == other.id
-    assert not after["actions"]["close"] and "incident_label" not in after
+    # No longer the keeper, they read it like any teammate.
+    assert not after["actions"]["close"] and after["actions"]["see_people"]
     await request(client, "POST", path + "/close", other, {}, 403)
-    await request(client, "GET", path, other, status=403)
     event, = (await request(client, "GET", path, owner))["handovers"]
     assert event["note"] == "Blue door" and event["at"] == board["opened_at"]
     assert event["from_keeper_id"] == other.id and event["to_keeper_id"] == owner.id
@@ -127,10 +127,11 @@ async def test_limited_header_and_self_channel(client, db, owner):
         await request(client, "GET", path + "/header", user, status=403)
     header = await request(client, "GET", path + "/header", member)
     assert header == (await request(client, "GET", f"/{team.id}/tag-boards", member))["boards"][0]
-    assert header["in_count"] == 1 and header["actions"]["tag_in"] and not header["actions"]["see_people"]
-    assert not {"incident_label", "net_id", "authorized_by_name", "tags", "en_route_count"} & header.keys()
-    assert "Private" not in json.dumps(header) and "Hall A" not in json.dumps(header)
-    await request(client, "GET", path, member, status=403)
+    assert header["in_count"] == 1 and header["actions"]["tag_in"] and header["actions"]["see_people"]
+    # A teammate who isn't there still sees who is, and can change nothing.
+    seen = await request(client, "GET", path, member)
+    assert seen["tags"][0]["place"] == "Hall A" and not seen["tag_choices"]
+    assert not any(seen["tags"][0]["actions"].values())
     await start(client, path, member, board["my_membership_id"], channel="self", status=403)
     await start(client, path, owner, target.id, channel="self", status=403)
     await start(client, path, member, target.id, status=403)
@@ -170,7 +171,8 @@ async def test_unit_scope_and_void_keeps_ordinal(client, db, owner):
     struck = await request(client, "POST", url + "/void", north, reason)
     assert struck["voided_at"] and struck["id"] == first["id"] and struck["events"][-1]["note"] == "Wrong name"
     assert not any(struck["actions"].values())
-    await request(client, "GET", path, users["member"], status=403)
+    # Open, every teammate reads it. Closed, only those who were there and those who keep it.
+    await request(client, "GET", path, users["member"])
     second = await start(client, path, north, target.id)
     assert second["id"] != first["id"] and second["ordinal"] == 2
     scoped = await request(client, "GET", path, north)

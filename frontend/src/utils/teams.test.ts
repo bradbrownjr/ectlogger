@@ -275,7 +275,7 @@ describe('settingsForTab', () => {
       { key: 'section_share.leadership', may_change: true },
       { key: 'unit_level_names', may_change: true },
       { key: 'section_share.member_list', may_change: false },
-      { key: 'roster_visible_to_members', may_change: true },
+      { key: 'tag_board.en_route', may_change: true },
     ];
     expect(settingsForTab(settings, 'settings')).toEqual([settings[1], settings[3]]);
     expect(settingsForTab(settings, 'section')).toEqual([settings[0], settings[2]]);
@@ -520,7 +520,7 @@ describe('record review helpers', () => {
 describe('settings sections', () => {
   const setting = (key: string, value: unknown, def: unknown) => ({ key, value, default: def });
   const all = [
-    setting('unit_level_names', ['A', 'B', 'C'], ['A', 'B', 'C']), setting('roster_visible_to_members', false, true),
+    setting('unit_level_names', ['A', 'B', 'C'], ['A', 'B', 'C']), setting('tag_board.tablet_search', false, true),
     setting('unit_number_start', null, null), setting('needs_attention_days', 30, 30), setting('review_period_days', 365, null),
     setting('review_reminders', false, false), setting('retention.closed_application_days', 365, 365),
     setting('retention.draft_application_days', null, 90), setting('mystery', 1, 1),
@@ -540,7 +540,8 @@ describe('settings sections', () => {
   it('opens a section only when a setting in it differs from its default', async () => {
     const { settingSectionStartsOpen } = await import('./teams');
     expect(settingSectionStartsOpen('units', all)).toBe(false);
-    expect(settingSectionStartsOpen('members', all)).toBe(true);
+    expect(settingSectionStartsOpen('members', all)).toBe(false);
+    expect(settingSectionStartsOpen('board', all)).toBe(true);
     expect(settingSectionStartsOpen('reviews', all)).toBe(true);
     expect(settingSectionStartsOpen('records', all)).toBe(true);
     expect(settingSectionStartsOpen('records', all.filter((s) => s.key !== 'retention.draft_application_days'))).toBe(false);
@@ -554,7 +555,7 @@ describe('settings sections', () => {
     expect(settingsInSection('reviews', all).map((s) => s.key)).toEqual(['needs_attention_days', 'review_period_days', 'review_reminders']);
     expect(ungroupedSettings(all).map((s) => s.key)).toEqual(['mystery']);
     expect(settingChips('reviews', all)).toEqual(['Review every 365 days']);
-    expect(settingChips('members', all)).toEqual(['Directory hidden']);
+    expect(settingChips('board', all)).toEqual(['Tablet name search off']);
     expect(settingChips('background', all)).toEqual(['Background check needed', 'Renew every 36 months']);
   });
 });

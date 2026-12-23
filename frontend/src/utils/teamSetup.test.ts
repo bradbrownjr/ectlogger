@@ -18,8 +18,6 @@ describe('setup steps', () => {
 
 describe('settings in words', () => {
   it.each([
-    ['roster_visible_to_members', true, 'Members see the directory'],
-    ['roster_visible_to_members', false, 'Staff only'],
     ['tag_board.who_may_open', 'staff', 'Staff'],
     ['retention.tag_whereabouts_days', 90, '90 days'],
     ['retention.tag_whereabouts_days', null, 'Kept'],

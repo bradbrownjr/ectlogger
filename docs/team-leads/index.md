@@ -39,7 +39,7 @@ A title such as EC or AEC is a note on a record and grants nothing. Give the per
 
 **The public page.** A team that is **listed** shows its name, description, region and programs to anyone, signed in or not, and it appears on the Teams page with its member count. A team that is **hidden**, which is how every new team starts, is invisible to everyone but its teammates and the section leaders it is linked to. Anyone else who opens its address is told "Team unavailable".
 
-**The roster is never public.** Nobody outside the team sees a person on it. A teammate sees the team's directory (names, callsigns, titles and unit numbers) unless the team turns that off, and sees someone's email address and phone numbers only if that person chose to share them with the team. Everything else about a person stays with the people who keep the roster.
+**The roster is never public.** Nobody outside the team sees a person on it. A teammate sees the team's directory (names, callsigns, titles and unit numbers) and sees someone's email address and phone numbers only if that person chose to share them with the team. Everything else about a person stays with the people who keep the roster.
 
 **Roster staff.** A team administrator or a roster manager over the whole team sees every record in full. A roster manager over units sees the whole list, so they can find people, but only the basics for people outside their units: name, callsign, titles, unit number, stage, deployment and units. They open, change and export in full only the records in their own units.
 
@@ -85,7 +85,7 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Radio plans](/docs/team-leads/radio-plan/)** covers the channels a team uses in an emergency, importing and adopting a plan, its printed card, and its channels on the team's nets.
 
-**[Callouts](/docs/team-leads/callouts/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
+**[Deployments](/docs/team-leads/deployments/)** covers asking the team for help, the list of who to call, recording answers, and who asked for the team.
 
 **[Open actions](/docs/team-leads/open-actions/)** covers what the team still has to do, who has it, how it was closed, and handing a member's work to someone else.
 

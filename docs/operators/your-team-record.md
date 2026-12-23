@@ -19,7 +19,7 @@ When you're on a team's roster, the team holds a record about you: your name and
 1. Click **Teams** in the top bar and open the team under **Your teams**.
 2. Click **Roster**, and click your own name in the list.
 
-That is the only way in, and it depends on the team: **Roster** shows only to trainees, active members and reserves, and only while the team lets members see its directory. If you're Interested, a former member, an External guest, or on a team that keeps its directory to its leads, the app has no link to your record, so ask a team lead if you need something changed.
+That is the only way in, and it depends on the team: **Roster** shows only to trainees, active members and reserves. If you're Interested, a former member or an External guest, the app has no link to your record, so ask a team lead if you need something changed.
 
 Your name is at the top, with a download button beside it (see [Download my record](#download-my-record)). The line under it shows your callsign, your stage, when you joined, your unit number, your titles, and when the record was last confirmed, with **Still correct** at the end.
 
@@ -43,7 +43,7 @@ Your **Name**, **Callsign** and **GMRS callsign** are copied from your account, 
 
 Some teams ask every active, reserve and trainee member for a background check. When yours does, the team's home page lists it under **Needs attention**, and your record shows the step on the **Contact and sharing** tab, under **Background check**. If your team does not ask, that section says "Background check: for information only", and nothing is expected of you.
 
-The steps are **Not started**, **Sent**, **Submitted** and **Approved**, each with its date. A step never stops you from checking in, taking a net role, deploying or answering a callout.
+The steps are **Not started**, **Sent**, **Submitted** and **Approved**, each with its date. A step never stops you from checking in, taking a net role, deploying or answering a deployment.
 
 1. Under **Needs attention**, click "Background check: download the form, sign it and send it to *the agency*". It opens your record. Click **Get the form** if your team added one to its [library](#find-your-teams-library).
 2. Print the form, sign it and send it to the agency your team names. Your team lead sees the step you are on and keeps no copy of the form.
@@ -293,19 +293,19 @@ The **Open actions** tile on the team's page lists what the team still has to do
 
 ## When your team asks for help
 
-If a callout includes you, the team's page says so at the top, with an **Answer** button. The **Callouts** tile lists the callouts that have included you. ECTLogger doesn't send them to you, so your team may phone you or call on the radio.
+If a deployment includes you, the team's page says so at the top, with an **Answer** button. The **Deployments** tile lists the deployments that have included you. ECTLogger doesn't send them to you, so your team may phone you or call on the radio.
 
-1. Read what is asked, and what the stage asks of you. A callout for practice says **EXERCISE** at the top.
+1. Read what is asked, and what the stage asks of you. A deployment for practice says **EXERCISE** at the top.
 2. Choose **I'm available**, **I'm not available**, **I've read it** or **Call me**. If you're available, you can say from when until when.
 3. Click **Send answer**.
 
-Being available isn't an assignment, so wait to be given one. **Change answer** replaces your answer, and your earlier ones are kept. If your team changes what the callout asks, you are asked to answer again.
+Being available isn't an assignment, so wait to be given one. **Change answer** replaces your answer, and your earlier ones are kept. If your team changes what the deployment asks, you are asked to answer again.
 
-Your team's leads see your answer and your note. Other members don't. See [Callouts](/docs/team-leads/callouts/).
+Your team's leads see your answer and your note. Other members don't. See [Deployments](/docs/team-leads/deployments/).
 
 ## Download my record
 
-**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to callouts, the documents you confirmed reading, the open actions you have or had, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
+**Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your stage, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to deployments, the documents you confirmed reading, the open actions you have or had, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.
 
 Former members can still use it, as long as they can open their record. A site administrator in admin mode can't download it for you.
 

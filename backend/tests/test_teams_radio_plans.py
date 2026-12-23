@@ -199,14 +199,6 @@ async def test_an_archived_team_is_read_only(w):
     assert await w.channels() == []
 
 
-async def test_who_adopted_it_follows_the_directory(w):
-    plan = await w.adopted()
-    assert (await w.call("GET", f"/{plan['id']}", user="teammate"))["adopted"]["adopted_by"]
-    await setting(w.db, w.team, "roster_visible_to_members", False)
-    seen = (await w.call("GET", f"/{plan['id']}", user="teammate"))["adopted"]
-    assert seen["adopted_by"] is None and seen["approved_by"] == "Dana, County EMA"
-
-
 # ========== DRAFTS, ADOPTING, EARLIER VERSIONS ==========
 
 async def test_the_adopted_plan_stays_in_force_until_the_draft_is_adopted(w):

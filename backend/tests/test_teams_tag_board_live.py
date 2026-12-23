@@ -79,16 +79,16 @@ async def test_socket_authentication_and_reconnect(client, db, owner, socket_db)
     team, target, users, _ = await build(db, owner)
     path, board = await opened(client, team, users["teammate"])
     bid = board["id"]
-    for viewer in (None, users["stranger"], users["member"], users["section_lead"], users["support"]):
+    for viewer in (None, users["stranger"], users["section_lead"], users["support"]):
         async with socket(bid, viewer, denied=True):
             pass
     async with socket(bid, denied=True, token="invalid"), socket(bid + 1, owner, denied=True):
         pass
-    for key in ("team_admin", "unit_in", "unit_out", "roster_mgr", "teammate"):
+    for key in ("team_admin", "unit_in", "unit_out", "roster_mgr", "teammate", "member"):
         async with socket(bid, users[key]):
             assert main.tag_board_manager.get_online_users(bid) == {users[key].id}
-    # A socket never supplies an action. A void removes the last valid
-    # participation, so no further private data goes to this connection.
+    # A socket never supplies an action. Once the activity closes, someone
+    # who was never validly there gets nothing more.
     visit = await start(client, path, owner, target.id)
     async with socket(bid, users["member"]) as (incoming, frames), socket(bid, owner) as (_, staff):
         await incoming.put({"type": "websocket.receive", "text": '{"type":"member_tag_changed"}'})
@@ -96,7 +96,9 @@ async def test_socket_authentication_and_reconnect(client, db, owner, socket_db)
         await request(client, "POST", f"{path}/tags/{visit['id']}/void", owner,
                       {"reason": "Wrong visitor", "channel": "radio", "version": 1})
         assert message(staff, "member_tag_changed")["data"]["voided_at"]
-        assert not frames and not staff
+        assert message(frames, "member_tag_changed")["data"]["voided_at"]
+        await request(client, "POST", path + "/close", owner, {})
+        frames.clear()
         async with socket(bid, users["member"], denied=True):
             pass
     assert bid not in main.tag_board_manager.active_connections
@@ -109,7 +111,6 @@ async def test_socket_authentication_and_reconnect(client, db, owner, socket_db)
 async def test_targeted_equipment_and_actions(client, db, owner, socket_db):
     team, target, users, _ = await build(db, owner)
     watcher = users["teammate"]
-    await setting(client, team, owner, "roster_visible_to_members", False)
     kit = TeamAsset(team_id=team.id, name="Red kit", category="kit", held_by_membership_id=target.id, created_at=NOW)
     db.add(kit)
     await db.flush()
@@ -136,17 +137,14 @@ async def test_targeted_equipment_and_actions(client, db, owner, socket_db):
                 assert data["mobile"] and data["equipment_note"] is None
             out = await change(client, path, owner, moved, "out")
             assert out["equipment_note"] == WARNING and set(out["held_equipment"]) == {"Red kit", "Field radio"}
-            for user, frames, visible in ((watcher, limited, False), (owner, staff, True), (users["member"], holder, True)):
+            for user, frames in ((watcher, limited), (owner, staff), (users["member"], holder)):
                 payload = message(frames, "member_tag_changed")
                 assert payload["header"]["in_count"] == 1
                 view = await request(client, "GET", path, user)
                 row = next(item for item in view["tags"] if item["id"] == out["id"])
                 assert payload["data"] == row
                 assert payload["header"] == await request(client, "GET", path + "/header", user)
-                assert row["equipment_note"] == (WARNING if visible else None)
-                assert row["held_equipment"] == (out["held_equipment"] if visible else [])
-                if not visible:
-                    assert all(secret not in json.dumps(payload) for secret in ("Red kit", "Field radio", WARNING))
+                assert row["equipment_note"] == WARNING and row["held_equipment"] == out["held_equipment"]
             assert not unrelated
             net_broadcast.assert_not_awaited()
     await db.refresh(kit)

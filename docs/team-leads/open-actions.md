@@ -23,7 +23,7 @@ Open the list from the team's page: the **Open actions** tile, which also says h
 3. Choose **Who has it** from the roster. The person needs no account. Leave it blank until you know. The box appears if you can see the team's directory.
 4. Pick a **Due date**.
 5. In **Where it came from**, type the reason, such as "October drill review".
-6. In **Link**, choose the library item, activity, callout, kit or radio plan it is about.
+6. In **Link**, choose the library item, activity, deployment, kit or radio plan it is about.
 7. If the fix should be tested again later, set a **Retest date**.
 8. Click **Save**.
 

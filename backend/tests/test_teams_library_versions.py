@@ -509,18 +509,6 @@ async def test_asking_is_off_by_default_and_refused_where_members_cannot_read(cl
     assert (await detail(client, w, item, "teammate"))["confirmation"]["number"] == 1
 
 
-async def test_with_the_roster_hidden_an_editor_gets_the_counts(client, db):
-    from app.models import TeamPolicySetting
-    w, item = await _asking(client, db)
-    row = await db.scalar(select(TeamPolicySetting).where(TeamPolicySetting.team_id == w.T,
-                                                          TeamPolicySetting.key == "roster_visible_to_members"))
-    row.value = json.dumps(False)
-    await db.commit()
-    seen = await call(client, w, "editor", "GET", url(w, item, "/confirmations"))
-    assert seen["people"] is None and seen["not_confirmed"] == 5
-    assert (await call(client, w, "roster", "GET", url(w, item, "/confirmations")))["people"]
-
-
 async def test_a_confirmation_is_not_training_and_an_archived_team_takes_none(client, db):
     w, item = await _asking(client, db)
     stage = (await db.get(TeamMembership, w.m["teammate"].id)).stage

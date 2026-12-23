@@ -49,8 +49,8 @@ export default function TabletsTab({ teamId }: { teamId: number }) {
 
   return <Stack spacing={2}>
     <Typography>Put a tablet by the door and people can tag themselves in and out of a meeting without signing in.</Typography>
-    {/* The directory setting hides names from members, so the tablet shows only the QR code. */}
-    {!data.search && <Alert severity="info">Members can't see the team directory, so a tablet shows the meeting's QR code and no name search. To change that, turn on “Members see the team directory” in Settings.</Alert>}
+    {/* Shows while name search is off in Settings. */}
+    {!data.search && <Alert severity="info">Name search is off, so a tablet shows only the meeting's QR code. To change that, turn on “Find people by name on sign-in tablets” in Settings.</Alert>}
     <Box><ManagementButton variant="contained" onClick={() => show({ kind: 'pair' })}>Pair a tablet</ManagementButton></Box>
     {/* ---------- Which meeting they show ---------- */}
     {/* Shows while more than one meeting or work session is open: with one, the tablets show that one. */}

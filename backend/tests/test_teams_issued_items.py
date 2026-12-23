@@ -104,15 +104,10 @@ async def test_section_leadership_never_reads_items_with_any_share_setting(clien
             assert not A.may_see_issued_items(access, t)
 
 
-async def test_hidden_directory_teammate_and_stranger_read_nothing(client, db, owner):
+async def test_a_stranger_reads_nothing(client, db, owner):
     team, target, users, _, _ = await world(db, owner)
-    setting = await db.scalar(select(TeamPolicySetting).where(
-        TeamPolicySetting.team_id == team.id, TeamPolicySetting.key == "roster_visible_to_members"))
-    setting.value = "false"
-    await db.commit()
-    for viewer in ("teammate", "stranger"):
-        response = await call(client, "GET", f"/{team.id}/members/{target.id}", users[viewer])
-        assert response.status_code == 404 and NUMBER not in response.text
+    response = await call(client, "GET", f"/{team.id}/members/{target.id}", users["stranger"])
+    assert response.status_code == 404 and NUMBER not in response.text
 
 
 # ========== WHO CHANGES ==========

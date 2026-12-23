@@ -7380,7 +7380,7 @@ class CalloutContent(BaseModel):
     @model_validator(mode="after")
     def times_in_order(self):
         if self.answer_by and self.valid_until and self.answer_by > self.valid_until:
-            raise ValueError("The answer-by time is after the callout stops being valid")
+            raise ValueError("The answer-by time is after the deployment stops being valid")
         return self
 
 
@@ -7395,7 +7395,7 @@ class CalloutOpen(CalloutContent):
     @model_validator(mode="after")
     def starts_open(self):
         if self.stage == "closed":
-            raise ValueError("Open the callout at another stage")
+            raise ValueError("Open the deployment at another stage")
         return self
 
 

@@ -224,7 +224,7 @@ The member can mark their own record **Submitted** with **I sent the form**, fro
 
 - Each Active, Reserve or Trainee member who is not approved sees a row under **Needs attention** on the team's home page. See [Your team record](/docs/operators/your-team-record/#background-check).
 - Staff see a **Background check needed** view on the roster, and a chip on each record that says why, such as **Background check: Sent**. **Needs attention** shows a row such as "Background checks: 3 not started, 2 waiting on the agency", counting the records in your units.
-- A step never stops anyone from checking in, deploying, holding a net role or answering a callout.
+- A step never stops anyone from checking in, deploying, holding a net role or answering a deployment.
 
 **Renew after (months)** is blank on a new team, which means an approved check never comes due again. Set it and an approved record is due again that many months after its approved date, and appears in the view and the count as **Renewal due**. A record that is Approved with no approved date is never called due: set the date to start the count. To start a renewal, move the member back to **Sent** when you give them a new form.
 

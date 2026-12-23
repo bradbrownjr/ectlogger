@@ -36,7 +36,7 @@ export default function OwnAnswer({ teamId, callout, onSaved, onReload }: {
       {latest?.note && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><SensitiveText text={latest.note} /></Typography>}
     </Box>
     {callout.actions.answer && <>
-      {stale && <Alert severity="warning">You answered version {latest.revision}. The callout has changed since, so answer again.</Alert>}
+      {stale && <Alert severity="warning">You answered version {latest.revision}. The deployment has changed since, so answer again.</Alert>}
       {asking ? <Box component="form" onSubmit={(event) => { event.preventDefault(); send(); }}><Stack spacing={2}>
         <AnswerFields own draft={draft} onChange={setDraft} zone={zone} />
         {error && <TeamError message={error} onReload={onReload} />}

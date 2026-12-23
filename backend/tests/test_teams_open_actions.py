@@ -165,21 +165,6 @@ async def test_a_holder_who_has_left_keeps_it_until_it_is_moved(client, db):
     await add(client, w, expect=400, holder_membership_id=w.m["other_member"].id)
 
 
-async def test_the_holder_is_named_only_to_directory_viewers(client, db):
-    from app.models import TeamPolicySetting
-    w = await build(db)
-    await add(client, w, holder_membership_id=w.m["roster"].id)
-    await add(client, w, what="Mine", holder_membership_id=w.m["teammate"].id)
-    setting = await db.scalar(select(TeamPolicySetting).where(
-        TeamPolicySetting.team_id == w.T, TeamPolicySetting.key == "roster_visible_to_members"))
-    setting.value = json.dumps(False)
-    await db.commit()
-    rows = {r["what"]: r for r in (await listed(client, w))["open"]}
-    assert rows["Replace the battery"]["holder"] is None and rows["Replace the battery"]["holder_hidden"] is True
-    assert rows["Mine"]["holder"]["callsign"] == "N1TEAM" and rows["Mine"]["created_by"] is None
-    assert (await call(client, w, "editor", "GET", path(w, "/options")))["people"] is None
-
-
 async def test_closed_takes_only_its_retest(client, db):
     w = await build(db)
     row = await add(client, w, retest_on="2027-02-01")

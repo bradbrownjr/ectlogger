@@ -1,26 +1,26 @@
 ---
-title: Callouts
-summary: Opening a callout, working through the list of who to call by phone and radio, recording who was reached and what they answered, and keeping a record of who asked for the team.
+title: Deployments
+summary: Opening a deployment, working through the list of who to call by phone and radio, recording who was reached and what they answered, and keeping a record of who asked for the team.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
 revised: 2026-12-23
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
-permalink: /docs/team-leads/callouts/
+permalink: /docs/team-leads/deployments/
 ---
 
-# Callouts
+# Deployments
 
-A callout says what you need from your team, and gives you a list of who to call. Your team calls people by phone or radio, or members answer in ECTLogger, and each answer goes on the list.
+A deployment says what you need from your team, and gives you a list of who to call. Your team calls people by phone or radio, or members answer in ECTLogger, and each answer goes on the list.
 
-**ECTLogger doesn't send a callout to anyone.** There is no email, text or alert. Until someone calls them, members learn of it only if they open the team's page.
+**ECTLogger doesn't contact anyone about a deployment.** There is no email, text or alert. Until someone calls them, members learn of it only if they open the team's page.
 
-Open them from the team's page: the **Callouts** tile, which also says how many are open.
+Open them from the team's page: the **Deployments** tile, which also says how many are open.
 
 ## What each answer means
 
-A callout keeps these apart, and never works one out from another:
+A deployment keeps these apart, and never works one out from another:
 
 - **Reached**: somebody spoke to them. They may not have answered.
 - **Acknowledged**: they have read or heard it. They haven't said whether they can come.
@@ -28,9 +28,9 @@ A callout keeps these apart, and never works one out from another:
 - **Needs a call**: they want to talk to someone first.
 - **No answer yet**: nobody has recorded an answer, whether or not they were reached.
 
-Assignments, who is present and who authorized the response are recorded elsewhere, and a callout doesn't change them.
+Assignments, who is present and who authorized the response are recorded elsewhere, and a deployment doesn't change them.
 
-## Open a callout
+## Open a deployment
 
 1. Click the **+** button at the bottom right.
 2. Choose **Real** or **Exercise**. This can't be changed later. An exercise says so in words on every page and on the printed list.
@@ -41,7 +41,7 @@ Assignments, who is present and who authorized the response are recorded elsewhe
 7. Add an **Answer by** time, a **Valid until** time and when the **Next update** is due, if you have them. Times are in the team's time zone.
 8. Choose a **Radio plan**, an **Activity** or a **Net** to go with it, if there is one.
 9. Open **Who asked for the team** and enter what you know. You can do this later.
-10. Click **Open callout**.
+10. Click **Open deployment**.
 
 | Stage | What it asks |
 |---|---|
@@ -75,12 +75,12 @@ This works the same for someone with no ECTLogger account.
 
 **Print call list** makes a PDF of what is asked, who to call, the numbers you can see and room to write. It has no notes on it. The team's history records that you printed it.
 
-## Change a callout
+## Change a deployment
 
 Click **Change**. Saving makes a new version. The earlier one stays readable under **Earlier versions**, marked with when it was replaced.
 
 - **The people already on it** stay unless you choose another group. Someone you leave out still sees the last version that included them, marked replaced, and can't answer.
-- A new **Stage**, **What people are asked to do** or **Valid until** needs a new answer. Earlier answers are kept and marked, and those people go back on the call list. Reopening a closed callout does the same.
+- A new **Stage**, **What people are asked to do** or **Valid until** needs a new answer. Earlier answers are kept and marked, and those people go back on the call list. Reopening a closed deployment does the same.
 - Any other change, such as the title or the next update time, leaves the answers as they are.
 
 **Add people** adds someone to the version in force, marked with who added them and when.
@@ -95,7 +95,7 @@ Who at an agency may activate the team is on [the agency's card](/docs/team-lead
 
 ## Link an activity or a net
 
-Under **Activity and net**, click **Link**. The link only shows which ones go together. Answering a callout doesn't tag anyone in at the activity or check them into the net, and tagging in or checking in isn't an answer. Closing any one of them leaves the others open.
+Under **Activity and net**, click **Link**. The link only shows which ones go together. Answering a deployment doesn't tag anyone in at the activity or check them into the net, and tagging in or checking in isn't an answer. Closing any one of them leaves the others open.
 
 ## Close it
 
@@ -103,16 +103,16 @@ Click **Close**. Nobody can answer or record a call after that. Everything stays
 
 ## When someone leaves the team
 
-Their answers stay on the callout under **Left the team since**. They come off the call list and the counts, and their phone number isn't shown.
+Their answers stay on the deployment under **Left the team since**. They come off the call list and the counts, and their phone number isn't shown.
 
 ## Who sees what
 
-- **Team administrators and roster managers** see every callout, everyone on it, and the calls and answers.
-- **Team administrators and roster managers over the whole team** open and change callouts and record calls for anyone. **A roster manager over units** can do that when everyone on the callout is in their units. On any other callout they record calls for their own people only.
-- **Members** see the callouts that include them, what is asked, who asked for the team, and their own answers. They don't see who else is on it, any count, or the calls made to them.
-- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download. They are removed 90 days after the callout closes, unless your team changes that under **Keeping records** in its settings.
-- **Nobody else** sees a callout: not applicants, former members, section leaders, visitors, or an administrator of the site.
+- **Team administrators and roster managers** see every deployment, everyone on it, and the calls and answers.
+- **Team administrators and roster managers over the whole team** open and change deployments and record calls for anyone. **A roster manager over units** can do that when everyone on the deployment is in their units. On any other deployment they record calls for their own people only.
+- **Members** see the deployments that include them, what is asked, who asked for the team, and their own answers. They don't see who else is on it, any count, or the calls made to them.
+- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download. They are removed 90 days after the deployment closes, unless your team changes that under **Keeping records** in its settings.
+- **Nobody else** sees a deployment: not applicants, former members, section leaders, visitors, or an administrator of the site.
 
-The team's **History** tab lists each change under the **Callouts** chip. It names the callout and its version, never what it asked or what anyone answered.
+The team's **History** tab lists each change under the **Deployments** chip. It names the deployment and its version, never what it asked or what anyone answered.
 
-While a team is archived its callouts can be read and printed, but not changed or answered.
+While a team is archived its deployments can be read and printed, but not changed or answered.

@@ -54,12 +54,12 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
     const mine = ++request.current;
     teamCalloutApi(teamId).get(calloutId, background).then(({ data }) => {
       if (request.current !== mine) return;
-      if (background && seen.current !== undefined && data.revision.number > seen.current) setNotice('This callout has changed. What it says now is below.');
+      if (background && seen.current !== undefined && data.revision.number > seen.current) setNotice('This deployment has changed. What it says now is below.');
       show(data);
     }).catch((err) => {
       if (request.current !== mine) return;
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-      setError(status === 404 ? 'This callout is not available.' : status === 403 ? "Only this team's members can see its callouts." : getErrorMessage(err, 'Could not load the callout.'));
+      setError(status === 404 ? 'This deployment is not available.' : status === 403 ? "Only this team's members can see its deployments." : getErrorMessage(err, 'Could not load the deployment.'));
     });
   }, [teamId, calloutId, show]);
   useEffect(() => {
@@ -77,7 +77,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
   const reload = () => { setRecording(undefined); setDialog(undefined); action.clearError(); load(); };
   const api = teamCalloutApi(teamId);
 
-  const close = () => callout && void action.run('close', 'Could not close the callout.', async () => {
+  const close = () => callout && void action.run('close', 'Could not close the deployment.', async () => {
     const { title, program, instructions, answer_by, valid_until, next_update_at, radio_plan } = callout.revision;
     show((await api.revise(calloutId, { title, program, instructions, answer_by, valid_until, next_update_at, stage: 'closed',
       radio_plan_version_id: radio_plan?.version_id ?? null, version: callout.version, audience: null })).data);
@@ -99,9 +99,9 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
 
   const heading = { typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 } as const;
   const title = <Typography variant="h4" component="h1" sx={heading}>
-    <BackArrow to={`/teams/${teamId}/callouts`} label="Back to the callouts" />{callout?.revision.title ?? 'Callout'}
+    <BackArrow to={`/teams/${teamId}/deployments`} label="Back to the deployments" />{callout?.revision.title ?? 'Deployment'}
   </Typography>;
-  if (!callout) return <Stack spacing={2}>{title}{error ? <Alert severity="error">{error}</Alert> : <CircularProgress aria-label="Loading the callout" />}</Stack>;
+  if (!callout) return <Stack spacing={2}>{title}{error ? <Alert severity="error">{error}</Alert> : <CircularProgress aria-label="Loading the deployment" />}</Stack>;
 
   const { revision, timezone: zone, actions, counts, people, activity, net } = callout;
   const staff = people !== null;
@@ -130,12 +130,12 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
     {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
     {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
     {/* A member taken off it: what they read is the last version that named them. */}
-    {replaced && <Alert severity="warning">This callout no longer includes you. This version was replaced {zoned(revision.replaced_at!)}.</Alert>}
-    {!callout.closed_at && !replaced && isExpired(revision) && <Alert severity="warning">This callout expired {zoned(revision.valid_until!)}. {staff ? 'Change it or close it.' : 'Your team has not closed it yet.'}</Alert>}
+    {replaced && <Alert severity="warning">This deployment no longer includes you. This version was replaced {zoned(revision.replaced_at!)}.</Alert>}
+    {!callout.closed_at && !replaced && isExpired(revision) && <Alert severity="warning">This deployment expired {zoned(revision.valid_until!)}. {staff ? 'Change it or close it.' : 'Your team has not closed it yet.'}</Alert>}
 
     {/* ========== ACTIONS: staff ========== */}
     {(actions.change || actions.reopen || actions.print) && <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-      {(actions.change || actions.reopen) && <Button variant="outlined" startIcon={<EditOutlinedIcon />} component={RouterLink} to={`/teams/${teamId}/callouts/${calloutId}/edit`} sx={{ minHeight: 44 }}>{actions.reopen ? 'Reopen' : 'Change'}</Button>}
+      {(actions.change || actions.reopen) && <Button variant="outlined" startIcon={<EditOutlinedIcon />} component={RouterLink} to={`/teams/${teamId}/deployments/${calloutId}/edit`} sx={{ minHeight: 44 }}>{actions.reopen ? 'Reopen' : 'Change'}</Button>}
       {actions.change && <ManagementButton variant="outlined" startIcon={<PersonAddAltOutlinedIcon />} onClick={() => setDialog('people')}>Add people</ManagementButton>}
       {actions.print && <ManagementButton variant="outlined" startIcon={<PictureAsPdfIcon />} busy={printing} onClick={() => void print()}>Print call list</ManagementButton>}
       {actions.change && <ManagementButton variant="outlined" color="error" onClick={() => setDialog('close')}>Close</ManagementButton>}
@@ -181,7 +181,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
     {recording && <RecordDialog key={recording.membership_id} teamId={teamId} callout={callout} person={recording} onClose={() => setRecording(undefined)} onSaved={show} onReload={reload} />}
     {dialog === 'people' && <AddPeopleDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={show} onReload={reload} />}
     {dialog === 'links' && <LinksDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={show} onReload={reload} />}
-    {dialog === 'close' && <MemberDialog title="Close this callout?" action="Close callout" color="error" busy={Boolean(action.busy)} error={action.error}
+    {dialog === 'close' && <MemberDialog title="Close this deployment?" action="Close deployment" color="error" busy={Boolean(action.busy)} error={action.error}
       onClose={() => { setDialog(undefined); action.clearError(); }} onSubmit={close} onReload={reload}>
       <Typography>Nobody can answer it or record a call. Everything on it stays readable, and you can reopen it. {activity || net ? 'The linked activity and net stay as they are.' : ''}</Typography>
     </MemberDialog>}

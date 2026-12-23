@@ -21,7 +21,7 @@ const person = (id: number, extra: Partial<CalloutListedPerson> = {}): CalloutLi
 });
 const counts: CalloutCounts = { people: 5, reached: 2, no_answer: 1, acknowledged: 1, available: 1, unavailable: 1, needs_call: 1, earlier: 0, left_team: 1 };
 
-describe('callout words', () => {
+describe('deployment words', () => {
   it('says what each stage asks, and opens at any but closed', () => {
     expect(OPEN_STAGES).toEqual(['normal', 'advisory', 'standby', 'activated', 'demobilizing']);
     expect(Object.values(STAGES).every((stage) => stage.label && stage.asks)).toBe(true);
@@ -97,7 +97,7 @@ describe('the team page', () => {
   });
 });
 
-describe('callout forms', () => {
+describe('deployment forms', () => {
   it('reads and writes times in the team zone', () => {
     expect(wallTime('2026-12-23T23:00:00Z', ZONE)).toBe('2026-12-23T18:00');
     expect(wallTime(null, ZONE)).toBe('');
@@ -145,16 +145,16 @@ describe('openCalloutsNote', () => {
     expect(openCalloutsNote([])).toBe('');
     expect(openCalloutsNote([item('Old storm', '2026-12-01T00:00:00Z')])).toBe('');
     expect(openCalloutsNote([item('Storm'), item('Old storm', '2026-12-01T00:00:00Z')]))
-      .toBe('A callout is still open: Storm. While the team is archived, nobody can answer or change it.');
+      .toBe('A deployment is still open: Storm. While the team is archived, nobody can answer or change it.');
     expect(openCalloutsNote([item('Storm'), item('Drill')]))
-      .toBe('2 callouts are still open: Storm, Drill. While the team is archived, nobody can answer or change them.');
+      .toBe('2 deployments are still open: Storm, Drill. While the team is archived, nobody can answer or change them.');
   });
 });
 
-describe('callout history', () => {
-  it('names the callout and says it was an exercise', () => {
-    expect(describeTeamHistory({ action: 'callout.opened', details: { callout_id: 1, name: 'Storm', number: 1, exercise: true } })).toBe('Opened a callout: Storm, version 1, exercise');
-    expect(describeTeamHistory({ action: 'callout.revised', details: { name: 'Storm', number: 2, exercise: false } })).toBe('Changed a callout: Storm, version 2');
+describe('deployment history', () => {
+  it('names the deployment and says it was an exercise', () => {
+    expect(describeTeamHistory({ action: 'callout.opened', details: { callout_id: 1, name: 'Storm', number: 1, exercise: true } })).toBe('Opened a deployment: Storm, version 1, exercise');
+    expect(describeTeamHistory({ action: 'callout.revised', details: { name: 'Storm', number: 2, exercise: false } })).toBe('Changed a deployment: Storm, version 2');
     expect(historyCategory('callout.list_printed')).toBe('callouts');
   });
 });

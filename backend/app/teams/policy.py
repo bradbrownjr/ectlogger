@@ -65,8 +65,6 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Doctrine profile"),
     PolicyEntry("unit_level_names", ["Section", "District or county", "Local group"], GRANT_TEAM_ADMIN, "5.2",
                 "Unit level names"),
-    PolicyEntry("roster_visible_to_members", True, GRANT_TEAM_ADMIN, "5.1, 8",
-                "Members see the team directory"),
     PolicyEntry("unit_number_label", "EMA unit", GRANT_TEAM_ADMIN, "5.8",
                 "Name for the unit number"),
     PolicyEntry("unit_number_start", None, GRANT_TEAM_ADMIN, "5.8",
@@ -115,8 +113,10 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     # revision adds rows.
     PolicyEntry("tag_board.roster_template", None, GRANT_TEAM_ADMIN, "5.19",
                 "Sign-in sheet layout"),
+    PolicyEntry("tag_board.tablet_search", True, GRANT_TEAM_ADMIN, "5.19",
+                "Find people by name on sign-in tablets"),
     PolicyEntry("retention.tag_whereabouts_days", 90, GRANT_TEAM_ADMIN, "5.19, 8",
-                "Remove places, tasks and notes this many days after an activity or callout closes"),
+                "Remove places, tasks and notes this many days after an activity or deployment closes"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
     # marks a record stale: Unset; staleness shown but unjudged"). Null: no
     # record is ever called due or overdue, and no reminder is sent

@@ -24,7 +24,7 @@ describe('open actions', () => {
     expect(link('library', 'page')).toBe('/teams/3/library/9');
     expect(link('library', 'link')).toBe('/teams/3/library');
     expect(link('activity')).toBe('/teams/3?tab=activities&activity=9');
-    expect([link('callout'), link('kit'), link('radio_plan')]).toEqual(['/teams/3/callouts/9', '/teams/3/equipment/9', '/teams/3/radio-plans/9']);
+    expect([link('callout'), link('kit'), link('radio_plan')]).toEqual(['/teams/3/deployments/9', '/teams/3/equipment/9', '/teams/3/radio-plans/9']);
   });
   it('sends only what changed, so a hidden holder or link is kept', () => {
     const hidden = action({ holder: null, holder_hidden: true, link_hidden: true });

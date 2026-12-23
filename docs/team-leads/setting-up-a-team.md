@@ -46,7 +46,7 @@ Setup shows the team's main choices in six steps. The team works without it, on 
 | Your appointment | Your title, who appointed you and the effective date. ECTLogger records an appointment. It doesn't make one. |
 | Programs and country | The team's programs, country and region. These decide which [hints](#hints) you see. |
 | Time zone and units | The team's time zone and its [unit level names](#units-and-their-levels). |
-| Access and records | Whether members see the directory, who may start an activity, and how long places, tasks and notes from activities and callouts are kept. |
+| Access and records | Who may start an activity, and how long places, tasks and notes from activities and deployments are kept. |
 | Training and reviews | A link to the team's training list, and the days between record reviews. |
 
 Each step saves on its own, to the same place as the rest of **Manage**. Changing something in Setup or in **Settings** is the same change. Every team administrator sees the same progress.
@@ -92,7 +92,7 @@ Open the team, click **Manage**, and stay on the **Team** tab.
 
 Change the name, description, country, region and programs, then click **Save**. **List this team on the Teams page** is the switch that makes the team public. While it is on, anyone can find the team, read its description and apply. While it is off, only its teammates can find it, and nobody else can apply. Everything on the roster stays private either way.
 
-**Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. If a callout is still open, the confirmation names it. Close the callout first if people are still answering. **Restore** on the same tab brings the team back.
+**Archive team** hides the team from the Teams page and stops new applications. It also pauses changes to the roster, settings, units, permissions and library, and a member can't edit their own record while the team is archived. Records, history and any section link stay as they are. If a deployment is still open, the confirmation names it. Close the deployment first if people are still answering. **Restore** on the same tab brings the team back.
 
 [Close](/docs/team-leads/activities/#close-an-activity) any open activity first. If one is open, the team isn't archived, and the message lists each one with how many people are still in or en route.
 
@@ -138,9 +138,9 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 | Show En route on activities | On | Lets people report that they are on the way before they arrive. |
 | Overdue after (minutes) | 60 | The check interval a new drill or activation [starts with](/docs/team-leads/activities/#find-anyone-overdue), 0 to 1440. 0 turns it off. The person starting one can change it for that one. Meetings and work sessions start with it off. |
 | Sign-in sheet layout | Plain headings | The [agency layout](/docs/team-leads/activities/#use-an-agencys-layout) a printed sign-in sheet starts with. It lists published layouts. |
-| Remove places, tasks and notes this many days after an activity or callout closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits, travel minutes and callout answers stay. |
+| Remove places, tasks and notes this many days after an activity or deployment closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits, travel minutes and deployment answers stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
-| Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
+| Find people by name on sign-in tablets | On | Lets anyone at a [sign-in tablet](/docs/team-leads/activities/#set-up-a-sign-in-tablet) find a member by typing part of their name or callsign. Turn it off for a door the public uses, and the tablet shows only the QR code. |
 | First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none, up to 999999. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
 | Delete declined and withdrawn applications after this many days | 365 | See [Keeping records](/docs/team-leads/keeping-records/). |
 | Delete unsent application drafts after this many days | 90 | See [Keeping records](/docs/team-leads/keeping-records/). |
@@ -176,7 +176,7 @@ On the section team's side, a section team's administrators open **Manage**, the
 
 ## Nets on the team page
 
-Anyone who can open your team page can see **Nets**. **Schedules** lists the schedules that count toward the team. **Recent nets** shows the latest 20 nets, including cancelled ones. Select a name to open it.
+Anyone who can open your team page can see **Nets**. **Schedules** lists the schedules that count toward the team. **Recent nets** shows the latest 20 nets. People outside the team don't see drafts, and see a cancelled net, marked **Cancelled**, only until its date has passed. Select a name to open it.
 
 To stop counting an item while your team is active:
 

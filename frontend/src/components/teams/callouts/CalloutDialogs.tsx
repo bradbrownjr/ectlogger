@@ -54,7 +54,7 @@ export function LinkFields({ activities, nets, activity, net, onChange }: {
       {activities.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}{item.closed && ' (closed)'}</MenuItem>)}
     </TextField>
     <TextField select label="Net" value={net} fullWidth onChange={(e) => onChange({ net: e.target.value })}
-      helperText="A link only. Answering a callout doesn't tag anyone in or check them in.">
+      helperText="A link only. Answering a deployment doesn't tag anyone in or check them in.">
       <MenuItem value="">None</MenuItem>
       {nets.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name} #{item.id}</MenuItem>)}
     </TextField>

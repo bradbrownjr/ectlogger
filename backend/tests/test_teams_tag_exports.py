@@ -207,14 +207,6 @@ async def test_who_may_export_and_contacts_follow_the_roster_rule(client, db, ow
     listing = await request(client, "GET", f"/{team.id}/tag-boards", users["roster_mgr"])
     assert listing["actions"]["sheet"] and not listing["actions"]["manage_templates"]
 
-    # With the member directory off, a plain member's keeper gets no contact details.
-    row = await db.scalar(select(TeamPolicySetting).where(
-        TeamPolicySetting.team_id == team.id, TeamPolicySetting.key == "roster_visible_to_members"))
-    row.value = json.dumps(False)
-    await db.commit()
-    rows, _ = await exported(client, path, users["member"])
-    assert {row["Phone"] for row in rows} == {""}
-
 
 async def test_an_empty_board_is_not_exported(client, db, owner):
     team, *_ = await build(db, owner)

@@ -118,7 +118,7 @@ describe('describeTeamHistory', () => {
     expect(describeTeamHistory(entry('retention.applied', { tag_whereabouts_cleared: 1, tag_notes_cleared: 3 })))
       .toBe('Removed records under the retention settings: places or tasks cleared from 1 visit, 3 activity notes cleared');
     expect(describeTeamHistory(entry('retention.applied', { callout_notes_cleared: 1 })))
-      .toBe('Removed records under the retention settings: 1 callout note cleared');
+      .toBe('Removed records under the retention settings: 1 deployment note cleared');
     expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 2, drafts_deleted: 1, contacts_cleared: 3 })))
       .toBe('Removed records under the retention settings: 2 closed applications deleted, 1 draft deleted, contact details removed for 3 former members');
     expect(describeTeamHistory(entry('retention.applied', { applications_deleted: 0, drafts_deleted: 0, contacts_cleared: 1 })))

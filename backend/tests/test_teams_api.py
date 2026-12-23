@@ -48,7 +48,7 @@ def _writes(county, section):
         ("PATCH", f"/{county.id}", {"version": 1, "name": "County renamed"}),
         ("POST", f"/{county.id}/archive", {"version": 1}),
         ("POST", f"/{county.id}/restore", {"version": 1}),
-        ("PUT", f"/{county.id}/settings/roster_visible_to_members", {"version": 1, "value": False}),
+        ("PUT", f"/{county.id}/settings/tag_board.tablet_search", {"version": 1, "value": False}),
         ("POST", f"/{county.id}/units", {"name": "Unit"}),
         ("PATCH", f"/{county.id}/units/1", {"version": 1, "name": "Unit renamed"}),
         ("POST", f"/{county.id}/units/1/archive", {"version": 1}),
@@ -213,7 +213,7 @@ async def test_settings_show_saved_defaults_and_validate_json_types(client, db, 
     assert all(row["may_change"] is (key not in TRAINING_KEYS) for key, row in settings.items())
     assert (await _request(client, "PUT", f"{path}/training.start", owner,
                            {"version": 1, "value": "blank"})).status_code == 409
-    invalid = {"roster_visible_to_members": 1, "needs_attention_days": True, "unit_number_start": True,
+    invalid = {"tag_board.tablet_search": 1, "needs_attention_days": True, "unit_number_start": True,
                "unit_number_label": None, "unit_level_names": ["Area", 9]}
     for key, value in invalid.items():
         assert (await _request(client, "PUT", f"{path}/{key}", owner, {"version": 1, "value": value})).status_code == 422
@@ -486,3 +486,30 @@ async def test_last_admin_needs_usable_replacement(client, db, teams, owner, oth
         TeamMembership.team_id == county.id, TeamMembership.user_id == owner.id))
     result = await _request(client, "DELETE", f"/{county.id}/grants/{current.id}", owner, {"version": current.version})
     assert result.status_code == 409 and result.json()["detail"] == "A team needs at least one administrator."
+
+
+async def test_visitors_see_no_drafts_and_cancelled_nets_only_until_their_date(client, db, owner, other):
+    from datetime import datetime, timedelta, timezone
+    from app.models import Net, NetStatus, TeamMembership
+    from app.teams.service import create_team
+    team = await create_team(db, owner, name="Listed")
+    team.discoverable = True
+    now = datetime.now(timezone.utc)
+    for name, status, start in (("Draft", NetStatus.DRAFT, now + timedelta(days=2)), ("Undated", NetStatus.CANCELLED, None),
+                                ("Coming", NetStatus.SCHEDULED, now + timedelta(days=2)),
+                                ("Called off", NetStatus.CANCELLED, now + timedelta(days=2)),
+                                ("Long past", NetStatus.CANCELLED, now - timedelta(days=2)),
+                                ("Ran", NetStatus.CLOSED, now - timedelta(days=3))):
+        db.add(Net(name=name, owner_id=owner.id, status=status, team_id=team.id, scheduled_start_time=start))
+    await db.commit()
+
+    async def names(user):
+        response = await client.get(f"/api/teams/{team.id}/linked", headers=auth_headers(user) if user else {})
+        assert response.status_code == 200, response.text
+        return {net["name"] for net in response.json()["nets"]}
+    everything = {"Draft", "Undated", "Coming", "Called off", "Long past", "Ran"}
+    assert await names(None) == await names(other) == {"Coming", "Called off", "Ran"}
+    assert await names(owner) == everything
+    db.add(TeamMembership(team_id=team.id, user_id=other.id, stage="active", created_at=now, stage_changed_at=now))
+    await db.commit()
+    assert await names(other) == everything

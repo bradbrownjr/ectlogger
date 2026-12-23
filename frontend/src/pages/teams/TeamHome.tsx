@@ -126,8 +126,8 @@ export default function TeamHome() {
       {/* ========== CALLOUTS WAITING FOR THE VIEWER ========== */}
       {/* Shows for each open callout that names them and has no answer from them to its current version. */}
       {waitingForMe(callouts).map((item) => <Alert key={item.id} severity="warning" action={<Button color="inherit" component={RouterLink}
-        to={`/teams/${team.id}/callouts/${item.id}`} sx={{ minHeight: 44 }}>Answer</Button>}>
-        {item.exercise ? `${EXERCISE_HEADING} callout` : 'Callout'}: {item.title}. {item.my_answer ? 'It has changed since you answered.' : 'No answer from you yet.'}
+        to={`/teams/${team.id}/deployments/${item.id}`} sx={{ minHeight: 44 }}>Answer</Button>}>
+        {item.exercise ? `${EXERCISE_HEADING} deployment` : 'Deployment'}: {item.title}. {item.my_answer ? 'It has changed since you answered.' : 'No answer from you yet.'}
       </Alert>)}
       {/* ========== HOURS ========== */}
       {/* The member count is on the Members tile below. */}
@@ -169,7 +169,7 @@ export default function TeamHome() {
         {/* Teammates and staff only, the same people as the members' view (access.may_see_agencies). */}
         {team.actions.see_members_view && <HomeTile icon={<AccountBalanceOutlinedIcon />} title="Agencies" status={agenciesTileText(agencies)} to={`/teams/${team.id}/agencies`} />}
         {/* Staff always; a member once a callout has named them. */}
-        {callouts && (callouts.sees_all || callouts.callouts.length > 0) && <HomeTile icon={<CampaignOutlinedIcon />} title="Callouts" status={calloutsTileText(callouts)} to={`/teams/${team.id}/callouts`} />}
+        {callouts && (callouts.sees_all || callouts.callouts.length > 0) && <HomeTile icon={<CampaignOutlinedIcon />} title="Deployments" status={calloutsTileText(callouts)} to={`/teams/${team.id}/deployments`} />}
         {/* Teammates and staff only (access.may_see_open_actions). */}
         {team.actions.see_members_view && <HomeTile icon={<AssignmentTurnedInOutlinedIcon />} title="Open actions" status={openActionsTileText(openActions)} to={`/teams/${team.id}/open-actions`} />}
         {/* Teammates and staff only (access.may_see_radio_plans). */}

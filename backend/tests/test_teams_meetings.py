@@ -63,10 +63,9 @@ async def test_meeting_starts_with_the_timer_off_and_lends_its_place(client, db,
     path, board = await opened(client, team, owner, **MEETING)
     assert board["is_meeting"] and board["check_minutes"] == 0 and not board["logged"]
     assert (board["place"], board["purposes"]) == ("Fire station", ["business_meeting", "training"])
-    # A teammate who has not tagged in sees that it is a meeting and no more.
-    limited = await request(client, "GET", path + "/header", member)
-    assert limited["is_meeting"] and limited["actions"]["tag_in"]
-    assert not {"place", "purposes", "notes", "attended_count", "pending_count"} & limited.keys()
+    # A teammate who has not tagged in sees where it is.
+    seen = await request(client, "GET", path + "/header", member)
+    assert seen["is_meeting"] and seen["actions"]["tag_in"] and seen["place"] == "Fire station"
     row = await tag_me(client, path, member, target.id)
     assert (row["place"], row["events"][0]["channel"]) == ("Fire station", "self")
     # Somebody may still be elsewhere.

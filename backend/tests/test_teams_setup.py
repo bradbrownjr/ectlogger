@@ -104,7 +104,6 @@ async def test_a_team_with_no_program_sees_no_hints(client, db, owner, team):
 # For every setting with a hint: a value that saves and one the setting's own rule refuses.
 VALUES = {
     "unit_level_names": (["Zone", "Town"], []),
-    "roster_visible_to_members": (False, "no"),
     "tag_board.who_may_open": ("staff", "nobody"),
     "retention.tag_whereabouts_days": (None, 5),
 }
@@ -385,7 +384,7 @@ async def test_a_team_with_no_program_logs_only_what_it_explains(client, db, tea
     team.programs = "[]"
     await db.commit()
     await _set(client, team, owner, "tag_board.who_may_open", "staff", 1)
-    await _set(client, team, owner, "roster_visible_to_members", False, 1, reason="Asked by members.")
+    await _set(client, team, owner, "tag_board.tablet_search", False, 1, reason="Asked by members.")
     entry, = (await _ok(client, "GET", f"/{team.id}/decisions", owner))["entries"]
     assert entry["hint"] is None and entry["reason"] == "Asked by members."
     # The history row of a plain save is what it was before decisions existed.

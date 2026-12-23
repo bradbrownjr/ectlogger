@@ -12,7 +12,7 @@ export const SETUP_STEPS: SetupStepInfo[] = [
   { key: 'appointment', title: 'Your appointment', settings: [] },
   { key: 'programs', title: 'Programs and country', settings: [] },
   { key: 'names', title: 'Time zone and units', settings: ['timezone', 'unit_level_names'] },
-  { key: 'access', title: 'Access and records', settings: ['roster_visible_to_members', 'tag_board.who_may_open', 'retention.tag_whereabouts_days'] },
+  { key: 'access', title: 'Access and records', settings: ['tag_board.who_may_open', 'retention.tag_whereabouts_days'] },
   { key: 'training', title: 'Training and reviews', settings: ['training.start', 'review_period_days'] },
 ];
 
@@ -33,9 +33,7 @@ export function stepBefore(key: SetupStepKey): SetupStepKey | undefined {
 }
 
 // ========== VALUES IN WORDS ==========
-const onOff = (on: string, off: string) => (value: unknown) => (value ? on : off);
 const VALUE_TEXT: Record<string, (value: unknown) => string> = {
-  roster_visible_to_members: onOff('Members see the directory', 'Staff only'),
   'tag_board.who_may_open': (value) => (value === 'staff' ? 'Staff' : 'Members'),
   'training.start': (value) => (value == null ? 'Not chosen' : TRAINING_START_LABELS[String(value)] ?? String(value)),
   review_period_days: (value) => (value == null ? 'Not set' : `Every ${String(value)} days`),
@@ -55,7 +53,6 @@ export function settingText(key: string, value: unknown): string {
 const SUMMARY_LABELS: Record<string, string> = {
   timezone: 'Time zone',
   unit_level_names: 'Unit levels',
-  roster_visible_to_members: 'Directory',
   'tag_board.who_may_open': 'Who may start an activity',
   'retention.tag_whereabouts_days': 'Places, tasks and notes',
   'training.start': 'Training list',

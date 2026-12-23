@@ -575,9 +575,9 @@ export const RENEW_MONTHS_MAX = 120;
 
 export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
   { id: 'calendar', title: 'Team calendar', caption: 'The time zone for activities and maintenance dates.', keys: ['timezone'] },
-  { id: 'board', title: 'Activities', caption: 'Who can start one, reporting en route, when someone is overdue, and the sign-in sheet.', keys: ['tag_board.who_may_open', 'tag_board.en_route', 'tag_board.check_minutes', 'tag_board.roster_template'] },
+  { id: 'board', title: 'Activities', caption: 'Who can start one, reporting en route, when someone is overdue, and the sign-in sheet.', keys: ['tag_board.who_may_open', 'tag_board.en_route', 'tag_board.check_minutes', 'tag_board.tablet_search', 'tag_board.roster_template'] },
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
-  { id: 'members', title: 'Members', caption: 'Who sees the directory, and unit numbers.', keys: ['roster_visible_to_members', 'unit_number_start'] },
+  { id: 'members', title: 'Members', caption: 'Where unit numbers start.', keys: ['unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
   { id: 'background', title: 'Background check', caption: 'Whether members need one, who runs it, and the blank form.', keys: BACKGROUND_SETTING_KEYS },
   { id: 'records', title: 'Keeping records', caption: 'How long old records are kept. Team history is always kept.', keys: [] },
@@ -613,7 +613,7 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   'tag_board.check_minutes': v => v ? `Overdue after ${String(v)} min` : 'Check interval off',
   'tag_board.roster_template': () => 'Sheet layout chosen',
   unit_level_names: () => 'Custom unit levels',
-  roster_visible_to_members: (v) => (v === false ? 'Directory hidden' : 'Directory shown'),
+  'tag_board.tablet_search': (v) => (v ? 'Tablet name search on' : 'Tablet name search off'),
   unit_number_start: (v) => `Unit numbers start at ${String(v)}`,
   needs_attention_days: (v) => `Due soon: ${String(v)} days`,
   review_period_days: (v) => `Review every ${String(v)} days`,

@@ -140,7 +140,7 @@ async def list_devices(db, access):
                 meetings=[dict(id=board.id, name=board.name,
                                keeper=labels.get(board.keeper_id) if board.id in run else None,
                                opened_at=board.opened_at.astimezone(zone), shown=board is shown) for board in meetings],
-                search=access.roster_visible_to_members)
+                search=access.tablet_search)
 
 
 async def _device(db, team_id, device_id):

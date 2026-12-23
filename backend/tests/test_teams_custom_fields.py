@@ -156,19 +156,13 @@ async def test_member_page_audience_matrix(client, db, owner, viewer):
         assert got["iar_account"]["display"] == "Yes"
 
 
-async def test_teammate_without_directory_and_section_share_read_nothing(client, db, owner):
+async def test_section_share_reads_nothing(client, db, owner):
     team, target, users, _ = await build(db, owner)
     # Every section_share.* setting is on by default; the section's share
     # still never carries a team field.
     share = await call(client, "GET", f"/{team.id}/section-share", users["section_lead"])
     assert share.status_code == 200 and "Medium" not in share.text and SHIRT_LABEL not in share.text
     assert DOOR not in share.text and "custom_fields" not in share.text
-    setting = await db.scalar(select(TeamPolicySetting).where(
-        TeamPolicySetting.team_id == team.id, TeamPolicySetting.key == "roster_visible_to_members"))
-    setting.value = "false"
-    await db.commit()
-    hidden = await call(client, "GET", f"/{team.id}/members/{target.id}", users["teammate"])
-    assert hidden.status_code == 404
     # The access rule alone, with a section share handed in: still nothing.
     access = await A.load_team_access(db, team, users["section_lead"])
     field = await db.get(TeamCustomField, (await db.scalar(select(TeamCustomField.id).where(

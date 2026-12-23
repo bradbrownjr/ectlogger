@@ -129,7 +129,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | See a listed team's page and member count | Anyone, signed in or not |
 | See a hidden or archived team's page | Teammates, team administrators and roster managers, leaders of a linked section team, and admins in admin mode |
 | Apply | Anyone signed in, to a listed team that isn't archived, who has no record on it. An External record may apply |
-| See the directory | Roster managers and team administrators; teammates, while **Members see the team directory** is on; admins in admin mode |
+| See the directory | Roster managers and team administrators; teammates; admins in admin mode |
 | See the full roster | Team administrators and roster managers; admins in admin mode |
 | Add a record | Team administrators and roster managers. A manager over units must put it in their units, and in no other |
 | Change a record, issue a unit number, add a title or unit, invite, or confirm it | The permission holder whose scope covers the record |
@@ -182,11 +182,11 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Write, adopt, discard, archive or restore a radio plan | Team administrators and library editors, while the team isn't archived |
 | Import radio plans from a CSV file as drafts, and reverse the import | Team administrators and library editors, while the team isn't archived |
 | See a team's radio plan channels first in the frequency list of a net or schedule linked to it | Teammates who can edit the net or schedule |
-| Read every callout, with everyone on it, the calls and the answers | Team administrators and roster managers |
-| Read a callout that includes you, and answer it for yourself | Teammates; answering stops when the callout closes or the team is archived |
-| Open, change, close or reopen a callout, add people, link it, or record who asked for the team | Team administrators and roster managers over the whole team; a roster manager over units when everyone on it is in their units. Not while the team is archived |
-| Record a call or an answer for someone on a callout | Team administrators and roster managers, for the people they manage, while the callout is open and the team isn't archived |
-| See a phone number or a staff note on a callout | Whoever sees it on that person's record |
+| Read every deployment, with everyone on it, the calls and the answers | Team administrators and roster managers |
+| Read a deployment that includes you, and answer it for yourself | Teammates; answering stops when the deployment closes or the team is archived |
+| Open, change, close or reopen a deployment, add people, link it, or record who asked for the team | Team administrators and roster managers over the whole team; a roster manager over units when everyone on it is in their units. Not while the team is archived |
+| Record a call or an answer for someone on a deployment | Team administrators and roster managers, for the people they manage, while the deployment is open and the team isn't archived |
+| See a phone number or a staff note on a deployment | Whoever sees it on that person's record |
 | Record who asked for the team on a drill or activation | The activity's keeper, team administrators and roster managers over the whole team, while the team isn't archived |
 | Read the team's locations by name and type | Teammates (the supported ones only), team administrators, roster managers, library editors, equipment managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See every location, supported or not, with its address, coordinates, notes and other columns | Anyone who holds a permission on the team: team administrators, roster managers, library editors and equipment managers; admins in admin mode |
@@ -202,7 +202,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 
 </div>
 
-While a team is archived, nobody can change its roster, settings, units, permissions, library, open actions, agencies, radio plans, callouts or locations, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
+While a team is archived, nobody can change its roster, settings, units, permissions, library, open actions, agencies, radio plans, deployments or locations, review applications, or edit a record, and members can't edit their own. A team administrator can still restore it. See [Team leads](/docs/team-leads/) for how each of these works.
 
 ## The grid
 

@@ -3,6 +3,7 @@ import json
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import and_, false, func, or_, select
@@ -14,7 +15,7 @@ from app.audit import field_changes, record_event
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.models import (
-    Net, NetTemplate, Team, TeamAppointment, TeamGrant, TeamLibraryItem, TeamMemberProfile, TeamMembership,
+    Net, NetStatus, NetTemplate, Team, TeamAppointment, TeamGrant, TeamLibraryItem, TeamMemberProfile, TeamMembership,
     TeamMemberTag, TeamPolicySetting, TeamSectionLink, TeamTagBoard, TeamUnit, User,
 )
 from app.services.creation_limits import (
@@ -207,15 +208,21 @@ async def linkable_teams(db: Db, user: SignedIn):
 
 @router.get("/{team_id}/linked", response_model=S.TeamLinkedActivity)
 async def linked_activity(team_id: int, db: Db, user: Viewer):
-    """Return the team's schedules, twenty most recent nets, and unlink permission."""
+    """Return the team's schedules, twenty most recent nets, and unlink permission.
+    Someone outside the team sees no drafts, and a cancelled net only until its date has passed."""
     team, access = await _team_for(db, team_id, user)
+    shown = []
+    if not A.may_see_members_view(access):
+        today = datetime.now(ZoneInfo(access.team_timezone)).replace(hour=0, minute=0, second=0, microsecond=0)
+        shown = [Net.status != NetStatus.DRAFT,
+                 or_(Net.status != NetStatus.CANCELLED, Net.scheduled_start_time >= today.astimezone(timezone.utc))]
     schedules = await db.execute(
         select(NetTemplate.id, NetTemplate.name, NetTemplate.is_active, NetTemplate.team_only)
         .where(NetTemplate.team_id == team_id).order_by(func.lower(NetTemplate.name), NetTemplate.id)
     )
     nets = await db.execute(
         select(Net.id, Net.name, Net.status, Net.scheduled_start_time, Net.started_at, Net.team_only)
-        .where(Net.team_id == team_id)
+        .where(Net.team_id == team_id, *shown)
         .order_by(func.coalesce(Net.started_at, Net.scheduled_start_time, Net.created_at).desc(), Net.id.desc())
         .limit(20)
     )

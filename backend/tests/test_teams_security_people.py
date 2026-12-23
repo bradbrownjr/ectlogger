@@ -696,12 +696,4 @@ async def test_c9_a_guide_names_people_only_with_the_directory_on(client, db):
 
     callsign = await db.scalar(select(User.callsign).where(User.id == w.u["admin"].id))
     assert await people("other") == (callsign, callsign, w.u["admin"].id)
-    setting = await db.scalar(select(TeamPolicySetting).where(TeamPolicySetting.team_id == w.T,
-                                                              TeamPolicySetting.key == "roster_visible_to_members"))
-    if setting is None:
-        db.add(TeamPolicySetting(team_id=w.T, key="roster_visible_to_members", value="false", version=1))
-    else:
-        setting.value = "false"
-    await db.commit()
-    assert await people("other") == (None, None, None)
     assert await people("admin") == (callsign, callsign, w.u["admin"].id)

@@ -53,13 +53,6 @@ async def req(client, w, who, method, url, expect=None, **kwargs):
     return r
 
 
-async def directory(db, w, shown):
-    row = await db.scalar(select(TeamPolicySetting).where(
-        TeamPolicySetting.team_id == w.T, TeamPolicySetting.key == "roster_visible_to_members"))
-    row.value = json.dumps(shown)
-    await db.commit()
-
-
 async def antenna(client, w, **setup):
     """An antenna the holder has, and its antenna system."""
     item = await CU.add(client, w, name="Yagi", category="antenna", held_by_membership_id=w.m["holder"])
@@ -91,7 +84,6 @@ async def test_a_member_names_only_people_they_may_see(client, db, gear):
                          json={"task_id": task_id, "done_on": "2026-01-02", "performer_id": member, "work": "x", "result": "fail"})
 
     for write, who, colleague in ((sweep, "holder", "other"), (work, "other", "holder")):
-        await directory(db, gear, True)
         unknown = await write(who, UNKNOWN_ID)
         assert unknown.status_code == 422
         for stage in ("interested", "external", "historical", "foreign"):
@@ -100,11 +92,6 @@ async def test_a_member_names_only_people_they_may_see(client, db, gear):
         # Controls: themselves, and a teammate the directory lists.
         assert (await write(who, gear.m[who])).status_code == 201
         assert (await write(who, gear.m[colleague])).status_code == 201
-        # The directory is off: a teammate reads the same as an unknown id.
-        await directory(db, gear, False)
-        hidden = await write(who, gear.m[colleague])
-        assert (hidden.status_code, hidden.json()) == (422, unknown.json())
-        assert (await write(who, gear.m[who])).status_code == 201
         # Equipment staff may name anyone on the roster, never another team's member.
         assert (await write("equip", gear.m["historical"])).status_code == 201
         assert (await write("equip", gear.m["foreign"])).status_code == 422
@@ -208,25 +195,6 @@ async def test_a_former_holder_reads_nothing_about_the_next_one(client, db, gear
     assert back["to_assignment"]["member"]["membership_id"] == gear.m["holder"]
     full = (await req(client, gear, "equip", "GET", url, 200)).json()["events"][1]
     assert full["purpose"] == "Private purpose" and full["acknowledged_by"] and full["to_assignment"]["member"]
-
-
-async def test_plan_names_follow_the_directory(client, db, gear):
-    item = await CU.add(client, gear, name="Radio", held_by_membership_id=gear.m["holder"])
-    task_id = await task(client, gear, item, responsible_id=gear.m["other"], backup_id=gear.m["holder"])
-    plan, editions = f"/assets/{item['id']}/maintenance", f"/assets/{item['id']}/maintenance/tasks/{task_id}/versions"
-
-    async def read(who):
-        row = (await req(client, gear, who, "GET", plan, 200)).json()["tasks"][0]
-        edition = (await req(client, gear, who, "GET", editions, 200)).json()[0]
-        assert edition["responsible_id"] == row["responsible_id"] and edition["backup_id"] == row["backup_id"]
-        return row
-
-    assert (await read("holder"))["responsible_name"]
-    await directory(db, gear, False)
-    hidden = await read("holder")
-    assert hidden["responsible_name"] is None and hidden["responsible_id"] is None
-    assert hidden["backup_name"] and hidden["backup_id"] == gear.m["holder"]  # their own
-    assert (await read("equip"))["responsible_name"]
 
 
 async def test_account_ids_go_to_staff_only(client, db, gear):

@@ -25,8 +25,8 @@ from app.teams.people import account_label
 
 router = APIRouter()
 
-NOT_FOUND = "Callout not found."
-CLOSED = "This callout is closed. Reopen it to change it."
+NOT_FOUND = "Deployment not found."
+CLOSED = "This deployment is closed. Reopen it to change it."
 STALE = "Someone else changed this. Reload to see their change."
 
 
@@ -56,7 +56,7 @@ async def _changing(db, team_id, callout_id, user, version, *, closed_too=False)
     callout = await _callout(db, access, callout_id)
     people = await C.load_people(db, access, {r.membership_id for r in callout.audience})
     if not A.may_change_callout(access, [person.target for person in people.values()]):
-        raise HTTPException(403, "This callout includes people outside the units you manage.")
+        raise HTTPException(403, "This deployment includes people outside the units you manage.")
     if callout.row.closed_at is not None and not closed_too:
         raise HTTPException(400, CLOSED)
     if version is not None:
@@ -218,7 +218,7 @@ async def callout_printed(team_id: int, callout_id: int, db: Db, user: Viewer):
 
 def _still_reading(callout, revision):
     if callout.row.closed_at is not None:
-        raise HTTPException(400, "This callout is closed.")
+        raise HTTPException(400, "This deployment is closed.")
     if revision != callout.current.number:
         raise HTTPException(409, STALE)
 
@@ -228,7 +228,7 @@ async def _recording(db, team_id, callout_id, membership_id, user, revision):
     callout = await _callout(db, access, callout_id)
     person = (await C.load_people(db, access, {membership_id})).get(membership_id)
     if person is None or not callout.includes(membership_id):
-        raise HTTPException(404, "This person is not on the callout.")
+        raise HTTPException(404, "This person is not on the deployment.")
     if not person.on_team:
         raise HTTPException(400, "This person has left the team.")
     if not A.may_record_for_callout(access, person.target):
@@ -267,7 +267,7 @@ async def answer_callout(team_id: int, callout_id: int, data: S.CalloutOwnAnswer
     callout = await _callout(db, access, callout_id)
     if not callout.includes(access.membership_id) or not A.may_answer_callout(
             access, A.MemberTarget(access.membership_id, access.stage)):
-        raise HTTPException(403, "You are not on this callout.")
+        raise HTTPException(403, "You are not on this deployment.")
     _still_reading(callout, data.revision)
     C.add_answer(db, callout, access.membership_id, data, "app", C.now(), user)
     return await _saved(db, access, callout_id)

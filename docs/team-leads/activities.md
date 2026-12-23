@@ -16,7 +16,7 @@ An activity is a meeting, a work session, a drill or an activation. Each has a *
 
 The team's **Activities** tab lists what's open now, then past activities. Choose one to open it. The arrow before its name goes back to the list.
 
-The keeper, team administrators, roster managers and teammates with a visit there can see the people and places. Other teammates see the activity's name and kind, who started it, the keeper, when it started and how many people are in. They can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
+While an activity is open, every trainee, active member and reserve on the team can see who is there and where. Once it closes, its people and places stay with those who were there, the keeper, team administrators and roster managers. Nobody outside the team sees any of it. A teammate who isn't there yet can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
 
 ## Start an activity
 
@@ -190,7 +190,7 @@ When a meeting is open, the tablet shows its name, its place and its QR code. Pe
 - **What it records.** Arrival or departure at that moment. **History** on the row says "Recorded at" and the tablet's name. Use **Edit** or **Void** if somebody tapped the wrong name.
 - **Someone still at another activity.** It never moves anyone. It says it can't tag them in, and to use their phone or ask whoever is running the meeting. Use **Tag in** on the meeting to [move them](#move-someone-from-another-activity).
 - **Drills and activations.** It shows nothing about them, or that one is open.
-- **When the directory is off.** If **Members see the team directory** is off in [Settings](/docs/team-leads/setting-up-a-team/#settings), the tablet shows only the QR code.
+- **When name search is off.** If **Find people by name on sign-in tablets** is off in [Settings](/docs/team-leads/setting-up-a-team/#settings), the tablet shows only the QR code.
 
 If a tablet is lost or no longer needed, choose **Revoke** beside it. It stops working at its next request. A tablet nobody uses for 90 days also stops, and has to be paired again. Pairing, renaming and revoking are listed in the team's History.
 

@@ -30,7 +30,7 @@ function CalloutCard({ item, to, zone }: { item: CalloutListItem; to: string; zo
     {/* The viewer's own answer, when they are on the version in force. */}
     {item.included && <Typography variant="body2" sx={{ mt: 1, fontWeight: 600 }}>Your answer: {answerText(item.my_answer, zone)}
       {item.my_answer && item.my_answer.revision < item.asked_number && `, to version ${item.my_answer.revision}. It has changed since.`}</Typography>}
-    {!item.included && !item.counts && <Typography variant="body2" sx={{ mt: 1 }}>This callout no longer includes you.</Typography>}
+    {!item.included && !item.counts && <Typography variant="body2" sx={{ mt: 1 }}>This deployment no longer includes you.</Typography>}
     {/* Staff: each fact counted by itself. */}
     {item.counts && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
       {[peopleText(item.counts), ...countItems(item.counts).map(({ label, value }) => `${label} ${value}`)].join(' · ')}
@@ -50,35 +50,35 @@ function CalloutsPage({ teamId }: { teamId: number }) {
     teamCalloutApi(teamId).list().then(({ data }) => { if (active) setList(data); }).catch((err) => {
       if (!active) return;
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-      setError(status === 404 ? 'Team unavailable.' : status === 403 ? "Only this team's members can see its callouts." : getErrorMessage(err, 'Could not load the callouts.'));
+      setError(status === 404 ? 'Team unavailable.' : status === 403 ? "Only this team's members can see its deployments." : getErrorMessage(err, 'Could not load the deployments.'));
     });
     teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch(() => undefined);
     return () => { active = false; };
   }, [teamId]);
-  const add = () => navigate(`/teams/${teamId}/callouts/new`);
+  const add = () => navigate(`/teams/${teamId}/deployments/new`);
 
   return <Stack spacing={2}>
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
       <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
-      Callouts
+      Deployments
       {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
-    {!list && !error && <CircularProgress aria-label="Loading the callouts" />}
-    {list && team?.archived && <Alert severity="info">This team is archived. Its callouts can be read but not changed.</Alert>}
+    {!list && !error && <CircularProgress aria-label="Loading the deployments" />}
+    {list && team?.archived && <Alert severity="info">This team is archived. Its deployments can be read but not changed.</Alert>}
     {/* Nothing goes out by itself: whoever opens one has to make the calls. */}
-    {list?.may_open && <Typography color="text.secondary">ECTLogger does not send callouts. Your team calls people by phone or radio and records their answers here.</Typography>}
+    {list?.may_open && <Typography color="text.secondary">ECTLogger doesn't contact anyone about a deployment. Your team calls people by phone or radio and records their answers here.</Typography>}
     {list && !list.callouts.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}>
       {list.may_open ? <Stack spacing={1.5} alignItems="flex-start">
-        <Typography>Open a callout to say what you need and work through a list of who to call.</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={add}>Open a callout</Button>
-      </Stack> : <Typography color="text.secondary">{list.sees_all ? 'No callouts yet.' : 'No callout has included you.'}</Typography>}
+        <Typography>Open a deployment to say what you need and work through a list of who to call.</Typography>
+        <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={add}>Open a deployment</Button>
+      </Stack> : <Typography color="text.secondary">{list.sees_all ? 'No deployments yet.' : 'No deployment has included you.'}</Typography>}
     </Paper>}
     {/* ========== CALLOUT CARDS (DESIGN.md "Card Grids") ========== */}
     {Boolean(list?.callouts.length) && <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(300px, 1fr))' } }}>
-      {list?.callouts.map((item) => <Box key={item.id} sx={{ display: 'flex', minWidth: 0 }}><CalloutCard item={item} to={`/teams/${teamId}/callouts/${item.id}`} zone={list.timezone} /></Box>)}
+      {list?.callouts.map((item) => <Box key={item.id} sx={{ display: 'flex', minWidth: 0 }}><CalloutCard item={item} to={`/teams/${teamId}/deployments/${item.id}`} zone={list.timezone} /></Box>)}
     </Box>}
-    {list?.may_open && <Tooltip title="Open a callout"><Fab color="primary" aria-label="Open a callout" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={add}><AddIcon /></Fab></Tooltip>}
+    {list?.may_open && <Tooltip title="Open a deployment"><Fab color="primary" aria-label="Open a deployment" sx={{ position: 'fixed', bottom: 16, right: 16 }} onClick={add}><AddIcon /></Fab></Tooltip>}
   </Stack>;
 }
 

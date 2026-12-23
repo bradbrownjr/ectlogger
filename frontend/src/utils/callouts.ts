@@ -12,7 +12,7 @@ import { instant, teamTime, zoneName } from './tagBoard';
 
 /** The heading over a callout that is for practice, on every page and print. */
 export const EXERCISE_HEADING = 'EXERCISE';
-export const EXERCISE_TEXT = 'This callout is for practice. It is not a real emergency.';
+export const EXERCISE_TEXT = 'This deployment is for practice. It is not a real emergency.';
 
 // ---------- Stages ----------
 // The stored value's name and what it asks people to do (TEAM-ACTIVATION-CALLOUTS.md 5.14). A team's own words
@@ -191,5 +191,5 @@ export const leftOutText = (leftOut: Record<string, number>) =>
 export function openCalloutsNote(callouts: readonly { title: string; closed_at: string | null }[]): string {
   const open = callouts.filter((callout) => !callout.closed_at).map((callout) => callout.title);
   if (!open.length) return '';
-  return `${open.length === 1 ? 'A callout is' : `${open.length} callouts are`} still open: ${open.join(', ')}. While the team is archived, nobody can answer or change ${open.length === 1 ? 'it' : 'them'}.`;
+  return `${open.length === 1 ? 'A deployment is' : `${open.length} deployments are`} still open: ${open.join(', ')}. While the team is archived, nobody can answer or change ${open.length === 1 ? 'it' : 'them'}.`;
 }

@@ -83,11 +83,6 @@ CATALOG: Tuple[Hint, ...] = (
          "guideline and often differs in practice.",
          "FEMA ICS Review Document", "March 2018",
          "https://training.fema.gov/emiweb/is/icsresource/assets/ics%20review%20document.pdf", _READ),
-    # "Safeguard personal information. Get permission from each volunteer before
-    # sharing information with anyone, even other volunteers." (page 6-12)
-    Hint("cert-ask-before-sharing", "roster_visible_to_members", ("cert",), ("US",), RECOMMENDATION,
-         "FEMA's CERT manager course says to get each volunteer's permission before sharing their information with "
-         "anyone, even other volunteers.", **_CERT_MANAGER),
     # "It is incumbent upon every Emergency Coordinator (EC) to develop a
     # Standard Operating Procedure or Guide for his or her organization ..."
     # Read in full: nothing in it says who may start an activity or a record.

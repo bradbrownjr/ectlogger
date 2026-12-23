@@ -47,7 +47,7 @@ Write down what you have agreed with the agency before you need it. Click **Edit
 - **Reports to**: who the team answers to while it is activated.
 - **Team members who may accept a request**. This is a record only and gives them no permission in ECTLogger. Someone who leaves the team drops off it.
 
-When a request comes in, record it on the [callout](/docs/team-leads/callouts/#record-who-asked) or the activity.
+When a request comes in, record it on the [deployment](/docs/team-leads/deployments/#record-who-asked) or the activity.
 
 ## Archive an agency
 

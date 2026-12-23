@@ -76,10 +76,6 @@ def test_teammate_directory_shows_contact_only_with_consent():
     # Only teammates are listed: not applicants, historical or external records.
     for stage in ("interested", "historical", "external"):
         assert A.member_read_groups(a, target(membership_id=51, stage=stage, share_with_team=True)) == frozenset()
-    # The team can turn the directory off for members.
-    hidden = acc(membership_id=50, stage="active", roster_visible_to_members=False)
-    assert not A.may_see_directory(hidden)
-    assert A.member_read_groups(hidden, target(membership_id=51)) == frozenset()
 
 
 def test_member_writes_own_fields_and_requests_reviewed_ones():

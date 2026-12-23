@@ -56,7 +56,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
       if (!saved) return;
       const { revision, timezone: zone, exercise, actions } = saved.data;
       if (!actions.change && !actions.reopen) {
-        setError('You cannot change this callout.');
+        setError('You cannot change this deployment.');
         return;
       }
       setCallout(saved.data);
@@ -67,7 +67,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
     }).catch((err) => {
       if (!active) return;
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-      setError(status === 403 ? 'Only team administrators and roster managers can open callouts.' : status === 404 ? 'This callout is not available.' : getErrorMessage(err, 'Could not load the form.'));
+      setError(status === 403 ? 'Only team administrators and roster managers can open deployments.' : status === 404 ? 'This deployment is not available.' : getErrorMessage(err, 'Could not load the form.'));
     });
     return () => { active = false; };
   }, [teamId, calloutId]);
@@ -80,8 +80,8 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
   }, [changed]);
 
   const editing = calloutId !== undefined;
-  const back = editing ? `/teams/${teamId}/callouts/${calloutId}` : `/teams/${teamId}/callouts`;
-  const heading = !editing ? 'Open a callout' : callout?.closed_at ? 'Reopen callout' : 'Change callout';
+  const back = editing ? `/teams/${teamId}/deployments/${calloutId}` : `/teams/${teamId}/deployments`;
+  const heading = !editing ? 'Open a deployment' : callout?.closed_at ? 'Reopen deployment' : 'Change deployment';
   const set = (change: Partial<Draft>) => { setDraft((current) => ({ ...current, ...change })); setChanged(true); };
   const text = (key: 'title' | 'instructions') => ({ value: draft[key], onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }) });
   const time = (key: 'answer_by' | 'valid_until' | 'next_update_at', label: string) => <TextField label={label} type="datetime-local" value={draft[key]} fullWidth
@@ -96,7 +96,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
     setTried(true);
     const { audience: kind } = draft;
     if (problem || !options || !kind) return;
-    void run('save', editing ? 'Could not save the callout.' : 'Could not open the callout.', async () => {
+    void run('save', editing ? 'Could not save the deployment.' : 'Could not open the deployment.', async () => {
       const zone = options.timezone;
       const api = teamCalloutApi(teamId);
       const content = {
@@ -109,7 +109,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         : await api.open({ ...content, exercise: draft.exercise === 'exercise', audience: audience!, activity_id: Number(draft.activity) || null, net_id: Number(draft.net) || null,
           request: requestIsBlank(request) ? null : { version: null, ...requestInput(request, zone) } });
       setChanged(false);
-      navigate(`/teams/${teamId}/callouts/${data.id}`, { replace: true });
+      navigate(`/teams/${teamId}/deployments/${data.id}`, { replace: true });
     });
   };
 
@@ -118,7 +118,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
   const plans = options ? [...(kept && !options.radio_plans.some((plan) => plan.version_id === kept.version_id) ? [kept] : []), ...options.radio_plans] : [];
   return <Stack spacing={2}>
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1 }}>
-      <BackArrow to={back} label={editing ? 'Back to the callout' : 'Back to the callouts'} />{heading}
+      <BackArrow to={back} label={editing ? 'Back to the deployment' : 'Back to the deployments'} />{heading}
     </Typography>
     {draft.exercise === 'exercise' && <ExerciseBanner />}
     {error && <Alert severity="error">{error}</Alert>}
@@ -189,7 +189,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         </TextField>
         {/* On an open callout these have their own button, since they are not part of a version. */}
         {!editing && <LinkFields activities={options.activities} nets={options.nets} activity={draft.activity} net={draft.net} onChange={(links) => set(links)} />}
-        {!editing && <FoldingFormSection id="callout-request" title="Who asked for the team" optionCount={8} summary="Optional" showLabel="Show"
+        {!editing && <FoldingFormSection id="deployment-request" title="Who asked for the team" optionCount={8} summary="Optional" showLabel="Show"
           chips={request.requested_by.trim() ? [request.requested_by.trim()] : []} expanded={requestOpen} onExpandedChange={setRequestOpen}>
           <Stack spacing={2}><RequestFields teamId={teamId} draft={request} onChange={(next) => { setRequest(next); setChanged(true); }} zone={options.timezone} /></Stack>
         </FoldingFormSection>}
@@ -201,7 +201,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
       {!editing && <Typography variant="body2" color="text.secondary">Opening it sends nothing. Members see it in ECTLogger, and you get a list of who to call.</Typography>}
       <Stack direction="row" spacing={1} justifyContent="flex-end">
         <Button component={RouterLink} to={back} variant="outlined" color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
-        <ManagementButton type="submit" variant="contained" busy={Boolean(busy)}>{!editing ? 'Open callout' : callout?.closed_at ? 'Reopen' : 'Save'}</ManagementButton>
+        <ManagementButton type="submit" variant="contained" busy={Boolean(busy)}>{!editing ? 'Open deployment' : callout?.closed_at ? 'Reopen' : 'Save'}</ManagementButton>
       </Stack>
     </Stack></Box>}
   </Stack>;

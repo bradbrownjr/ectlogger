@@ -535,20 +535,20 @@ async def test_who_can_be_found(client, db, room, owner):
     assert (await find(client, key, "robin ext"))["people"] == []
 
 
-async def test_names_kept_from_members_are_kept_from_the_tablet(client, db, room, owner):
-    """The team's directory is off: a teammate can't list anyone, so neither
-    can a public room. The QR code still works."""
+async def test_a_team_can_turn_off_name_search(client, db, room, owner):
+    """A public room finds nobody by name. The QR code still works, and
+    teammates still see the directory."""
     key, team = room["key"], room["team"]
     person = await one(client, key, "avery")
-    await setting(db, team, "roster_visible_to_members", False)
-    assert (await call(client, "GET", f"/{team.id}/roster", room["users"]["teammate"])).status_code == 404
+    await setting(db, team, "tag_board.tablet_search", False)
+    assert (await call(client, "GET", f"/{team.id}/roster", room["users"]["teammate"])).status_code == 200
     state = await tablet(client, key)
     assert state["meeting"]["search"] is False and state["meeting"]["code_image"]
     refused = await find(client, key, "avery", 403)
     assert refused == {"detail": tag_devices.NO_SEARCH}
     await tap(client, key, person, 409)
     assert (await request(client, "GET", f"/{team.id}/tag-devices", owner))["search"] is False
-    await setting(db, team, "roster_visible_to_members", True)
+    await setting(db, team, "tag_board.tablet_search", True)
     await tap(client, key, person)
 
 

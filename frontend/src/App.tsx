@@ -368,10 +368,10 @@ const AppRoutes: React.FC = () => {
           {/* Open actions: teammates read the list; staff who keep it add and change. */}
           <Route path="/teams/:teamId/open-actions" element={<TeamOpenActions />} />
           {/* A team's callouts: staff run them, and a member reads and answers the ones that name them. */}
-          <Route path="/teams/:teamId/callouts" element={<TeamCallouts />} />
-          <Route path="/teams/:teamId/callouts/new" element={<TeamCalloutEdit />} />
-          <Route path="/teams/:teamId/callouts/:calloutId" element={<TeamCallout />} />
-          <Route path="/teams/:teamId/callouts/:calloutId/edit" element={<TeamCalloutEdit />} />
+          <Route path="/teams/:teamId/deployments" element={<TeamCallouts />} />
+          <Route path="/teams/:teamId/deployments/new" element={<TeamCalloutEdit />} />
+          <Route path="/teams/:teamId/deployments/:calloutId" element={<TeamCallout />} />
+          <Route path="/teams/:teamId/deployments/:calloutId/edit" element={<TeamCalloutEdit />} />
           {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}
           <Route path="/teams/:teamId/locations" element={<TeamLocations />} />
           <Route path="/teams/invite/:token" element={<TeamInvite />} />

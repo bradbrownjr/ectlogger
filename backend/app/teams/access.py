@@ -62,7 +62,7 @@ class TeamAccess:
     roster_units: FrozenSet[int] = frozenset()
     is_section_leader: bool = False
     is_support_admin: bool = False
-    roster_visible_to_members: bool = True
+    tablet_search: bool = True  # sign-in tablets find people by name
     # Whole-team library_editor grant. Deliberately not part of is_roster_staff.
     is_library_editor: bool = False
     # Whole-team equipment_manager grant. Also not part of is_roster_staff.
@@ -97,10 +97,9 @@ def may_see_members_view(a: TeamAccess) -> bool:
 
 
 def may_see_directory(a: TeamAccess) -> bool:
-    """The teammate directory (roster page for a member)."""
-    if a.is_roster_staff or a.is_support_admin:
-        return True
-    return a.is_teammate and a.roster_visible_to_members
+    """The teammate directory (roster page for a member). Teammates always
+    know who their teammates are; nobody outside the team does (Brad, 2026-12-23)."""
+    return a.is_teammate or a.is_roster_staff or a.is_support_admin
 
 
 def may_see_full_roster(a: TeamAccess) -> bool:
@@ -1049,7 +1048,7 @@ def member_read_groups(
         if t.stage in TEAMMATE_STAGES and t.share_with_team:
             groups.add(CONTACT)
         return frozenset(groups)
-    if a.is_teammate and a.roster_visible_to_members:
+    if a.is_teammate:
         return directory_groups(t)
     if a.is_section_leader and section_share is not None:
         return _section_groups(t, section_share)
@@ -1743,7 +1742,7 @@ async def load_team_access(db: AsyncSession, team, user, *, membership=_LOAD_MEM
         tag_board_en_route=settings["tag_board.en_route"],
         tag_board_check_minutes=settings["tag_board.check_minutes"],
         team_timezone=settings["timezone"],
-        roster_visible_to_members=bool(settings.get("roster_visible_to_members", True)),
+        tablet_search=settings["tag_board.tablet_search"],
     )
     if user is None:
         return TeamAccess(signed_in=False, **base)
@@ -1995,8 +1994,11 @@ def may_open_tag_board(a: TeamAccess) -> bool:
 
 
 def may_see_tag_people(a: TeamAccess, board, participating: bool) -> bool:
+    """Who is where. Every teammate, while the activity is open (Brad,
+    2026-12-23). Once it closes it is a record of past movements, for those
+    who were there and those who keep it."""
     return (may_see_tag_boards(a) and board.team_id == a.team_id
-            and (a.is_roster_staff or board.keeper_id == a.user_id or participating))
+            and (board.closed_at is None or a.is_roster_staff or board.keeper_id == a.user_id or participating))
 
 
 def _answers_for_tag_board(a: TeamAccess, board) -> bool:
@@ -2060,7 +2062,6 @@ def may_manage_roster_templates(a: TeamAccess) -> bool:
 
 
 def may_see_tag_equipment(a: TeamAccess, board, membership_id: int) -> bool:
-    # Keep the register's holder privacy when the directory is switched off.
     return (may_see_equipment_holder(a) or is_equipment_holder(a, membership_id)
             or a.user_id == board.keeper_id)
 
@@ -2230,7 +2231,7 @@ class DeviceAccess:
     revoked: bool
     unused: bool  # past tag_devices.UNUSED_AFTER
     archived: bool
-    roster_visible_to_members: bool
+    tablet_search: bool
     team_timezone: str
 
 
@@ -2246,9 +2247,9 @@ def may_device_see_board(d: DeviceAccess, board) -> bool:
 
 
 def may_device_search(d: DeviceAccess, board) -> bool:
-    """A room full of strangers never reads names that the team keeps from
-    its own members (may_see_directory)."""
-    return may_device_see_board(d, board) and d.roster_visible_to_members
+    """A tablet stands where strangers can touch it, so a team can turn off
+    finding people by name (tag_board.tablet_search)."""
+    return may_device_see_board(d, board) and d.tablet_search
 
 
 def may_device_find(d: DeviceAccess, board, target: MemberTarget, on_board: bool) -> bool:
@@ -2273,7 +2274,7 @@ async def load_device_access(db: AsyncSession, team, device, *, unused: bool) ->
     base = await load_team_access(db, team, None)
     return DeviceAccess(
         device_id=device.id, team_id=team.id, revoked=device.revoked_at is not None or device.team_id != team.id,
-        unused=unused, archived=base.archived, roster_visible_to_members=base.roster_visible_to_members,
+        unused=unused, archived=base.archived, tablet_search=base.tablet_search,
         team_timezone=base.team_timezone)
 
 
