@@ -2202,10 +2202,12 @@ write. These are the authoritative events:
 | `net_deleted` | `services/net_purge.py::purge_net` (and `purge_template`, once per net): the net and everything in it was deleted: `DELETE /nets/{id}`, Close and delete on a demo net, or the scheduler's demo-net expiry. `data` is `net_id` and `template_id` (null for a net with no schedule); a viewer leaves the net's page |
 | `ping` | `main.py` keepalive |
 
-**Client-originated (relayed)** — the socket handler in `main.py` sanitizes whatever a
-client sends and rebroadcasts it verbatim to the net, defaulting the type to `message`.
-The server does not generate or validate these; they are peer-to-peer nudges telling
-other clients to refetch:
+**Client-originated (relayed)** — the socket handler in `main.py` relays only the types
+in `RELAYED_MESSAGE_TYPES`, and only from net control (`_may_relay`: `check_net_permission`
+with NCS and Logger, asked for each message). It drops everything else, so a guest or a
+station can't send other viewers a made-up `chat_message` or `net_status_change`. Until
+2026-12-23 it relayed any type from anyone. The server doesn't check their contents; they
+are peer-to-peer nudges telling other clients to refetch:
 
 | Type | Sent by | Effect on receivers |
 |---|---|---|

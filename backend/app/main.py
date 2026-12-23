@@ -20,6 +20,7 @@ from typing import Dict, List, Optional
 import asyncio
 import json
 import logging
+import re
 import sys
 from pathlib import Path
 
@@ -99,6 +100,19 @@ def _omit_calendar_link(record: logging.LogRecord) -> bool:
 for _logger_name in ("uvicorn.access", "uvicorn.asgi"):
     logging.getLogger(_logger_name).addFilter(_omit_calendar_link)
 
+
+# Uvicorn logs each WebSocket connection to uvicorn.error, not uvicorn.access,
+# with its whole query string (uvicorn/protocols/websockets/*_impl.py). The net
+# socket takes the sign-in token there, so keep the line without the token.
+def _hide_socket_token(record: logging.LogRecord) -> bool:
+    message = record.getMessage()
+    if "token=" in message:
+        record.msg, record.args = re.sub(r"token=[^&\s\"]+", "token=hidden", message), ()
+    return True
+
+
+logging.getLogger("uvicorn.error").addFilter(_hide_socket_token)
+
 # Disable redirect_slashes to prevent 307 redirects that break HTTPS behind reverse proxy
 app = FastAPI(title=settings.app_name, version="1.0.0", redirect_slashes=False, lifespan=lifespan)
 app.state.limiter = limiter
@@ -115,7 +129,6 @@ allowed_origins = [
 
 # If frontend_url has an IP address, also allow that IP on the backend's own
 # port (BACKEND_PORT; this was hardcoded to 8000 until 2026-09-25).
-import re
 if match := re.match(r'http://([0-9.]+):3000', settings.frontend_url):
     allowed_origins.append(f"http://{match.group(1)}:{settings.backend_port}")
 
@@ -391,6 +404,28 @@ async def post_system_message(net_id: int, message: str, db_session=None):
             await db_session.close()
 
 
+# The only messages a browser sends (docs/DEVELOPMENT.md "WebSocket"). Every
+# other type is the server's to send, after it has saved a change. Until
+# 2026-12-23 any type from anyone was relayed, guests included, so a
+# signed-out visitor could show made-up chat to everyone watching a net.
+RELAYED_MESSAGE_TYPES = {"active_speaker", "active_frequency", "bulk_check_in_status"}
+
+
+async def _may_relay(net_id: int, user_id: int, session_id: Optional[str]) -> bool:
+    """Net control only, asked for each message: a role can end while the
+    socket stays open."""
+    from app.admin_mode import load_admin_mode
+    from app.models import Net, User
+    from app.permissions import check_net_permission
+
+    async with AsyncSessionLocal() as db:
+        net, user = await db.get(Net, net_id), await db.get(User, user_id)
+        if net is None or user is None or not user.is_active:
+            return False
+        await load_admin_mode(db, user, session_id, keep_open=False)
+        return await check_net_permission(db, net, user, ["NCS", "LOGGER"])
+
+
 @app.websocket("/api/ws/nets/{net_id}")
 async def websocket_endpoint(websocket: WebSocket, net_id: int, token: str = None):
     """WebSocket endpoint for real-time net updates - allows guests for viewing"""
@@ -399,14 +434,16 @@ async def websocket_endpoint(websocket: WebSocket, net_id: int, token: str = Non
     from app.dependencies import user_from_token_payload
 
     user_id = 0  # Default for guests
+    session_id = None
 
     # Verify JWT token if provided
     if token:
         try:
             async for db in get_db():
-                user = await user_from_token_payload(db, verify_token(token))
+                payload = verify_token(token)
+                user = await user_from_token_payload(db, payload)
                 if user and user.is_active:
-                    user_id = user.id
+                    user_id, session_id = user.id, payload.get("sid")
                 break
         except Exception:
             user_id = 0  # Fall back to guest on auth errors
@@ -416,6 +453,9 @@ async def websocket_endpoint(websocket: WebSocket, net_id: int, token: str = Non
         while True:
             data = await websocket.receive_text()
             message = json.loads(data)
+            if (not user_id or message.get("type") not in RELAYED_MESSAGE_TYPES
+                    or not await _may_relay(net_id, user_id, session_id)):
+                continue
             
             # Sanitize message content
             if "data" in message and isinstance(message["data"], dict):
@@ -425,7 +465,7 @@ async def websocket_endpoint(websocket: WebSocket, net_id: int, token: str = Non
             
             # Broadcast message to all connected clients for this net
             await manager.broadcast({
-                "type": message.get("type", "message"),
+                "type": message["type"],
                 "data": message.get("data"),
                 "timestamp": message.get("timestamp"),
                 "user_id": user_id
