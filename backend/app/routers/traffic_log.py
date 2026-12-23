@@ -20,6 +20,7 @@ from app.dependencies import get_current_user
 from app.models import Form, TrafficAction, TrafficLogEntry, User
 from app.permissions import FormPermissionResult, check_form_permission, is_admin
 from app.schemas import FormResponse, TrafficInboxResponse, TrafficLogEntryCreate, TrafficLogEntryResponse
+from app.services.team_nets import check_traffic_nets
 from app.traffic.log import append_entry, recompute_form_cache
 
 router = APIRouter(tags=["traffic-log"])
@@ -49,6 +50,7 @@ async def append_log_entry(
     perm = await check_form_permission(db, form, current_user, "view")
     if perm == FormPermissionResult.DENIED:
         raise HTTPException(status_code=403, detail="Not authorized to log a hop on this form")
+    await check_traffic_nets(db, (form.net_id, data.net_id), current_user)
 
     entry = await append_entry(
         db, form, data.action,

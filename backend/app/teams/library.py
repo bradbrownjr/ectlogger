@@ -17,6 +17,8 @@ never leaves the server.
 Writing a file: the bytes go to a hidden temporary name first, and are
 renamed to the stored name only after the row that points at them has
 committed (PendingFile). A failed request leaves no row and no file.
+Every upload is stored through store_file, which refuses one that would
+take the team past TEAM_STORAGE_MB.
 Deleting: rows go first; files are unlinked after the commit
 (remove_files), the same order release_logo uses for logos, so a failed
 commit leaves every file where its row says it is.
@@ -33,10 +35,11 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.backup import paths
+from app.config import settings
 
 # Tests point these at a temporary folder.
 LIBRARY_DIR = paths.DATA_DIR / "team_library"
@@ -51,6 +54,7 @@ MAINTENANCE_DOCUMENT_DIR = paths.DATA_DIR / "team_maintenance_documents"
 OWNERSHIP_DOCUMENT_DIR = paths.DATA_DIR / "team_ownership_documents"
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_RECORD_FILES = 10  # files on one maintenance record or one antenna sweep
 UPLOAD_REFUSED = "Upload a PDF, office document, text file or image."
 _STORED_NAME = re.compile(r"^[0-9a-f]{32}\.(?:[a-z]{2,4}|s[12]p)$")
 
@@ -209,6 +213,54 @@ class PendingFile:
 
     def discard(self) -> None:
         self.temp.unlink(missing_ok=True)
+
+
+async def stored_bytes(db: AsyncSession, team_id: int) -> int:
+    """Everything the team has stored, from the sizes on the rows: library
+    files (earlier and draft ones too), certificates, maintenance and sweep
+    documents, and ownership documents."""
+    from app.models import (
+        TeamAntennaSweep, TeamAntennaSweepDocument, TeamAntennaSystem, TeamAsset, TeamAssetOwnershipEvent,
+        TeamLibraryFile, TeamLibraryItem, TeamMaintenanceDocument, TeamMaintenanceRecord, TeamMembership,
+        TeamTrainingRecord,
+    )
+    sums = (
+        select(func.sum(TeamLibraryFile.size)).join(TeamLibraryItem, TeamLibraryItem.id == TeamLibraryFile.item_id)
+        .where(TeamLibraryItem.team_id == team_id),
+        select(func.sum(TeamTrainingRecord.certificate_size))
+        .join(TeamMembership, TeamMembership.id == TeamTrainingRecord.membership_id)
+        .where(TeamMembership.team_id == team_id),
+        select(func.sum(TeamMaintenanceDocument.size))
+        .join(TeamMaintenanceRecord, TeamMaintenanceRecord.id == TeamMaintenanceDocument.record_id)
+        .join(TeamAsset, TeamAsset.id == TeamMaintenanceRecord.asset_id).where(TeamAsset.team_id == team_id),
+        select(func.sum(TeamAntennaSweepDocument.size))
+        .join(TeamAntennaSweep, TeamAntennaSweep.id == TeamAntennaSweepDocument.sweep_id)
+        .join(TeamAntennaSystem, TeamAntennaSystem.id == TeamAntennaSweep.system_id)
+        .where(TeamAntennaSystem.team_id == team_id),
+        select(func.sum(TeamAssetOwnershipEvent.document_size)).where(TeamAssetOwnershipEvent.team_id == team_id),
+    )
+    row = (await db.execute(select(*(query.scalar_subquery() for query in sums)))).one()
+    return sum(int(size or 0) for size in row)
+
+
+async def store_file(db: AsyncSession, team_id: int, ext: str, data: bytes, root: Optional[Path] = None, *,
+                     replacing: int = 0) -> PendingFile:
+    """Write a checked upload, or refuse it when the team would pass its
+    total. The caller holds the team's write lock, so two uploads can't both
+    take the last of the room. replacing: the size of a file this one
+    replaces and deletes."""
+    limit = settings.team_storage_mb
+    if await stored_bytes(db, team_id) - replacing + len(data) > limit * 1024 * 1024:
+        raise HTTPException(413, f"This file would take the team past the {limit} MB it can store. Remove files the "
+                                 "team no longer needs, or ask the person who runs this site for more room.")
+    return PendingFile(team_id, ext, data, root)
+
+
+async def check_file_count(db: AsyncSession, column, record_id: int, what: str) -> None:
+    """Refuse one more file on a record that already has MAX_RECORD_FILES.
+    column: the document table's key to that record."""
+    if await db.scalar(select(func.count()).where(column == record_id)) >= MAX_RECORD_FILES:
+        raise HTTPException(409, f"A {what} holds up to {MAX_RECORD_FILES} files.")
 
 
 def remove_files(paths_to_remove: Iterable[Path]) -> None:

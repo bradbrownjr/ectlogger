@@ -180,11 +180,12 @@ async def check_owner_links(db, team_id, values: dict, current: Optional[TeamAss
                 raise HTTPException(400, "Nonprofit details go with an owner of type organization only.")
 
 
-def check_owner_choice(owners, owner_id, *, keep: Optional[int] = None) -> TeamAssetOwner:
+def check_owner_choice(owners, owner_id, *, keep: Optional[int] = None, staff: bool = True) -> TeamAssetOwner:
     """The owner picked on an item is on this team's list and not archived
-    (the one it already has may stay)."""
+    (the one it already has may stay). staff: the caller may list archived
+    owners; anyone else gets the answer an unknown owner gets."""
     owner = owners.get(owner_id)
-    if owner is None:
+    if owner is None or (owner.archived_at is not None and owner_id != keep and not staff):
         raise HTTPException(400, "Choose an owner from this team's list.")
     if owner.archived_at is not None and owner_id != keep:
         raise HTTPException(400, f"{owner.name} is archived. Choose an owner that is in use.")

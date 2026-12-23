@@ -21,7 +21,9 @@ from app.permissions import (
 from app.auth import decrypt_mfa_secret, current_totp_codes
 from app.services.live_location import live_location_for_check_in
 from app.services.net_blocks import blocked_on_net
-from app.services.team_nets import TEAM_ONLY_CHECK_IN_REFUSED, may_take_part
+from app.services.team_nets import (
+    TEAM_ONLY_CHANGE_REFUSED, TEAM_ONLY_CHECK_IN_REFUSED, keeps_to_team, may_take_part,
+)
 from app.services.station_place import TRAVELING, is_home_position, keeps_saved_location, place_key, place_label
 from app.services.log_corrections import check_ins_at_revision, lock_sent_log, record_check_in_changes, snapshot_check_in
 
@@ -857,6 +859,12 @@ async def update_check_in(
     # Update fields
     update_data = check_in_update.dict(exclude_unset=True)
 
+    # Net control logged a station from outside a team only net's team: its
+    # own account checks out and fixes its details, nothing more.
+    if is_own_check_in and net and keeps_to_team(check_in, update_data) \
+            and not await may_take_part(db, net, current_user):
+        raise HTTPException(status_code=403, detail=TEAM_ONLY_CHANGE_REFUSED)
+
     await _enforce_spam_guard(db, {
         **{k: v for k, v in update_data.items() if k in _SPAM_GUARDABLE_BUILTIN_FIELDS},
         **(update_data.get('custom_fields') or {}),
@@ -1126,6 +1134,10 @@ async def toggle_hand_raised(
     if not (is_own_check_in or is_owner or is_admin or is_ncs_or_logger):
         raise HTTPException(status_code=403, detail="Not authorized to toggle hand")
     
+    # Raising a hand on a team only net is for its team and net control.
+    if not check_in.hand_raised and not await may_take_part(db, net, current_user):
+        raise HTTPException(status_code=403, detail=TEAM_ONLY_CHANGE_REFUSED)
+
     # Toggle the hand_raised state
     check_in.hand_raised = not check_in.hand_raised
     await db.commit()

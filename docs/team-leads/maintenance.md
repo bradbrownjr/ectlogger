@@ -4,7 +4,7 @@ summary: Set service intervals, record inspections and repairs, and print the te
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-17
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/maintenance/
@@ -30,7 +30,7 @@ For equipment that needs no scheduled maintenance, choose **No scheduled mainten
 
 ## Record a result or defer a task
 
-Choose **Record work** beside the task. Enter the date, performer, work and result. Include units with measurements. For an outside technician, type the performer's name. Attach PDF, JPG or PNG evidence. To enter a paper log, select **Entered from a past record** and name the source. For a repair outside the plan, choose **Record unscheduled work**.
+Choose **Record work** beside the task. Enter the date, performer, work and result. Include units with measurements. For an outside technician, type the performer's name. Equipment staff can choose anyone on the roster as the performer. A responsible member or backup can choose themselves, or a teammate if they can see the team's directory. Attach PDF, JPG or PNG evidence, up to 10 files for each record. To enter a paper log, select **Entered from a past record** and name the source. For a repair outside the plan, choose **Record unscheduled work**.
 
 A pass advances the schedule. Failed and inconclusive attempts keep the existing due date. **Last passed** shows the last qualifying work. **Last tried** shows a later unsuccessful attempt. To fix a mistake, open **Correct record** in the work history. Both entries stay visible.
 
@@ -38,7 +38,7 @@ Choose **Defer** to record a reason and a revised target. The original due date 
 
 ## Check readiness and print the work list
 
-A kit lists the components needing attention. Recording a kit inspection completes only that inspection. Recording work leaves the item with its current holder or location.
+A kit lists the components needing attention. The task names show to equipment staff, the holder, and the task's responsible member and backup. Other teammates see only that the item or component needs attention. The names of the responsible member and backup show to anyone who can see the team's directory. Recording a kit inspection completes only that inspection. Recording work leaves the item with its current holder or location.
 
 When returning an item to service, read the blocking tasks and their latest results. A blocking task whose latest result is **Failed** must be resolved before the item returns to service. An item received from repair can still be recorded as out of service.
 

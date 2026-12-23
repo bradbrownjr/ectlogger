@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     #   "off"      - nothing does; for installs that back up their own volumes
     backup_scheduler: str = "cron"
 
+    # TEAM_STORAGE_MB: the most one team may store in uploaded files (library,
+    # training certificates, maintenance and sweep files, ownership documents).
+    team_storage_mb: int = 500
+
     # GeoIP (app/geoip.py): the approximate location of an address in the
     # activity log and security alerts, from DB-IP's free City Lite file,
     # read locally so no address is ever sent anywhere. GEOIP_DB_PATH

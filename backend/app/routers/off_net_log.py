@@ -11,6 +11,8 @@ Who may do what:
     entry is pending, and its from_station is that station's callsign.
   - Net control staff (permissions.may_log_off_net) log for any station,
     including activity called in over the air; their entries count at once.
+  - On a team only net, a station from outside the team that net control
+    logged adds, edits and deletes nothing (services/team_nets.py).
   - Reviewers (permissions.may_review_off_net_log) accept, reject, edit and
     delete any entry. The station that wrote a pending entry may still edit
     or delete it, and net control staff may edit or delete their own.
@@ -45,6 +47,7 @@ from app.schemas import (
     OffNetLogListResponse,
     OffNetLogReview,
 )
+from app.services.team_nets import TEAM_ONLY_CHANGE_REFUSED, may_take_part
 from app.utils import display_callsign
 
 router = APIRouter(prefix="/nets", tags=["off-net-log"])
@@ -56,8 +59,10 @@ WRITABLE_STATUSES = {NetStatus.LOBBY, NetStatus.ACTIVE, NetStatus.CLOSED}
 class _Viewer:
     """One user's standing on one net's off-net log."""
 
-    def __init__(self, user: User, access: NetAccess, own_callsign: Optional[str]):
+    def __init__(self, user: User, access: NetAccess, own_callsign: Optional[str], takes_part: bool):
         self.user = user
+        # False only outside the team of a team only net.
+        self.takes_part = takes_part
         self.staff = may_log_off_net(access)
         self.reviewer = may_review_off_net_log(access)
         # Callsign of the user's own check-in on this net, if they have one.
@@ -65,7 +70,7 @@ class _Viewer:
 
     @property
     def can_add(self) -> bool:
-        return self.staff or self.own_callsign is not None
+        return self.staff or (self.takes_part and self.own_callsign is not None)
 
     def may_see(self, entry: OffNetLogEntry) -> bool:
         return self.staff or entry.status == "accepted" or entry.entered_by_user_id == self.user.id
@@ -76,7 +81,7 @@ class _Viewer:
             return True
         if entry.entered_by_user_id != self.user.id:
             return False
-        return self.staff or entry.status != "accepted"
+        return self.staff or (self.takes_part and entry.status != "accepted")
 
 
 async def _load(db: AsyncSession, net_id: int, user: User):
@@ -89,7 +94,7 @@ async def _load(db: AsyncSession, net_id: int, user: User):
         .order_by(CheckIn.checked_in_at)
         .limit(1)
     )).scalar_one_or_none()
-    return net, _Viewer(user, await net_access(db, net, user), own_callsign)
+    return net, _Viewer(user, await net_access(db, net, user), own_callsign, await may_take_part(db, net, user))
 
 
 async def _entry(db: AsyncSession, net_id: int, entry_id: int) -> OffNetLogEntry:
@@ -193,6 +198,8 @@ async def add_off_net_entry(
     # Dirigo Net). Existing entries stay readable and editable.
     if not net.ics309_enabled:
         raise HTTPException(status_code=400, detail="This net doesn't keep an ICS-309, so it has no off-net log")
+    if not viewer.takes_part:
+        raise HTTPException(status_code=403, detail=TEAM_ONLY_CHANGE_REFUSED)
     if not viewer.can_add:
         raise HTTPException(status_code=403, detail="Check in to this net first")
     entry = OffNetLogEntry(

@@ -148,6 +148,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page, unless it is **Team only** |
 | Turn **Team only** on or off for a net or schedule | Anyone who can edit the net or schedule, while it has a team |
 | See a **Team only** net on the Nets page, check in, and chat | Teammates, and the people running the net: its manager, the schedule's manager, co-managers, staff and rotation, anyone with an active NCS, Logger or Relay role on it, and admins in admin mode. They may log any station heard on the air |
+| File or log traffic on a **Team only** net, raise a hand, answer its topic or poll, or add to its off-net log | The same people. A station from outside the team that net control logged can check itself out and fix its own details |
 | Open a **Team only** net from its link, its schedule's page, reports or statistics | Anyone, as for any other net |
 | Read the team's history | Team administrators; admins in admin mode |
 | Read the team's library | **Public** items: anyone who can see the team's page. **Members** items: teammates, team administrators, roster managers, library editors, and admins in admin mode. **Staff** items: team administrators, roster managers and library editors. Drafts: team administrators and library editors |
@@ -169,7 +170,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Read an item's owner (name and type) and the team's list of owners | Teammates, team administrators, roster managers, equipment managers, and admins in admin mode. Nobody outside the team |
 | See an item's cost, value, insurance and grant details, its ownership history and documents, its donations, and the owners' nonprofit details | Team administrators and equipment managers. Admins in admin mode read the owner names only |
 | Add, change, archive or restore an owner; transfer or dispose of an item; correct a row; attach a document; record a donation; print or mark sent an acknowledgment letter; mark Form 8282 filed; download the two owner reports | Team administrators and equipment managers, while the team isn't archived |
-| Give a member's own equipment item to the team | The member, team administrators and equipment managers, while the team isn't archived |
+| Give a member's own equipment item to the team | The member, while they are a trainee, active member or reserve; team administrators and equipment managers, while the team isn't archived |
 | Read the team's agencies, the phone numbers and email addresses of the people there, and who may activate the team | Teammates, team administrators, roster managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See an agency's agreement, its review date, and notes on agencies and their contacts | Team administrators and roster managers over the whole team; admins in admin mode |
 | Add, change, archive or restore an agency, and add, change or remove its contacts | Team administrators and roster managers over the whole team, while the team isn't archived |

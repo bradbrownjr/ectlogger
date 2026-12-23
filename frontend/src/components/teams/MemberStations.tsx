@@ -473,7 +473,8 @@ export default function MemberStations({ teamId, member, onChanged }: {
     {/* Shows for the member and roster staff over the record. */}
     {editable && <Box><Button variant="outlined" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={() => setEditing('new')}>Add station</Button></Box>}
     {/* Shows for the member and roster staff over the record, and to anyone who reads items there are. */}
-    {(editable || items.length > 0) && <MemberEquipment teamId={teamId} member={member} items={items} editable={editable} onChanged={onChanged} />}
+    {(editable || items.length > 0) && <MemberEquipment teamId={teamId} member={member} items={items} editable={editable}
+      mayGive={Boolean(member.actions?.give_equipment)} onChanged={onChanged} />}
     {editing && <StationDialog teamId={teamId} memberId={member.id} station={editing === 'new' ? null : editing} items={items}
       onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />}
     {testing && <TestDialog teamId={teamId} memberId={member.id} target={testing} reviewer={reviewer}

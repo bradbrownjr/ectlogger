@@ -496,7 +496,7 @@ async def add_library_file(
     values = fields.model_dump()
     await L.check_item_links(db, team.id, values)
 
-    pending = L.PendingFile(team.id, ext, content)
+    pending = await L.store_file(db, team.id, ext, content)
     try:
         status = values.pop("status")
         item = TeamLibraryItem(team_id=team.id, kind="file", **values, status="draft", created_by_id=user.id,
@@ -589,7 +589,7 @@ async def replace_library_file(
     content = await L.read_upload(file)
     ext, content_type = L.check_upload(file_name, content)
 
-    pending = L.PendingFile(team.id, ext, content)
+    pending = await L.store_file(db, team.id, ext, content)
     dropped = []
     try:
         row = L.file_row(item.id, file_name, content_type, pending, user)

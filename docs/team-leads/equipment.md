@@ -4,7 +4,7 @@ summary: Registering a team's radios, kits and other gear, choosing who owns eac
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/equipment/
@@ -87,9 +87,9 @@ Items already on the list keep what was typed. Nothing is matched to a location 
 
 ## Who sees what
 
-Every teammate can read the list: each item, its owner, what is inside each kit, condition, where it is now and where it is usually kept (a location only by its name, and only when the team supports it). The holder's name shows to anyone who can see the team's directory; others read "With a member".
+Every teammate can read the list: each item, its owner, what is inside each kit, condition, where it is now and where it is usually kept (a location only by its name, and only when the team supports it). The holder's name shows to anyone who can see the team's directory; others read "With a member". An item still with someone who left the team also reads "With a member", except to team administrators, roster managers and equipment managers.
 
-**Serial number** and **Notes** show only to team administrators, roster managers and equipment managers. **Ownership and value** (cost, replacement value, insurance, grant details, the ownership history and its documents, donations) shows only to team administrators and equipment managers. The due date, purpose, acknowledgment and custody history show to them and to the person holding the item, who sees only the handoffs that name them. Notes and places typed on a handoff are stored encrypted. Nobody outside the team sees the list.
+**Serial number** and **Notes** show only to team administrators, roster managers and equipment managers. **Ownership and value** (cost, replacement value, insurance, grant details, the ownership history and its documents, donations) shows only to team administrators and equipment managers. The due date, purpose, acknowledgment and custody history show to them and to the person holding the item, who sees only the handoffs that name them. On a handoff from them to someone else, they see the date and that it went to a member, a place or a kit, without the name, purpose, due date or acknowledgment. Notes and places typed on a handoff are stored encrypted. Nobody outside the team sees the list.
 
 ## Retire an item
 

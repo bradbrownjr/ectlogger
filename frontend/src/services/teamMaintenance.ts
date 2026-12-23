@@ -67,7 +67,10 @@ export interface Plan {
   reason: string | null;
   review_on: string | null;
 }
+// The two lists are empty for a teammate who may not read the plan; the flags still say something needs attention.
 export interface Checks {
+  needs_attention: boolean;
+  due_before_checkout: boolean;
   tasks: string[];
   before_checkout: string[];
 }

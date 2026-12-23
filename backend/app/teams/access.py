@@ -701,6 +701,23 @@ def may_see_equipment_holder(a: TeamAccess) -> bool:
     return may_see_directory(a) or may_edit_equipment(a)
 
 
+def may_see_former_holder(a: TeamAccess) -> bool:
+    """Name a holder who has left the team. The directory a teammate reads
+    lists teammates only, so everyone else reads "With a member"; the people
+    who read the full roster or recover the item see who it is."""
+    return may_see_full_roster(a) or may_see_custody(a)
+
+
+def may_name_equipment_member(a: TeamAccess, membership_id: int, stage: str) -> bool:
+    """Name a member as who did maintenance work or ran a sweep. The record
+    then shows that member's name, so the rule is who the writer may already
+    see: equipment and roster staff anyone on the roster, anyone else
+    themselves, or a teammate when they may see the directory."""
+    if may_edit_equipment(a) or a.is_roster_staff or membership_id == a.membership_id:
+        return True
+    return stage in TEAMMATE_STAGES and may_see_directory(a)
+
+
 # ---------- Custody: checkout, transfer, return, repair, missing (M3A-1) ----------
 # Custodians (team administrators and equipment managers) record every
 # event. Holding an item grants no authority over it (5.13 "Records,
@@ -711,7 +728,9 @@ def may_see_equipment_holder(a: TeamAccess) -> bool:
 #
 #   the timeline        custodians and roster staff (who read the register in
 #                       full); the holder, only the rows that name them, and
-#                       never a note someone else wrote.
+#                       never a note someone else wrote. A row that hands the
+#                       item on to someone else says only when and to what kind
+#                       of place: no names, terms or acknowledgment.
 #   due, purpose, ack,  the same people: custodians and roster staff, and the
 #   last confirmation   holder on their own item.
 #   everything else     the register as before (may_see_equipment).
@@ -741,6 +760,13 @@ def may_see_custody_terms(a: TeamAccess, holder_membership_id: Optional[int]) ->
 def may_read_custody_timeline(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
     """Open the timeline at all; the holder gets only their own rows."""
     return may_see_custody_terms(a, holder_membership_id)
+
+
+def may_read_custody_row(a: TeamAccess, to_membership_id: Optional[int]) -> bool:
+    """One timeline row in full (names, terms, acknowledgment): staff, or the
+    member it hands the item to."""
+    return may_see_custody(a) or (to_membership_id is not None and a.is_teammate
+                                  and to_membership_id == a.membership_id)
 
 
 def may_acknowledge_custody(a: TeamAccess, holder_membership_id: Optional[int]) -> bool:
@@ -799,13 +825,15 @@ def attention_ownership(a: TeamAccess) -> bool:
 
 def may_give_equipment_to_team(a: TeamAccess, t: "MemberTarget") -> bool:
     """"Give to the team" on a member's own equipment item: staff who register
-    team equipment, or the member on their own record, in each case over a
+    team equipment, or a teammate on their own record, in each case over a
     record whose equipment they may change. The team's own register is
     otherwise written by equipment staff only; this is the one way a member
-    adds an item to it, and only from their own list."""
+    adds an item to it, and only from their own list. Someone interested,
+    external or former keeps their own list but can't see the register, so
+    they can't add to it."""
     if a.archived or not may_change_member_equipment(a, t):
         return False
-    return may_edit_equipment(a) or is_self(a, t)
+    return may_edit_equipment(a) or (is_self(a, t) and a.is_teammate)
 
 
 # =============================================================================
@@ -1767,6 +1795,25 @@ def may_read_maintenance_plan(a: TeamAccess, versions, holder_id) -> bool:
     """Staff and holders read empty plans too. Assignees read their own tasks."""
     return (may_read_maintenance_staff(a) or is_equipment_holder(a, holder_id)
             or any(maintenance_assignee(a, version) for version in versions))
+
+
+def may_read_readiness_tasks(a: TeamAccess, versions, holder_id) -> bool:
+    """The names of the tasks behind an item's readiness: whoever may check
+    it out or reads its plan. Every other teammate reads only that something
+    needs attention."""
+    return may_record_custody(a) or may_read_maintenance_plan(a, versions, holder_id)
+
+
+def may_see_maintenance_people(a: TeamAccess) -> bool:
+    """Who is responsible for a task, and the backup: the people who keep the
+    plan, and whoever may see the directory. Anyone reads their own name."""
+    return may_read_maintenance_staff(a) or may_see_directory(a)
+
+
+def may_see_equipment_accounts(a: TeamAccess) -> bool:
+    """The account ids on maintenance, setup and sweep records (who entered,
+    changed or reviewed them)."""
+    return may_read_maintenance_staff(a)
 
 
 # ---------- Antenna systems and private sweep evidence ----------

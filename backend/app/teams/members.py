@@ -234,6 +234,8 @@ async def member_response(db, membership, user, profile, target, access, *, deta
                 result["actions"]["delete_training"] = True
         if A.may_hand_over(access):
             result["actions"]["hand_over"] = True
+        if A.may_give_equipment_to_team(access, target):
+            result["actions"]["give_equipment"] = True
         # The team's own fields this viewer reads here. Left out entirely when
         # there are none, so a team with no fields answers as it always has.
         fields = await load_fields(db, membership.team_id)

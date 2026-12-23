@@ -5364,6 +5364,9 @@ class TeamMemberActions(BaseModel):
     # Member page only, and only when true: see what this person holds and
     # hand it over (access.may_hand_over).
     hand_over: bool | None = None
+    # Member page only, and only when true: give one of this person's own
+    # equipment items to the team (access.may_give_equipment_to_team).
+    give_equipment: bool | None = None
 
 
 class TeamFollowUpCreate(TeamVersion):
@@ -8228,7 +8231,7 @@ class AntennaSweepInput(BaseModel):
     feed_line_arrangement: MaintenanceText = ""
     tuner_state: MaintenanceText = ""
     weather_surroundings: MaintenanceText = ""
-    readings: list[SweepReading]
+    readings: list[SweepReading] = Field(max_length=2000)
     limit_from: MaintenanceName | None = None
     limit_library_item_id: int | None = None
     result: Literal["pass", "fail", "inconclusive"]

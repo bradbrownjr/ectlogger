@@ -223,7 +223,7 @@ async def append_sweep(db, state, user, access, data, original=None, *, setup=No
     staff = A.may_edit_equipment(access)
     if data.outcome_note is not None and not staff:
         raise HTTPException(403, "Equipment staff enter the review outcome.")
-    await M.check_member(db, state.system.team_id, data.operator_id)
+    await M.check_named(db, state.system.team_id, access, data.operator_id, original.operator_id if original else None)
     if data.tested_on > await M.team_day(db, state.system.team_id):
         raise HTTPException(422, "A sweep cannot be dated in the future.")
     source_item = None
@@ -250,7 +250,7 @@ async def append_sweep(db, state, user, access, data, original=None, *, setup=No
                                  findings=f"{findings}\n{data.summary}".rstrip(), result=data.result,
                                  past_record=data.past_record, source=data.source)
         asset = await db.get(TeamAsset, task.task.asset_id)
-        record = await M.append_work(db, state.system.team_id, user, asset, task, work, previous)
+        record = await M.append_work(db, state.system.team_id, user, access, asset, task, work, previous)
         record_id = record.id
     metadata = {"tested_on", "purpose", "result", "task_id", "operator_id"}
     evidence = data.model_dump(exclude=metadata | {"outcome_note"})

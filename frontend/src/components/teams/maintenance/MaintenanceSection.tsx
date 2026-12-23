@@ -310,18 +310,20 @@ export default function MaintenanceSection({
   );
   const pages = Math.ceil(history.length / 15);
   const page = Math.min(historyPage, pages || 1);
-  const needs = ready?.components.filter((component) => component.tasks.length);
+  const needs = ready?.components.filter((component) => component.needs_attention);
   const readinessLines = (
     <>
-      {/* Shows review or blocking tasks needing attention on this item. */}
-      {!!ready?.tasks.length && <Alert severity="warning">Needs attention: {ready.tasks.join(', ')}</Alert>}
+      {/* Shows review or blocking tasks needing attention on this item, named for whoever may read them. */}
+      {ready?.needs_attention && (
+        <Alert severity="warning">{['Needs attention', ready.tasks.join(', ')].filter(Boolean).join(': ')}</Alert>
+      )}
       {/* Shows affected kit components with links to their own records. */}
       {!!needs?.length && (
         <Box component="ul" sx={stripedRows}>
           {needs.map((component) => (
             <li key={component.asset_id}>
               <TitleLink to={`/teams/${team}/equipment/${component.asset_id}#maintenance`}>{component.name}</TitleLink>
-              : {component.tasks.join(', ')}
+              : {component.tasks.join(', ') || 'needs attention'}
             </li>
           ))}
         </Box>
@@ -338,7 +340,7 @@ export default function MaintenanceSection({
       </>
     );
   }
-  if (!error && !asset.actions.see_maintenance && !records.length && !ready?.tasks.length && !needs?.length)
+  if (!error && !asset.actions.see_maintenance && !records.length && !ready?.needs_attention && !needs?.length)
     return null;
   return (
     <Paper id="maintenance" component="section" sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' }}>

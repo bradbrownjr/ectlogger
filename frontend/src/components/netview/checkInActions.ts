@@ -620,7 +620,7 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       ));
     } catch (error) {
       console.error('Failed to toggle hand:', error);
-      setToastMessage('Failed to toggle hand');
+      setToastMessage(getErrorMessage(error, 'Failed to toggle hand'));
     }
   };
 

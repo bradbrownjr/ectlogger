@@ -6,7 +6,11 @@ outside the team:
 
 - it is left off the Nets page (routers/nets_core.py::list_nets);
 - the server refuses their check-ins, chat messages, edits, images and
-  reactions (routers/check_ins.py::create_check_in, routers/chat.py).
+  reactions (routers/check_ins.py::create_check_in, routers/chat.py), and
+  their traffic (routers/traffic_forms.py, traffic_log.py). When net control
+  has logged such a station, its own account may check it out and fix its
+  details, but not put it back on the air, change its callsign, answer the
+  topic or poll, raise its hand, or add to the off-net log.
 
 Nothing else does. It isn't a privacy setting: a direct link, the schedule's
 page, the calendar, feeds, emails, reports and statistics are the same as on
@@ -24,10 +28,10 @@ reads as an ordinary net.
 from typing import Dict, Iterable, Optional, Set
 
 from fastapi import HTTPException
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Net, User
+from app.models import CheckIn, Net, StationStatus, User
 from app.permissions import NetAccess, is_admin, load_net_access, runs_net, runs_net_filter
 from app.teams.access import teammate_team_ids
 
@@ -36,6 +40,10 @@ TEAM_ONLY_CHECK_IN_REFUSED = (
     "If you call in on the air, net control can log you."
 )
 TEAM_ONLY_CHAT_REFUSED = "This net is team only. Only the team's members can use its chat."
+TEAM_ONLY_CHANGE_REFUSED = (
+    "This net is team only. Only the team's members can do that here. Net control can do it for you."
+)
+TEAM_ONLY_TRAFFIC_REFUSED = "This net is team only. Only the team's members can file or log traffic on it."
 TEAM_ONLY_NEEDS_TEAM = "Team only needs a team. Choose a team, or turn Team only off."
 
 
@@ -89,3 +97,28 @@ async def may_take_part(db: AsyncSession, net: Net, user: Optional[User]) -> boo
     """Whether team only leaves this viewer free to check in and chat. True
     on every other net. Judged by the account, never by a typed callsign."""
     return net.id not in await net_outsiders(db, [net], user)
+
+
+async def check_traffic_nets(db: AsyncSession, net_ids: Iterable[Optional[int]], user: User) -> None:
+    """Refuse traffic that names a team only net this account can't take part
+    in: the net a form is filed on, and the net a log entry says it moved on."""
+    ids = {net_id for net_id in net_ids if net_id is not None}
+    if not ids:
+        return
+    nets = (await db.scalars(select(Net).where(Net.id.in_(ids)))).all()
+    if await net_outsiders(db, nets, user):
+        raise HTTPException(status_code=403, detail=TEAM_ONLY_TRAFFIC_REFUSED)
+
+
+def keeps_to_team(check_in: CheckIn, changes: dict) -> bool:
+    """Whether an edit of a station's own row is one that a team only net
+    keeps to its team: back on the air after checking out, another callsign, a
+    topic or poll answer, or a raised hand. A value sent as it already is
+    changes nothing."""
+    if check_in.status == StationStatus.CHECKED_OUT and "status" in changes \
+            and changes["status"] != StationStatus.CHECKED_OUT:
+        return True
+    if changes.get("hand_raised") and not check_in.hand_raised:
+        return True
+    return any(field in changes and (changes[field] or "") != (getattr(check_in, field) or "")
+               for field in ("callsign", "topic_response", "poll_response"))

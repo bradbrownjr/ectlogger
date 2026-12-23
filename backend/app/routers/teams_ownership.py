@@ -341,7 +341,7 @@ async def put_document(team_id: int, asset_id: int, event_id: int, db: Db, user:
     file_name = L.clean_file_name(file.filename)
     content = await L.read_upload(file)
     ext, content_type = L.check_upload(file_name, content, L.CERTIFICATE_TYPES, L.CERTIFICATE_REFUSED)
-    pending = L.PendingFile(team.id, ext, content, L.OWNERSHIP_DOCUMENT_DIR)
+    pending = await L.store_file(db, team.id, ext, content, L.OWNERSHIP_DOCUMENT_DIR)
     try:
         O.set_document(event, pending, file_name, content_type, user)
         record_team_history(db, team.id, "asset.ownership_document_added", user, details=_about(item))
@@ -524,7 +524,7 @@ async def give_to_team(team_id: int, membership_id: int, item_id: int, data: S.T
     serial carried over), recorded as acquired by the owner chosen from the
     team's list and donated by the member, received today; and it comes off
     the member's list. An item a station uses is refused with 409 naming the
-    stations, unless unlink_stations is true. The member (who must confirm) or
+    stations, unless unlink_stations is true. A teammate (who must confirm) or
     equipment staff over their record; where the item is held does not change:
     it stays with the member who gave it."""
     team, access, member, _, _, target = await _member(db, team_id, membership_id, user, write=True)
@@ -533,7 +533,7 @@ async def give_to_team(team_id: int, membership_id: int, item_id: int, data: S.T
     item = await _item(db, member, item_id)
     check_version(item, data.version)
     owners = await O.team_owners(db, team.id)
-    owner = O.check_owner_choice(owners, data.owner_id)
+    owner = O.check_owner_choice(owners, data.owner_id, staff=A.may_see_ownership_records(access))
     used, _stations = await stations_using(db, item, member)
     if used and not data.unlink_stations:
         names = ", ".join(station["name"] for station in used)
