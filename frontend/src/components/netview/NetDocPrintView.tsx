@@ -65,13 +65,14 @@ interface NetDocPrintViewProps {
 
 // Inside ReportPaper, so headings and links take the logo's accent color.
 // Exported for the team library's page print view, which prints a Markdown page the same way.
-export const DocBody: React.FC<{ content: string; sx?: object }> = ({ content, sx }) => {
+export const DocBody: React.FC<{ content: string; sx?: object; imagesAsText?: boolean }> = ({ content, sx, imagesAsText }) => {
   const { accent } = useReportAccent();
   return (
     <MarkdownRender
       content={content}
       emptyText=""
       variant="colored"
+      imagesAsText={imagesAsText}
       sx={{
         // Body text at about 11 pt on a Letter page (PRINT_PAGE_WIDTH spans
         // the printable width), headings scaled from it

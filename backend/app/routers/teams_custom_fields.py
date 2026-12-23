@@ -96,7 +96,9 @@ async def list_fields(team_id: int, db: Db, user: Viewer):
     team, access = await _team_for(db, team_id, user, A.may_list_custom_fields)
     fields = [f for f in await C.load_fields(db, team.id) if A.custom_field_listed(access, f)]
     used = await C.fields_in_use(db, [f.id for f in fields]) if A.may_see_custom_field_settings(access) else set()
-    await _support_read(db, access, user, team, "team fields", A.may_list_custom_fields)
+    # Staff-only fields and settings are the support read, even on a team the
+    # administrator has a record on.
+    await _support_read(db, access, user, team, "team fields", A.may_see_custom_field_settings)
     return [_response(f, access, f.id in used) for f in fields]
 
 

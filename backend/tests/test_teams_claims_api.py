@@ -137,7 +137,8 @@ async def test_confirmed_backup_and_changed_callsign(client, db, team, owner, ot
     assert (await client.get(link, headers=auth_headers(other))).json()["email_matches"]
     assert (await client.post(link + "/claim", headers=auth_headers(other))).json()["status"] == "linked"
     after = (await client.get(path, headers=auth_headers(owner))).json()
-    assert (after["email"], after["email_mode"], after["callsign"]) == (other.email, "account", other.callsign)
+    # Staff knew the backup address only, so linking doesn't show them the sign-in address (security finding A3).
+    assert (after["email"], after["email_mode"], after["callsign"]) == ("BackUp@test.com", "own", other.callsign)
     profile = await db.scalar(select(TeamMemberProfile).where(TeamMemberProfile.membership_id == after["id"]))
     assert profile.callsign == "OLD1C" and profile.first_name == "Dana"
     assert json.loads((await history(db, path))[-1].details)["record_callsign"] == "OLD1C"

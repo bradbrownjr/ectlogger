@@ -74,7 +74,7 @@ async def roster(team_id: int, db: Db, user: Viewer):
     if settings[TRAINING_START] is not None:
         # Rows the viewer reads as staff carry the keys; counts only for teammates (a former,
         # interested or external record needs no training, so it reads null).
-        staff_rows = [(record, target) for record, target in rows if A.may_see_training_notes(access, target)]
+        staff_rows = [(record, target) for record, target in rows if A.may_see_training_counts(access, target)]
         counted = [record["id"] for record, target in staff_rows if target.stage in TEAMMATE_STAGES]
         counts = await training_roster_counts(db, team.id, counted, today_utc(), soon_days(settings)) if counted else {}
         # The Task Book level (signed "recommended") on every row the viewer reads as staff.
@@ -198,6 +198,9 @@ async def update_profile(team_id: int, membership_id: int, data: S.TeamProfileUp
     values.update(BG.fill_step_defaults(profile, values, today, background_settings, agency_active))
     if values.get("email_mode") == "account" and member.user_id is None:
         raise HTTPException(400, "This member has no account.")
+    if values.get("email_mode") == "account" and profile.email_mode != "account" \
+            and not A.may_use_account_email(access, target):
+        raise HTTPException(403, "Only the member can choose to use their sign-in address.")
     custom = await _custom_changes(db, team, member, access, target, data.custom_fields or {})
     changed = profile_changes(profile, values)
     if not changed and not custom:
@@ -268,7 +271,7 @@ async def _custom_changes(db, team, member, access, target, sent):
 async def update_membership(team_id: int, membership_id: int, data: S.TeamMembershipUpdate, db: Db, user: Viewer):
     """Update the stage and membership dates after staff review."""
     team, access, member, account, profile, target = await _managed(db, team_id, membership_id, user, data.version)
-    await change_stage(db, member, data.model_dump(exclude_unset=True, exclude={"version"}), user)
+    await change_stage(db, member, data.model_dump(exclude_unset=True, exclude={"version"}), user, access)
     await db.flush()
     target = A.MemberTarget(membership_id=member.id, stage=member.stage, unit_ids=target.unit_ids)
     result = await member_response(db, member, account, profile, target, access, detail=True)
@@ -409,8 +412,9 @@ async def remove_assignment(team_id: int, membership_id: int, assignment_id: int
 
 @router.patch("/{team_id}/members/{membership_id}/staff-note")
 async def update_staff_note(team_id: int, membership_id: int, data: S.TeamNoteUpdate, db: Db, user: Viewer):
-    """Save a restricted staff note."""
-    _, _, member, _, profile, _ = await _managed(db, team_id, membership_id, user, data.version)
+    """Save a restricted staff note. Never on one's own record."""
+    _, access, member, _, profile, target = await _managed(db, team_id, membership_id, user, data.version)
+    require_member_rule(access, target, A.may_write_staff_note)
     if profile is None:
         raise HTTPException(404, "Member profile not found.")
     profile.staff_note = data.staff_note
@@ -501,8 +505,10 @@ async def list_changes(team_id: int, db: Db, user: Viewer):
     return result
 
 
-async def _load_change(db, team_id, membership_id, change_id, user):
+async def _load_change(db, team_id, membership_id, change_id, user, rule):
     team, access, member, account, profile, target = await _member(db, team_id, membership_id, user, write=True)
+    # Before the request is looked up, so a refusal doesn't say whether the id exists.
+    require_member_rule(access, target, rule)
     change = await db.scalar(select(TeamChangeRequest).where(
         TeamChangeRequest.id == change_id, TeamChangeRequest.membership_id == member.id))
     if change is None:
@@ -513,8 +519,8 @@ async def _load_change(db, team_id, membership_id, change_id, user):
 @router.post("/{team_id}/members/{membership_id}/change-requests/{change_id}/withdraw")
 async def withdraw_change(team_id: int, membership_id: int, change_id: int, db: Db, user: Viewer):
     """Withdraw the member's own pending request."""
-    _, access, member, _, _, target, change = await _load_change(db, team_id, membership_id, change_id, user)
-    require_member_rule(access, target, A.may_request_change)
+    _, _, member, _, _, _, change = await _load_change(db, team_id, membership_id, change_id, user,
+                                                       A.may_request_change)
     # A change request has no version of its own; its pending status is the guard.
     if change.status != "pending":
         raise HTTPException(409, "This request has already been decided.")
@@ -525,8 +531,8 @@ async def withdraw_change(team_id: int, membership_id: int, change_id: int, db: 
 
 
 async def _decide_change(db, team_id, membership_id, change_id, data, user, approve):
-    _, access, member, _, _, target, change = await _load_change(db, team_id, membership_id, change_id, user)
-    require_member_rule(access, target, A.may_manage_member)
+    _, access, member, _, _, _, change = await _load_change(db, team_id, membership_id, change_id, user,
+                                                            A.may_manage_member)
     if approve:
         # Approving writes to the record, so it needs the version the reviewer saw. A decline
         # changes only the request, which its pending status already guards.
@@ -542,7 +548,7 @@ async def _decide_change(db, team_id, membership_id, change_id, data, user, appr
         except ValueError as exc:
             raise HTTPException(422, "The proposed value is invalid.") from exc
         if change.field == "stage":
-            await change_stage(db, member, proposed, user)
+            await change_stage(db, member, proposed, user, access)
         elif change.field == "unit_number":
             await assign_number(db, member, proposed, user)
         else:

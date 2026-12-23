@@ -57,7 +57,7 @@ export default function ImportRowCard({ row, name, kind, targets, headers, colum
     {/* ========== ROW HEADING ========== */}
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
       <Typography variant="body2" color="text.secondary" sx={{ minWidth: 64 }}>Row {row.row_number}</Typography>
-      <Typography sx={{ flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>
+      <Typography sx={{ flex: '1 1 100px', minWidth: 0, overflowWrap: 'anywhere' }}>
         {name ? <SensitiveText text={name} /> : <Typography component="span" color="text.secondary">{kind === 'members' ? 'No name' : recordLabel}</Typography>}
         {row.key_value && <Typography component="span" variant="body2" color="text.secondary"> Key: <SensitiveText text={row.key_value} /></Typography>}
       </Typography>

@@ -106,7 +106,7 @@ The page says "Applies once a day. Team history is always kept." The check runs 
 
 ## What clearing a former member's details removes
 
-It removes the record's **email**, **cell phone**, **home phone**, whether it is **okay to text** or **okay to call**, and its **street address**, **town** and **county**. The record's email then reads as a team address with nothing in it, even if it used to follow the person's sign-in address. An invite that was still open is cancelled, and every invite to that record has its email address blanked, so an old link can't be used and the address isn't left on the team's books. This also applies to a record whose only address is the one an invite was sent to.
+It removes the record's **email**, **cell phone**, **home phone**, whether it is **okay to text** or **okay to call**, and its **street address**, **town** and **county**. The record's email then reads as a team address with nothing in it, even if it used to follow the person's sign-in address. An invite that was still open is cancelled, and every invite to that record has its email address blanked, so an old link can't be used and the address isn't left on the team's books. This also applies to a record whose only address is the one an invite was sent to. The **Contact** answers in the applications the person sent the team are removed too, and the rest of each application stays.
 
 It keeps the name, callsigns, stage, joined and left dates, unit number, titles, units, the staff note, skills and other memberships, training records and certificate files, and the person's own sharing choices. It never touches a record that isn't Former, and a record that is already cleared isn't cleared twice. If the person still has an account, nothing happens to the account. Only what the team holds is cleared.
 
@@ -117,8 +117,8 @@ Each time, the team history gets a row: "Removed a former member's contact detai
 Use this when a person asks you to, or when you don't want to wait for the setting. It is for a Former record.
 
 1. Open the record from the **Roster** and click the **Staff** tab.
-2. Under **Contact details**, click **Remove contact details**. The button appears only on a Former record that still holds a contact detail or an invite's address.
-3. Read the question. It says it clears the person's email, phone numbers and address from the team's record, and that their name, callsign, dates and history stay.
+2. Under **Contact details**, click **Remove contact details**. The button appears only on a Former record that still holds a contact detail or an invite's address, or whose application does.
+3. Read the question. It says it clears the person's email, phone numbers and address from the team's record and any application they sent, and that their name, callsign, dates and history stay.
 4. If the person asked for their training to be deleted too, tick **Also delete their training records and certificates**. It starts unticked, and shows only when the record holds training. This deletes every training record, level sign-off and certificate file on the record.
 5. Click **Remove**.
 

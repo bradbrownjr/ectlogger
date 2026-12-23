@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamChangeCreate, type TeamChangeResponse, type TeamMemberResponse, type TeamStage } from '../../services/api';
-import { CHANGE_FIELD_LABELS, memberError, proposedChangeLabel, STAGE_LABELS } from '../../utils/teams';
+import { CHANGE_FIELD_LABELS, memberError, proposedChangeLabel, STAGE_LABELS, MAX_UNIT_NUMBER } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
 import { MemberSelect } from './MemberFields';
 
@@ -25,7 +25,7 @@ function RequestDialog({ field, teamId, memberId, onClose, onDone }: {
   const working = useRef(false);
   const number = Number(value);
   // A blank unit number asks staff to issue the next one.
-  const valid = field === 'unit_number' ? value === '' || (Number.isInteger(number) && number >= 1) : value.trim() !== '';
+  const valid = field === 'unit_number' ? value === '' || (Number.isInteger(number) && number >= 1 && number <= MAX_UNIT_NUMBER) : value.trim() !== '';
 
   const send = async () => {
     if (working.current) return;
@@ -48,9 +48,9 @@ function RequestDialog({ field, teamId, memberId, onClose, onDone }: {
     {field === 'stage' && <MemberSelect label="New stage" choices={REQUESTABLE_STAGES} value={value} required disabled={busy}
       onChange={(event) => setValue(event.target.value as TeamStage)} />}
     {field === 'title' && <TextField label="Title" required fullWidth value={value} disabled={busy} inputProps={{ maxLength: 60 }} onChange={(event) => setValue(event.target.value)} />}
-    {field === 'unit_number' && <TextField label="Unit number" type="number" fullWidth value={value} disabled={busy} inputProps={{ min: 1, step: 1 }}
+    {field === 'unit_number' && <TextField label="Unit number" type="number" fullWidth value={value} disabled={busy} inputProps={{ min: 1, max: MAX_UNIT_NUMBER, step: 1 }}
       helperText="Leave blank to ask for the next number." onChange={(event) => setValue(event.target.value)} />}
-    <TextField label="Note for staff" fullWidth multiline minRows={2} value={note} disabled={busy} onChange={(event) => setNote(event.target.value)} />
+    <TextField label="Note for staff" fullWidth multiline minRows={2} inputProps={{ maxLength: 4000 }} value={note} disabled={busy} onChange={(event) => setNote(event.target.value)} />
   </MemberDialog>;
 }
 

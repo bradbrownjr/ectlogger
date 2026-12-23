@@ -1,8 +1,9 @@
 """Draft, submit and review team applications."""
 import json
+from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import schemas as S
 from app.audit import record_event
@@ -11,8 +12,9 @@ from app.models import TeamApplication, TeamMemberProfile, TeamMembership, User
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
 from app.teams import access as A
 from app.teams.administrators import administrator_addresses
+from app.teams.constants import APPLICATIONS_PER_DAY
 from app.teams.history import record_team_history
-from app.teams.members import check_version, now
+from app.teams.members import check_version, now, require_stage_rule
 
 router = APIRouter()
 
@@ -82,6 +84,18 @@ def _require_may_apply(access):
         raise HTTPException(403, "You cannot apply to this team.")
 
 
+async def _check_submission_count(db, team, user):
+    """Each submission emails every administrator, and withdrawing one lets
+    another be sent, so an account may send only a few a day to a team. A
+    submission stays a row of its own after it is withdrawn."""
+    sent = await db.scalar(select(func.count()).select_from(TeamApplication).where(
+        TeamApplication.team_id == team.id, TeamApplication.user_id == user.id,
+        TeamApplication.submitted_at > now() - timedelta(days=1)))
+    if sent >= APPLICATIONS_PER_DAY:
+        raise HTTPException(429, f"You have applied to this team {APPLICATIONS_PER_DAY} times in the last day. "
+                                 "Try again tomorrow.")
+
+
 async def _own(db, team_id, user, *, write=False):
     team, access = await _team_for(db, team_id, user, write=write)
     application = await db.scalar(select(TeamApplication).where(
@@ -106,6 +120,7 @@ async def create_application(team_id: int, data: S.TeamApplicationInput, db: Db,
                                   answers=json.dumps({k: v.model_dump() for k, v in data.answers.items()}),
                                   created_at=now())
     if data.submit:
+        await _check_submission_count(db, team, user)
         _submit(application, user, data.data_use_accepted)
     db.add(application)
     await db.flush()
@@ -136,6 +151,7 @@ async def update_my_application(team_id: int, data: S.TeamApplicationUpdate, db:
         raise HTTPException(409, "Only a draft can be changed.")
     if data.submit:
         _require_may_apply(access)
+        await _check_submission_count(db, team, user)
     if "answers" in data.model_fields_set:
         answers = json.loads(application.answers)
         answers.update({key: section.model_dump() for key, section in data.answers.items()})
@@ -159,6 +175,7 @@ async def submit_my_application(team_id: int, data: S.TeamApplicationSubmit, db:
     if application.status != "draft":
         raise HTTPException(409, "Only a draft can be submitted.")
     _require_may_apply(access)
+    await _check_submission_count(db, team, user)
     _submit(application, user, data.data_use_accepted)
     application.version += 1
     application.updated_at = now()
@@ -231,7 +248,7 @@ async def get_application(team_id: int, application_id: int, db: Db, user: Viewe
 @router.post("/{team_id}/applications/{application_id}/approve", response_model=S.TeamApplicationResponse, response_model_exclude_unset=True)
 async def approve_application(team_id: int, application_id: int, data: S.TeamApplicationApprove, db: Db, user: Viewer):
     """Approve a pending application and create or link the membership."""
-    team, _, application = await _staff_application(db, team_id, application_id, user, write=True)
+    team, access, application = await _staff_application(db, team_id, application_id, user, write=True)
     check_version(application, data.version)
     if application.status != "pending":
         raise HTTPException(409, "This application has already been decided.")
@@ -251,8 +268,10 @@ async def approve_application(team_id: int, application_id: int, data: S.TeamApp
             raise HTTPException(409, "This record is already linked to an account.")
         if existing is not None:
             raise HTTPException(409, "This account already has a membership on this team.")
+        await require_stage_rule(db, linked, data.stage, access, linking=True)
         member = linked
     elif existing is not None:
+        await require_stage_rule(db, existing, data.stage, access)
         member = existing
     else:
         member = TeamMembership(team_id=team.id, created_at=now(), created_by_id=user.id)
@@ -273,12 +292,15 @@ async def approve_application(team_id: int, application_id: int, data: S.TeamApp
     contact = _answered(answers, "contact")
     participation = _answered(answers, "participation")
     # M3: Copy answered training and stations when those records exist.
-    if "email" in contact:
-        email = contact["email"]
-        profile.email_mode = "own" if email and email.lower() != applicant.email.lower() else "account"
+    # The record follows the sign-in address only when that is the address they
+    # gave. With Contact private, skipped or left without one, the team holds
+    # no address rather than one the applicant kept from it.
+    email = contact.get("email")
+    if email:
+        profile.email_mode = "own" if email.lower() != applicant.email.lower() else "account"
         profile.email = email if profile.email_mode == "own" else None
-    elif profile.email_mode is None:
-        profile.email_mode = "account"
+    elif profile.email_mode != "own":
+        profile.email_mode, profile.email = "own", None
     # The application asks for a cell phone (it carries "OK to text"). Fill the
     # profile's cell number only when it is empty, never over a number on file.
     if contact.get("phone") and not profile.phone_cell:

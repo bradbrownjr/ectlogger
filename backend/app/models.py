@@ -2220,7 +2220,8 @@ class TeamMemberProfile(Base):
 
     email_mode "account": the team email is the account's sign-in address
     and follows it. "own": `email` below. A record with no account is always
-    "own". A lead's edit never changes a sign-in address (5.3).
+    "own". A lead's edit never changes a sign-in address (5.3), and only the
+    member chooses "account" (access.may_use_account_email).
 
     share_with_team / share_with_section: the member's own consent to show
     contact details to teammates, and to linked section leadership (5.22).

@@ -4,7 +4,7 @@ summary: Finding a team that takes applications, filling in the five-step form, 
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/joining-a-team/
@@ -56,7 +56,7 @@ The page says "The team uses these details to review your application and contac
 
 ## Withdraw
 
-**Withdraw** appears under a draft and under an application that is waiting for review. It asks "Withdraw application?" and says "This ends your draft." or "The team will stop reviewing your application." Afterward the page says "You withdrew your application." and offers **Start a new application**.
+**Withdraw** appears under a draft and under an application that is waiting for review. It asks "Withdraw application?" and says "This ends your draft." or "The team will stop reviewing your application." Afterward the page says "You withdrew your application." and offers **Start a new application**. You can send the same team three applications in 24 hours. After that the page asks you to try again tomorrow.
 
 A team deletes withdrawn applications after the time it set, 365 days unless it changed that.
 

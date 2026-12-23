@@ -54,7 +54,7 @@ async def list_guides(team_id: int, kit_id: int, db: Db, user: Viewer):
         guide = state.guide
         actions = A.kit_guide_actions(access, kit, state.item)
         row = dict(id=guide.id, version=guide.version, item=document, reviewed_on=guide.reviewed_on,
-                   reviewer_callsign=state.reviewer_callsign, needs_review=bool(state.reasons),
+                   reviewer_callsign=G.reviewer(access, state), needs_review=bool(state.reasons),
                    reasons=state.reasons, open_report_count=state.open_count,
                    runtime=G.runtime_data(guide), actions=actions)
         # Only staff get warning words. The page itself stays in the library.
@@ -135,8 +135,12 @@ async def reports(team_id: int, kit_id: int, guide_id: int, db: Db, user: Viewer
     team, access, kit = await context(db, team_id, kit_id, user)
     guide, item = await G.guide_for(db, kit, guide_id, access)
     query = select(TeamKitGuideReport).where(TeamKitGuideReport.guide_id == guide.id).order_by(TeamKitGuideReport.id.desc())
-    rows = [dict(id=r.id, problem=r.problem, reported_at=r.reported_at, reported_by_id=r.reported_by_id,
-                 resolution=r.resolution, resolved_at=r.resolved_at, resolved_by_id=r.resolved_by_id,
+    # Account ids open the public profile, so they go where names do.
+    people = A.may_see_library_people(access)
+    rows = [dict(id=r.id, problem=r.problem, reported_at=r.reported_at,
+                 reported_by_id=r.reported_by_id if people else None,
+                 resolution=r.resolution, resolved_at=r.resolved_at,
+                 resolved_by_id=r.resolved_by_id if people else None,
                  actions=dict(resolve=A.may_resolve_kit_guide(access, kit, item, r))) for r in await db.scalars(query)]
     await _support_read(db, access, user, team, "kit guide reports", lambda a: A.may_read_kit_guide(a, item))
     return rows

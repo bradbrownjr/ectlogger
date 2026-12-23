@@ -101,7 +101,7 @@ export default function TeamDetailsTab({ team, onUpdate }: {
         {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
         <TextField label="Team name" value={form.name} required inputProps={{ maxLength: 200 }}
           disabled={Boolean(busy)} onChange={(event) => change('name', event.target.value)} />
-        <TextField label="Description" value={form.description} multiline minRows={3}
+        <TextField label="Description" value={form.description} multiline minRows={3} inputProps={{ maxLength: 4000 }}
           disabled={Boolean(busy)} onChange={(event) => change('description', event.target.value)} />
         {/* Country and region are lists (states and provinces for the US and Canada). */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

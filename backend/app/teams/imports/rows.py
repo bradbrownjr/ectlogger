@@ -46,14 +46,15 @@ from sqlalchemy import select
 from app import schemas as S
 from app.models import TeamExternalKey, TeamIssuedItem, TeamMembership, TeamTrainingRecord, TeamUnit, TeamUnitNumber
 from app.teams import access as A
-from app.teams.fields import may_write_field
+from app.teams.constants import MAX_UNIT_NUMBER
+from app.teams.fields import FIELD_GROUPS, may_write_field
 from app.teams import custom_fields as C
 from app.teams.imports.targets import (
     ACCOUNT_FIELDS, ISSUED_TARGETS, TARGETS, Mapping, Target, custom_target, label_for, normalize, training_course_key,
     training_target, value_key,
 )
 from app.teams.issued_items import MAX_NUMBER, MAX_SIZE, current_of_kind, item_problem, item_values
-from app.teams.members import _is_current, load_team_targets, now
+from app.teams.members import _is_current, live_grants, load_team_targets, now
 from app.teams.people import display_callsign, display_name
 from app.utils_csv import unprotect_cell
 
@@ -67,6 +68,7 @@ UPDATE_POLICIES = ("fill_blanks", "update")
 BLANK_VALUES = (None, "", [], "unknown")
 # An imported title is recorded waiting for a team administrator's review
 # (members.py::add_appointment pending=True; TEAM-MANAGEMENT-NOTES.md 5.11).
+OWN_RECORD_NOTE = "Not imported on your own record. Another leader records this about you."
 PENDING_NOTE = "Pending review: a team administrator approves it before it counts as a title."
 
 
@@ -84,7 +86,7 @@ class TeamState:
     ledger: Dict[int, Optional[int]]  # every issued unit number -> record id (None once removed)
     today: date
     # Match suggestions (rows.py::_suggestions): record ids by primary
-    # callsign, by email (team email or sign-in address), and by full name,
+    # callsign, by the email the team's record shows, and by full name,
     # each casefolded; and each record's name and callsign to show.
     by_callsign: Dict[str, list] = field(default_factory=dict)
     by_email: Dict[str, list] = field(default_factory=dict)
@@ -103,6 +105,8 @@ class TeamState:
     # team's list in order (the template's training columns).
     training: Dict[int, list] = field(default_factory=dict)
     adopted_courses: List[str] = field(default_factory=list)
+    # The records holding a live grant (access.may_change_stage).
+    granted: set = field(default_factory=set)
 
     def index(self):
         for record_id, (membership, user, profile, *_rest) in self.records.items():
@@ -110,9 +114,12 @@ class TeamState:
             self.labels[record_id] = (name, callsign)
             if callsign:
                 self.by_callsign.setdefault(callsign.strip().casefold(), []).append(record_id)
-            for address in {(profile.email or "") if profile else "", (user.email or "") if user else ""}:
-                if address.strip():
-                    self.by_email.setdefault(address.strip().casefold(), []).append(record_id)
+            # The address the record shows staff. A sign-in address the member keeps from
+            # the team never makes a match, or a file of guesses would find it.
+            own = profile is not None and profile.email_mode == "own"
+            address = (profile.email if own else user.email if user else None) or ""
+            if address.strip():
+                self.by_email.setdefault(address.strip().casefold(), []).append(record_id)
             if name:
                 self.by_name.setdefault(" ".join(name.split()).casefold(), []).append(record_id)
         return self
@@ -158,7 +165,9 @@ async def load_state(db, team_id, namespace, access) -> TeamState:
             TeamMembership, TeamMembership.id == TeamIssuedItem.membership_id).where(
             TeamMembership.team_id == team_id).order_by(TeamIssuedItem.id))).all():
         issued.setdefault(item.membership_id, []).append(item)
-    return TeamState(access=access, records=await load_team_targets(db, team_id), keys=keys, issued=issued,
+    records = await load_team_targets(db, team_id)
+    return TeamState(access=access, records=records, granted=set(await db.scalars(live_grants(select(
+                         TeamMembership.id).where(TeamMembership.team_id == team_id)))), keys=keys, issued=issued,
                      training=training, adopted_courses=adopted,
                      record_keys=record_keys, units=units, ledger=ledger, today=now().date(), targets=targets,
                      custom_fields={f.id: f for f in fields},
@@ -315,6 +324,8 @@ def _problem(name, err):
         return "Choose a listed value."
     if kind.startswith("date"):
         return "Enter a date like 2026-12-08."
+    if kind == "less_than_equal":
+        return f"Enter a whole number from 1 to {ctx.get('le')}."
     if kind in ("greater_than_equal", "int_type", "int_parsing"):
         return "Enter a whole number from 1."
     return "This value cannot be used here."
@@ -541,7 +552,7 @@ def _same(field_name, current, new):
 
 def _suggestions(read: ReadRow, state: TeamState) -> List[dict]:
     """Existing records that may be this row's person: same primary
-    callsign, same email (team email or sign-in address), or the same whole
+    callsign, same email (as the team's record shows it), or the same whole
     name. Suggestions only; nothing is matched automatically."""
     # The whole name as display_name builds it, so a record known by one name
     # only ("Dee") is found by a row with that one name, and a re-import
@@ -719,6 +730,10 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
         if profile is None:
             _error(read, read.columns.get(name, ""), "This record has no details to update.")
             continue
+        if FIELD_GROUPS[name] == A.RESTRICTED and A.is_self(state.access, target):
+            # Never compared: "same" or "change" would say what the staff note holds.
+            item(name, None, new, "account", False, OWN_RECORD_NOTE)
+            continue
         current = getattr(profile, name)
         if name == "participation":
             current = json.loads(current or "[]")
@@ -736,6 +751,8 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
         item("stage", membership.stage, values["stage"], action, stage_applied)
         if stage_applied:
             apply["membership"]["stage"] = values["stage"]
+            if not A.may_change_stage(state.access, membership.stage, values["stage"], membership.id in state.granted):
+                _error(read, read.columns.get("stage", ""), A.STAGE_NEEDS_ADMIN)
     historical = (values["stage"] if stage_applied else membership.stage) == "historical"
     for name in ("historical_disposition", "historical_on"):
         if name not in values:
@@ -806,6 +823,9 @@ def _diff(read: ReadRow, record, mapping: Mapping, state: TeamState, result: Row
         if target.where != "custom":
             continue
         team_field = state.custom_fields[target.field_id]
+        if team_field.audience == "staff" and A.is_self(state.access, target_record):
+            item(name, None, new, "account", False, OWN_RECORD_NOTE)
+            continue
         held = record_values.get(team_field.id)
         current = held.value if held is not None else None
         action, applied = compare(name, current, new)

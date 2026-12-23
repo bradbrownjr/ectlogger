@@ -150,6 +150,11 @@ async def states(db, team_id, access, *, kit=None, guide_id=None):
     return result
 
 
+def reviewer(access, state):
+    """Who reviewed the guide, for a viewer who may see the team's people."""
+    return state.reviewer_callsign if A.may_see_library_people(access) else None
+
+
 async def attention(db, team_id, access):
     """Staff counts span readable guides. Other owners get counts for their own kits."""
     review = problems = 0
@@ -177,7 +182,11 @@ async def attention(db, team_id, access):
 PRIVATE_LABEL = re.compile(
     r"\b(?:address|contact|holder|operator|owner|deputy|serial(?: number)?|access(?: details| code)?|"
     r"gate code|keypad code|phone|email|pin)\s*[:=]", re.I)
-EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.\w+\b")
+# Finds that a line holds an address, not the whole address: the one character
+# before the @ is enough. Matching all of them tried every start in a long run
+# of letters, 70 seconds for a page of them. A domain is at most 255 octets
+# (RFC 5321, 4.5.3.1.2).
+EMAIL = re.compile(r"[\w.+-]@[\w.-]{1,253}\.\w")
 
 
 def printable(text):
@@ -202,7 +211,7 @@ async def print_data(db, kit, state, access):
     contents = [{key: printable(row[key]) for key in fields} for row in state.contents]
     runtime = {key: printable(value) for key, value in runtime_data(guide).items()}
     result = dict(kit_name=printable(kit.name), title=printable(item.title), kind=item.kind, reviewed_on=guide.reviewed_on,
-                  reviewer_callsign=state.reviewer_callsign, needs_review=bool(state.reasons),
+                  reviewer_callsign=reviewer(access, state), needs_review=bool(state.reasons),
                   reasons=[printable(reason) for reason in state.reasons], contents=contents, runtime=runtime)
     if item.kind == "page":
         # Library version ids are global. Count only the revisions of this page.

@@ -58,15 +58,19 @@ interface MarkdownRenderProps {
   emptyText: string;
   variant?: 'bordered' | 'colored';
   sx?: SxProps<Theme>;
+  /** Show an image's alt text in its place, so opening the page loads nothing from another site
+   * (team library pages, as the printed kit guide does). */
+  imagesAsText?: boolean;
 }
 
-const MarkdownRender: React.FC<MarkdownRenderProps> = ({ content, emptyText, variant = 'colored', sx }) => (
+const MarkdownRender: React.FC<MarkdownRenderProps> = ({ content, emptyText, variant = 'colored', sx, imagesAsText = false }) => (
   <Box sx={{ ...(variant === 'bordered' ? borderedHeadingStyles : coloredHeadingStyles), ...sx }}>
     {content ? (
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks, remarkFlexibleMarkers]}
         components={{
           a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
+          ...(imagesAsText ? { img: ({ alt }: { alt?: string }) => <>{alt}</> } : {}),
         }}
       >
         {normalizeMarkdownDelimiters(content)}

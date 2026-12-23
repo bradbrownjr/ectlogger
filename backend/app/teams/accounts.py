@@ -19,14 +19,18 @@ so the team's staff see two records and can tell which to keep.
 
 Grants follow the account, never the record: both paths detach through
 _detach_account, which revokes the record's live grants in the same
-transaction. A roster manager can later link another account to the record
-(invite, claim, application), and that account must not inherit them.
+transaction. In a merge the person keeps what they could do: _keep_grants
+first gives the kept record each of them, or merging a team's only
+administrator would leave the team with none. A roster manager can later
+link another account to the record (invite, claim, application), and that
+account must not inherit them.
 """
 from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.teams.constants import TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.invites import decide_claim
 
@@ -127,17 +131,53 @@ async def _clear_team_references(db: AsyncSession, user_id: int) -> None:
         await db.execute(update(table).where(column == user_id).values({column.name: None}))
 
 
+async def _keep_grants(db: AsyncSession, membership, kept, actor) -> None:
+    """Give the merged person's kept record the live grants of the one about
+    to be unlinked, except any it already has. Only between two records at a
+    teammate stage: a grant works at no other (access.py), so none is
+    switched on, and none is left waiting on a record where it does nothing."""
+    from app.models import TeamGrant
+    if membership.stage not in TEAMMATE_STAGES or kept.stage not in TEAMMATE_STAGES:
+        return
+
+    async def live(record):
+        return (await db.execute(select(TeamGrant).where(
+            TeamGrant.membership_id == record.id, TeamGrant.revoked_at.is_(None)).order_by(TeamGrant.id)
+        )).scalars().all()
+
+    def covers(grant):
+        return grant.kind, grant.unit_id, bool(grant.include_descendants)
+
+    held = {covers(grant) for grant in await live(kept)}
+    for old in await live(membership):
+        if covers(old) in held:
+            continue
+        held.add(covers(old))
+        grant = TeamGrant(membership_id=kept.id, kind=old.kind, unit_id=old.unit_id,
+                          include_descendants=old.include_descendants, granted_at=datetime.now(timezone.utc),
+                          granted_by_id=old.granted_by_id)
+        db.add(grant)
+        await db.flush()
+        # Same action and details as one given by hand (routers/teams_core.py::give_grant), plus why.
+        record_team_history(db, kept.team_id, "team.grant_given", actor, kept, {
+            "grant_id": grant.id, "membership_id": kept.id, "kind": grant.kind, "unit_id": grant.unit_id,
+            "include_descendants": grant.include_descendants, "how": "account_merged",
+        })
+
+
 async def unlink_duplicate_memberships(db: AsyncSession, source, target, actor=None) -> None:
     """Before merging source into target: where both are on one team,
-    unlink source's membership rather than let the merge delete it."""
+    unlink source's membership rather than let the merge delete it, and move
+    its grants to the one kept."""
     from app.models import TeamMembership
-    target_teams = set((await db.execute(
-        select(TeamMembership.team_id).where(TeamMembership.user_id == target.id)
-    )).scalars().all())
+    kept = {row.team_id: row for row in (await db.execute(
+        select(TeamMembership).where(TeamMembership.user_id == target.id)
+    )).scalars().all()}
     for membership in (await db.execute(
         select(TeamMembership).where(TeamMembership.user_id == source.id)
     )).scalars().all():
-        if membership.team_id in target_teams:
+        if membership.team_id in kept:
+            await _keep_grants(db, membership, kept[membership.team_id], actor)
             record_team_history(db, membership.team_id, "membership.unlinked_by_merge", actor, membership,
                                 {"callsign": source.callsign, "kept_account_id": target.id})
             await _detach_account(db, membership, source, actor)

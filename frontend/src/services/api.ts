@@ -1322,6 +1322,13 @@ export interface TeamMemberActions {
   hand_over?: boolean;
   /** Member page only, present only when true: give one of their own equipment items to the team. */
   give_equipment?: boolean;
+  /** Member page only, present only when true: a Former record still holds contact details to remove. */
+  clear_contact?: boolean;
+  /** Member page only, present only when true: this person has permissions, so only a team administrator
+   * moves them between Trainee, Active or Reserve and the other stages. */
+  stage_needs_admin?: boolean;
+  /** Member page only, present only when true: the viewer may have the team use the sign-in address (the member). */
+  use_account_email?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {
@@ -2294,8 +2301,10 @@ export interface TeamLibraryAdoption {
   approved_by: string | null;
   adopted_by: string | null;
 }
-export interface TeamLibraryItem extends TeamVersion {
+export interface TeamLibraryItem {
   id: number;
+  /** Library editors only; null for everyone else. Every change needs it. */
+  version: number | null;
   kind: TeamLibraryItemKind;
   title: string;
   category: string;

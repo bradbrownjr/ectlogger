@@ -24,7 +24,9 @@ from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams.activity import change_activity_team
 from app.teams.administrators import require_administrator
-from app.teams.constants import GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.constants import (
+    GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, MAX_UNIT_NUMBER, TEAMMATE_STAGES,
+)
 from app.teams.decisions import list_decisions, with_decision
 from app.teams.getting_started import getting_started_steps
 from app.teams.history import record_team_history
@@ -383,7 +385,7 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         (key != "needs_attention_days" or 1 <= value <= 365)
         and (key != "tag_board.who_may_open" or value in ("members", "staff"))
         and (key != "tag_board.check_minutes" or 0 <= value <= CHECK_MINUTES_MAX)
-        and (key != "unit_number_start" or value is None or value >= 1)
+        and (key != "unit_number_start" or value is None or 1 <= value <= MAX_UNIT_NUMBER)
         and (key != "review_period_days" or value is None or REVIEW_PERIOD_MIN <= value <= REVIEW_PERIOD_MAX)
         and (key != BG.RENEW_KEY or value is None or BG.RENEW_MONTHS_MIN <= value <= BG.RENEW_MONTHS_MAX)
         and (key not in RETENTION_KEYS or value is None or RETENTION_DAYS_MIN <= value <= RETENTION_DAYS_MAX)
@@ -725,22 +727,24 @@ async def end_section_link_as_team(team_id: int, data: S.TeamSectionLinkEnd, db:
 
 @router.get("/{section_id}/section-links", response_model=list[S.TeamSectionLinkResponse])
 async def get_section_links(section_id: int, db: Db, user: Viewer):
-    """List pending and active links for the section's members' view."""
+    """The section's pending and active links, as access.may_see_section_link lets this viewer see them."""
     section, access = await _team_for(db, section_id, user, A.may_see_section_links)
     rows = (await db.execute(
         select(TeamSectionLink, Team).join(Team, Team.id == TeamSectionLink.team_id)
         .where(TeamSectionLink.section_team_id == section.id, TeamSectionLink.status.in_(OPEN_LINK_STATUSES))
         .order_by(func.lower(Team.name), TeamSectionLink.id)
     )).all()
-    await _support_read(db, access, user, section, "section links", A.may_see_section_links)
     links = []
     for link, team in rows:
         response = _link_response(link, team)
-        # A row may name a hidden team the viewer can't open (a pending request,
-        # or a plain section member). Admin mode's support read doesn't count.
+        # Whoever answers links may be sent one by a hidden team they can't open.
+        # Admin mode's support read doesn't count as opening it.
         team_access = await A.load_team_access(db, team, user)
         response.may_open = A.may_see_public_page(replace(team_access, is_support_admin=False))
-        links.append(response)
+        if A.may_see_section_link(access, link.status, response.may_open):
+            links.append(response)
+    await _support_read(db, access, user, section, "section links", lambda other: A.may_see_section_links(other) and all(
+        A.may_see_section_link(other, link.status, link.may_open) for link in links))
     return links
 
 

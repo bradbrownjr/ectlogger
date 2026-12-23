@@ -27,7 +27,7 @@ export default function ReplaceFileDialog({ teamId, item, onClose, onSaved }: {
     void run('replace', 'Could not replace the file.', async () => {
       setProgress(0);
       try {
-        await teamLibraryApi.replaceFile(teamId, item.id, file, item.version, setProgress);
+        await teamLibraryApi.replaceFile(teamId, item.id, file, item.version!, setProgress);
       } finally {
         setProgress(null);
       }

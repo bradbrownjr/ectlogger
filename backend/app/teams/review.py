@@ -151,8 +151,8 @@ async def reminder_address(db, membership, user, profile) -> Tuple[Optional[str]
     The address is the team's address for the member (email_mode "account":
     the sign-in address; "own": the profile's). The personal unsubscribe link
     goes only to an address the account signs in with; a team-held address
-    may be a shared mailbox and gets the team footer instead, as
-    administrators.py::administrator_addresses does."""
+    may be a shared mailbox and gets the team footer instead
+    (email/base.py::get_team_address_footer)."""
     from app.services.account_email import account_addresses
     from app.utils import normalize_email
     if user is not None and (not user.is_active or user.email_notifications is False):

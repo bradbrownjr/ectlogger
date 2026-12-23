@@ -133,6 +133,9 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | See the full roster | Team administrators and roster managers; admins in admin mode |
 | Add a record | Team administrators and roster managers. A manager over units must put it in their units, and in no other |
 | Change a record, issue a unit number, add a title or unit, invite, or confirm it | The permission holder whose scope covers the record |
+| Move someone who holds a permission between Trainee, Active or Reserve and the other stages | Team administrators |
+| Read or write a staff note | The permission holder whose scope covers the record, except on their own record. Admins in admin mode can read it |
+| Switch a record's email to the member's sign-in address | The member |
 | Change or confirm your own record | The member. Name and callsign come from the account |
 | See and change a record's issued items | The permission holder whose scope covers the record. The member sees their own, without notes, and can't change them |
 | Ask to change your stage, title or unit number | The member, unless Former |
@@ -194,6 +197,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Download my record | The member, on their own record |
 | Ask a section team for a link, or end one | Team administrators of a team that isn't a section team |
 | Accept, decline or end a link | Team administrators of the section team |
+| See a section team's links | Team administrators of the section team, and admins in admin mode. Its other members see the accepted links to teams whose page they can open |
 | Preview what a section sees | Team administrators and the section's leaders; admins in admin mode |
 
 </div>

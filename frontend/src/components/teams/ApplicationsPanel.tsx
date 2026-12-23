@@ -183,7 +183,7 @@ function ApplicationReviewDialog({ teamId, item, members, onClose, onDecided }: 
             renderInput={(params) => <TextField {...params} label="Link to an existing record" />} />
         </>}
         {/* ========== DECLINE NOTE ========== */}
-        {decision === 'decline' && <TextField label="Staff note (optional)" multiline minRows={2} value={note} disabled={busy}
+        {decision === 'decline' && <TextField label="Staff note (optional)" multiline minRows={2} inputProps={{ maxLength: 4000 }} value={note} disabled={busy}
           onChange={(e) => setNote(e.target.value)} helperText="The note stays with staff. The applicant is told their application was declined." />}
       </Stack>
     </DialogContent>

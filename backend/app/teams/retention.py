@@ -10,7 +10,8 @@ What each rule covers, and nothing else:
 - retention.former_contact_days: the contact details of a record in stage
   "historical". Name, callsigns, stage, dates, unit number, appointments,
   unit assignments and the team history stay. Values of the team's own
-  fields marked contact_detail go with them; other team fields stay.
+  fields marked contact_detail go with them, and so do the contact answers
+  in the person's applications; other team fields stay.
 - retention.import_source_days: a committed or reversed import's original
   cells and applied changes (imports/service.py::purge_imports). Its counts
   and row outcomes stay. An import left as a draft is deleted after 14 days
@@ -78,6 +79,27 @@ def _invite_holds_address(membership_id, now):
     ).limit(1)
 
 
+async def _applications_with_contact(db, membership) -> list:
+    """[(application, answers)] still holding contact answers: the one that
+    made this record, and any other the same person sent the team. A draft is
+    the applicant's own and is never looked at."""
+    mine = TeamApplication.membership_id == membership.id
+    if membership.user_id is not None:
+        mine = or_(mine, TeamApplication.user_id == membership.user_id)
+    rows = await db.scalars(select(TeamApplication).where(
+        TeamApplication.team_id == membership.team_id, TeamApplication.submitted_at.is_not(None), mine))
+    found = [(row, json.loads(row.answers)) for row in rows]
+    return [(row, answers) for row, answers in found if answers.get("contact", {}).get("values")]
+
+
+async def contact_left(db, membership, profile) -> bool:
+    """Whether clear_contact_details would find anything to clear."""
+    return (has_contact_details(membership, profile)
+            or await db.scalar(_invite_holds_address(membership.id, datetime.now(timezone.utc))) is not None
+            or await has_contact_values(db, membership.id)
+            or bool(await _applications_with_contact(db, membership)))
+
+
 async def clear_contact_details(db, membership, profile, actor, *, how: str) -> bool:
     """Clear a former member's contact details and revoke their open invites.
     Adds the history rows to the caller's transaction and returns False, with
@@ -85,11 +107,14 @@ async def clear_contact_details(db, membership, profile, actor, *, how: str) -> 
     record is not cleared twice). The caller checks the record is historical
     and who may do it. `actor` is None for the retention job."""
     now = datetime.now(timezone.utc)
-    if not has_contact_details(membership, profile) and await db.scalar(
-            _invite_holds_address(membership.id, now)) is None and not await has_contact_values(db, membership.id):
+    if not await contact_left(db, membership, profile):
         return False
     for column in CONTACT_COLUMNS:
         setattr(profile, column, None)
+    # Their application keeps its other answers, as the record of how they joined.
+    for application, answers in await _applications_with_contact(db, membership):
+        answers["contact"]["values"] = {}
+        application.answers = json.dumps(answers)
     # Team fields the team marked as contact details go too; the others stay, like skills.
     await clear_contact_values(db, membership.id)
     # A linked record in account mode follows the account's address; own mode

@@ -115,12 +115,14 @@ async def _eligible_claim(db, team, member, invite, claimant, actor):
         raise HTTPException(409, problem)
 
 
-def _link(db, member, profile, invite, claimant, actor, addresses, how):
-    """Keep the same roster record, team identity columns, stage and history (5.3)."""
+def _link(db, member, profile, invite, claimant, actor, how):
+    """Keep the same roster record, team identity columns, stage and history
+    (5.3). The record follows the account's address only when the team already
+    holds that same address: linking never shows staff one they didn't have."""
     member.user_id = claimant.id
     bump_membership(member, actor)
     if profile:
-        mode = "account" if profile.email and normalize_email(profile.email) in addresses else "own"
+        mode = "account" if profile.email and normalize_email(profile.email) == normalize_email(claimant.email) else "own"
         if profile.email_mode != mode:
             profile.email_mode = mode
             profile.version += 1
@@ -163,7 +165,7 @@ async def claim_invite(token: str, db: Db, user: SignedIn):
     invite.used_at, invite.used_by_id = now(), user.id
     if A.invite_email_matches(invite, addresses):
         profile = await db.scalar(select(TeamMemberProfile).where(TeamMemberProfile.membership_id == member.id))
-        _link(db, member, profile, invite, user, user, addresses, "invite")
+        _link(db, member, profile, invite, user, user, "invite")
         await db.commit()
         return {"status": "linked"}
     invite.claim_status = "held"
@@ -218,7 +220,7 @@ async def _review(db, team_id, invite_id, user, version, decision):
         if claimant is None or invite.used_by_id != claimant.id:
             raise HTTPException(409, "The claimant's account changed. Reload and try again.")
         await _eligible_claim(db, team, member, invite, claimant, user)
-        _link(db, member, profile, invite, claimant, user, await _addresses(db, claimant), "reviewed")
+        _link(db, member, profile, invite, claimant, user, "reviewed")
     else:
         bump_membership(member, user)
     decide_claim(db, member, invite, decision, user)

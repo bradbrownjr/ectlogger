@@ -141,7 +141,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 | Remove places, tasks and notes this many days after an activity or callout closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits, travel minutes and callout answers stay. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Members see the team directory | On | Lets trainees, active members and reserves open the **Roster** page, which lists names, callsigns, titles and unit numbers. Turn it off and teammates see the team's home page but no list. Roster staff always see the roster. |
-| First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
+| First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none, up to 999999. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
 | Delete declined and withdrawn applications after this many days | 365 | See [Keeping records](/docs/team-leads/keeping-records/). |
 | Delete unsent application drafts after this many days | 90 | See [Keeping records](/docs/team-leads/keeping-records/). |
 | Remove a former member's contact details after this many days | 730 | See [Keeping records](/docs/team-leads/keeping-records/). |

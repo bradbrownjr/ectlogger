@@ -2,6 +2,8 @@
 baseline; app/encrypted_types.py): a copy of the database file holds no
 street address or staff note in plain text, while every read through the
 app returns them as before."""
+from datetime import datetime, timezone
+
 import pytest
 from sqlalchemy import select, text
 
@@ -17,8 +19,13 @@ NOTE = "Prefers evening calls; see the EC first"
 
 async def test_address_and_staff_note_are_not_stored_in_plain_text(client, db, owner):
     team = await create_team(db, owner, name="County")
+    # Somebody else's record: staff can't write or read a note on their own (security finding A2).
+    now = datetime.now(timezone.utc)
+    member = TeamMembership(team_id=team.id, stage="active", stage_changed_at=now, created_at=now)
+    db.add(member)
+    await db.flush()
+    db.add(TeamMemberProfile(membership_id=member.id, email_mode="own", first_name="Dana"))
     await db.commit()
-    member = await db.scalar(select(TeamMembership).where(TeamMembership.team_id == team.id))
     headers = auth_headers(owner)
     base = f"/api/teams/{team.id}/members/{member.id}"
     saved = await client.patch(f"{base}/profile", headers=headers, json={"version": 1, "address": ADDRESS})

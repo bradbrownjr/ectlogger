@@ -313,7 +313,9 @@ def _build_message(to_email: str, subject: str, html_content: str,
     else:
         message = body
 
-    message["Subject"] = subject
+    # One line whatever a net, schedule or team is called: a line break in a
+    # header starts another header (RFC 5322, 2.2).
+    message["Subject"] = " ".join(subject.split())
     message["From"] = f"{settings.smtp_from_name} <{settings.smtp_from_email}>"
     message["To"] = to_email
     message["Reply-To"] = settings.smtp_from_email

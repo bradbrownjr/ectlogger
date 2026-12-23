@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamFollowUpMethod, type TeamFollowUpOutcome, type TeamMemberInviteSummary, type TeamMemberResponse, type TeamUnitResponse } from '../../services/api';
 import {
-  DISPOSITION_LABELS, FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, hasContactDetails, memberLabel, isCurrentUnit, localDate, memberError, STAGE_LABELS, splitAppointments, type AppointmentRecord,
+  DISPOSITION_LABELS, FOLLOW_UP_METHOD_LABELS, FOLLOW_UP_OUTCOME_LABELS, hasContactDetails, memberLabel, isCurrentUnit, localDate, MAX_UNIT_NUMBER, memberError, stageChoices, splitAppointments, type AppointmentRecord,
 } from '../../utils/teams';
 import MemberDialog from './MemberDialog';
 import TeamError from './TeamError';
@@ -100,10 +100,10 @@ function NumberDialog({ version, teamId, memberId, busy, error, submit, onClose,
 }) {
   const [value, setValue] = useState('');
   const number = Number(value);
-  const valid = Number.isInteger(number) && number >= 1;
+  const valid = Number.isInteger(number) && number >= 1 && number <= MAX_UNIT_NUMBER;
   return <MemberDialog title="Enter a unit number" action="Set number" busy={busy} error={error} onReload={onReload} disabled={!valid} onClose={onClose}
     onSubmit={() => submit(() => teamApi.issueNumber(teamId, memberId, { version, number }), 'Could not set the unit number.')}>
-    <TextField label="Unit number" required fullWidth type="number" value={value} disabled={busy} inputProps={{ min: 1, step: 1 }}
+    <TextField label="Unit number" required fullWidth type="number" value={value} disabled={busy} inputProps={{ min: 1, max: MAX_UNIT_NUMBER, step: 1 }}
       onChange={(event) => setValue(event.target.value)} />
   </MemberDialog>;
 }
@@ -156,6 +156,7 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
   if (version == null) return null;
   const stage = fields.value('stage');
   const historical = stage === 'historical';
+  const contactLeft = member.stage === 'historical' && (member.actions.clear_contact === true || hasContactDetails(member));
   const fieldBusy = busy || fields.saving;
 
   const submit: Submit = async (call, fallback) => {
@@ -197,7 +198,10 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
       {/* ========== STAGE AND DATES (saved by the page's Save) ========== */}
       <Full><Section title="Membership">
         <FieldGrid>
-          <MemberSelect label="Stage" choices={STAGE_LABELS} value={stage} disabled={fieldBusy} onChange={(event) => fields.set('stage', event.target.value)} />
+          {/* The choices that would switch the person's permissions on or off are a team administrator's. */}
+          <MemberSelect label="Stage" choices={stageChoices(member)} value={stage} disabled={fieldBusy}
+            helperText={member.actions.stage_needs_admin ? 'This person has permissions on the team, so only a team administrator can make some stage changes.' : undefined}
+            onChange={(event) => fields.set('stage', event.target.value)} />
           <MemberDateField label="Joined" value={fields.value('joined_on')} disabled={fieldBusy} onChange={(event) => fields.set('joined_on', event.target.value)} />
           {/* A former member needs both a reason and a date. */}
           {historical && <>
@@ -220,13 +224,13 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
       {/* ========== FORMER MEMBER'S CONTACT DETAILS ========== */}
       {/* Shows for a saved former record that still holds any contact detail. The team's
           retention setting does the same thing on its own schedule. */}
-      {member.stage === 'historical' && hasContactDetails(member) && <Section title="Contact details">
+      {contactLeft && <Section title="Contact details">
         <Box><Button {...action} color="error" onClick={() => open({ kind: 'clearContact', deleteTraining: false })}>Remove contact details</Button></Box>
       </Section>}
       {/* ========== FORMER MEMBER'S TRAINING ========== */}
       {/* Shows once the contact details are gone (often by the retention setting) but the record still
           holds training: staff delete it only when the member asks. The server decides (actions.delete_training). */}
-      {member.stage === 'historical' && !hasContactDetails(member) && member.actions.delete_training && <Section title="Training records">
+      {member.stage === 'historical' && !contactLeft && member.actions.delete_training && <Section title="Training records">
         <Box><Button {...action} color="error" onClick={() => open({ kind: 'deleteTraining' })}>Delete training records</Button></Box>
       </Section>}
 
@@ -318,7 +322,7 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
       {/* ========== STAFF NOTE (saved by the page's Save) ========== */}
       {/* Restricted: the API sends it only to people who may read it. */}
       {member.staff_note !== undefined && <Full>
-        <TextField multiline minRows={2} fullWidth label="Staff note" value={fields.value('staff_note')} disabled={fieldBusy}
+        <TextField multiline minRows={2} fullWidth label="Staff note" value={fields.value('staff_note')} disabled={fieldBusy} inputProps={{ maxLength: 4000 }}
           onChange={(event) => fields.set('staff_note', event.target.value)} helperText="Only team staff can read this." />
       </Full>}
     </FieldGrid>
@@ -333,7 +337,7 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
       onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, {
         version, ...(dialog.deleteTraining ? { delete_training: true } : {}),
       }), 'Could not remove the contact details.')}>
-      <Typography>This clears {member.name ?? 'this member'}&apos;s email, phone numbers and address from the team&apos;s record. Their name, callsign, dates and history stay.</Typography>
+      <Typography>This clears {member.name ?? 'this member'}&apos;s email, phone numbers and address from the team&apos;s record and any application they sent. Their name, callsign, dates and history stay.</Typography>
       {/* Off by default: training stays when a member leaves, and goes only when the member asks.
           Offered only while the record holds training. */}
       {member.actions.delete_training && <FormControlLabel sx={{ minHeight: 44 }} label="Also delete their training records and certificates"

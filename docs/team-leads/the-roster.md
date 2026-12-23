@@ -146,6 +146,8 @@ A person's stage is on their record and in the **Stage and participation** colum
 
 Moving someone to Former withdraws any change they had waiting for review.
 
+When a person holds a permission on the team, only a team administrator can move them between Trainee, Active or Reserve and the other stages, since that turns the permission on or off. A roster manager sees a note under **Stage** and only the stages they can choose.
+
 ### Hand over what someone holds
 
 A team administrator sees **Hand over** under **Membership** on the **Staff** tab. It lists the library items, open actions, activities, equipment and permissions the person holds, and moves the library items and open actions to a teammate in one step. When you set the stage to **Former**, the same list shows there. It never stops you from saving. See [Hand over a member's work](/docs/team-leads/open-actions/#hand-over-a-members-work).
@@ -192,7 +194,7 @@ The team keeps a ledger of every number it has issued, and a number is never iss
 
 ## Staff note
 
-The **Staff note**, at the bottom of the **Staff** tab, is for the people who keep the roster. Type it and click **Save changes**. The box says "Only team staff can read this." The person it is about, teammates and section leaders never see it, and it is not in an export. It is not cleared when a former member's contact details are removed.
+The **Staff note**, at the bottom of the **Staff** tab, is for the people who keep the roster. Type it and click **Save changes**. The box says "Only team staff can read this." The person it is about, teammates and section leaders never see it, and it is not in an export. That includes you: your own record has no staff note box, and other staff keep that note. It is not cleared when a former member's contact details are removed.
 
 ## Change a member's details for them
 

@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.backup import paths
 from app.config import settings
+from app.teams.constants import TEAMMATE_STAGES
 
 # Tests point these at a temporary folder.
 LIBRARY_DIR = paths.DATA_DIR / "team_library"
@@ -288,16 +289,20 @@ def content_disposition(file_name: str) -> str:
 
 # ========== CHECKS ON AN ITEM'S REFERENCES ==========
 
-async def check_item_links(db: AsyncSession, team_id: int, values: dict, item_id: Optional[int] = None) -> None:
+async def check_item_links(db: AsyncSession, team_id: int, values: dict, item=None) -> None:
     """owner, deputy and superseded_by must belong to this team, and a
     pinned reference must be a shared reference that is not retired. Only
-    the keys present in values are checked."""
+    the keys present in values are checked. A new owner or deputy is a
+    teammate: an applicant or a former member gets the answer an unknown id
+    does. item: the one being changed, whose present owner may stay."""
     from app.models import LibraryReference, TeamLibraryItem, TeamMembership
 
+    item_id = item.id if item is not None else None
     for key in ("owner_membership_id", "deputy_membership_id"):
-        if values.get(key) is not None:
+        if values.get(key) is not None and (item is None or values[key] != getattr(item, key)):
             found = await db.scalar(select(TeamMembership.id).where(
-                TeamMembership.id == values[key], TeamMembership.team_id == team_id))
+                TeamMembership.id == values[key], TeamMembership.team_id == team_id,
+                TeamMembership.stage.in_(TEAMMATE_STAGES)))
             if found is None:
                 raise HTTPException(400, "Choose someone on this team's roster.")
     if values.get("superseded_by_id") is not None:

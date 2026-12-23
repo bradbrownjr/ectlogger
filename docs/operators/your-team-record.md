@@ -197,7 +197,7 @@ If you turned on [public mode](/docs/operators/account-and-profile/#public-mode)
 
 Under **Email for the team** on the **Contact and sharing** tab, pick one:
 
-- **Use my sign-in address**: the team uses your account's address and follows it if you change it. If you [add a backup address](/docs/operators/signing-in/#add-a-backup-email), the team still uses your main one.
+- **Use my sign-in address**: the team uses your account's address and follows it if you change it. If you [add a backup address](/docs/operators/signing-in/#add-a-backup-email), the team still uses your main one. Only you can choose this; a lead can type a team address for you but can't switch the record to your sign-in address.
 - **Use another address**: type it under **Other address**. It is the address the team lists for you. Your account's address is untouched.
 
 Messages from ECTLogger itself, such as the notice that your application was approved, still go to your account's address.
