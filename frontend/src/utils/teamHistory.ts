@@ -382,7 +382,8 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       // Who to, then every item and action by name, so the row says what moved.
       const items = Array.isArray(details.library) ? details.library.map(asRecord) : [];
       const moved = [...items.map((item) => `${item.title}${item.role === 'deputy' ? ' (deputy)' : ''}`), ...names(details.actions)];
-      return `Handed over ${plural(count(details.count), 'item', 'items')}${typeof details.to === 'string' ? ` to ${details.to}` : ''}: ${moved.join('; ')}`;
+      // Support access is not sent the library items' names.
+      return `Handed over ${plural(count(details.count), 'item', 'items')}${typeof details.to === 'string' ? ` to ${details.to}` : ''}${moved.length ? `: ${moved.join('; ')}` : ''}`;
     }
     case 'library.confirmation_recorded':
     case 'library.draft_discarded':

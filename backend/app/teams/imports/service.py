@@ -10,6 +10,7 @@ import csv
 import inspect
 import io
 import json
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Dict, List, Optional
 
@@ -17,7 +18,10 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, select, update
 
 from app.models import TeamImportBatch, TeamImportRow
+from app.teams import access as A
 from app.teams.constants import DISPOSITIONS, PARTICIPATION, STAGES
+from app.teams.custom_fields import column_key, load_fields
+from app.teams.fields import FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.imports import rows as R
 from app.teams.imports.csvfile import parse_csv
@@ -486,28 +490,70 @@ def targets_list(state=None) -> List[dict]:
              "choices": [{"value": c, "label": label_for(t, c)} for c in t.choices]} for t in targets.values()]
 
 
-def row_response(row) -> dict:
+@dataclass
+class OwnNotes:
+    """What a reader of an import may not see: the staff-only values its file
+    or preview holds about their own record (access.member_read_groups). A
+    file another leader uploaded can hold them."""
+    membership_id: int
+    targets: set
+    columns: set  # positions in the file
+
+    def about(self, row) -> bool:
+        """Matched to their record, or suggested as a match for it."""
+        suggested = {s["membership_id"] for s in (_loads(row.changes, None) or {}).get("suggestions", [])}
+        return self.membership_id in {row.membership_id, row.match_membership_id} | suggested
+
+
+async def own_notes(db, batch, access) -> Optional[OwnNotes]:
+    if batch.kind != "members" or access.membership_id is None:
+        return None
+    targets = {name for name, group in FIELD_GROUPS.items() if group == A.RESTRICTED}
+    targets |= {column_key(f) for f in await load_fields(db, batch.team_id) if f.audience == "staff"}
+    mapping = batch_mapping(batch)
+    columns = {i for i, header in enumerate(_loads(batch.headers, []))
+               if mapping is not None and mapping.columns.get(header) in targets}
+    return OwnNotes(access.membership_id, targets, columns)
+
+
+def row_cells(row, notes: Optional[OwnNotes]) -> Optional[list]:
+    """The row as it was in the file, None once purged."""
+    raw = _raw(row)
+    if raw is None:
+        return None
+    if notes is None or not notes.about(row):
+        return raw["cells"]
+    return ["" if i in notes.columns else cell for i, cell in enumerate(raw["cells"])]
+
+
+def row_response(row, notes: Optional[OwnNotes]) -> dict:
     changes = _loads(row.changes, None)
     raw = _raw(row)
     result = {
         "id": row.id, "row_number": row.row_number, "key_value": row.key_value, "outcome": row.outcome,
         "decision": row.decision, "membership_id": row.membership_id,
         "match_membership_id": row.match_membership_id, "messages": json.loads(row.messages or "[]"),
-        "cells": raw["cells"] if raw is not None else None,
+        "cells": row_cells(row, notes),
     }
     if raw is not None and raw.get("dependency_errors"):
         result["dependency_errors"] = raw["dependency_errors"]
     if changes is not None and "items" in changes:
-        result.update(items=changes["items"], suggestions=changes["suggestions"],
+        items = changes["items"]
+        if notes is not None and notes.about(row):
+            items = [{**item, "current": None, "new": None} if item["field"] in notes.targets else item
+                     for item in items]
+        result.update(items=items, suggestions=changes["suggestions"],
                       not_imported=changes["not_imported"])
     elif changes is not None:
         result["applied"] = changes.get("applied", {})
+        if notes is not None and notes.about(row):
+            result["applied"] = {k: v for k, v in result["applied"].items() if k not in notes.targets}
         # Fields the import recorded waiting for review (an imported title).
         result["pending_review"] = changes.get("pending", [])
     return result
 
 
-def corrections_csv(batch, rows) -> bytes:
+def corrections_csv(batch, rows, notes: Optional[OwnNotes]) -> bytes:
     """The rows with errors or conflicts, as they were in the file, with a
     first column saying what to fix. Every cell is spreadsheet-safe."""
     headers = _loads(batch.headers, [])
@@ -517,10 +563,9 @@ def corrections_csv(batch, rows) -> bytes:
     for row in rows:
         if row.outcome not in ("error", "conflict"):
             continue
-        raw = _raw(row)
         problems = "; ".join(f"{m['column']}: {m['text']}" if m.get("column") else m["text"]
                              for m in json.loads(row.messages or "[]"))
-        writer.writerow([spreadsheet_cell(v) for v in [problems, *raw["cells"]]])
+        writer.writerow([spreadsheet_cell(v) for v in [problems, *row_cells(row, notes)]])
     return buffer.getvalue().encode("utf-8-sig")
 
 

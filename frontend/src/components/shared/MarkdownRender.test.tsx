@@ -19,3 +19,18 @@ describe('MarkdownRender task lists', () => {
     expect(html).toContain('task-list-item');
   });
 });
+
+// Opening a library page must not load a picture from somebody else's server (security finding C11).
+describe('MarkdownRender images', () => {
+  const content = 'See ![the kit laid out](https://example.org/kit.png) here';
+
+  it('shows the alt text in place of the image when asked to', () => {
+    const html = renderToStaticMarkup(<MarkdownRender content={content} emptyText="" imagesAsText />);
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('example.org');
+    expect(html).toContain('See the kit laid out here');
+  });
+  it('leaves the image in a net script or notes', () => {
+    expect(renderToStaticMarkup(<MarkdownRender content={content} emptyText="" />)).toContain('<img src="https://example.org/kit.png"');
+  });
+});

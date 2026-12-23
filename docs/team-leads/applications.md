@@ -4,7 +4,7 @@ summary: Finding and reading an application, approving it with a stage and a nex
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/applications/
@@ -45,7 +45,9 @@ A name, a way to reach them and their interests are required to apply, so those 
 4. If you already keep a record for this person, choose it under **Link to an existing record**. The list holds records with no account. Their account is attached to that record, which keeps its units, titles and history, and its stage becomes the one you chose. Leave it empty to start a new record.
 5. Click **Approve and notify**.
 
-The applicant now has a record on the roster at the stage you chose, joined to their account. From their application, the record takes the email address (kept as a separate team address only if it differs from their sign-in address), the cell phone if the record has none, **OK to text** and **OK to call**, willingness to deploy, and where they take part. The **Training** and **Stations and equipment** answers are shown for your review and aren't copied anywhere.
+The applicant now has a record on the roster at the stage you chose, joined to their account. From their application, the record takes the email address they gave, the cell phone if the record has none, **OK to text** and **OK to call**, willingness to deploy, and where they take part. The **Training** and **Stations and equipment** answers are shown for your review and aren't copied anywhere. If they marked **Contact** as **Prefer not to say**, skipped it or gave no address, the record has no email address until they or a lead adds one.
+
+If the person already has a record that holds a permission, such as an **External** record of a past administrator, only a team administrator can approve them as **Trainee**, **Active** or **Reserve**, because that stage turns the permission back on. The same applies when you link the application to a record that holds one.
 
 They get "Your application to *team* was approved" at their sign-in address, naming the next step and linking to the team page. Their Apply page changes to "Your application was approved." and states the next step.
 
@@ -57,7 +59,7 @@ An account can't be approved twice. If it already has a record on the team, the 
 2. Add a **Staff note (optional)** if you want one. It stays with staff, and the applicant never sees it.
 3. Click **Decline and notify**.
 
-The applicant gets "Your application to *team*" saying "*team* did not approve your application." It links to the team page when the team is listed. It gives no reason. The applicant may apply again while the team is listed, and a new application emails the team's administrators like the first.
+The applicant gets "Your application to *team*" saying "*team* did not approve your application." It links to the team page when the team is listed. It gives no reason. The applicant may apply again while the team is listed, and a new application emails the team's administrators like the first. One account can send a team three applications in 24 hours.
 
 ## If another lead got there first
 

@@ -98,6 +98,19 @@ export const STAGE_LABELS = {
   historical: 'Former', external: 'External',
 };
 
+/** The largest unit number a team can use (backend teams/constants.py). */
+export const MAX_UNIT_NUMBER = 999999;
+
+const TEAMMATE_STAGES: readonly string[] = ['trainee', 'active', 'reserve'];
+
+/** The stages the viewer may choose for a record. With actions.stage_needs_admin, only the ones that
+ * neither start nor stop the person's permissions (backend teams/access.py::may_change_stage). */
+export function stageChoices(member: Pick<TeamMemberResponse, 'stage' | 'actions'>): Partial<typeof STAGE_LABELS> {
+  if (!member.actions.stage_needs_admin) return STAGE_LABELS;
+  const working = TEAMMATE_STAGES.includes(member.stage ?? '');
+  return Object.fromEntries(Object.entries(STAGE_LABELS).filter(([stage]) => TEAMMATE_STAGES.includes(stage) === working));
+}
+
 export const DISPOSITION_LABELS = {
   left: 'Left', transferred: 'Transferred', silent_key: 'Silent key', other: 'Other',
 };

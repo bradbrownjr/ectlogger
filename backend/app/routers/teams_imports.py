@@ -89,6 +89,7 @@ async def _detail(db, team, batch, access):
     rows = await I.batch_rows(db, batch)
     state = await import_kind(batch.kind).load_state(db, team.id, batch.namespace, access)
     headers = json.loads(batch.headers)
+    notes = await I.own_notes(db, batch, access)
     result = _summary(batch, await _labels(db, [batch]), await _purge_days(db, team))
     result.update(
         headers=headers,
@@ -96,7 +97,7 @@ async def _detail(db, team, batch, access):
         mapping=json.loads(batch.mapping) if batch.mapping else None,
         suggested_mapping=I.suggested_mapping(headers, state.targets),
         value_needs=I.value_needs(batch, rows, state),
-        sample_rows=[{"row_number": r.row_number, "cells": json.loads(r.raw)["cells"]}
+        sample_rows=[{"row_number": r.row_number, "cells": I.row_cells(r, notes)}
                      for r in rows[:I.SAMPLE_ROWS] if r.raw is not None],
         targets=I.targets_list(state),
     )
@@ -218,12 +219,13 @@ async def list_rows(team_id: int, batch_id: int, db: Db, user: Viewer, outcome: 
     new, action (set|change|same|account), applied, note?}], suggestions
     [{membership_id, name, callsign, by}], not_imported [header]; once
     committed: applied {field: [old, new]}}]}."""
-    team, _, batch = await _batch(db, team_id, user, batch_id)
+    team, access, batch = await _batch(db, team_id, user, batch_id)
     query = select(TeamImportRow).where(TeamImportRow.batch_id == batch.id)
     if outcome:
         query = query.where(TeamImportRow.outcome == outcome)
     rows = (await db.scalars(query.order_by(TeamImportRow.row_number, TeamImportRow.id))).all()
-    return {"total": len(rows), "rows": [I.row_response(r) for r in rows[offset:offset + limit]]}
+    notes = await I.own_notes(db, batch, access)
+    return {"total": len(rows), "rows": [I.row_response(r, notes) for r in rows[offset:offset + limit]]}
 
 
 @router.put("/{team_id}/imports/{batch_id}/rows/{row_id}")
@@ -238,7 +240,7 @@ async def decide_row(team_id: int, batch_id: int, row_id: int, data: S.TeamImpor
     state = await import_kind(batch.kind).load_state(db, team.id, batch.namespace, access)
     await I.decide_row(db, batch, row, data, state)
     await db.commit()
-    return {"version": batch.version, "counts": json.loads(batch.counts), "row": I.row_response(row)}
+    return {"version": batch.version, "counts": json.loads(batch.counts), "row": I.row_response(row, await I.own_notes(db, batch, access))}
 
 
 @router.post("/{team_id}/imports/{batch_id}/rows/accept-suggested")
@@ -284,8 +286,8 @@ async def reverse_import(team_id: int, batch_id: int, data: S.TeamVersion, db: D
 async def corrections(team_id: int, batch_id: int, db: Db, user: Viewer):
     """The rows with errors or conflicts as they were in the file, with a
     first column "Problem". The importer's own data, so no history row."""
-    team, _, batch = await _batch(db, team_id, user, batch_id)
+    team, access, batch = await _batch(db, team_id, user, batch_id)
     if batch.purged_at is not None:
         raise HTTPException(409, "This import's original rows were deleted under the retention settings.")
-    body = I.corrections_csv(batch, await I.batch_rows(db, batch))
+    body = I.corrections_csv(batch, await I.batch_rows(db, batch), await I.own_notes(db, batch, access))
     return Response(body, media_type="text/csv", headers=download_headers(team, f"import-{batch.id}-corrections-{{day}}.csv"))

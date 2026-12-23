@@ -4,7 +4,7 @@ summary: Bringing a roster kept in a spreadsheet into a team, starting from the 
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/importing-your-roster-spreadsheet/
@@ -46,7 +46,7 @@ Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M
 | Last name | The person's last name | Up to 100 characters |
 | Callsign | Amateur callsign | Up to 50 characters |
 | GMRS callsign | GMRS callsign | Up to 50 characters |
-| Unit number | The number the team issued the person | A whole number from 1. A number the team has issued before is never reused |
+| Unit number | The number the team issued the person | A whole number from 1 to 999999. A number the team has issued before is never reused |
 | Email | The person's email address | A valid address, up to 255 characters |
 | Cell phone | Cell number | Up to 40 characters, kept as written |
 | Home phone | Home number | Up to 40 characters, kept as written |
@@ -131,11 +131,13 @@ Review shows the rows with their outcomes. The chips along the top count them, a
 
 </div>
 
-Each row shows its number in the file, its key, its name, its outcome, and any messages, each naming the column and the problem. Open a row to see it field by field: what the record holds now, what your file says, and whether the import will apply it. A field it won't apply says why, such as "Not applied: fill in blanks only". A record linked to an account takes its name and callsigns from the account, and one that uses the member's sign-in address keeps it, so the import never changes those.
+Each row shows its number in the file, its key, its name, its outcome, and any messages, each naming the column and the problem. Open a row to see it field by field: what the record holds now, what your file says, and whether the import will apply it. A field it won't apply says why, such as "Not applied: fill in blanks only". A record linked to an account takes its name and callsigns from the account, and one that uses the member's sign-in address keeps it, so the import never changes those. A staff note or other staff-only field in a row about you isn't shown to you or imported; another leader records it.
+
+A row is an error when it would turn someone's permissions on or off by changing their stage and you aren't a team administrator. See [Stages](/docs/team-leads/the-roster/#stages).
 
 ### Matches
 
-A row whose key is already on a record updates that record. Otherwise ECTLogger looks for a record with the same callsign, the same email or the same name, and lists what it finds as **Possible matches on the roster**, with the reason. For each row that needs review you choose:
+A row whose key is already on a record updates that record. Otherwise ECTLogger looks for a record with the same callsign, the same email as the record shows or the same name, and lists what it finds as **Possible matches on the roster**, with the reason. For each row that needs review you choose:
 
 - **Use this record** — update that person.
 - **Add as a new person** — make a new record.

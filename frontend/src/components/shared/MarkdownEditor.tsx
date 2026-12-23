@@ -14,7 +14,7 @@ import { insertMarkdown } from '../../utils/markdownInsert';
 // A Markdown text box with the formatting toolbar and the Write / Preview toggle the net's script,
 // notes and announcements editors have (docs/DESIGN.md "Markdown Write/Preview Toggle"), for a form
 // that has room for it: text-labelled toggle buttons, top right. Rendering goes through the shared
-// MarkdownRender, so the preview matches what a reader sees. Used by the team library's pages.
+// MarkdownRender, so the preview matches what a reader sees. Used by the team library's pages, which show an image's alt text.
 // MarkdownDocPanel.tsx keeps its own copy of the toolbar edit for the floating net panels.
 
 export default function MarkdownEditor({ label, value, onChange, disabled, error, helperText, renderSx, minRows = 10 }: {
@@ -63,7 +63,7 @@ export default function MarkdownEditor({ label, value, onChange, disabled, error
     </Box>
     {previewing
       ? <Box sx={{ border: 1, borderColor: error ? 'error.main' : 'divider', borderRadius: 1, p: 2, minHeight: 200, overflowWrap: 'anywhere' }}>
-        <MarkdownRender content={value} emptyText="Nothing to preview yet." variant="colored" sx={renderSx} />
+        <MarkdownRender content={value} emptyText="Nothing to preview yet." variant="colored" sx={renderSx} imagesAsText />
       </Box>
       : <>
         {/* ---------- Formatting toolbar ---------- */}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   attentionRows, confirmedText, reviewText, rosterViewFromParam, rosterViews,
   applicationSectionChips, applicationSubmitIssues, buildApplicationAnswers, buildUnitTree, canEditMemberField, hasContactDetails, localDate, managementTabs, matchesRosterSearch, matchesRosterView, mayImportRoster, mayManageTeam, memberError, MEMBER_FIELD_GROUPS,
-  needsMemberRequest, proposedChangeLabel, teamViewKey, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, STALE_MEMBER_MESSAGE,
+  needsMemberRequest, proposedChangeLabel, teamViewKey, retentionSettings, ROSTER_VIEWS, sameFieldValue, settingsForTab, sortTeams, splitAppointments, stageChoices, STALE_MEMBER_MESSAGE,
 } from './teams';
 import type { TeamAnswerSection, TeamMemberResponse, TeamUnitResponse } from '../services/api';
 
@@ -556,5 +556,18 @@ describe('settings sections', () => {
     expect(settingChips('reviews', all)).toEqual(['Review every 365 days']);
     expect(settingChips('members', all)).toEqual(['Directory hidden']);
     expect(settingChips('background', all)).toEqual(['Background check needed', 'Renew every 36 months']);
+  });
+});
+
+describe('stageChoices', () => {
+  const choices = (stage: TeamMemberResponse['stage'], stage_needs_admin?: boolean) =>
+    Object.keys(stageChoices({ stage, actions: { stage_needs_admin } as TeamMemberResponse['actions'] }));
+
+  it('offers every stage unless the person has permissions the viewer cannot manage', () => {
+    expect(choices('active')).toEqual(['interested', 'trainee', 'active', 'reserve', 'historical', 'external']);
+  });
+  it('offers only the stages that leave the permissions as they are', () => {
+    expect(choices('reserve', true)).toEqual(['trainee', 'active', 'reserve']);
+    expect(choices('historical', true)).toEqual(['interested', 'historical', 'external']);
   });
 });

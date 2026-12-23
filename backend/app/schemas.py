@@ -8,7 +8,7 @@ from app.utils import normalize_email, normalize_spotter_number, looks_like_emai
 from app.logo_accent import logo_accent_colors
 from app.services.report_sections import parse_sections, validate_section_keys
 from app.services.skip_dates import LABEL_MAX_LENGTH, normalized_fields, validate_rule
-from app.teams.constants import PROGRAMS
+from app.teams.constants import MAX_UNIT_NUMBER, PROGRAMS
 from app.teams.stations import (
     BANDS as STATION_BANDS, MAX_COMBINATIONS as STATION_MAX_COMBINATIONS, MODES as STATION_MODES,
     POWER_SOURCES as STATION_POWER_SOURCES, ordered as ordered_station_values,
@@ -4238,9 +4238,15 @@ class TeamActions(BaseModel):
 
 
 def _team_name(value: str) -> str:
+    """One printable line. It goes into email subjects, file names and page
+    titles, so no line break, tab or other control character."""
+    from unicodedata import category
+
     name = value.strip()
     if not name:
         raise ValueError("Enter a name")
+    if any(category(ch) in ("Cc", "Zl", "Zp") for ch in name):
+        raise ValueError("Enter a name on one line, without tabs or control characters")
     return name
 
 
@@ -4260,6 +4266,8 @@ def _team_country(value: str) -> str:
 
 
 TeamCountry = Annotated[str, Field(pattern=r"^[A-Z]{2}$", min_length=2, max_length=2), AfterValidator(_team_country)]
+# What a member or staff write about themselves, a record or a team.
+TeamLongText = Annotated[str, Field(max_length=4000)]
 TeamRegion = Annotated[str, Field(max_length=100)]
 TeamPrograms = Annotated[list[str], AfterValidator(_team_programs)]
 
@@ -4267,7 +4275,7 @@ TeamPrograms = Annotated[list[str], AfterValidator(_team_programs)]
 class TeamCreate(BaseModel):
     name: TeamName
     kind: Literal["team", "section"] = "team"
-    description: str | None = None
+    description: TeamLongText | None = None
     region: TeamRegion | None = None
     country: TeamCountry | None = None
     programs: TeamPrograms = Field(default_factory=list)
@@ -4300,7 +4308,7 @@ class TeamClearContact(TeamVersion):
 class TeamUpdate(BaseModel):
     version: int = Field(ge=1, strict=True)
     name: TeamName = Field(default_factory=str)
-    description: str | None = None
+    description: TeamLongText | None = None
     region: TeamRegion | None = None
     country: TeamCountry | None = None
     programs: TeamPrograms = Field(default_factory=list)
@@ -4603,13 +4611,13 @@ class TeamProfileUpdate(BaseModel):
     phone_home: str | None = Field(None, max_length=40)
     ok_to_text: bool | None = None
     ok_to_call: bool | None = None
-    address: str | None = None
+    address: TeamLongText | None = None
     town: str | None = Field(None, max_length=100)
     county: str | None = Field(None, max_length=100)
     deployment: Literal["willing", "unable", "not_willing", "conditional", "unknown"] | None = None
     participation: list[Literal["home", "mobile", "field", "remote"]] | None = None
-    skills: str | None = None
-    other_memberships: str | None = None
+    skills: TeamLongText | None = None
+    other_memberships: TeamLongText | None = None
     # The step, and each step's date (background_check_on is the approved
     # date); Checked by is one of the team's served agencies. Who may set which
     # is access.py (BACKGROUND, may_mark_background_submitted).
@@ -4620,7 +4628,7 @@ class TeamProfileUpdate(BaseModel):
     background_check_agency_id: int | None = None
     share_with_team: bool | None = None
     share_with_section: bool | None = None
-    staff_note: str | None = None
+    staff_note: TeamLongText | None = None
     # The team's own fields: {key: value, or null to clear}. Checked per
     # field kind in app/teams/custom_fields.py::parse_value; who may set
     # each is access.custom_field_write.
@@ -5153,7 +5161,7 @@ class TeamMembershipUpdate(TeamVersion):
 
 
 class TeamNumberUpdate(TeamVersion):
-    number: int | None = Field(None, ge=1, strict=True)
+    number: int | None = Field(None, ge=1, le=MAX_UNIT_NUMBER, strict=True)
 
 
 class TeamAppointmentCreate(TeamVersion):
@@ -5177,13 +5185,13 @@ class TeamAssignmentUpdate(TeamVersion):
 
 
 class TeamNoteUpdate(TeamVersion):
-    staff_note: str | None
+    staff_note: TeamLongText | None
 
 
 class TeamChangeCreate(BaseModel):
     field: Literal["stage", "title", "unit_number"]
     proposed: Any
-    note: str | None = None
+    note: TeamLongText | None = None
 
 
 class TeamChangeDecision(BaseModel):
@@ -5338,7 +5346,7 @@ class TeamApplicationApprove(TeamVersion):
 
 
 class TeamApplicationDecline(TeamVersion):
-    note: str | None = None
+    note: TeamLongText | None = None
 
 
 class TeamMemberActions(BaseModel):
@@ -5364,6 +5372,16 @@ class TeamMemberActions(BaseModel):
     # Member page only, and only when true: see what this person holds and
     # hand it over (access.may_hand_over).
     hand_over: bool | None = None
+    # Member page only, and only when true: contact details of a Former record
+    # are left to remove (retention.contact_left).
+    clear_contact: bool | None = None
+    # Member page only, and only when true: this person has permissions, so only
+    # a team administrator moves them in or out of the teammate stages
+    # (access.may_change_stage).
+    stage_needs_admin: bool | None = None
+    # Member page only, and only when true: offer "Use my sign-in address"
+    # (access.may_use_account_email).
+    use_account_email: bool | None = None
 
 
 class TeamFollowUpCreate(TeamVersion):
@@ -5925,7 +5943,8 @@ class TeamLibraryItemResponse(BaseModel):
     confirmation: TeamLibraryOwnConfirmation | None = None
     created_at: datetime
     updated_at: datetime | None = None
-    version: int
+    # Library editors only, who send it back with a change.
+    version: int | None = None
     actions: TeamLibraryItemActions
 
 

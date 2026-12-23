@@ -105,7 +105,7 @@ async def test_application_link_requires_unlinked_same_team_record(client, db, o
     assert result.status_code == 200 and result.json()["membership_id"] == local.json()["id"]
 
 
-async def test_application_notices_follow_team_email(client, db, owner, other, monkeypatch):
+async def test_application_notices_go_to_an_address_the_account_signs_in_with(client, db, owner, other, monkeypatch):
     from sqlalchemy import select
     from app.models import TeamMemberProfile
     from app.routers import teams_applications
@@ -124,12 +124,14 @@ async def test_application_notices_follow_team_email(client, db, owner, other, m
     async def notice(address, team, kind, **kwargs):
         notices.append((address, kind, kwargs.get("next_step")))
 
+    # The team address is not one of the account's, so staff could have set it (security finding A6).
+
     monkeypatch.setattr(teams_applications, "send_application_notice", notice)
     submitted = await call(client, "POST", f"/{team.id}/applications", other, {
         "answers": answers(), "submit": True, "data_use_accepted": True,
     })
     assert submitted.status_code == 201
-    assert notices == [("team-admin@example.com", "submitted", None)]
+    assert notices == [(owner.email, "submitted", None)]
     approved = await call(client, "POST", f"/{team.id}/applications/{submitted.json()['id']}/approve",
                           owner, {"stage": "active", "next_step": "training"})
     assert approved.status_code == 200
@@ -360,13 +362,14 @@ async def test_saved_draft_rechecks_eligibility(client, db, owner, other, method
     assert mine["status"] == "draft" and mine["version"] == 1
 
 
-@pytest.mark.parametrize("address,personal", [
+@pytest.mark.parametrize("address,used", [
     ("team-admin@example.com", False),   # a team address the account never signs in with
     ("Owner-Backup@example.com", True),  # the account's own backup sign-in address
 ])
-async def test_team_address_gets_no_personal_unsubscribe(db, owner, monkeypatch, address, personal):
-    """The unsubscribe token changes the account's own email settings, so it
-    goes only to an address the account signs in with (finding 4)."""
+async def test_administrator_notices_use_only_the_accounts_own_addresses(db, owner, monkeypatch, address, used):
+    """Staff can type a team address, so an administrator's notices go there
+    only when the account signs in with it too, else to the sign-in address
+    (security finding A6). Both get the personal unsubscribe link."""
     from sqlalchemy import select
     from app.email import team_applications, team_member_invites
     from app.models import TeamMemberProfile, UserEmail
@@ -382,7 +385,7 @@ async def test_team_address_gets_no_personal_unsubscribe(db, owner, monkeypatch,
     await db.commit()
 
     recipients = [pair async for pair in administrator_addresses(db, team.id)]
-    assert recipients == [(address, "personal-token" if personal else None)]
+    assert recipients == [(address if used else owner.email, "personal-token")]
 
     sent = []
 
@@ -396,6 +399,6 @@ async def test_team_address_gets_no_personal_unsubscribe(db, owner, monkeypatch,
                                                         unsubscribe_token=token)
         await team_member_invites.send_held_notice(to, team, "KC1NEW", "pat@example.com", token)
     for message in sent:
-        assert message.get("unsubscribe_token") == ("personal-token" if personal else None)
-        assert ("personal-token" in message["html_content"]) is personal
-        assert ("team record" in message["html_content"]) is not personal
+        assert message.get("unsubscribe_token") == "personal-token"
+        assert "personal-token" in message["html_content"]
+        assert "team record" not in message["html_content"]

@@ -13,7 +13,7 @@ from app.models import (
 from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams.administrators import require_administrator
-from app.teams.constants import GRANT_TEAM_ADMIN, TEAMMATE_STAGES
+from app.teams.constants import GRANT_TEAM_ADMIN, MAX_UNIT_NUMBER, TEAMMATE_STAGES
 from app.teams.custom_fields import load_fields, load_values, record_values
 from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, RESPONSE_FIELD_GROUPS
 from app.teams.history import record_team_history
@@ -26,6 +26,9 @@ from app.teams.equipment import equipment_response, load_equipment, used_by_map
 from app.teams.stations import load_stations, station_details
 from app.teams.training import account_labels
 from app.teams.units import get_team_unit
+
+
+UNIT_NUMBER_RANGE = f"Enter a unit number from 1 to {MAX_UNIT_NUMBER}."
 
 
 def now():
@@ -232,6 +235,17 @@ async def member_response(db, membership, user, profile, target, access, *, deta
             from app.teams.retention import holds_training
             if await holds_training(db, membership.id):
                 result["actions"]["delete_training"] = True
+        # A Former record that still has contact details to clear, on it, an invite or an application.
+        if membership.stage == "historical" and A.may_manage_member(access, target):
+            from app.teams.retention import contact_left
+            if await contact_left(db, membership, profile):
+                result["actions"]["clear_contact"] = True
+        # The stage choices that would switch the person's permissions on or off are an administrator's.
+        if A.may_manage_member(access, target) and not A.may_manage_grants(access) \
+                and await has_live_grant(db, membership.id):
+            result["actions"]["stage_needs_admin"] = True
+        if A.may_use_account_email(access, target):
+            result["actions"]["use_account_email"] = True
         if A.may_hand_over(access):
             result["actions"]["hand_over"] = True
         # The team's own fields this viewer reads here. Left out entirely when
@@ -409,7 +423,27 @@ def clear_unit_number(db, membership, actor):
     record_team_history(db, membership.team_id, "membership.unit_number_cleared", actor, membership)
 
 
-async def change_stage(db, membership, values, actor):
+def live_grants(membership_ids):
+    """The records among these holding a grant that has not been revoked."""
+    return select(TeamGrant.membership_id).where(
+        TeamGrant.membership_id.in_(membership_ids), TeamGrant.revoked_at.is_(None))
+
+
+async def has_live_grant(db, membership_id) -> bool:
+    return await db.scalar(live_grants([membership_id]).limit(1)) is not None
+
+
+async def require_stage_rule(db, membership, stage, access, *, linking=False):
+    """access.may_change_stage for the stage the record would move to. Called
+    before anything is written, by every path that sets a stage. linking: the
+    same change also gives the record its account."""
+    old = None if linking else membership.stage
+    if not A.may_change_stage(access, old, stage, await has_live_grant(db, membership.id)):
+        raise HTTPException(403, A.STAGE_NEEDS_ADMIN)
+
+
+async def change_stage(db, membership, values, actor, access):
+    """access: the caller's, whoever the change is attributed to."""
     stage = values.get("stage", membership.stage)
     if stage is None:
         raise HTTPException(422, "Choose a stage.")
@@ -418,6 +452,7 @@ async def change_stage(db, membership, values, actor):
         on = values.get("historical_on", membership.historical_on)
         if disposition is None or on is None:
             raise HTTPException(422, "Enter why they left and the date they left.")
+    await require_stage_rule(db, membership, stage, access)
     if membership.stage in TEAMMATE_STAGES and stage not in TEAMMATE_STAGES:
         has_admin = await db.scalar(select(TeamGrant.id).where(
             TeamGrant.membership_id == membership.id, TeamGrant.kind == GRANT_TEAM_ADMIN,
@@ -454,7 +489,7 @@ def change_proposal(field, proposed):
       does. Nothing else, so no joined date rides along.
     - title: the title only (a bare title or {"title": ...}), 1 to 60
       characters. Who appointed them and from when are staff's to record.
-    - unit_number: a whole number from 1, or None to ask for the next one.
+    - unit_number: a whole number from 1 to MAX_UNIT_NUMBER, or None to ask for the next one.
     """
     from datetime import date
     from app.teams.constants import DISPOSITIONS, STAGES
@@ -483,8 +518,8 @@ def change_proposal(field, proposed):
             raise ValueError("Enter a title of up to 60 characters.")
         return {"title": title.strip()}
     if field == "unit_number":
-        if proposed is not None and (type(proposed) is not int or proposed < 1):
-            raise ValueError("Enter a positive unit number.")
+        if proposed is not None and (type(proposed) is not int or not 1 <= proposed <= MAX_UNIT_NUMBER):
+            raise ValueError(UNIT_NUMBER_RANGE)
         return proposed
     raise ValueError("Choose a listed field.")
 
@@ -502,8 +537,10 @@ async def assign_number(db, membership, number, actor):
                 raise HTTPException(400, "Set the first unit number in the team's settings first.")
         else:
             number = highest + 1
-    if type(number) is not int or number < 1:
-        raise HTTPException(422, "Enter a positive unit number.")
+            if number > MAX_UNIT_NUMBER:
+                raise HTTPException(409, "The last number has been issued. Enter the number to give this member.")
+    if type(number) is not int or not 1 <= number <= MAX_UNIT_NUMBER:
+        raise HTTPException(422, UNIT_NUMBER_RANGE)
     issued = await db.scalar(select(TeamUnitNumber.id).where(
         TeamUnitNumber.team_id == membership.team_id, TeamUnitNumber.number == number))
     if issued is not None:

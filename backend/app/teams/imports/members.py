@@ -98,11 +98,11 @@ async def update_record(db, team, batch, result, state, actor):
     membership, _user, profile = state.records[result.membership_id][:3]
     apply = result.apply
     applied, refs = {}, {}
-    # The writes that can refuse (change_stage keeps the last administrator)
+    # The writes that can refuse (change_stage: the last administrator, permissions)
     # go first; the savepoint around the row undoes any write before a refusal.
     if apply["membership"]:
         old = {name: R.plain(getattr(membership, name)) for name in apply["membership"]}
-        await change_stage(db, membership, dict(apply["membership"]), actor)
+        await change_stage(db, membership, dict(apply["membership"]), actor, state.access)
         applied.update({name: [old[name], R.plain(value)] for name, value in apply["membership"].items()})
     if "unit_number" in apply:
         old = membership.unit_number
@@ -351,10 +351,11 @@ async def _restore_updated(db, team, batch, row, state, actor):
     if membership_values:
         try:
             async with db.begin_nested():
-                await change_stage(db, membership, membership_values, actor)
+                await change_stage(db, membership, membership_values, actor, state.access)
             restored += list(membership_values)
         except HTTPException:
-            # change_stage keeps the team's last administrator; the savepoint
+            # change_stage keeps the team's last administrator, and leaves a stage
+            # that decides somebody's permissions to an administrator; the savepoint
             # rolled back and expired the record, so read it again.
             conflicts += list(membership_values)
             await db.refresh(membership)

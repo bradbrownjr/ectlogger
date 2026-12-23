@@ -108,7 +108,7 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
       // Text nobody touched is sent as it was: tidying it would start a draft of an adopted page.
       const body = itemKind === 'page' && draft.body !== before.body ? tidyMarkdown(draft.body) : draft.body;
       const patch = itemPatch(before, { ...draft, body }, itemKind);
-      if (Object.keys(patch).length) await teamLibraryApi.updateItem(teamId, item.id, { ...patch, version: detail.version });
+      if (Object.keys(patch).length) await teamLibraryApi.updateItem(teamId, item.id, { ...patch, version: detail.version! });
     } else if (itemKind === 'file' && file) {
       setProgress(0);
       try { await teamLibraryApi.addFile(teamId, file, fields, setProgress); } finally { setProgress(null); }

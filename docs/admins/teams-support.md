@@ -4,7 +4,7 @@ summary: What an administrator of the site can see of a team's roster in admin m
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/teams-support/
@@ -22,7 +22,7 @@ Open the team from **Teams** in the top bar. The list shows the teams that chose
 
 - The team's page, with its member count and the section it reports to.
 - The **Roster** and every record on it, in every stage, with the fields a team administrator would see, including the staff note and a former member's disposition. Invites are not shown.
-- The team's **History** tab, under **Manage**.
+- The team's **History** tab, under **Manage**. Rows about library items and radio plans don't name the item or plan, since it might be a draft or a **Staff** item.
 - A member's request for a change to their stage, title or unit number.
 
 - The team's **Library**, limited to **Public** and **Members** items. A draft and a **Staff** item stay hidden from you, as they are from any member.
@@ -75,7 +75,7 @@ These events show up in the activity log under **Teams**, whoever caused them: a
 
 ## When an account is deleted or merged
 
-Deleting an account doesn't remove its roster records. Each stays on its team as a record with no account, with the person's name and callsigns copied onto it, and the team's history notes it. Merging two accounts that were on the same team unlinks the account that goes away and leaves its record, so the team's leaders see two records and can pick one. See [When someone signs up twice](/docs/admins/users-and-roles/#when-someone-signs-up-twice). The leaders sort out which record to keep. [Invites and account links](/docs/team-leads/invites-and-account-links/) covers that side.
+Deleting an account doesn't remove its roster records. Each stays on its team as a record with no account, with the person's name and callsigns copied onto it, and the team's history notes it. Merging two accounts that were on the same team unlinks the account that goes away and leaves its record, so the team's leaders see two records and can pick one. When both records are Trainee, Active or Reserve, permissions on the record left behind move to the one the person keeps; otherwise they are taken away. See [When someone signs up twice](/docs/admins/users-and-roles/#when-someone-signs-up-twice). The leaders sort out which record to keep. [Invites and account links](/docs/team-leads/invites-and-account-links/) covers that side.
 
 ## Not here
 

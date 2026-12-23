@@ -58,7 +58,7 @@ function VersionDialog({ teamId, itemId, version, onClose }: {
     <DialogContent>
       {error && <Alert severity="error">{error}</Alert>}
       {!loaded && !error && <CircularProgress aria-label="Loading the version" />}
-      {loaded && <MarkdownRender content={loaded.body} emptyText="This version is empty." variant="colored" sx={{ overflowWrap: 'anywhere', ...taskListSx }} />}
+      {loaded && <MarkdownRender content={loaded.body} emptyText="This version is empty." variant="colored" sx={{ overflowWrap: 'anywhere', ...taskListSx }} imagesAsText />}
     </DialogContent>
     <DialogActions><Button variant="outlined" color="inherit" onClick={onClose} sx={{ minHeight: 44 }}>Close</Button></DialogActions>
   </Dialog>;
@@ -90,7 +90,7 @@ function AdoptedDialog({ teamId, itemId, version, onClose }: {
         <Typography variant="body2" color="text.secondary">{earlierFacts(version, user?.prefer_utc)}</Typography>
         {error && <Alert severity="error">{error}</Alert>}
         {body === undefined && !error && <CircularProgress aria-label="Loading the version" />}
-        {body !== undefined && <MarkdownRender content={body} emptyText="This version is empty." variant="colored" sx={{ overflowWrap: 'anywhere', ...taskListSx }} />}
+        {body !== undefined && <MarkdownRender content={body} emptyText="This version is empty." variant="colored" sx={{ overflowWrap: 'anywhere', ...taskListSx }} imagesAsText />}
       </Stack>
     </DialogContent>
     <DialogActions><Button variant="outlined" color="inherit" onClick={onClose} sx={{ minHeight: 44 }}>Close</Button></DialogActions>
@@ -112,7 +112,7 @@ function AdoptDialog({ teamId, item, onClose, onSaved, onReload }: {
   const { busy, error, run } = useManagementMutation();
   const submit = () => void run('adopt', 'Could not adopt the draft.', async () => {
     const { data } = await teamLibraryApi.adopt(teamId, item.id, {
-      version: item.version, approved_by: approvedBy.trim() || null, effective_on: effective || null, ask_again: askAgain,
+      version: item.version!, approved_by: approvedBy.trim() || null, effective_on: effective || null, ask_again: askAgain,
     });
     onSaved(data);
   });
@@ -196,7 +196,7 @@ function PageView({ teamId, itemId }: { teamId: number; itemId: number }) {
   const saved = (data: TeamLibraryItemDetail) => { setItem(data); setDialog(undefined); show(false); };
   const reload = () => { setDialog(undefined); removal.clearError(); load(); };
   const discard = () => item && void removal.run('discard', 'Could not discard the draft.', async () =>
-    saved((await teamLibraryApi.discardDraft(teamId, itemId, item.version)).data));
+    saved((await teamLibraryApi.discardDraft(teamId, itemId, item.version!)).data));
 
   // The same facts the PDF prints under the title, then who owns the page.
   const details = item ? [...(isDraft ? [] : adoptionFacts(item.adoption, user?.prefer_utc)),
@@ -260,7 +260,7 @@ function PageView({ teamId, itemId }: { teamId: number; itemId: number }) {
       </Paper>
       {/* ========== THE PAGE ========== */}
       {item.kind === 'page' && <Paper component="section" aria-label={item.title} sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' }}>
-        <MarkdownRender content={body ?? ''} emptyText="This page is empty." variant="colored" sx={taskListSx} />
+        <MarkdownRender content={body ?? ''} emptyText="This page is empty." variant="colored" sx={taskListSx} imagesAsText />
       </Paper>}
       {/* ========== READ AND UNDERSTOOD: about the version in force, so not beside a draft ========== */}
       {!isDraft && <ReadAndUnderstood teamId={teamId} item={item} onChanged={setItem} onReload={load} />}

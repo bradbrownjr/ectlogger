@@ -4,7 +4,7 @@ summary: Inviting a record to link an account, what happens when the person sign
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/invites-and-account-links/
@@ -43,7 +43,7 @@ Under **Account**, the record then shows where the invite stands:
 
 Opening the link changes nothing. It shows the team's name and asks the person to sign in, then to click **Link my account**. Only that click links anything. Two things can happen after it.
 
-**They sign in with the invited address.** An address counts if it is any address on their account, a backup sign-in address included. The record links at once: "Your account is linked to *team*." The record keeps its stage, units, titles and history. From then on its name and callsigns come from their account, and its email follows their sign-in address if the record's email was one of their account's addresses.
+**They sign in with the invited address.** An address counts if it is any address on their account, a backup sign-in address included. The record links at once: "Your account is linked to *team*." The record keeps its stage, units, titles and history. From then on its name and callsigns come from their account, and its email follows their sign-in address if the record already held that same address. Any other address on the record stays as it was, and the member can switch to their sign-in address themselves.
 
 **They sign in with another address.** The page says "You're signed in with a different address from the one this invite was sent to. You can still ask to link your account; a team lead will review it first." They can click **Link my account** to ask, or **Sign in with another account**. If they ask, the invite is used up, the record stays unlinked, and they see "Your account link is waiting for review." Nothing links until you decide.
 

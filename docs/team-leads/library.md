@@ -24,7 +24,7 @@ An item is one of four kinds.
 |---|---|
 | **File** | An uploaded PDF, office document, text file or image. Members download it |
 | **Link** | A web address to a document kept somewhere else |
-| **Page** | A page you write in the library, in the same Markdown editor the net script uses. A checklist is a page of checklist items |
+| **Page** | A page you write in the library, in the same Markdown editor the net script uses. A checklist is a page of checklist items. A page doesn't load images: it shows an image's description in its place |
 | **Pinned reference** | A document from the shared library that the team has chosen to show, with a note of its own |
 
 </div>
@@ -86,7 +86,7 @@ A pin is only a pointer. Removing it takes the reference off your team's list an
 
 A pinned reference shows only the **Title**, **Note for this team**, **Status** and **Who can see it**. Its edition and dates are the shared reference's own.
 
-**Owner** and **Deputy** can be a trainee, active member or reserve, and whoever holds the role now stays in the list. Naming someone gives them no permission. Their names show only to people who can see the directory, so a public item never reveals who is on the roster.
+**Owner** and **Deputy** can be a trainee, active member or reserve, and whoever holds the role now stays in the list. Naming someone gives them no permission. Their names show only to people who can see the directory, so a public item never reveals who is on the roster. When the owner or deputy leaves the team, only roster staff still see the name.
 
 A **Review due** tag is a prompt and nothing more. The item stays where it is until you change it.
 

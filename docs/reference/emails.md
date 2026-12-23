@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-10
+revised: 2026-12-23
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -45,11 +45,11 @@ These come from a team's roster, not from a net or a schedule, and they are not 
 
 | Email | Trigger | Recipients | To stop it |
 |---|---|---|---|
-| New application for *team* | Someone sends an application. A saved draft sends nothing. The email names the applicant and links to the applications list | Each of the team's administrators: the address they set for the team, or their sign-in address | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
+| New application for *team* | Someone sends an application. A saved draft sends nothing. The email names the applicant and links to the applications list | Each of the team's administrators, at their sign-in address. An address set for the team is used instead if it is one of the addresses on their account | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
 | Your application to *team* was approved | A team lead approves your application. It names your next step and links to the team page | The sign-in address of the person who applied | Nothing to turn off |
 | Your application to *team* | A team lead declines your application. It says the team did not approve it and gives no reason. It links to the team page only when the team is listed | The sign-in address of the person who applied | Nothing to turn off |
 | Link your account to *team* | A team lead invites a roster record to link an account. The link works once and expires after 14 days | The address the lead typed, which need not be one you sign in with | Ignore it, and the link expires. A lead can cancel it sooner. One person can send 25 a day, and one mailbox gets 3 a day |
-| Account to confirm on *team* | Someone used an invite but signed in with a different address from the one it went to, so a lead has to decide | Each of the team's administrators | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
+| Account to confirm on *team* | Someone used an invite but signed in with a different address from the one it went to, so a lead has to decide | Each of the team's administrators, at the same address as above | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
 
 </div>
 

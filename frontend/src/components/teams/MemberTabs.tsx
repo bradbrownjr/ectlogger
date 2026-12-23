@@ -187,10 +187,12 @@ function EmailField({ form }: { form: ProfileForm }) {
   // A record with an account can follow the sign-in address; one with no account has just a field.
   if (!member.has_account) return <TextValue form={form} field="email" label="Email" type="email" maxLength={255} sensitive="email" />;
   const mode = (form.value('email_mode') as string | null | undefined) ?? 'own';
-  const mine = member.actions.request_change;
+  // Only the member may choose their sign-in address. Staff see it where the member chose it, and can only move off it.
+  const mayFollow = member.actions.use_account_email === true;
+  if (!mayFollow && member.email_mode !== 'account') return <TextValue form={form} field="email" label="Email" type="email" maxLength={255} sensitive="email" />;
   return <>
     <TextField select fullWidth label="Email for the team" value={mode} disabled={form.busy} onChange={(event) => form.set('email_mode', event.target.value)}>
-      <MenuItem value="account">{mine ? 'Use my sign-in address' : 'Use the member\u2019s sign-in address'}</MenuItem>
+      <MenuItem value="account">{mayFollow ? 'Use my sign-in address' : 'Use the member\u2019s sign-in address'}</MenuItem>
       <MenuItem value="own">Use another address</MenuItem>
     </TextField>
     {mode === 'account'
@@ -215,7 +217,7 @@ export function ContactTab({ form, teamId, onBackgroundSent }: {
     <TextValue form={form} field="phone_home" label="Home phone" type="tel" maxLength={40} sensitive="phone" />
     <SwitchField form={form} field="ok_to_text" label="Okay to text" />
     <SwitchField form={form} field="ok_to_call" label="Okay to call" />
-    <TextValue form={form} field="address" label="Street address" multiline sensitive="address" />
+    <TextValue form={form} field="address" label="Street address" multiline maxLength={4000} sensitive="address" />
     <TextValue form={form} field="town" label="Town" maxLength={100} />
     <TextValue form={form} field="county" label="County" maxLength={100} />
     {/* ========== SHARING ========== */}

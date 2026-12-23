@@ -73,7 +73,7 @@ function LibraryPage({ teamId }: { teamId: number }) {
   const mayEdit = Boolean(library?.may_edit);
 
   const remove = (item: TeamLibraryItem) => void removal.run('remove', 'Could not remove the item.', async () => {
-    await teamLibraryApi.removeItem(teamId, item.id, item.version);
+    await teamLibraryApi.removeItem(teamId, item.id, item.version!);
     setDialog(undefined);
     loadLibrary();
   });

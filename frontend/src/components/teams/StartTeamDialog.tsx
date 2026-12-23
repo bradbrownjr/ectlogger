@@ -80,7 +80,7 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
               </TextField>
               <CountryRegionFields country={country} region={region} disabled={saving} onChange={(next) => { setCountry(next.country); setRegion(next.region); }} />
               <TeamProgramsField programs={programs} onChange={setPrograms} />
-              <TextField label="Description" multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
+              <TextField label="Description" multiline minRows={3} inputProps={{ maxLength: 4000 }} value={description} onChange={(event) => setDescription(event.target.value)} />
               <Typography variant="body2" color="text.secondary">A new team is not listed until its team administrator chooses to list it.</Typography>
             </Stack>
           </DialogContent>

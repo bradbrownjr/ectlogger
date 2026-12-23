@@ -29,6 +29,9 @@ STAGES = ("interested", "trainee", "active", "reserve", "historical", "external"
 # The stages that make someone a teammate: they see the team's directory,
 # and their grants count. Everything else grants nothing (5.2, 5.8).
 TEAMMATE_STAGES = frozenset({"trainee", "active", "reserve"})
+# Numbers are issued from a ledger as the highest so far plus one, so one
+# very large number would leave no next one that fits the column.
+MAX_UNIT_NUMBER = 999_999
 DISPOSITIONS = ("left", "transferred", "silent_key", "other")
 DEPLOYMENT = ("willing", "unable", "not_willing", "conditional", "unknown")
 PARTICIPATION = ("home", "mobile", "field", "remote")
@@ -66,6 +69,8 @@ GRANT_KINDS = (GRANT_TEAM_ADMIN, GRANT_ROSTER_MANAGER, GRANT_LIBRARY_EDITOR, GRA
 APPLICATION_STATUSES = ("draft", "pending", "approved", "declined", "withdrawn")
 # "other" carries the reviewer's own wording in next_step_note.
 NEXT_STEPS = ("meeting", "coordinator_call", "orientation", "mentor", "training", "introductory_net", "other")
+# How many times one account may submit to one team in 24 hours.
+APPLICATIONS_PER_DAY = 3
 ANSWER_STATES = ("answered", "skipped", "private")
 
 # ========== STAFF REVIEW (decision 4, 2026-12-08) ==========

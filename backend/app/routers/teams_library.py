@@ -179,8 +179,9 @@ def _file_summary(row: TeamLibraryFile) -> S.TeamLibraryFileSummary:
                                     size=row.size, uploaded_at=row.uploaded_at, is_current=row.is_current)
 
 
-async def _people(db, team_id, membership_ids):
-    """Owner and deputy names, from this team's roster only."""
+async def _people(db, team_id, membership_ids, access):
+    """Owner and deputy names, from this team's roster only. One who is not a
+    teammate (they left since) is named only to those who read the whole roster."""
     ids = {i for i in membership_ids if i is not None}
     if not ids:
         return {}
@@ -191,7 +192,7 @@ async def _people(db, team_id, membership_ids):
         .where(TeamMembership.team_id == team_id, TeamMembership.id.in_(ids))
     )
     return {m.id: S.TeamLibraryPerson(membership_id=m.id, name=display_name(m, u, p), callsign=display_callsign(m, u, p))
-            for m, u, p in rows}
+            for m, u, p in rows if m.stage in TEAMMATE_STAGES or A.may_see_full_roster(access)}
 
 
 def _adoption(access, row, model=S.TeamLibraryAdoption, **extra):
@@ -228,7 +229,14 @@ async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemRes
         refs = {r.id: r for r in (await db.scalars(select(LibraryReference).where(LibraryReference.id.in_(ref_ids)))).all()}
     people = {}
     if A.may_see_library_people(access):
-        people = await _people(db, team_id, [i.owner_membership_id for i in items] + [i.deputy_membership_id for i in items])
+        people = await _people(db, team_id, [i.owner_membership_id for i in items] + [i.deputy_membership_id for i in items],
+                               access)
+    # The item that replaced one, only when the viewer may read it: a staff item is not hinted at.
+    replaced_by = {item.superseded_by_id for item in items if item.superseded_by_id is not None}
+    if replaced_by:
+        found = await db.scalars(select(TeamLibraryItem).where(
+            TeamLibraryItem.team_id == team_id, TeamLibraryItem.id.in_(replaced_by)))
+        replaced_by = {row.id for row in found if A.may_read_library_item(access, row)}
 
     linked = set()
     if ids and A.may_edit_library(access):
@@ -248,7 +256,8 @@ async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemRes
             url=item.url, reference=_reference_response(ref) if ref is not None else None, edition=item.edition,
             effective_on=item.effective_on, review_on=item.review_on,
             owner=people.get(item.owner_membership_id), deputy=people.get(item.deputy_membership_id),
-            status=item.status, superseded_by_id=item.superseded_by_id, visibility=item.visibility,
+            status=item.status,
+            superseded_by_id=item.superseded_by_id if item.superseded_by_id in replaced_by else None, visibility=item.visibility,
             sort_order=item.sort_order, file=_file_summary(file) if file is not None else None,
             adoption=_adoption(access, adopted[item.id]) if item.id in adopted else None,
             has_draft=item.id in drafted if editor else None,
@@ -256,7 +265,9 @@ async def _item_responses(db, team_id, access, items, model=S.TeamLibraryItemRes
             confirmation=S.TeamLibraryOwnConfirmation(
                 confirmed_at=confirmed.confirmed_at if confirmed is not None else None, number=number,
                 recorded_by=confirmed.recorded_by_label if confirmed is not None else None) if item in asked else None,
-            created_at=item.created_at, updated_at=item.updated_at, version=item.version,
+            created_at=item.created_at, updated_at=item.updated_at,
+            # Saving a draft moves it, so only those who may see drafts are sent it. Only a change needs it.
+            version=item.version if editor else None,
             actions=dict(A.library_item_actions(access, item, linked=item.id in linked),
                          adopt=A.may_adopt_library_item(access, item, item.id in drafted)),
         ))
@@ -531,7 +542,7 @@ async def update_library_item(team_id: int, item_id: int, data: S.TeamLibraryIte
     for field, kind in own.items():
         if field in values and item.kind != kind:
             raise HTTPException(400, f"A {item.kind} item has no {field.replace('_id', '').replace('_', ' ')}.")
-    await L.check_item_links(db, team.id, values, item_id=item.id)
+    await L.check_item_links(db, team.id, values, item)
 
     # Taken before the status moves: a body sent with "adopted" on a draft item is what is adopted.
     body = values.pop("body", None)

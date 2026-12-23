@@ -43,7 +43,7 @@ const LibraryPagePrintView: React.FC<LibraryPagePrintViewProps> = ({ id, teamNam
         {/* ---------- The page's own title, and what edition it is ---------- */}
         <Box component="h2" sx={{ fontSize: 26, lineHeight: 1.2, fontWeight: 800, m: 0, mb: 0.5, overflowWrap: 'anywhere' }}>{title}</Box>
         {details.length > 0 && <Box sx={{ fontSize: 14, color: 'text.secondary', mb: 2 }}>{details.join(' · ')}</Box>}
-        <DocBody content={body} sx={printTaskListSx} />
+        <DocBody content={body} sx={printTaskListSx} imagesAsText />
         {/* ---------- Footer line: where the latest copy is ---------- */}
         <Box sx={{ mt: 3, fontSize: 12, color: 'text.secondary', overflowWrap: 'anywhere' }}>Latest copy: {address}</Box>
         <ReportFooter generatedAt={formatDateTime(now, preferUtc)} credit="From ECTLogger" />

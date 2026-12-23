@@ -6,6 +6,12 @@ import {
 const entry = (action: string, details: unknown = null) => ({ action, details });
 
 describe('describeTeamHistory', () => {
+  it('says what was handed over, and only how many when the names are not sent', () => {
+    const details = { count: 2, to: 'N1ABC', library: [{ title: 'Net plan', role: 'deputy' }], actions: [] };
+    expect(describeTeamHistory(entry('membership.handed_over', details))).toBe('Handed over 2 items to N1ABC: Net plan (deputy)');
+    expect(describeTeamHistory(entry('membership.handed_over', { count: 2, to: 'N1ABC' }))).toBe('Handed over 2 items to N1ABC');
+  });
+
   it('names a station test by station, combination and result, never its notes', () => {
     expect(describeTeamHistory(entry('membership.station_test_added', {
       station_id: 3, station: 'Go kit', test_id: 9, result: 'partial', notes: 'secret',

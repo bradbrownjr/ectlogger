@@ -17,6 +17,7 @@ from app.models import (
     TeamMembership, TeamMemberTag, TeamPolicySetting, TeamTagBoard, User,
 )
 from app.teams import hours as H
+from app.teams.access import load_team_access
 from app.teams.members import change_stage
 from app.teams.service import create_team
 from tests.test_teams_custom_fields import build, call
@@ -352,7 +353,7 @@ async def test_joining_and_leaving_during_the_year(w):
 async def test_stage_history_from_the_real_change(w):
     # change_stage writes the history this reads. A guest who becomes a trainee today.
     guest = await w.person("KC1AAAA", stage="external")
-    await change_stage(w.db, guest.member, {"stage": "trainee"}, w.lead)
+    await change_stage(w.db, guest.member, {"stage": "trainee"}, w.lead, await load_team_access(w.db, w.team, w.lead))
     now = datetime.now(timezone.utc)
     timeline = H.stage_timeline(guest.member, [
         (event_.created_at.replace(tzinfo=timezone.utc) if event_.created_at.tzinfo is None else event_.created_at,

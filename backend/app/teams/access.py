@@ -170,6 +170,20 @@ def may_change_setting(a: TeamAccess, entry) -> bool:
     return may_change_settings(a) and entry.changed_by == GRANT_TEAM_ADMIN
 
 
+STAGE_NEEDS_ADMIN = ("Only a team administrator can change this stage, because this person has permissions on the "
+                     "team.")
+
+
+def may_change_stage(a: TeamAccess, old_stage: Optional[str], new_stage: str, has_live_grant: bool) -> bool:
+    """Move a record the caller already manages to new_stage. A grant works
+    only at a teammate stage (5.8), so crossing that line on a record holding
+    a live one takes the grant away or gives it back: that needs
+    may_manage_grants. old_stage None: a record with no account yet, where the
+    grant works for nobody until one is linked."""
+    crosses = (old_stage in TEAMMATE_STAGES) != (new_stage in TEAMMATE_STAGES)
+    return not (crosses and has_live_grant) or may_manage_grants(a)
+
+
 def may_select_section_target(a: TeamAccess) -> bool:
     """A new link may name a discoverable section or the caller's own section."""
     return a.is_section_team and not a.archived and (a.discoverable or a.is_teammate)
@@ -177,6 +191,14 @@ def may_select_section_target(a: TeamAccess) -> bool:
 
 def may_see_section_links(a: TeamAccess) -> bool:
     return a.is_section_team and (may_answer_section_link(a) or may_see_members_view(a))
+
+
+def may_see_section_link(a: TeamAccess, link_status: str, may_open: bool) -> bool:
+    """One row of a section's links. Whoever answers them, and support access,
+    see every open one. Any other member of the section sees only an accepted
+    link to a team they may open: a pending request, or a hidden team, is not
+    named to them."""
+    return may_answer_section_link(a) or a.is_support_admin or (link_status == "active" and may_open)
 
 
 def may_review_applications(a: TeamAccess) -> bool:
@@ -264,6 +286,12 @@ def may_review_claims(a: TeamAccess) -> bool:
 
 def may_see_history(a: TeamAccess) -> bool:
     return a.is_team_admin or a.is_support_admin
+
+
+def may_see_history_titles(a: TeamAccess) -> bool:
+    """What library items and radio plans are called, in the history: the
+    team's administrator, not support access."""
+    return a.is_team_admin
 
 
 def may_export_directory(a: TeamAccess) -> bool:
@@ -910,7 +938,7 @@ ADDRESS = "address"          # address, town, county
 SHARING = "sharing"          # the two sharing choices and who changed them
 SKILLS = "skills"            # skills, other memberships
 BACKGROUND = "background"    # background check step, dates and agency (never the form or a result)
-RESTRICTED = "restricted"    # staff note, historical disposition
+RESTRICTED = "restricted"    # staff note, historical disposition; never on one's own record
 
 INVITE = "invite"            # invite address and status, scoped roster staff only (8)
 
@@ -975,10 +1003,13 @@ def member_read_groups(
     """
     if as_section_share:
         return _section_groups(t, section_share or {}) if may_see_section_share(a) else frozenset()
+    # Nobody reads the restricted fields of their own record, whatever they hold
+    # on the team: not a sole administrator, and not through support access.
+    own = frozenset({RESTRICTED}) if is_self(a, t) else frozenset()
     if a.is_roster_staff and in_roster_scope(a, t):
-        return ALL_GROUPS
+        return ALL_GROUPS - own
     if a.is_support_admin:
-        return RECORD_GROUPS
+        return RECORD_GROUPS - own
     # A unit-scoped manager whose own record sits outside their units still
     # reads it as its member does. Checked before the out-of-scope fallback
     # below, which is narrower than SELF_GROUPS.
@@ -1022,10 +1053,22 @@ def member_write_groups(a: TeamAccess, t: MemberTarget) -> FrozenSet[str]:
     to a reviewed field (stage, title, unit number) is a change request,
     not a write (may_request_change)."""
     if may_manage_member(a, t):
-        return RECORD_GROUPS | SELF_EDITABLE
+        groups = RECORD_GROUPS | SELF_EDITABLE
+        return groups - {RESTRICTED} if is_self(a, t) else groups
     if is_self(a, t) and not a.archived:
         return SELF_EDITABLE
     return frozenset()
+
+
+def may_write_staff_note(a: TeamAccess, t: MemberTarget) -> bool:
+    """Staff over the record, never on their own: they can't read it there."""
+    return RESTRICTED in member_write_groups(a, t)
+
+
+def may_use_account_email(a: TeamAccess, t: MemberTarget) -> bool:
+    """Show the team the member's sign-in address (email_mode "account"). Only
+    the member chooses this; staff would learn the address by choosing it."""
+    return is_self(a, t) and not a.archived
 
 
 def may_request_change(a: TeamAccess, t: MemberTarget) -> bool:
@@ -1345,6 +1388,12 @@ def may_see_training_records(a: TeamAccess, t: MemberTarget) -> bool:
 
 def may_see_training_notes(a: TeamAccess, t: MemberTarget) -> bool:
     return RESTRICTED in member_read_groups(a, t)
+
+
+def may_see_training_counts(a: TeamAccess, t: MemberTarget) -> bool:
+    """The roster's training columns on a row: staff over the record, their
+    own row included, and support."""
+    return (a.is_roster_staff and in_roster_scope(a, t)) or a.is_support_admin
 
 
 def may_manage_training_records(a: TeamAccess, t: MemberTarget) -> bool:
