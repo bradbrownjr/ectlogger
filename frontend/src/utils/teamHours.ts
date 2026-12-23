@@ -146,8 +146,11 @@ export function issueGroups(activity: Pick<HoursActivity, 'missing' | 'unresolve
   return [...groups.values()];
 }
 
+/** What Needs attention reads of an activity, from the Hours page or the Monthly report. */
+export type AttentionActivity = Pick<HoursActivity, 'key' | 'name' | 'date' | 'open' | 'net_id' | 'board_ids' | 'missing' | 'unresolved'>;
+
 /** Activities with something to fix, newest first, and how many entries they hold. */
-export function needsAttention(activities: readonly HoursActivity[]) {
+export function needsAttention<T extends Pick<HoursActivity, 'missing' | 'unresolved'>>(activities: readonly T[]) {
   const rows = activities.map((activity) => ({ activity, groups: issueGroups(activity) }))
     .filter((row) => row.groups.length).reverse();
   const count = rows.reduce((total, row) => total + row.groups.reduce((sum, group) => sum + group.people.length, 0), 0);

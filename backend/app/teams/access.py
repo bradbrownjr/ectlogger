@@ -265,6 +265,24 @@ def may_see_hours(a: TeamAccess) -> bool:
     return may_see_team_hours(a) or a.is_teammate
 
 
+def may_see_monthly_report(a: TeamAccess) -> bool:
+    """The monthly report (teams/monthly_report.py). It names who was where and
+    whose time is missing, so the people who see everyone's hours."""
+    return may_see_team_hours(a)
+
+
+def may_edit_monthly_report(a: TeamAccess) -> bool:
+    """Change a figure, its text or where an activity is counted. A team
+    administrator or whole-team roster manager: the report covers the whole
+    team, so a roster manager over units reads it only."""
+    return may_see_monthly_report(a) and (a.is_team_admin or a.roster_whole_team) and not a.archived
+
+
+def may_submit_monthly_report(a: TeamAccess) -> bool:
+    """Mark a month as submitted, or reopen it."""
+    return may_edit_monthly_report(a)
+
+
 def may_link_section(a: TeamAccess) -> bool:
     """Ask a section team to accept this team, or end the link."""
     return a.is_team_admin and not a.archived and not a.is_section_team

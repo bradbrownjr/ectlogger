@@ -51,7 +51,7 @@ export interface HoursReportData {
   team_name: string;
   /** False: the team's totals, and only the viewer's own rows. */
   whole_team: boolean;
-  actions: { export_csv: boolean };
+  actions: { export_csv: boolean; monthly_report: boolean };
   totals: HoursTotals & { activities: number };
   people: HoursPerson[];
   activities: HoursActivity[];

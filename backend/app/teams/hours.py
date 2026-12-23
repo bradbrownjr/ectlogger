@@ -238,6 +238,15 @@ def stage_timeline(member, changes, instant):
     return sorted(timeline, key=lambda step: step[0])
 
 
+def stage_at(member, timeline, at):
+    """The recorded stage at `at`, or None where the record has a gap. Before
+    the record was made, its earliest known stage."""
+    created = _utc(member.created_at)
+    if at < created:
+        return timeline[0][1]
+    return [stage for since, stage in timeline if since <= at or since == created][-1]
+
+
 def standing(member, timeline, at, zone):
     """"teammate", "external", a NOT_COUNTED key or an UNRESOLVED key.
 
@@ -250,7 +259,7 @@ def standing(member, timeline, at, zone):
         joined = min(joined, local_day(created, zone))
     before_joining = joined is not None and day < joined
     if at >= created:
-        stage = [stage for since, stage in timeline if since <= at or since == created][-1]
+        stage = stage_at(member, timeline, at)
     else:
         # A record typed in after the fact, from a sign-in sheet or for a long-time member.
         # A guest's record is only ever made because they attended. Anyone else counts from
@@ -338,7 +347,7 @@ def _callsign(value):
     return (value or "").strip().upper() or None
 
 
-async def _load_roster(db, team_id, zone, instant):
+async def load_stage_roster(db, team_id, zone, instant):
     rows = (await db.execute(
         select(TeamMembership, User, TeamMemberProfile)
         .outerjoin(User, User.id == TeamMembership.user_id)
@@ -580,7 +589,7 @@ async def load_activities(db, team_id, zone, first, last, instant=None):
     chosen = [a for a in headers.values() if first <= a.day <= last]
     if not chosen:
         return []
-    tally = _Tally(await _load_roster(db, team_id, zone, instant or datetime.now(timezone.utc)))
+    tally = _Tally(await load_stage_roster(db, team_id, zone, instant or datetime.now(timezone.utc)))
     tally.add_rows(chosen, nets, *await _load_rows(db, chosen))
     window = tally.window()
     if window:

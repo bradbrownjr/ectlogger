@@ -75,7 +75,8 @@ async def team_hours(team_id: int, db: Db, user: Viewer, period: str | None = No
     period, first, last, instant, activities = await _activities(db, team.id, zone, period)
     mine = None if A.may_see_team_hours(access) else access.membership_id
     return dict(period=period, first_day=first, last_day=last, timezone=zone, team_name=team.name,
-                as_of=instant.astimezone(ZoneInfo(zone)), actions={"export_csv": A.may_see_team_hours(access)},
+                as_of=instant.astimezone(ZoneInfo(zone)),
+                actions={"export_csv": A.may_see_team_hours(access), "monthly_report": A.may_see_monthly_report(access)},
                 **H.report(activities, zone, membership_id=mine))
 
 

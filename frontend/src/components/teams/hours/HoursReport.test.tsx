@@ -12,7 +12,7 @@ const who = (membership_id: number, callsign: string) => ({ membership_id, name:
 
 const data: HoursReportData = {
   period: '2026-03', first_day: '2026-03-01', last_day: '2026-03-31', timezone: 'America/New_York',
-  as_of: '2026-03-20T12:00:00-04:00', team_name: 'County', whole_team: true, actions: { export_csv: true },
+  as_of: '2026-03-20T12:00:00-04:00', team_name: 'County', whole_team: true, actions: { export_csv: true, monthly_report: true },
   totals: { ...figures(750, { overlap_here_minutes: 30, travel_minutes: 45 }), people: 2, activities: 1 },
   people: [{ ...figures(750), ...who(1, 'KC1AAAA'), activities: 1 }],
   external_totals: { ...figures(60), people: 1 },
@@ -59,7 +59,7 @@ describe('HoursReport', () => {
   });
 
   it('tells a teammate whose figures are whose', () => {
-    const html = render({ ...data, whole_team: false, actions: { export_csv: false }, externals: undefined, external_totals: undefined });
+    const html = render({ ...data, whole_team: false, actions: { export_csv: false, monthly_report: false }, externals: undefined, external_totals: undefined });
     for (const text of ['Team totals', 'Your hours', 'Your activities', 'Ask a team lead']) expect(html).toContain(text);
     expect(links(html)).toContain('/teams/2/members/4');
   });

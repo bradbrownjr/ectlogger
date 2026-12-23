@@ -1,4 +1,4 @@
-from pydantic import AwareDatetime, BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union
 from pydantic import AfterValidator
 from datetime import date, datetime, timezone
@@ -7875,6 +7875,133 @@ class TeamHoursResponse(BaseModel):
     activities: list[TeamHoursActivity]
     external_totals: TeamHoursTotals | None = None
     externals: list[TeamHoursPerson] | None = None
+
+
+# ---------- The monthly report, ARRL Form 2 (app/teams/monthly_report.py) ----------
+TeamReportValueKey = Literal[
+    "members", "net_sessions", "nts_sessions", "net_participants",
+    "count_8", "hours_8", "count_9", "hours_9", "count_10", "hours_10", "count_11", "hours_11",
+    "count_12", "hours_12", "count_13", "hours_13", "count_14", "hours_14", "count_15", "hours_15"]
+TeamReportRow = Literal["net", "8", "9", "10", "11", "12", "13", "14", "15", "off"]
+TeamReportTypedNumber = Annotated[float, Field(ge=0, le=1_000_000, allow_inf_nan=False)]
+
+
+class TeamReportPlacement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    row: TeamReportRow
+    reason: str | None = Field(None, max_length=200)
+
+
+class TeamMonthlyReportEdit(BaseModel):
+    """Only the keys sent change. null goes back to what ECTLogger works out."""
+    model_config = ConfigDict(extra="forbid")
+    values: dict[TeamReportValueKey, TeamReportTypedNumber | None] = Field(default_factory=dict)
+    texts: dict[Literal["activity_details", "comments"],
+                Annotated[str, Field(max_length=8000)] | None] = Field(default_factory=dict)
+    header: dict[Literal["section", "jurisdiction", "ec_name"],
+                 Annotated[str, Field(max_length=200)] | None] = Field(default_factory=dict)
+    placements: dict[str, TeamReportPlacement | None] = Field(default_factory=dict, max_length=500)
+
+
+class TeamMonthlyReportSubmit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # What the page showed, so nothing unseen is submitted.
+    fingerprint: str = Field(max_length=64)
+    confirmed_attention: int = 0
+
+
+class TeamReportText(BaseModel):
+    """value is typed when somebody typed one, otherwise drafted."""
+    drafted: str
+    typed: str | None
+    value: str
+
+
+class TeamReportValue(BaseModel):
+    """computed is None for an item ECTLogger can't count. minutes is set for
+    person-hours: the exact figure behind computed."""
+    computed: int | float | None
+    typed: int | float | None
+    value: int | float | None
+    minutes: int | None
+
+
+class TeamReportPerson(BaseModel):
+    membership_id: int
+    name: str | None
+    callsign: str | None
+
+
+class TeamReportMember(TeamReportPerson):
+    stage: str
+
+
+class TeamReportUnknownMember(TeamReportPerson):
+    reason: str
+    message: str
+
+
+class TeamReportAttendee(TeamReportPerson):
+    minutes: int
+
+
+class TeamReportActivity(BaseModel):
+    key: str
+    name: str
+    date: date
+    started_at: datetime
+    open: bool
+    net_id: int | None
+    board_ids: list[int]
+    row: TeamReportRow
+    default_row: TeamReportRow
+    why: str
+    moved: bool
+    reason: str | None
+    minutes: int
+    people: list[TeamReportAttendee]
+    guests: list[TeamReportAttendee]
+    stations: list[str]
+    missing: list[TeamHoursIssue]
+    unresolved: list[TeamHoursIssue]
+
+
+class TeamReportSubmitted(BaseModel):
+    at: datetime
+    by: str | None
+
+
+class TeamReportChange(BaseModel):
+    key: str
+    item: str
+    label: str
+    was: int | float | None
+    now: int | float | None
+
+
+class TeamMonthlyReportResponse(BaseModel):
+    month: str
+    # Items 8 to 15: number to name.
+    categories: dict[str, str]
+    first_day: date
+    last_day: date
+    timezone: str
+    team_name: str
+    as_of: datetime
+    over: bool
+    mapping_version: str
+    header: dict[str, TeamReportText]
+    values: dict[str, TeamReportValue]
+    texts: dict[str, TeamReportText]
+    activities: list[TeamReportActivity]
+    members: list[TeamReportMember]
+    unknown_members: list[TeamReportUnknownMember]
+    attention_count: int
+    submitted: TeamReportSubmitted | None
+    changed: list[TeamReportChange]
+    fingerprint: str
+    # edit, submit, reopen, export_csv (access.may_*_monthly_report and the month's state).
+    actions: dict[str, bool]
 
 
 class TeamTagBoardList(BaseModel):

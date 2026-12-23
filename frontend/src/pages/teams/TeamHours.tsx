@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, CircularProgress, Container, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Container, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import BackArrow from '../../components/teams/BackArrow';
 import HoursReport from '../../components/teams/hours/HoursReport';
@@ -12,6 +13,7 @@ import { teamHoursApi, type HoursReportData } from '../../services/teamHours';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../utils/teamExport';
 import { zoneName } from '../../utils/tagBoard';
+import { periodMode } from '../../utils/teamHours';
 import { teamViewKey } from '../../utils/teams';
 
 const titleSx = { typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, overflowWrap: 'anywhere' } as const;
@@ -97,6 +99,13 @@ function TeamHoursPage() {
       {data && <Typography variant="body2" color="text.secondary">
         {recordDate(data.first_day)} to {recordDate(data.last_day)} · {zoneName(data.timezone)}
       </Typography>}
+      {/* Shows when the API lets this viewer read the report (team staff). A chosen month carries over. */}
+      {data?.actions.monthly_report && <Box>
+        <Button component={RouterLink} variant="outlined" startIcon={<DescriptionOutlinedIcon />} sx={{ minHeight: 44 }}
+          to={`/teams/${teamId}/report${periodMode(period) === 'month' || period === 'last-month' ? `?month=${data.period}` : ''}`}>
+          Monthly report
+        </Button>
+      </Box>}
     </Stack></Paper>}
 
     {downloadError && <Alert severity="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}

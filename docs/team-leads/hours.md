@@ -4,7 +4,7 @@ summary: Reading the team's hours for a month, quarter, year or two dates, what 
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/hours/
@@ -23,6 +23,8 @@ The **Hours** page adds up the time people gave the team on its nets and tag boa
 Dates are in the team's time zone. The period is part of the page's address, so you can bookmark it or send it to another lead.
 
 The page shows the totals, then **People**, then **Activities**. Click an activity to see who was on it. External guests are listed separately and are not in the team's totals.
+
+For ARRL's Form 2, click **Monthly report** on this page. See [Monthly report](/docs/team-leads/monthly-report/).
 
 ## What counts
 

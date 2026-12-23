@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -139,6 +139,8 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Approve or decline those requests | The permission holder whose scope covers the record |
 | Review account links | The permission holder whose scope covers the record |
 | Review applications | Team administrators and roster managers over the whole team |
+| Read the [monthly report](/docs/team-leads/monthly-report/) | Team administrators and roster managers |
+| Change the monthly report, mark it as submitted or reopen it | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Change team details, list or archive, restore | Team administrators |
 | Change settings, units and permissions | Team administrators, while the team isn't archived |
 | Link a net or schedule to a team | Anyone who can edit the net or schedule and is a team administrator of that team, while the team isn't archived. Clearing the link needs only the right to edit it. Team administrators can also unlink it from the team page, unless it is **Team only** |
