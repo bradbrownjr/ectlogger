@@ -5,6 +5,7 @@ import { Alert, Box, Button, CircularProgress, Container, List, ListItem, ListIt
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import MemberDialog from '../../components/teams/MemberDialog';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
 import PlanVersionView from '../../components/teams/radio/PlanVersionView';
@@ -176,6 +177,7 @@ export default function TeamRadioPlan() {
   const { teamId, planId } = useParams();
   const { user, adminModeOpen } = useAuth();
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
+    <TeamTrail />
     <PlanPage key={`${teamId}-${planId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} planId={Number(planId)} />
   </Container>;
 }

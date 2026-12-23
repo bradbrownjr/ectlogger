@@ -1200,7 +1200,7 @@ A page that lists things (Nets, Schedule, Teams) opens with one header row, buil
 - **Sort order and view mode are small icon toggles**: a `ToggleButtonGroup` with `size="small"` and `exclusive`, one icon per choice (`fontSize="small"`), each with a tooltip saying what it does ("Sort alphabetically"). Sort comes before view mode. Never a select box or a row of its own.
 - **Filter and feed links are small `IconButton`s** placed before the toggles. The filter button opens the page's filter row (see Filter Rows) and turns primary while it is open.
 - **The create action is the page's FAB** at the bottom right with a tooltip ("Create new schedule", "Start a team"), never a button in the header. See Floating Action Buttons.
-  - **Exception: a team's Activities page** (Brad, 2026-12-22). **Start an activity** is a labelled contained button at the top of the list, with no FAB. Whoever starts one is often new to the app and standing at a door, and the button sits beside Log a meeting and Sign-in sheet, which are easy to confuse with it. Use one or the other, never both. Reference: `components/teams/boards/Activities.tsx`.
+  - **Exception: a team's Activities page** (Brad, 2026-12-22). **Start an activity** is a labelled contained button at the top of the list, with no FAB. Whoever starts one is often new to the app and standing at a door, and the button sits beside **More**. **Add a past meeting** is in the Past activities heading instead: beside the start button it was taken for the way to start a meeting (Brad, 2026-12-23). Use one or the other, never both. Reference: `components/teams/boards/Activities.tsx`.
 - Reference: `pages/Scheduler.tsx`, "HEADER WITH SORT, FILTER, AND VIEW TOGGLE".
 
 ## Back Links
@@ -1209,6 +1209,8 @@ Added 2026-12-08, after the Teams pages each opened with a "← Teams" or "← R
 
 - **A page the top bar leads to, or one opened straight from its list, has no back link**: the net view, a schedule's page, a team's page. The top bar's own item is the way back.
 - **A page under one of those** (a net's report or statistics, an ICS form, a team's roster, a member's profile) puts a small back `IconButton` with `ArrowBack` and `aria-label="Back to ..."` **before its title, in the title row**, never a button on a row of its own. Reference: `components/report/ReportPageHeader.tsx`.
+- **A page two or more levels under a team also names the way back** (Brad, 2026-12-23, after an activity took two presses of the arrow to reach the team). `components/teams/TeamTrail.tsx` is the first thing in the page's `Container`: links to the team and to the area, such as "Example County ARES > Activities", on one line above the title. The arrow still goes up one level. An area's own page has no trail, since its arrow already goes to the team, and a page with a trail doesn't repeat the team's name beside its title. `utils/teamTrail.ts` works it out from the address; its test fails for a deeper route with no area.
+- NN/g's advice is to link each parent level, keep the trail on one line and make its links big enough to tap ([breadcrumbs, 11 guidelines](https://www.nngroup.com/articles/breadcrumbs/)). Here the links are 44px tall and a long team name is cut short on a phone.
 
 ## Clickable Titles (`TitleLink.tsx`)
 

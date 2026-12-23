@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Alert, CircularProgress, Container, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import FieldsTab from '../../components/teams/manage/FieldsTab';
 import HistoryTab from '../../components/teams/manage/HistoryTab';
 import PermissionsTab from '../../components/teams/manage/PermissionsTab';
@@ -63,7 +64,7 @@ function ManagementPage({ teamId }: { teamId: number }) {
       {section ? <BackArrow to={`/teams/${teamId}/manage`} label="Back to Manage team" />
         : <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       {section?.label ?? 'Manage team'}
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {team && !section && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {!team && !error && <CircularProgress aria-label="Loading team" />}
@@ -114,6 +115,7 @@ export default function TeamManage() {
   const { user, adminModeOpen } = useAuth();
 
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    <TeamTrail />
     <ManagementPage key={`${teamId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} />
   </Container>;
 }

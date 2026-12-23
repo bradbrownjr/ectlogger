@@ -394,6 +394,30 @@ async def test_roll_call_answers_and_who_never_did(client, db, world, clock):
     assert all(row.membership_id is None for row in history)
 
 
+async def test_a_cancelled_roll_call_records_nothing_about_anyone(client, db, world, clock):
+    w = world
+    pat = await start(client, w.path, w.owner, w.pat.id)
+    sam = await start(client, w.path, w.owner, w.sam.id)
+    await request(client, "POST", w.path + "/roll-call/cancel", w.owner, status=409)
+    clock(5)
+    await request(client, "POST", w.path + "/roll-call", w.owner)
+    clock(6)
+    await request(client, "POST", f"{w.path}/tags/{pat['id']}/heard", w.account, {"channel": "self"})
+    await request(client, "POST", w.path + "/roll-call/cancel", w.account, status=403)
+    header = await request(client, "POST", w.path + "/roll-call/cancel", w.owner)
+    assert header["roll_call_started_at"] is None and header["unanswered_count"] == 0
+    assert header["actions"]["start_roll_call"] and not header["actions"]["end_roll_call"]
+    found = (await rows(w))[0]
+    # The answer already given is real contact and stays. Sam's history is as it was.
+    assert found[w.pat.id]["last_heard_source"] == "self"
+    assert found[w.sam.id]["events"] == sam["events"] and not found[w.sam.id]["unanswered"]
+    # Closing afterward adds nothing either.
+    await request(client, "POST", w.path + "/close", w.owner, {"acknowledged_membership_ids": [w.pat.id, w.sam.id]})
+    assert "roll_call_unanswered" not in [entry["kind"] for row in (await rows(w))[0].values() for entry in row["events"]]
+    history = (await db.scalars(select(TeamHistory).where(TeamHistory.action == "team.tag_roll_call_cancelled"))).one()
+    assert json.loads(history.details) == {"board_id": w.board["id"]} and history.membership_id is None
+
+
 async def test_closing_ends_an_open_roll_call(client, db, world, clock):
     w = world
     await start(client, w.path, w.owner, w.pat.id)

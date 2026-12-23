@@ -3,6 +3,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import { ActivitiesList, OneActivity } from '../../components/teams/boards/Activities';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamLocationApi, type TeamDetail, type TeamLocationList } from '../../services/api';
@@ -60,6 +61,7 @@ export default function TeamActivities() {
   const activity = activityId === undefined ? undefined : Number(activityId);
   const valid = Number.isSafeInteger(team) && team > 0 && (activity === undefined || (Number.isSafeInteger(activity) && activity > 0));
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    <TeamTrail />
     {valid ? <ActivitiesPage key={`${team}-${user?.id}-${adminModeOpen}`} teamId={team} activityId={activity} />
       : <Alert severity="info">Activity not found.</Alert>}
   </Container>;

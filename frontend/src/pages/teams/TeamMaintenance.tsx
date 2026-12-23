@@ -20,6 +20,7 @@ import PrintIcon from '@mui/icons-material/Print';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import TeamTabs from '../../components/teams/TeamTabs';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import TitleLink from '../../components/shared/TitleLink';
 import MemberDialog from '../../components/teams/MemberDialog';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
@@ -186,6 +187,7 @@ function Queue({ team }: { team: number }) {
   }
   return (
     <Container maxWidth="lg" sx={{ my: { xs: 2, sm: 4 }, pb: 10 }}>
+      <TeamTrail />
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" useFlexGap flexWrap="wrap" gap={1}>
           <Typography

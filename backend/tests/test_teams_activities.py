@@ -83,7 +83,7 @@ async def test_each_kind_starts_as_its_form_does(client, db, owner, kind, purpos
     assert (board["kind"], board["is_meeting"], board["check_minutes"], board["purposes"]) == (kind, meeting, minutes, purposes)
     await start(client, path, owner, target.id)
     actions = (await shown(client, path, owner))["actions"]
-    assert actions["everyone_out"] == actions["code"] == meeting and actions["edit_meeting"]
+    assert actions["everyone_out"] == meeting and actions["edit_meeting"] and actions["code"]
     if not meeting:
         await request(client, "POST", path + "/everyone-out", owner, {}, 403)
     # Closing is guarded whichever it is.

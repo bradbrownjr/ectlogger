@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { meetingWindow, personTime, placeFields, placeValue } from './meeting';
+import { meetingWindow, notOver, personTime, placeFields, placeValue } from './meeting';
 
 const zone = 'America/New_York';
 describe('meeting times', () => {
@@ -13,6 +13,14 @@ describe('meeting times', () => {
     expect(arrival('18:45')).toBe('2026-01-08T23:45:00.000Z');
     expect(arrival('20:30')).toBe('2026-01-09T01:30:00.000Z');
     expect(departure('21:40')).toBe('2026-01-09T02:40:00.000Z');
+  });
+  it('knows a meeting that is still going on, in the team\'s zone', () => {
+    // 21:00 Eastern is 02:00 UTC the next day.
+    expect(notOver(evening, zone, Date.parse('2026-01-09T01:59:00Z'))).toBe(true);
+    expect(notOver(evening, zone, Date.parse('2026-01-09T02:00:00Z'))).toBe(false);
+    expect(notOver(undefined, zone)).toBe(false);
+    // An hour that doesn't exist is reported when it is saved, not here.
+    expect(notOver(meetingWindow('2027-03-14', '01:00', '02:30'), zone, 0)).toBe(false);
   });
   it('carries a session past midnight', () => {
     const night = meetingWindow('2026-01-08', '22:00', '02:00');

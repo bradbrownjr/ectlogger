@@ -37,6 +37,15 @@ function onDay(date: string, days: number, time: string) {
 export function meetingWindow(date: string, start: string, end: string) {
   return { start: `${date}T${start}`, end: onDay(date, end < start ? 1 : 0, end) };
 }
+/** Whether a meeting typed in as past ends later than now. A time that doesn't exist is left for Save to report. */
+export function notOver(window: { end: string } | undefined, zone: string, now = Date.now()) {
+  if (!window) return false;
+  try {
+    return Date.parse(instant(window.end, zone) ?? '') > now;
+  } catch {
+    return false;
+  }
+}
 /** The day somebody's own time falls on: during the meeting if it can be, else the nearest day to its start or end. */
 export function personTime(time: string, window: { start: string; end: string }, side: 'start' | 'end', zone: string) {
   if (!time) return null;

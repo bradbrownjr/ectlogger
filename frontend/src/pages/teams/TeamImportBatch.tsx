@@ -3,6 +3,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Step, StepButton, Stepper, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import ColumnsStep from '../../components/teams/imports/ColumnsStep';
 import ImportBatchFacts from '../../components/teams/imports/ImportBatchFacts';
 import ReviewStep from '../../components/teams/imports/ReviewStep';
@@ -54,7 +55,6 @@ function ImportBatchPage() {
   const validIds = Number.isSafeInteger(id) && id >= 1 && Number.isSafeInteger(batch) && batch >= 1;
 
   const [detail, setDetail] = useState<TeamImportDetail | null>(null);
-  const [teamName, setTeamName] = useState('');
   const [units, setUnits] = useState<TeamUnitResponse[]>([]);
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(!validIds);
@@ -81,19 +81,18 @@ function ImportBatchPage() {
     setChoices(initialMeaningChoices(next.value_needs));
   }, []);
 
-  // ---------- Load the batch, the team's name and its units ----------
+  // ---------- Load the batch and the team's units ----------
   useEffect(() => {
     if (!validIds) return undefined;
     let active = true;
     (async () => {
       try {
-        const [loaded, team, unitList] = await Promise.allSettled([teamImportApi.get(id, batch), teamApi.get(id), teamApi.units(id)]);
+        const [loaded, unitList] = await Promise.allSettled([teamImportApi.get(id, batch), teamApi.units(id)]);
         if (!active) return;
         if (loaded.status === 'rejected') throw loaded.reason;
         const next = loaded.value.data;
         applyDetail(next);
         setError('');
-        setTeamName(team.status === 'fulfilled' ? team.value.data.name : '');
         setUnits(unitList.status === 'fulfilled' ? unitList.value.data : []);
         // A draft never mapped starts at Columns; one that was goes back to Review. A finished one is Review only.
         if (firstLoad.current) setStep(next.status === 'draft' && next.mapping === null ? 0 : REVIEW);
@@ -214,7 +213,9 @@ function ImportBatchPage() {
   const reviewFilter = detail?.status === 'reversed' && (detail.counts.reversal?.kept ?? 0) > 0 ? 'kept' : undefined;
   const backTo = `/teams/${id}/roster/import`;
 
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    <TeamTrail />
+    <Stack spacing={2}>
     {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <BackArrow to={backTo} label="Back to imports" />Import unavailable</Typography></Paper>}
     {error && <TeamError message={error} onReload={reload} />}
@@ -224,7 +225,6 @@ function ImportBatchPage() {
       <Box>
         <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
           <BackArrow to={backTo} label="Back to imports" />Import
-          <Typography component="span" variant="subtitle1" color="text.secondary">{teamName}</Typography>
         </Typography>
         <Typography sx={{ overflowWrap: 'anywhere' }}>{detail.source_name}</Typography>
         {importHasSource(detail.kind) && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Source: {detail.namespace}</Typography>}

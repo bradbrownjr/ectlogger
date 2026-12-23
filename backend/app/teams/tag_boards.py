@@ -752,6 +752,19 @@ async def end_roll_call(db, access, board, user):
     await _finish_roll_call(db, board, user)
 
 
+async def cancel_roll_call(db, access, board, user):
+    """Stop a roll call without recording anyone as unanswered, for one started
+    by mistake. An answer already given stays: that person was heard from."""
+    if not A.may_close_tag_board(access, board):
+        raise HTTPException(403, DENIED)
+    if not A.may_end_roll_call(access, board):
+        raise HTTPException(409, "This roll call has ended.")
+    db.add(_board_event(board, user, "roll_call_cancelled", now()))
+    board.roll_call_started_at = None
+    record_team_history(db, board.team_id, "team.tag_roll_call_cancelled", user, details={"board_id": board.id})
+    await db.flush()
+
+
 # ========== VISITS AND EVENTS ==========
 
 async def _check_location(db, access, location_id, current=None):

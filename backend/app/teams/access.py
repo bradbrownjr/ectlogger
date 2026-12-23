@@ -2185,7 +2185,7 @@ class OwnTag:
 def may_show_tag_board_code(a: TeamAccess, board) -> bool:
     """The code holds only the board's address, so any teammate may hold it up."""
     return (may_see_tag_boards(a) and not a.archived and board.team_id == a.team_id
-            and board.is_meeting and board.closed_at is None)
+            and board.closed_at is None)
 
 
 def may_tag_out_attendees(a: TeamAccess, board, own: OwnTag) -> bool:

@@ -5,8 +5,8 @@ import ShareLinkField from '../../scheduler/ShareLinkField';
 import { tagBoards, type Header } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
 
-// ========== MEETING QR CODE ==========
-/** The code opens this meeting. Whoever scans it signs in and taps Tag me in themselves.
+// ========== ACTIVITY QR CODE ==========
+/** The code opens this activity. Whoever scans it signs in and taps Tag me in themselves.
  * The keeper has it on the page; for everyone else it is a button. */
 export default function BoardCode({ team, board, onBoard }: { team: number; board: Header; onBoard: boolean }) {
   const [code, setCode] = useState<{ url: string; image: string }>();

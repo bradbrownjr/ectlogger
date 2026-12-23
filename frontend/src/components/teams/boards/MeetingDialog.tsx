@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import axios from 'axios';
-import { Autocomplete, Box, Checkbox, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Checkbox, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import MemberDialog from '../MemberDialog';
 import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import { teamApi, type TeamIdentity } from '../../../services/api';
 import { tagBoards, type Board, type ActivityKind, type Header, type MeetingOpening, type MeetingOptions, type Person, type Purpose } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
-import { meetingWindow, personTime, placeFields, placeValue } from '../../../utils/meeting';
+import { meetingWindow, notOver, personTime, placeFields, placeValue, type PlaceFields } from '../../../utils/meeting';
 import { sheetDate } from '../../../utils/signInSheet';
 import { instant, personLabel, zoneName } from '../../../utils/tagBoard';
 import { PlaceChoice, PurposeChoices } from './MeetingFields';
 
+/** What was typed in one of these windows, carried to the other. */
+export interface MeetingDraft { name: string; place: PlaceFields; purposes: Purpose[] }
 interface Props {
   team: number;
   /** live: start a meeting or work session now. log: type in one that is over. add: people left out of a logged one. */
@@ -23,6 +25,10 @@ interface Props {
   /** With live: which of the two, and what starts it. */
   kind?: ActivityKind;
   start?: (data: MeetingOpening) => Promise<void>;
+  /** With live: already typed in Add a past meeting. */
+  draft?: MeetingDraft;
+  /** With log: the meeting is still going on, so start it instead. */
+  startInstead?: (draft: MeetingDraft) => void;
   /** With live: the choice of kind, above the fields. */
   children?: ReactNode;
   dismiss: () => void;
@@ -31,18 +37,18 @@ interface Props {
 interface Times { in: string; out: string; travel: string }
 interface GuestRow extends Times { key: number; name: string; agency: string; title: string; phone: string; email: string }
 const noTimes: Times = { in: '', out: '', travel: '' };
-const titles = { live: 'Start an activity', log: 'Log a meeting', add: 'Add attendees' };
+const titles = { live: 'Start an activity', log: 'Add a past meeting', add: 'Add attendees' };
 const actionLabels = { live: 'Start', log: 'Save meeting', add: 'Add' };
 
-export default function MeetingDialog({ team, mode, board, locations, names = [], kind = 'meeting', start, children, dismiss, done }: Props) {
+export default function MeetingDialog({ team, mode, board, locations, names = [], kind = 'meeting', start, draft, startInstead, children, dismiss, done }: Props) {
   const [options, setOptions] = useState<MeetingOptions>();
   // The name the last meeting was looked up for, so typing doesn't ask on every letter.
   const [lookup, setLookup] = useState<string>();
-  const [name, setName] = useState('');
-  const [place, setPlace] = useState({ site: 'text', text: '' });
-  const [chosen, setChosen] = useState<Purpose[]>([]);
+  const [name, setName] = useState(draft?.name ?? '');
+  const [place, setPlace] = useState<PlaceFields>(draft?.place ?? { site: 'text', text: '' });
+  const [chosen, setChosen] = useState<Purpose[]>(draft?.purposes ?? []);
   // What was typed here is never replaced by the last meeting's.
-  const touched = useRef({ name: false, place: false, purposes: false });
+  const touched = useRef({ name: Boolean(draft), place: Boolean(draft), purposes: Boolean(draft) });
   const [when, setWhen] = useState({ date: '', start: '', end: '' });
   const [people, setPeople] = useState<Person[]>([]);
   const [times, setTimes] = useState<Record<number, Times>>({});
@@ -140,6 +146,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
     disabled={!options || (mode === 'add' && !people.length && !guests.length)} onClose={dismiss} onSubmit={submit}>
     {children}
     {/* ========== THE MEETING ========== */}
+    {mode === 'log' && <Typography>For a meeting that's already over, such as one on a paper sign-in sheet. For one going on now, use Start an activity.</Typography>}
     {mode !== 'add' && <>
       <Autocomplete freeSolo options={names} inputValue={name}
         onInputChange={(_, value, reason) => { if (reason !== 'reset') touched.current.name = true; setName(value); }}
@@ -153,6 +160,11 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
             onChange={event => setWhen({ ...when, [key]: event.target.value })} />)}
         </Box>
         <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' The meeting ends the next day.'}</Typography>
+        {/* Shows as soon as the end typed is later than now, before anyone fills in the rest. */}
+        {notOver(window, zone) && <Alert severity="warning" action={startInstead && <Button color="inherit"
+          onClick={() => startInstead({ name, place, purposes: chosen })}>Start it now</Button>}>
+          This meeting isn't over yet. To take attendance while it's going on, start it instead.
+        </Alert>}
       </>}
       <PlaceChoice value={place} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
       <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
@@ -168,7 +180,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
     </>}
     {/* ========== WHO CAME ========== */}
     {mode !== 'live' && options && <>
-      <Typography component="h3" variant="h6">Attendees{!!(people.length + guests.length) && ` (${people.length + guests.length})`}</Typography>
+      <Typography component="h3" variant="h6">Who was there{!!(people.length + guests.length) && ` (${people.length + guests.length})`}</Typography>
       {last && !!returning.length && <Box>
         <Button variant="outlined" onClick={() => setPeople(current => [...current, ...returning])}>
           Everyone who came last time ({returning.length})

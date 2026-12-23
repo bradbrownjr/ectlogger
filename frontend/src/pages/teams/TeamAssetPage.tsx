@@ -7,6 +7,7 @@ import {
 import GuideSection from '../../components/teams/guides/GuideSection';
 import AntennaSection from '../../components/teams/sweeps/AntennaSection';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import MoreMenu from '../../components/shared/MoreMenu';
 import TitleLink from '../../components/shared/TitleLink';
 import MaintenanceSection from '../../components/teams/maintenance/MaintenanceSection';
@@ -234,6 +235,7 @@ export default function TeamAssetPage() {
   }
   // Bottom padding keeps the last history row clear of the floating info button.
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 10 }}>
+    <TeamTrail />
     {/* Sign-in and admin mode change what the server sends, so the page starts over when either does. */}
     <AssetPage key={`${team}-${asset}-${user?.id}-${adminModeOpen}`} teamId={team} assetId={asset} />
   </Container>;

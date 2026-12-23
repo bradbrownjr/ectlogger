@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import ReportPaper from '../../components/report/ReportPaper';
 import Sensitive from '../../components/shared/Sensitive';
 import { useAuth } from '../../contexts/AuthContext';
@@ -115,6 +116,7 @@ export default function TeamDonationLetterPage() {
     return <Container maxWidth="md" sx={{ mt: 4 }}><Alert severity="info">Letter not found.</Alert></Container>;
   }
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 10 }}>
+    <TeamTrail />
     <LetterPage key={`${team}-${asset}-${event}-${user?.id}-${adminModeOpen}`} teamId={team} assetId={asset} eventId={event} />
   </Container>;
 }

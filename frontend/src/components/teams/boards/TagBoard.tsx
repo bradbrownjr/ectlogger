@@ -31,7 +31,7 @@ const states = { in: 'In', out: 'Out', en_route: 'En route' };
 const events: Record<string, string> = {
   ...states, moved: 'Moved', restored: 'Put back', edited: 'Edited', voided: 'Voided', expected_out_changed: 'Expected out changed',
   expected_in_changed: 'Expected arrival changed',
-  heard: 'Heard from', confirmed: 'Confirmed', roll_call_unanswered: 'No answer to roll call',
+  heard: 'Heard from', confirmed: 'Confirmed', roll_call_unanswered: 'Roll call: no answer recorded',
 };
 const panel = { p: { xs: 2, sm: 3 } };
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
@@ -171,9 +171,16 @@ export default function TagBoard({ team, locations, initial }: Props) {
     {detail && view.roll_call_started_at && <Paper component="section" aria-label="Roll call" sx={{ ...panel, border: 1, borderColor: 'warning.main' }}>
       <Box sx={{ ...wrap, justifyContent: 'space-between' }}>
         <Typography component="h2" variant="h6">Roll call · {unanswered.length} not answered</Typography>
-        {actions.end_roll_call && <Button variant="outlined" busy={acting} onClick={() => act(() => api.endRollCall(view.id))}>End roll call</Button>}
+        {/* Cancel is for one started by mistake. Ending writes to the history of whoever is still listed. */}
+        {actions.end_roll_call && <Box sx={wrap}>
+          <Button busy={acting} onClick={() => act(() => api.cancelRollCall(view.id))}>Cancel roll call</Button>
+          <Button variant="outlined" busy={acting} onClick={() => act(() => api.endRollCall(view.id))}>End roll call</Button>
+        </Box>}
       </Box>
       <Typography variant="body2" color="text.secondary">Started {when(view.roll_call_started_at)}</Typography>
+      {actions.end_roll_call && !!unanswered.length && <Typography variant="body2" color="text.secondary">
+        Ending it adds "no answer recorded" to the history of everyone still listed. Cancelling adds nothing.
+      </Typography>}
       {!unanswered.length && <Typography>Everyone has answered.</Typography>}
       <Stack component="ul" sx={stripedRows}>
         {unanswered.map(row => <Box component="li" key={row.id} sx={{ ...wrap, justifyContent: 'space-between' }}>
@@ -204,7 +211,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
         <Stack spacing={0.5} sx={{ minWidth: 0 }}>
           <Typography>{[kindLabel(view.kind), view.place, view.keeper && `Run by ${view.keeper}`].filter(Boolean).join(' · ')}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {view.logged ? `Logged by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)}`
+            {view.logged ? `Added by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)}`
               : `Started ${when(view.opened_at)}${view.opened_by && view.opened_by !== view.keeper ? ` by ${view.opened_by}` : ''}${view.closed_at ? ` · Closed ${when(view.closed_at)}` : ''}`} {zoneName(view.timezone)}
           </Typography>
           {/* Purposes and notes, for those who may see its people. */}
@@ -219,7 +226,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
           </Typography>}
           {view.notes && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 0.5 }}>{view.notes}</Typography>}
         </Stack>
-        {/* The code itself, for whoever is running an open meeting on a screen people can walk up to.
+        {/* The code itself, for whoever is running an open activity on a screen people can walk up to.
             On a phone, and for everyone else, it is a button. */}
         {actions.code && running && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode team={team} board={view} onBoard /></Box>}
       </Box>

@@ -5,6 +5,7 @@ import { Alert, Box, Button, CircularProgress, Container, IconButton, Paper, Sta
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import TeamError from '../../components/teams/TeamError';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
 import NewFrequencyDialog from '../../components/teams/radio/NewFrequencyDialog';
@@ -176,6 +177,7 @@ export default function TeamRadioPlanEdit() {
   const { teamId, planId } = useParams();
   const { user, adminModeOpen } = useAuth();
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
+    <TeamTrail />
     <Editor key={`${teamId}-${planId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} planId={planId === undefined ? undefined : Number(planId)} />
   </Container>;
 }

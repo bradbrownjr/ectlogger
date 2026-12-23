@@ -108,6 +108,7 @@ describe('describeTeamHistory', () => {
   it('gives roll call and overdue counts without names', () => {
     expect(describeTeamHistory(entry('team.tag_roll_call_started', { board_id: 4, called: 1 }))).toBe('Started a roll call: 1 person called');
     expect(describeTeamHistory(entry('team.tag_roll_call_ended', { board_id: 4, unanswered: 2 }))).toBe('Ended a roll call: 2 not answered');
+    expect(describeTeamHistory(entry('team.tag_roll_call_cancelled', { board_id: 4 }))).toBe('Cancelled a roll call');
     expect(describeTeamHistory(entry('team.tag_overdue_digest', { board_id: 4, overdue: 3 }))).toBe('Emailed about overdue people: 3 people');
     expect(describeTeamHistory(entry('team.tag_board_exported', { board_id: 4, export_number: 1, rows: 1 }))).toBe("Exported an activity's attendance: 1 row");
     expect(describeTeamHistory(entry('team.tag_board_exported', { board_id: 4, export_number: 2, rows: 3 }))).toBe("Exported an activity's attendance: 3 rows, export 2");

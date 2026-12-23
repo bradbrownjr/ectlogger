@@ -3,6 +3,7 @@ import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'rea
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import ImportBatchFacts from '../../components/teams/imports/ImportBatchFacts';
 import ImportUploadCard from '../../components/teams/imports/ImportUploadCard';
 import { useAuth } from '../../contexts/AuthContext';
@@ -55,7 +56,9 @@ function TeamImportsPage() {
 
   const loading = !batches && !error && !unavailable;
 
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    <TeamTrail />
+    <Stack spacing={2}>
     {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />Imports unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
@@ -69,7 +72,6 @@ function TeamImportsPage() {
           : team.may_import_kinds?.includes('members')
             ? <BackArrow to={`/teams/${id}/roster`} label="Back to the roster" />
             : <BackArrow to={`/teams/${id}/equipment`} label="Back to equipment" />}Imports
-        <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
       </Typography>
 
       {/* ========== UPLOAD ========== */}

@@ -86,7 +86,7 @@ async def test_ordinary_board_keeps_its_timer_and_needs_a_place(client, db, owne
     await request(client, "POST", root, owner, {**MEETING, "place": {"location_id": 999}}, 422)
     path, board = await opened(client, team, owner)
     assert board["check_minutes"] == 60 and not board["is_meeting"]
-    for action in ("code", "tag_out_attendees", "everyone_out", "edit_meeting", "add_attendees", "claim"):
+    for action in ("tag_out_attendees", "everyone_out", "edit_meeting", "add_attendees", "claim"):
         assert not board["actions"][action], action
     await tag_me(client, path, users["member"], target.id, 422)
     await tag_me(client, path, users["member"], target.id, place=HALL)
@@ -105,8 +105,9 @@ async def test_code_holds_the_address_and_tags_nobody(client, db, owner):
         await request(client, "GET", path + "/code", user, status=403)
     await request(client, "POST", path + "/close", owner, {})
     await request(client, "GET", path + "/code", owner, status=403)
-    ordinary, _ = await opened(client, team, owner)
-    await request(client, "GET", ordinary + "/code", owner, status=403)
+    # A drill has one too.
+    ordinary, drill = await opened(client, team, owner)
+    assert (await request(client, "GET", ordinary + "/code", owner))["url"].endswith(f"/activities/{drill['id']}")
 
 
 # ========== ONE ATTENDEE TAGS ANOTHER OUT ==========

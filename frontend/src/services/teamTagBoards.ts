@@ -320,6 +320,8 @@ export function tagBoards(team: number) {
     close: (id: number, ids: number[]) => api.post<Header>(`${root}/${id}/close`, { acknowledged_membership_ids: ids }),
     startRollCall: (id: number) => api.post<Header>(`${root}/${id}/roll-call`),
     endRollCall: (id: number) => api.post<Header>(`${root}/${id}/roll-call/end`),
+    /** Stops it with nothing recorded about whoever hasn't answered. */
+    cancelRollCall: (id: number) => api.post<Header>(`${root}/${id}/roll-call/cancel`),
     heard: (id: number, row: number, data: { channel: Channel; at?: string | null; note?: string | null }) =>
       api.post<Visit>(`${root}/${id}/tags/${row}/heard`, data),
     guest: (id: number, data: Guest) => api.post<Person>(`${root}/${id}/guests`, data),

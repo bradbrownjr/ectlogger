@@ -12,7 +12,7 @@ export const kindLabels: Record<ActivityKind, string> = {
 export const activityKinds = Object.keys(kindLabels) as ActivityKind[];
 /** One started before there were kinds has none. */
 export const kindLabel = (kind: ActivityKind | null | undefined) => kind ? kindLabels[kind] : 'Activity';
-/** Run as a meeting: a place of its own, a QR code, and everyone tagged out at the end. */
+/** Run as a meeting: a place of its own, and everyone tagged out at the end. */
 export const runsAsMeeting = (kind: ActivityKind) => kind === 'meeting' || kind === 'work_session';
 
 // ========== ADDRESSES ==========

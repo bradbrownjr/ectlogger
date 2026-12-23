@@ -70,7 +70,7 @@ async def meeting_options(team_id: int, db: Db, user: Viewer, name: str | None =
 
 @router.get("/{board_id}/code", response_model=S.TeamTagBoardCode)
 async def board_code(team_id: int, board_id: int, db: Db, user: Viewer):
-    """A meeting's address and its QR code. Reading either tags nobody."""
+    """An open activity's address and its QR code. Reading either tags nobody."""
     access, board = await _board_for(db, team_id, board_id, user)
     return meetings.board_code(access, board)
 
@@ -169,6 +169,16 @@ async def end_roll_call(team_id: int, board_id: int, db: Db, user: Viewer):
     """End the roll call and record who never answered."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
     await boards.end_roll_call(db, access, board, user)
+    result = await boards.header(db, access, board)
+    await _commit_and_broadcast(db, board)
+    return result
+
+
+@router.post("/{board_id}/roll-call/cancel", response_model=S.TeamTagBoardHeader)
+async def cancel_roll_call(team_id: int, board_id: int, db: Db, user: Viewer):
+    """Stop a roll call and record nothing about whoever hasn't answered."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    await boards.cancel_roll_call(db, access, board, user)
     result = await boards.header(db, access, board)
     await _commit_and_broadcast(db, board)
     return result

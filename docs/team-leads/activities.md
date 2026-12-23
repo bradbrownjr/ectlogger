@@ -1,6 +1,6 @@
 ---
 title: Activities
-summary: Start a meeting, work session, drill or activation, record arrivals and departures, move people between activities, find anyone overdue, call the roll, close, log a past meeting, set up a sign-in tablet, and send attendance to a served agency.
+summary: Start a meeting, work session, drill or activation, record arrivals and departures, move people between activities, find anyone overdue, call the roll, close, add a past meeting, set up a sign-in tablet, and send attendance to a served agency.
 kind: How-to
 audience: Whoever runs an activity, team administrators and roster managers
 owner: KC1JMH
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/activities/
 
 An activity is a meeting, a work session, a drill or an activation. Each has a **tag board**, the live list of who's on the way, who's at each place and who's left. The person running it is shown after **Run by**.
 
-On the team's page, **Open now** lists what's running, with **Tag me in** beside a meeting. The **Activities** card there opens the list of what's open and what's past. Choose one to open it. The arrow before its name goes back to the list.
+On the team's page, **Open now** lists what's running, with **Tag me in** beside a meeting. The **Activities** card there opens the list of what's open and what's past. Choose one to open it. The arrow before its name goes back to the list, and the links above it go to the list or straight to the team's page.
 
 An activity's page shows what it is, where it is and who runs it, then the buttons you're likely to need, then **People**. **More** holds the rest, such as **Hand over**, **Purpose and notes** and **Export CSV**. Buttons you can't use don't show.
 
@@ -32,12 +32,14 @@ While an activity is open, every trainee, active member and reserve on the team 
 
 | Kind | How it runs |
 |---|---|
-| Meeting, Work session | It has a place, purposes and a QR code. The check interval starts at 0, so nobody is marked overdue for not being heard from. You can tag everyone out at the end. See [Run a meeting](#run-a-meeting). |
-| Drill, Activation | Each person has their own place and the check interval is on. You can add an incident reference and who authorized the work. The purpose starts as Exercise for a drill and Emergency for an activation. Change it with **Purpose and notes**. |
+| Meeting, Work session | It has a place and purposes. The check interval starts at 0, so nobody is marked overdue for not being heard from. You can tag everyone out at the end. See [Run a meeting](#run-a-meeting). |
+| Drill, Activation | Each person has their own place, and picks it when they tag in. The check interval is on. You can add an incident reference and who authorized the work. The purpose starts as Exercise for a drill and Emergency for an activation. Change it with **Purpose and notes**. |
 
 </div>
 
 For a drill or activation, check the **Check interval**, in minutes. Someone tagged in and not heard from for that long is overdue. Use a shorter one for people in the field. Enter 0 to turn it off. It can't be changed after the activity starts.
+
+Every open activity has a **QR code** that opens it. On a phone, choose **QR code**. On a wider screen, whoever can close the activity sees it beside the details, and clicking it makes it larger. People scan it, sign in, and choose **Tag me in**. The code never tags anyone in by itself, and it stops showing once the activity closes.
 
 If you picked the wrong kind, choose **More**, then **Change kind**. Whoever is running it, team administrators and whole-team roster managers can. Once someone is tagged in or it has closed, a meeting or work session can't become a drill or activation, or the other way around.
 
@@ -127,7 +129,9 @@ Call the roll when you're unsure where people are, when plans change or before y
 2. People with the activity open choose **I'm OK**. Call the rest.
 3. Choose **Heard** for each person you reach. Contact on the linked net also answers for them.
 4. Go and look for anyone still on the list.
-5. Choose **End roll call**. **History** on a row shows if an answer wasn't recorded for that person.
+5. Choose **End roll call**. For anyone still listed, **History** on their row says no answer was recorded.
+
+If you started one by mistake, choose **Cancel roll call**. Nothing is added to the history of anyone still listed. Answers already given are kept, and the team's History shows that you cancelled it.
 
 Someone who tags in after the roll call starts isn't on its list. Anyone unanswered after five minutes is included in the overdue email. Closing the activity ends the roll call.
 
@@ -148,7 +152,7 @@ Someone who tags in after the roll call starts isn't on its list. Anyone unanswe
 3. Tick each person you're leaving tagged in.
 4. Click **Close activity**.
 
-It moves to **Past activities**. Whoever ran it or roster staff can still record a departure with **Tag out**. Edits and voids stop at close, except on a [logged meeting](#log-a-meeting-afterward).
+It moves to **Past activities**. Whoever ran it or roster staff can still record a departure with **Tag out**. Edits and voids stop at close, except on a [past meeting you typed in](#add-a-past-meeting).
 
 Tagging out does not return equipment. Record a return in [Equipment](/docs/team-leads/equipment/). A linked net keeps its own check-ins. Closing either leaves the other open.
 
@@ -158,7 +162,7 @@ A work session runs the same way.
 
 1. Click **Start an activity** and choose **Meeting**. The name, place and purposes come from the last meeting. Change what's different.
 2. Click **Start**.
-3. Show the QR code. On a phone, choose **QR code**. On a wider screen it's beside the meeting's details; click it to make it larger. People scan it, sign in, and tap **Tag me in**. The code only opens the meeting, so it never tags anyone in by itself.
+3. Show the [QR code](#start-an-activity). People scan it, sign in, and tap **Tag me in**.
 4. Use **Tag someone in** for anyone without a phone or an account, and **More**, then **Add a guest** for visitors. Their place is the meeting's place unless you change it.
 5. At the end, choose **More**, then **Tag everyone out**. Enter the time the meeting ended, or leave it blank for now. Anyone still en route stays listed.
 6. Choose **Close meeting**.
@@ -198,18 +202,18 @@ When a meeting is open, the tablet shows its name, its place and its QR code. Pe
 
 If a tablet is lost or no longer needed, choose **Revoke** beside it. It stops working at its next request. A tablet nobody uses for 90 days also stops, and has to be paired again. Pairing, renaming and revoking are listed in the team's History.
 
-## Log a meeting afterward
+## Add a past meeting
 
-Use this to type in a paper sign-in sheet, or a meeting you didn't run in the app. It doesn't affect anything that's open. Only team administrators and whole-team roster managers can log a meeting. Anyone else who was there can send [I was there](/docs/operators/your-team-record/#if-your-tag-in-wasnt-recorded).
+Use this to type in a paper sign-in sheet, or a meeting you didn't run in the app. It doesn't affect anything that's open. Only team administrators and whole-team roster managers can add one. Anyone else who was there can send [I was there](/docs/operators/your-team-record/#if-your-tag-in-wasnt-recorded).
 
-1. On the **Activities** page, choose **Log a meeting**.
-2. Enter the date, start and end. An end earlier than the start is the next day. Check the name, place and purposes, which come from the last meeting.
+1. On the **Activities** page, choose **Add a past meeting**, beside **Past activities**.
+2. Enter the date, start and end. An end earlier than the start is the next day. If the end hasn't come yet, choose **Start it now** to run the meeting live with what you've typed so far. Check the name, place and purposes, which come from the last meeting.
 3. Choose **Everyone who came last time**, then remove anyone who didn't come. Add others by name or callsign.
 4. Enter times for anyone who came late or left early, and round trip travel if they gave it. A blank time uses the meeting's.
 5. Choose **Add guest** for visitors.
 6. Choose where the list came from under **Recorded from**, add notes, and click **Save meeting**.
 
-You're the person running the meeting you log. Each person's **History** shows that you recorded it, how and when. To fix a mistake, use **Edit** or **Void** on the row. **Add attendees** adds anyone you missed.
+You're shown as the person who ran it. Each person's **History** shows that you recorded it, how and when. To fix a mistake, use **Edit** or **Void** on the row. **Add attendees** adds anyone you missed.
 
 ## Confirm "I was there"
 
@@ -244,7 +248,7 @@ A visit keeps its **Row ID** in every export. If you export the same activity ag
 3. For a blank sheet, check **Expected people**. It starts with everyone from the last activity of the same name. Add or remove anyone.
 4. Choose a **Layout** and click **Download PDF**.
 
-The sheet prints on Letter paper, landscape, with columns for name, title, agency, phone, email, round trip travel, time in and time out. A blank sheet, or one for an open activity, has empty lines for walk-ins. Enter what people write on it under [Record a visit](#record-a-visit), with the channel **Paper**, or with [Log a meeting](#log-a-meeting-afterward) once it's over. It is not ICS-211.
+The sheet prints on Letter paper, landscape, with columns for name, title, agency, phone, email, round trip travel, time in and time out. A blank sheet, or one for an open activity, has empty lines for walk-ins. Enter what people write on it under [Record a visit](#record-a-visit), with the channel **Paper**, or with [Add a past meeting](#add-a-past-meeting) once it's over. It is not ICS-211.
 
 ## Use an agency's layout
 

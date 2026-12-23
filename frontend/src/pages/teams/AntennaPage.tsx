@@ -29,6 +29,7 @@ import { getErrorMessage } from '../../utils/apiErrors';
 import { compareSweeps } from '../../utils/teamSweeps';
 import FoldingFormSection from '../../components/forms/FoldingFormSection';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import TitleLink from '../../components/shared/TitleLink';
 import AdminFilterBar from '../../components/admin/AdminFilterBar';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
@@ -139,6 +140,7 @@ function SystemPage({ team, id }: { team: number; id: number }) {
   );
   return (
     <Container maxWidth="md" sx={{ py: 3, overflowWrap: 'anywhere', '& .MuiButton-root': { minHeight: 44 } }}>
+      <TeamTrail />
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" gap={1}>
           <BackArrow to={back} label={system.kit_id ? 'Back to the kit' : 'Back to the equipment list'} />

@@ -10,6 +10,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import TitleLink from '../../components/shared/TitleLink';
 import MemberDialog from '../../components/teams/MemberDialog';
 import OwnerDialog from '../../components/teams/equipment/OwnerDialog';
@@ -94,7 +95,6 @@ function OwnersPage({ teamId }: { teamId: number }) {
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
         <BackArrow to={`/teams/${teamId}/equipment`} label="Back to the equipment" />
         Owners
-        {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
       </Typography>
       {/* Shows when the team has archived any owner. */}
       {Boolean(list?.archived_count) && <Chip size="small" clickable color={showArchived ? 'primary' : 'default'} variant={showArchived ? 'filled' : 'outlined'}
@@ -188,6 +188,7 @@ export default function TeamOwners() {
   const id = Number(teamId);
   if (!Number.isSafeInteger(id) || id < 1) return <Container maxWidth="md" sx={{ mt: 4 }}><Alert severity="info">Team unavailable.</Alert></Container>;
   return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    <TeamTrail />
     {/* Sign-in and admin mode change what the server sends, so the page starts over when either does. */}
     <OwnersPage key={`${id}-${user?.id}-${adminModeOpen}`} teamId={id} />
   </Container>;

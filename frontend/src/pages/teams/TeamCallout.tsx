@@ -6,6 +6,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import MemberDialog from '../../components/teams/MemberDialog';
 import { AddPeopleDialog, LinksDialog } from '../../components/teams/callouts/CalloutDialogs';
 import CalloutNotice, { CalloutChips, ExerciseBanner } from '../../components/teams/callouts/CalloutNotice';
@@ -195,6 +196,7 @@ export default function TeamCallout() {
   const { user, adminModeOpen } = useAuth();
   // Room at the bottom for the floating info button, which sits over the page's lower left on a phone.
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
+    <TeamTrail />
     <CalloutPage key={`${teamId}-${calloutId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} calloutId={Number(calloutId)} />
   </Container>;
 }

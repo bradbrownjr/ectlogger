@@ -15,7 +15,7 @@ import { getErrorMessage } from '../../../utils/apiErrors';
 import { attendance, teamTime } from '../../../utils/tagBoard';
 import { openTeamSocket } from '../../../utils/teamSocket';
 import MoreMenu from '../../shared/MoreMenu';
-import MeetingDialog from './MeetingDialog';
+import MeetingDialog, { type MeetingDraft } from './MeetingDialog';
 import RosterLayoutsDialog from './RosterLayoutsDialog';
 import SheetDialog from './SheetDialog';
 import StartActivity from './StartActivity';
@@ -54,6 +54,8 @@ export function ActivitiesList({ team, locations }: Props) {
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
   const [dialog, setDialog] = useState<'start' | 'log' | 'sheet' | 'layouts'>();
+  // Typed in Add a past meeting for one that isn't over, and carried into Start an activity.
+  const [draft, setDraft] = useState<MeetingDraft>();
   const [sort, setSort] = useState('recent');
   const [now, setNow] = useState(Date.now);
   // Only the latest answer counts when two reads overlap.
@@ -98,7 +100,7 @@ export function ActivitiesList({ team, locations }: Props) {
   const closed = list.boards.filter(item => item.closed_at);
   const past = sort === 'recent' ? closed : [...closed].sort((a, b) => a.name.localeCompare(b.name));
   const names = [...new Set(list.boards.map(item => item.name))];
-  const dismiss = () => setDialog(undefined);
+  const dismiss = () => { setDialog(undefined); setDraft(undefined); };
   const row = (item: Header) => <li key={item.id}>
     <ListItemButton component={RouterLink} to={activityPath(team, item.id)} sx={{ flexWrap: 'wrap', gap: 1, minHeight: 48 }}>
       <ListItemText sx={{ overflowWrap: 'anywhere', flex: '1 1 200px' }} primary={item.name} primaryTypographyProps={{ color: 'primary' }}
@@ -110,10 +112,9 @@ export function ActivitiesList({ team, locations }: Props) {
 
   return <Stack spacing={2}>
     {/* The start button is here rather than a FAB: DESIGN.md "List Page Header". */}
-    {/* Each shows for those who may start one, type in a past meeting, make a blank sheet, or set up its layouts. */}
-    {(list.actions.open || list.actions.log_meeting || list.actions.sheet || list.actions.manage_templates) && <Box sx={wrap}>
+    {/* Each shows for those who may start one, make a blank sheet, or set up its layouts. */}
+    {(list.actions.open || list.actions.sheet || list.actions.manage_templates) && <Box sx={wrap}>
       {list.actions.open && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialog('start')}>Start an activity</Button>}
-      {list.actions.log_meeting && <Button variant="outlined" onClick={() => setDialog('log')}>Log a meeting</Button>}
       <MoreMenu items={[
         list.actions.sheet && { label: 'Sign-in sheet', onClick: () => setDialog('sheet') },
         list.actions.manage_templates && { label: 'Sheet layouts', onClick: () => setDialog('layouts') },
@@ -131,17 +132,22 @@ export function ActivitiesList({ team, locations }: Props) {
     <Paper component="section" sx={panelPadding}>
       <Box sx={{ ...wrap, justifyContent: 'space-between', mb: 1 }}>
         <Typography component="h2" variant="h6">Past activities</Typography>
-        <ToggleButtonGroup exclusive size="small" value={sort} onChange={(_, next) => next && setSort(next)}>
-          <Tooltip title="Newest first"><ToggleButton value="recent" aria-label="Newest first"><History fontSize="small" /></ToggleButton></Tooltip>
-          <Tooltip title="Sort alphabetically"><ToggleButton value="name" aria-label="Sort alphabetically"><SortByAlpha fontSize="small" /></ToggleButton></Tooltip>
-        </ToggleButtonGroup>
+        <Box sx={wrap}>
+          {/* Here, and not beside Start an activity, so it isn't taken for the way to start a meeting. */}
+          {list.actions.log_meeting && <Button variant="outlined" onClick={() => setDialog('log')}>Add a past meeting</Button>}
+          <ToggleButtonGroup exclusive size="small" value={sort} onChange={(_, next) => next && setSort(next)}>
+            <Tooltip title="Newest first"><ToggleButton value="recent" aria-label="Newest first"><History fontSize="small" /></ToggleButton></Tooltip>
+            <Tooltip title="Sort alphabetically"><ToggleButton value="name" aria-label="Sort alphabetically"><SortByAlpha fontSize="small" /></ToggleButton></Tooltip>
+          </ToggleButtonGroup>
+        </Box>
       </Box>
       <ManagementList items={past} label="past activities" empty="No past activities."
         matches={(item, query) => `${item.name} ${kindLabel(item.kind)}`.toLowerCase().includes(query)} render={row} />
     </Paper>
     {/* ---------- Dialogs ---------- */}
-    {dialog === 'start' && <StartActivity team={team} open={open} checkMinutes={list.check_minutes} locations={locations} names={names} dismiss={dismiss} go={go} />}
-    {dialog === 'log' && <MeetingDialog team={team} mode="log" locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)} />}
+    {dialog === 'start' && <StartActivity team={team} open={open} checkMinutes={list.check_minutes} locations={locations} names={names} draft={draft} dismiss={dismiss} go={go} />}
+    {dialog === 'log' && <MeetingDialog team={team} mode="log" locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)}
+      startInstead={list.actions.open ? typed => { setDraft(typed); setDialog('start'); } : undefined} />}
     {dialog === 'sheet' && <SheetDialog team={team} names={names} dismiss={dismiss} />}
     {dialog === 'layouts' && <RosterLayoutsDialog team={team} dismiss={dismiss} />}
   </Stack>;

@@ -1,4 +1,5 @@
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -267,7 +268,9 @@ function MemberProfilePage() {
   const own = member != null && ownMembershipId === member.id;
 
   // Wide (lg, as the roster): the tabs lay short fields two to a row from md up.
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    <TeamTrail />
+    <Stack spacing={2}>
     {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />Member unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
     {!member && !error && !unavailable && <CircularProgress aria-label="Loading member" />}

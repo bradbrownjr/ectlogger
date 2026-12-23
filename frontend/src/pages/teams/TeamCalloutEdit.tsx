@@ -3,6 +3,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, Container, FormControl, FormControlLabel, FormLabel, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import FoldingFormSection from '../../components/forms/FoldingFormSection';
 import TeamError from '../../components/teams/TeamError';
 import { LinkFields } from '../../components/teams/callouts/CalloutDialogs';
@@ -211,6 +212,7 @@ export default function TeamCalloutEdit() {
   const { teamId, calloutId } = useParams();
   const { user, adminModeOpen } = useAuth();
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
+    <TeamTrail />
     <Editor key={`${teamId}-${calloutId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} calloutId={calloutId === undefined ? undefined : Number(calloutId)} />
   </Container>;
 }

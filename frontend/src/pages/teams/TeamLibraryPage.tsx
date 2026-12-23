@@ -10,6 +10,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import GuideKits from '../../components/teams/library/GuideKits';
 import LibraryItemDialog from '../../components/teams/library/LibraryItemDialog';
 import { taskListSx } from '../../components/teams/library/pageStyles';
@@ -313,6 +314,7 @@ export default function TeamLibraryPage() {
   const item = Number(itemId);
   const valid = Number.isSafeInteger(team) && team > 0 && Number.isSafeInteger(item) && item > 0;
   return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+    <TeamTrail />
     {valid
       ? <PageView key={`${team}-${item}-${user?.id}-${adminModeOpen}`} teamId={team} itemId={item} />
       : <Alert severity="info">This page is not available.</Alert>}

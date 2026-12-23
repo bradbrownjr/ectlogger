@@ -6,7 +6,7 @@ import { tagBoards, type ActivityKind, type Header, type MeetingOpening, type Op
 import { activityKinds, alreadyOpenQuestion, kindLabels, openActivitiesIn, runsAsMeeting } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import BoardDialog from './BoardDialog';
-import MeetingDialog from './MeetingDialog';
+import MeetingDialog, { type MeetingDraft } from './MeetingDialog';
 
 interface Props {
   team: number;
@@ -15,12 +15,14 @@ interface Props {
   checkMinutes?: number;
   locations: TeamIdentity[];
   names: string[];
+  /** Already typed in Add a past meeting, for one that turned out to be going on now. */
+  draft?: MeetingDraft;
   dismiss: () => void;
   go: (id: number) => void;
 }
 
 // ========== START AN ACTIVITY ==========
-export default function StartActivity({ team, open, checkMinutes, locations, names, dismiss, go }: Props) {
+export default function StartActivity({ team, open, checkMinutes, locations, names, draft, dismiss, go }: Props) {
   // The question goes up before the form when something is open, and again over the form if somebody
   // started one meanwhile. data is what was being started then, so nothing is typed twice.
   const [question, setQuestion] = useState<{ open: OpenActivity[]; data?: Opening | MeetingOpening } | undefined>(open.length ? { open } : undefined);
@@ -68,7 +70,7 @@ export default function StartActivity({ team, open, checkMinutes, locations, nam
   </RadioGroup>;
   return <>
     {form && (runsAsMeeting(kind)
-      ? <MeetingDialog key={kind} team={team} mode="live" kind={kind} start={start} locations={locations} names={names} dismiss={dismiss}>{kindChoice}</MeetingDialog>
+      ? <MeetingDialog key={kind} team={team} mode="live" kind={kind} start={start} draft={draft} locations={locations} names={names} dismiss={dismiss}>{kindChoice}</MeetingDialog>
       : <BoardDialog team={team} checkMinutes={checkMinutes} command={{ kind: 'open' }} start={data => start({ ...data, kind })} dismiss={dismiss}>{kindChoice}</BoardDialog>)}
     {/* ---------- Something is already open ---------- */}
     {question && <Dialog open fullWidth maxWidth="xs" onClose={busy ? undefined : dismiss} aria-labelledby="already-open-title">

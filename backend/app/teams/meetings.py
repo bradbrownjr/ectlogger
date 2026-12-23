@@ -141,8 +141,10 @@ async def log_meeting(db, access, user, data):
         raise HTTPException(403, boards.DENIED)
     recorded = now()
     start, end = data.starts_at.astimezone(timezone.utc), data.ends_at.astimezone(timezone.utc)
-    if not start < end <= recorded:
-        raise HTTPException(422, "The meeting must end after it starts, and not in the future.")
+    if start >= end:
+        raise HTTPException(422, "The end must be later than the start.")
+    if end > recorded:
+        raise HTTPException(422, "This meeting isn't over yet. To take attendance now, use Start an activity.")
     board = TeamTagBoard(
         team_id=access.team_id, name=data.name, opened_at=start, closed_at=end, logged_at=recorded,
         opened_by_id=user.id, keeper_id=user.id, closed_by_id=user.id, is_meeting=True, kind="meeting", check_minutes=0,

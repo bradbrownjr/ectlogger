@@ -8,6 +8,7 @@ import {
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import BackArrow from '../../components/teams/BackArrow';
+import TeamTrail from '../../components/teams/TeamTrail';
 import { NeedsAttention } from '../../components/teams/hours/HoursReport';
 import ReportActivities from '../../components/teams/report/ReportActivities';
 import ReportForm from '../../components/teams/report/ReportForm';
@@ -143,12 +144,13 @@ function MonthlyReportPage() {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: data?.timezone, year: 'numeric', month: '2-digit' })
     .format(new Date()).slice(0, 7);
 
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}><Stack spacing={2}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}>
+    <TeamTrail />
+    <Stack spacing={2}>
     {/* ========== PAGE HEADER ========== */}
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
       <Typography variant="h4" component="h1" sx={titleSx}>
         <BackArrow to={`/teams/${teamId}/hours`} label="Back to Hours" />Monthly report
-        {data && <Typography component="span" variant="subtitle1" color="text.secondary">{data.team_name}</Typography>}
       </Typography>
       {data && <Box sx={{ display: 'flex', flexShrink: 0 }}>
         <Tooltip title="Save as PDF">

@@ -918,6 +918,7 @@ BOARD_CASES = {
     ("PUT", BOARD + "/kind"): Case("b_admin", board_params, const({"kind": "drill"}), whole_team=True),
     ("POST", BOARD + "/roll-call"): Case("b_admin", board_params, whole_team=True),
     ("POST", BOARD + "/roll-call/end"): Case("b_admin", board_params, prepare=_open_roll_call, whole_team=True),
+    ("POST", BOARD + "/roll-call/cancel"): Case("b_admin", board_params, prepare=_open_roll_call, whole_team=True),
     ("POST", VISIT + "/heard"): Case("b_admin", visit_params, const({"channel": "phone"}), whole_team=True),
     ("POST", BOARD + "/tags"): Case("b_admin", board_params, lambda db, w: _const(
         {"membership_id": w.ids["open_rec"], "kind": "in", "channel": "radio", "place": {"mobile": True}}),

@@ -2770,6 +2770,9 @@ a minute and emails the keeper, or the team administrators when the keeper can't
 be emailed or is gone (`_recipients`); `TeamTagBoard.digest_sent_at` holds the last
 send across restarts. `collect_overdue` makes the list and `deliver` sends it,
 so another channel only needs a second `deliver`. Neither ever changes a tag.
+Ending a roll call writes `roll_call_unanswered` for whoever is left; `POST
+/{board_id}/roll-call/cancel` writes nothing about anyone and leaves answers
+already given, which are real contact.
 Tests: `backend/tests/test_teams_tag_board_accountability.py`.
 
 **Expected arrival** (`TeamMemberTag.expected_in_at`, revision 0036) is when
@@ -2804,7 +2807,7 @@ Tests: `backend/tests/test_teams_tag_exports.py`,
 place to a new visit that names none, any attendee who is in may tag another
 out (`attendee-out`, which takes only a version), and `everyone-out` writes one
 ordinary departure per person. Each of those rules answers no on any other
-board. `GET /{board_id}/code` returns the board's address and its QR code from
+board. `GET /{board_id}/code`, for any open board, returns its address and QR code from
 `utils.qr_data_uri`, which two-factor setup also uses. A meeting logged
 afterward is a board created closed, with `logged_at` set and the meeting's own
 times in `opened_at` and `closed_at`, so it moves nobody and is never asked
@@ -2879,7 +2882,7 @@ write. These are the authoritative events:
 | `off_net_log_changed` | `routers/off_net_log.py` — an off-net log entry was added, changed, reviewed or deleted. Carries only `net_id`, never entry content, so it is safe for guest connections; `OffNetLogDialog.tsx` refetches what the viewer may see |
 | `net_deleted` | `services/net_purge.py::purge_net` (and `purge_template`, once per net): the net and everything in it was deleted: `DELETE /nets/{id}`, Close and delete on a demo net, or the scheduler's demo-net expiry. `data` is `net_id` and `template_id` (null for a net with no schedule); a viewer leaves the net's page |
 | `ping` | `main.py` keepalive |
-| `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover, a roll call starting or ending, a change to a meeting, or close. Board socket only. Also sent in place of `member_tag_changed` to a viewer who may not see that visit. `reload: true` means many rows changed. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker, roll call and close changes. |
+| `tag_board_changed` | `routers/teams_tag_boards.py` after open, guest addition, handover, a roll call starting, ending or being cancelled, a change to a meeting, or close. Board socket only. Also sent in place of `member_tag_changed` to a viewer who may not see that visit. `reload: true` means many rows changed. `data` holds the viewer's header. A handover includes the briefing and effective time in `handover`. Refresh the board for picker, roll call and close changes. |
 | `tag_boards_changed` | `routers/teams_tag_boards.py` after any committed change to one of the team's boards. List socket only, with no data. |
 | `member_tag_changed` | `routers/teams_tag_boards.py` after a transition, edit, void (and for the visit it puts back, on that board), heard entry, or an "I was there" sent or confirmed. Board socket only. `data` holds one current visit, including the held list and departure warning where allowed. `header` holds the updated counts and actions. |
 
