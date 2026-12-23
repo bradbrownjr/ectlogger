@@ -1320,6 +1320,8 @@ export interface TeamMemberActions {
   delete_training?: boolean;
   /** Member page only, present only when true: see what they hold and hand it over (team administrators). */
   hand_over?: boolean;
+  /** Member page only, present only when true: give one of their own equipment items to the team. */
+  give_equipment?: boolean;
 }
 export type TeamMemberInviteStatus = 'open' | 'expired' | 'used' | 'revoked' | 'held' | 'declined';
 export interface TeamMemberInviteSummary {

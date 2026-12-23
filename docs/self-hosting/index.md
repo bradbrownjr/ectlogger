@@ -4,7 +4,7 @@ summary: Running your own ECTLogger instance: installation, deployment behind a 
 kind: Explanation
 audience: Server operators
 owner: KC1JMH
-revised: 2026-12-06
+revised: 2026-12-23
 review_by: 2027-09-18
 applies_to: ECTLogger, self-hosted
 permalink: /docs/self-hosting/
@@ -79,6 +79,8 @@ If you already snapshot the whole server or container, set `BACKUP_SCHEDULER=off
 ```bash
 python3 -c "import sqlite3; sqlite3.connect('backend/ectlogger.db').backup(sqlite3.connect('$HOME/backups/ectlogger-$(date +%Y%m%d).db'))"
 ```
+
+Uploaded team files are in every backup. Each team can store 500 MB; set `TEAM_STORAGE_MB` in `backend/.env` to change that, then restart the service.
 
 A backup you have never restored is a hope, not a backup. Use **Check this backup** in the admin panel, or restore one into a scratch directory now and then.
 

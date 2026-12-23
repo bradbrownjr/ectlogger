@@ -53,6 +53,7 @@ from app.teams.training_catalog import (
 STATUSES = ("reported", "checked")
 RECORD_FIELDS = ("completed_on", "certificate_number", "note")
 COURSE_FIELDS = ("kind", "category", "name", "description", "url", "renewal_months")
+MAX_REPORTED = 50  # courses on one record waiting for staff to check, added by the member
 LEVEL_OUTCOMES = ("recommended", "needs_training")
 LEVEL_FIELDS = ("signed_on", "outcome", "comments")
 START_KEY, EDITION_KEY = "training.start", "training.task_book_edition"

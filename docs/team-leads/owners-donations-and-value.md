@@ -4,7 +4,7 @@ summary: Recording who owns each piece of team equipment, how it came in and wha
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-16
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/owners-donations-and-value/
@@ -89,7 +89,7 @@ When a grant-funded item's last physical inventory is missing or more than two y
 
 ## Give a member's own item to the team
 
-A member who wants to hand a radio to the team opens their own record, goes to the **Stations** tab, and clicks the gift icon on the item in **Equipment**. Team administrators and equipment managers can do the same on a member's behalf.
+A member who wants to hand a radio to the team opens their own record, goes to the **Stations** tab, and clicks the gift icon on the item in **Equipment**. The member has to be a trainee, active member or reserve. Team administrators and equipment managers can do the same on a member's behalf.
 
 Choose **Who owns it**, tick the box to confirm, and click **Give to the team**. The item becomes a team item with the same category, make, model and serial number. It is recorded as a donation from that member, received today, and it leaves the member's own list. Where it is does not change: it stays with the member until someone records a handoff. A station that used the item is named in the dialog and the item is taken out of it. If anything fails, nothing changes.
 

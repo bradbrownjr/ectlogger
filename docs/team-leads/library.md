@@ -47,6 +47,10 @@ Click **Choose a file**. The file must be 20 MB or less and one of these types: 
 
 A text, CSV or Markdown file is also refused if it contains binary data or starts as a web page or other markup. A file renamed to get past the list fails the same check.
 
+#### File storage
+
+A team can store 500 MB of files, unless the person who runs the site has set another limit. Library files count toward it, earlier versions and drafts included, and so do training certificates, maintenance and sweep files, and ownership documents. A file that would go past the limit is refused. Remove files the team no longer needs, or ask the person who runs the site for more room.
+
 Members always download a file; it never opens as a page in the browser.
 
 ### Add a link

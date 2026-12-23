@@ -73,8 +73,8 @@ export function ItemDialog({ teamId, memberId, item, onClose, onReload, onSaved 
 // ========== EQUIPMENT SECTION (the Stations tab) ==========
 // The member's own items, one striped row each. The items belong to the member: nothing here
 // lends, reserves or moves one. Stations pick the items they use in the station dialog.
-export default function MemberEquipment({ teamId, member, items, editable, onChanged }: {
-  teamId: number; member: { id: number }; items: TeamEquipmentResponse[]; editable: boolean; onChanged: () => void;
+export default function MemberEquipment({ teamId, member, items, editable, mayGive, onChanged }: {
+  teamId: number; member: { id: number }; items: TeamEquipmentResponse[]; editable: boolean; mayGive: boolean; onChanged: () => void;
 }) {
   const [editing, setEditing] = useState<TeamEquipmentResponse | null | 'new'>(null);
   const [removing, setRemoving] = useState<TeamEquipmentResponse | null>(null);
@@ -121,8 +121,9 @@ export default function MemberEquipment({ teamId, member, items, editable, onCha
         {editable && <Stack direction="row" alignItems="center" flexShrink={0}>
           <Tooltip title="Edit"><span><IconButton aria-label={`Edit: ${itemLine(item)}`} disabled={busy}
             onClick={() => setEditing(item)} sx={{ minWidth: 44, minHeight: 44 }}><EditOutlinedIcon /></IconButton></span></Tooltip>
-          <Tooltip title="Give to the team"><span><IconButton aria-label={`Give to the team: ${itemLine(item)}`} disabled={busy}
-            onClick={() => setGiving(item)} sx={{ minWidth: 44, minHeight: 44 }}><CardGiftcardOutlinedIcon /></IconButton></span></Tooltip>
+          {/* Shows for a teammate on their own record and for equipment staff. */}
+          {mayGive && <Tooltip title="Give to the team"><span><IconButton aria-label={`Give to the team: ${itemLine(item)}`} disabled={busy}
+            onClick={() => setGiving(item)} sx={{ minWidth: 44, minHeight: 44 }}><CardGiftcardOutlinedIcon /></IconButton></span></Tooltip>}
           <Tooltip title="Remove"><span><IconButton aria-label={`Remove: ${itemLine(item)}`} color="error" disabled={busy}
             onClick={() => { setError(''); setRemoving(item); }} sx={{ minWidth: 44, minHeight: 44 }}><DeleteOutlineIcon /></IconButton></span></Tooltip>
         </Stack>}

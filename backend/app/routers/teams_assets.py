@@ -50,17 +50,21 @@ ASSET_NOT_FOUND = "Equipment item not found."
 
 # ========== RESPONSES ==========
 
-async def _people(db, team_id, membership_ids):
-    """Names and callsigns from this team's roster only."""
+async def _people(db, team_id, membership_ids, *, teammates_only=False):
+    """Names and callsigns from this team's roster only. teammates_only
+    leaves out anyone who has left the team or never joined it."""
     ids = {i for i in membership_ids if i is not None}
     if not ids:
         return {}
-    rows = await db.execute(
+    query = (
         select(TeamMembership, User, TeamMemberProfile)
         .outerjoin(User, User.id == TeamMembership.user_id)
         .outerjoin(TeamMemberProfile, TeamMemberProfile.membership_id == TeamMembership.id)
         .where(TeamMembership.team_id == team_id, TeamMembership.id.in_(ids))
     )
+    if teammates_only:
+        query = query.where(TeamMembership.stage.in_(TEAMMATE_STAGES))
+    rows = await db.execute(query)
     return {m.id: S.TeamLibraryPerson(membership_id=m.id, name=display_name(m, u, p), callsign=display_callsign(m, u, p))
             for m, u, p in rows}
 
@@ -217,7 +221,8 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
     show_holder = A.may_see_equipment_holder(access)
     today = today_utc()
     tops = {item.id: R.outermost(assets, item) for item in items}
-    people = await _people(db, team_id, _custody_people(items, tops, events, assets))
+    people = await _people(db, team_id, _custody_people(items, tops, events, assets),
+                           teammates_only=not A.may_see_former_holder(access))
     # Custody staff see which items are still with someone who left the team (to recover).
     left = set()
     if A.may_see_custody(access):
@@ -248,6 +253,8 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
         top = tops[item.id]
         inherited = top.id != item.id
         holder_id = top.held_by_membership_id
+        # Someone who left the team reads as "With a member" to a teammate.
+        named = show_holder and holder_id in people
         terms_ok = A.may_see_custody_terms(access, holder_id)
         parent = assets.get(item.parent_id) if item.parent_id is not None else None
         place_id, place_name, place_archived = _place(item, locations, access)
@@ -264,9 +271,9 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
             acquisition=_acquisition(item, histories, today) if ownership else None,
             content_count=len(R.live_contents(assets, item.id)),
             condition=item.condition, status=item.status, retired=item.archived_at is not None,
-            holder=people.get(holder_id) if show_holder else None,
+            holder=people.get(holder_id) if named else None,
             held_with=_ref(top) if inherited and show_holder and holder_id else None,
-            held_by_membership_id=item.held_by_membership_id if show_holder else None,
+            held_by_membership_id=item.held_by_membership_id if named else None,
             held_since=top.held_since if show_holder else None,
             assignment=view(assignment, C.since_of(item, events)),
             outer_kit=_ref(top) if inherited else None,

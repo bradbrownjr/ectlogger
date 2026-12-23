@@ -15,6 +15,7 @@ from sqlalchemy import select
 
 from app.models import (TeamAsset, TeamMaintenanceDeferral, TeamMaintenanceRecord, TeamMaintenanceTask,
                         TeamMaintenanceTrigger, TeamMaintenanceVersion, TeamMembership, TeamPolicySetting)
+from app.teams import access as A
 from app.teams.history import record_team_history
 from app.teams.members import now
 from app.teams.policy import REGISTER
@@ -24,6 +25,7 @@ BUILTINS = (("power", "Battery capacity check"), ("radio", "Radio functional che
             ("cable", "Connector and feed-line inspection"), ("antenna", "Antenna system sweep"),
             ("power", "Power supply check"), ("power", "Generator service"))
 PRE_CHECKOUT = "before_checkout"
+MEMBER_REFUSED = "Choose a member of this team."
 
 
 def opened_by(event) -> set:
@@ -219,14 +221,25 @@ async def open_pre_checkout(db, team_id, task_id, triggers, open_triggers=()):
 
 async def check_member(db, team_id, membership_id, *, active=False):
     if membership_id is None:
-        return
+        return None
     from app.teams.constants import TEAMMATE_STAGES
     member = await db.get(TeamMembership, membership_id)
     if member is None or member.team_id != team_id or (active and member.stage not in TEAMMATE_STAGES):
-        raise HTTPException(422, "Choose a member of this team.")
+        raise HTTPException(422, MEMBER_REFUSED)
+    return member
 
 
-async def append_work(db, team_id, user, item, s, data, original=None):
+async def check_named(db, team_id, access, membership_id, kept=None):
+    """The performer of work or operator of a sweep is someone this writer may
+    name. A member they may not name reads the same as an unknown id. kept:
+    who the record being corrected already names, which its reader can see."""
+    member = await check_member(db, team_id, membership_id)
+    if member is not None and membership_id != kept \
+            and not A.may_name_equipment_member(access, member.id, member.stage):
+        raise HTTPException(422, MEMBER_REFUSED)
+
+
+async def append_work(db, team_id, user, access, item, s, data, original=None):
     """Append authorized work and history in the caller's transaction."""
     task_id = original.task_id if original else data.task_id
     if original and data.task_id != task_id:
@@ -240,7 +253,7 @@ async def append_work(db, team_id, user, item, s, data, original=None):
         version = await db.get(TeamMaintenanceVersion, data.version_id)
         if version is None or version.task_id != s.task.id:
             raise HTTPException(422, "Choose a version of this task.")
-    await check_member(db, team_id, data.performer_id)
+    await check_named(db, team_id, access, data.performer_id, original.performer_id if original else None)
     if data.done_on > await team_day(db, team_id):
         raise HTTPException(422, "Work cannot be dated in the future.")
     if original:

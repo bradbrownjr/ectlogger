@@ -41,7 +41,8 @@ router = APIRouter()
 
 async def event_responses(db, team_id, access, user, assets, item, rows, *, full: bool):
     """Timeline rows for this viewer. full: custodians and roster staff.
-    Otherwise the holder, who gets no note but their own."""
+    Otherwise the holder, who gets no note but their own, and on a handoff to
+    someone else no name, terms or acknowledgment (access.may_read_custody_row)."""
     locations = await LOC.team_locations(db, team_id)
     member_ids = set()
     user_ids = set()
@@ -59,9 +60,9 @@ async def event_responses(db, team_id, access, user, assets, item, rows, *, full
                 .order_by(TeamAssetCustodyEvent.id))).all():
             corrected.setdefault(fix.corrects_event_id, fix.id)
 
-    def view(assignment, since):
-        return assignment_view(assignment, since, people=people, locations=locations, assets=assets, access=access,
-                               terms=True)
+    def view(assignment, since, whole=True):
+        return assignment_view(assignment, since, people=people if whole else {}, locations=locations, assets=assets,
+                               access=access, terms=whole)
 
     def label(user_id):
         found = users.get(user_id)
@@ -76,17 +77,21 @@ async def event_responses(db, team_id, access, user, assets, item, rows, *, full
             except (ValueError, TypeError):
                 manifest = None
         asset = assets.get(row.asset_id)
+        whole = A.may_read_custody_row(access, row.to_membership_id)
+        terms = dict(
+            purpose=row.purpose, due_on=row.due_on, ongoing=bool(row.ongoing), review_on=row.review_on,
+            expected_return_on=row.expected_return_on, acknowledgment=row.acknowledgment,
+            acknowledged_at=row.acknowledged_at, acknowledged_by=label(row.acknowledged_by_id),
+        ) if whole else {}
+        wrote = user is not None and row.recorded_by_id == user.id
         out.append(S.TeamCustodyEventResponse(
             id=row.id, kind=row.kind, asset=S.TeamAssetRef(id=row.asset_id, name=asset.name if asset else ""),
             via_kit=_ref(asset) if row.asset_id != item.id else None,
             from_assignment=view(C.from_side(row), row.from_since),
-            to_assignment=view(C.to_side(row), row.happened_at) if row.to_kind else None,
-            happened_at=row.happened_at, recorded_at=row.recorded_at, recorded_by=label(row.recorded_by_id),
-            purpose=row.purpose, due_on=row.due_on, ongoing=bool(row.ongoing), review_on=row.review_on,
-            expected_return_on=row.expected_return_on, acknowledgment=row.acknowledgment,
-            acknowledged_at=row.acknowledged_at, acknowledged_by=label(row.acknowledged_by_id),
-            condition=row.condition,
-            note=row.note if full or (user is not None and row.recorded_by_id == user.id) else None,
+            to_assignment=view(C.to_side(row), row.happened_at, whole) if row.to_kind else None,
+            happened_at=row.happened_at, recorded_at=row.recorded_at,
+            recorded_by=label(row.recorded_by_id) if whole or wrote else None,
+            **terms, condition=row.condition, note=row.note if full or wrote else None,
             manifest=manifest, corrects_event_id=row.corrects_event_id, corrected_by_event_id=corrected.get(row.id),
             from_register=bool(row.from_register),
         ))
@@ -365,7 +370,8 @@ async def correct(team_id: int, asset_id: int, data: S.TeamCustodyCorrection, db
     if corrects is None or corrects.kind == C.PROBLEM:
         raise HTTPException(400, "Choose a handoff of this item to correct.")
     target = data.to
-    to = C.Assignment(target.kind, membership_id=target.membership_id,
+    to = C.Assignment(target.kind,
+                      membership_id=target.membership_id if target.kind in ("member", "out_for_repair", "missing") else None,
                       location_id=target.location_id if target.kind == "location" else None,
                       place=target.place if target.kind in ("location", "out_for_repair") else None,
                       kit_id=target.kit_id if target.kind in ("in_kit", "missing", "out_for_repair") else None)

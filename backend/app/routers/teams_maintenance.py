@@ -63,9 +63,10 @@ def allow(value):
 
 @router.get(ITEM + "/readiness")
 async def readiness(team_id: int, asset_id: int, db: Db, user: Viewer):
-    """Names of tasks needing attention, and of checks due before the next
-    checkout, on the item and on each live component (the checkout dialog
-    shows the second list; it never blocks)."""
+    """Whether tasks need attention, and whether checks are due before the
+    next checkout, on the item and on each live component. Their names only
+    for access.may_read_readiness_tasks (the checkout dialog shows the
+    second list; it never blocks)."""
     team, access, assets, item = await item_for(db, team_id, asset_id, user)
     components = C.subtree(assets, item)
     states = await M.states(db, team_id, [item.id, *(a.id for a in components)])
@@ -75,15 +76,37 @@ async def readiness(team_id: int, asset_id: int, db: Db, user: Viewer):
             needs.setdefault(s.task.asset_id, []).append(s.version.name)
         if s.before_checkout:
             before.setdefault(s.task.asset_id, []).append(s.version.name)
+    named = A.may_read_readiness_tasks(access, [s.version for s in states.values() if s.task.asset_id == item.id],
+                                       C.holder_of(assets, item))
+
+    def checks(asset):
+        return dict(needs_attention=asset.id in needs, due_before_checkout=asset.id in before,
+                    tasks=needs.get(asset.id, []) if named else [], before_checkout=before.get(asset.id, []) if named else [])
+
     await _support_read(db, access, user, team, "equipment readiness", A.may_see_equipment)
-    return dict(tasks=needs.get(item.id, []), before_checkout=before.get(item.id, []),
-                components=[dict(asset_id=a.id, name=a.name, tasks=needs.get(a.id, []), before_checkout=before.get(a.id, []))
-                            for a in components if a.id in needs or a.id in before])
+    return dict(**checks(item), components=[dict(asset_id=a.id, name=a.name, **checks(a))
+                                            for a in components if a.id in needs or a.id in before])
 
 
-async def assignment_names(db, team_id, rows):
-    """Name only the assignments visible in this response, in one roster lookup."""
-    people = await _people(db, team_id, (row[key] for row in rows for key in ("responsible_id", "backup_id")))
+ASSIGNED = ("responsible_id", "backup_id")
+
+
+async def assigned_people(db, team_id, access, rows):
+    """The people these rows assign that this viewer may read, in one roster
+    lookup. An assignment they may not read is taken out of its row."""
+    people = await _people(db, team_id, (row[key] for row in rows for key in ASSIGNED),
+                           teammates_only=not A.may_see_former_holder(access))
+    if not A.may_see_maintenance_people(access):
+        people = {mid: person for mid, person in people.items() if mid == access.membership_id}
+    for row in rows:
+        for key in ASSIGNED:
+            if row[key] not in people:
+                row[key] = None
+    return people
+
+
+async def assignment_names(db, team_id, access, rows):
+    people = await assigned_people(db, team_id, access, rows)
     for row in rows:
         row["responsible_name"] = person_label(people.get(row["responsible_id"]))
         row["backup_name"] = person_label(people.get(row["backup_id"]))
@@ -105,7 +128,7 @@ async def plan(team_id: int, asset_id: int, db: Db, user: Viewer):
             tasks.append({**fields(s.version, S.MaintenanceTaskInput.model_fields), **s.summary(), "version_id": s.version.id,
                           "may_record": A.may_record_maintenance(access, s.version),
                           "deferral_reason": s.deferral.reason if s.deferral else None})
-    await assignment_names(db, team_id, tasks)
+    await assignment_names(db, team_id, access, tasks)
     await _support_read(db, access, user, team, "maintenance plan", A.may_read_maintenance_staff
                         if A.may_read_maintenance_staff(access) else can_read)
     return dict(state="tasks" if states else "no_scheduled_maintenance" if waiver else "not_reviewed",
@@ -184,7 +207,9 @@ async def versions(team_id: int, asset_id: int, task_id: int, db: Db, user: View
     rows = (await db.scalars(select(TeamMaintenanceVersion).where(TeamMaintenanceVersion.task_id == task_id)
                              .order_by(TeamMaintenanceVersion.number.desc()))).all()
     await _support_read(db, access, user, team, "maintenance task versions", rule)
-    return [dict(**fields(v, S.MaintenanceTaskInput.model_fields), id=v.id, version=v.number) for v in rows]
+    result = [dict(**fields(v, S.MaintenanceTaskInput.model_fields), id=v.id, version=v.number) for v in rows]
+    await assigned_people(db, team_id, access, result)
+    return result
 
 
 @router.post(ITEM + "/tasks/{task_id}/archive")
@@ -317,7 +342,7 @@ async def save_work(db, team_id, user, access, item, data, original=None):
     # The sweep and its maintenance attempt must always be corrected together.
     if original and await db.scalar(select(TeamAntennaSweep.id).where(TeamAntennaSweep.record_id == original.id)):
         raise HTTPException(409, "Correct this work record from its antenna sweep.")
-    record = await M.append_work(db, team_id, user, item, s, data, original)
+    record = await M.append_work(db, team_id, user, access, item, s, data, original)
     await db.commit()
     return {"record_id": record.id, "version_id": record.version_id}
 
@@ -359,6 +384,7 @@ async def work_history(team_id: int, asset_id: int, db: Db, user: Viewer):
     corrected = {record.corrects_id for record, _ in rows}
     linked = set(await db.scalars(select(TeamAntennaSweep.record_id).where(
         TeamAntennaSweep.record_id.in_([record.id for record, _ in rows]))))
+    accounts = A.may_see_equipment_accounts(access)
     result = []
     for record, task_name in rows:
         state = states.get(record.task_id)
@@ -366,7 +392,8 @@ async def work_history(team_id: int, asset_id: int, db: Db, user: Viewer):
                        and A.may_record_maintenance(access, state.version if state else None))
         result.append(dict(**fields(record, S.MaintenanceWork.model_fields), task_name=task_name,
                            performer_label=person_label(people.get(record.performer_id)) or record.performer_name,
-                           **fields(record, ("id", "corrects_id", "recorded_by_id", "recorded_at")),
+                           **fields(record, ("id", "corrects_id", "recorded_at")),
+                           recorded_by_id=record.recorded_by_id if accounts else None,
                            documents=docs.get(record.id, []), may_correct=may_correct))
     return result
 
@@ -380,7 +407,8 @@ async def attach(team_id: int, asset_id: int, record_id: int, db: Db, user: View
     name = L.clean_file_name(file.filename)
     content = await L.read_upload(file)
     ext, mime = L.check_upload(name, content, L.CERTIFICATE_TYPES, L.CERTIFICATE_REFUSED)
-    pending = L.PendingFile(team_id, ext, content, L.MAINTENANCE_DOCUMENT_DIR)
+    await L.check_file_count(db, TeamMaintenanceDocument.record_id, record.id, "work record")
+    pending = await L.store_file(db, team_id, ext, content, L.MAINTENANCE_DOCUMENT_DIR)
     try:
         doc = TeamMaintenanceDocument(record_id=record.id, stored_name=pending.stored_name, file_name=name,
                                       content_type=mime, size=pending.size, sha256=pending.sha256,
@@ -444,6 +472,6 @@ async def queue(team_id: int, db: Db, user: Viewer, asset_id: int | None = None,
         rows.append(dict(**s.summary(), asset_name=item.name, procedure=s.version.procedure,
                          acceptance=s.version.acceptance, responsible_id=s.version.responsible_id,
                          backup_id=s.version.backup_id, location_id=place.location_id, holder_id=outer.held_by_membership_id))
-    await assignment_names(db, team_id, rows)
+    await assignment_names(db, team_id, access, rows)
     await _support_read(db, access, user, team, "maintenance work list", A.may_read_maintenance_staff)
     return sorted(rows, key=lambda r: (r["target_on"] or r["due_on"] or date.max, r["asset_name"], r["name"]))

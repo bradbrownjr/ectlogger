@@ -4,7 +4,7 @@ summary: The net form field by field: frequencies and the ICS-205 channel plan, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/creating-a-net/
@@ -57,11 +57,12 @@ Each net made from a schedule starts with the schedule's team, whether you click
 When a net or schedule has a **Team**, a **Team only** switch appears under **Participants only**. Turn it on for a net that is for the team's own members. For anyone outside the team:
 
 - the net is left off the Nets page, including its list of archived nets;
-- the server refuses their check-ins, chat messages, images and reactions.
+- the server refuses their check-ins, chat messages, images and reactions;
+- they can't file traffic on it or add to a traffic log there.
 
 The team here means its trainees, active members and reserves with a linked account. A person listed as Interested, External or Former is outside it. The people running the net are never shut out, whether or not they're on the team: its manager, the schedule's manager, co-managers, staff and rotation, and anyone holding NCS, Logger or Relay on it.
 
-Net control can still log any station it hears, members or not. The net carries a red **Team only** label beside its status and on its card.
+Net control can still log any station it hears, members or not. A station logged that way can check itself out and fix its own details. Putting it back on the air, changing its callsign, answering the topic or poll, raising its hand and adding to the off-net log are up to net control. The net carries a red **Team only** label beside its status and on its card.
 
 **Team only** doesn't make a net private. Anyone with the link can still read it. The schedule's page, the calendar, feeds and emails list it as before, and it counts in statistics and reports. Don't put anything in it that the public shouldn't read.
 

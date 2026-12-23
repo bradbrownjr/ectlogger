@@ -30,7 +30,7 @@ uploaded with a new record (with-certificate, one request, so a refused file
 leaves no record), or attached, replaced and removed on an existing one, and
 downloaded through its own route as an attachment. The checks and storage
 are the team library's (app/teams/library.py: check_upload with
-CERTIFICATE_TYPES, PendingFile, remove_files after the commit). Who may do
+CERTIFICATE_TYPES, store_file, remove_files after the commit). Who may do
 each is access.py (may_attach_training_certificate,
 may_change_training_certificate, may_download_training_certificate). History
 names the course, never the file name.
@@ -447,6 +447,9 @@ async def _checked_new_record(db, team, access, member, target, data):
     values = data.model_dump(include=set(T.RECORD_FIELDS), exclude_none=True)
     if "note" in values and not staff:
         raise HTTPException(403, "Only team staff write the note.")
+    if not staff and sum(r.status == "reported" for r in await _records(db, member)) >= T.MAX_REPORTED:
+        raise HTTPException(409, f"You have {T.MAX_REPORTED} courses waiting for team staff to check. "
+                                 "Ask them to check those before you add more.")
     problem = T.record_problem(values, today=today_utc())
     if problem:
         raise HTTPException(422, problem)
@@ -501,7 +504,7 @@ async def add_training_record_with_certificate(
     fields = _parse_record(data)
     staff, values, ref, info = await _checked_new_record(db, team, access, member, target, fields)
     file_name, content, ext, content_type = await _certificate_upload(file)
-    pending = L.PendingFile(team.id, ext, content, L.CERTIFICATE_DIR)
+    pending = await L.store_file(db, team.id, ext, content, L.CERTIFICATE_DIR)
     try:
         record = T.add_record(db, member, ref, values, status="checked" if staff else "reported", actor=user)
         T.set_certificate(record, team.id, pending, file_name, content_type, user)
@@ -539,7 +542,7 @@ async def put_training_certificate(
                             if replacing else "You do not have permission for this member action.")
     check_version(member, version)
     file_name, content, ext, content_type = await _certificate_upload(file)
-    pending = L.PendingFile(team.id, ext, content, L.CERTIFICATE_DIR)
+    pending = await L.store_file(db, team.id, ext, content, L.CERTIFICATE_DIR, replacing=record.certificate_size or 0)
     try:
         old = T.set_certificate(record, team.id, pending, file_name, content_type, user)
         T.touch(record, user)

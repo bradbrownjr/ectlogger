@@ -4,7 +4,7 @@ summary: The check-in form, which fields are required, and what happens the mome
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-23
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/checking-in/
@@ -26,7 +26,7 @@ You can also open the same form later from the net's toolbar.
 
 A net with a red **Participants only** label, beside its status in the net or under its name on its card, is for the stations taking part in an event or incident, such as a drill's deployed teams. The check-in form says so at the top. If you aren't one of them, listen without checking in. Net control can remove a station that checks in anyway.
 
-A net with a red **Team only** label takes check-ins and chat from its team's members and the people running it. If you aren't one of them, it isn't on your Nets page, but you can open its link and follow along. **Check in** is gray, and clicking it tells you why; the chat shows a note where the message box would be. You can still call in on the air, and net control can log you. If you belong on the team, see [Joining a team](/docs/operators/joining-a-team/).
+A net with a red **Team only** label takes check-ins and chat from its team's members and the people running it. If you aren't one of them, it isn't on your Nets page, but you can open its link and follow along. **Check in** is gray, and clicking it tells you why; the chat shows a note where the message box would be. You can still call in on the air, and net control can log you. Once logged, you can check yourself out, and net control makes any other change to your check-in, such as putting you back on the air or raising your hand. If you belong on the team, see [Joining a team](/docs/operators/joining-a-team/).
 
 ## Filling it in
 

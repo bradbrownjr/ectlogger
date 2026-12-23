@@ -4,7 +4,7 @@ summary: Choosing the courses and tasks your team asks for from a starting point
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-15
+revised: 2026-12-23
 review_by: 2027-12-10
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/training/
@@ -67,6 +67,8 @@ None are set at first. ARRL says EC-001 and EC-016 certificates stay valid after
 4. To attach the certificate, click **Attach certificate** and choose a PDF, or a JPG or PNG photo, up to 20 MB.
 5. Click **Add**. If the file is refused, nothing is added, and the message says why.
 
+A member can have up to 50 courses waiting to be checked. After that, they can't add more until staff check some.
+
 Each record is one line, such as "IS-100 · Mar 4, 2026 · Checked by W1PINE, Mar 5, 2026". A course that has to be renewed, such as SKYWARN spotter training (every two years, as the ARES Task Book asks), shows when it runs out: "SKYWARN Basic · expires Apr 2, 2027". When a member has taken a course more than once, the newest date counts.
 
 Above the records, a line for each level shows progress, such as "Basic: 2 of 3 required". Courses and tasks both count. A level where nothing is ticked Required counts everything on it instead: "Intermediate: 1 of 20 done". Below the records, each required course the member hasn't recorded reads **Not recorded**.
@@ -114,7 +116,7 @@ Required means the items at your list's first level, or items with no level. Due
 
 ## Certificate files
 
-A training record, course or task, can hold one certificate file: a PDF, or a JPG or PNG photo of a paper certificate, up to 20 MB. A file whose contents don't match its type is refused. A paperclip on the record's line downloads it. To attach, replace or remove one, click the edit icon on the line, then **Attach certificate**, **Replace** or **Remove certificate** under **Certificate file**, and click **Save**.
+A training record, course or task, can hold one certificate file: a PDF, or a JPG or PNG photo of a paper certificate, up to 20 MB. A file whose contents don't match its type is refused, and so is one that would take the team past its [storage limit](/docs/team-leads/library/#file-storage). A paperclip on the record's line downloads it. To attach, replace or remove one, click the edit icon on the line, then **Attach certificate**, **Replace** or **Remove certificate** under **Certificate file**, and click **Save**.
 
 Attaching a file doesn't check the record; mark it checked once you have looked. A member can attach a file to their own record, and replace or remove it while the record is still Reported. You can change any.
 

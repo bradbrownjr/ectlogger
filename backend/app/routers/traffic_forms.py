@@ -20,6 +20,7 @@ from app.schemas import (
     FormUpdate,
     TrafficSummaryResponse,
 )
+from app.services.team_nets import check_traffic_nets
 from app.traffic.log import append_entry, compute_net_traffic_counts, disposition_filter_clause
 from app.traffic.promote import compute_promoted_fields
 from app.traffic.visibility import form_visibility_clause
@@ -69,6 +70,8 @@ async def file_form(db: AsyncSession, data: FormCreate, current_user: User) -> F
         net_result = await db.execute(select(Net).where(Net.id == data.net_id))
         if net_result.scalar_one_or_none() is None:
             raise HTTPException(status_code=404, detail="Net not found")
+    await check_traffic_nets(db, (data.net_id, data.initial_log_entry.net_id if data.initial_log_entry else None),
+                             current_user)
 
     missing = [
         f.label for f in definition.fields

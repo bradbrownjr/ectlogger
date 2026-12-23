@@ -4,7 +4,7 @@ summary: Record standing wave ratio readings, compare setups and count a sweep t
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-17
+revised: 2026-12-23
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/antenna-sweeps/
@@ -16,7 +16,7 @@ A sweep measures standing wave ratio (SWR) across a range of frequencies. It tel
 
 ## Describe the setup
 
-Open **Equipment** and choose the kit or an item. Under **Antenna systems**, choose **Add antenna system**. Give the setup a name, choose its components and describe the installation. For example, a backpack kit might use a 2 m J-pole and 10 m of feed line. Include the mounting height and how you ran the cable.
+Open **Equipment** and choose the kit or an item. Under **Antenna systems**, choose **Add antenna system**. Give the setup a name, choose its components and describe the installation. For example, a backpack kit might use a 2 m J-pole and 10 m of feed line. Include the mounting height and how you ran the cable. If you choose a team location the team doesn't support, its name shows only to team staff.
 
 Listing a component leaves it in its current custody. If you swap the feed line, record the moves in [Equipment](/docs/team-leads/equipment/) and edit the system to select the replacement.
 
@@ -24,12 +24,12 @@ Changing the components, place or installation creates a setup version. Changing
 
 ## Record a sweep
 
-1. Choose **Record sweep**. Enter the test date and choose the operator or type a name. Choose **Baseline** for a reference measurement.
+1. Choose **Record sweep**. Enter the test date and choose the operator or type a name. If you aren't equipment staff, you can choose yourself, or a teammate if you can see the team's directory. Choose **Baseline** for a reference measurement.
 2. Enter the instrument, calibration and measurement point, such as the radio end of the feed line. Describe the height, cable, tuner setting and surroundings so someone else can repeat the test.
-3. Enter the frequency range in MHz and, if known, the sample spacing in kHz. Use **Add row** for each additional reading.
+3. Enter the frequency range in MHz and, if known, the sample spacing in kHz. Use **Add row** for each additional reading, up to 2,000.
 4. Use the manufacturer's instructions and your team's procedure to decide which limits apply. You can enter an upper limit for each frequency and name the procedure under **Limit from** or choose it from the library. ECTLogger flags readings above the limits you enter. You choose the result.
 5. For an older test, check **Entered from a past record** and give its source. Check the setup first. A new entry uses the current setup version.
-6. Choose a maintenance task if the sweep should count as work on that task. Save, then use **Attach file** for a plot, photo or analyzer export. ECTLogger does not read the file, so type in the readings you want to compare.
+6. Choose a maintenance task if the sweep should count as work on that task. Save, then use **Attach file** for a plot, photo or analyzer export, up to 10 files for each sweep. ECTLogger does not read the file, so type in the readings you want to compare.
 
 ## Count a sweep as maintenance
 

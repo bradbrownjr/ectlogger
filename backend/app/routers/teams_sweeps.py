@@ -11,7 +11,7 @@ from app import schemas as S
 from app.models import TeamAntennaSweep, TeamAntennaSweepDocument, TeamAsset, TeamLibraryItem
 from app.routers.teams_assets import _people, person_label
 from app.routers.teams_core import Db, Viewer, _support_read, _team_for
-from app.teams import access as A, library as L, sweeps as W
+from app.teams import access as A, library as L, locations as LOC, sweeps as W
 from app.teams.history import record_team_history
 from app.teams.members import check_version, now
 
@@ -46,7 +46,17 @@ def readable(access, state, row):
     return A.may_read_sweep(access, state.holders, row, state.task_version(row))
 
 
-def system_view(access, state):
+def setup_view(access, places, version):
+    """A setup as saved, naming its team location only to a viewer who may
+    read that location, as the register does (teams_assets.py::_place)."""
+    snapshot = json.loads(version.snapshot)
+    location = places.get(snapshot["location_id"])
+    if A.may_see_location_details(access) or (location is not None and LOC.member_can_read(location)):
+        return snapshot
+    return {**snapshot, "location_id": None, "location_name": None}
+
+
+def system_view(access, state, places):
     system = state.system
     actions = A.antenna_system_actions(access, state)
     effective = W.effective_sweeps(state.sweeps)
@@ -58,7 +68,7 @@ def system_view(access, state):
                   latest_result=latest.result if latest else None, sweep_needed=bool(reasons),
                   actions=actions)
     if actions["read_setup"]:
-        result.update(json.loads(state.current.snapshot), version=system.version, setup_version=state.current.number,
+        result.update(setup_view(access, places, state.current), version=system.version, setup_version=state.current.number,
                       kit_id=system.kit_id, kit_name=state.kit_name, notes=system.notes, reasons=reasons,
                       archived_at=system.archived_at)
     if actions["record_sweep"]:
@@ -67,7 +77,8 @@ def system_view(access, state):
 
 
 async def list_response(db, team, access, user, states):
-    items = [system_view(access, s) for s in states.values()]
+    places = await LOC.team_locations(db, team.id)
+    items = [system_view(access, s, places) for s in states.values()]
     # A support reader gets setup details for all rows. Log a mixed list when
     # even one row depended on support mode.
     await _support_read(db, access, user, team, "antenna systems",
@@ -98,7 +109,7 @@ async def system(team_id: int, system_id: int, db: Db, user: Viewer):
     """Read the viewer's summary or full configuration and eligible tasks."""
     team, access, state = await context(db, team_id, user, system_id)
     await _support_read(db, access, user, team, "antenna system", lambda a: A.may_read_antenna_setup(a, state.holders))
-    return system_view(access, state)
+    return system_view(access, state, await LOC.team_locations(db, team_id))
 
 
 @router.get(SYSTEM + "/versions")
@@ -108,8 +119,10 @@ async def versions(team_id: int, system_id: int, db: Db, user: Viewer):
     rule = lambda a: A.may_read_antenna_setup(a, state.holders)
     allow(rule(access))
     await _support_read(db, access, user, team, "antenna setup versions", rule)
-    return [dict(id=v.id, number=v.number, changed_by_id=v.changed_by_id, changed_at=v.changed_at,
-                 **json.loads(v.snapshot)) for v in reversed(state.versions)]
+    places = await LOC.team_locations(db, team_id)
+    accounts = A.may_see_equipment_accounts(access)
+    return [dict(id=v.id, number=v.number, changed_by_id=v.changed_by_id if accounts else None, changed_at=v.changed_at,
+                 **setup_view(access, places, v)) for v in reversed(state.versions)]
 
 
 def history(db, user, system, action, **details):
@@ -181,6 +194,7 @@ async def sweep_views(db, team_id, access, state, ids=None):
     effective = {r.id for r in W.effective_sweeps(state.sweeps)}
     readable_effective_ids = visible & effective
     editions = {v.id: v.number for v in state.versions}
+    accounts = A.may_see_equipment_accounts(access)
     views = {}
     for r in rows:
         evidence, note = evidence_rows[r.id]
@@ -197,12 +211,14 @@ async def sweep_views(db, team_id, access, state, ids=None):
             reading["above_limit"] = limit is not None and reading["swr"] > limit
         superseded = r.id not in effective
         actions = A.sweep_actions(access, state, r, superseded, readable_effective_ids)
+        actions["upload"] = actions["upload"] and len(docs[r.id]) < L.MAX_RECORD_FILES
         views[r.id] = dict(**evidence, id=r.id, system_id=r.system_id, version=editions[r.version_id],
                            version_id=r.version_id, tested_on=r.tested_on, purpose=r.purpose, result=r.result,
                            operator_id=r.operator_id, operator_label=person_label(people.get(r.operator_id)) or evidence["operator_name"],
-                           recorded_by_id=r.recorded_by_id, recorded_at=r.recorded_at, task_id=r.task_id, record_id=r.record_id,
+                           recorded_by_id=r.recorded_by_id if accounts else None, recorded_at=r.recorded_at,
+                           task_id=r.task_id, record_id=r.record_id,
                            corrects_id=r.corrects_id, superseded=superseded, review="reviewed" if r.reviewed_at else "reported",
-                           reviewed_at=r.reviewed_at, reviewed_by_id=r.reviewed_by_id, outcome_note=note,
+                           reviewed_at=r.reviewed_at, reviewed_by_id=r.reviewed_by_id if accounts else None, outcome_note=note,
                            attachments=docs[r.id], actions=actions)
     return views
 
@@ -212,7 +228,7 @@ async def sweeps(team_id: int, system_id: int, db: Db, user: Viewer):
     """List readable evidence, including superseded attempts."""
     team, access, state = await context(db, team_id, user, system_id)
     allow(A.antenna_system_actions(access, state)["list_sweeps"])
-    system = system_view(access, state)
+    system = system_view(access, state, await LOC.team_locations(db, team_id))
     views = await sweep_views(db, team_id, access, state)
     await _support_read(db, access, user, team, "antenna sweeps", lambda a: A.antenna_system_actions(a, state)["list_sweeps"]
                         and all(readable(a, state, r) for r in state.sweeps))
@@ -297,7 +313,8 @@ async def upload(team_id: int, system_id: int, sweep_id: int, db: Db, user: View
     name = L.clean_file_name(file.filename)
     content = await L.read_upload(file)
     ext, mime = L.check_upload(name, content, L.SWEEP_TYPES, "Upload a PDF, PNG, JPG, CSV, TXT, S1P or S2P file.")
-    pending = L.PendingFile(team_id, ext, content, L.MAINTENANCE_DOCUMENT_DIR)
+    await L.check_file_count(db, TeamAntennaSweepDocument.sweep_id, row.id, "sweep")
+    pending = await L.store_file(db, team_id, ext, content, L.MAINTENANCE_DOCUMENT_DIR)
     try:
         doc = TeamAntennaSweepDocument(sweep_id=row.id, stored_name=pending.stored_name, file_name=name,
                                        content_type=mime, size=pending.size, sha256=pending.sha256,
