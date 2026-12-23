@@ -662,8 +662,8 @@ const ChangelogNotification: React.FC = () => {
           {/* Render one block per calendar day; same-day versions are merged into one heading */}
           {groupedEntries.map((group, groupIndex) => (
             <Box key={group.date} sx={{ mb: groupIndex < groupedEntries.length - 1 ? 3 : 0 }}>
-              {/* Shows on the day of a major release */}
-              {group.major && <Typography variant="h6" component="h3" color="primary">{group.major}</Typography>}
+              {/* Shows on the day of a major release, unless the dialog's title already says it */}
+              {group.major && group.major !== major && <Typography variant="h6" component="h3" color="primary">{group.major}</Typography>}
               {/* Date + version chip(s) header */}
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
                 <Typography variant="subtitle1" fontWeight="bold">
