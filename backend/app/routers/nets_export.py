@@ -49,6 +49,8 @@ from app.services.ics309_log import (
     build_ics309_rows, get_accepted_off_net_entries, ics309_csv, ics309_prepared_by, ics309_radio_net_name,
 )
 from app.services.demo_nets import delete_after_from
+from app.services.log_corrections import lock_sent_log, record_check_in_changes
+from app.services.long_stays import RowChanges, load_rows, move_check_outs_to_end
 from app.services.net_closure import close_net_and_notify
 from app.services.net_purge import purge_net
 from app.traffic.formatters import format_form
@@ -388,6 +390,11 @@ async def import_net_csv(
             if prompted_start is not None:
                 net.started_at = prompted_start
             if prompted_end is not None and net.closed_at is not None:
+                # As Edit Net does: no check-out stays later than the net's end
+                await lock_sent_log(db, net)
+                moved = RowChanges()
+                move_check_outs_to_end(await load_rows(db, net.id), prompted_end, moved)
+                await record_check_in_changes(db, net, current_user, moved.as_list())
                 net.closed_at = prompted_end
         if imported_rows or db.dirty:
             await db.commit()

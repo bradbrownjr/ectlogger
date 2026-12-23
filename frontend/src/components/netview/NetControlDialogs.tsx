@@ -15,6 +15,8 @@ import {
 } from '@mui/material';
 import type { UseDialogResult } from '../../hooks/useDialog';
 import WhoRanNetField from './WhoRanNetField';
+import LongStaysFields from './LongStaysFields';
+import type { LongStaysForm } from '../../hooks/useLongStays';
 import { withFrequencyDetails } from '../../utils/channelPlan';
 
 // ========== NET CONTROL DIALOGS ==========
@@ -49,6 +51,10 @@ interface NetControlDialogsProps {
   ncsCheckInId: number | null;
   onNcsCheckInIdChange: (checkInId: number | null) => void;
   checkIns: { id: number; callsign: string; name?: string | null }[];
+  // Stations with a long stay nobody ended; draws nothing on a net with none.
+  // Blank answers never block closing, an impossible time does.
+  longStays: LongStaysForm;
+  preferUtc: boolean;
 
   // Topic / Poll configuration
   topicPollDialog: UseDialogResult;
@@ -84,6 +90,8 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
   ncsCheckInId,
   onNcsCheckInIdChange,
   checkIns,
+  longStays,
+  preferUtc,
   topicPollDialog,
   topicEnabled,
   pollEnabled,
@@ -100,7 +108,7 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
   formatFrequency,
 }) => {
   // Every close button waits for an answer to "Who ran this net?" when one is needed
-  const closeBlocked = !!closingAction || (ncsNeeded && ncsCheckInId == null);
+  const closeBlocked = !!closingAction || (ncsNeeded && ncsCheckInId == null) || longStays.blocked;
 
   return (
     <>
@@ -156,6 +164,8 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
               disabled={!!closingAction}
             />
           )}
+          {/* Shows when somebody has a long stay nobody ended (GET /nets/{id}/long-stays) */}
+          <LongStaysFields form={longStays} closing isDemo={isDemo} preferUtc={preferUtc} disabled={!!closingAction} />
         </DialogContent>
         {/* One right-aligned row, colored by what each choice does
             (docs/DESIGN.md "Dialog Button Colors"): outline backs out or

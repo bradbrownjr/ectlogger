@@ -330,6 +330,11 @@ class Net(Base):
     # time the log goes out anyway, with "NCS: Not recorded". A hold net
     # control chose never sends itself.
     log_hold_send_at = Column(DateTime(timezone=True), nullable=True)
+    # When net control was asked about stations with a long stay and no stated
+    # check-out: answered in the Close window, or emailed after it
+    # (services/long_stays.py). Null on a net with none, on nets closed before
+    # Alembic revision 0004_long_stays, and on imported ones.
+    long_stays_asked_at = Column(DateTime(timezone=True), nullable=True)
     cancelled_at = Column(DateTime(timezone=True), nullable=True)
     cancel_reason = Column(String(500), nullable=True)  # Optional operator-entered note, e.g. "in-person meeting instead"
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -720,6 +725,11 @@ class CheckIn(Base):
     # traffic, can leave the row out. Set from status by _track_in_person.
     in_person = Column(Boolean, nullable=False, default=False)
     checked_out_at = Column(DateTime(timezone=True))
+    # Net control confirmed this row's check-out time after being asked about
+    # a long stay (services/long_stays.py). Cleared when the station goes
+    # back on the air.
+    stay_confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    stay_confirmed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     @validates('status')
@@ -738,6 +748,7 @@ class CheckIn(Base):
     user = relationship("User", foreign_keys=[user_id], back_populates="check_ins")
     checked_in_by = relationship("User", foreign_keys=[checked_in_by_id])
     identity_verified_by = relationship("User", foreign_keys=[identity_verified_by_id])
+    stay_confirmed_by = relationship("User", foreign_keys=[stay_confirmed_by_id])
     frequency = relationship("Frequency")
     parent_check_in = relationship("CheckIn", remote_side="CheckIn.id", foreign_keys=[parent_check_in_id])
     custom_values = relationship("CustomFieldValue", back_populates="check_in", cascade="all, delete-orphan")

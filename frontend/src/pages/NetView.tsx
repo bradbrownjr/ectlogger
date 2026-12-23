@@ -1,7 +1,7 @@
 import { revisionFooter } from '../utils/logRevision';
 import { parseUtc } from '../utils/dateUtils';
 import { formDate } from '../utils/ics214';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import CheckInLegend from '../components/netview/CheckInLegend';
 import { MULTILINE_FIELDS, fieldLabel, isRelayedByShown, shownDetailFields } from '../utils/checkInFields';
 import { useDeleteCheckInPrompt } from '../hooks/useDeleteCheckInPrompt';
@@ -15,6 +15,9 @@ import ArchiveDialogs from '../components/netview/ArchiveDialogs';
 import RoleAssignmentDialog from '../components/netview/RoleAssignmentDialog';
 import CheckInFormDialog, { CheckInFormState } from '../components/netview/CheckInFormDialog';
 import NetControlDialogs, { type ClosingAction, type TopicPollAction } from '../components/netview/NetControlDialogs';
+import LongStaysDialog from '../components/netview/LongStaysDialog';
+import { useLongStays, useUnconfirmedStays } from '../hooks/useLongStays';
+import { unconfirmedIds } from '../utils/longStays';
 import ResendLogDialog from '../components/netview/ResendLogDialog';
 import EarlyStartDialog from '../components/EarlyStartDialog';
 import NetViewHeader, { NetDocKind } from '../components/netview/NetViewHeader';
@@ -1167,6 +1170,46 @@ const NetView: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closeNetDialog.open]);
 
+  // ========== LONG STAYS NOBODY ENDED ==========
+  // Asked about in the Close window when there are any (backend
+  // services/long_stays.py), and from the net's page once it has closed.
+  const preferUtc = user?.prefer_utc || false;
+  const closeLongStays = useLongStays(Number(netId), closeNetDialog.open && !!net?.actions?.confirm_stays, preferUtc);
+  const [checkOutTimesOpen, setCheckOutTimesOpen] = useState(false);
+  const { people: unconfirmedPeople, setPeople: setUnconfirmedPeople } = useUnconfirmedStays(net, checkIns);
+  // Marks only on a net somebody was asked about; the Reports menu offers the
+  // list on any closed net that has one.
+  const unconfirmedCheckInIds = useMemo(
+    () => (net?.long_stays_asked ? unconfirmedIds(unconfirmedPeople) : undefined),
+    [net?.long_stays_asked, unconfirmedPeople],
+  );
+  const openCheckOutTimes = unconfirmedPeople.length > 0 ? () => setCheckOutTimesOpen(true) : undefined;
+
+  // ?long_stays=1: the button in the email about them. Signed out, it goes
+  // through sign-in and comes back.
+  useEffect(() => {
+    if (!net || searchParams.get('long_stays') !== '1') return;
+    if (!isAuthenticated) {
+      navigate(`/login?redirect=${encodeURIComponent(`/nets/${net.id}?long_stays=1`)}`);
+      return;
+    }
+    if (!user) return;
+    setSearchParams(prev => { prev.delete('long_stays'); return prev; }, { replace: true });
+    if (net.actions?.confirm_stays) setCheckOutTimesOpen(true);
+    else setToastMessage('Only net control and the net\'s managers can fix its check-out times.');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [net?.id, isAuthenticated, user?.id]);
+
+  // A refused close keeps the window open when the answers were the problem:
+  // the net is still running. Returns whether it is.
+  const stillRunningAfterRefusal = async (): Promise<boolean> => {
+    if (closeLongStays.answers.length === 0 && !closeLongStays.endedAt) return false;
+    const { data } = await netApi.get(Number(netId));
+    if (data.status !== 'active' && data.status !== 'lobby') return false;
+    await closeLongStays.reload();
+    return true;
+  };
+
   const handleAcceptOffNetAndClose = async () => {
     setClosingAction('accept-and-send');
     try {
@@ -1194,7 +1237,8 @@ const NetView: React.FC = () => {
   const handleCloseDemoNet = async (deleteNow: boolean) => {
     setClosingAction(deleteNow ? 'delete-demo' : 'keep-demo');
     try {
-      await netApi.close(Number(netId), false, deleteNow ? null : (ncsNeeded ? ncsCheckInId : null), deleteNow);
+      await netApi.close(Number(netId), false, deleteNow ? null : (ncsNeeded ? ncsCheckInId : null), deleteNow,
+        deleteNow ? undefined : closeLongStays);
       closeNetDialog.onClose();
       if (deleteNow) {
         leaveDeletedNet(net?.template_id);
@@ -1210,6 +1254,7 @@ const NetView: React.FC = () => {
         return;
       }
       if (error?.response?.status === 400) {
+        if (await stillRunningAfterRefusal()) return;
         closeNetDialog.onClose();
         await fetchNet();
       }
@@ -1232,7 +1277,7 @@ const NetView: React.FC = () => {
   const handleCloseNet = async (holdLog = false, action?: ClosingAction) => {
     setClosingAction(action ?? (holdLog ? 'hold' : 'send'));
     try {
-      await netApi.close(Number(netId), holdLog, ncsNeeded ? ncsCheckInId : null);
+      await netApi.close(Number(netId), holdLog, ncsNeeded ? ncsCheckInId : null, false, closeLongStays);
       closeNetDialog.onClose();
       // Poll results and topic answers are derived from the check-in list
       // (utils/netResponses.ts), so they need no fetch of their own here
@@ -1256,6 +1301,7 @@ const NetView: React.FC = () => {
       // Already closed (from another tab, or by someone else): show it as
       // it is rather than leaving the dialog up.
       if (error?.response?.status === 400) {
+        if (await stillRunningAfterRefusal()) return;
         closeNetDialog.onClose();
         await fetchNet();
       }
@@ -1840,6 +1886,7 @@ const NetView: React.FC = () => {
           canSend={actions.close}
           onSendLog={handleSendLog}
           checkNcsNeeded={checkNcsNeeded}
+          onFixCheckOuts={openCheckOutTimes}
           checkIns={checkIns}
         />
       )}
@@ -1907,6 +1954,7 @@ const NetView: React.FC = () => {
         onGoLive={handleGoLiveClick}
         onExportCSV={handleExportCSV}
         onResendLog={() => setResendLogOpen(true)}
+        onFixCheckOuts={openCheckOutTimes}
         onExportICS309={handleExportICS309}
         onExportICS309Pdf={handleExportICS309Pdf}
         netDocs={{
@@ -2038,6 +2086,8 @@ const NetView: React.FC = () => {
                 sites={siteCoverage.sites}
                 onInlineValuesChange={setInlineEditValues}
                 onOpenIdentityVerify={setIdentityVerifyCheckIn}
+                unconfirmedCheckInIds={unconfirmedCheckInIds}
+                onFixCheckOuts={openCheckOutTimes}
                 highlightedCheckInIds={sneakInHighlightIds}
               />
 
@@ -2073,6 +2123,8 @@ const NetView: React.FC = () => {
               canHearReporterCheckInIds={canHearReporterCheckInIds}
               onOpenCanHearDialog={setCanHearDialogCheckInId}
               onOpenIdentityVerify={setIdentityVerifyCheckIn}
+              unconfirmedCheckInIds={unconfirmedCheckInIds}
+              onFixCheckOuts={openCheckOutTimes}
               highlightedCheckInIds={sneakInHighlightIds}
             />
 
@@ -2470,7 +2522,7 @@ const NetView: React.FC = () => {
                       value={checkInForm.held_time || ''}
                       onChange={(held_time) => setCheckInForm({ ...checkInForm, held_time })}
                       preferUtc={user?.prefer_utc || false}
-                      textFieldProps={{ fullWidth: true, helperText: 'Leave blank if nobody wrote it down' }}
+                      textFieldProps={{ fullWidth: true, helperText: "Leave blank if it wasn't recorded" }}
                     />
                   )}
 
@@ -2768,6 +2820,8 @@ const NetView: React.FC = () => {
                 sites={siteCoverage.sites}
                 onInlineValuesChange={setInlineEditValues}
                 onOpenIdentityVerify={setIdentityVerifyCheckIn}
+                unconfirmedCheckInIds={unconfirmedCheckInIds}
+                onFixCheckOuts={openCheckOutTimes}
                 highlightedCheckInIds={sneakInHighlightIds}
               />
 
@@ -2891,6 +2945,22 @@ const NetView: React.FC = () => {
         />
       )}
 
+      {/* Check-out times for long stays, once the net has closed */}
+      {net && (
+        <LongStaysDialog
+          open={checkOutTimesOpen}
+          netId={net.id}
+          preferUtc={preferUtc}
+          onClose={() => setCheckOutTimesOpen(false)}
+          onSaved={(people, message) => {
+            setUnconfirmedPeople(people);
+            setToastMessage(message);
+            fetchNet();
+            fetchCheckIns();
+          }}
+        />
+      )}
+
       {/* Close Net Confirmation Dialog */}
       <NetControlDialogs
         closeNetDialog={closeNetDialog}
@@ -2905,6 +2975,8 @@ const NetView: React.FC = () => {
         ncsCheckInId={ncsCheckInId}
         onNcsCheckInIdChange={setNcsCheckInId}
         checkIns={checkIns}
+        longStays={closeLongStays}
+        preferUtc={preferUtc}
         topicPollDialog={topicPollDialog}
         topicEnabled={!!net?.topic_of_week_enabled}
         pollEnabled={!!net?.poll_enabled}
@@ -3192,7 +3264,8 @@ const NetView: React.FC = () => {
       <ArchiveDialogs
         netStatus={net?.status}
         netName={net?.name}
-        archiveReminder={archiveReminder}
+        // Held back while Check-out times is open: on a phone it covers the buttons
+        archiveReminder={checkOutTimesOpen ? { ...archiveReminder, open: false } : archiveReminder}
         archiveHelp={archiveHelp}
         archiveDeleteConfirm={archiveDeleteConfirm}
         onArchive={handleArchive}

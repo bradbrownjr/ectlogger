@@ -4,6 +4,7 @@ import { Box, IconButton, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { formatTimeWithDate } from '../../utils/dateUtils';
 import { checkInTimeText } from '../../utils/netLog';
+import StayNotConfirmed from './StayNotConfirmed';
 import { StationRow } from '../../utils/stationRows';
 
 // ========== A STATION'S TIMELINE AT ONE PLACE ==========
@@ -22,6 +23,8 @@ interface StationTimelineProps {
   preferUtc: boolean;
   netStartedAt?: string;
   onDelete?: (checkInId: number) => void;
+  // Check-ins that read "Not confirmed" (hooks/useLongStays.ts)
+  unconfirmedCheckInIds?: Set<number>;
 }
 
 interface TimelineEvent {
@@ -34,7 +37,7 @@ interface TimelineEvent {
 const stamp = (value: string) => parseUtc(value).getTime();
 
 const StationTimeline: React.FC<StationTimelineProps> = ({
-  group, frequencies, formatFrequencyDisplay, getStatusLabel, preferUtc, netStartedAt, onDelete,
+  group, frequencies, formatFrequencyDisplay, getStatusLabel, preferUtc, netStartedAt, onDelete, unconfirmedCheckInIds,
 }) => {
   const channel = (fid?: number | null) => {
     const freq = frequencies.find((f: any) => f.id === fid);
@@ -70,6 +73,7 @@ const StationTimeline: React.FC<StationTimelineProps> = ({
               : formatTimeWithDate(event.at, preferUtc, netStartedAt)}
           </Typography>
           <Typography variant="caption">{event.text}</Typography>
+          {event.checkIn && unconfirmedCheckInIds?.has(event.checkIn.id) && <StayNotConfirmed />}
           {/* One event only; the row's own Delete removes them all */}
           {event.checkIn && onDelete && group.rows.length > 1 && (
             <IconButton

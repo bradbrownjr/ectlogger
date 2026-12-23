@@ -483,7 +483,7 @@ async def test_time_before_the_net_started_is_not_counted(w):
     assert not (first.missing or first.unresolved or second.missing or second.unresolved)
 
 
-async def test_a_net_left_open_gives_nobody_its_hours(w):
+async def test_a_net_left_open_never_asked_about(w):
     # Open 03-10 08:00 to 03-12 08:00. 12 hours to the close counts and a minute more is listed;
     # a recorded check-out counts at any length: 08:00 to 22:00 is 840.
     left_open, limit, recorded, after = [await w.person(f"KC1LL{letter}Z") for letter in "ABCD"]
@@ -495,6 +495,51 @@ async def test_a_net_left_open_gives_nobody_its_hours(w):
     activity, = await w.load()
     assert {row.person["membership_id"]: row.minutes for row in activity.people} == {limit.id: 720, recorded.id: 840}
     assert reasons(activity.missing, left_open) == reasons(activity.missing, after) == ["long_net"]
+    # Asked about and not confirmed: counted as logged, and listed. 03-11 19:59 to the close is 721;
+    # 03-10 08:00 to the close is 2880.
+    net.long_stays_asked_at = local("03-12 08:00")
+    activity, = await w.load()
+    assert {row.person["membership_id"]: row.minutes for row in activity.people} == {
+        left_open.id: 721, limit.id: 720, recorded.id: 840, after.id: 2880}
+    assert not activity.missing
+    assert reasons(activity.unconfirmed, left_open) == reasons(activity.unconfirmed, after) == ["unconfirmed_stay"]
+    assert len(activity.unconfirmed) == 2
+
+
+async def test_a_confirmed_long_stay_counts(w):
+    # Confirmed to the close, 08:00 to 08:00 the next day: 1440, and nothing left to fix.
+    member = await w.person("KC1MMMM")
+    net = await w.net("03-10 08:00", "03-11 08:00")
+    await w.check_in(net, member, "03-10 08:00", stay_confirmed_at=local("03-11 09:00"))
+    activity, = await w.load()
+    assert row_of(activity, member).minutes == 1440
+    assert not (activity.missing or activity.unconfirmed)
+
+
+async def test_older_team_nets_are_asked_about_once(w, monkeypatch):
+    from app.services import long_stays
+    from app.teams.long_stays import ask_about_older_team_nets
+    sent = []
+
+    async def record(bind, nets_by_user):
+        sent.append(nets_by_user)
+    monkeypatch.setattr(long_stays, "_send_questions", record)
+    member = await w.person("KC1QQQQ")
+    first, second = [await w.net(f"03-{day} 08:00", f"03-{day + 1} 08:00") for day in (10, 14)]
+    evening = await w.net("03-20 19:00", "03-20 20:00")
+    other = await w.net("03-22 08:00", "03-23 08:00", team=False)
+    for net, at in ((first, "03-10 08:00"), (second, "03-14 08:00"), (evening, "03-20 19:00"), (other, "03-22 08:00")):
+        await w.check_in(net, member, at)
+    await w.db.commit()
+    # Inside the hour after its close, a net is left to that close.
+    assert await ask_about_older_team_nets(w.db, local("03-11 08:30")) == []
+    assert await ask_about_older_team_nets(w.db, local("04-01 08:00")) == [first.id, second.id]
+    assert sent == [{w.lead.id: [first.id, second.id]}]
+    assert await ask_about_older_team_nets(w.db, local("04-01 08:00")) == []
+    # Linked later, it is asked about then.
+    other.team_id = w.team.id
+    await w.db.commit()
+    assert await ask_about_older_team_nets(w.db, local("04-01 08:00")) == [other.id]
 
 
 async def test_logged_by_callsign_before_they_had_an_account(w):

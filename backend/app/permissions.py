@@ -390,6 +390,14 @@ def may_prepare_ics214(a: NetAccess) -> bool:
     return may_close_net(a)
 
 
+def may_confirm_stays(a: NetAccess) -> bool:
+    """Answering for stations with a long stay and no stated check-out
+    (routers/long_stays.py), in the Close window and after the net closed.
+    The people who may correct any station's row in a closed log
+    (check_ins.update_check_in), who are the people who close the net."""
+    return may_close_net(a)
+
+
 def may_see_watchers(a: NetAccess) -> bool:
     """GET /nets/{id}/watchers: the names of signed-in people watching the
     net without checking in (GitHub #20). An active NCS on this net, who is
@@ -428,6 +436,7 @@ def net_actions(a: NetAccess) -> Dict[str, bool]:
         "block_station": may_block_station(a),
         "prepare_ics214": may_prepare_ics214(a),
         "see_watchers": may_see_watchers(a),
+        "confirm_stays": may_confirm_stays(a),
         "delete_demo": may_delete_demo_net(a),
     }
 

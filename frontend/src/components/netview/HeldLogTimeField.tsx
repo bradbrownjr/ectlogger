@@ -27,7 +27,7 @@ const HeldLogTimeField: React.FC<HeldLogTimeFieldProps> = ({ value, onChange, pr
         onEnter();
       }
     }}
-    title="When the station was on the net. Leave blank if nobody wrote it down."
+    title="When the station was on the net. Leave blank if it wasn't recorded."
     InputLabelProps={{ shrink: true }}
     {...textFieldProps}
   />

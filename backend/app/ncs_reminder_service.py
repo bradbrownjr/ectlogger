@@ -131,6 +131,7 @@ class NCSReminderService:
                 await self._check_and_close_inactive_nets()
                 await self._check_and_send_log_hold_reminders()
                 await self._check_and_purge_demo_nets()
+                await self._check_and_ask_about_team_nets()
             except Exception as e:
                 logger.error("NCS_REMINDER", f"Error in reminder loop: {str(e)}")
 
@@ -1033,6 +1034,15 @@ class NCSReminderService:
             if sent:
                 logger.info("NCS_REMINDER", f"Sent held-log reminders for {sent} net(s)")
 
+    async def _check_and_ask_about_team_nets(self):
+        """Long stays on team nets that closed before they were asked about
+        at the close (teams/long_stays.py)."""
+        from app.teams.long_stays import ask_about_older_team_nets
+        async with AsyncSessionLocal() as db:
+            asked = await ask_about_older_team_nets(db)
+            if asked:
+                logger.info("LONG_STAYS", f"Asked about long stays on {len(asked)} older team net(s)")
+
     async def _check_and_close_inactive_nets(self):
         """Close an ACTIVE net that opted into auto-close once it's been quiet
         past its own configured threshold.
@@ -1111,6 +1121,8 @@ class NCSReminderService:
                     await close_net_and_notify(db, full_net, owner, post_chat_message=False, hold_log=hold)
                     if hold:
                         await ask_who_ran(db, full_net)
+                    from app.services.long_stays import ask_about_long_stays
+                    await ask_about_long_stays(db, [full_net])
 
                     closed += 1
                     logger.info(

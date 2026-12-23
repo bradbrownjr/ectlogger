@@ -45,6 +45,8 @@ export interface ReportActivity {
   guests: ReportAttendee[];
   stations: string[];
   missing: HoursIssue[];
+  /** In the hours, awaiting a check-out time. Absent on months submitted earlier. */
+  unconfirmed?: HoursIssue[];
   unresolved: HoursIssue[];
 }
 export interface ReportChange {

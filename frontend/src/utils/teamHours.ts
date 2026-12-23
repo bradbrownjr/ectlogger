@@ -130,10 +130,10 @@ export interface IssueGroup {
   people: HoursIssue[];
 }
 
-/** An activity's missing and unresolved entries, one group per reason and place to fix it. */
-export function issueGroups(activity: Pick<HoursActivity, 'missing' | 'unresolved'>): IssueGroup[] {
+/** An activity's missing, unconfirmed and unresolved entries, one group per reason and place to fix it. */
+export function issueGroups(activity: Pick<HoursActivity, 'missing' | 'unconfirmed' | 'unresolved'>): IssueGroup[] {
   const groups = new Map<string, IssueGroup>();
-  for (const issue of [...activity.missing, ...activity.unresolved]) {
+  for (const issue of [...activity.missing, ...(activity.unconfirmed ?? []), ...activity.unresolved]) {
     const place: FixPlace = RECORD_REASONS.includes(issue.reason) ? 'record' : issue.source;
     const key = `${issue.reason}:${place}`;
     let group = groups.get(key);
@@ -148,10 +148,10 @@ export function issueGroups(activity: Pick<HoursActivity, 'missing' | 'unresolve
 }
 
 /** What Needs attention reads of an activity, from the Hours page or the Monthly report. */
-export type AttentionActivity = Pick<HoursActivity, 'key' | 'name' | 'date' | 'open' | 'net_id' | 'board_ids' | 'missing' | 'unresolved'>;
+export type AttentionActivity = Pick<HoursActivity, 'key' | 'name' | 'date' | 'open' | 'net_id' | 'board_ids' | 'missing' | 'unconfirmed' | 'unresolved'>;
 
 /** Activities with something to fix, newest first, and how many entries they hold. */
-export function needsAttention<T extends Pick<HoursActivity, 'missing' | 'unresolved'>>(activities: readonly T[]) {
+export function needsAttention<T extends Pick<HoursActivity, 'missing' | 'unconfirmed' | 'unresolved'>>(activities: readonly T[]) {
   const rows = activities.map((activity) => ({ activity, groups: issueGroups(activity) }))
     .filter((row) => row.groups.length).reverse();
   const count = rows.reduce((total, row) => total + row.groups.reduce((sum, group) => sum + group.people.length, 0), 0);
@@ -164,7 +164,10 @@ export function recordPath(teamId: number, membershipId: number, reason?: string
   return `/teams/${teamId}/members/${membershipId}${tab}`;
 }
 
-export const netPath = (netId: number) => `/nets/${netId}`;
+// A long stay opens the net on its Check-out times window (NetView's long_stays).
+const LONG_STAY_REASONS: readonly string[] = ['long_net', 'unconfirmed_stay'];
+export const netPath = (netId: number, reason?: string) =>
+  `/nets/${netId}${reason && LONG_STAY_REASONS.includes(reason) ? '?long_stays=1' : ''}`;
 // The one tag board a line has. With several, the Activities tab, where they are all listed.
 export const boardPath = (teamId: number, boardIds: readonly number[]) =>
   activityPath(teamId, boardIds.length === 1 ? boardIds[0] : undefined);

@@ -41,7 +41,7 @@ Hours are shown to one decimal place, worked from whole minutes, so a column of 
 
 ## Fix time that is not counted
 
-**Needs attention** appears above the lists when somebody was there and their time can't be counted. Each line says why. Click the name, **Open the net** or **Open the activity** to get to where it is fixed.
+**Needs attention** appears above the lists when somebody was there and their time can't be counted, or needs confirming. Each line says why. Click the name, **Open the net** or **Open the activity** to get to where it is fixed.
 
 <div class="table-scroll" markdown="1">
 
@@ -49,7 +49,8 @@ Hours are shown to one decimal place, worked from whole minutes, so a column of 
 |---|---|
 | Tagged in with no departure time | Open the activity and use **Tag out**. See [Activities](/docs/team-leads/activities/#close-an-activity). |
 | The net has not closed | Close the net. |
-| Never checked out of a net that ran over 12 hours | If the net ended earlier than recorded, open the net, click **Edit net** and correct **Actual End Time**. A net that did run that long can't count them yet: a check-out time can't be entered after the net closes. |
+| On the net over 12 hours with no check-out recorded. Not counted until the time is confirmed | Click **Open the net** and enter when they checked out, or that they were there the whole time. See [Check-out times](/docs/net-control/closing-the-net/#fixing-check-out-times-later). The net's managers are emailed about it once. |
+| On the net over 12 hours with no check-out recorded. Counted to the time logged until it's confirmed | The same. These hours are already in the totals, so check them before you use the figures. |
 | Questions about joined dates or stages | Open the person's record and check their stage and membership dates. |
 | The check-in belongs to an account that is not linked to their record | [Invite them to link their account](/docs/team-leads/invites-and-account-links/). |
 | Logged under a callsign other than their primary one | If the log has the wrong callsign, correct it on the net. |
@@ -57,7 +58,7 @@ Hours are shown to one decimal place, worked from whole minutes, so a column of 
 
 </div>
 
-The app has no field for typing a station's check-in or check-out time afterwards, so a line about a missing time on a check-in stays.
+**Check-out times** covers stays of more than 12 hours only. A line about another missing time on a check-in stays.
 
 A person who was not yet a member, had left, or was only interested on the day is listed under **Not counted** at the bottom of the page. There is nothing to fix.
 

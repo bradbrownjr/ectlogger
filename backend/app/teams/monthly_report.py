@@ -206,7 +206,7 @@ async def build(db, team, zone, month, instant, header, edits):
             reason=(moved or {}).get("reason") or (why if not moved and automatic == OFF_ROW else None),
             minutes=sum(p["minutes"] for p in team_people), people=team_people, guests=guests,
             stations=sorted(stations.get(activity.net_id, ())),
-            missing=activity.missing, unresolved=activity.unresolved))
+            missing=activity.missing, unconfirmed=activity.unconfirmed, unresolved=activity.unresolved))
 
     # ---------- Items 4 to 15 ----------
     held = [a for a in rows if a["net_session"]]
@@ -236,7 +236,7 @@ async def build(db, team, zone, month, instant, header, edits):
     header_values = {key: _shown(drafted, getattr(header, key, None)) for key, drafted in drafted_header.items()}
 
     entries = {(a["key"], issue["membership_id"], issue["reason"])
-               for a in rows for issue in (*a["missing"], *a["unresolved"])}
+               for a in rows for issue in (*a["missing"], *a["unconfirmed"], *a["unresolved"])}
     return dict(
         month=month, categories=dict(CATEGORIES), first_day=first.isoformat(), last_day=last.isoformat(), timezone=zone, team_name=team.name,
         as_of=instant.astimezone(ZoneInfo(zone)).isoformat(), over=over, mapping_version=MAPPING_VERSION,

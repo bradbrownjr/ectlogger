@@ -3,6 +3,7 @@ import { shouldPromptForAdminMode } from '../utils/adminModeClose';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 import type { SkipDateInput } from '../utils/skipDates';
+import type { LongStayAnswer, LongStaysData } from '../utils/longStays';
 
 // Default includes /api suffix for backend routes
 // For LAN development: http://localhost:8000/api
@@ -344,12 +345,28 @@ export const netApi = {
   // holdLog closes without emailing the log; sendLog sends it later.
   // ncsCheckInId answers "Who ran this net?" when ncsNeeded says one must.
   // deleteDemo (demo nets only) closes without email and deletes the net: 204, no body.
-  close: (id: number, holdLog = false, ncsCheckInId?: number | null, deleteDemo = false) =>
+  // longStays: answers about stations nobody checked out, and when the net
+  // ended if that was earlier (hooks/useLongStays.ts). Left out when there are none.
+  close: (
+    id: number, holdLog = false, ncsCheckInId?: number | null, deleteDemo = false,
+    longStays?: { answers: LongStayAnswer[]; endedAt: string | null },
+  ) =>
     api.post(`/nets/${id}/close`, {
       hold_log: holdLog,
       ncs_check_in_id: ncsCheckInId ?? null,
       ...(deleteDemo ? { delete_demo: true } : {}),
+      ...(longStays?.answers.length ? { long_stays: longStays.answers } : {}),
+      ...(longStays?.endedAt ? { ended_at: longStays.endedAt } : {}),
     }),
+  // Long stays nobody ended (backend routers/long_stays.py). endedAt reads the
+  // list as if the net had ended then; answering is for a closed net.
+  getLongStays: (id: number, endedAt?: string | null, background = false) =>
+    api.get<LongStaysData>(`/nets/${id}/long-stays`, {
+      ...(background ? BACKGROUND_REQUEST_CONFIG : {}),
+      params: endedAt ? { ended_at: endedAt } : undefined,
+    }),
+  answerLongStays: (id: number, answers: LongStayAnswer[], endedAt?: string | null) =>
+    api.post<LongStaysData>(`/nets/${id}/long-stays`, { answers, ...(endedAt ? { ended_at: endedAt } : {}) }),
   sendLog: (id: number, ncsCheckInId?: number | null) =>
     api.post(`/nets/${id}/send-log`, { ncs_check_in_id: ncsCheckInId ?? null }),
   // A closed net's log again: to me, the subscribers, or the distribution list

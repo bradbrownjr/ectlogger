@@ -67,6 +67,7 @@ import PauseCircleOutlineIcon from '@mui/icons-material/PauseCircleOutline';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import CellTowerIcon from '@mui/icons-material/CellTower';
+import MoreTimeIcon from '@mui/icons-material/MoreTime';
 import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
 import PlaceIcon from '@mui/icons-material/Place';
 import ParticipantsOnlyChip from './ParticipantsOnlyChip';
@@ -284,6 +285,8 @@ interface NetViewHeaderProps {
   onExportCSV: () => void;
   // Opens Email log again (ResendLogDialog), for a closed net whose log went out
   onResendLog: () => void;
+  // Opens Check-out times; set only while a long stay is unanswered
+  onFixCheckOuts?: () => void;
   onExportICS309: () => void;
   onExportICS309Pdf: () => void;
   // Which of the net's documents have something to print, and the download
@@ -411,6 +414,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
   onGoLive,
   onExportCSV,
   onResendLog,
+  onFixCheckOuts,
   onExportICS309,
   onExportICS309Pdf,
   netDocs,
@@ -470,6 +474,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
       { key: 'report', label: 'Net report', Icon: AssessmentIcon, onClick: () => navigate(`/nets/${netId}/report`) },
       ...((net.log_revision || 0) > 0 ? [{ key: 'revisions', label: 'Revisions', Icon: HistoryIcon, onClick: () => setRevisionsOpen(true) }] : []),
       { key: 'csv', label: 'Check-ins CSV', Icon: DownloadIcon, onClick: onExportCSV },
+      ...(onFixCheckOuts ? [{ key: 'check-out-times', label: 'Check-out times', Icon: MoreTimeIcon, onClick: onFixCheckOuts }] : []),
       // Net control, once the log has gone out (a held log uses Send log)
       ...(actions.close && !net.log_held_since ? [
         { key: 'resend-log', label: 'Email log again', Icon: ForwardToInboxIcon, onClick: onResendLog },

@@ -54,7 +54,7 @@ function FixLine({ teamId, activity, group, staff }: { teamId: number; activity:
       </span>)}
     </Typography>
     {group.place === 'net' && activity.net_id != null &&
-      <Button component={RouterLink} to={netPath(activity.net_id)} sx={linkButton}>Open the net</Button>}
+      <Button component={RouterLink} to={netPath(activity.net_id, group.reason)} sx={linkButton}>Open the net</Button>}
     {group.place === 'board' && <Button component={RouterLink} to={boardPath(teamId, activity.board_ids)} sx={linkButton}>Open the activity</Button>}
   </Box>;
 }

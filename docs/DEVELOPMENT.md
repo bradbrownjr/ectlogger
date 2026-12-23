@@ -869,7 +869,7 @@ Tests: `backend/tests/test_drill_plans.py`, `frontend/src/utils/drillPlan.test.t
 - **An activity** is a net linked to the team, a tag board, or a net with every board that points at it. Demo, cancelled and unopened nets are left out, and their boards then stand alone. It belongs whole to the day it started: the earliest of the net's start, the board's opening and the first arrival, so a sheet typed in later lands on the day it happened.
 - **A minute counts once.** `share_out` gives each moment to one source: a board before a net, then the earlier start. Activities outside the period that share those minutes are read too, so two months' reports agree. `overlap_here_minutes` and `overlap_elsewhere_minutes` are what was left out.
 - **Whole minutes.** Seconds are kept until each person's figure for one activity, which is cut down to whole minutes. Every total is a sum of those.
-- **No recorded end, no hours.** `MISSING` lists the reasons. A row whose status is Checked out with no `checked_out_at` is one of them, never "to the close": rows from before 2026-10-31 and imported logs look like that. A check-out made after the close, while correcting the log, ends at the close. Time before the net's start doesn't count: a lobby can be open for days. Someone who never checked out is taken to have stayed to the close, up to `LONGEST_ASSUMED_STAY` (12 hours, this project's choice); past that they are listed as `long_net`, because a net nobody closed would give every station days of hours.
+- **No recorded end, no hours.** `MISSING` lists the reasons. A row whose status is Checked out with no `checked_out_at` is one of them, never "to the close": rows from before 2026-10-31 and imported logs look like that. A check-out made after the close, while correcting the log, ends at the close. Time before the net's start doesn't count: a lobby can be open for days. Someone with no check-out is taken to have stayed to the close. Past `LONG_STAY` (12 hours) the row's state from `services/long_stays.py::row_states` decides: confirmed counts; assumed on a net that was asked about counts as logged and is listed in `unconfirmed`; assumed on a net never asked about is `long_net` and doesn't count. `teams/long_stays.py` asks about older nets once they count toward a team, one email per manager.
 - **Whose check-in.** `Roster.match`: entered by the person's own account, or by net control under the person's primary callsign. Net control is anyone who has held NCS or Logger on the net, its manager, or its schedule's manager. Anything else on a team member's callsign is listed as unresolved. A row net control logged before the member had an account (no `user_id`) counts the same way when only one record has the callsign: on beta's copy of production in December 2026 that was 192 rows.
 - **On the team at the time.** Old and new stages are only in `AuditEvent` (`team.membership_stage_changed`), kept `AUDIT_RETENTION_DAYS`. `stage_timeline` replays them and returns None wherever the record has a gap. An approved application records no earlier stage. `joined_on` and `historical_on` settle what the log can't, and a disagreement between them is listed. Any new way to change `TeamMembership.stage` must go through `change_stage`, or the time before it becomes unknown.
 - **Who reads it.** `may_see_team_hours` is `may_export_staff_roster`: everyone's rows. Support access is refused, because the list of people with no departure time is live presence. A teammate gets the team totals and their own rows.
@@ -1936,6 +1936,47 @@ revision-1 values. Reconstructed values go through the same guest redaction
 as current values. `GET /nets/{id}/revisions` returns the revision dates,
 actor callsigns, actions and field names, never raw snapshots. CSV export
 keeps its importable body and appends `-revN` to a sent log's filename.
+
+## Long stays nobody ended
+
+`services/long_stays.py` finds check-ins of more than `LONG_STAY` (12 hours,
+this project's choice) whose end nobody stated, and asks net control about
+them when the net closes. `load_row_states(db, net)` gives each row's state for
+any other feature that adds up hours:
+
+| State | Meaning |
+|---|---|
+| `stated` | The row has its own check-out. Trusted at any length |
+| `assumed` | Never checked out, or a check-out copied from another row of the callsign |
+| `confirmed` | Net control answered: `CheckIn.stay_confirmed_at`, `stay_confirmed_by_id` |
+
+- **A copied check-out is worked out, not stored.** It is a copy when a later
+  row of the callsign has the same time, or was checked in within 5 seconds of
+  it (a move). NetView's **Check out** button acts on the station's *oldest*
+  open row and `update_check_in` copies it to the newer ones, so a flag set on
+  the row that was clicked would trust Saturday's row over Sunday's.
+  A copy is still trusted when the station's check-ins between the two rows are
+  never 6 hours apart: a long shift with rechecks and one check-out is one visit.
+- A person's rows are split into visits at a check-out of their own or 6 quiet
+  hours (`QUIET_GAP`, also this project's choice). That affects grouping and
+  the suggested time.
+- **An ordinary net pays one small query at close** (`_could_have_long_stay`).
+  `test_ordinary_close_is_byte_identical` holds its emails and exports to the
+  same bytes. Keep both.
+- `settle_at_close` saves answers sent with `POST /nets/{id}/close`
+  (`long_stays`, `ended_at`) before the log is built. `GET` and
+  `POST /nets/{id}/long-stays` list and save on any closed or archived net
+  (`may_confirm_stays`; moving the end also needs `may_edit_net`). One request
+  is one log correction and never emails the log.
+- `ask_about_long_stays(db, nets)` is the only sender. It takes one or several
+  nets, claims `Net.long_stays_asked_at` on each so nobody is asked twice, and
+  sends each person one email covering all of theirs. Nets closed before this
+  shipped and imported logs keep it null: no email and no "Not confirmed" mark.
+- An earlier end (`ended_at`, Edit Net's **Save times**, an import that
+  corrects the times) moves later check-outs back to it
+  (`move_check_outs_to_end`).
+- Setting a station back on the air clears its answer, so it is asked about
+  again. The columns are revision `0004_long_stays`.
 
 ## Database Migrations
 

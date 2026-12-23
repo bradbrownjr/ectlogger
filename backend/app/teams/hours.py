@@ -44,6 +44,7 @@ from app.models import (
 )
 from app.services.account_duplicates import base_callsign
 from app.services.demo_nets import real_nets
+from app.services.long_stays import ASSUMED, CONFIRMED, LONG_STAY, row_states
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.maintenance import local_day
 from app.teams.people import display_callsign, display_name
@@ -60,9 +61,13 @@ MISSING = {
     "net_open": "The net has not closed.",
     "no_close_time": "The net has no recorded close time.",
     "no_check_out_time": "Checked out with no time recorded.",
-    "long_net": "Never checked out of a net that ran over 12 hours. If it was left open, correct when it ended.",
+    "long_net": "On the net over 12 hours with no check-out recorded. Not counted until the time is confirmed.",
     "time_not_recorded": "Checked in with no time recorded.",
     "end_before_start": "The end time is before the start time.",
+}
+# unconfirmed: counted as logged. Net control was asked and hasn't confirmed it.
+UNCONFIRMED = {
+    "unconfirmed_stay": "On the net over 12 hours with no check-out recorded. Counted to the time logged until it's confirmed.",
 }
 # unresolved: we can't say whose time it is, or whether they were on the team.
 UNRESOLVED = {
@@ -110,6 +115,7 @@ class Activity:
     people: list = field(default_factory=list)  # PersonTime, externals included
     # Each entry: the person, the source ("board" or "net"), a reason and its message.
     missing: list = field(default_factory=list)
+    unconfirmed: list = field(default_factory=list)  # in the hours, unlike the others
     unresolved: list = field(default_factory=list)
     not_counted: list = field(default_factory=list)
 
@@ -378,7 +384,8 @@ async def _load_headers(db, team_id, zone):
     # Never a demo, cancelled or unopened net. One the scheduler archived
     # unattended has neither a start nor a close.
     nets = {net.id: net for net in (await db.execute(
-        select(Net.id, Net.name, Net.status, Net.started_at, Net.closed_at, Net.scheduled_start_time, Net.created_at)
+        select(Net.id, Net.name, Net.status, Net.started_at, Net.closed_at, Net.scheduled_start_time, Net.created_at,
+               Net.long_stays_asked_at)
         .where(Net.team_id == team_id, real_nets(), or_(
             Net.status.in_(OPEN_NET),
             Net.status.in_(ENDED_NET) & or_(Net.started_at.is_not(None), Net.closed_at.is_not(None)))))).all()}
@@ -422,8 +429,9 @@ async def _load_rows(db, activities):
     net_ids = [a.net_id for a in activities if a.net_id is not None]
     board_ids = [board_id for a in activities for board_id in a.board_ids]
     check_ins = (await db.execute(
-        select(CheckIn.net_id, CheckIn.user_id, CheckIn.callsign, CheckIn.checked_in_by_id, CheckIn.status,
-               CheckIn.checked_in_at, CheckIn.checked_out_at, CheckIn.time_not_recorded)
+        select(CheckIn.id, CheckIn.net_id, CheckIn.user_id, CheckIn.callsign, CheckIn.checked_in_by_id, CheckIn.status,
+               CheckIn.checked_in_at, CheckIn.checked_out_at, CheckIn.time_not_recorded,
+               CheckIn.stay_confirmed_at)
         .where(CheckIn.net_id.in_(net_ids)).order_by(CheckIn.id))).all()
     # Named columns only, so no place or task is decrypted.
     visits = (await db.execute(
@@ -464,22 +472,21 @@ async def _overlapping(db, team_id, first, last):
 
 # ========== ONE ROW TO AN INTERVAL ==========
 
-# Someone who never checks out is taken to have stayed to the close. That is
-# fair for an evening net and wrong for one nobody remembered to close: on real
-# data, nets left open for days gave each station up to 170 hours. Past this
-# the stay is listed instead. 12 hours is this project's choice, not a rule from
-# ARRL or FEMA; a longer real stay counts once its check-out is recorded.
-LONGEST_ASSUMED_STAY = timedelta(hours=12)
+# With no check-out of its own, a stay is taken to run to the close. That is
+# fair for an evening net and wrong for one left open: on real data, that gave
+# each station up to 170 hours. Past LONG_STAY (services/long_stays.py) net
+# control is asked. Asked and not confirmed, the time stands as logged and is
+# listed as unconfirmed; never asked, it is not counted (Brad, 2026-12-22).
 
-
-def check_in_span(row, net):
-    """((start, end), None), or (None, a MISSING key)."""
+def check_in_span(row, net, state):
+    """((start, end), None or an UNCONFIRMED key), or (None, a MISSING key).
+    state: the row's, from services/long_stays.py::row_states."""
     start, out, closed = _utc(row.checked_in_at), _utc(row.checked_out_at), _utc(net.closed_at)
     if row.time_not_recorded or start is None:
         return None, "time_not_recorded"
     if net.status in OPEN_NET:
         return None, "net_open"
-    if out is None and row.status == StationStatus.CHECKED_OUT:
+    if out is None and row.status == StationStatus.CHECKED_OUT and state != CONFIRMED:
         # Until 2026-10-31 the row net control clicked got no time, and an
         # imported log has none. They left before the close, nobody knows when.
         return None, "no_check_out_time"
@@ -494,9 +501,10 @@ def check_in_span(row, net):
     began = _utc(net.started_at)
     if began is not None and (closed is None or began <= closed):
         start = max(start, began)
-    if (out is None or (closed is not None and out > closed)) and end - start > LONGEST_ASSUMED_STAY:
-        return None, "long_net"
-    return (start, max(start, end)), None
+    span = (start, max(start, end))
+    if state == ASSUMED and end - start > LONG_STAY:
+        return (span, "unconfirmed_stay") if net.long_stays_asked_at is not None else (None, "long_net")
+    return span, None
 
 
 def visit_span(visit):
@@ -519,7 +527,7 @@ class _Tally:
 
     def note(self, activity, member_id, source, reason):
         listing, messages = next(pair for pair in (
-            (activity.missing, MISSING), (activity.unresolved, UNRESOLVED), (activity.not_counted, NOT_COUNTED))
+            (activity.missing, MISSING), (activity.unconfirmed, UNCONFIRMED), (activity.unresolved, UNRESOLVED), (activity.not_counted, NOT_COUNTED))
             if reason in pair[1])
         entry = dict(self.roster.people[member_id], source=source, reason=reason, message=messages[reason])
         if entry not in listing:  # rechecks repeat it
@@ -537,12 +545,17 @@ class _Tally:
             self.travel[activity.key, member_id, external] += travel
         if problem:
             self.note(activity, member_id, source, problem)
-        elif span:
+        if span:
             self.spans[member_id][activity.key, source, external].append(span)
 
     def add_rows(self, activities, nets, check_ins, visits, control):
         by_net = {a.net_id: a for a in activities if a.net_id is not None}
         by_board = {board_id: a for a in activities for board_id in a.board_ids}
+        rows_of = defaultdict(list)
+        for row in check_ins:
+            rows_of[row.net_id].append(row)
+        states = {row_id: stay.state for net_id, rows in rows_of.items() if nets[net_id].status in ENDED_NET
+                  for row_id, stay in row_states(nets[net_id], rows).items()}
         for row in check_ins:
             net = nets[row.net_id]
             for member_id, problem in self.roster.match(row, control[row.net_id]):
@@ -551,7 +564,8 @@ class _Tally:
                     status = self.roster.standing(member_id, _utc(row.checked_in_at))
                     self.note(by_net[row.net_id], member_id, NET, status if status in NOT_COUNTED else problem)
                 else:
-                    self.add(by_net[row.net_id], member_id, NET, _utc(row.checked_in_at), *check_in_span(row, net))
+                    self.add(by_net[row.net_id], member_id, NET, _utc(row.checked_in_at),
+                             *check_in_span(row, net, states.get(row.id)))
         for visit in visits:
             at = _utc(visit.in_at or visit.en_route_at)
             self.add(by_board[visit.board_id], visit.membership_id, BOARD, at, *visit_span(visit),
@@ -640,7 +654,8 @@ def _activity_response(activity, zone):
 
     return dict(key=activity.key, name=activity.name, net_id=activity.net_id, board_ids=activity.board_ids,
                 started_at=activity.started_at.astimezone(ZoneInfo(zone)), date=activity.day, open=activity.open,
-                people=rows(activity.team), missing=activity.missing, unresolved=activity.unresolved,
+                people=rows(activity.team), missing=activity.missing, unconfirmed=activity.unconfirmed,
+                unresolved=activity.unresolved,
                 not_counted=activity.not_counted)
 
 
@@ -660,9 +675,9 @@ def report(activities, zone, *, membership_id=None):
     own = []
     for activity in activities:
         fields = _activity_response(activity, zone)
-        for name in ("people", "missing", "unresolved", "not_counted"):
+        for name in ("people", "missing", "unconfirmed", "unresolved", "not_counted"):
             fields[name] = [row for row in fields[name] if row["membership_id"] == membership_id]
-        if any(fields[name] for name in ("people", "missing", "unresolved", "not_counted")):
+        if any(fields[name] for name in ("people", "missing", "unconfirmed", "unresolved", "not_counted")):
             own.append(fields)
     return dict(**result, people=[row for row in _by_person(team) if row["membership_id"] == membership_id],
                 activities=own)

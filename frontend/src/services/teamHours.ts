@@ -36,6 +36,8 @@ export interface HoursActivity {
   open: boolean;
   people: HoursRow[];
   missing: HoursIssue[];
+  /** In the hours, awaiting a check-out time. Absent on months submitted earlier. */
+  unconfirmed?: HoursIssue[];
   unresolved: HoursIssue[];
   not_counted: HoursIssue[];
   // Sent only with the whole team's result.

@@ -4,7 +4,7 @@ summary: What closing generates, who receives it, how to finish the log before i
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-06
+revised: 2026-12-23
 review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/closing-the-net/
@@ -39,6 +39,24 @@ If that leaves nobody, the Close dialog asks **Who ran this net?**, and the clos
 
 If stations logged off-net activity that nobody has accepted yet, the dialog says how many entries are waiting, as above. **Review** opens the off-net log without closing, and **Accept all and send** accepts them, closes, and sends the log. If you send the log without accepting them, they're left off the emailed ICS-309. **Finish the log later** leaves them waiting so you can review them before you send. See [Logging off-net activity](/docs/net-control/off-net-log/).
 
+### Check-out times
+
+If a station has more than 12 hours on the net and its check-out wasn't recorded, the Close dialog lists it under **Check-out times**. This happens on an event that runs overnight or over two days. A station you checked out yourself isn't listed, however long it stayed. If there are no stations to list, the net closes as described above.
+
+Each station shows the time it would get and when it was last heard, meaning its last check-in or chat message. For each one:
+
+- Type when it **Checked out**, or click **Use last heard** to fill that in.
+- Tick **Here the whole time** if it stayed. Its time runs to the end of the net, or to the check-out it already has.
+- Leave it blank to close with the times as they are.
+
+With two or more stations listed, type one time under **Everyone checked out** and click **Fill in**, or click **Use last heard for all**. You can still change any of them before closing.
+
+If the net ended before you got to the Close button, enter the real time in **Net ended**. The list updates to match. Check-outs after that time move back to it, and the time can't be earlier than the last check-in.
+
+If Saturday's check-out wasn't recorded for a station that came back on Sunday, you're asked about Saturday, even if it checked out on Sunday. Checking out ends every open check-in for that callsign, so Sunday's check-out was copied to Saturday's.
+
+If you leave any blank, or the net [closes on its own](/docs/net-managers/lobby-and-auto-close/#auto-close-on-inactivity), the log keeps the times as they are. You, the net's manager, and the schedule's manager get one email listing the stations, with a button that opens the list. See [Fixing check-out times later](#fixing-check-out-times-later).
+
 ## What happens the moment it closes
 
 - A system message posts to the net's chat noting it closed.
@@ -50,7 +68,7 @@ If stations logged off-net activity that nobody has accepted yet, the dialog say
 
 A net closed with **Finish the log later** stays closed to stations while net control finishes its log:
 
-- NCS, Logger, and the net's manager can still add stations, one at a time or with **Bulk add**, and fix any check-in. The check-in form gains a **Time** box: type the time from the paper log, in your own time zone (or UTC, if your profile prefers it), and the station is logged then. The time has to fall while the net ran. Leave it blank when nobody wrote the time down, and the station is logged as **Not recorded**: it shows at the end of the check-in list, the ICS-309 and the closing email list it with no time, and the net's statistics leave it off the timeline. Stations added with **Bulk add** are always Not recorded. To keep every time from a station's own log, **Import** it from a CSV instead.
+- NCS, Logger, and the net's manager can still add stations, one at a time or with **Bulk add**, and fix any check-in. The check-in form gains a **Time** box: type the time from the paper log, in your own time zone (or UTC, if your profile prefers it), and the station is logged then. The time has to fall while the net ran. Leave it blank if the time wasn't recorded, and the station is logged as **Not recorded**: it shows at the end of the check-in list, the ICS-309 and the closing email list it with no time, and the net's statistics leave it off the timeline. Stations added with **Bulk add** are always Not recorded. To keep every time from a station's own log, **Import** it from a CSV instead.
 - Off-net entries can still be logged and reviewed, and coverage can still be recorded.
 - Stations can't check themselves in, and chat stays closed, even if the net normally keeps chat open for a while after closing.
 - The net's page, report, and statistics are marked as a **draft copy**, noting that the log may change before net control approves and sends it. The mark appears on the report's PDF and images too.
@@ -82,6 +100,16 @@ To print an earlier revision:
 3. Choose **Export PDF** on the page that opens.
 
 The revision number and date appear beside the page number. The earlier net report and ICS-309 show check-ins from the selected revision. Other log entries and some report sections, including statistics, show the current net. The ICS-214 and both CSV downloads always use the current revision.
+
+### Fixing check-out times later
+
+Net control can answer for [long stays](#check-out-times) after a net closes. Open **Reports** and choose **Check-out times**, click **Not confirmed** under a callsign in the check-in list, or use the button in the email. If you chose **Finish the log later**, the button is also on the banner at the top of the net.
+
+The list works as it does in the Close dialog. NCS, Logger, and the net's managers can use it. Only those who can edit the net see **Net ended**. Everything you save at once makes one new revision of a sent log, and the log isn't emailed again. If somebody else answered for a station first, their answer is kept and you're told which station it was.
+
+**Not confirmed** shows only to people who can use the list, on nets where a check-out time is still open. **Check-out times** is in the **Reports** menu of any closed or archived net with a long stay, including nets that closed before ECTLogger asked about them.
+
+To change an answer, set the station's status back to checked in. It's listed again. You can also check it out from the list as usual.
 
 ### Sending the log again
 
