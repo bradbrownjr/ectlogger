@@ -162,6 +162,21 @@ belong in the docs, not in a hint. A hint that repeats its label is deleted.
 | Time filler (right now, currently, at this time) | "No net is running right now." | "No net is running." |
 | Bug history and internals on a user page | "an off-week rotation member was silently auto-granted NCS on 2026-08-30" | (moved to `DEVELOPMENT.md`; the user page states the rule) |
 
+**Say what the record shows, never what somebody didn't do.** Added 2026-12-23
+(Brad): "nobody recorded when they left" reads as blame. A missing detail is a
+fact about the log, so make the detail the subject. This covers the changelog,
+labels, hints, dialogs, emails and these pages.
+
+| Before | After |
+|---|---|
+| "2 stations have more than 12 hours, and nobody recorded when they left." | "2 stations have more than 12 hours, and their check-outs weren't recorded." |
+| "Leave blank if nobody wrote it down." | "Leave blank if it wasn't recorded." |
+| "A station that forgot to check out" | "A station whose check-out wasn't recorded" |
+| "If nobody answers, ..." | "For any left blank, ..." |
+
+"Nobody" is fine when it only states a count: "Nobody is watching without
+checking in."
+
 **Words that never appear** (`scripts/check-docs.py` fails on them): genuinely,
 honestly, truly, delve, tapestry, testament, seamless, seamlessly, effortless,
 effortlessly, "it's worth noting", "it's important to note", "rest assured",

@@ -1111,6 +1111,8 @@ class NCSReminderService:
                     await close_net_and_notify(db, full_net, owner, post_chat_message=False, hold_log=hold)
                     if hold:
                         await ask_who_ran(db, full_net)
+                    from app.services.long_stays import ask_about_long_stays
+                    await ask_about_long_stays(db, [full_net])
 
                     closed += 1
                     logger.info(

@@ -930,6 +930,7 @@ async def update_check_in(
         check_in.checked_out_at = datetime.now(UTC)
     elif check_in.status != StationStatus.CHECKED_OUT:
         check_in.checked_out_at = None
+        check_in.stay_confirmed_at = check_in.stay_confirmed_by_id = None
     if check_in_update.status == StationStatus.CHECKED_OUT:
         checkout_time = check_in.checked_out_at or datetime.now(UTC)
         sibling_result = await db.execute(

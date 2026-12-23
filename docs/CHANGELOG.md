@@ -18,6 +18,10 @@ All notable changes to ECTLogger are documented here.
 
 # December 23, 2026
 
+## Improvements
+
+* **Net View: Unrecorded check-outs** — When a net closes, you're now asked about any station that would be credited with more than 12 hours because its check-out wasn't recorded. Correct when the net ended, enter a check-out time, or confirm they stayed. For any left blank, the net's manager gets one email with a link, so your log shows how long people really took part.
+
 ## Bug Fixes
 
 * **Net View: Unauthenticated messages blocked** — Someone who wasn't signed in could make chat or status messages appear for everyone viewing a net. ECTLogger now ignores those messages, so you see only what it saved or net control sent.

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Alert, AlertTitle, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography,
+  Alert, AlertTitle, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography,
 } from '@mui/material';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import { DRAFT_LOG_NOTICE } from '../../utils/netLog';
@@ -12,13 +12,15 @@ interface DraftLogBannerProps {
   // ncsCheckInId answers "Who ran this net?" when checkNcsNeeded says so
   onSendLog: (ncsCheckInId?: number | null) => Promise<void>;
   checkNcsNeeded: () => Promise<boolean>;
+  // Opens Check-out times, when stations with a long stay are still unanswered
+  onFixCheckOuts?: () => void;
   checkIns: { id: number; callsign: string; name?: string | null }[];
 }
 
 // ========== DRAFT LOG BANNER ==========
 // Shown on a net closed with "Finish the log later" (utils/netLog.ts::isLogHeld)
 // until its log is sent. Not dismissible: it is the only way to send it.
-const DraftLogBanner: React.FC<DraftLogBannerProps> = ({ canSend, onSendLog, checkNcsNeeded, checkIns }) => {
+const DraftLogBanner: React.FC<DraftLogBannerProps> = ({ canSend, onSendLog, checkNcsNeeded, onFixCheckOuts, checkIns }) => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [ncsNeeded, setNcsNeeded] = useState(false);
@@ -47,10 +49,18 @@ const DraftLogBanner: React.FC<DraftLogBannerProps> = ({ canSend, onSendLog, che
         severity="info"
         icon={<EditNoteIcon fontSize="inherit" />}
         action={canSend ? (
-          <Button color="inherit" variant="outlined" size="small" onClick={openConfirm}
-            sx={{ whiteSpace: 'nowrap', alignSelf: 'center' }}>
-            Send the log
-          </Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, alignSelf: 'center' }}>
+            {onFixCheckOuts && (
+              <Button color="inherit" variant="outlined" size="small" onClick={onFixCheckOuts}
+                sx={{ whiteSpace: 'nowrap' }}>
+                Check-out times
+              </Button>
+            )}
+            <Button color="inherit" variant="outlined" size="small" onClick={openConfirm}
+              sx={{ whiteSpace: 'nowrap' }}>
+              Send the log
+            </Button>
+          </Box>
         ) : undefined}
         sx={{ mb: 1, '& .MuiAlert-message': { flexGrow: 1 } }}
         data-testid="draft-log-banner"

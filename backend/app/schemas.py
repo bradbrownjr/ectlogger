@@ -820,6 +820,60 @@ class NetUpdate(BaseModel):
         return v
 
 
+class LongStayAnswer(BaseModel):
+    """One answer about one stay (services/long_stays.py): either when the
+    station checked out, or whole_time, which keeps the end the stay has now.
+    check_in_ids are the stay's rows as GET /nets/{id}/long-stays gave them."""
+    check_in_ids: List[int] = Field(min_length=1, max_length=200)
+    checked_out_at: Optional[datetime] = None
+    whole_time: bool = False
+
+    @model_validator(mode="after")
+    def one_answer(self):
+        if self.whole_time == (self.checked_out_at is not None):
+            raise ValueError("Give a check-out time or whole_time, one of the two")
+        return self
+
+
+class LongStaysRequest(BaseModel):
+    """POST /nets/{id}/long-stays, on a closed or archived net. ended_at
+    corrects when the net ended (people who may edit the net only)."""
+    ended_at: Optional[datetime] = None
+    answers: List[LongStayAnswer] = Field(default_factory=list, max_length=1000)
+
+
+class LongStay(BaseModel):
+    check_in_ids: List[int]
+    started_at: datetime
+    ended_at: datetime             # what the log credits now
+    seconds: int
+    last_heard_at: datetime
+    last_heard_in: Literal["check_in", "chat"]
+    suggested_at: datetime         # last heard, within earliest_at..latest_at
+    earliest_at: datetime          # a check-out time has to fall in here
+    latest_at: datetime
+
+
+class LongStayPerson(BaseModel):
+    callsign: str
+    name: Optional[str] = None
+    stays: List[LongStay]
+
+
+class LongStaysResponse(BaseModel):
+    """GET and POST /nets/{id}/long-stays."""
+    people: List[LongStayPerson]
+    started_at: Optional[datetime] = None
+    ended_at: datetime             # the close, the ended_at asked about, or now
+    earliest_end: Optional[datetime] = None  # the net can't end before its last check-in
+    can_change_end: bool = False
+    # Check-outs later than ended_at, which move to it
+    check_outs_after_end: int = 0
+    # POST only: stations somebody else answered for first; left as they are
+    already_answered: List[str] = []
+    long_stay_hours: int           # services/long_stays.py LONG_STAY
+
+
 class CloseNetRequest(BaseModel):
     """POST /nets/{id}/close. hold_log closes the net without emailing its
     log; POST /nets/{id}/send-log sends it once net control has finished.
@@ -830,6 +884,11 @@ class CloseNetRequest(BaseModel):
     # Demo nets only: close without any email, then delete the net and
     # everything in it (services/net_purge.py). The response is 204.
     delete_demo: bool = False
+    # Long stays with no stated check-out (services/long_stays.py): when the
+    # net ended, if earlier than now, and answers for the people listed.
+    # Leaving both out closes the net as it stands.
+    ended_at: Optional[datetime] = None
+    long_stays: List[LongStayAnswer] = Field(default_factory=list, max_length=1000)
 
 
 class SendLogRequest(BaseModel):
@@ -870,6 +929,7 @@ class NetActions(BaseModel):
     block_station: bool = False      # Remove and block a station from the net
     prepare_ics214: bool = False     # ICS-214: open, edit and download (closed nets)
     see_watchers: bool = False       # Online chip: who is watching without checking in
+    confirm_stays: bool = False      # Check-out times: answer for long stays with no stated check-out
     delete_demo: bool = False        # Delete a demo net that is not running (permissions.may_delete_demo_net)
 
 
@@ -932,6 +992,9 @@ class NetResponse(NetBase):
     log_sent_at: Optional[datetime] = None
     log_revision: Optional[int] = None
     log_revision_at: Optional[datetime] = None
+    # Net control was asked about long stays on this net, so the ones nobody
+    # answered read "Not confirmed" (services/long_stays.py).
+    long_stays_asked: bool = False
     cancelled_at: Optional[datetime] = None
     cancel_reason: Optional[str] = None
     created_at: datetime
@@ -1036,6 +1099,7 @@ class NetResponse(NetBase):
             'log_sent_at': net.log_sent_at,
             'log_revision': net.log_revision,
             'log_revision_at': (net.log_revision_at or net.log_sent_at) if net.log_sent_at else None,
+            'long_stays_asked': net.long_stays_asked_at is not None,
             'cancelled_at': net.cancelled_at,
             'cancel_reason': net.cancel_reason,
             'created_at': net.created_at,

@@ -1,10 +1,20 @@
 {
-  "version": "2026.12.23",
+  "version": "2026.12.23b",
   "entries": [
     {
-      "version": "2026.12.23",
+      "version": "2026.12.23b",
       "date": "2026-12-23",
       "sections": [
+        {
+          "title": "Improvements",
+          "type": "improvement",
+          "items": [
+            {
+              "text": "Net View: Unrecorded check-outs — When a net closes, you're now asked about any station that would be credited with more than 12 hours because its check-out wasn't recorded. Correct when the net ended, enter a check-out time, or confirm they stayed. For any left blank, the net's manager gets one email with a link, so your log shows how long people really took part.",
+              "userImpact": true
+            }
+          ]
+        },
         {
           "title": "Bug Fixes",
           "type": "bugfix",

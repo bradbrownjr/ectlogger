@@ -86,6 +86,7 @@ async def close_net_and_notify(
     actor: User,
     *,
     closed_at: Optional[datetime] = None,
+    ended_at: Optional[datetime] = None,
     started_at: Optional[datetime] = None,
     post_chat_message: bool = True,
     hold_log: bool = False,
@@ -102,6 +103,11 @@ async def close_net_and_notify(
     closed_at
         Overrides the close timestamp. Defaults to now. A backfill passes the
         time the net actually ended.
+    ended_at
+        Also overrides the close timestamp, for a net being closed now whose
+        closer said it ended earlier (services/long_stays.py). What runs from
+        the closing itself, the held log's daily reminder and a demo net's
+        deletion, still counts from now.
     started_at
         Overrides the start timestamp, taking precedence over the
         scheduled-time and earliest-check-in fallbacks below. Only a caller who
@@ -131,11 +137,12 @@ async def close_net_and_notify(
     net_id = net.id
 
     net.status = NetStatus.CLOSED
-    net.closed_at = closed_at if closed_at is not None else datetime.utcnow()
+    net.closed_at = closed_at or ended_at or datetime.utcnow()
+    closed_on = datetime.utcnow() if ended_at is not None else net.closed_at
     if net.is_demo:
-        net.delete_after = delete_after_from(net.closed_at)
+        net.delete_after = delete_after_from(closed_on)
     if hold_log:
-        net.log_held_since = net.closed_at
+        net.log_held_since = closed_on
         net.log_held_by_user_id = actor.id if actor else None
         net.log_hold_reminded_at = None
     elif send_log and net.log_sent_at is None:
@@ -147,7 +154,10 @@ async def close_net_and_notify(
     if net.paused_at:
         closed_at_aware = net.closed_at.replace(tzinfo=timezone.utc) if net.closed_at.tzinfo is None else net.closed_at
         paused_at_aware = net.paused_at.replace(tzinfo=timezone.utc) if net.paused_at.tzinfo is None else net.paused_at
-        net.total_paused_seconds = (net.total_paused_seconds or 0) + int((closed_at_aware - paused_at_aware).total_seconds())
+        paused_for = int((closed_at_aware - paused_at_aware).total_seconds())
+        if ended_at is not None:
+            paused_for = max(0, paused_for)  # the pause began after the net had ended
+        net.total_paused_seconds = (net.total_paused_seconds or 0) + paused_for
         net.paused_at = None
 
     if started_at is not None:
