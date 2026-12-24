@@ -1108,7 +1108,11 @@ Screens: **Manage > More fields** (`components/teams/manage/FieldsTab.tsx`) is g
 - **The radio** is `CheckIn.radio_placement`, `radio_model` and the existing `power` text, set in the coverage dialog. Only `power` is a document field for corrections.
 - `utils/netLog.ts::canRecordHeard` offers that dialog on checked-out rows while a log is held.
 
-Tests: `backend/tests/test_teams_coverage.py`, `frontend/src/utils/teamCoverage.test.ts`.
+The map, PDF and CSV all read the same filtered coverage response. The server parses `position` locally and rounds members' positions before serialization. Only staff get the original `coordinates` field. The same Maidenhead parser keeps global check-in statistics at four-character precision.
+
+`utils/coverageMap.ts` selects the latest result per other end and server-provided `channel_key`. The map loads Leaflet on demand. The print view mounts at Letter width and lets `utils/pdfExport.ts` wait for tiles and repeat table headings. Browser CSV files with user text use `utils/csv.ts::writeSpreadsheetCsv`. It applies the same formula-start guard as `app/utils_csv.py` and keeps numeric coordinates numeric.
+
+Tests: `backend/tests/test_teams_coverage.py`, `frontend/src/utils/teamCoverage.test.ts`, `frontend/src/utils/coverageMap.test.ts`, `frontend/src/components/teams/coverage/CoveragePrintView.test.tsx`.
 
 ## Teams: deleting a team
 

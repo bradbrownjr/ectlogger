@@ -10,7 +10,9 @@ Decided rules (Brad, 2026-12-16):
 - A published list of possible shelters sends people to closed ones
   (Cumberland County EMA, 2026-10-21). A member reads only the supported
   locations, by name and type; every address, coordinate, note and detail,
-  and every location the team does not staff, is for team staff.
+  and every location the team does not staff, is for team staff. Coverage
+  may show a supported location at a rounded position, without the original
+  coordinate text (coverage.py, 2026-12-24).
 - A name is unique within the team, compared with case folded and archived
   rows counted, so a restored location can never collide with a new one.
 - An import never changes a location that already has the name: it is

@@ -37,7 +37,7 @@ Under the search box, the first chips narrow by status: **All**, **Supported**, 
 
 A published list of possible shelters can send people to one that is closed. So the list is not public, and a member sees only what the team has chosen to staff.
 
-- **A member** (a trainee, active member or reserve with no permission on the team) sees only the **supported** locations, and only their name and type. They never see an address, coordinates, a note, the radio details, the other columns, or the name of a location the team does not support.
+- **A member** (a trainee, active member or reserve with no permission on the team) sees only the **supported** locations, and only their name and type. Addresses, original coordinates, notes, radio details, and other columns are for staff. On **Coverage**, members can see roughly where each supported location is when it has usable coordinates.
 - **Team staff** see every location with all of it. That is anyone who holds a permission on the team: a team administrator, a roster manager (over the whole team or a unit), a library editor or an equipment manager.
 - **Team administrators** are the only ones who add, change, archive, restore or import.
 - **Nobody outside the team** sees the list: not applicants, former members, section leaders, other teams or visitors. An administrator of the site in admin mode can read it, and the read goes in the site's activity log.

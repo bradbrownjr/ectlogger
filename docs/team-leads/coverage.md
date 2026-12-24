@@ -50,7 +50,13 @@ It is listed as entered by hand. To correct or remove it, open the location's **
 
 **What's missing** lists the supported locations with something left to test: not tested yet, tested without reaching the EOC, or heard one way only.
 
-Below it, each location has a status:
+The **Coverage map** appears below **What's missing** when at least two locations have usable coordinates. Open a marker for the location's status, when it was last tested, and the newest results. When places share a marker, open it to read all of them. The legend shows the marks and line styles on the map.
+
+- A solid line means both ways. A dashed line means one way. Open a line to see who heard whom, the channel, and when it was tested.
+- Turn on **Show paths that weren't reached** to see dotted lines for pairs that were tried without success. Each line uses the best of the newest results on each channel.
+- **Not on the map** lists the locations with no usable coordinates. Team administrators can add latitude and longitude or a six- or eight-character grid square on **Locations**.
+
+Below the map, the search and status filters narrow the list. Each location has a status:
 
 | Status | What it means |
 |---|---|
@@ -65,14 +71,20 @@ Below it, each location has a status:
 
 A relay may have been somewhere else on the day of the other test. Confirm it before you plan on it.
 
+## Save a copy
+
+Choose **Save as PDF** for a US Letter copy with the map, **What's missing**, and a table for each location. Set **Show paths that weren't reached** before saving if you want those dotted lines on paper. Choose **Download as CSV** to open the results in a spreadsheet. Each copy gives the newest result with each place on each channel and includes locations with no results. The search and status filters apply to the list on screen.
+
+The map and both downloads follow the same permissions as the page. The members' copy uses approximate positions. A staff PDF is marked **Staff copy: not for posting** and includes notes.
+
 ## Record the radio
 
 A 5 watt handheld in a gym and a 50 watt radio with an antenna on the roof give different answers. On a net with coverage logging, click the ear icon on a station's row and fill in **Radio setup** (installed there, in a vehicle, set up for the day, or handheld), **Radio** and **Power**. See [Station coverage](/docs/net-control/station-coverage/#record-a-stations-report).
 
 ## Who sees what
 
-- **Members** see the supported locations and the paths between them. If the only relay is a location the team doesn't support, they see **By relay** without its name.
-- **Team staff**, meaning anyone who holds a permission on the team, see every location and the notes.
+- **Members** see the supported locations, their approximate positions, and the paths between them. If the only relay is a location the team doesn't support, they see **By relay** without its name.
+- **Team staff**, meaning anyone who holds a permission on the team, see every location, its position at the precision recorded, and the notes.
 - **Nobody outside the team** sees the page. An administrator of the site in admin mode can read it, and the read goes in the site's activity log.
 
 ## Next
