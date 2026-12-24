@@ -18,6 +18,7 @@ import {
   APPLICATION_SECTIONS, applicationSubmitIssues, buildApplicationAnswers, DEPLOYMENT_LABELS,
   memberLabel, NEXT_STEPS, PARTICIPATION_LABELS, STATION_CHOICES, TRAINING_CHOICES,
 } from '../../utils/teams';
+import { signInPath } from '../../utils/redirectPath';
 
 const touchTarget = { minHeight: 44 };
 const lastStep = APPLICATION_SECTIONS.length - 1;
@@ -49,7 +50,7 @@ export default function TeamApply() {
   const location = useLocation();
   const { user } = useAuth();
   // Return to this application after signing in.
-  if (!user) return <Navigate replace to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} />;
+  if (!user) return <Navigate replace to={signInPath(location.pathname + location.search)} />;
   return <ApplicationPage key={`${teamId}:${user.id}`} teamId={Number(teamId)} user={user} />;
 }
 

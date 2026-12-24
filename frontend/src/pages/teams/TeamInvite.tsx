@@ -6,7 +6,7 @@ import { SensitiveText } from '../../components/shared/Sensitive';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamMemberInviteClaim, type TeamMemberInviteLookup } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { safeRedirectPath } from '../../utils/redirectPath';
+import { signInPath } from '../../utils/redirectPath';
 import { inviteStatusMessage } from '../../utils/teamInvites';
 
 const touchTarget = { minHeight: 44 };
@@ -25,8 +25,7 @@ function InvitePage({ token }: { token: string }) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const redirect = safeRedirectPath(location.pathname);
-  const loginPath = redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login';
+  const loginPath = signInPath(location.pathname);
   const [invite, setInvite] = useState<TeamMemberInviteLookup>();
   const [claim, setClaim] = useState<TeamMemberInviteClaim>();
   const [error, setError] = useState('');

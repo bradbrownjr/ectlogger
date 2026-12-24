@@ -11,6 +11,7 @@ import { teamApi, teamLocationApi, type TeamDetail, type TeamLocationList } from
 import { activityPath, plannedPath } from '../../utils/activities';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
+import { signInPath } from '../../utils/redirectPath';
 
 // ========== A TEAM'S ACTIVITIES ==========
 // /teams/3/activities is the list, /teams/3/activities/12 is one of them and /teams/3/activities/planned/5 is one
@@ -45,7 +46,7 @@ function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; act
     </Typography>}
     {/* A signed-out visitor who followed a link, to a public or a hidden team. */}
     {!isAuthenticated && <Alert severity="info" action={<Button color="inherit" component={RouterLink} sx={{ minHeight: 44 }}
-      to={`/login?redirect=${encodeURIComponent(plannedId ? plannedPath(teamId, plannedId) : activityPath(teamId, activityId))}`}>Sign in</Button>}>
+      to={signInPath(plannedId ? plannedPath(teamId, plannedId) : activityPath(teamId, activityId))}>Sign in</Button>}>
       Sign in to see this team's activities.
     </Alert>}
     {error && <Alert severity="error">{error}</Alert>}

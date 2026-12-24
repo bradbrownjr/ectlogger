@@ -72,6 +72,7 @@ import TeamBinder from './pages/teams/TeamBinder';
 import TeamCoverage from './pages/teams/TeamCoverage';
 import TeamLocations from './pages/teams/TeamLocations';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
+import { signInPath } from './utils/redirectPath';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
 import Traffic from './pages/Traffic';
 import Navbar from './components/Navbar';
@@ -222,7 +223,8 @@ const SubscribeRedirect: React.FC = () => {
 
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
+  const { pathname, search } = useLocation();
+  return isAuthenticated ? <>{children}</> : <Navigate to={signInPath(pathname + search)} replace />;
 };
 
 const AppRoutes: React.FC = () => {

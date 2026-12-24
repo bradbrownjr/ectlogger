@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { templateApi } from '../../services/api';
 import { setScheduleSubscription } from '../../utils/scheduleSubscription';
 import { scheduleSubscribeTarget } from '../../utils/scheduleLinks';
+import { signInPath } from '../../utils/redirectPath';
 
 interface NetClosedNoticeProps {
   status: string | undefined;
@@ -64,7 +65,7 @@ const NetClosedNotice: React.FC<NetClosedNoticeProps> = ({ status, templateId, s
 
   const handleSignIn = () => {
     if (!templateId) return;
-    navigate(`/login?redirect=${encodeURIComponent(scheduleSubscribeTarget(templateId))}`);
+    navigate(signInPath(scheduleSubscribeTarget(templateId)));
   };
 
   // An Alert drops its own close button when given an action, so the offer

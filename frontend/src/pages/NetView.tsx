@@ -118,6 +118,7 @@ import { canOpenLobby, isBeforeScheduledStart } from '../utils/netStart';
 import { canArchiveNet, isLogHeld, isLogOpen, NCS_NEEDED_DETAIL, canReopenNet, closedAsBefore } from '../utils/netLog';
 import HeldLogTimeField from '../components/netview/HeldLogTimeField';
 import { coverageFrequencyLabels } from '../utils/coverageFrequencies';
+import { signInPath } from '../utils/redirectPath';
 import type { FrequencyRadioFields } from '../utils/channelPlan';
 
 // offset, tx_tone, rx_tone and bandwidth: a repeater's details, shown on
@@ -1195,7 +1196,7 @@ const NetView: React.FC = () => {
   useEffect(() => {
     if (!net || searchParams.get('long_stays') !== '1') return;
     if (!isAuthenticated) {
-      navigate(`/login?redirect=${encodeURIComponent(`/nets/${net.id}?long_stays=1`)}`);
+      navigate(signInPath(`/nets/${net.id}?long_stays=1`));
       return;
     }
     if (!user) return;

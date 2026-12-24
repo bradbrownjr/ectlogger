@@ -2441,6 +2441,11 @@ Two rules to keep:
   single `/` (the schema rejects anything else with a 422), and
   `frontend/src/utils/redirectPath.ts` applies the same test on the way back in. Any new
   "sign in and come back" flow should reuse this parameter instead of adding another.
+- **Every way to sign-in remembers the page.** Build the address with
+  `redirectPath.ts::signInPath` (or `signInPathFromHere`), never a bare `/login`. The expired-session
+  redirect in `api.ts`, `PrivateRoute` and the navbar's Login all use it. Until 2026-12-24 those three
+  dropped it, so scanning an activity's QR code on a phone with an old session ended on the Nets page.
+  Logout is the exception: it goes to the plain page.
 
 No web-server rule is needed: Caddy's catch-all serves `index.html` for any path that is
 not one of its proxied prefixes. A social-media preview of the link is therefore the

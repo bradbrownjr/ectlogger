@@ -6,3 +6,19 @@ export const safeRedirectPath = (value: string | null | undefined): string | nul
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
   return value;
 };
+
+// The sign-in page's address, carrying the page to come back to. Every link or
+// redirect to sign-in is built here: a bare '/login' forgets where the person
+// was going (a scanned QR code on a phone with an expired session, 2026-12-24).
+export const signInPath = (from: string): string => {
+  const [pathname] = from.split(/[?#]/);
+  // Already there: keep the destination it holds.
+  if (pathname === '/login') return from;
+  const back = safeRedirectPath(from);
+  // Nowhere worth coming back to: the front page, or a used-up emailed link.
+  if (!back || pathname === '/' || pathname.startsWith('/auth/')) return '/login';
+  return `/login?redirect=${encodeURIComponent(back)}`;
+};
+
+// signInPath for the page showing now.
+export const signInPathFromHere = (): string => signInPath(window.location.pathname + window.location.search);

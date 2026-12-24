@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, startTransition } from 'react';
 import AppLogo from './AppLogo';
 import AppWordmark from './AppWordmark';
 import { displayCallsign } from '../utils/userDisplay';
@@ -31,6 +31,7 @@ import { useThemeMode } from '../contexts/ThemeContext';
 import Sensitive from './shared/Sensitive';
 import { usePublicMode } from '../contexts/PublicModeContext';
 import { useLocation } from '../contexts/LocationContext';
+import { signInPathFromHere } from '../utils/redirectPath';
 import useTrafficInbox from '../hooks/useTrafficInbox';
 import UserAvatar from './UserAvatar';
 import FeedbackModal from './FeedbackModal';
@@ -240,8 +241,12 @@ const Navbar: React.FC = () => {
   }, [isAuthenticated, user?.walkthrough_seen]);
 
   const handleLogout = () => {
-    logout();
-    navigate('/login');
+    // One update: the router changes pages in a transition, so on its own the
+    // logout shows first and a private page would send itself along to sign-in.
+    startTransition(() => {
+      logout();
+      navigate('/login');
+    });
     setDrawerOpen(false);
     setUserMenuAnchor(null);
   };
@@ -543,7 +548,7 @@ const Navbar: React.FC = () => {
                   ) : (
                     <List>
                       <ListItem disablePadding>
-                        <ListItemButton onClick={() => handleNavigate('/login')}>
+                        <ListItemButton onClick={() => handleNavigate(signInPathFromHere())}>
                           <ListItemIcon><LoginIcon /></ListItemIcon>
                           <ListItemText primary="Login" />
                         </ListItemButton>
@@ -680,7 +685,7 @@ const Navbar: React.FC = () => {
                   </Menu>
                 </>
               ) : (
-                <Button color="inherit" startIcon={<LoginIcon />} onClick={() => navigate('/login')}>
+                <Button color="inherit" startIcon={<LoginIcon />} onClick={() => navigate(signInPathFromHere())}>
                   Login
                 </Button>
               )}

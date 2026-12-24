@@ -7,6 +7,7 @@ import { Schedule } from './ScheduleCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { setScheduleSubscription } from '../../utils/scheduleSubscription';
 import { scheduleSubscribeTarget } from '../../utils/scheduleLinks';
+import { signInPath } from '../../utils/redirectPath';
 
 interface ScheduleSubscribePanelProps {
   schedule: Schedule;
@@ -40,7 +41,7 @@ const ScheduleSubscribePanel: React.FC<ScheduleSubscribePanelProps> = ({ schedul
   };
 
   const handleSignIn = () => {
-    navigate(`/login?redirect=${encodeURIComponent(scheduleSubscribeTarget(schedule.id))}`);
+    navigate(signInPath(scheduleSubscribeTarget(schedule.id)));
   };
 
   // Net-start emails need both switches on (backend/app/net_start.py), so a

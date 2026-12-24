@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { shouldPromptForAdminMode } from '../utils/adminModeClose';
+import { signInPathFromHere } from '../utils/redirectPath';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 import type { SkipDateInput } from '../utils/skipDates';
@@ -141,14 +142,14 @@ api.interceptors.response.use(
       // and the calling code already handles the rejected promise. Only a
       // 401 on a request that WAS sending a token means the session itself
       // died (expired/revoked), which is the case that should log the user
-      // out and bounce to /login.
+      // out and bounce to /login, which brings them back here after.
       const hadToken = !!localStorage.getItem('token');
       const isVerifyingMagicLink = window.location.pathname === '/auth/verify';
       if (hadToken && !isVerifyingMagicLink) {
         console.error('[API] 401 Unauthorized - redirecting to login');
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        window.location.href = '/login';
+        window.location.href = signInPathFromHere();
       }
     } else if (
       error.response?.status === 403 &&

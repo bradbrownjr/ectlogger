@@ -5,7 +5,7 @@ import { Container, Typography, CircularProgress, Box, Button, TextField, Alert 
 import { useAuth } from '../contexts/AuthContext';
 import { authApi } from '../services/api';
 import { getErrorMessage } from '../utils/apiErrors';
-import { safeRedirectPath } from '../utils/redirectPath';
+import { safeRedirectPath, signInPath } from '../utils/redirectPath';
 
 const VerifyMagicLink: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -175,7 +175,7 @@ const VerifyMagicLink: React.FC = () => {
             <Typography variant="body2" sx={{ mt: 2, mb: 3 }}>
               Request a new one to sign in.
             </Typography>
-            <Button variant="contained" onClick={() => navigate('/login')}>
+            <Button variant="contained" onClick={() => navigate(signInPath(redirect || '/'))}>
               Return to Sign In
             </Button>
           </>
