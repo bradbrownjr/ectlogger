@@ -185,6 +185,8 @@ interface Net {
   log_held_since?: string | null;
   log_revision?: number | null;
   log_revision_at?: string | null;
+  /** Reopened after closing: when the log this one replaces was sent. */
+  log_replaces_sent_at?: string | null;
   // Credited NCS callsigns, comma-joined (services/ncs_attribution.py)
   ncs_callsign?: string | null;
   owner_id: number;
@@ -529,7 +531,7 @@ const NetReport: React.FC = () => {
         orientation: 'portrait',
         scale: 1.2, // JPEG compression handles quality; lower scale = smaller file
         margin: 10,
-        revisionFooter: revisionFooter(selectedRevision?.number ?? net?.log_revision, selectedRevision?.time ?? net?.log_revision_at, (date) => formatReportShortDate(revisionDateInput(date), user?.prefer_utc || false)),
+        revisionFooter: revisionFooter(selectedRevision?.number ?? net?.log_revision, selectedRevision?.time ?? net?.log_revision_at, (date) => formatReportShortDate(revisionDateInput(date), user?.prefer_utc || false), net?.log_replaces_sent_at),
         pageFooter: net && stats?.started_at
           ? `${net.name} · ${formatReportShortDate(stats.started_at, user?.prefer_utc || false)}`
           : net?.name,
@@ -1822,7 +1824,7 @@ const NetReport: React.FC = () => {
                 id="net-report-ics309-view"
                 data={ics309LogData}
                 revisionNote={selectedRevision && selectedRevision.number !== net.log_revision ? "Other entries show the current log." : undefined}
-                revision={revisionFooter(selectedRevision?.number ?? net.log_revision, selectedRevision?.time ?? net.log_revision_at, (date) => formDate(date, !!user?.prefer_utc))}
+                revision={revisionFooter(selectedRevision?.number ?? net.log_revision, selectedRevision?.time ?? net.log_revision_at, (date) => formDate(date, !!user?.prefer_utc), net.log_replaces_sent_at)}
                 width={PRINT_PAGE_WIDTH - 2 * REPORT_PAPER_PADDING_PX}
                 pageHeight={PRINT_PAGE_HEIGHT_WITH_FOOTER}
               />

@@ -12,7 +12,7 @@ permalink: /docs/ROADMAP/
 
 # Roadmap
 
-*Last updated: 2026-12-23*  
+*Last updated: 2026-12-24*  
 *Compiled from user feedback: AA1GM, KC1UIX, W1BKW, W1MTW, N1GSK, N1KWG, NA1T, KC1JMH*
 
 ## At a glance
@@ -28,7 +28,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
 | [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
-| [Reopening a closed net](#reopening-a-closed-net) | Bring back a net that was closed by mistake, or closed automatically while it was still running. | Planned | — |
+| [Undo right after closing](#undo-right-after-closing) | A few minutes to undo closing a net before its log is emailed to anyone. | Planned | — |
 | [Radiogram and form updates](#radiogram-and-form-updates) | Radiograms follow the 2026 RRI rules, the ARL message texts match ARRL's current list, and information strips stop splitting a prompt in two. | Planned | — |
 | [QRZ callsign lookup](#qrz-callsign-lookup) | Fill in a station's name and location from QRZ.com when it checks in, on nets that turn it on. | Designing | — |
 | [Net Report Builder and coverage statistics](#net-report-builder-and-coverage-statistics) | One report per net, with sections you can switch on or off, and a count of how well a drill covered each location and channel. | On hold | — |
@@ -538,72 +538,19 @@ flash: the app should have exactly one "something just happened in this row" ani
       (fixed 2026-09-08, see the changelog) got stuck on screen because its timer's lifetime was
       borrowed from another component's state
 
-### Reopening a Closed Net
+### Undo Right After Closing
 
-**✨ Reopen a net that was closed by mistake, or auto-closed while it was still running** *(KC1JMH, 2026-09-19)*  
-**Model:** Sonnet. One endpoint and one confirmation dialog, but it writes lifecycle
-fields that the report, the statistics pages and the ICS-309 all read, so the blast
-radius is wider than the diff.
-**Think:** think hard. Deciding which fields a reopen clears and which it must preserve
-is the entire problem; the code that follows from the decision is short.
-**Docs:** `/docs/net-control/closing-the-net/` gains the reopen path and what it does to
-the log that was already emailed. `/docs/reference/roles-and-permissions/` gains a grid
-row for who may do it.
+**✨ A few minutes to undo a close before its log is emailed** *(KC1JMH, 2026-10-29)*
+**Model:** Sonnet.
+**Think:** think hard. Every net's closing email would go through the wait.
+**Docs:** net-control (closing the net), reference (when the closing email goes out).
 
-Two real situations ask for this. A net gets closed by a misclick, thirty seconds into a
-two-hour activation. Or the inactivity auto-close (shipped 2026-09-15, off by default)
-fires on a net that was quiet but still running, because a long SKYWARN or ARES
-activation can go an hour between check-ins. In both cases the net is still happening on
-the air and there is currently no way to say so in the app: check-ins, chat, and traffic
-all refuse a closed net, so the operator either loses the rest of the net or starts a
-second one and hand-merges the logs afterward.
+A closed net can be reopened for 24 hours, and its next log says which one it replaces. This would go one step further, so a misclick costs nothing and nobody gets a log at all.
 
-This used to happen accidentally. `start_net` listed the statuses it rejects rather than
-the ones it accepts, so `CLOSED`, `ARCHIVED` and `CANCELLED` fell through and the net was
-silently reopened with `started_at` recomputed. That was closed on 2026-09-19 (the
-endpoint now accepts `DRAFT` and `SCHEDULED` only, tests in
-`backend/tests/test_net_start_terminal_status.py`), deliberately leaving reopening
-unsupported rather than half-supported. `close_net` was tightened in the same commit for
-the same reason (it rejected `CLOSED` alone, so an `ARCHIVED` net could be closed back
-down to `CLOSED` and its log re-emailed); it now accepts `ACTIVE` and `LOBBY`, which a
-reopened net will satisfy, so nothing here needs relaxing again. The test file's docstring
-is the best surviving description of what a careless reopen damages, and is worth reading
-before building the careful one.
-
-- [ ] Its own endpoint, not a relaxation of `start_net`. Reopening and starting differ in
-      every side effect that matters, and sharing one route is what produced the accident
-- [ ] **Preserve `started_at`.** Net duration in the report, the statistics pages and the
-      ICS-309 is all derived from it, and the net did not start again, it never finished
-- [ ] Clear `closed_at` (and `auto_close_at`'s effect, if the schedule has one), or the
-      net sits ACTIVE while carrying a closure timestamp, which neither `unarchive` nor
-      `restore_net` will then touch
-- [ ] Do not re-announce. `send_net_start_notifications` is idempotent off
-      `start_notification_sent_at`, so a previously-run net is safe, but do not clear that
-      stamp as part of "resetting" the net
-- [ ] Leave a record: a system chat message naming who reopened it (the same shape the
-      auto-close message uses), and `reopened_at`/`reopened_by_id` if the after-action
-      review needs it in the export rather than only in chat
-- [ ] **Hold the closing email for a few minutes, with Undo** (Brad, 2026-10-29). A close
-      waits a short grace period before the log goes out, and the net shows an Undo for that
-      long, so a misclick costs nothing and nobody receives a log at all. Reuse the held-log
-      machinery rather than a second timer: `Net.log_hold_send_at` already sends a held log
-      on a deadline for the auto-close "Who ran this net?" case. Undo inside the window is
-      the cheap, common path; reopening after the log went out is the rarer one below
-- [ ] **A log sent again after a reopen is marked as a correction** (Brad, 2026-10-29), and
-      only when something actually changed (a check-in, chat, traffic, off-net entry or the
-      NCS credit). The email and the ICS-309 say they replace the earlier copy. A reopen and
-      reclose with no changes sends nothing new
-- [ ] Scope which statuses qualify. `CLOSED` is the case being asked for. `ARCHIVED`
-      should likely require `unarchive` first, and `CANCELLED` already has `restore_net`,
-      which is a different action with a correct implementation, so point at it rather
-      than absorbing it
-- [ ] Permission: active NCS or Logger on that net, plus owner and admin, matching Close
-      itself. Do not extend it to plain schedule staff, who cannot close a net either
-- [ ] Confirmation dialog, because the net reappears on every dashboard and rebroadcasts
-      to every connected viewer. State what happens rather than justifying it, per the
-      dialog-copy rule
-- [ ] Re-arm the inactivity auto-close on reopen, or a net reopened because auto-close was
-      wrong will be closed by it again a few minutes later
+- [ ] A close waits a few minutes before the log goes out, and the net shows **Undo** for that long
+- [ ] Reuse the held-log columns: `Net.log_hold_send_at` already sends a held log at a set time. The scheduler runs every few minutes, so check that it is often enough
+- [ ] The draft mark, the archive rule and the daily reminder must not apply during the wait
+- [ ] Undo is the same action as Reopen (`services/net_reopen.py`), with no log to replace
 
 ### Radiogram and Form Updates
 

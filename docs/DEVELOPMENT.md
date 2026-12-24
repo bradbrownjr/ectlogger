@@ -1964,6 +1964,27 @@ Activity tab). Pruning clears `location` together with `ip`.
 
 ---
 
+## Reopening a closed net
+
+`services/net_reopen.py`, `POST /nets/{id}/reopen` (`may_close_net`, revision
+`0051`), for 24 hours after a net closes. It keeps `started_at`,
+`start_notification_sent_at`, roles and check-ins, and clears `closed_at`,
+`log_sent_at`, `log_revision` and the held-log columns, so a net on the air
+again never counts its edits as corrections. Never reopen through `start_net`.
+
+- `Net.log_replaces_sent_at` holds when the earlier log went out. The email
+  (`net_logs.py` `replaces`), the ICS-309 and the report footer
+  (`logRevision.ts::revisionFooter`) read it.
+- `Net.reopen_state` is JSON kept until the next close: a digest of the log,
+  and its close and send times. `close_net_and_notify` calls `settle_reclose`,
+  which works the digest out again. The same digest sends nothing and puts those
+  times back. A log corrected after it was sent has no digest, so it always goes.
+- Corrections to the replaced log get a negative `CheckInRevision.revision`.
+  Every read of that table for a log filters `revision > 0`.
+- The system chat message counts as activity, which restarts auto-close.
+
+Tests: `backend/tests/test_net_reopen.py`, `frontend/src/utils/netLog.test.ts`.
+
 ## Corrections after the log is sent
 
 `Net.log_sent_at` and `Net.log_revision` mark the first sent copy as revision

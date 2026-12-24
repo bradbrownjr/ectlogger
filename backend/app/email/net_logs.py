@@ -258,7 +258,7 @@ _PLAIN_TEMPLATE = _env.from_string(_compact("""
     </head>
     <body>
         <div class="container">
-            <h2>""" + LOGO_SVG + """ Net Log: {{ net_name }}</h2>{% include "figures.html" %}
+            <h2>""" + LOGO_SVG + """ Net Log: {{ net_name }}</h2>{% if replaces %}<p><strong>This log replaces the one sent {{ replaces }}.</strong> The net was reopened after that one went out.</p>{% endif %}{% include "figures.html" %}
 
             <div class="summary">
                 <h3>Net Summary</h3>
@@ -361,7 +361,7 @@ _ICS309_TEMPLATE = _env.from_string(_compact("""
     </head>
     <body>
         <div class="container">
-            <!-- ICS-309 Header -->
+            <!-- ICS-309 Header -->{% if replaces %}<p><strong>This log replaces the one sent {{ replaces }}.</strong> The net was reopened after that one went out.</p>{% endif %}
             <table class="form-header" role="presentation">
                 <tr>
                     <td><div class="form-number">{{ title }}</div></td>
@@ -639,11 +639,15 @@ def build_net_log_email(
     announcements: list = None,
     topic_answers: list = None,
     footer_html: str = None,
+    replaces: str = None,
 ) -> RenderedEmail:
     """The net log email, with the check-ins table, CSV attachment, and chat log.
 
     net_date: the day the net was on, for the subject ("Thu, Dec 3", from
     utils.net_date_label), so each week's log threads on its own.
+
+    replaces: when the log this one replaces was sent, for a net reopened
+    after closing (services/net_reopen.py). It marks the copy as corrected.
 
     footer_html replaces the account footer (unsubscribe link, profile
     settings) for a copy that goes to no account: the distribution list's.
@@ -730,6 +734,7 @@ def build_net_log_email(
         table_rows=table_rows,
         borrow_section_css=False,
         unsubscribe_footer=footer_html if footer_html is not None else get_unsubscribe_footer(unsubscribe_token),
+        replaces=replaces,
         **context,
     )
 
@@ -753,7 +758,7 @@ def build_net_log_email(
             context['poll_results'], context['total_poll_responses'],
         ))
 
-    return RenderedEmail(subject=f"📻 Net Log: {net_name} - {net_date}", html=html_content, attachments=attachments)
+    return RenderedEmail(subject=f"📻 {'Corrected ' if replaces else ''}Net Log: {net_name} - {net_date}", html=html_content, attachments=attachments)
 
 
 async def send_net_log(email: str, *args, unsubscribe_token: str = None, **kwargs):
@@ -793,6 +798,7 @@ def build_ics309_log_email(
     report_url: str = None,
     announcements: list = None,
     footer_html: str = None,
+    replaces: str = None,
 ) -> RenderedEmail:
     """The ICS-309 Communications Log email.
 
@@ -854,6 +860,7 @@ def build_ics309_log_email(
         # The topic, poll, coverage and traffic boxes use the plain email's styles.
         borrow_section_css=bool(sections & {"topic", "poll", "coverage", "traffic"}),
         unsubscribe_footer=footer_html if footer_html is not None else get_unsubscribe_footer(unsubscribe_token),
+        replaces=replaces,
         **context,
     )
 
@@ -911,7 +918,7 @@ def build_ics309_log_email(
         ))
 
     return RenderedEmail(
-        subject=f"📋 ICS-309 Communications Log: {net_name} - {net_date}", html=html_content, attachments=attachments,
+        subject=f"📋 {'Corrected ' if replaces else ''}ICS-309 Communications Log: {net_name} - {net_date}", html=html_content, attachments=attachments,
     )
 
 

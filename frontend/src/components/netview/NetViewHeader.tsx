@@ -32,6 +32,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import DownloadIcon from '@mui/icons-material/Download';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import ArchiveIcon from '@mui/icons-material/Archive';
+import ReplayIcon from '@mui/icons-material/Replay';
 import UnarchiveIcon from '@mui/icons-material/Unarchive';
 import MapIcon from '@mui/icons-material/Map';
 import HearingIcon from '@mui/icons-material/Hearing';
@@ -79,7 +80,7 @@ import ImageLightbox from '../ImageLightbox';
 import { NetActions } from '../../utils/netActions';
 import { canOpenLobby } from '../../utils/netStart';
 import type { TopicPollAction } from './NetControlDialogs';
-import { canArchiveNet, isLogOpen } from '../../utils/netLog';
+import { canArchiveNet, canReopenNet, isLogOpen } from '../../utils/netLog';
 import { formatHeaderFrequencyChip, frequencyChipTooltip } from '../../utils/frequencyList';
 import WatchersChip from './WatchersChip';
 
@@ -293,6 +294,7 @@ interface NetViewHeaderProps {
   // for each (Reports menu).
   netDocs: Record<NetDocKind, boolean>;
   onExportNetDocPdf: (doc: NetDocKind) => void;
+  onReopen: () => void;
   onArchive: () => void;
   onUnarchive: () => void;
   onDelete: () => void;
@@ -419,6 +421,7 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
   onExportICS309Pdf,
   netDocs,
   onExportNetDocPdf,
+  onReopen,
   onArchive,
   onUnarchive,
   onDelete,
@@ -808,6 +811,13 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
       Icon: DescriptionIcon, color: '#009688', label: 'Reports',
       tooltip: 'Reports and downloads',
       onClick: (anchor) => setReportsAnchor(anchor ?? null),
+    },
+    {
+      // Closed by mistake or by the inactivity timer: whoever may close it, for 24 hours
+      key: 'reopen', group: 'management', priority: 3,
+      visible: actions.close && canReopenNet(net),
+      Icon: ReplayIcon, color: theme.palette.primary.main, label: 'Reopen',
+      tooltip: 'Reopen net', onClick: onReopen,
     },
     {
       key: 'archive', group: 'management', priority: 2,

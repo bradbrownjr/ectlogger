@@ -33,6 +33,8 @@ interface ArchiveDialogsProps {
   archiveHelp: UseDialogResult;
   archiveDeleteConfirm: UseDialogResult;
   onArchive: () => void;
+  /** Left out when the viewer can't reopen the net. */
+  onReopen?: () => void;
   onDeleteConfirmed: () => void | Promise<void>;
 }
 
@@ -43,6 +45,7 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
   archiveHelp,
   archiveDeleteConfirm,
   onArchive,
+  onReopen,
   onDeleteConfirmed,
 }) => {
   return (
@@ -67,7 +70,9 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
                   </IconButton>
                 </Tooltip>
               </Box>
-              <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
+                {/* Closed by mistake: the way back, where the person already is */}
+                {onReopen && <Button size="small" variant="outlined" color="inherit" onClick={onReopen}>Reopen</Button>}
                 <Button size="small" variant="contained" color="error" onClick={() => archiveDeleteConfirm.onOpen()}>
                   Delete
                 </Button>

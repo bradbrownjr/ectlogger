@@ -13,6 +13,7 @@ import { useNetData } from '../hooks/useNetData';
 import { usePoppedOutWindow } from '../hooks/usePoppedOutWindow';
 import CsvImportDialog from '../components/netview/CsvImportDialog';
 import ArchiveDialogs from '../components/netview/ArchiveDialogs';
+import ReopenNetDialog from '../components/netview/ReopenNetDialog';
 import RoleAssignmentDialog from '../components/netview/RoleAssignmentDialog';
 import CheckInFormDialog, { CheckInFormState } from '../components/netview/CheckInFormDialog';
 import NetControlDialogs, { type ClosingAction, type TopicPollAction } from '../components/netview/NetControlDialogs';
@@ -114,7 +115,7 @@ import FileTrafficDialog from '../components/netview/FileTrafficDialog';
 import { watchZoomAwarePopovers } from '../utils/zoomAwarePopovers';
 import { getNetActions } from '../utils/netActions';
 import { canOpenLobby, isBeforeScheduledStart } from '../utils/netStart';
-import { canArchiveNet, isLogHeld, isLogOpen, NCS_NEEDED_DETAIL } from '../utils/netLog';
+import { canArchiveNet, isLogHeld, isLogOpen, NCS_NEEDED_DETAIL, canReopenNet, closedAsBefore } from '../utils/netLog';
 import HeldLogTimeField from '../components/netview/HeldLogTimeField';
 import { coverageFrequencyLabels } from '../utils/coverageFrequencies';
 import type { FrequencyRadioFields } from '../utils/channelPlan';
@@ -807,6 +808,8 @@ const NetView: React.FC = () => {
   useEffect(() => {
     const prevStatus = prevNetStatusRef.current;
     prevNetStatusRef.current = net?.status;
+    // Reopened, here or by someone else: the notice after closing is stale
+    if (prevStatus === 'closed' && (net?.status === 'active' || net?.status === 'lobby') && archiveReminder.open) archiveReminder.onClose();
     if (net?.status === 'archived' && prevStatus && prevStatus !== 'archived') {
       if (archiveReminder.open) archiveReminder.onClose();
       if (archiveDeleteConfirm.open) archiveDeleteConfirm.onClose();
@@ -1279,7 +1282,8 @@ const NetView: React.FC = () => {
   const handleCloseNet = async (holdLog = false, action?: ClosingAction) => {
     setClosingAction(action ?? (holdLog ? 'hold' : 'send'));
     try {
-      await netApi.close(Number(netId), holdLog, ncsNeeded ? ncsCheckInId : null, false, closeLongStays);
+      archiveReminderShownRef.current = true; // opened below, not by the page's own effect
+      const { data: closedNet } = await netApi.close(Number(netId), holdLog, ncsNeeded ? ncsCheckInId : null, false, closeLongStays);
       closeNetDialog.onClose();
       // Poll results and topic answers are derived from the check-in list
       // (utils/netResponses.ts), so they need no fetch of their own here
@@ -1289,10 +1293,16 @@ const NetView: React.FC = () => {
       if (holdLog) {
         setToastMessage('Net closed. Send the log when it is finished.');
       } else {
-        archiveReminder.onOpen();
+        // One notice at a time: they share the bottom of the screen
+        if (closedAsBefore(closedNet)) {
+          setToastMessage('Net closed. Nothing changed since its log was sent, so no new log went out.');
+        } else {
+          archiveReminder.onOpen();
+        }
       }
     } catch (error: any) {
       console.error('Failed to close net:', error);
+      archiveReminderShownRef.current = false;
       setToastMessage(getErrorMessage(error, 'Failed to close the net'));
       // Nobody is credited as NCS any more (a role changed since the window
       // opened): keep it open with the question showing.
@@ -1468,6 +1478,25 @@ const NetView: React.FC = () => {
     }
     setPendingArchive(false);
     setToastMessage('Archive cancelled');
+  };
+
+  // ========== REOPEN ==========
+  // The notice after closing goes away with the net's closed state (effect below).
+  const reopenDialog = useDialog();
+  const [reopening, setReopening] = useState(false);
+  const handleReopen = async () => {
+    setReopening(true);
+    try {
+      await netApi.reopen(Number(netId));
+      setToastMessage('Net reopened.');
+    } catch (error) {
+      console.error('Failed to reopen net:', error);
+      setToastMessage(getErrorMessage(error, 'Failed to reopen the net'));
+    } finally {
+      reopenDialog.onClose();
+      setReopening(false);
+      await fetchNet();
+    }
   };
 
   const handleUnarchive = async () => {
@@ -1965,6 +1994,7 @@ const NetView: React.FC = () => {
           notes: !!net.announcements?.trim(),
         }}
         onExportNetDocPdf={handleExportNetDocPdf}
+        onReopen={reopenDialog.onOpen}
         onArchive={handleArchive}
         onUnarchive={handleUnarchive}
         onDelete={handleDelete}
@@ -1975,7 +2005,7 @@ const NetView: React.FC = () => {
           view's onReady, which captures its pages via exportPagesToPdf. */}
       {ics309PrintData && (
         <Box sx={{ position: 'fixed', top: 0, left: -9999, width: 0, height: 0, overflow: 'hidden' }}>
-          <ICS309PrintView id="ics309-print-view" data={ics309PrintData} revision={revisionFooter(net?.log_revision, net?.log_revision_at, (date) => formDate(date, !!user?.prefer_utc))} onReady={exportIcs309Pages} />
+          <ICS309PrintView id="ics309-print-view" data={ics309PrintData} revision={revisionFooter(net?.log_revision, net?.log_revision_at, (date) => formDate(date, !!user?.prefer_utc), net?.log_replaces_sent_at)} onReady={exportIcs309Pages} />
         </Box>
       )}
 
@@ -3271,8 +3301,10 @@ const NetView: React.FC = () => {
         archiveHelp={archiveHelp}
         archiveDeleteConfirm={archiveDeleteConfirm}
         onArchive={handleArchive}
+        onReopen={actions.close && canReopenNet(net) ? reopenDialog.onOpen : undefined}
         onDeleteConfirmed={handleDeleteConfirmed}
       />
+      <ReopenNetDialog open={reopenDialog.open} logSent={!!net?.log_sent_at} busy={reopening} onClose={reopenDialog.onClose} onReopen={handleReopen} />
 
       {/* ========== NET CLOSED NOTICE ========== */}
       {/* Shows to viewers who aren't net staff once the net has closed, with the offer to subscribe */}

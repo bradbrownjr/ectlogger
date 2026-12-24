@@ -3,10 +3,12 @@ export function revisionFooter(
   number: number | null | undefined,
   at: string | null | undefined,
   formatDate: (date: string) => string,
+  /** When the log this one replaces was sent, for a net reopened after closing. */
+  replaces?: string | null,
 ): string {
   // The log as sent is revision 0 and prints no revision mark; the first
   // correction is Revision 1.
-  return number && at ? `Revision ${number}, ${formatDate(at)}` : '';
+  return [number && at ? `Revision ${number}, ${formatDate(at)}` : '', replaces ? `Replaces the log sent ${formatDate(replaces)}` : ''].filter(Boolean).join('. ');
 }
 
 export interface RevisionRow {

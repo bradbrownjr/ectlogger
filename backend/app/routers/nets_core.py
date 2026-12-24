@@ -97,7 +97,7 @@ async def list_log_revisions(
     rows = (await db.execute(
         select(CheckInRevision, User.callsign)
         .outerjoin(User, User.id == CheckInRevision.changed_by_user_id)
-        .where(CheckInRevision.net_id == net_id)
+        .where(CheckInRevision.net_id == net_id, CheckInRevision.revision > 0)
         .order_by(CheckInRevision.revision, CheckInRevision.id)
     )).all()
     revisions = [{"number": 0, "time": net.log_sent_at, "who": None,
@@ -844,10 +844,8 @@ async def _begin_net(net_id: int, current_user: User, db: AsyncSession, *, to_lo
     # only reachable by calling the API directly.
     #
     # Phrased as an allow-list so a status added later defaults to refused
-    # rather than inheriting the same fall-through. Reopening a closed net is a
-    # reasonable thing to want; it needs its own endpoint that clears closed_at,
-    # keeps the original started_at and leaves a record of the reopen, rather
-    # than this one quietly doing half of it. See ROADMAP "Reopen a closed net".
+    # rather than inheriting the same fall-through. Reopening a closed net is
+    # reopen_net below, which keeps started_at and leaves a record.
     if net.status == NetStatus.ACTIVE:
         raise HTTPException(status_code=400, detail="Net is already active")
 
@@ -1188,6 +1186,50 @@ async def close_net(
         # from the net's page.
         logger.exception("Asking about long stays on net %s failed", net_id)
 
+    return NetResponse.from_orm(net, signed_in=True)
+
+
+@router.post("/{net_id}/reopen", response_model=NetResponse)
+async def reopen_net(
+    net_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Put a net closed within the last 24 hours back on the air, for one
+    closed by mistake or by the inactivity timer (services/net_reopen.py).
+    Same people as Close net (may_close_net). Nobody is emailed; its chat says
+    who reopened it, and that message restarts the inactivity timer."""
+    from app.services.net_reopen import can_reopen, reopen
+    net = (await db.execute(
+        select(Net).options(
+            selectinload(Net.frequencies),
+            selectinload(Net.check_ins).selectinload(CheckIn.frequency)
+        ).where(Net.id == net_id)
+    )).scalar_one_or_none()
+    if not net:
+        raise HTTPException(status_code=404, detail="Net not found")
+    if not may_close_net(await net_access(db, net, current_user)):
+        raise HTTPException(status_code=403, detail="Not authorized to reopen this net")
+    refusal = {
+        NetStatus.ARCHIVED: "Unarchive this net before reopening it.",
+        NetStatus.CANCELLED: "This net was cancelled. Restore it instead.",
+    }.get(net.status, "Only a closed net can be reopened.")
+    if net.status != NetStatus.CLOSED:
+        raise HTTPException(status_code=400, detail=refusal)
+    if not can_reopen(net):
+        raise HTTPException(status_code=400, detail="A net can be reopened for 24 hours after it closes.")
+
+    await reopen(db, net)
+    record_net_event(db, "net.reopened", current_user, net)
+    await db.commit()
+
+    from app.main import manager, post_system_message
+    await post_system_message(net_id, f"Net reopened by {display_callsign(current_user)}", db)
+    await manager.broadcast({
+        "type": "net_status_change",
+        "data": {"net_id": net_id, "status": net.status.value},
+    }, net_id)
+    await db.refresh(net, ['frequencies'])
     return NetResponse.from_orm(net, signed_in=True)
 
 

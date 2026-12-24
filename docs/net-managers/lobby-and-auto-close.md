@@ -4,7 +4,7 @@ summary: Opening the lobby early so stations can arrive before Net Control, and 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/lobby-and-auto-close/
@@ -59,7 +59,7 @@ If nobody is recorded as NCS when it closes itself (see [Who ran this net?](/doc
 
 If a station has more than 12 hours on the net and its check-out wasn't recorded, the net's manager and the schedule's manager get one email about it. The log goes out with the times as they are, and either of them can [fix the check-out times](/docs/net-control/closing-the-net/#fixing-check-out-times-later) afterward.
 
-When a net is within 15 minutes of its computed auto-close time, anyone viewing it sees a dismissible warning banner first. Check in or send a chat message to keep it open.
+When a net is within 15 minutes of its computed auto-close time, anyone viewing it sees a dismissible warning banner first. Check in or send a chat message to keep it open. If it closes anyway and the net is still running, net control can [reopen it](/docs/net-control/closing-the-net/#if-you-closed-one-by-mistake) for 24 hours.
 
 ## Related
 

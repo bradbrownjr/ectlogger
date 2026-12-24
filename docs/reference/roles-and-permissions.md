@@ -238,7 +238,7 @@ Read this as: given the row's action, which of the columns can do it. "Net manag
 | Start a net (draft/scheduled to lobby or active) | No | Yes³ | Yes³ | Yes | No | No | Yes | Yes |
 | Go live (lobby to active) | No | No | No | Yes | No | No | Yes | Yes |
 | Set or clear the active frequency | No | No | No | Yes | Yes | No | Yes | Yes |
-| Close the net | No | No | No | Yes | Yes | No | Yes | Yes |
+| Close the net, or reopen it within 24 hours | No | No | No | Yes | Yes | No | Yes | Yes |
 | Import check-ins from a CSV | No | Yes³ | Yes³ | Yes | Yes | Yes | Yes | Yes |
 | Archive or delete a net | No | No | Yes | Yes⁴ | No | No | Yes | Yes |
 | Claim NCS (recovery, only when none is assigned) | No | No | No | — | No | No | Yes | Yes |

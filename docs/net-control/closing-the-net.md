@@ -4,7 +4,7 @@ summary: What closing generates, who receives it, how to finish the log before i
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/closing-the-net/
@@ -21,7 +21,7 @@ Closing a net ends the live session, generates the log, and notifies subscribers
 <figure>
   <img src="/docs/img/net-control/close-net-dialog.png"
        alt="The Close Net dialog, explaining that closing ends the net, with a notice that 1 off-net entry is awaiting review, and Cancel, Review, Finish the log later, Accept all and send, and Close and send the log buttons. Close and send the log is outlined in red.">
-  <figcaption>There is no scheduled undo for this; see below for what to do if you close one by mistake.</figcaption>
+  <figcaption>If you close a net by mistake, you can reopen it. See the end of this page.</figcaption>
 </figure>
 
 - **Close and send the log** (green) closes the net and emails its log. The dialog closes as soon as the net does, and the email follows a moment later.
@@ -127,13 +127,19 @@ The check-in list and role assignments both stay editable after closing, so a wr
 
 ## If you closed one by mistake
 
-There's no button that reopens a closed net to Active. Nothing brings a closed net back live.
+Whoever can close the net can reopen it for 24 hours. This also helps when a quiet net [closes on its own](/docs/net-managers/lobby-and-auto-close/#auto-close-on-inactivity) while it's still running.
 
-What you can do:
+1. Click **Reopen** on the net's toolbar, or on the notice that appears right after closing.
+2. Click **Reopen net** to confirm.
 
-- **Fix the record.** Everything in the check-in list and the role assignments stays editable after closing, so a wrong entry or a missing role is still fixable even though the net is done.
-- **Don't delete it.** Archiving is reversible; deleting is not. If a net was closed too early, leave it closed (or archive it) rather than deleting it, even if you plan to start a fresh net for the rest of the session.
-- **Start a new occurrence if the net needs to keep running.** Every net has a schedule behind it, even a one-time net, so use the **Create** button on the net's schedule in the Scheduler. It won't be the same net record, but the rest of tonight's traffic and check-ins don't go into a log that already says the session ended.
+The net carries on with the same start time, check-ins, roles and chat, and stations can check in again. The activity log says who reopened it. Subscribers aren't emailed that it's starting. If the net closes itself when it's quiet, that countdown starts over.
+
+If its log had already gone out, closing the net again works like this:
+
+- **Something in the log changed.** A new log goes out to the same people. Its subject starts with **Corrected**, and it says when the log it replaces was sent. The net report and ICS-309 say so at the bottom of each page.
+- **Nothing changed.** No second log is sent, and the net keeps its first closing time.
+
+An archived net has to be unarchived first. After 24 hours a net can't be reopened. You can still [correct its log](#correcting-a-sent-log), or use **Create** on its schedule to start another net. Don't delete it: deleting can't be undone.
 
 ## Next
 

@@ -93,7 +93,7 @@ The closure log arrives as a full ICS-309 form if the net itself has ICS-309 ena
 | Email | Subject |
 |---|---|
 | Net starting | Net Active: *net* - Thu, Dec 3 |
-| Net closure log | Net Log: *net* - Thu, Dec 3, or ICS-309 Communications Log: *net* - Thu, Dec 3 |
+| Net closure log | Net Log: *net* - Thu, Dec 3, or ICS-309 Communications Log: *net* - Thu, Dec 3. After a net is [reopened](/docs/net-control/closing-the-net/#if-you-closed-one-by-mistake) and closed again, it starts with Corrected |
 | Net log waiting to be sent | Net log waiting to be sent: *net* - Thu, Dec 3 |
 | Who ran this net? | Who ran *net* - Thu, Dec 3? |
 | Check-out times to confirm | Check-out times to confirm: *net* - Thu, Dec 3 |

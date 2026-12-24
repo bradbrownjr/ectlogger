@@ -277,7 +277,9 @@ async def test_an_activity_nobody_signed_in_on_is_left_off(w):
 async def test_the_current_month_counts_members_as_of_now(w):
     await w.person("KC1AAAA")
     await w.db.commit()
-    content = await R.build(w.db, w.team, ZONE, "2026-12", AT, None, {})
+    # The real current month: the lead's record is made as the test runs
+    now = datetime.now(timezone.utc)
+    content = await R.build(w.db, w.team, ZONE, f"{now.astimezone(ZoneInfo(ZONE)):%Y-%m}", now, None, {})
     assert content["over"] is False
     assert len(content["members"]) == 2  # A, and the lead who has joined by now
 

@@ -797,7 +797,7 @@ async def list_check_ins(
     selected = net.log_revision if revision is None else revision
     if selected is None or selected < 0 or selected > net.log_revision:
         raise HTTPException(status_code=400, detail="Revision does not exist")
-    changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net_id)
+    changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net_id, CheckInRevision.revision > 0)
                                 .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()
     return check_ins_at_revision(check_ins, changes, selected, redact=redact)
 

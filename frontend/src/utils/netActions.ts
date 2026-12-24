@@ -9,7 +9,7 @@
 export interface NetActions {
   edit: boolean;              // Edit net, Go live
   start: boolean;             // Start
-  close: boolean;             // Close net
+  close: boolean;             // Close net, Reopen
   import_check_ins: boolean;  // Import
   lifecycle: boolean;         // Cancel, Restore, Archive, Unarchive, Delete
   claim_ncs: boolean;         // Claim NCS

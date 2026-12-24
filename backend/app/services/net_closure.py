@@ -36,6 +36,7 @@ from app.services.check_in_columns import (
 )
 from app.services.ics309_log import build_ics309_rows, get_accepted_off_net_entries
 from app.services.net_figures import net_figures
+from app.services.net_reopen import settle_reclose
 from app.services.report_sections import is_legacy, sections_for_recipient
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
 from app.traffic.log import compute_net_traffic_counts
@@ -145,7 +146,8 @@ async def close_net_and_notify(
         net.log_held_since = closed_on
         net.log_held_by_user_id = actor.id if actor else None
         net.log_hold_reminded_at = None
-    elif send_log and net.log_sent_at is None:
+    as_sent = await settle_reclose(db, net, keep_as_sent=send_log and not hold_log and ended_at is None)
+    if send_log and not hold_log and net.log_sent_at is None:
         net.log_sent_at = datetime.now(timezone.utc)
         net.log_revision = 0
 
@@ -199,7 +201,8 @@ async def close_net_and_notify(
     if post_chat_message:
         await post_system_message(net_id, f"Net has been closed by {display_callsign(actor)}", db)
 
-    if hold_log or not send_log:
+    # as_sent: reopened, and closed again with nothing in its log changed
+    if hold_log or not send_log or as_sent:
         return
     if background_tasks is not None:
         schedule_net_log(background_tasks, db, net_id, user_id=actor.id if actor else None)
@@ -237,7 +240,8 @@ async def _send_net_log_by_id(bind, net_id: int, audience: str = "close", user_i
                     selectinload(Net.check_ins).selectinload(CheckIn.frequency),
                 ).where(Net.id == net_id)
             )).scalar_one_or_none()
-            if net is None:
+            # Reopened between the close and now: its log goes out at the next close
+            if net is None or net.status in (NetStatus.ACTIVE, NetStatus.LOBBY):
                 return
             if audience == "me":
                 user = await db.get(User, user_id)
@@ -594,6 +598,9 @@ class NetLog:
             }
         else:
             optional = {'sections': sections}
+        if getattr(net, "log_replaces_sent_at", None):  # a preview's sample net has none
+            at = to_display_tz(net.log_replaces_sent_at, tz)
+            optional['replaces'] = f"{at:%Y-%m-%d %H:%M} {at.tzname() or 'UTC'}"
 
         if fmt == "ics309":
             kwargs = dict(

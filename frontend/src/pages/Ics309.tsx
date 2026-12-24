@@ -21,6 +21,8 @@ export default function Ics309Page() {
   const { user } = useAuth();
   const [data, setData] = useState<Ics309LogData | null>(null);
   const [revision, setRevision] = useState<LogRevision | null>(null);
+  // Reopened after closing: when the log this one replaces was sent
+  const [replaces, setReplaces] = useState<string | null>(null);
   const [isPast, setIsPast] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -45,7 +47,7 @@ export default function Ics309Page() {
         const selected = number ?? net.data.log_revision;
         const found = history.data.find((item) => item.number === selected) ?? null;
         if (number !== null && !found) throw new Error('Revision does not exist');
-        if (active) { setData(log.data); setRevision(found); setIsPast(number !== null && number !== net.data.log_revision); }
+        if (active) { setData(log.data); setRevision(found); setReplaces(net.data.log_replaces_sent_at ?? null); setIsPast(number !== null && number !== net.data.log_revision); }
       } catch (err) {
         if (active) setError(getErrorMessage(err, "Couldn't load the ICS-309"));
       } finally {
@@ -82,7 +84,7 @@ export default function Ics309Page() {
       {!loading && data && (
         <Box sx={{ overflowX: 'auto' }}>
           <ICS309PrintView id="ics309-revision-view" data={data} revisionNote={isPast ? "Other entries show the current log." : undefined}
-            revision={revisionFooter(revision?.number, revision?.time, (date) => formDate(date, !!user?.prefer_utc))}
+            revision={revisionFooter(revision?.number, revision?.time, (date) => formDate(date, !!user?.prefer_utc), replaces)}
             onReady={() => setReady(true)} />
         </Box>
       )}

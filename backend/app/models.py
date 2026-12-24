@@ -332,6 +332,12 @@ class Net(Base):
     # time the log goes out anyway, with "NCS: Not recorded". A hold net
     # control chose never sends itself.
     log_hold_send_at = Column(DateTime(timezone=True), nullable=True)
+    # Reopened after closing by mistake (services/net_reopen.py): when, when
+    # the log its next one replaces went out, and until it closes again, how
+    # that log stood (JSON).
+    reopened_at = Column(DateTime(timezone=True), nullable=True)
+    log_replaces_sent_at = Column(DateTime(timezone=True), nullable=True)
+    reopen_state = Column(Text, nullable=True)
     # When net control was asked about stations with a long stay and no stated
     # check-out: answered in the Close window, or emailed after it
     # (services/long_stays.py). Null on a net with none, on nets closed before
@@ -644,6 +650,8 @@ class CheckInRevision(Base):
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"), nullable=False, index=True)
     # Deliberately not a foreign key: deletion must retain the original row.
     check_in_id = Column(Integer, nullable=False)
+    # 1 and up. Below 0, it corrected a log that was replaced when the net was
+    # reopened (services/net_reopen.py); every read leaves those out.
     revision = Column(Integer, nullable=False)
     action = Column(String(10), nullable=False)
     before = Column(Text, nullable=False)
@@ -654,7 +662,7 @@ class CheckInRevision(Base):
 
 
 Net.log_revision_at = column_property(
-    select(CheckInRevision.changed_at).where(CheckInRevision.net_id == Net.id)
+    select(CheckInRevision.changed_at).where(CheckInRevision.net_id == Net.id, CheckInRevision.revision > 0)
     .order_by(CheckInRevision.revision.desc(), CheckInRevision.id.desc()).limit(1)
     .correlate_except(CheckInRevision).scalar_subquery(), expire_on_flush=False
 )

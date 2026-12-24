@@ -12,6 +12,10 @@ describe('revisionFooter', () => {
   it('uses the document date formatter for a corrected log', () => {
     expect(revisionFooter(3, '2026-12-06', (date) => `date ${date}`)).toBe('Revision 3, date 2026-12-06');
   });
+  it('says which log a reopened net\'s replaces', () => {
+    expect(revisionFooter(0, '2026-12-06', String, 'Dec 5')).toBe('Replaces the log sent Dec 5');
+    expect(revisionFooter(1, 'Dec 7', String, 'Dec 5')).toBe('Revision 1, Dec 7. Replaces the log sent Dec 5');
+  });
 });
 
 import { revisionPair } from './logRevision';

@@ -498,7 +498,7 @@ async def _build_ics309_data(db: AsyncSession, net: Net, current_user: Optional[
         selected = net.log_revision if revision is None else revision
         if selected is None or selected < 0 or selected > net.log_revision:
             raise HTTPException(status_code=400, detail="Revision does not exist")
-        changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net.id)
+        changes = (await db.execute(select(CheckInRevision).where(CheckInRevision.net_id == net.id, CheckInRevision.revision > 0)
                                     .order_by(CheckInRevision.revision, CheckInRevision.id))).scalars().all()
     log_entries = build_ics309_rows(
         check_ins=net.check_ins,

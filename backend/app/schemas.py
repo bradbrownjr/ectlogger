@@ -940,7 +940,7 @@ class NetActions(BaseModel):
     something the server will refuse."""
     edit: bool = False               # Edit net, Go live
     start: bool = False              # Start
-    close: bool = False              # Close net
+    close: bool = False              # Close net, Reopen (within 24 hours, services/net_reopen.py)
     import_check_ins: bool = False   # Import
     lifecycle: bool = False          # Cancel, Restore, Archive, Unarchive, Delete
     claim_ncs: bool = False          # Claim NCS
@@ -1015,6 +1015,9 @@ class NetResponse(NetBase):
     # The app marks the report a draft and holds archive until it's cleared.
     log_held_since: Optional[datetime] = None
     log_sent_at: Optional[datetime] = None
+    # Reopened after closing (services/net_reopen.py), and when the log this one replaces was sent
+    reopened_at: Optional[datetime] = None
+    log_replaces_sent_at: Optional[datetime] = None
     log_revision: Optional[int] = None
     log_revision_at: Optional[datetime] = None
     # Net control was asked about long stays on this net, so the ones nobody
@@ -1129,6 +1132,8 @@ class NetResponse(NetBase):
             'closed_at': net.closed_at,
             'log_held_since': net.log_held_since,
             'log_sent_at': net.log_sent_at,
+            'reopened_at': net.reopened_at,
+            'log_replaces_sent_at': net.log_replaces_sent_at,
             'log_revision': net.log_revision,
             'log_revision_at': (net.log_revision_at or net.log_sent_at) if net.log_sent_at else None,
             'long_stays_asked': net.long_stays_asked_at is not None,
