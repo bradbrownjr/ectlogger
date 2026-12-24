@@ -217,6 +217,15 @@ async def test_a_repeater_tried_without_success_is_said_so(client, db, owner):
     tried = next(p for p in paths if p["to_kind"] == "repeater")
     assert (tried["result"], tried["note"]) == ("not_reached", "No tone")
 
+    # Matched to the team's own entry for it, it is still said as a repeater.
+    path = f"/{team.id}/coverage/nets/{net_id}"
+    response = await call(client, "PUT", path, owner, {"matches": [{"site_id": repeater.id, "add": True}]})
+    assert response.status_code == 200, response.text
+    listed = next(s["team_location_id"] for s in response.json()["sites"] if s["id"] == repeater.id)
+    paths = (await read(client, team, owner))[1]["Town Annex"]["paths"]
+    tried = next(p for p in paths if p["to_location_id"] == listed)
+    assert (tried["to_kind"], tried["channel"]) == ("repeater", None)
+
 
 # ========== TYPED IN ==========
 

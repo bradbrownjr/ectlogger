@@ -296,9 +296,11 @@ def summarize(locations, paths, *, readable):
     return result
 
 
-def path_response(path, *, details):
+def path_response(path, *, details, repeaters=frozenset()):
+    # A repeater on the team's own list is still a repeater, which is its own channel.
+    listed = path.far.kind == LOCATION and path.far.key in repeaters
     return dict(
-        to_kind=path.far.kind, to_location_id=path.far.key if path.far.kind == LOCATION else None, to_name=path.far.name,
+        to_kind=REPEATER if listed else path.far.kind, to_location_id=path.far.key if path.far.kind == LOCATION else None, to_name=path.far.name,
         channel=path.channel, result=path.result, tested_on=path.on,
         net_id=path.net[0] if path.net else None, net_name=path.net[1] if path.net else None,
         entry_id=path.entry.id if path.entry else None, source=path.entry.source if path.entry else None,
@@ -312,13 +314,14 @@ async def team_coverage(db, access):
     details = A.may_see_location_details(access)
     locations = {key: loc for key, loc in (await R.team_locations(db, access.team_id)).items() if loc.archived_at is None}
     paths = await net_paths(db, access.team_id, locations, access.team_timezone) + await hand_paths(db, access.team_id, locations)
+    repeaters = {key for key, loc in locations.items() if loc.location_type == "repeater_site"}
     rows = summarize(locations, paths, readable=lambda loc: details or R.member_can_read(loc))
     return dict(
         has_hub=any(status == "hub" for _, status, *_ in rows), may_manage=A.may_manage_locations(access),
         may_see_details=details,
         locations=[dict(
             id=loc.id, name=loc.name, location_type=loc.location_type, is_supported=bool(loc.is_supported), status=status,
-            last_tested=last, relays=relays, paths=[path_response(path, details=details) for path in own],
+            last_tested=last, relays=relays, paths=[path_response(path, details=details, repeaters=repeaters) for path in own],
             coordinates=loc.coordinates if details else None) for loc, status, last, relays, own in rows])
 
 
