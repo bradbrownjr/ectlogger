@@ -2840,8 +2840,8 @@ person presses Start, and `start_plan` opens the board under the team lock and
 sets `board_id`; a second press returns the same board.
 
 - A repeating plan has a `TeamActivitySeries`, and lists one date at a time.
-  `roll` makes the next after each write, or when the list is read after a date
-  went by, so there is no scheduled job. The series keeps the clock time and the
+  `roll` makes the next after each write, when the list is read after a date went
+  by, and before the emails below. The series keeps the clock time and the
   date it was counted from, so 7 PM stays 7 PM across a clock change and moving
   one date doesn't move the pattern. `nth` is 1 to 4, or -1 for the last one of the
   month; a 5th becomes -1. "This date and all later ones" ends the series and
@@ -2851,7 +2851,18 @@ sets `board_id`; a second press returns the same board.
 - Retention clears a plan's place with its board's. A series still repeating
   keeps its own.
 
-Tests: `backend/tests/test_teams_planned.py`, `frontend/src/utils/planned.test.ts`.
+**Emails about them** (`teams/planned_emails.py`, revision `0048`) go out the day
+before and when a date people knew about is moved, cancelled or put back, to
+teammates with a linked account (`User.notify_team_activities`, on by default).
+`planned.py` writes the change on the row (`notice`, `moved_from`); a job every
+five minutes sends it after ten quiet minutes, so several edits make one email
+and an undone one makes none. The job also makes the next date of a series
+nobody has looked at, or a quiet team would get no reminder. The agenda is never
+in the email. `/auth/unsubscribe?list=team_activities` turns off these alone; a
+new list goes in `routers/auth.py::EMAIL_LISTS`.
+
+Tests: `backend/tests/test_teams_planned.py`, `test_teams_planned_emails.py`,
+`frontend/src/utils/planned.test.ts`.
 
 **Notes, after-action report and files.** `teams/activity_records.py`. Every
 teammate may read them (`may_read_activity_record`); who was there stays limited

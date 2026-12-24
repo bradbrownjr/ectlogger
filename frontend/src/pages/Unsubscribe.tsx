@@ -73,9 +73,10 @@ export default function Unsubscribe() {
     
     setResubscribing(true);
     try {
-      await api.post(`/auth/resubscribe?token=${token}`);
+      // Undoes what the link did: the one list, or every email.
+      await api.post(`/auth/resubscribe?token=${token}${list ? `&list=${encodeURIComponent(list)}` : ''}`);
       setStatus('resubscribed');
-      setMessage('Your email notifications have been re-enabled.');
+      setMessage(list ? 'You will get these emails again.' : 'Your email notifications have been re-enabled.');
     } catch (error: any) {
       setMessage(getErrorMessage(error, 'Failed to re-subscribe. Please update your settings in your profile.'));
     } finally {
@@ -124,8 +125,9 @@ export default function Unsubscribe() {
             )}
             
             <Typography variant="body1" sx={{ mb: 3 }}>
-              You will no longer receive email notifications from ECTLogger.
-              You can still log in and use all features of the application.
+              {list
+                ? 'Your other email settings are unchanged. All of them are under Notifications in your profile.'
+                : 'You will no longer receive email notifications from ECTLogger. You can still log in and use all features of the application.'}
             </Typography>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

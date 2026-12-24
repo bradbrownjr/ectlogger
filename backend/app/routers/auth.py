@@ -910,6 +910,13 @@ async def get_current_user_info(
     return UserResponse.from_orm(current_user)
 
 
+# The lists an email can offer to stop on its own: the preference it clears, and its name.
+EMAIL_LISTS = {
+    "whats_new": ("notify_whats_new", "What's New in ECTLogger"),
+    "team_activities": ("notify_team_activities", "planned team activity"),
+}
+
+
 @router.get("/unsubscribe")
 async def unsubscribe_from_emails(
     token: str,
@@ -925,6 +932,7 @@ async def unsubscribe_from_emails(
     Pass ``?list=<name>`` to opt out of a specific email category instead of the
     master switch. Supported per-list values:
       - ``whats_new`` -> clears notify_whats_new only
+      - ``team_activities`` -> clears notify_team_activities only
 
     This endpoint does not require authentication for CAN-SPAM compliance.
     """
@@ -941,14 +949,15 @@ async def unsubscribe_from_emails(
         raise HTTPException(status_code=404, detail="Invalid or expired unsubscribe token")
 
     # Per-list opt-out: only clear the named preference, leave master + others alone
-    if list == "whats_new":
-        user.notify_whats_new = False
+    if list in EMAIL_LISTS:
+        column, label = EMAIL_LISTS[list]
+        setattr(user, column, False)
         await db.commit()
-        logger.info("API", f"User {user.email} unsubscribed from What's New emails via one-click link")
+        logger.info("API", f"User {user.email} unsubscribed from {label} emails via one-click link")
         return {
             "success": True,
-            "list": "whats_new",
-            "message": "You have been unsubscribed from What's New in ECTLogger emails.",
+            "list": list,
+            "message": f"You have been unsubscribed from {label} emails.",
             "email": user.email,
         }
 
@@ -969,6 +978,7 @@ async def unsubscribe_from_emails(
 @router.post("/resubscribe")
 async def resubscribe_to_emails(
     token: str,
+    list: Optional[str] = None,
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -987,8 +997,11 @@ async def resubscribe_to_emails(
     if not user:
         raise HTTPException(status_code=404, detail="Invalid token")
     
-    # Re-enable email notifications
-    user.email_notifications = True
+    # Undo what the link did: that one list, or the master switch.
+    if list in EMAIL_LISTS:
+        setattr(user, EMAIL_LISTS[list][0], True)
+    else:
+        user.email_notifications = True
     await db.commit()
     
     logger.info("API", f"User {user.email} re-subscribed to emails")

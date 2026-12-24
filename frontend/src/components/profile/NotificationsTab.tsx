@@ -145,6 +145,23 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               Reminders about formal traffic you're still holding, and the weekly list of stale traffic for schedules you manage
             </Typography>
 
+            {/* ========== Planned team activities (on by default) ==========
+                teams/planned_emails.py: the day before, and when one is
+                moved, cancelled or put back. */}
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={formData.notify_team_activities}
+                  onChange={(e) => setFormData({ ...formData, notify_team_activities: e.target.checked })}
+                  disabled={!formData.email_notifications}
+                />
+              }
+              label="Planned team activities"
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+              The day before a meeting, drill or other activity your team planned, and if it moves or is cancelled
+            </Typography>
+
             {/* ========== "What's New" digest opt-in (off by default) ==========
                 Sends a single daily email at 8 AM (user's local TZ, PST fallback)
                 summarizing platform updates from the previous day. */}

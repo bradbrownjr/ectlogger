@@ -221,6 +221,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.planned_activity_changed': 'Changed a planned activity',
   'team.planned_activity_cancelled': 'Cancelled a planned activity',
   'team.planned_activity_restored': 'Put back a planned activity',
+  'team.planned_activity_emailed': 'Emailed the team about a planned activity',
   'team.planned_activity_removed': 'Removed a planned activity that had passed',
   'team.meeting_everyone_out': 'Tagged everyone out of a meeting',
   'team.attendance_confirmed': 'Confirmed attendance at an activity',
@@ -273,6 +274,9 @@ export const GRANT_KIND_LABELS: Record<string, string> = {
   equipment_manager: 'equipment manager',
 };
 
+const PLANNED_EMAILS: Record<string, string> = {
+  reminder: 'reminder', moved: 'moved', place: 'new place', cancelled: 'cancelled', restored: 'back on',
+};
 const EXPORT_KIND_NAMES: Record<string, string> = { directory: 'directory', staff: 'full roster' };
 
 // The record's own labels for its fields, so history reads like the form
@@ -693,6 +697,9 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     case 'team.activity_planned':
       extra = [details.name, kindLabel(details.kind as ActivityKind), details.repeat ? 'repeats' : ''].filter(Boolean).join(', ');
+      break;
+    case 'team.planned_activity_emailed':
+      extra = [details.name, PLANNED_EMAILS[details.what as string], details.sent === 1 ? '1 email' : `${details.sent} emails`].filter(Boolean).join(', ');
       break;
     case 'team.planned_activity_changed':
     case 'team.planned_activity_cancelled':

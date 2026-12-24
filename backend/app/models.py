@@ -158,6 +158,7 @@ class User(Base):
     notify_ics309 = Column(Boolean, default=False)  # Send ICS-309 format instead of standard log
     notify_whats_new = Column(Boolean, default=False)  # Daily 8 AM digest of new platform features (off by default)
     notify_traffic_reminder = Column(Boolean, default=True, nullable=False)  # Escalating reminder ladder for traffic you're holding too long (D4). On by default -- an operational obligation, not a passive preference.
+    notify_team_activities = Column(Boolean, default=True, server_default="1", nullable=False)  # The day-before email about a team's planned activity, and one when it moves or is cancelled.
     timezone = Column(String(64), nullable=True)  # IANA timezone (e.g. "America/New_York") used to schedule per-user emails. Falls back to PST when unset.
     unsubscribe_token = Column(String(64), unique=True, index=True, nullable=True)  # Token for one-click email unsubscribe
     show_activity_in_chat = Column(Boolean, default=True)  # Show check-in/out activity in chat
@@ -4136,6 +4137,13 @@ class TeamPlannedActivity(Base):
     cancelled_at = Column(UTCDateTime)
     cancelled_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="SET NULL"), index=True)
+    # Emails to the team (teams/planned_emails.py). notice is the change still
+    # to be sent: moved, place, cancelled or restored. moved_from is the start
+    # people last knew, kept until the notice goes out.
+    reminded_at = Column(UTCDateTime)
+    notice = Column(String(12))
+    notice_at = Column(UTCDateTime)
+    moved_from = Column(UTCDateTime)
     version = Column(Integer, nullable=False, default=1)
 
 

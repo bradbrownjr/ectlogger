@@ -4,7 +4,7 @@ summary: Every message ECTLogger sends, what triggers it, who gets it, and how t
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/emails/
@@ -39,7 +39,7 @@ Only sign-in links, address confirmations, and a test you request are sent to a 
 
 ## Teams
 
-These come from a team's roster, not from a net or a schedule, and they are not the same as the schedule emails named "Team invitation" and "Check this sign-up" above. None of them is affected by the **Enable email notifications** switch, because each one answers something a person did on a team.
+These come from a team's roster, not from a net or a schedule, and they are not the same as the schedule emails named "Team invitation" and "Check this sign-up" above. Unless the last column says so, they aren't affected by the **Enable email notifications** switch, because each one answers something a person did on a team.
 
 <div class="table-scroll" markdown="1">
 
@@ -50,6 +50,8 @@ These come from a team's roster, not from a net or a schedule, and they are not 
 | Your application to *team* | A team lead declines your application. It says the team did not approve it and gives no reason. It links to the team page only when the team is listed | The sign-in address of the person who applied | Nothing to turn off |
 | Link your account to *team* | A team lead invites a roster record to link an account. The link works once and expires after 14 days | The address the lead typed, which need not be one you sign in with | Ignore it, and the link expires. A lead can cancel it sooner. One person can send 25 a day, and one mailbox gets 3 a day |
 | Account to confirm on *team* | Someone used an invite but signed in with a different address from the one it went to, so a lead has to decide | Each of the team's administrators, at the same address as above | Nothing in your preferences turns it off. It stops when you are no longer a team administrator of that team |
+| *Team*: *activity*, Thu, Dec 3 at 7:00 PM | A [planned activity](/docs/team-leads/activities/#plan-an-activity) starts within 24 hours | Everyone on the team with a linked account | Profile setting "Planned team activities" (on by default), the link in the email, and the master switch |
+| *Team*: Moved, New place, Cancelled or Back on: *activity* | A planned activity people knew about was changed | Same as above | Same as above |
 | *Team*: *month* report to review | An ARES team's month is over and its [monthly report](/docs/team-leads/monthly-report/#review-it-and-mark-it-as-submitted) isn't marked as submitted. Once a week until it is | Each of the team's administrators, at their sign-in address | The team's setting **Email administrators when a monthly report is waiting**, or your **Enable email notifications** switch |
 | *Team*: a request for a new administrator | A member [asks for one](/docs/team-leads/setting-up-a-team/#when-the-administrators-cant-act). It names who asked and who they proposed, not the reason | The team's administrators, the site's administrators, and the administrators of the section team it is linked to | Nothing to turn off |
 | *Team* has a new administrator, or your request for a new administrator | That request is approved or declined | On approval, the team's administrators and the person who asked. On a decline, the person who asked | Nothing to turn off |

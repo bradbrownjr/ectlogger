@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -247,6 +247,8 @@ While you're tagged in, you can tap **Tag out** on another attendee's row if the
 ### See what's coming up, and what you missed
 
 On the team's page, **Coming up** shows the next activity the team has planned. The **Activities** card lists the rest. Open one for the time, place and agenda, and choose **Calendar** to add it to yours.
+
+You get an email the day before, and another if it is moved or cancelled. To stop these, click the link at the bottom of one, or turn off **Planned team activities** under **Notifications** in your [profile](/docs/operators/account-and-profile/).
 
 Past activities are on the same page. One marked **Notes** or **After-action report** has something to read, whether you were there or not.
 

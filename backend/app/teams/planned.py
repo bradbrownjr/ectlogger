@@ -7,8 +7,9 @@ presses Start; nothing starts by itself. Starting opens a board through
 tag_boards.open_board, and the plan's address and QR code lead there.
 
 A series lists one date at a time. roll() makes the next once the last has
-been started, cancelled or has passed. It runs after each write, and when the
-list is read and a date has gone by since, so no scheduled job is needed.
+been started, cancelled or has passed. It runs after each write, when the list
+is read, and before the emails (planned_emails.py), so a team nobody looks at
+still gets its reminder.
 
 All writes run under the team lock in teams_core._team_for. The caller commits.
 """
@@ -33,6 +34,8 @@ OVER = "That time has passed. For an activity that already happened, use Add a p
 # How long a date nobody started stays listed for those who can record it.
 KEEP_PAST = timedelta(days=30)
 FURTHEST = timedelta(days=3 * 366)
+# People may have read a plan by now, so a change to it is emailed.
+KNOWN_AFTER = timedelta(hours=1)
 WEEKS = {"weekly": 1, "two_weeks": 2}
 MONTHS = {"monthly": 1, "quarterly": 3, "yearly": 12}
 
@@ -85,6 +88,7 @@ async def needs_roll(db, team_id):
 
 
 async def roll(db, access):
+    """access: anything with the team's team_id and team_timezone."""
     instant = now()
     for series in (await db.scalars(_without_a_next(access.team_id, instant))).all():
         # Dates that went by while nobody looked are passed over, not listed one by one.
@@ -247,6 +251,23 @@ async def plan_activity(db, access, user, data):
     return plan
 
 
+def _known(plan):
+    return plan.reminded_at is not None or now() - plan.created_at >= KNOWN_AFTER
+
+
+def _note_change(plan, start, place):
+    """After its fields changed: what to email the team, from what they last
+    knew. Moved back before that goes out, there is nothing to say."""
+    if plan.starts_at != start and _known(plan):
+        told = plan.moved_from or start
+        plan.moved_from = told if told != plan.starts_at else None
+        if plan.notice != "restored":
+            plan.notice = "moved" if plan.moved_from else None
+    if (plan.location_id, plan.place_text) != place and plan.notice is None and plan.reminded_at is not None:
+        plan.notice = "place"
+    plan.notice_at = now() if plan.notice else None
+
+
 def _check_waiting(plan):
     if plan.board_id is not None:
         raise HTTPException(409, "This has already been started. Change it on its own page.")
@@ -293,8 +314,10 @@ async def change_plan(db, access, plan, user, data):
             # A new series row, so an earlier date never clashes with one of the old pattern.
             series.ended_at = now()
             plan.series_id = (await _new_series(db, access, series.created_by_id, fields, data)).id
+    start, place = plan.starts_at, (plan.location_id, plan.place_text)
     for key, value in fields.items():
         setattr(plan, key, value)
+    _note_change(plan, start, place)
     plan.version += 1
     record_team_history(db, plan.team_id, "team.planned_activity_changed", user, details={
         "planned_id": plan.id, "name": plan.name, "all": bool(everything and data.repeat)})
@@ -314,6 +337,9 @@ async def cancel_plan(db, access, plan, user, data):
     if everything:
         series.ended_at = now()
         dates += await _later_dates(db, plan)
+    # Cancelled again before the email that it was back on: nothing new to say.
+    plan.notice = None if plan.notice == "restored" or not _known(plan) else "cancelled"
+    plan.notice_at = now() if plan.notice else None
     for item in dates:
         item.cancelled_at, item.cancelled_by_id = now(), user.id
         item.version += 1
@@ -329,6 +355,11 @@ async def restore_plan(db, access, plan, user, data):
     check_version(plan, data.version)
     if plan.cancelled_at is None or plan.ends_at <= now():
         raise HTTPException(409, "Only a cancelled date that hasn't passed can be put back.")
+    if plan.notice == "cancelled":  # not sent yet
+        plan.notice = "moved" if plan.moved_from else None
+    elif _known(plan):
+        plan.notice = "restored"
+    plan.notice_at = now() if plan.notice else None
     plan.cancelled_at = plan.cancelled_by_id = None
     plan.version += 1
     record_team_history(db, plan.team_id, "team.planned_activity_restored", user, details={

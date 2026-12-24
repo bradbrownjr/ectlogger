@@ -30,6 +30,7 @@ interface User {
   notify_net_close?: boolean;
   notify_net_reminder?: boolean;
   notify_traffic_reminder?: boolean;
+  notify_team_activities?: boolean;
   notify_ics309?: boolean;
   notify_whats_new?: boolean;
   timezone?: string;

@@ -4,7 +4,7 @@ summary: Start or plan a meeting, work session, drill or activation, record arri
 kind: How-to
 audience: Whoever runs an activity, team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/activities/
@@ -56,7 +56,13 @@ Plan one ahead so the team can see it, put it on their calendars, and you can pr
 5. Add an agenda, or what to bring. Everyone on the team can read it.
 6. Click **Plan it**.
 
-It's listed under **Coming up**, for the team only. ECTLogger doesn't email anyone about it. **Calendar**, on its page, adds that date to a Google, Apple or Outlook calendar. If the date changes later, add it again.
+It's listed under **Coming up**, for the team only. **Calendar**, on its page, adds that date to a Google, Apple or Outlook calendar. If the date changes later, add it again.
+
+### Who gets an email
+
+Everyone on the team with a linked account gets an email about 24 hours before the start, with the time and place. If you move it, cancel it or put it back, they get an email about that too, once you've left it alone for 10 minutes. A change of place is emailed only after the reminder has gone out, since the reminder has the new place in it. A change in the last two hours goes out within a few minutes.
+
+The email leaves out the agenda and links to the activity's page. Nothing goes out for a change made within an hour of planning it, or for an activity that has started. People turn these emails off in their own profile, with **Planned team activities**. Someone on the roster without a linked account doesn't get them, so call them or [invite them to link one](/docs/team-leads/invites-and-account-links/).
 
 ### Print its QR code
 
