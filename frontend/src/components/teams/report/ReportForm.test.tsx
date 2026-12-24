@@ -24,7 +24,7 @@ const data: MonthlyReportData = {
   values: Object.fromEntries(keys.map((key) => [key, value(key === 'nts_sessions' ? null : 0)])) as MonthlyReportData['values'],
   texts: { activity_details: text('Nov 1: Drill'), comments: text('Drill', 'Hoot Owl Patrol') },
   activities: [activity], members: [], unknown_members: [], attention_count: 0, submitted: null, changed: [],
-  fingerprint: '', actions: { edit: true, submit: true, reopen: false, export_csv: true },
+  section_reads: null, fingerprint: '', actions: { edit: true, submit: true, reopen: false, export_csv: true },
 };
 data.values.hours_8 = value(5, 5.5);
 

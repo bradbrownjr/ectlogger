@@ -76,6 +76,8 @@ export interface MonthlyReportData {
   submitted: { at: string; by: string | null } | null;
   /** Once submitted: the items the records now count differently. */
   changed: ReportChange[];
+  /** The section whose leaders read the month once it is submitted, or null. */
+  section_reads: string | null;
   fingerprint: string;
   actions: { edit: boolean; submit: boolean; reopen: boolean; export_csv: boolean };
 }

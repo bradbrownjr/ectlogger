@@ -539,7 +539,6 @@ const HIDDEN_SETTINGS = new Set([
   'unit_number_label', // Once the roster names the unit number with it.
   // Section shares with no data behind them yet (teams_core.py::get_section_share).
   'section_share.deputy_named', // M1B: guided setup records a deputy.
-  'section_share.monthly_report', // M4
   'section_share.net_participation', // M4
   'section_share.meeting_attendance', // M4
   'section_share.capabilities', // M3

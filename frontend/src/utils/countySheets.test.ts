@@ -5,7 +5,7 @@ import { badLink, countiesTileText, countyMatches, ecText, EMPTY_COUNTY, EMPTY_S
 const person = (name: string, title: string): TeamSectionPerson => ({ name, callsign: 'W1PINE', titles: [title] });
 const row = (extra: Partial<SectionCountyRow> = {}): SectionCountyRow => ({
   id: 1, version: 1, name: 'Example County', vacant: false, team_id: null, team_name: null, source: 'section',
-  section_fields: EMPTY_COUNTY, sheet: null, confirmed_at: null, missing: [], ...extra,
+  section_fields: EMPTY_COUNTY, sheet: null, confirmed_at: null, missing: [], typed_months: 0, ...extra,
 });
 const team = (leaders: TeamSectionPerson[] | null) => row({ source: 'team', section_fields: null, sheet: {
   team_id: 2, team_name: 'Example ARES', leaders, agencies: [], nets: [{ id: 1, name: 'Monday net', when: 'Mondays', frequencies: [] }],

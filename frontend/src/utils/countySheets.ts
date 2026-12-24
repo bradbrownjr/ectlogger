@@ -70,5 +70,5 @@ export function countiesTileText(rows: SectionCountyRow[] | null): string {
 /** A team's own sheet, as a directory row, so both pages draw it the same way. */
 export const rowOfSheet = (sheet: CountySheet): SectionCountyRow => ({
   id: null, version: null, name: sheet.team_name, vacant: false, team_id: sheet.team_id, team_name: null, source: 'team',
-  section_fields: null, sheet, confirmed_at: sheet.confirmed_at, missing: sheet.missing,
+  section_fields: null, sheet, confirmed_at: sheet.confirmed_at, missing: sheet.missing, typed_months: 0,
 });

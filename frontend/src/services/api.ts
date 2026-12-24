@@ -2602,6 +2602,8 @@ export interface SectionCountyRow {
   sheet: CountySheetBase | null;
   confirmed_at: string | null;
   missing: CountyMissing[];
+  /** Months of figures the section typed in, which removing the county deletes. */
+  typed_months: number;
 }
 export interface SectionDirectory { counties: SectionCountyRow[]; may_edit: boolean }
 /** fields null: leave what the section wrote down as it is. */

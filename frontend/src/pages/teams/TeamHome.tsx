@@ -8,6 +8,7 @@ import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
+import SummarizeOutlinedIcon from '@mui/icons-material/SummarizeOutlined';
 import CellTowerIcon from '@mui/icons-material/CellTower';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsInputAntennaIcon from '@mui/icons-material/SettingsInputAntenna';
@@ -181,6 +182,8 @@ export default function TeamHome() {
       <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
         {/* A section's leadership only (access.may_see_counties). */}
         {team.actions.see_counties && <HomeTile icon={<MapOutlinedIcon />} title="Counties" status={countiesTileText(counties)} to={`/teams/${team.id}/counties`} />}
+        {/* The same people (access.may_see_section_report). */}
+        {team.actions.see_counties && <HomeTile icon={<SummarizeOutlinedIcon />} title="Section report" status="The counties' month, for ARRL Form 4" to={`/teams/${team.id}/section-report`} />}
         {/* Teammates and staff (access.may_see_tag_boards). */}
         {team.actions.see_tag_boards && <HomeTile icon={<HowToRegOutlinedIcon />} title="Activities" status={activitiesTileText(activities.boards)} to={activityPath(team.id)} />}
         {/* Shows for whoever may see the directory; the roster page is its own check. */}

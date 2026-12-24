@@ -1,9 +1,9 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { Box, ButtonBase, Collapse, Paper, Stack, TextField, Typography } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { useId, useState, type FormEvent } from 'react';
+import { Box, Collapse, Paper, Stack, TextField, Typography } from '@mui/material';
 import { ManagementButton } from '../manage/ManagementControls';
 import CopyButton from './CopyButton';
 import ReportRecords from './ReportRecords';
+import { columns, Label, number, rowSx, TextBlock, textColumns, TextRow, Value } from './reportRows';
 import type {
   MonthlyReportData, ReportEdit, ReportHeaderKey, ReportTextKey, ReportValueKey,
 } from '../../../services/teamReport';
@@ -17,28 +17,6 @@ interface Shared {
   data: MonthlyReportData;
   busy: boolean;
   save: Save;
-}
-
-// Item number, label, then one column for each value.
-const grid = { display: 'grid', alignItems: 'center', columnGap: { xs: 0.5, sm: 1 } } as const;
-const columns = { ...grid, gridTemplateColumns: { xs: '24px minmax(0, 1fr) 84px 96px', sm: '28px minmax(0, 1fr) 110px 130px' } } as const;
-const rowSx = { py: 0.5, borderTop: 1, borderColor: 'divider' } as const;
-const number = { variant: 'body2', color: 'text.secondary', component: 'span' } as const;
-const valueSx = { fontSize: '1.25rem', overflowWrap: 'anywhere' } as const;
-
-// ========== AN OPENING LABEL ==========
-// The label is the way into the records, so every line is one tap away from them.
-function Label({ open, controls, onToggle, children }: {
-  open: boolean;
-  controls: string;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  return <ButtonBase onClick={onToggle} aria-expanded={open} aria-controls={controls}
-    sx={{ justifyContent: 'flex-start', textAlign: 'left', gap: 0.5, minHeight: 44, minWidth: 0, borderRadius: 1 }}>
-    <Box component="span" sx={{ minWidth: 0 }}>{children}</Box>
-    <ExpandMoreIcon fontSize="small" color="action" sx={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none' }} />
-  </ButtonBase>;
 }
 
 // ========== A TEXT ITEM: SECTION, JURISDICTION, EC ==========
@@ -62,7 +40,7 @@ function HeaderRow({ name, item, label, data, busy, save }: Omit<Shared, 'teamId
       {entry.value || 'Not filled in'}
     </Typography>
   </>;
-  return <Box sx={{ ...grid, ...rowSx, gridTemplateColumns: { xs: '24px minmax(0, 1fr) 44px', sm: '28px minmax(0, 1fr) 44px' } }}>
+  return <Box sx={{ ...textColumns, ...rowSx }}>
     <Typography {...number}>{item}</Typography>
     {data.actions.edit ? <Label open={open} controls={body} onToggle={toggle}>{shown}</Label> : <Box>{shown}</Box>}
     <CopyButton text={entry.value} label={label} />
@@ -104,15 +82,6 @@ function TypedFigure({ valueKey, label, data, busy, save }: Omit<Shared, 'teamId
   </Box>;
 }
 
-// ========== ONE VALUE AND ITS COPY BUTTON ==========
-function Value({ valueKey, label, data }: { valueKey: ReportValueKey; label: string; data: MonthlyReportData }) {
-  const shown = formatValue(valueKey, data.values[valueKey].value);
-  return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-    <Typography sx={valueSx} color={shown ? 'text.primary' : 'text.secondary'}>{shown || '-'}</Typography>
-    <CopyButton text={shown} label={label} />
-  </Box>;
-}
-
 // Shows under a label when somebody typed over the figure: both are kept in sight.
 function typedNote(data: MonthlyReportData, key: ReportValueKey, name: string) {
   const entry = data.values[key];
@@ -142,7 +111,7 @@ function FigureRow({ item, label, keys, teamId, data, busy, save }: Shared & {
         {keys.map((key, index) => typedNote(data, key, names[index]))}
       </Label>
     </Box>
-    {keys.map((key, index) => <Value key={key} valueKey={key} label={`item ${item} ${names[index]}`.trim()} data={data} />)}
+    {keys.map((key, index) => <Value key={key} shown={formatValue(key, data.values[key].value)} label={`item ${item} ${names[index]}`.trim()} />)}
     <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
       <Stack spacing={1.5} sx={{ py: 1 }}>
         <ReportRecords teamId={teamId} data={data} valueKey={keys[0]} />
@@ -153,60 +122,19 @@ function FigureRow({ item, label, keys, teamId, data, busy, save }: Shared & {
   </Box>;
 }
 
-// ========== A BLOCK OF TEXT ==========
-function TextBlock({ name, label, data, busy, save }: Omit<Shared, 'teamId'> & { name: ReportTextKey; label: string }) {
-  const entry = data.texts[name];
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState('');
-  const send = async (value: string | null) => {
-    if (await save({ texts: { [name]: value } })) setEditing(false);
-  };
-  return <Box sx={{ ...rowSx, py: 1 }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-      <Typography component="h3">{label}</Typography>
-      <CopyButton text={entry.value} label={label.toLowerCase()} />
-    </Box>
-    {editing ? <Stack spacing={1}>
-      <TextField multiline minRows={3} maxRows={14} fullWidth size="small" value={text} autoFocus
-        inputProps={{ maxLength: 8000, 'aria-label': label }} onChange={(event) => setText(event.target.value)} />
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        <ManagementButton variant="outlined" busy={busy} onClick={() => void send(typedText(text, entry.drafted))}>Save</ManagementButton>
-        <ManagementButton onClick={() => setEditing(false)}>Cancel</ManagementButton>
-        {entry.typed !== null && <ManagementButton busy={busy} onClick={() => void send(null)}>Use the drafted text</ManagementButton>}
-      </Box>
-    </Stack> : <>
-      <Typography variant="body2" color={entry.value ? 'text.primary' : 'text.secondary'} sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-        {entry.value || 'Nothing to list.'}
-      </Typography>
-      {/* Shows when the text was edited and the records would now draft something else. */}
-      {entry.typed !== null && entry.typed !== entry.drafted && <Typography variant="body2" color="warning.main" component="p">
-        Edited. The drafted text is {entry.drafted ? 'different' : 'empty'}.
-      </Typography>}
-      {data.actions.edit && <ManagementButton sx={{ ml: -1 }} onClick={() => { setText(entry.value); setEditing(true); }}>
-        Edit
-      </ManagementButton>}
-    </>}
-  </Box>;
-}
-
 // ========== THE FORM, IN ARRL'S ORDER ==========
 export default function ReportForm({ teamId, data, busy, save }: Shared) {
   const shared = { teamId, data, busy, save };
+  const text = (name: ReportTextKey, label: string) => <TextBlock label={label} entry={data.texts[name]} edit={data.actions.edit}
+    busy={busy} maxLength={8000} save={(value) => save({ texts: { [name]: value } })} />;
   return <Paper component="section" aria-label="Form 2" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
     <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Form 2</Typography>
     <HeaderRow name="section" item="1" label="Section" {...shared} />
-    <Box sx={{ ...grid, ...rowSx, gridTemplateColumns: { xs: '24px minmax(0, 1fr) 44px', sm: '28px minmax(0, 1fr) 44px' } }}>
-      <Typography {...number}>2</Typography>
-      <Box>
-        <Typography variant="body2" color="text.secondary">Month and year</Typography>
-        <Typography>{monthLabel(data.month)}</Typography>
-      </Box>
-      <CopyButton text={monthLabel(data.month)} label="month and year" />
-    </Box>
+    <TextRow item="2" label="Month and year" value={monthLabel(data.month)} />
     <HeaderRow name="jurisdiction" item="3" label="Jurisdiction" {...shared} />
     <HeaderRow name="ec_name" item="" label="Emergency Coordinator" {...shared} />
     {NET_ITEMS.map(({ key, item, label }) => <FigureRow key={key} item={item} label={label} keys={[key]} {...shared} />)}
-    <TextBlock name="activity_details" label="Activity details" data={data} busy={busy} save={save} />
+    {text('activity_details', 'Activity details')}
     <Box sx={{ ...columns, ...rowSx, py: 1 }}>
       <Box />
       <Typography component="h3" variant="subtitle2">Events this month</Typography>
@@ -215,6 +143,6 @@ export default function ReportForm({ teamId, data, busy, save }: Shared) {
     </Box>
     {categoryRows(data.categories).map((row) => <FigureRow key={row} item={row} {...shared}
       label={data.categories[row].replace(/ events$/, '')} keys={[`count_${row}`, `hours_${row}`]} />)}
-    <TextBlock name="comments" label="Administrative and other comments" data={data} busy={busy} save={save} />
+    {text('comments', 'Administrative and other comments')}
   </Paper>;
 }

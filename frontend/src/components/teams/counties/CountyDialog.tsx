@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, Button, Checkbox, FormControlLabel, MenuItem, TextField } from '@mui/material';
+import { Alert, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
 import SheetFields from './SheetFields';
 import { countySheetApi, type SectionCountyRow, type SectionDirectory, type TeamSectionLinkResponse } from '../../../services/api';
+import { plural } from '../../../utils/teamHours';
 import { badLink, EMPTY_COUNTY, SECTION_FIELDS } from '../../../utils/countySheets';
 
 // ========== A COUNTY ON THE SECTION'S LIST ==========
@@ -59,6 +60,10 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
       <SheetFields value={fields} onChange={setFields} />
     </>}
     {!covered && keepsOwn && <Alert severity="info">Save, then edit the county again to fill in its sheet.</Alert>}
+    {/* Removing the county takes the section's typed figures with it (section_report.py). */}
+    {listed && row.typed_months > 0 && <Typography variant="body2" color="text.secondary">
+      Removing it also deletes the figures typed in for {plural(row.typed_months, 'month', 'months')} on the Section report. Months already submitted keep them.
+    </Typography>}
     {listed && <Button color="error" sx={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={Boolean(busy)} onClick={remove}>Remove from the list</Button>}
   </MemberDialog>;
 }
