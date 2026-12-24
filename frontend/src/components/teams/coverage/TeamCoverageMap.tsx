@@ -5,12 +5,11 @@ import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap 
 import 'leaflet/dist/leaflet.css';
 import type { CoverageLocation, CoverageStatus } from '../../../services/api';
 import {
-  COVERAGE_LINE_STYLES, COVERAGE_MARKER_LABELS, coverageChannel, coverageLines, coverageMarkers,
+  COVERAGE_LINE_STYLES, COVERAGE_MARKER_LABELS, coverageChannel, coverageKind, coverageLines, coverageMarkers,
   coverageResultWords, newestCoveragePaths, positionKey, type CoverageLine, type CoverageMarkerGroup, type MapPoint,
 } from '../../../utils/coverageMap';
 import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL, getMapTileClassName } from '../../../utils/mapTiles';
 import { coverageDay, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER } from '../../../utils/teamCoverage';
-import { locationTypeLabel } from '../../../utils/teamLocations';
 
 const MAP_HEIGHT = { xs: 320, sm: 420 };
 const LINE_COLORS = { two_way: 'success', one_way: 'warning', not_reached: 'error' } as const;
@@ -51,7 +50,7 @@ function LocationMarker({ group, color }: { group: CoverageMarkerGroup; color: (
       <Stack spacing={1}>
         {group.locations.map((location) => <Box component="section" key={location.id} sx={{ overflowWrap: 'anywhere' }}>
           <strong>{location.name}</strong>
-          <div>{locationTypeLabel(location.location_type)} · {STATUS_LABELS[location.status]}</div>
+          <div>{coverageKind(location)}</div>
           {location.last_tested && <div>Last tested {coverageDay(location.last_tested)}</div>}
           {location.relays.length > 0 && <div>Can relay: {location.relays.join(', ')}</div>}
           {location.paths.length > 0 && <Box component="ul" sx={{ m: 0, pl: 2 }}>
@@ -104,7 +103,8 @@ export default function TeamCoverageMap({ locations, showNotReached, approximate
   const kinds = (Object.keys(COVERAGE_LINE_STYLES) as CoverageLine['kind'][]).filter((kind) => lines.some((line) => line.kind === kind));
   const markerColor = (status: CoverageStatus) => {
     const color = STATUS_COLORS[status];
-    return color === 'default' ? palette.grey[700] : palette[color].dark;
+    // The exporter turns dark greys white, so paper gets a light grey.
+    return color === 'default' ? palette.grey[print ? 300 : 700] : palette[color].dark;
   };
   const lineColor = (kind: CoverageLine['kind']) => palette[LINE_COLORS[kind]][palette.mode === 'dark' ? 'light' : 'dark'];
 

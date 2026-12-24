@@ -26,6 +26,10 @@ export function newestCoveragePaths(paths: CoveragePath[]): CoveragePath[] {
   return [...newest.values()].sort(compareResults);
 }
 
+/** The type and status, once when they read the same ("EOC"). */
+export const coverageKind = ({ location_type, status }: CoverageLocation): string =>
+  [...new Set([locationTypeLabel(location_type), STATUS_LABELS[status]])].join(' · ');
+
 export type MapPoint = [lat: number, lon: number];
 export interface CoverageMarkerGroup { key: string; point: MapPoint; locations: CoverageLocation[] }
 export const positionKey = ([lat, lon]: MapPoint) => `${lat},${lon}`;

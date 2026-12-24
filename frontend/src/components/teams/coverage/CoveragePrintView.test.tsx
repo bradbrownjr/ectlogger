@@ -32,7 +32,7 @@ it('prints a members’ copy without a map, with repeating headings and the newe
   const html = print(member);
   expect(html).toContain('Members&#x27; copy');
   expect(html).not.toContain('data-map');
-  expect(html).toContain('Not on the map:');
+  expect(html).not.toContain('Not on the map');
   expect(html).toContain('By relay');
   expect(html).not.toContain('Can relay');
   expect(html).toContain('<thead>');

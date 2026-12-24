@@ -493,6 +493,19 @@ const getCanvasSlice = (
   return sliceCanvas;
 };
 
+/**
+ * html2canvas measures an SVG with its transform already applied, then applies
+ * the transform again (HTML elements have theirs cleared first). Leaflet places
+ * its line drawing with a transform, so every line landed away from its
+ * markers. Placing the copy with left/top instead draws it once.
+ */
+const placeMapDrawings = (root: HTMLElement): void => {
+  root.querySelectorAll<SVGElement>('.leaflet-overlay-pane > svg').forEach((svg) => {
+    const { m41: left, m42: top } = new DOMMatrixReadOnly(svg.style.transform);
+    Object.assign(svg.style, { transform: 'none', left: `${left}px`, top: `${top}px` });
+  });
+};
+
 const html2canvasOptions = (scale: number) => ({
   scale,
   useCORS: true,
@@ -505,6 +518,7 @@ const html2canvasOptions = (scale: number) => ({
   foreignObjectRendering: false,
   // Remove proxies - direct capture
   removeContainer: true,
+  onclone: (_doc: Document, el: HTMLElement) => placeMapDrawings(el),
 });
 
 /**
@@ -597,6 +611,7 @@ const captureMaps = async (element: HTMLElement, scale: number): Promise<(string
         const canvas = await html2canvas(map as HTMLElement, {
           ...html2canvasOptions(scale),
           onclone: (_doc, el) => {
+            placeMapDrawings(el);
             el.querySelectorAll(`.${DARK_TILE_LAYER_CLASS}`).forEach((t) => t.classList.remove(DARK_TILE_LAYER_CLASS));
             el.querySelectorAll('.leaflet-control-zoom').forEach((z) => ((z as HTMLElement).style.display = 'none'));
           },
