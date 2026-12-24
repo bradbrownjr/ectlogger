@@ -1,7 +1,7 @@
 """Assemble the Teams API under /teams."""
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from app.routers.teams_core import router as teams_core_router
+from app.routers.teams_core import router as teams_core_router, seen_by_teammate
 from app.routers.teams_custom_fields import router as teams_custom_fields_router
 from app.routers.teams_members import router as teams_members_router
 from app.routers.teams_export import router as teams_export_router
@@ -22,6 +22,7 @@ from app.routers.teams_saved_views import router as teams_saved_views_router
 from app.routers.teams_equipment import router as teams_equipment_router
 from app.routers.teams_issued_items import router as teams_issued_items_router
 from app.routers.teams_agencies import router as teams_agencies_router
+from app.routers.teams_binder import router as teams_binder_router
 from app.routers.teams_county_sheets import router as teams_county_sheets_router
 from app.routers.teams_locations import router as teams_locations_router
 from app.routers.teams_radio_plans import router as teams_radio_plans_router
@@ -39,7 +40,7 @@ from app.routers.teams_admin_requests import router as teams_admin_requests_rout
 from app.routers.teams_monthly_report import router as teams_monthly_report_router
 from app.routers.teams_setup import router as teams_setup_router
 
-router = APIRouter(tags=["teams"])
+router = APIRouter(tags=["teams"], dependencies=[Depends(seen_by_teammate)])
 router.include_router(teams_claims_router, prefix="/teams")
 # Before teams_core, so /teams/admin-requests is never read as a team id.
 router.include_router(teams_admin_requests_router, prefix="/teams")
@@ -63,6 +64,7 @@ router.include_router(teams_sweeps_router, prefix="/teams")
 router.include_router(teams_maintenance_router, prefix="/teams")
 router.include_router(teams_ownership_router, prefix="/teams")
 router.include_router(teams_agencies_router, prefix="/teams")
+router.include_router(teams_binder_router, prefix="/teams")
 router.include_router(teams_county_sheets_router, prefix="/teams")
 router.include_router(teams_locations_router, prefix="/teams")
 router.include_router(teams_radio_plans_router, prefix="/teams")

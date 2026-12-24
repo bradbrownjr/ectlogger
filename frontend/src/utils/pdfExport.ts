@@ -780,6 +780,75 @@ const captureElementAsCanvas = async (
   }
 };
 
+/** One finished PDF page: its picture, and where and how large it is drawn, in mm from the margin. */
+export interface PdfPage { image: string; left: number; width: number; height: number }
+interface PageBox { scale: number; contentWidth: number; contentHeight: number }
+
+/** Cut an element of any length into pages (planPageSlices). */
+const flowPages = async (
+  element: HTMLElement,
+  { scale, captureMode = 'clone', contentWidth, contentHeight }: PageBox & { captureMode?: 'clone' | 'live' }
+): Promise<PdfPage[]> => {
+  // Lay the copy out at the page's own width, so text prints at a
+  // readable size and the PDF is the same from any screen
+  const { canvas, avoidRanges, breaks, repeatHeads } = await captureElementAsCanvas(
+    element, scale, captureMode, contentWidth * PAPER_PX_PER_MM
+  );
+  const mmPerPx = contentWidth / canvas.width;
+  const pageHeightPx = contentHeight / mmPerPx;
+
+  // Plan the pages: cuts between rows, sheets on pages of their own,
+  // continued tables headed again (planPageSlices)
+  const slices = planPageSlices(canvas.height, pageHeightPx, avoidRanges, breaks, repeatHeads);
+  // A last slice of a few pixels is only bottom padding and a card's
+  // closing border; don't spend a page on it
+  const last = slices[slices.length - 1];
+  if (slices.length > 1 && !last.head && last.bottom - last.top < pageHeightPx * 0.03) {
+    slices.pop();
+  }
+
+  return slices.map((slice) => {
+    // Extract just this page's portion of the canvas
+    const pageCanvas = getCanvasSlice(canvas, slice.top, slice.bottom - slice.top, slice.head);
+    // Use JPEG (0.85 quality) — dramatically smaller than PNG with minimal
+    // visible quality loss for text/table content (~70-80% size reduction).
+    return { image: pageCanvas.toDataURL('image/jpeg', 0.85), left: 0, width: contentWidth, height: pageCanvas.height * mmPerPx };
+  });
+};
+
+/** One page per element, scaled down to fit when it is taller than the paper. */
+const sheetPages = async (
+  sheets: HTMLElement[],
+  { scale, contentWidth, contentHeight, widenTallPages }: PageBox & { widenTallPages?: boolean }
+): Promise<PdfPage[]> => {
+  const pages: PdfPage[] = [];
+  for (const sheet of sheets) {
+    const layoutWidth = contentWidth * PAPER_PX_PER_MM;
+    let { canvas } = await captureElementAsCanvas(sheet, scale, 'clone', layoutWidth);
+    const tooTall = (canvas.height * contentWidth) / canvas.width / contentHeight;
+    // Text reflows, so a sheet wider by the square root is about as much shorter: the paper's own shape.
+    if (widenTallPages && tooTall > 1) {
+      ({ canvas } = await captureElementAsCanvas(sheet, scale, 'clone', layoutWidth * Math.sqrt(tooTall)));
+    }
+    let width = contentWidth;
+    let height = (canvas.height * contentWidth) / canvas.width;
+    if (height > contentHeight) {
+      width *= contentHeight / height;
+      height = contentHeight;
+    }
+    pages.push({ image: canvas.toDataURL('image/jpeg', 0.85), left: (contentWidth - width) / 2, width, height });
+  }
+  return pages;
+};
+
+/** Draw pages one to a sheet. The document already has its first, blank page. */
+const placePages = (pdf: jsPDF, pages: PdfPage[], margin: number): void => {
+  pages.forEach((page, i) => {
+    if (i > 0) pdf.addPage();
+    pdf.addImage(page.image, 'JPEG', margin + page.left, margin, page.width, page.height);
+  });
+};
+
 /**
  * Export a DOM element to PDF
  *
@@ -813,51 +882,8 @@ export const exportToPdf = async (
     const contentWidth = pageWidth - (margin * 2);
     const contentHeight = pageHeight - (margin * 2) - (pageFooter ? PAGE_FOOTER_BAND_MM : 0);
 
-    // Lay the copy out at the page's own width, so text prints at a
-    // readable size and the PDF is the same from any screen
-    const { canvas, avoidRanges, breaks, repeatHeads } = await captureElementAsCanvas(
-      element, scale, captureMode, contentWidth * PAPER_PX_PER_MM
-    );
-
-    // Calculate dimensions
-    const imgWidthPx = canvas.width;
-    const imgHeightPx = canvas.height;
-
-    // Calculate how the image will fit on the page (in mm)
-    void contentWidth; // imgWidthMm unused but kept for reference
-    const imgHeightMm = (imgHeightPx * contentWidth) / imgWidthPx;
-
-    // Calculate page height in pixels (at the scale we captured)
-    const pageHeightPx = (contentHeight / imgHeightMm) * imgHeightPx;
-
-    // Plan the pages: cuts between rows, sheets on pages of their own,
-    // continued tables headed again (planPageSlices)
-    const slices = planPageSlices(imgHeightPx, pageHeightPx, avoidRanges, breaks, repeatHeads);
-    // A last slice of a few pixels is only bottom padding and a card's
-    // closing border; don't spend a page on it
-    const last = slices[slices.length - 1];
-    if (slices.length > 1 && !last.head && last.bottom - last.top < pageHeightPx * 0.03) {
-      slices.pop();
-    }
-
-    // Generate each page from its slice
-    slices.forEach((slice, i) => {
-      if (i > 0) {
-        pdf.addPage();
-      }
-
-      // Extract just this page's portion of the canvas
-      const pageCanvas = getCanvasSlice(canvas, slice.top, slice.bottom - slice.top, slice.head);
-      // Use JPEG (0.85 quality) — dramatically smaller than PNG with minimal
-      // visible quality loss for text/table content (~70-80% size reduction).
-      const pageImgData = pageCanvas.toDataURL('image/jpeg', 0.85);
-
-      // Calculate the height for this page slice (may be shorter on last page)
-      const sliceHeightMm = (pageCanvas.height / imgHeightPx) * imgHeightMm;
-
-      // Add the slice to the PDF at the top margin
-      pdf.addImage(pageImgData, 'JPEG', margin, margin, contentWidth, sliceHeightMm);
-    });
+    const pages = await flowPages(element, { scale, captureMode, contentWidth, contentHeight });
+    placePages(pdf, pages, margin);
 
     if (pageFooter) {
       drawPageFooters(pdf, pageFooter, pageWidth, pageHeight, margin, revisionFooter);
@@ -1055,25 +1081,72 @@ export const exportPagesToPdf = async (
   const paperHeight = orientation === 'portrait' ? LETTER_MM.height : LETTER_MM.width;
   const contentWidth = paperWidth - margin * 2;
   const contentHeight = paperHeight - margin * 2;
-  for (let i = 0; i < pages.length; i++) {
-    if (i > 0) pdf.addPage();
-    const layoutWidth = contentWidth * PAPER_PX_PER_MM;
-    let { canvas } = await captureElementAsCanvas(pages[i], scale, 'clone', layoutWidth);
-    const tooTall = (canvas.height * contentWidth) / canvas.width / contentHeight;
-    // Text reflows, so a sheet wider by the square root is about as much shorter: the paper's own shape.
-    if (options.widenTallPages && tooTall > 1) {
-      ({ canvas } = await captureElementAsCanvas(pages[i], scale, 'clone', layoutWidth * Math.sqrt(tooTall)));
-    }
-    let width = contentWidth;
-    let height = (canvas.height * contentWidth) / canvas.width;
-    if (height > contentHeight) {
-      width *= contentHeight / height;
-      height = contentHeight;
-    }
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', margin + (contentWidth - width) / 2, margin, width, height);
-  }
+  placePages(pdf, await sheetPages(pages, { scale, contentWidth, contentHeight, widenTallPages: options.widenTallPages }), margin);
   const stamp = addTimestamp ? `_${new Date().toISOString().split('T')[0]}` : '';
   pdf.save(`${filename}${stamp}.pdf`);
+};
+
+// ========== A PDF OF MANY PARTS (the team binder) ==========
+// Each part is captured by itself, starts on a page of its own and counts its
+// own pages, so one part can be printed again without touching the rest.
+const BOOK_MARGIN_MM = 10;
+// Two lines of footer.
+const BOOK_FOOTER_MM = 11;
+const BOOK_SCALE = 2;
+
+export interface BookPart {
+  pages: PdfPage[];
+  /** What the part is, beside "Page 2 of 4". Null for a blank form, which is a whole page with no footer. */
+  label: string | null;
+}
+
+/**
+ * Capture one part. sheets: every data-pdf-page inside is a page, shrunk to
+ * fit; otherwise the element is cut into pages wherever it is long.
+ */
+export const captureBookPart = async (
+  element: HTMLElement,
+  { sheets = false, footer = true }: { sheets?: boolean; footer?: boolean } = {}
+): Promise<PdfPage[]> => {
+  const box = {
+    scale: BOOK_SCALE,
+    contentWidth: LETTER_MM.width - BOOK_MARGIN_MM * 2,
+    contentHeight: LETTER_MM.height - BOOK_MARGIN_MM * 2 - (footer ? BOOK_FOOTER_MM : 0),
+  };
+  return sheets
+    ? sheetPages(Array.from(element.querySelectorAll<HTMLElement>('[data-pdf-page]')), { ...box, widenTallPages: true })
+    : flowPages(element, box);
+};
+
+/** Put captured parts in one PDF. `below` is the second line of every footer: when it was made, and where the current copy is. */
+export const saveBook = (parts: BookPart[], { filename, below }: { filename: string; below: string }): void => {
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+  placePages(pdf, parts.flatMap((part) => part.pages), BOOK_MARGIN_MM);
+  const right = LETTER_MM.width - BOOK_MARGIN_MM;
+  const ruleY = LETTER_MM.height - BOOK_MARGIN_MM - BOOK_FOOTER_MM + 3;
+  const fit = (text: string, width: number) => {
+    const first = (pdf.splitTextToSize(text, width) as string[])[0] ?? '';
+    return first.length < text.length ? `${first}...` : first;
+  };
+  let sheet = 0;
+  parts.forEach((part) => part.pages.forEach((_, i) => {
+    sheet += 1;
+    if (part.label === null) return;
+    pdf.setPage(sheet);
+    pdf.setDrawColor(150, 155, 165);
+    pdf.setLineWidth(0.2);
+    pdf.line(BOOK_MARGIN_MM, ruleY, right, ruleY);
+    pdf.setFontSize(9);
+    pdf.setTextColor(40, 44, 52);
+    pdf.setFont('helvetica', 'bold');
+    const count = `Page ${i + 1} of ${part.pages.length}`;
+    pdf.text(fit(part.label, right - BOOK_MARGIN_MM - pdf.getTextWidth(count) - 6), BOOK_MARGIN_MM, ruleY + 4);
+    pdf.text(count, right, ruleY + 4, { align: 'right' });
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    pdf.text(fit(below, right - BOOK_MARGIN_MM), BOOK_MARGIN_MM, ruleY + 8);
+  }));
+  pdf.save(`${filename}.pdf`);
 };
 
 /**

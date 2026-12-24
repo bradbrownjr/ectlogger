@@ -319,6 +319,10 @@ To stop the emails, click the link at the bottom of one, or turn off **Team depl
 
 Your team's leads see your answer and your note. Other members don't. See [Deployments](/docs/team-leads/deployments/).
 
+## Print your team's binder
+
+The **Binder** button on the team's page puts the team's contacts, radio plans, procedures and other records in one PDF, to print or keep for when there's no internet. It holds only what you can see in the app. See [Team binder](/docs/team-leads/binder/).
+
 ## Download my record
 
 **Download my record** is the download button beside your name, at the top of your own record. It saves a file with what the team holds about you: your status, unit number and dates, the profile fields on this page, your stations, your equipment with its serial numbers, your training records and level sign-offs, a list of your certificate files (course, file name, size and the date uploaded, not the files themselves), your issued items, your titles and units, your answers to deployments, the documents you confirmed reading, the open actions you have or had, your applications to this team, and the changes you've asked for. It leaves out staff notes. The team's history records that you downloaded it.

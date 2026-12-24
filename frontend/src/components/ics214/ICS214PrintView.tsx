@@ -27,15 +27,17 @@ interface Props {
   // Block 8's Date/Time: when the PDF was made
   preparedAt: string;
   revision?: string;
+  /** px; a blank form's rows are this tall, to write in. */
+  rowHeight?: number;
   onReady?: () => void;
 }
 
 const label: React.CSSProperties = { ...cellStyle, fontWeight: 700, fontSize: 10 };
-const small: React.CSSProperties = { ...cellStyle, fontSize: 10 };
 // Slack for rounding between the measuring pass and the pages
 const SAFETY_PX = 6;
 
-const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, revision, onReady }) => {
+const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, revision, rowHeight, onReady }) => {
+  const small: React.CSSProperties = { ...cellStyle, fontSize: 10, height: rowHeight };
   const resources = useMemo(() => form.resources.filter((r) => !r.hidden), [form.resources]);
   const lines = useMemo(() => form.lines.filter((l) => !l.hidden), [form.lines]);
   const h = form.header;
@@ -84,8 +86,11 @@ const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, rev
       </tbody>
     </table>
   );
+  // A fixed table takes its widths from its first row, which spans every column here, so the columns are named.
+  const cols = (...widths: string[]) => <colgroup>{widths.map((width, i) => <col key={i} style={{ width }} />)}</colgroup>;
   const resourceHeading = (continued: boolean) => (
     <table style={{ ...gridTableStyle, marginTop: -1 }}>
+      {cols('40%', '25%', '35%')}
       <tbody>
         <tr><td style={label} colSpan={3}>6. Resources Assigned{continued ? ' (continuation)' : ''}:</td></tr>
         <tr>
@@ -98,6 +103,7 @@ const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, rev
   );
   const lineHeading = (continued: boolean) => (
     <table style={{ ...gridTableStyle, marginTop: -1 }}>
+      {cols('18%', '82%')}
       <tbody>
         <tr><td style={label} colSpan={2}>7. Activity Log{continued ? ' (continuation)' : ''}:</td></tr>
         <tr>

@@ -22,7 +22,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
 | [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, deployments, and incident planning for an ARES or SKYWARN team, with nets and activities counted toward the team's ARES reporting. A Section Emergency Coordinator sees every county's sheet, calendar and monthly report in one place. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
-| [Team binder](#team-binder) | Print your team's information as a binder, or save it as one PDF, for when there's no internet or power. | Designing | — |
+| [Team binder additions](#team-binder-additions) | Put your library's PDF files in the team binder, along with your own stations and training. | Planned | — |
 | [Check-ins without a connection](#check-ins-without-a-connection) | Keep logging check-ins when your connection drops. They wait on your device and send when it comes back. | Designing | — |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
@@ -285,26 +285,20 @@ M1A-8 is the one Opus package in this phase that is not the presence model, and 
 
 **Next up (Brad, 2026-12-05).** Teams moves to the top of this page, and work starts on the `feature/teams` branch. The first target is M1, the framework everything else builds on. Then M4-2, linking nets and their activity to a team, so they count toward ARES Form 2 reporting. M4 depends on M1 only (hub section 10), so that link does not wait for M2 or M3. Docker packaging and self-hosting no longer gate the start; it was held behind them until this date.
 
-### Team Binder
+### Team Binder Additions
 
-**✨ Put a team's information in a binder: one PDF to print or keep offline** *(KC1JMH, 2026-12-23)*
-**Model:** Opus for what each kind of binder may hold; Sonnet for the page and the PDF.
-**Think:** think hard. A printed page can't be taken back, so what goes in it matters more than on screen.
-**Docs:** team-leads (making, printing and replacing a binder), reference (who may make each kind).
+**✨ More for the binder to hold** *(KC1JMH, 2026-12-23)*
+**Model:** Sonnet.
+**Think:** think. PDF files need a library that can join them, so check its license, size and upkeep first.
+**Docs:** team-leads (the binder page).
 
-Teams replaces the paper binder with live records. Some people will still want it on paper, or need it with no internet or power. A team leader picks the sections and gets one PDF: cover, contents, page numbers, and the date it was made on every page.
+The **Binder** page makes one PDF of the team's records and says which pages have changed. These were left for later:
 
-- [ ] Sections to choose from: team contacts, the call list, radio plans, procedures and other library documents, served agencies, locations, equipment and kits, antenna systems, training status, blank ICS forms and sign-in sheets
-- [ ] The date and time on every page, and a line saying the live copy is in ECTLogger
-- [ ] A saved list of sections for the team, so next quarter's binder takes one step
-- [ ] A notice when something in the binder has changed since it was made, naming the pages to replace
-- [ ] A member's own copy: the parts any teammate may read, and nothing else
-
-Design questions to resolve:
-
-- **Contact details.** On screen a member chooses who sees their phone and email. Does a leader's binder follow the same choices, or hold what the leader can see, marked as a leader's copy?
-- **Files.** A library PDF can be added as pages. What happens to one that can't, such as a spreadsheet?
-- **Reuse.** The radio plan card, call list, kit guide and activity prints exist already. The binder should use them, not redraw them.
+- [ ] PDF files from the library as pages of the binder, in place of a sheet listing what to print separately
+- [ ] A member's own pages: their stations, go-kit and training
+- [ ] Antenna systems and training status, for the team's leaders
+- [ ] A pocket notebook: the radio plan, signal reports, the phonetic alphabet and ruled log pages (hub section 5.21)
+- [ ] An A4 choice for teams outside the US and Canada
 
 ### Check-ins Without a Connection
 

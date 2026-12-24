@@ -390,6 +390,37 @@ def may_manage_counties(a: TeamAccess) -> bool:
     return a.is_section_team and not a.archived and (a.is_team_admin or a.roster_whole_team)
 
 
+# ---------- The printed binder (app/teams/binder.py) ----------
+# A binder holds only what its reader may already read: every part comes from
+# that record's own endpoint under its own rule.
+
+def may_see_binder(a: TeamAccess) -> bool:
+    return may_see_members_view(a)
+
+
+def may_print_binder(a: TeamAccess) -> bool:
+    """A teammate. Support access reads the page and prints nothing: paper
+    can't be taken back."""
+    return a.is_teammate
+
+
+def may_change_binder(a: TeamAccess) -> bool:
+    """Choose what goes in the team's binder."""
+    return may_edit_library(a)
+
+
+def reads_more_than_a_teammate(a: TeamAccess) -> bool:
+    return a.is_roster_staff or a.is_library_editor or a.is_equipment_manager or a.is_support_admin
+
+
+def as_teammate(a: TeamAccess) -> TeamAccess:
+    """The access of a teammate with no grants and no record of their own, for
+    a binder made to hand out. It only takes away. The ids are -1, which no
+    row has: None would match a member who has no account."""
+    return replace(a, user_id=-1, membership_id=-1, is_team_admin=False, roster_whole_team=False, roster_units=frozenset(),
+                   is_section_leader=False, is_support_admin=False, is_library_editor=False, is_equipment_manager=False)
+
+
 def may_see_section_share(a: TeamAccess) -> bool:
     """What linked section leadership read (5.22). The team's own
     administrator may preview it."""

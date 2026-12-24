@@ -204,6 +204,8 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Add, change, archive or restore a location, or import a site list | Team administrators, while the team isn't archived |
 | Read the team's coverage | Whoever reads its locations. Teammates see the supported ones only, and no notes |
 | Match a net's sites to the team's locations, or add, change or remove a coverage result | Team administrators, while the team isn't archived |
+| Make a copy of the team's binder | Any member who is a trainee, active or reserve. It holds only what they can read |
+| Choose what goes in the team's binder | Team administrators and library editors, while the team isn't archived |
 | Read a team's county sheet | The team's administrators and roster managers over the whole team; and, while the link is active and the sheet is shared, the section's leaders |
 | Edit or confirm a team's county sheet | Team administrators, while the team isn't archived |
 | Read a section's counties, or download them | The section's administrators, its roster managers over the whole team, and admins in admin mode |

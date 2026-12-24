@@ -60,6 +60,8 @@ interface Ics309PrintViewProps {
   width?: number;
   /** px; each page's height (default: a Letter page with no running footer) */
   pageHeight?: number;
+  /** px; a blank form's rows are this tall, to write in */
+  rowHeight?: number;
   /** Called once the pages are drawn */
   onReady?: () => void;
 }
@@ -74,7 +76,7 @@ const COLUMNS = ['10%', '14%', '8%', '14%', '8%', '46%'];
 const SAFETY_PX = 6;
 
 const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
-  id, data, revision, revisionNote, width = PRINT_PAGE_WIDTH, pageHeight = PRINT_PAGE_HEIGHT, onReady,
+  id, data, revision, revisionNote, width = PRINT_PAGE_WIDTH, pageHeight = PRINT_PAGE_HEIGHT, rowHeight, onReady,
 }) => {
   const pageStyle: React.CSSProperties = { ...printPageStyle, width };
   // The pages, kept with the data and size they were measured for
@@ -157,7 +159,7 @@ const ICS309PrintView: React.FC<Ics309PrintViewProps> = ({
       // decoration, so a strike set on the <tr> never reached the PDF.
       <tr key={i}>
         {(['time', 'from_station', 'from_msg_number', 'to_station', 'to_msg_number', 'message'] as const).map((field) => (
-          <td key={field} style={{ ...entryCell, ...(field === 'time' ? { whiteSpace: 'nowrap' } : {}), ...(entry.deleted ? { textDecoration: 'line-through' } : {}) }}>
+          <td key={field} style={{ ...entryCell, height: rowHeight, ...(field === 'time' ? { whiteSpace: 'nowrap' } : {}), ...(entry.deleted ? { textDecoration: 'line-through' } : {}) }}>
             {field === 'message' && entry.check_in_details && entry.original_values && !entry.deleted ? (
               <>Check-in{(entry.check_in_details.location || entry.original_values.check_in_details?.location) && <> from <RevisionOriginal row={entry} path={['check_in_details', 'location']} enabled />{entry.check_in_details.location}</>}
                 {(entry.check_in_details.weather || entry.original_values.check_in_details?.weather) && <> | WX: <RevisionOriginal row={entry} path={['check_in_details', 'weather']} enabled />{entry.check_in_details.weather}</>}</>

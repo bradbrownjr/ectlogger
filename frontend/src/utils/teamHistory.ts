@@ -147,6 +147,8 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.unit_removed': 'Removed a member from a unit',
   'membership.unlinked_by_merge': 'Unlinked an account merged into another',
   'membership.updated': "Changed a member's status or dates",
+  'binder.changed': 'Changed what goes in the binder',
+  'binder.made': 'Made a binder',
   'callout.closed': 'Closed a deployment',
   'callout.emailed': 'Emailed people about a deployment',
   'callout.linked': "Changed a deployment's activity or net",
@@ -366,6 +368,9 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [kind, rows].filter(Boolean).join(', ');
       break;
     }
+    case 'binder.made':
+      if (details.leader_copy) extra = "leader's copy";
+      break;
     case 'membership.updated':
     case 'member.updated':
     case 'membership.profile_updated':
@@ -812,7 +817,7 @@ const IMPORT_ACTIONS = new Set(['member.imported', 'member.import_reversed', 'me
 export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> | 'other' {
   if (action.startsWith('import.') || IMPORT_ACTIONS.has(action)) return 'imports';
   if (action.startsWith('asset.') || action.startsWith('team.asset_')) return 'equipment';
-  if (action.startsWith('library.')) return 'library';
+  if (action.startsWith('library.') || action.startsWith('binder.')) return 'library';
   if (action.startsWith('agency.')) return 'agencies';
   if (action.startsWith('callout.')) return 'callouts';
   if (action.startsWith('open_action.')) return 'actions';

@@ -1110,6 +1110,16 @@ Screens: **Manage > More fields** (`components/teams/manage/FieldsTab.tsx`) is g
 
 Tests: `backend/tests/test_teams_coverage.py`, `frontend/src/utils/teamCoverage.test.ts`.
 
+## Teams: the printed binder
+
+`/teams/{id}/binder` (`pages/teams/TeamBinder.tsx`) makes one PDF of the team's records. The server keeps only what goes in it (`TeamBinder`) and the newest copy each member made of each kind (`TeamBinderCopy`); see `app/teams/binder.py`.
+
+- **Every part comes from that record's own endpoint**, so a binder can only hold what its reader may read. Never add an endpoint that gathers a binder's contents under a rule of its own.
+- **A copy to hand out is read with `?seen_by=teammate`** (`routers/teams_core.py::seen_by_teammate`). `_require_access` then swaps the caller's access for `access.as_teammate`, which only takes away. It works on GETs that go through `_team_for`; a route that calls `load_team_access` itself ignores it, so a new read in `services/teamBinder.ts` goes in `READS` in `tests/test_teams_binder.py`, which compares it with a real teammate's answer.
+- **`utils/teamBinder.ts::binderParts` turns the records into parts.** A part is what gets replaced when it changes: a library page, a radio plan, or a whole list. Its digest covers the words printed, never widths or row versions, so an edit that doesn't reach the paper doesn't ask for a reprint. Changing what a part prints makes every older copy read as changed.
+- **`utils/pdfExport.ts::captureBookPart` and `saveBook`** capture each part by itself. A part starts on its own sheet and counts its own pages, which is what lets **Print what changed** replace one.
+- A blank form is the app's own ICS view with empty rows and `rowHeight`. The row counts in `BinderPages.tsx` fill one page and no more.
+
 ## Teams: county sheets
 
 `app/teams/county_sheets.py` builds one sheet per county for a section (hub 5.22, 5.23; revision `0049_county_sheets`).

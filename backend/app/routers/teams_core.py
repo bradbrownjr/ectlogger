@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -60,10 +60,26 @@ _load_team = load_team
 _begin_team_write = begin_team_write
 
 
+# Set on the request's own session by seen_by_teammate.
+_AS_TEAMMATE = "team_read_as_teammate"
+
+
+async def seen_by_teammate(request: Request, db: Db, seen_by: Annotated[Literal["teammate"] | None, Query()] = None):
+    """?seen_by=teammate on a Teams read answers as it would for a teammate
+    with no grants, for a binder a leader prints to hand out. Reads only."""
+    if seen_by is not None and request.method != "GET":
+        raise HTTPException(400, "Only a read can be made as a teammate.")
+    db.info[_AS_TEAMMATE] = seen_by is not None
+
+
 async def _require_access(db, team, user, rule):
     if team is None:
         raise HTTPException(404, "Team not found.")
     access = await A.load_team_access(db, team, user)
+    if db.info.get(_AS_TEAMMATE):
+        if not A.may_print_binder(access):
+            raise HTTPException(404, "Team not found.")
+        access = A.as_teammate(access)
     # Check visibility first so a hidden team and a missing team look the same.
     if not A.may_see_public_page(access):
         raise HTTPException(404, "Team not found.")

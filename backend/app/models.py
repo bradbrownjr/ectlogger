@@ -3037,6 +3037,36 @@ class TeamCountySheet(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamBinder(Base):
+    """What goes in the team's printed binder (app/teams/binder.py). One per
+    team, made on the first save. sections: JSON list of the sections in it.
+    left_out: JSON list of "library:12" and "radio_plan:3", the pages and
+    plans of a chosen section that stay out."""
+    __tablename__ = "team_binders"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    sections = Column(Text, nullable=False)
+    left_out = Column(Text, nullable=False)
+    updated_at = Column(UTCDateTime, nullable=False)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamBinderCopy(Base):
+    """The newest binder a member made of each kind, so the page can say which
+    parts have changed since. parts: JSON list of {key, title, digest}; a
+    digest is worked out in the browser from what was printed."""
+    __tablename__ = "team_binder_copies"
+    __table_args__ = (UniqueConstraint("membership_id", "kind", name="uq_team_binder_copy"),)
+
+    id = Column(Integer, primary_key=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False)
+    kind = Column(String(10), nullable=False)  # own, or team: what any teammate may read
+    made_at = Column(UTCDateTime, nullable=False)
+    parts = Column(Text, nullable=False)
+
+
 class TeamSectionCounty(Base):
     """A county on a section's own list (5.23). team_id: the linked team that
     covers it, whose sheet is shown while the link is active. fields: what the

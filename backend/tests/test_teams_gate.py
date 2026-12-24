@@ -33,7 +33,7 @@ from typing import Awaitable, Callable, Dict, Optional
 import pytest
 from sqlalchemy import delete, func, select, update
 
-from tests import callout_gate_cases, county_gate_cases, coverage_gate_cases, guide_gate_cases, procedure_gate_cases, radio_plan_gate_cases, sweep_gate_cases
+from tests import binder_gate_cases, callout_gate_cases, county_gate_cases, coverage_gate_cases, guide_gate_cases, procedure_gate_cases, radio_plan_gate_cases, sweep_gate_cases
 from app.database import Base
 from app.main import app
 from app.models import (
@@ -1116,6 +1116,7 @@ DEVICE_CASES = {
 GUIDE_CASES = guide_gate_cases.cases(Case, maintenance_params, const)
 SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
 COVERAGE_CASES = coverage_gate_cases.cases(Case, const)
+BINDER_CASES = binder_gate_cases.cases(Case, const)
 COUNTY_CASES = county_gate_cases.cases(Case, const)
 RADIO_PLAN_CASES = radio_plan_gate_cases.cases(Case, const)
 CALLOUT_CASES = callout_gate_cases.cases(Case, const)
@@ -1131,6 +1132,7 @@ CASES: Dict[tuple, Case] = {
     **GUIDE_CASES,
     **SWEEP_CASES,
     **COVERAGE_CASES,
+    **BINDER_CASES,
     **COUNTY_CASES,
     **RADIO_PLAN_CASES,
     **CALLOUT_CASES,

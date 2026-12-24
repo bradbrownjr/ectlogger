@@ -13,6 +13,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsInputAntennaIcon from '@mui/icons-material/SettingsInputAntenna';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import ChecklistIcon from '@mui/icons-material/Checklist';
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
@@ -223,9 +224,11 @@ export default function TeamHome() {
           {team.section && <Typography variant="body2" color="text.secondary">Reports to: <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link></Typography>}
         </Stack>
         <ProgramChips programs={team.programs} />
-        {(myRecord || mayManage || team.actions.apply || (team.has_decisions && !team.actions.see_setup)) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+        {(myRecord || mayManage || team.actions.see_members_view || team.actions.apply || (team.has_decisions && !team.actions.see_setup)) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
           {/* Your own details, training, stations and hours. The roster is a card below. */}
           {myRecord && <Button component={RouterLink} to={`/teams/${team.id}/members/${myRecord}`} variant="outlined" startIcon={<BadgeOutlinedIcon />} sx={{ minHeight: 44 }}>My record</Button>}
+          {/* The team's records as one PDF. */}
+          {team.actions.see_members_view && <Button component={RouterLink} to={`/teams/${team.id}/binder`} variant="outlined" startIcon={<PrintOutlinedIcon />} sx={{ minHeight: 44 }}>Binder</Button>}
           {/* Management opens only when at least one management tab is available. */}
           {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" startIcon={<SettingsIcon />} sx={{ minHeight: 44 }}>Manage</Button>}
           {/* Roster managers read the decision log; administrators have it on Setup. */}

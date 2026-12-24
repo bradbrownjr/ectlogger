@@ -9773,3 +9773,46 @@ class SectionCountyRow(BaseModel):
 class SectionDirectory(BaseModel):
     counties: list[SectionCountyRow]
     may_edit: bool
+
+
+# ========== TEAM BINDER (app/teams/binder.py) ==========
+
+BinderSection = Literal["roster", "radio_plans", "library", "agencies", "locations", "equipment", "forms"]
+BinderKind = Literal["own", "team"]
+
+
+class TeamBinderUpdate(BaseModel):
+    """version is 0 for a binder nobody has saved yet."""
+    version: int = Field(ge=0, strict=True)
+    sections: list[BinderSection] = Field(min_length=1, max_length=7)
+    left_out: list[Annotated[str, StringConstraints(pattern=r"^(library|radio_plan):[1-9][0-9]{0,17}$")]] = Field(max_length=1000)
+
+
+class TeamBinderPart(BaseModel):
+    """One part of a printed binder: a page of the library, a plan, a list."""
+    key: Annotated[str, StringConstraints(pattern=r"^[a-z_]+(:[1-9][0-9]{0,17})?$", max_length=40)]
+    title: Annotated[str, StringConstraints(min_length=1, max_length=250)]
+    digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{1,32}$")]
+
+
+class TeamBinderCopyInput(BaseModel):
+    kind: BinderKind
+    parts: list[TeamBinderPart] = Field(min_length=1, max_length=1000)
+
+
+class TeamBinderCopyResponse(TeamBinderCopyInput):
+    made_at: datetime
+
+
+class TeamBinderResponse(BaseModel):
+    """sections is null until someone saves a choice. leader: this viewer reads
+    more than a teammate, so they choose whose copy to print."""
+    version: int
+    sections: list[BinderSection] | None
+    left_out: list[str]
+    updated_at: datetime | None
+    updated_by: str | None
+    may_change: bool
+    may_print: bool
+    leader: bool
+    copies: list[TeamBinderCopyResponse]
