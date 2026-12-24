@@ -107,7 +107,9 @@ def _overview(team, access):
     return dict(
         id=team.id, name=team.name, kind=team.kind, region=team.region,
         country=team.country, programs=json.loads(team.programs), discoverable=team.discoverable,
-        archived=team.archived_at is not None, delete_after=team.delete_after,
+        archived=team.archived_at is not None,
+        # Kept off the public page.
+        **({"delete_after": team.delete_after} if A.may_see_members_view(access) else {}),
         actions={**A.team_actions(access, access.stage), "manage_training": A.may_manage_training(access),
                  "see_tag_boards": A.may_see_tag_boards(access), "see_hours": A.may_see_hours(access),
                  "manage_tag_devices": A.may_manage_tag_devices(access),
