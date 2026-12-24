@@ -7,6 +7,7 @@ import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
+import CellTowerIcon from '@mui/icons-material/CellTower';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsInputAntennaIcon from '@mui/icons-material/SettingsInputAntenna';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
@@ -29,7 +30,7 @@ import AdminRequestPanel from '../../components/teams/AdminRequestPanel';
 import NeedsAttention from '../../components/teams/NeedsAttention';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamAgencyApi, teamApi, teamAssetApi, teamLibraryApi, teamLocationApi, type TeamAgency, type TeamAsset, type TeamDetail, type TeamLibraryItem, type TeamLocationList, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
+import { teamAgencyApi, teamApi, teamAssetApi, teamCoverageApi, teamLibraryApi, teamLocationApi, type TeamAgency, type TeamAsset, type TeamCoverageData, type TeamDetail, type TeamLibraryItem, type TeamLocationList, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
 import { mayManageTeam } from '../../utils/teams';
@@ -41,6 +42,7 @@ import { teamRadioPlanApi, type RadioPlan } from '../../services/teamRadioPlans'
 import { calloutsTileText, EXERCISE_HEADING, waitingForMe } from '../../utils/callouts';
 import { radioPlansTileText } from '../../utils/radioPlan';
 import { activitiesTileText, agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, rosterTileText, openActionsTileText } from '../../utils/teamHome';
+import { coverageTileText } from '../../utils/teamCoverage';
 import { activityPath, movedActivityPath } from '../../utils/activities';
 import HomeTile from '../../components/teams/HomeTile';
 
@@ -83,13 +85,14 @@ export default function TeamHome() {
   const [openActions, setOpenActions] = useState<OpenAction[]>();
   const [callouts, setCallouts] = useState<CalloutList>();
   const [locations, setLocations] = useState<TeamLocationList>();
+  const [coverage, setCoverage] = useState<TeamCoverageData>();
   const [adminRequest, setAdminRequest] = useState<AdminRequestState>();
   // Raised after a request is sent or answered, so the page reads it and the viewer's permissions again.
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setRadioPlans(undefined); setCallouts(undefined); setOpenActions(undefined); setLocations(undefined); setAdminRequest(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
+    setLoading(true); setLibraryItems(undefined); setAssets(undefined); setAgencies(undefined); setRadioPlans(undefined); setCallouts(undefined); setOpenActions(undefined); setLocations(undefined); setCoverage(undefined); setAdminRequest(undefined); setTeam(null); setShare(null); setLinks(null); setError(''); setExtraError(''); setUnavailable(false);
     const id = Number(teamId);
     if (!Number.isSafeInteger(id) || id < 1) { setUnavailable(true); setLoading(false); return () => { active = false; }; }
     teamApi.get(id).then(async (response) => {
@@ -110,6 +113,7 @@ export default function TeamHome() {
       if (detail.actions.see_members_view) requests.push(teamOpenActionApi.list(id).then((result) => { if (active) setOpenActions(result.data.open); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamAgencyApi.list(id).then((result) => { if (active) setAgencies(result.data.agencies); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamLocationApi.list(id).then((result) => { if (active) setLocations(result.data); }).catch(() => undefined));
+      if (detail.actions.see_members_view) requests.push(teamCoverageApi.get(id).then((result) => { if (active) setCoverage(result.data); }).catch(() => undefined));
       if (isAuthenticated && detail.actions.see_members_view) requests.push(teamAdminRequestApi.get(id).then((result) => { if (active) setAdminRequest(result.data); }).catch(() => undefined));
       const results = await Promise.allSettled(requests);
       if (active && results.some((result) => result.status === 'rejected')) setExtraError('Could not load all team information.');
@@ -187,6 +191,8 @@ export default function TeamHome() {
         {team.actions.see_members_view && <HomeTile icon={<SettingsInputAntennaIcon />} title="Radio plans" status={radioPlansTileText(radioPlans)} to={`/teams/${team.id}/radio-plans`} />}
         {/* Teammates and staff only (access.may_see_locations); the page shows each viewer only what the server sent. */}
         {team.actions.see_members_view && <HomeTile icon={<PlaceOutlinedIcon />} title="Locations" status={locationsTileText(locations)} to={`/teams/${team.id}/locations`} />}
+        {/* The same people; which locations reached each other by radio. */}
+        {team.actions.see_members_view && <HomeTile icon={<CellTowerIcon />} title="Coverage" status={coverageTileText(coverage)} to={`/teams/${team.id}/coverage`} />}
       </Box>
       <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
       {/* Shows for a member who isn't an administrator, while no request is waiting. */}

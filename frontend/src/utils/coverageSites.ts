@@ -26,6 +26,8 @@ export interface CoverageSite {
   // Net staff only; null for everyone else.
   notes?: string | null;
   details?: Record<string, string> | null;
+  // The same place on the net's team's list.
+  team_location_id?: number | null;
 }
 
 // A repeater, packet node or Winlink gateway is "infrastructure": sites try

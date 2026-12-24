@@ -25,9 +25,13 @@ import SearchIcon from '@mui/icons-material/Search';
 import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
+import { teamLocationApi, type TeamLocation } from '../../services/api';
+import { getErrorMessage } from '../../utils/apiErrors';
 import { SITE_TYPE_LABELS, SiteType } from '../../utils/coverageSites';
-import { SiteDraft, draftNameAndLocation, newSiteDraft } from '../../utils/siteDrafts';
+import { SiteDraft, draftNameAndLocation, locationToDraft, newSiteDraft } from '../../utils/siteDrafts';
 import ImportSitesDialog from './ImportSitesDialog';
+import TeamSitesDialog from './TeamSitesDialog';
 
 // ========== COVERAGE SITES EDITOR ==========
 // The net's list of sites: the shelters, PODs, offices or aid stations
@@ -47,9 +51,9 @@ import ImportSitesDialog from './ImportSitesDialog';
 // address, notes and other columns, are shown only to net staff
 // (backend routers/coverage_sites.py::list_coverage_sites).
 //
-// Net-only for now; the list is shaped like the planned team "supported
-// locations" (docs/concepts/TEAM-MANAGEMENT-NOTES.md section 5.6) so it can
-// move to team settings later.
+// On a net with a team, the team's own locations can be added from its list
+// (TeamSitesDialog), so nobody retypes them and the team's Coverage page
+// picks up what the net finds.
 
 interface CoverageSitesEditorProps {
   sites: SiteDraft[];
@@ -61,6 +65,8 @@ interface CoverageSitesEditorProps {
   disabled?: boolean;
   // Coverage logging is on: offer repeaters/nodes and the Primary star.
   coverage?: boolean;
+  // The team chosen for the net, when there is one.
+  teamId?: number | null;
 }
 
 const PAGE = 50;
@@ -71,13 +77,27 @@ const frequencyText = (f: CoverageSitesEditorProps['frequencies'][number]) =>
 const draftText = (d: SiteDraft) =>
   [d.line, d.address, d.notes, ...Object.values(d.details || {})].join(' ').toLowerCase();
 
-const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSites, frequencies, netId, disabled, coverage }) => {
+const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSites, frequencies, netId, disabled, coverage, teamId }) => {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<SiteType | 'all'>('all');
   const [shown, setShown] = useState(PAGE);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [importOpen, setImportOpen] = useState(false);
   const [imported, setImported] = useState<string | null>(null);
+  // The team's open locations, read when the button is pressed.
+  const [teamLocations, setTeamLocations] = useState<TeamLocation[]>();
+  const [teamError, setTeamError] = useState('');
+  const openTeamSites = async () => {
+    setTeamError('');
+    try {
+      const { data } = await teamLocationApi.list(teamId as number);
+      // A member is sent names only, which isn't enough to add a site.
+      if (data.may_see_details) setTeamLocations(data.locations.filter((l) => !l.archived));
+      else setTeamError("Only the team's leaders can add its locations to a net.");
+    } catch (err) {
+      setTeamError(getErrorMessage(err, "Could not load the team's locations."));
+    }
+  };
 
   const update = (key: string, patch: Partial<SiteDraft>) =>
     setSites((prev) => prev.map((s) => (s.key === key ? { ...s, ...patch } : s)));
@@ -142,6 +162,12 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
             </Button>
           </span>
         </Tooltip>
+        {/* Only on a net with a team chosen */}
+        {teamId != null && (
+          <Button variant="outlined" startIcon={<PlaceOutlinedIcon />} disabled={disabled} onClick={openTeamSites}>
+            Team locations
+          </Button>
+        )}
       </Box>
       {named.length > 0 && (
         <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
@@ -149,6 +175,7 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
           {filtering && `; ${matching.filter((s) => s.line.trim()).length} match`}
         </Typography>
       )}
+      {teamError && <Alert severity="error" onClose={() => setTeamError('')} sx={{ mb: 1.5 }}>{teamError}</Alert>}
       {imported && (
         <Alert severity="success" onClose={() => setImported(null)} sx={{ mb: 1.5 }}>{imported}</Alert>
       )}
@@ -313,6 +340,13 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
         Add site
       </Button>
 
+      {teamLocations && teamId != null && (
+        <TeamSitesDialog
+          locations={teamLocations.filter((l) => !sites.some((s) => s.team_location_id === l.id))}
+          onClose={() => setTeamLocations(undefined)}
+          onAdd={(chosen) => setSites((prev) => [...prev, ...chosen.map((l) => locationToDraft(l, teamId))])}
+        />
+      )}
       {netId != null && (
         <ImportSitesDialog
           open={importOpen}

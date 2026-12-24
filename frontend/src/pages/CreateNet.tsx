@@ -402,7 +402,7 @@ const CreateNet: React.FC = () => {
   // after it, since a new net has no id until it's created. Skipped when
   // nothing changed, so an edit never rewrites them needlessly.
   const saveCoverageSites = async (id: number) => {
-    const payload = draftsToPayload(coverageSites);
+    const payload = draftsToPayload(coverageSites, activityTeam.teamId);
     if (JSON.stringify(payload) === loadedCoverageSites) return;
     await coverageSiteApi.saveSites(id, payload);
   };

@@ -6,7 +6,7 @@ import CardActionButton from '../../CardActionButton';
 import Sensitive from '../../shared/Sensitive';
 import TitleLink from '../../shared/TitleLink';
 import type { TeamLocation } from '../../../services/api';
-import { locationTypeLabel } from '../../../utils/teamLocations';
+import { locationTypeLabel, radioFacts } from '../../../utils/teamLocations';
 
 interface Handlers {
   /** Team administrators: change, archive and restore. */
@@ -20,7 +20,7 @@ interface Handlers {
 // Name and chips, then what the server sent: the address, coordinates, note and extra columns for team staff, and
 // nothing under the name for a member. Shared by the list rows and the cards.
 function LocationFacts({ location, staff, onOpen }: { location: TeamLocation; staff: boolean; onOpen?: () => void }) {
-  const details = Object.entries(location.details ?? {});
+  const details = [...radioFacts(location), ...Object.entries(location.details ?? {})];
   return <>
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
       <Typography variant="h6" component="h2" sx={{ fontSize: '1rem', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>

@@ -262,6 +262,7 @@ const BasicInfoTab: React.FC<{ teamField: ActivityTeamField }> = ({ teamField })
               frequencies={frequencies.filter((f) => f.id != null && selectedFrequencyIds.includes(f.id))}
               netId={isEditMode && netId ? Number(netId) : undefined}
               coverage={propagationLoggingEnabled}
+              teamId={teamField.choice === undefined ? teamField.current?.id : teamField.choice}
             />
           ),
         }}

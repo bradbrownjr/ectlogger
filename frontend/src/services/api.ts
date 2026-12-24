@@ -477,7 +477,7 @@ export const channelMarkApi = {
 export const canHearApi = {
   list: (netId: number, background = false) =>
     api.get(`/nets/${netId}/can-hear-reports`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
-  save: (netId: number, payload: { reporter_check_in_id: number; heard_check_in_ids: number[]; frequency_id?: number | null; operating_position?: string | null; coverage_site_id?: number | null }) =>
+  save: (netId: number, payload: { reporter_check_in_id: number; heard_check_in_ids: number[]; frequency_id?: number | null; operating_position?: string | null; coverage_site_id?: number | null; radio_placement?: string | null; radio_model?: string | null; power?: string | null }) =>
     api.put(`/nets/${netId}/can-hear-reports`, payload),
   updateFrequency: (netId: number, reportId: number, frequencyId: number | null) =>
     api.patch(`/nets/${netId}/can-hear-reports/${reportId}`, { frequency_id: frequencyId }),
@@ -2426,9 +2426,14 @@ export interface TeamLocation extends TeamVersion {
   coordinates: string | null;
   notes: string | null;
   details: Record<string, string> | null;
+  backup_power: TeamBackupPower | null;
+  radio_position: string | null;
+  antenna_options: string | null;
+  installed_radio: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
+export type TeamBackupPower = 'none' | 'generator_spot' | 'generator_inlet' | 'fixed';
 export interface TeamLocationList {
   locations: TeamLocation[];
   may_manage: boolean;
@@ -2444,6 +2449,10 @@ export interface TeamLocationFields {
   notes: string | null;
   details: Record<string, string> | null;
   is_supported: boolean;
+  backup_power: TeamBackupPower | null;
+  radio_position: string | null;
+  antenna_options: string | null;
+  installed_radio: string | null;
 }
 export type TeamLocationImportStatus = 'new' | 'already_on_list' | 'repeated';
 export interface TeamLocationImportPreview {
@@ -2479,6 +2488,72 @@ export const teamLocationApi = {
     api.post<TeamLocationImportPreview>(`${teamPath(teamId)}/locations/import/preview`, { items }),
   importLocations: (teamId: number, items: Partial<TeamLocationFields>[]) =>
     api.post<TeamLocationImportResult>(`${teamPath(teamId)}/locations/import`, { items }),
+};
+
+// ========== TEAM COVERAGE (backend routers/teams_coverage.py) ==========
+// Which of the team's locations reached each other, worked out by the server
+// from the team's nets and the results typed in.
+export type CoverageResult = 'two_way' | 'heard' | 'heard_by' | 'not_reached';
+export type CoverageStatus = 'hub' | 'repeater' | 'two_way' | 'relay' | 'one_way' | 'no_path' | 'untested' | 'tested';
+export interface CoverageRadio { callsign: string | null; radio_placement: string | null; radio_model: string | null; power: string | null }
+export interface CoveragePath {
+  to_kind: 'location' | 'site' | 'station' | 'outside' | 'repeater';
+  to_location_id: number | null;
+  to_name: string;
+  channel: string | null;
+  result: CoverageResult;
+  tested_on: string;
+  last_two_way_on: string | null;
+  times: number;
+  net_id: number | null;
+  net_name: string | null;
+  /** Set for a result typed in. */
+  entry_id: number | null;
+  source: string | null;
+  radios: CoverageRadio[];
+  /** Staff only. */
+  note: string | null;
+}
+export interface CoverageLocation {
+  id: number;
+  name: string;
+  location_type: TeamLocationType;
+  is_supported: boolean;
+  status: CoverageStatus;
+  last_tested: string | null;
+  relays: string[];
+  paths: CoveragePath[];
+  /** Staff only. */
+  coordinates: string | null;
+}
+export interface TeamCoverageData { locations: CoverageLocation[]; has_hub: boolean; may_manage: boolean; may_see_details: boolean }
+export interface CoverageNet {
+  id: number;
+  name: string;
+  date: string;
+  sites: { id: number; name: string; location: string | null; site_type: string; team_location_id: number | null; suggested_location_id: number | null }[];
+}
+export type CoverageSiteMatch = { site_id: number; location_id?: number | null; add?: boolean };
+export interface CoverageEntryFields extends Omit<CoverageRadio, 'callsign'> {
+  from_location_id: number;
+  to_location_id: number | null;
+  to_text: string | null;
+  channel: string | null;
+  result: CoverageResult;
+  tested_on: string;
+  source: string | null;
+  note: string | null;
+}
+export interface CoverageEntry extends CoverageEntryFields, TeamVersion { id: number }
+const coveragePath = (teamId: number) => `${teamPath(teamId)}/coverage`;
+export const teamCoverageApi = {
+  get: (teamId: number) => api.get<TeamCoverageData>(coveragePath(teamId)),
+  nets: (teamId: number) => api.get<CoverageNet[]>(`${coveragePath(teamId)}/nets`),
+  match: (teamId: number, netId: number, matches: CoverageSiteMatch[]) => api.put<CoverageNet>(`${coveragePath(teamId)}/nets/${netId}`, { matches }),
+  results: (teamId: number) => api.get<CoverageEntry[]>(`${coveragePath(teamId)}/results`),
+  add: (teamId: number, data: CoverageEntryFields) => api.post<CoverageEntry>(`${coveragePath(teamId)}/results`, data),
+  update: (teamId: number, id: number, data: CoverageEntryFields & TeamVersion) => api.put<CoverageEntry>(`${coveragePath(teamId)}/results/${id}`, data),
+  remove: (teamId: number, id: number, version: number) => api.delete(`${coveragePath(teamId)}/results/${id}`, { params: { version } }),
 };
 
 // ========== TEAM EQUIPMENT (backend routers/teams_assets.py) ==========

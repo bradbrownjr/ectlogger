@@ -1,4 +1,4 @@
-import type { TeamLocation, TeamLocationFields, TeamLocationType } from '../services/api';
+import type { TeamBackupPower, TeamLocation, TeamLocationFields, TeamLocationType } from '../services/api';
 import { parseLocation } from './locationParser';
 
 // ========== TEAM LOCATIONS: LABELS, FILTERING AND THE LOCATION FORM ==========
@@ -20,6 +20,22 @@ export const LOCATION_TYPE_LABELS: Record<TeamLocationType, string> = {
 export const LOCATION_TYPES = Object.keys(LOCATION_TYPE_LABELS) as TeamLocationType[];
 
 export const locationTypeLabel = (type: string) => LOCATION_TYPE_LABELS[type as TeamLocationType] ?? type;
+
+// ---------- Setting up a radio there ----------
+// Montana's Disaster Facility Survey asks the same four about power (TEAM-ROSTER-DATA-POINTS.md section 5).
+export const BACKUP_POWER_LABELS: Record<TeamBackupPower, string> = {
+  none: 'None',
+  generator_spot: 'Place for a portable generator',
+  generator_inlet: 'Inlet for a portable generator',
+  fixed: 'Generator on site',
+};
+export const BACKUP_POWERS = Object.keys(BACKUP_POWER_LABELS) as TeamBackupPower[];
+
+/** The radio details recorded for a location, label and text, for its row and for search. */
+export const radioFacts = (location: Pick<TeamLocation, 'backup_power' | 'radio_position' | 'antenna_options' | 'installed_radio'>): [string, string][] =>
+  ([['Backup power', location.backup_power && BACKUP_POWER_LABELS[location.backup_power]], ['Best spot for a radio', location.radio_position],
+    ['Antenna', location.antenna_options], ['Radio there now', location.installed_radio]] as [string, string | null][])
+    .filter((fact): fact is [string, string] => Boolean(fact[1]));
 
 // ---------- Sorting and filtering ----------
 export type LocationSort = 'name' | 'type';
@@ -53,7 +69,7 @@ export function matchesSearch(location: TeamLocation, query: string): boolean {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const haystack = [location.name, locationTypeLabel(location.location_type), location.address, location.coordinates, location.notes,
-    ...Object.entries(location.details ?? {}).flat()].filter(Boolean).join(' ').toLocaleLowerCase();
+    ...radioFacts(location).flat(), ...Object.entries(location.details ?? {}).flat()].filter(Boolean).join(' ').toLocaleLowerCase();
   return words.every((word) => haystack.includes(word));
 }
 
@@ -73,15 +89,22 @@ export interface LocationDraft {
   coordinates: string;
   notes: string;
   is_supported: boolean;
+  backup_power: TeamBackupPower | '';
+  radio_position: string;
+  antenna_options: string;
+  installed_radio: string;
 }
 
 export const emptyLocationDraft = (): LocationDraft => ({
   name: '', location_type: 'shelter', address: '', coordinates: '', notes: '', is_supported: false,
+  backup_power: '', radio_position: '', antenna_options: '', installed_radio: '',
 });
 
 export const locationDraftFrom = (location: TeamLocation): LocationDraft => ({
   name: location.name, location_type: location.location_type, address: location.address ?? '',
   coordinates: location.coordinates ?? '', notes: location.notes ?? '', is_supported: location.is_supported,
+  backup_power: location.backup_power ?? '', radio_position: location.radio_position ?? '', antenna_options: location.antenna_options ?? '',
+  installed_radio: location.installed_radio ?? '',
 });
 
 const text = (value: string) => value.trim() || null;
@@ -90,6 +113,8 @@ const text = (value: string) => value.trim() || null;
 export const locationFields = (draft: LocationDraft): Partial<TeamLocationFields> & Pick<TeamLocationFields, 'name'> => ({
   name: draft.name.trim(), location_type: draft.location_type, address: text(draft.address),
   coordinates: text(draft.coordinates), notes: text(draft.notes), is_supported: draft.is_supported,
+  backup_power: draft.backup_power || null, radio_position: text(draft.radio_position), antenna_options: text(draft.antenna_options),
+  installed_radio: text(draft.installed_radio),
 });
 
 export const locationNameProblem = (name: string) => (name.trim() ? '' : 'Enter a name.');

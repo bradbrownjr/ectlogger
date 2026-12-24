@@ -184,6 +184,10 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.asset_owner_changed': 'Changed an equipment owner',
   'team.asset_owner_restored': 'Restored an equipment owner',
   'team.asset_report_exported': 'Downloaded an equipment report',
+  'team.coverage_result_added': 'Added a coverage result',
+  'team.coverage_result_changed': 'Changed a coverage result',
+  'team.coverage_result_removed': 'Removed a coverage result',
+  'team.coverage_sites_matched': "Matched a net's sites to locations",
   'team.created': 'Started the team',
   'team.location_added': 'Added a location',
   'team.location_archived': 'Archived a location',
@@ -293,7 +297,7 @@ const FIELD_LABELS: Record<string, string> = {
   sort_order: 'order', body: 'page text', url: 'web address',
   // Equipment fields.
   serial_number: 'serial number', asset_tag: 'asset tag', legal_owner: 'owner', parent_id: 'kit',
-  held_since: 'holder since', held_note: 'holder note', usual_location: 'usually kept at', usual_location_id: 'usually kept at',
+  held_since: 'holder since', held_note: 'holder note', backup_power: 'backup power', radio_position: 'radio spot', antenna_options: 'antenna', installed_radio: 'radio there now', usual_location: 'usually kept at', usual_location_id: 'usually kept at',
   // Location fields.
   location_type: 'type', is_supported: 'supported', coordinates: 'coordinates', details: 'extra columns',
   // Agency and agency contact fields.
@@ -534,6 +538,10 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       // Which plan and version, never what it says.
       extra = [typeof details.name === 'string' && details.name, typeof details.number === 'number' && `version ${details.number}`].filter(Boolean).join(', ');
       break;
+    case 'team.coverage_result_added':
+    case 'team.coverage_result_changed':
+    case 'team.coverage_result_removed':
+    case 'team.coverage_sites_matched':
     case 'team.location_added':
     case 'team.location_archived':
     case 'team.location_restored':
@@ -790,7 +798,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('callout.')) return 'callouts';
   if (action.startsWith('open_action.')) return 'actions';
   if (action.startsWith('radio_plan.')) return 'radio';
-  if (action.startsWith('team.location')) return 'locations';
+  if (action.startsWith('team.location') || action.startsWith('team.coverage')) return 'locations';
   if (action.startsWith('training.') || action.startsWith('membership.training_')) return 'training';
   // A saved roster view is a roster tool, not a team setting.
   if (action.startsWith('team.view_') || action.startsWith('team.admin_request')) return 'members';
@@ -837,6 +845,7 @@ export function groupHistory<T extends GroupableEntry>(entries: T[]): HistoryGro
 
 // How a run of the same action reads, where "9 times" would be clumsy.
 const GROUP_SENTENCES: Record<string, (n: number) => string> = {
+  'team.coverage_result_added': (n) => `Added ${n} coverage results`,
   'team.location_added': (n) => `Added ${n} locations`,
   'team.location_changed': (n) => `Changed ${n} locations`,
   'asset.added': (n) => `Added ${n} equipment items`,

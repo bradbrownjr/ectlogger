@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Checkbox, FormControlLabel, FormHelperText, MenuItem, TextField } from '@mui/material';
+import { Checkbox, FormControlLabel, FormHelperText, MenuItem, TextField, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
 import { SensitiveTextField } from '../../shared/Sensitive';
 import { useManagementMutation } from '../manage/managementRequests';
 import { teamLocationApi, type TeamLocation } from '../../../services/api';
 import { changedFields } from '../../../utils/teamAgencies';
 import {
-  coordinatesHint, emptyLocationDraft, LOCATION_TYPES, LOCATION_TYPE_LABELS, locationDraftFrom, locationFields,
+  BACKUP_POWER_LABELS, BACKUP_POWERS, coordinatesHint, emptyLocationDraft, LOCATION_TYPES, LOCATION_TYPE_LABELS, locationDraftFrom, locationFields,
   locationNameProblem, type LocationDraft,
 } from '../../../utils/teamLocations';
 
@@ -57,7 +57,19 @@ export default function LocationDialog({ teamId, location, onClose, onSaved }: {
       helperText={coordinatesHint(draft.coordinates) || 'For example 43.1001, -70.2002 or FN43pc. Only team staff see it.'}
       FormHelperTextProps={{ sx: coordinatesHint(draft.coordinates) ? { color: 'warning.main' } : undefined }} inputProps={{ maxLength: 100 }} />
     <TextField label="Note" value={draft.notes} onChange={(e) => set('notes', e.target.value)} fullWidth multiline minRows={2}
-      helperText="Power, the best place for a radio, who holds the key. Only team staff see it." inputProps={{ maxLength: 4000 }} />
+      helperText="Who holds the key, parking, which door to use. Only team staff see it." inputProps={{ maxLength: 4000 }} />
+    {/* ---------- Setting up a radio there ---------- */}
+    <Typography variant="subtitle2" component="h3">Setting up a radio there</Typography>
+    <TextField select label="Backup power" value={draft.backup_power} onChange={(e) => set('backup_power', e.target.value as LocationDraft['backup_power'])} fullWidth
+      InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}>
+      <MenuItem value=""><em>Not recorded</em></MenuItem>
+      {BACKUP_POWERS.map((power) => <MenuItem key={power} value={power}>{BACKUP_POWER_LABELS[power]}</MenuItem>)}
+    </TextField>
+    <TextField label="Best spot for a radio" value={draft.radio_position} onChange={(e) => set('radio_position', e.target.value)} fullWidth multiline inputProps={{ maxLength: 1000 }} />
+    <TextField label="Antenna" value={draft.antenna_options} onChange={(e) => set('antenna_options', e.target.value)} fullWidth multiline
+      helperText="One already up, or where one can go and how the coax gets in" inputProps={{ maxLength: 1000 }} />
+    <TextField label="Radio there now" value={draft.installed_radio} onChange={(e) => set('installed_radio', e.target.value)} fullWidth multiline
+      helperText="Only team staff see these" inputProps={{ maxLength: 1000 }} />
     <div>
       <FormControlLabel control={<Checkbox checked={draft.is_supported} onChange={(e) => set('is_supported', e.target.checked)} />}
         label="The team supports this location" />
