@@ -172,6 +172,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'team.report_changed': 'Team monthly report changed',
   'team.report_submitted': 'Team monthly report marked submitted',
   'team.report_reopened': 'Team monthly report reopened',
+  'team.section_report_submitted': 'Section report marked submitted',
+  'team.section_report_reopened': 'Section report reopened',
   'team.support_read': 'Team records viewed in admin mode',
   'library.reference_added': 'Shared library reference added',
   'library.reference_changed': 'Shared library reference changed',

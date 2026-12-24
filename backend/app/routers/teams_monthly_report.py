@@ -10,14 +10,15 @@ from sqlalchemy import select
 
 from app import schemas as S
 from app.audit import record_event
-from app.models import TeamMonthlyReport, TeamMonthlySubmission, TeamReportHeader
-from app.routers.teams_core import Db, Viewer, _team_for
+from app.models import Team, TeamMonthlyReport, TeamMonthlySubmission, TeamReportHeader, TeamSectionLink
+from app.routers.teams_core import Db, Viewer, _policy_rows, _team_for
 from app.routers.teams_export import download_headers
 from app.teams import access as A
 from app.teams import monthly_report as R
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.people import account_label
+from app.teams.policy import settings_dict
 from app.utils_csv import spreadsheet_cell
 
 router = APIRouter()
@@ -71,6 +72,16 @@ def _actions(access, content, submitted):
     }
 
 
+async def _section_reading(db, team_id):
+    """The section team that reads each submitted month (teams/section_report.py), or None."""
+    section = await db.scalar(
+        select(Team.name).join(TeamSectionLink, TeamSectionLink.section_team_id == Team.id)
+        .where(TeamSectionLink.team_id == team_id, TeamSectionLink.status == "active").limit(1))
+    if section is None:
+        return None
+    return section if settings_dict(await _policy_rows(db, team_id))["section_share.monthly_report"] else None
+
+
 async def _response(db, team, access, month):
     instant = datetime.now(timezone.utc)
     live = await _live(db, team, access, month, instant)
@@ -78,7 +89,7 @@ async def _response(db, team, access, month):
     # Once submitted the page shows what was submitted, and says what has changed since.
     shown = submission.snapshot if submission else live
     return dict(
-        shown, fingerprint=R.fingerprint(live), actions=_actions(access, live, submission is not None),
+        shown, section_reads=await _section_reading(db, team.id), fingerprint=R.fingerprint(live), actions=_actions(access, live, submission is not None),
         changed=R.changed(submission.snapshot, live) if submission else [],
         submitted=dict(at=submission.submitted_at, by=submission.submitted_by_label) if submission else None)
 

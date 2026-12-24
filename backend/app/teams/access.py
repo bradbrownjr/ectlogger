@@ -395,6 +395,17 @@ def may_manage_counties(a: TeamAccess) -> bool:
     return a.is_section_team and not a.archived and (a.is_team_admin or a.roster_whole_team)
 
 
+def may_see_section_report(a: TeamAccess) -> bool:
+    """A section's monthly report (teams/section_report.py): the people who read
+    its counties. A county team's part also needs that team's own share."""
+    return may_see_counties(a)
+
+
+def may_edit_section_report(a: TeamAccess) -> bool:
+    """Type a county's figures or the section's own lines, and mark the month submitted."""
+    return may_manage_counties(a)
+
+
 # ---------- The printed binder (app/teams/binder.py) ----------
 # A binder holds only what its reader may already read: every part comes from
 # that record's own endpoint under its own rule.

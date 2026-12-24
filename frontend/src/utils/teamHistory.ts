@@ -181,6 +181,12 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'report.monthly_reminded': 'Emailed the administrators about the monthly report',
   'report.monthly_reopened': 'Reopened a submitted monthly report',
   'report.monthly_submitted': 'Marked a monthly report as submitted',
+  'section_report.changed': 'Changed the section report',
+  'section_report.county_entered': "Typed in a county's monthly report",
+  'section_report.county_removed': "Removed a county's typed-in monthly report",
+  'section_report.exported': 'Downloaded the section report',
+  'section_report.reopened': 'Reopened a submitted section report',
+  'section_report.submitted': 'Marked a section report as submitted',
   'team.archived': 'Archived the team',
   'team.deletion_scheduled': 'Set the team to be deleted',
   'team.asset_owner_added': 'Added an equipment owner',
@@ -484,6 +490,10 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'report.monthly_exported':
     case 'report.monthly_reopened':
     case 'report.monthly_submitted':
+    case 'section_report.changed':
+    case 'section_report.exported':
+    case 'section_report.reopened':
+    case 'section_report.submitted':
     case 'report.monthly_changed': {
       // The month, and the items changed, never the figures or text.
       const month = typeof details.month === 'string' ? details.month : '';
@@ -491,6 +501,10 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [month, changed && `(${changed})`].filter(Boolean).join(' ');
       break;
     }
+    case 'section_report.county_entered':
+    case 'section_report.county_removed':
+      extra = [details.name, details.month].filter((part) => typeof part === 'string').join(', ');
+      break;
     case 'team.asset_report_exported':
       extra = details.report === 'donations' ? 'donations' : 'equipment by owner';
       break;
@@ -828,8 +842,8 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   // A saved roster view is a roster tool, not a team setting.
   if (action.startsWith('team.view_') || action.startsWith('team.admin_request')) return 'members';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
-  // The monthly report sits with the hours download (roster.hours_exported).
-  if (/^(membership|member|application|invite|roster|report|hours)\./.test(action)) return 'members';
+  // The monthly reports sit with the hours download (roster.hours_exported).
+  if (/^(membership|member|application|invite|roster|report|section_report|hours)\./.test(action)) return 'members';
   return 'other';
 }
 

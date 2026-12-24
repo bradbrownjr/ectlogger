@@ -4510,6 +4510,45 @@ class TeamRosterTemplate(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamSectionReport(Base):
+    """One month of a section's report, ARRL Form 4 (teams/section_report.py):
+    the lines no county's report holds, and what was marked as submitted.
+    snapshot is set with submitted_at and cleared when the month is reopened."""
+    __tablename__ = "team_section_reports"
+    __table_args__ = (UniqueConstraint("section_team_id", "month", name="uq_team_section_report"),)
+
+    id = Column(Integer, primary_key=True)
+    section_team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False)
+    month = Column(String(7), nullable=False)  # 2026-12, in the section's time zone
+    positions = Column(Integer)  # item 3, carried to later months until typed again
+    dec_callsigns = Column(String(500))
+    activity_details = Column(Text)  # null: drafted from the counties' reports
+    comments = Column(Text)
+    submitted_at = Column(UTCDateTime)
+    submitted_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    submitted_by_label = Column(String(255))
+    snapshot = Column(JSON)
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamSectionCountyReport(Base):
+    """A county's month as the section typed it in, for a county that reports on
+    ARRL's site or on paper. A report its own team submits is used instead."""
+    __tablename__ = "team_section_county_reports"
+    __table_args__ = (UniqueConstraint("county_id", "month", name="uq_team_section_county_report"),)
+
+    id = Column(Integer, primary_key=True)
+    county_id = Column(Integer, ForeignKey("team_section_counties.id", ondelete="CASCADE"), nullable=False)
+    month = Column(String(7), nullable=False)
+    values = Column(JSON, nullable=False)  # only the figures the county gave
+    reporter = Column(String(200))  # who reported: the EC's name and callsign
+    activity_details = Column(Text)
+    comments = Column(Text)
+    entered_at = Column(UTCDateTime, nullable=False)
+    entered_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamReportHeader(Base):
     """What the team's monthly report says about itself and no setting holds
     (teams/monthly_report.py): typed once, carried to the next month."""

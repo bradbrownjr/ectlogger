@@ -891,7 +891,8 @@ async def get_section_share(team_id: int, db: Db, user: Viewer):
 
     # deputy_named stays empty while its switch is hidden (utils/teams.ts::HIDDEN_SETTINGS);
     # teams/setup.py::backup_leader is what it will read.
-    # M4: Read reports, section net participation and meeting attendance.
+    # Submitted reports are read on the section's own page (teams/section_report.py).
+    # M4: Read section net participation and meeting attendance.
     # M3: Read aggregate capability counts.
     for key in ("deputy_named", "monthly_report", "net_participation", "meeting_attendance", "capabilities"):
         if settings[f"section_share.{key}"]:

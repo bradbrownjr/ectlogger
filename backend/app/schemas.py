@@ -9514,8 +9514,93 @@ class TeamMonthlyReportResponse(BaseModel):
     attention_count: int
     submitted: TeamReportSubmitted | None
     changed: list[TeamReportChange]
+    # The section team that reads the month once it is submitted, or null.
+    section_reads: str | None = None
     fingerprint: str
     # edit, submit, reopen, export_csv (access.may_*_monthly_report and the month's state).
+    actions: dict[str, bool]
+
+
+# ---------- A section's monthly report, ARRL Form 4 (teams/section_report.py) ----------
+
+class SectionReportEdit(BaseModel):
+    """Only the keys sent change. null on a text goes back to the drafted one."""
+    model_config = ConfigDict(extra="forbid")
+    version: int = Field(ge=0, strict=True)
+    positions: int | None = Field(None, ge=0, le=1000, strict=True)
+    dec_callsigns: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+    activity_details: str | None = Field(None, max_length=60_000)
+    comments: str | None = Field(None, max_length=60_000)
+
+
+class SectionCountyReportEntry(BaseModel):
+    """county_id, or team_id for a linked team that isn't on the section's list.
+    A figure left out or null is one the county didn't give, not zero."""
+    model_config = ConfigDict(extra="forbid")
+    county_id: int | None = None
+    team_id: int | None = None
+    version: int = Field(ge=0, strict=True)
+    values: dict[TeamReportValueKey, TeamReportTypedNumber | None]
+    reporter: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    activity_details: Annotated[str, StringConstraints(strip_whitespace=True, max_length=8000)] = ""
+    comments: Annotated[str, StringConstraints(strip_whitespace=True, max_length=8000)] = ""
+
+
+class SectionReportSubmit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fingerprint: str = Field(max_length=64)
+    # How many counties the page said are not in the figures.
+    confirmed_missing: int = 0
+
+
+class SectionReportCounty(BaseModel):
+    """status: reported (its team submitted), entered (the section typed it in),
+    waiting (the team hasn't submitted), not_shared, no_report (no team here), vacant."""
+    county_id: int | None
+    team_id: int | None
+    name: str
+    status: Literal["reported", "entered", "waiting", "not_shared", "no_report", "vacant"]
+    at: datetime | None
+    values: dict[TeamReportValueKey, int | float | None]
+    reporter: str
+    activity_details: str
+    comments: str
+    entry_version: int
+
+
+class SectionReportTotal(BaseModel):
+    """value: the sum of the figures given, or null when no county gave one."""
+    value: int | float | None
+    not_stated: list[str]
+
+
+class SectionReportChange(BaseModel):
+    name: str
+    what: Literal["added", "changed", "removed"]
+
+
+class SectionReportResponse(BaseModel):
+    month: str
+    categories: dict[str, str]
+    timezone: str
+    section_name: str
+    over: bool
+    counties: list[SectionReportCounty]
+    totals: dict[TeamReportValueKey, SectionReportTotal]
+    # Counties not in the figures: awaited, and those with no EC to report.
+    missing: list[str]
+    vacant: list[str]
+    positions: int | None
+    positions_carried: bool
+    dec_callsigns: str
+    reporters: int
+    reporter_callsigns: list[str]
+    no_callsign: list[str]
+    texts: dict[Literal["activity_details", "comments"], TeamReportText]
+    version: int
+    fingerprint: str
+    submitted: TeamReportSubmitted | None
+    changed: list[SectionReportChange]
     actions: dict[str, bool]
 
 
@@ -9775,6 +9860,8 @@ class SectionCountyRow(BaseModel):
     sheet: CountySheetBase | None
     confirmed_at: datetime | None
     missing: list[str]
+    # Monthly figures the section typed in, which removing the county deletes.
+    typed_months: int = 0
 
 
 class SectionDirectory(BaseModel):

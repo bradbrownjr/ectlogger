@@ -23,11 +23,11 @@ import json
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app import schemas as S
 from app.models import (
-    NetTemplate, Team, TeamCountySheet, TeamSectionCounty, TeamSectionLink, TeamServedAgency, User,
+    NetTemplate, Team, TeamCountySheet, TeamSectionCounty, TeamSectionCountyReport, TeamSectionLink, TeamServedAgency, User,
 )
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
@@ -148,21 +148,35 @@ def _section_missing(county, fields):
     return [key for key in MISSING if not known[key]]
 
 
-async def directory(db, section, user):
-    """Every county by name: the section's own list, then linked teams not on it."""
-    from app.routers.teams_core import _policy_rows
-    from app.teams import access as A
-    from app.teams.policy import settings_dict
+async def county_teams(db, section):
+    """[(county, team)] by name: the section's own list with the linked team
+    covering each, or None, then linked teams not on it, with no county."""
     linked = await _linked_teams(db, section.id)
     counties = (await db.scalars(select(TeamSectionCounty).where(
         TeamSectionCounty.section_team_id == section.id))).all()
+    pairs = [(county, linked.pop(county.team_id, None)) for county in counties]
+    pairs += [(None, team) for team in linked.values()]
+    return sorted(pairs, key=lambda pair: ((pair[0] or pair[1]).name.casefold(), pair[0].id if pair[0] else 0))
+
+
+async def directory(db, section, user):
+    """Every county's sheet, by name."""
+    from app.routers.teams_core import _policy_rows
+    from app.teams import access as A
+    from app.teams.policy import settings_dict
+    pairs = await county_teams(db, section)
+    typed_months = dict((await db.execute(
+        select(TeamSectionCountyReport.county_id, func.count(TeamSectionCountyReport.id))
+        .where(TeamSectionCountyReport.county_id.in_([county.id for county, _ in pairs if county]))
+        .group_by(TeamSectionCountyReport.county_id))).all())
     rows = []
 
     async def add(team, county=None):
         base = dict(id=county.id if county else None, version=county.version if county else None,
                     name=county.name if county else team.name, vacant=bool(county and county.vacant),
                     team_id=team.id if team else None, team_name=team.name if team else None,
-                    section_fields=None, sheet=None, confirmed_at=None, missing=[])
+                    section_fields=None, sheet=None, confirmed_at=None, missing=[],
+                    typed_months=typed_months.get(county.id, 0) if county else 0)
         if team is None:
             fields = S.SectionCountyFields(**json.loads(county.fields)).model_dump()
             return rows.append({**base, "source": "section", "section_fields": fields,
@@ -176,11 +190,9 @@ async def directory(db, section, user):
         rows.append({**base, "source": "team", "sheet": sheet, "confirmed_at": sheet["confirmed_at"],
                      "missing": sheet["missing"]})
 
-    for county in counties:
-        await add(linked.pop(county.team_id, None), county)
-    for team in linked.values():
-        await add(team)
-    return sorted(rows, key=lambda row: (row["name"].casefold(), row["id"] or 0))
+    for county, team in pairs:
+        await add(team, county)
+    return rows
 
 
 async def get_county(db, section_id, county_id):
@@ -188,6 +200,20 @@ async def get_county(db, section_id, county_id):
         TeamSectionCounty.id == county_id, TeamSectionCounty.section_team_id == section_id))
     if county is None:
         raise HTTPException(404, "County not found.")
+    return county
+
+
+async def list_team(db, section, user, team):
+    """Put a linked team's county on the section's list, under the team's name.
+    A county typed in earlier can already have that name."""
+    names = {name.casefold() for name in await db.scalars(select(TeamSectionCounty.name).where(
+        TeamSectionCounty.section_team_id == section.id))}
+    if team.name.casefold() in names:
+        raise HTTPException(409, f"{team.name} is on the county list without its team. Choose the team there first.")
+    county = TeamSectionCounty(section_team_id=section.id, name=team.name, team_id=team.id, vacant=False, fields="{}", version=1)
+    db.add(county)
+    await db.flush()
+    record_team_history(db, section.id, "team.county_added", user, details={"name": county.name})
     return county
 
 
@@ -222,6 +248,8 @@ async def save_county(db, section, user, data, county=None):
 async def remove_county(db, section, user, county, version):
     check_version(county, version)
     record_team_history(db, section.id, "team.county_removed", user, details={"name": county.name})
+    # SQLite's foreign keys are off here, so its typed months are removed by hand.
+    await db.execute(delete(TeamSectionCountyReport).where(TeamSectionCountyReport.county_id == county.id))
     await db.delete(county)
     await db.flush()
 
