@@ -4,6 +4,7 @@ import type {
   TeamImportSummary, TeamImportTarget, TeamImportValueNeed, TeamUnitResponse,
 } from '../services/api';
 import { getErrorMessage } from './apiErrors';
+import { docsLink } from './docsLinks';
 import type { SensitiveKind } from './sensitiveFields';
 import { DEPLOYMENT_LABELS, DISPOSITION_LABELS, PARTICIPATION_LABELS, STAGE_LABELS, STALE_MEMBER_MESSAGE } from './teams';
 
@@ -13,6 +14,7 @@ import { DEPLOYMENT_LABELS, DISPOSITION_LABELS, PARTICIPATION_LABELS, STAGE_LABE
 // Nothing here logs, caches or puts a value from an uploaded file anywhere but its return value.
 
 export const IMPORT_DEFAULT_SOURCE = 'Roster spreadsheet';
+export const PAST_ACTIVITIES_GUIDE = docsLink('https://ectlogger.us/docs/team-leads/importing-past-activities/');
 /** Whether a kind's records are matched by keys kept under a source name. Radio plans are matched by
  *  their own names, so their source says nothing and is not shown or asked for. */
 export const importHasSource = (kind: string): boolean => kind !== 'radio_plans';
@@ -158,6 +160,11 @@ export function outcomeFilters(counts: TeamImportCounts, status: string): Outcom
 export function commitSummary(counts: TeamImportCounts, kind: string = 'members'): string {
   const p = importCountParts(counts);
   const left = p.skipped + p.errors + p.review + p.unmapped;
+  if (kind === 'past_activities') {
+    const visits = p.added + p.updated;
+    const included = visits > 0 ? `Add ${visits} ${plural(visits, 'visit', 'visits')}.` : 'Existing visits stay the same.';
+    return left > 0 ? `${included} Leave out ${left} ${plural(left, 'row', 'rows')}.` : included;
+  }
   const nouns: Record<string, [string, string]> = { members: ['person', 'people'], equipment: ['item', 'items'], assets: ['item', 'items'], sweeps: ['sweep', 'sweeps'], stations: ['station', 'stations'], capabilities: ['station capability', 'station capabilities'], radio_plans: ['line', 'lines'] };
   const [one, many] = nouns[kind] ?? ['record', 'records'];
   const people = (n: number) => `${n} ${plural(n, one, many)}`;
@@ -487,6 +494,7 @@ export const IMPORT_KINDS = [
   { value: 'assets', label: 'Team equipment and kits', record: 'item' },
   { value: 'sweeps', label: 'Antenna sweeps', record: 'sweep' },
   { value: 'radio_plans', label: 'Radio plans', record: 'line' },
+  { value: 'past_activities', label: 'Past activities', record: 'activity' },
 ] as const;
 
 export function importKindLabel(kind: string): string {

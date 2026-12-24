@@ -38,7 +38,7 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
     {detail.kind !== 'capabilities' && detail.kind !== 'radio_plans' && <TextField select size="small" label="Key column" value={keyColumn ?? NO_KEY} disabled={disabled} fullWidth sx={{ maxWidth: { sm: 420 } }}
       onChange={(event) => onColumns(setKeyColumn(columns, event.target.value === NO_KEY ? null : event.target.value))}
       helperText={detail.kind === 'members' ? "A key is a value that stays the same for each person, such as a member ID. With one, a re-import finds the same people. Without one, names and callsigns are only suggestions." : "Use a stable key to find the same record on a later import."}>
-      <MenuItem value={NO_KEY} disabled={detail.kind === 'assets' || detail.kind === 'sweeps'}>No key column</MenuItem>
+      <MenuItem value={NO_KEY} disabled={detail.kind === 'assets' || detail.kind === 'sweeps' || detail.kind === 'past_activities'}>No key column</MenuItem>
       {detail.headers.map((header) => <MenuItem key={header} value={header}>{header}</MenuItem>)}
     </TextField>}
 
@@ -74,7 +74,7 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
     </Stack>
 
     {/* ========== DATE FORMAT ========== */}
-    {(detail.kind === 'members' || detail.kind === 'radio_plans') && <FormControl disabled={disabled}>
+    {(detail.kind === 'members' || detail.kind === 'radio_plans' || detail.kind === 'past_activities') && <FormControl disabled={disabled}>
       <FormLabel id="import-date-format">Date format</FormLabel>
       <RadioGroup row aria-labelledby="import-date-format" value={dateFormat}
         onChange={(event) => onDateFormat(event.target.value as TeamImportMapping['date_format'])}>
@@ -85,7 +85,7 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
 
     {/* ========== UPDATE POLICY ========== */}
     {/* Sweeps use keys to recognize past tests but never overwrite one. A radio plan's lines are taken whole. */}
-    {detail.kind !== 'capabilities' && detail.kind !== 'sweeps' && detail.kind !== 'radio_plans' && <FormControl disabled={disabled}>
+    {detail.kind !== 'capabilities' && detail.kind !== 'sweeps' && detail.kind !== 'radio_plans' && detail.kind !== 'past_activities' && <FormControl disabled={disabled}>
       <FormLabel id="import-update-policy">{detail.kind === 'members' ? 'When a person is already on the roster' : 'When a record already exists'}</FormLabel>
       <RadioGroup aria-labelledby="import-update-policy" value={updatePolicy}
         onChange={(event) => onUpdatePolicy(event.target.value as TeamImportMapping['update_policy'])}>

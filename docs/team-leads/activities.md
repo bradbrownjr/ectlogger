@@ -275,6 +275,8 @@ If a tablet is lost or no longer needed, choose **Revoke** beside it. It stops w
 
 ## Add a past activity
 
+To bring in attendance for several activities from a CSV, see [Importing past activities](/docs/team-leads/importing-past-activities/).
+
 Use this for any activity that's already over: a meeting on a paper sign-in sheet, last month's drill, or an activation from years ago that belongs in the team's history. It doesn't affect anything that's open. Only team administrators and whole-team roster managers can add one. Anyone else who was there can send [I was there](/docs/operators/your-team-record/#if-your-tag-in-wasnt-recorded).
 
 1. On the **Activities** page, choose **Add a past activity**, beside **Past activities**.

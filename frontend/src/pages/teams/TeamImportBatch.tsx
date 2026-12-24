@@ -15,8 +15,10 @@ import {
   teamApi, teamImportApi, type TeamImportCounts, type TeamImportDetail, type TeamImportMapping, type TeamUnitResponse,
 } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { monthLabel } from '../../utils/monthlyReport';
+import { zoneName } from '../../utils/tagBoard';
 import {
-  commitSummary, importCountParts, importedColumns, importError, importReversalSentence, initialMeaningChoices, mappingBody, meaningValueMaps,
+  PAST_ACTIVITIES_GUIDE, commitSummary, importCountParts, importedColumns, importError, importReversalSentence, initialMeaningChoices, mappingBody, meaningValueMaps,
   sameMapping, startingMapping, type MeaningChoices, importHasSource,
 } from '../../utils/teamImports';
 import { teamViewKey } from '../../utils/teams';
@@ -209,6 +211,8 @@ function ImportBatchPage() {
 
   const parts = detail ? importCountParts(detail.counts) : null;
   const actionable = parts && detail ? parts.added + parts.updated + (detail.kind === 'members' ? 0 : parts.unchanged) : 0;
+  // A past activity held for review is skipped by default, even when it's the only activity in the file.
+  const canFinishSkipping = detail?.kind === 'past_activities' && !!parts && parts.review + parts.skipped > 0;
   const canReverse = detail?.status === 'committed' && !detail.purged;
   const reviewFilter = detail?.status === 'reversed' && (detail.counts.reversal?.kept ?? 0) > 0 ? 'kept' : undefined;
   const backTo = `/teams/${id}/roster/import`;
@@ -230,6 +234,17 @@ function ImportBatchPage() {
         {importHasSource(detail.kind) && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Source: {detail.namespace}</Typography>}
       </Box>
       <ImportBatchFacts batch={detail} preferUtc={user?.prefer_utc} />
+      {/* Past activities use the team's time zone, including for submitted months. */}
+      {detail.kind === 'past_activities' && <Box>
+        {detail.timezone && <Typography color="text.secondary">Dates and times are in {zoneName(detail.timezone)}.</Typography>}
+        <Button href={PAST_ACTIVITIES_GUIDE} sx={{ minHeight: 44 }}>
+          How to import past activities
+        </Button>
+      </Box>}
+      {/* Submitted reports keep their figures when attendance changes. */}
+      {draft && !!detail.submitted_months?.length && <Alert severity="info">
+        This file has activities in a month whose report was already submitted: {detail.submitted_months.map(monthLabel).join(', ')}. The submitted figures stay the same.
+      </Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
       {/* A radio plan import leaves drafts, which are adopted on the plans' own pages. */}
       {detail.kind === 'radio_plans' && detail.status === 'committed' && (detail.counts.created ?? 0) > 0 && <Alert severity="info"
@@ -260,7 +275,7 @@ function ImportBatchPage() {
         {draft && <Button variant="outlined" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'delete' }); }} sx={{ minHeight: 44 }}>Delete draft</Button>}
         {draft && step < REVIEW && <Button variant="contained" color="primary" disabled={busy} onClick={() => void go(step + 1)}
           startIcon={busy ? <CircularProgress size={20} /> : undefined} sx={{ minHeight: 44 }}>Next</Button>}
-        {draft && step === REVIEW && <Button variant="contained" color="primary" disabled={busy || actionable === 0}
+        {draft && step === REVIEW && <Button variant="contained" color="primary" disabled={busy || (actionable === 0 && !canFinishSkipping)}
           onClick={() => { setDialogError(''); setConfirm({ kind: 'import' }); }} sx={{ minHeight: 44 }}>Import</Button>}
         {canReverse && <Button variant="contained" color="error" disabled={busy} onClick={() => { setDialogError(''); setConfirm({ kind: 'reverse' }); }} sx={{ minHeight: 44 }}>Reverse import</Button>}
       </Box>
@@ -278,6 +293,7 @@ function ImportBatchPage() {
         <Typography>
           {detail.kind === 'radio_plans' ? 'Each plan is saved as a draft. Members, nets and printed cards keep the adopted plan until someone adopts the draft.'
             : detail.kind === 'sweeps' ? 'This import records past tests only. It never completes a maintenance task.'
+            : detail.kind === 'past_activities' ? 'Activities are saved as closed. To change existing details or attendance, open the activity.'
             : detail.kind === 'capabilities' ? 'Each new combination is added to its station.' : detail.mapping?.update_policy === 'update'
             ? 'Values that differ from what is on a record are replaced.'
             : 'A value already on a record is never changed.'}
@@ -292,6 +308,8 @@ function ImportBatchPage() {
         onReload={() => { setConfirm(null); reload(); }} onClose={() => setConfirm(null)} onSubmit={confirmed}>
         <Typography>{detail?.kind === 'radio_plans'
           ? 'Drafts it made that nobody has changed or adopted are deleted, with any shared frequency it added that nothing else uses. The rest stay and are listed.'
+          : detail?.kind === 'past_activities'
+            ? 'This removes untouched activities and visits added by the import. Activities with later changes or linked records stay and are listed.'
           : 'Records it added that nobody has changed since are removed. Values it changed are put back unless someone changed them since; those stay and are listed.'}</Typography>
       </MemberDialog>}
       {confirm?.kind === 'delete' && <MemberDialog title="Delete this draft?" action="Delete draft" color="error" busy={busy} error={dialogError}

@@ -1795,3 +1795,75 @@ async def test_section_calendar_token_gate(client, db):
     assert good.status_code == 200 and good.text.startswith("BEGIN:VCALENDAR")
     refused = await client.get("/api/section-calendar-feed/invalid.ics", headers=_headers(w.uid["s_admin"]))
     assert refused.status_code == 404
+
+
+async def test_past_activity_import_gate(client, db):
+    """Every shared import route checks the past-activity rule and the batch's team."""
+    w = await build(db)
+    owner, unit_manager = w.uid["b_admin"], w.uid["b_unit_mgr"]
+    whole_user = await _user(db, "b_whole_import")
+    whole_member = await _membership(db, w.b, whole_user)
+    _grant(db, whole_member, "roster_manager")
+    await db.commit()
+    whole = whole_user.id
+    root = f"/api/teams/{w.B}/imports"
+    kind = "?kind=past_activities"
+    csv = (b"Activity key,Activity name,Kind,Date,Start,End,Callsign\n"
+           + f"gate-1,Gate practice,Drill,2025-01-02,10:00,11:00,{w.users['b_member'].callsign}\n".encode())
+    multipart = {"files": {"file": ("gate.csv", csv, "text/csv")}, "data": {"kind": "past_activities"}}
+    denied = [unit_manager, *(w.uid[key] for key in (
+        "a_admin", "b_member", "b_revoked", "b_hist_admin", "b_interested_admin", "stranger", "site_admin"))]
+
+    async def try_route(method, url, actor, body=None, *, files=False):
+        return await _call(client, method, root + url, actor, body, multipart=files)
+
+    async def probe(method, url, expected, body=None, *, files=False, actor=whole):
+        for viewer in denied:
+            refused = await try_route(method, url, viewer, body, files=files)
+            assert refused.status_code in (403, 404), refused.text
+            assert "Gate practice" not in refused.text
+        response = await try_route(method, url, actor, body, files=files)
+        assert response.status_code == expected, response.text
+        return response.json() if response.headers.get("content-type", "").startswith("application/json") else response
+
+    for viewer in (owner, whole, unit_manager, w.uid["b_member"], w.uid["site_admin"]):
+        page = await _call(client, "GET", f"/api/teams/{w.B}", viewer, None)
+        assert page.status_code == 200
+        assert ("past_activities" in page.json().get("may_import_kinds", [])) == (viewer in (owner, whole))
+
+    await probe("GET", "/template.csv" + kind, 200)
+    await probe("GET", "/reference-keys.csv" + kind + "&namespace=Roster%20spreadsheet", 200)
+    draft = await probe("POST", "", 201, multipart, files=True)
+    path = f"/{draft['id']}"
+    for method, ending, body in (
+        ("GET", "", None), ("PUT", "/mapping", {**draft["suggested_mapping"], "version": draft["version"]}),
+        ("GET", "/rows", None), ("POST", "/commit", {"version": draft["version"]}),
+    ):
+        other = await _call(client, method, f"/api/teams/{w.A}/imports{path}{ending}", w.uid["a_admin"], body)
+        assert other.status_code == 404, other.text
+    await probe("GET", path, 200)
+    mapped = await probe("PUT", path + "/mapping", 200, {**draft["suggested_mapping"], "version": draft["version"]})
+    lines = await probe("GET", path + "/rows", 200)
+    row_path = path + f"/rows/{lines['rows'][0]['id']}"
+    skipped = await probe("PUT", row_path, 200, {"version": mapped["version"], "decision": "skip"})
+    allowed = await probe("PUT", row_path, 200, {"version": skipped["version"], "decision": "accept"})
+    accepted = await probe("POST", path + "/rows/accept-suggested", 200, {"version": allowed["version"]})
+    await probe("GET", path + "/corrections.csv", 200)
+    saved = await probe("POST", path + "/commit", 200, {"version": accepted["version"]})
+    assert saved["counts"] == {"rows": 1, "created": 1}
+    await probe("POST", path + "/reverse", 200, {"version": saved["version"]}, actor=owner)
+    disposable = await probe("POST", "", 201, multipart, files=True)
+    await probe("DELETE", f"/{disposable['id']}", 200, {"version": disposable["version"]})
+
+    listing = await try_route("GET", "", whole)
+    assert any(row["kind"] == "past_activities" for row in listing.json())
+    support_listing = await try_route("GET", "", w.uid["site_admin"])
+    assert support_listing.status_code == 200 and "Gate practice" not in support_listing.text
+    list_as_unit = await try_route("GET", "", unit_manager)
+    assert list_as_unit.status_code in (403, 404)
+
+    w.b.archived_at = NOW
+    await db.commit()
+    assert (await try_route("GET", "/template.csv" + kind, owner)).status_code == 403
+    assert (await try_route("POST", "", owner, multipart, files=True)).status_code == 403
+    assert (await try_route("GET", path, whole)).status_code == 403

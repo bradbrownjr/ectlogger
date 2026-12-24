@@ -4,7 +4,7 @@ summary: Import members' equipment and stations, team equipment and kits, and pa
 kind: How-to
 audience: Team administrators, equipment managers and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/importing-equipment-and-stations/
@@ -17,6 +17,8 @@ Team administrators and equipment managers can open **Equipment** and choose **I
 For members' own equipment, open **Imports** from the roster. Import members first, then equipment, then stations, then what works on each station. Each kind has its own CSV file, blank template, example file and reference keys download on the Imports page. The member equipment and station examples use the member keys `example-001` and `example-002` from the members example. Import those members before using the equipment example, the equipment example before the stations example, and the stations example before the capabilities example.
 
 Radio plans are imported from the **Radio plans** page. See [Import plans from a spreadsheet](/docs/team-leads/radio-plan/#import-plans-from-a-spreadsheet).
+
+For attendance from earlier activities, see [Importing past activities](/docs/team-leads/importing-past-activities/).
 
 Save each file as CSV UTF-8. The [roster import guide](/docs/team-leads/importing-your-roster-spreadsheet/) explains upload limits, column mapping, preview, corrections and import history.
 

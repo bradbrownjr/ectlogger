@@ -281,6 +281,8 @@ def may_import_kind(a: TeamAccess, kind: str) -> bool:
         return may_edit_equipment(a)
     if kind == "radio_plans":
         return may_edit_radio_plans(a)
+    if kind == "past_activities":
+        return may_import_past_activities(a)
     return may_import(a)
 
 
@@ -2349,6 +2351,10 @@ def may_log_meeting(a: TeamAccess) -> bool:
     keep the whole roster, whatever tag_board.who_may_open says. Everyone else
     sends their own "I was there" (may_claim_attendance)."""
     return may_see_tag_boards(a) and not a.archived and (a.is_team_admin or a.roster_whole_team)
+
+
+def may_import_past_activities(a: TeamAccess) -> bool:
+    return may_log_meeting(a) and may_import(a)
 
 
 def may_add_attendees(a: TeamAccess, board) -> bool:

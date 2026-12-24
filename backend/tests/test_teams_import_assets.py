@@ -287,11 +287,11 @@ async def test_kind_gates_cover_the_whole_batch(client, db, world):
     draft = await preview(client, w, data, who="equip")
     people = await upload(client, w.team, roster, csv_bytes("Member key,First name", "001,Alex"))
     assert people.status_code == 201
-    personal = ["members", "equipment", "stations", "capabilities"]
-    for user, allowed, blocked in ((roster, personal, draft), (equip, ["assets", "sweeps"], people.json())):
+    roster_kinds = ["members", "equipment", "stations", "capabilities", "past_activities"]
+    for user, allowed, blocked in ((roster, roster_kinds, draft), (equip, ["assets", "sweeps"], people.json())):
         assert (await call(client, "GET", f"/{w.T}", user)).json()["may_import_kinds"] == allowed
         assert all(b["kind"] in allowed for b in (await call(client, "GET", path, user)).json())
-        for kind in [*personal, "assets"]:
+        for kind in [*roster_kinds, "assets"]:
             for suffix in ("template.csv", "reference-keys.csv"):
                 response = await call(client, "GET", f"{path}/{suffix}", user, params={"kind": kind, "namespace": NS})
                 assert response.status_code == (200 if kind in allowed else 403)

@@ -944,6 +944,21 @@ Tests: `backend/tests/test_teams_setup.py`, `frontend/src/utils/teamSetup.test.t
 
 ## Teams: import kinds
 
+Past activities (`past_activities`) group rows by activity key and store that
+key as `TeamExternalKey.kind = "activity"` in the source namespace. The
+import uses `access.may_import_past_activities` through the same import gates
+as the other kinds. Preview and commit load membership, activity and visit
+state together. The grouped writer uses `meetings.write_past_boards` and
+`meetings.write_past_visits` to save closed boards, visits and events in the
+team transaction. The CSV place can be blank, including for meetings.
+The hand form still requires a meeting place.
+
+Reversal checks the activity, visits and events against what the import
+left, and checks incoming board and visit references before removing
+anything. Later imports that added visits can be reversed first. The board's
+history is represented by the import batch, and submitted monthly report
+snapshots are never rewritten. See [Importing past activities](/docs/team-leads/importing-past-activities/).
+
 `backend/app/teams/imports/kinds.py` registers the members, equipment, stations, capabilities, assets, sweeps and radio plan handlers. `access.may_import_kind` gates each. A handler's `evaluate_rows` may be a coroutine, and it may add `spread_decision` (a choice that covers several rows) or `finish_reversal` (cleanup once every row is reversed). Each handler loads team state and targets, evaluates rows, applies decisions, writes and reverses records, and supplies templates and reference keys. The shared service owns batches, mapping, preview, retention and transaction boundaries. Station and capability writes use `teams/station_writes.py`, shared with the station routes. Equipment writes use `teams/equipment_writes.py`. Related keys are scoped to the team and source namespace. Import rows keep source cells and dependency details encrypted. Station tests are not imported.
 
 ## Teams: roster import

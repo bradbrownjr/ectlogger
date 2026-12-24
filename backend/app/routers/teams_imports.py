@@ -87,7 +87,8 @@ async def _detail(db, team, batch, access):
     """The batch, its mapping (or the suggested one), what still needs a
     value map, the first rows as uploaded, and the targets to choose from."""
     rows = await I.batch_rows(db, batch)
-    state = await import_kind(batch.kind).load_state(db, team.id, batch.namespace, access)
+    handler = import_kind(batch.kind)
+    state = await handler.load_state(db, team.id, batch.namespace, access)
     headers = json.loads(batch.headers)
     notes = await I.own_notes(db, batch, access)
     result = _summary(batch, await _labels(db, [batch]), await _purge_days(db, team))
@@ -101,6 +102,9 @@ async def _detail(db, team, batch, access):
                      for r in rows[:I.SAMPLE_ROWS] if r.raw is not None],
         targets=I.targets_list(state),
     )
+    preview_detail = getattr(handler, "preview_detail", None)
+    if preview_detail:
+        result.update(preview_detail(rows, state))
     return result
 
 

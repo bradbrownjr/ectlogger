@@ -11,11 +11,12 @@ left out by tag_boards.COUNTED, until the keeper confirms it.
 
 All writes run under the team lock in teams_core._team_for. The caller commits.
 """
+from collections import defaultdict, deque
 from datetime import timezone
 from types import SimpleNamespace
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 
 from app import schemas as S
 from app.models import TeamMemberTag, TeamMemberTagEvent, TeamTagBoard
@@ -82,29 +83,56 @@ def _whole_visit(board, start, end, recorded):
     return start, end
 
 
+def past_visit(board, row, recorded):
+    """Resolve blank attendance times and validate against the activity."""
+    start, end = _whole_visit(board, row.in_at or board.opened_at, row.out_at or board.closed_at, recorded)
+    return row.membership_id, start, end, row.travel_minutes
+
+
 async def _add_visits(db, board, user, entries, channel, recorded, *, pending=False, note=None):
     """One arrival and one departure event for each entry of
     (membership id, time in, time out, travel minutes)."""
     last = dict((await db.execute(select(TeamMemberTag.membership_id, func.max(TeamMemberTag.ordinal)).where(
         TeamMemberTag.board_id == board.id).group_by(TeamMemberTag.membership_id))).all())
-    visits = []
-    for membership_id, start, end, travel in entries:
-        start, end = _whole_visit(board, start, end, recorded)
-        visits.append(TeamMemberTag(
-            board_id=board.id, membership_id=membership_id, ordinal=last.get(membership_id, 0) + 1, state="out",
-            in_at=start, out_at=end, travel_minutes=travel, location_id=board.location_id,
-            place_text=board.place_text, pending=pending))
-    db.add_all(visits)
-    await db.flush()
-    for visit in visits:
+    return (await write_past_visits(db, user, [(board, entries, last)], channel, recorded,
+                                    pending=pending, note=note))[0]
+
+
+async def write_past_visits(db, user, groups, channel, recorded, *, pending=False, note=None):
+    """Write closed visits and their events. Each group supplies the board,
+    entries and previous ordinals, which an import can load together."""
+    grouped_values = []
+    for board, entries, last in groups:
+        group = []
+        for membership_id, start, end, travel in entries:
+            start, end = _whole_visit(board, start, end, recorded)
+            last[membership_id] = last.get(membership_id, 0) + 1
+            group.append(dict(
+                board_id=board.id, membership_id=membership_id, ordinal=last[membership_id], state="out",
+                in_at=start, out_at=end, travel_minutes=travel, location_id=board.location_id,
+                place_text=board.place_text, pending=pending))
+        grouped_values.append(group)
+    values = [entry for group in grouped_values for entry in group]
+    if not values:
+        return grouped_values
+    board_ids = {value["board_id"] for value in values}
+    scoped = TeamMemberTag.board_id.in_(board_ids)
+    visits = await _insert_past_records(db, TeamMemberTag, values, scoped)
+    fields = ("board_id", "membership_id", "ordinal")
+    by_visit = {tuple(getattr(visit, field) for field in fields): visit for visit in visits}
+    grouped_visits = [
+        [by_visit[tuple(value[field] for field in fields)] for value in group] for group in grouped_values
+    ]
+    events = []
+    for visit in (visit for group in grouped_visits for visit in group):
         for kind, at in (("in", visit.in_at), ("out", visit.out_at)):
             arrived = kind == "in"
-            db.add(TeamMemberTagEvent(
-                board_id=board.id, member_tag_id=visit.id, kind=kind, at=at, recorded_at=recorded,
+            events.append(dict(
+                board_id=visit.board_id, member_tag_id=visit.id, kind=kind, at=at, recorded_at=recorded,
                 recorded_by_id=user.id, channel=channel, note=note if arrived else None,
                 travel_minutes=visit.travel_minutes if arrived else None))
-    await db.flush()
-    return visits
+    await db.execute(insert(TeamMemberTagEvent).execution_options(render_nulls=True), events)
+    return grouped_visits
 
 
 async def _add_people(db, access, board, user, data, recorded):
@@ -136,26 +164,62 @@ def _label(identity):
 
 # ========== LOG A MEETING ==========
 
-async def log_meeting(db, access, user, data):
-    """A board already closed, of any kind. Its visits are over too, so nobody
-    is moved from an activity they are at now."""
-    if not A.may_log_meeting(access):
-        raise HTTPException(403, boards.DENIED)
-    recorded = now()
+def past_window(data, recorded):
     start, end = data.starts_at.astimezone(timezone.utc), data.ends_at.astimezone(timezone.utc)
     if start >= end:
         raise HTTPException(422, "The end must be later than the start.")
     if end > recorded:
         raise HTTPException(422, "This isn't over yet. To take attendance now, use Start an activity.")
-    meeting = data.kind in S.MEETING_KINDS
+    return start, end
+
+
+async def _past_board_fields(db, access, user, data, recorded):
+    if not A.may_log_meeting(access):
+        raise HTTPException(403, boards.DENIED)
+    start, end = past_window(data, recorded)
     if data.place is not None:
         fields = await boards.meeting_fields(db, access, data)
     else:
-        fields = dict(purposes=data.purposes, notes=data.notes or None)
+        fields = dict(location_id=None, place_text=None, purposes=data.purposes, notes=data.notes or None)
     fields["purposes"] = fields["purposes"] or boards.STARTING_PURPOSES.get(data.kind, [])
-    board = TeamTagBoard(
+    return dict(
         team_id=access.team_id, name=data.name, opened_at=start, closed_at=end, logged_at=recorded,
-        opened_by_id=user.id, keeper_id=user.id, closed_by_id=user.id, is_meeting=meeting, kind=data.kind, check_minutes=0, **fields)
+        opened_by_id=user.id, keeper_id=user.id, closed_by_id=user.id,
+        is_meeting=data.kind in S.MEETING_KINDS, kind=data.kind, check_minutes=0, **fields)
+
+
+async def _insert_past_records(db, model, values, scope):
+    """Insert as a batch and get the generated IDs. The team write lock also
+    covers the range read on databases without bulk INSERT RETURNING."""
+    statement = insert(model).execution_options(render_nulls=True)
+    if db.get_bind().dialect.insert_executemany_returning:
+        return list(await db.scalars(statement.returning(model), values))
+    previous = await db.scalar(select(func.max(model.id)).where(scope))
+    await db.execute(statement, values)
+    return list(await db.scalars(select(model).where(scope, model.id > (previous or 0))))
+
+
+async def write_past_boards(db, access, user, activities, recorded):
+    """The CSV writer supplies the activity fields together, without guests,
+    planned-activity links or history per board."""
+    values = [await _past_board_fields(db, access, user, data, recorded) for data in activities]
+    if not values:
+        return []
+    saved = await _insert_past_records(db, TeamTagBoard, values, TeamTagBoard.team_id == access.team_id)
+    # The database can return rows in any order. Identical boards are paired
+    # in ID order, so each file key still gets its own board.
+    fields = ("name", "kind", "opened_at", "closed_at", "location_id", "place_text", "notes")
+    by_fields = defaultdict(deque)
+    for board in sorted(saved, key=lambda item: item.id):
+        key = (*[getattr(board, field) for field in fields], tuple(board.purposes))
+        by_fields[key].append(board)
+    return [by_fields[(*[value[field] for field in fields], tuple(value["purposes"]))].popleft() for value in values]
+
+
+async def log_meeting(db, access, user, data):
+    """Log a closed board and its visits, including any hand-entered guests."""
+    recorded = now()
+    board = TeamTagBoard(**await _past_board_fields(db, access, user, data, recorded))
     db.add(board)
     await db.flush()
     if data.planned_id is not None:

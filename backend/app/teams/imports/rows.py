@@ -528,12 +528,15 @@ class RowResult:
     not_imported: List[str] = field(default_factory=list)
     apply: Dict[str, object] = field(default_factory=dict)  # what commit writes (service.py::_create_record, _update_record)
     new_key: bool = False
+    preview_context: Dict[str, object] = field(default_factory=dict)
 
     def preview(self) -> dict:
         """What the row response shows, stored encrypted while a draft."""
         preview = {"items": self.items, "suggestions": self.suggestions, "not_imported": self.not_imported}
         if self.record_created_at is not None:
             preview["created_at"] = self.record_created_at
+        if self.preview_context:
+            preview["context"] = self.preview_context
         return preview
 
 

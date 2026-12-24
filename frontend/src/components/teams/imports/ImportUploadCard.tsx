@@ -5,7 +5,7 @@ import TemplateButtons from './TemplateButtons';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { teamImportApi, type TeamImportKind } from '../../../services/api';
 import { blobErrorMessage, filenameFromDisposition, saveBlob } from '../../../utils/teamExport';
-import { IMPORT_DEFAULT_SOURCE, IMPORT_KINDS, importError, importFileProblem, importHasSource } from '../../../utils/teamImports';
+import { IMPORT_DEFAULT_SOURCE, IMPORT_KINDS, PAST_ACTIVITIES_GUIDE, importError, importFileProblem, importHasSource } from '../../../utils/teamImports';
 import { formatFileSize } from '../../../utils/teamLibrary';
 import TeamError from '../TeamError';
 
@@ -90,6 +90,7 @@ export default function ImportUploadCard({ teamId, allowed, initial, onUploaded 
         {kind === 'assets' ? 'Give each new item a key and say where it is.'
           : kind === 'sweeps' ? 'Add the antenna system first. Import past tests only.'
           : kind === 'radio_plans' ? 'One row for each line of a plan. Each plan is saved as a draft for you to adopt.'
+          : kind === 'past_activities' ? 'Use one row per person at each activity. Give those rows the same activity key.'
           : 'Import members first, then equipment, then stations, then what works on each station.'}
       </Typography>
       <TextField select label="File kind" size="small" value={kind} disabled={busy} onChange={(event) => setKind(event.target.value as TeamImportKind)} fullWidth sx={{ maxWidth: 420, '& .MuiInputBase-root': { minHeight: 44 } }}>
@@ -144,6 +145,9 @@ export default function ImportUploadCard({ teamId, allowed, initial, onUploaded 
               aria-label={`${entry.label} ${entry.value === 'radio_plans' ? 'plan names' : 'reference keys'}`} sx={{ minHeight: 44, textTransform: 'none' }}
               startIcon={<FileDownloadOutlinedIcon />}>{entry.value === 'radio_plans' ? 'Plan names' : 'Reference keys'}</Button>
           </Stack>
+          {/* The guide lists the accepted labels and gives a worked attendance example. */}
+          {entry.value === 'past_activities' && <Button href={PAST_ACTIVITIES_GUIDE}
+            sx={{ minHeight: 44, textTransform: 'none' }}>How to import past activities</Button>}
         </Box>)}
         {templateError && <Alert severity="error" sx={{ mt: 1 }}>{templateError}</Alert>}
         {keysError && <Alert severity="error" sx={{ mt: 1 }}>{keysError}</Alert>}

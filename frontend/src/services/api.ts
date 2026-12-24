@@ -3217,7 +3217,7 @@ export interface TeamImportCounts {
   reversal?: { reversed: number; kept: number };
 }
 export type TeamImportStatus = 'draft' | 'committed' | 'reversed';
-export type TeamImportKind = 'members' | 'equipment' | 'stations' | 'capabilities' | 'assets' | 'sweeps' | 'radio_plans';
+export type TeamImportKind = 'members' | 'equipment' | 'stations' | 'capabilities' | 'assets' | 'sweeps' | 'radio_plans' | 'past_activities';
 export interface TeamImportSummary {
   id: number;
   kind: TeamImportKind;
@@ -3269,6 +3269,8 @@ export interface TeamImportTarget {
   choices: { value: string; label: string }[];
 }
 export interface TeamImportDetail extends TeamImportSummary {
+  timezone?: string;
+  submitted_months?: string[];
   headers: string[];
   key_column: string | null;
   mapping: TeamImportMapping | null;
@@ -3306,6 +3308,7 @@ export interface TeamImportRow {
   decision: 'accept' | 'skip' | null;
   membership_id: number | null;
   match_membership_id: number | null;
+  duplicate_activity?: boolean;
   messages: TeamImportMessage[];
   dependency_errors?: { message_index: number; key: string; kind: 'member' | 'item' | 'item_other' | 'station' }[];
   /** The row as uploaded; null once the batch's cells are removed. */

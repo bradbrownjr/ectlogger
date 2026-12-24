@@ -4,7 +4,7 @@ summary: Bringing a roster kept in a spreadsheet into a team, starting from the 
 kind: How-to
 audience: Team administrators and roster managers over the whole team
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/importing-your-roster-spreadsheet/
@@ -17,6 +17,8 @@ An import reads a spreadsheet saved as a CSV file and adds or updates the team's
 A team administrator, or a roster manager over the whole team, can import. A roster manager over units can't, because a file can touch any record. Nobody can import into an archived team. A site administrator in admin mode can see the list of imports and nothing else.
 
 For equipment, stations and what works on each station, see [Importing equipment and stations](/docs/team-leads/importing-equipment-and-stations/).
+
+For meetings, work sessions, drills and activations, see [Importing past activities](/docs/team-leads/importing-past-activities/).
 
 ## Prepare the file
 

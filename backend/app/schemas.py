@@ -8892,9 +8892,12 @@ class MeetingGuest(AttendanceTimes):
     email: EmailStr | None = Field(None, max_length=255)
 
 
+MAX_MEETING_ATTENDEES = 500
+
+
 class TeamMeetingAttendees(TagBoardInput):
     channel: Literal["paper", "in_person"]
-    attendees: list[MeetingAttendee] = Field(default_factory=list, max_length=500)
+    attendees: list[MeetingAttendee] = Field(default_factory=list, max_length=MAX_MEETING_ATTENDEES)
     guests: list[MeetingGuest] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
@@ -8905,13 +8908,16 @@ class TeamMeetingAttendees(TagBoardInput):
         return self
 
 
-class TeamMeetingLog(TeamMeetingAttendees, MeetingFields):
+class PastActivityFields(MeetingFields):
     kind: ActivityKind = "meeting"
     name: TagLabel
     # A drill or activation may have had several, so it can be left out.
     place: MeetingPlace | None = None
     starts_at: AwareDatetime
     ends_at: AwareDatetime
+
+
+class TeamMeetingLog(TeamMeetingAttendees, PastActivityFields):
     # The planned activity this was, when nobody started it here.
     planned_id: int | None = None
 

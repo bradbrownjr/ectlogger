@@ -3,8 +3,8 @@ and retention. The router (routers/teams_imports.py) checks who may act
 (access.may_import_kind) and holds the team write lock; everything here runs
 inside that lock and adds to the caller's transaction.
 
-Each kind supplies the writes for its records. Each accepted row runs in
-its own savepoint, so a row that fails part way leaves nothing behind.
+Each kind supplies its writes. Independent rows run in savepoints. Kinds
+that share a record across rows can write their revalidated groups together.
 """
 import csv
 import inspect
@@ -15,7 +15,8 @@ from datetime import timedelta
 from typing import Dict, List, Optional
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.models import TeamImportBatch, TeamImportRow
 from app.teams import access as A
@@ -71,7 +72,7 @@ async def create_batch(db, team, actor, *, filename, data, kind, namespace) -> T
     """Read the file and store a draft batch, one row per data row with its
     cells encrypted. No preview yet: every row is "unmapped" until the
     importer saves a mapping."""
-    import_kind(kind)
+    handler = import_kind(kind)
     parsed = parse_csv(data, kind)
     name = (filename or "").strip()[-200:] or "Uploaded file"
     batch = TeamImportBatch(team_id=team.id, kind=kind, template_version=parsed.template_version,
@@ -83,9 +84,13 @@ async def create_batch(db, team, actor, *, filename, data, kind, namespace) -> T
         raise HTTPException(422, "Enter a namespace of up to 100 characters.")
     db.add(batch)
     await db.flush()
-    for number, cells in parsed.rows:
-        db.add(TeamImportRow(batch_id=batch.id, row_number=number, outcome="unmapped", messages="[]",
-                             raw=json.dumps({"cells": cells, "problem": parsed.problems.get(number)})))
+    rows = [dict(batch_id=batch.id, row_number=number, outcome="unmapped", messages="[]",
+                 raw=json.dumps({"cells": cells, "problem": parsed.problems.get(number)}))
+            for number, cells in parsed.rows]
+    if rows and getattr(handler, "write_grouped", None):
+        await db.execute(insert(TeamImportRow), rows)
+    else:
+        db.add_all(TeamImportRow(**values) for values in rows)
     await db.flush()
     return batch
 
@@ -100,6 +105,16 @@ def suggested_mapping(headers, targets=None) -> dict:
 
 
 # ========== MAPPING ==========
+
+def _prepare_grouped_row_updates(rows):
+    """Use the same UPDATE columns even when accepted and rejected rows
+    alternate. SQLAlchemy can send the resulting updates as one batch."""
+    fields = ("raw", "outcome", "key_value", "messages", "decision", "membership_id", "match_membership_id",
+              "record_id", "target_version", "target_profile_version", "changes")
+    for row in rows:
+        for field in fields:
+            flag_modified(row, field)
+
 
 def _check_value(target, value, state):
     """A value map entry for target, as stored, or raise 422."""
@@ -182,7 +197,8 @@ async def recompute(db, batch, state, *, rows=None) -> List[R.RowResult]:
     for row in rows:
         raw = _raw(row)
         inputs.append((row.row_number, raw["cells"], row.decision, row.match_membership_id, raw.get("problem")))
-    results = import_kind(batch.kind).evaluate_rows(inputs, headers, mapping, state)
+    handler = import_kind(batch.kind)
+    results = handler.evaluate_rows(inputs, headers, mapping, state)
     if inspect.isawaitable(results):  # a kind whose preview asks the database
         results = await results
     for row, result in zip(rows, results):
@@ -200,6 +216,8 @@ async def recompute(db, batch, state, *, rows=None) -> List[R.RowResult]:
         row.target_version = result.target_version
         row.target_profile_version = result.target_profile_version
         row.changes = json.dumps(result.preview(), default=str)
+    if getattr(handler, "write_grouped", None):
+        _prepare_grouped_row_updates(rows)
     batch.counts = json.dumps(R.counts(r.outcome for r in results))
     batch.version += 1
     return results
@@ -268,12 +286,13 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
     rows = await batch_rows(db, batch)
     stored = {row.id: (row.outcome, row.membership_id, row.record_id, row.target_version, row.target_profile_version)
               for row in rows}
-    created_at = {row.id: _loads(row.changes, {}).get("created_at") for row in rows}
+    previews = {row.id: _loads(row.changes, {}) for row in rows}
     stored_messages = {row.id: row.messages for row in rows}
     stored_dependencies = {row.id: _raw(row).get("dependency_errors") for row in rows}
     results = await recompute(db, batch, state, rows=rows)
-    final = []
     kind = import_kind(batch.kind)
+    write_grouped = getattr(kind, "write_grouped", None)
+    eligible = []
     # The preview stays in file order, but kits must exist before their contents.
     pairs = getattr(kind, "commit_order", zip)(rows, results)
     for row, result in pairs:
@@ -287,26 +306,26 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
             if stored_dependencies[row.id]:
                 raw["dependency_errors"] = stored_dependencies[row.id]
             row.raw = json.dumps(raw)
-            final.append("error")
             continue
         if outcome in ("skip", "review"):
-            row.outcome = "skipped" if outcome == "skip" else "review"
-            final.append(row.outcome)
+            row.outcome = "skipped" if outcome == "skip" or getattr(kind, "SKIP_UNDECIDED", False) else "review"
             continue
         if result.outcome == "skip":
             # A member's write rule may have changed since the preview.
             row.outcome = "skipped"
-            final.append(row.outcome)
             continue
-        preview = (outcome, membership_id, record_id, version_seen, profile_version_seen, created_at[row.id])
+        preview = (outcome, membership_id, record_id, version_seen, profile_version_seen,
+                   previews[row.id].get("created_at"), previews[row.id].get("context", {}).get("token"))
         current = (result.outcome, result.membership_id, result.record_id, result.target_version,
-                   result.target_profile_version, result.record_created_at)
+                   result.target_profile_version, result.record_created_at, result.preview_context.get("token"))
         if result.outcome == "error" or current != preview:
             row.outcome = "conflict"
             subject = getattr(kind, "CONFLICT_SUBJECT", "roster")
             row.messages = json.dumps(messages if result.outcome == "error" else [
                 {"column": "", "text": f"The {subject} changed after the preview, so this row was not applied."}])
-            final.append("conflict")
+            continue
+        if write_grouped:
+            eligible.append((row, result))
             continue
         try:
             async with db.begin_nested():
@@ -318,21 +337,23 @@ async def commit_batch(db, team, batch, version, state, actor) -> dict:
             # a contact value.
             row.outcome = "conflict"
             row.messages = json.dumps([{"column": "", "text": str(exc.detail)}])
-            final.append("conflict")
             continue
         row.membership_id = member_id
         row.record_id = result.record_id
         row.target_version, row.target_profile_version = version_after, profile_version
         row.changes = json.dumps(changes, default=str)
         row.outcome = ("created" if outcome == "create" else "updated" if changes["applied"] else "unchanged")
-        final.append(row.outcome)
+    if write_grouped:
+        await write_grouped(db, team, batch, eligible, state, actor)
     final_version = getattr(kind, "final_version", None)
     for row in rows:
         if row.outcome not in ("created", "updated", "unchanged"):
             row.changes = None  # nothing was applied; the cells stay in raw until retention
         elif final_version:
             row.target_version = final_version(row, state)
-    counts = R.counts(final)
+    if write_grouped:
+        _prepare_grouped_row_updates(rows)
+    counts = R.counts(row.outcome for row in rows)
     batch.counts = json.dumps(counts)
     batch.status = "committed"
     batch.committed_at, batch.committed_by_id = now(), actor.id
@@ -405,17 +426,22 @@ async def reverse_batch(db, team, batch, version, state, actor) -> dict:
         raise HTTPException(409, "This import was already reversed.")
     if batch.purged_at is not None:
         raise HTTPException(409, "This import is too old to reverse.")
-    await _refuse_if_newer_import(db, team, batch, actor)
     reversed_rows = kept = 0
     rows = await batch_rows(db, batch)
     kind = import_kind(batch.kind)
+    reverse_grouped = getattr(kind, "reverse_grouped", None)
+    if reverse_grouped:
+        await reverse_grouped(db, team, batch, rows, state)
+    else:
+        await _refuse_if_newer_import(db, team, batch, actor)
     reversal_order = getattr(kind, "reversal_order", None)
     if batch.kind == "capabilities":
         rows.reverse()
     elif reversal_order:
         rows = await reversal_order(db, team, rows, state)
     for index, row in enumerate(rows):
-        await kind.reverse_row(db, team, batch, row, state, actor)
+        if not reverse_grouped:
+            await kind.reverse_row(db, team, batch, row, state, actor)
         if batch.kind == "capabilities" and row.outcome == "reversed":
             for earlier in rows[index + 1:]:
                 if earlier.record_id == row.record_id and earlier.outcome == "created" and earlier.target_version == row.target_version - 1:
@@ -531,7 +557,7 @@ def row_response(row, notes: Optional[OwnNotes]) -> dict:
     raw = _raw(row)
     result = {
         "id": row.id, "row_number": row.row_number, "key_value": row.key_value, "outcome": row.outcome,
-        "decision": row.decision, "membership_id": row.membership_id,
+        "decision": "accept" if row.decision == "second" else row.decision, "membership_id": row.membership_id,
         "match_membership_id": row.match_membership_id, "messages": json.loads(row.messages or "[]"),
         "cells": row_cells(row, notes),
     }
@@ -544,6 +570,8 @@ def row_response(row, notes: Optional[OwnNotes]) -> dict:
                      for item in items]
         result.update(items=items, suggestions=changes["suggestions"],
                       not_imported=changes["not_imported"])
+        if changes.get("context", {}).get("duplicate"):
+            result["duplicate_activity"] = True
     elif changes is not None:
         result["applied"] = changes.get("applied", {})
         if notes is not None and notes.about(row):

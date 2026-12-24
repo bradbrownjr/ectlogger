@@ -93,9 +93,9 @@ export default function ImportRowCard({ row, name, kind, targets, headers, colum
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         {/* A choice on a radio plan's line covers the whole plan. */}
         {choices.addNew && <Button variant="outlined" disabled={busy} onClick={() => onDecide('accept', null)} sx={{ minHeight: 44 }}>
-          {kind === 'members' ? choices.addNewLabel : kind === 'radio_plans' ? 'Include plan' : 'Accept'}</Button>}
+          {row.duplicate_activity ? 'Import as a second activity' : kind === 'members' ? choices.addNewLabel : kind === 'radio_plans' ? 'Include plan' : 'Accept'}</Button>}
         {choices.skip && <Button variant="outlined" color="inherit" disabled={busy} onClick={() => onDecide('skip', null)} sx={{ minHeight: 44 }}>
-          {kind === 'radio_plans' ? 'Skip plan' : 'Skip'}</Button>}
+          {row.duplicate_activity ? 'Skip activity' : kind === 'radio_plans' ? 'Skip plan' : 'Skip'}</Button>}
       </Stack>
     </Stack>}
 
