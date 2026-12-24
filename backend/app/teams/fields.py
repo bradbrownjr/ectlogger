@@ -19,6 +19,7 @@ FIELD_GROUPS = {
     "share_with_team": A.SHARING, "share_with_section": A.SHARING,
     "share_changed_at": A.SHARING, "share_changed_by_id": A.SHARING,
     "share_changed_reason": A.SHARING, "skills": A.SKILLS, "other_memberships": A.SKILLS,
+    "license_class": A.SKILLS, "winlink_address": A.SKILLS,
     "background_check": A.BACKGROUND, "background_check_on": A.BACKGROUND,
     "background_check_sent_on": A.BACKGROUND, "background_check_submitted_on": A.BACKGROUND,
     "background_check_agency_id": A.BACKGROUND,

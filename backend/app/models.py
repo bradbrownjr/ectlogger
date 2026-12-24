@@ -2271,6 +2271,8 @@ class TeamMemberProfile(Base):
     participation = Column(Text, nullable=False, default="[]")  # JSON list of constants.PARTICIPATION
     skills = Column(Text, nullable=True)
     other_memberships = Column(Text, nullable=True)
+    license_class = Column(String(40))  # as the member says it: "General", "Amateur Extra"
+    winlink_address = Column(String(100))
     # External attendees (5.19). Their agency title is not a team appointment.
     guest_agency = Column(String(200))
     guest_title = Column(String(200))
@@ -3006,6 +3008,43 @@ class TeamSectionLink(Base):
     accepted_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     ended_at = Column(UTCDateTime, nullable=True)
     ended_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class TeamCountySheet(Base):
+    """What a team's county information sheet says that no other record holds
+    (5.23): meetings, repeaters, nets run elsewhere. One per team, made on the
+    first save. The rest of the sheet is read from the roster, agencies and
+    schedules each time (app/teams/county_sheets.py).
+
+    fields: a JSON object, schemas.CountySheetFields. Encrypted, since a
+    meeting link lets anyone in."""
+    __tablename__ = "team_county_sheets"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, unique=True)
+    fields = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    confirmed_at = Column(UTCDateTime)
+    confirmed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
+class TeamSectionCounty(Base):
+    """A county on a section's own list (5.23). team_id: the linked team that
+    covers it, whose sheet is shown while the link is active. fields: what the
+    section wrote down itself (schemas.SectionCountyFields), for a county with
+    no team here. It is kept when a team takes over and is never copied into
+    the team's records. Names are unique in a section with case folded;
+    county_sheets.py checks it."""
+    __tablename__ = "team_section_counties"
+
+    id = Column(Integer, primary_key=True)
+    section_team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="SET NULL"), index=True)
+    vacant = Column(Boolean, nullable=False, default=False, server_default="0")  # known to have no EC
+    fields = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    confirmed_at = Column(UTCDateTime)
+    version = Column(Integer, nullable=False, default=1)
 
 
 class TeamMemberInvite(Base):

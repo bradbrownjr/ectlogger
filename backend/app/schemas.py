@@ -1,6 +1,6 @@
 from pydantic import AwareDatetime as AnyAwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union
-from pydantic import AfterValidator
+from pydantic import AfterValidator, StringConstraints
 from datetime import date, datetime, time, timedelta, timezone
 from app.models import LOCKABLE_USER_FIELDS, UserRole, NetStatus, StationStatus, FormDisposition, TrafficAction, RelayMethod, TrafficTestCategory
 from app.auth import validate_password_strength
@@ -4315,6 +4315,8 @@ class TeamActions(BaseModel):
     link_section: bool
     answer_section_link: bool
     see_section_share: bool
+    see_county_sheet: bool
+    see_counties: bool
     apply: bool
     # Team pages only (teams_core.py::_overview), so the roster's actions read as before.
     manage_training: bool = False
@@ -4646,6 +4648,9 @@ class TeamSectionPerson(BaseModel):
     name: str | None
     callsign: str | None
     titles: list[str]
+    # Leaders only. The Winlink address only with their contact details.
+    license_class: str | None = None
+    winlink_address: str | None = None
     contact: TeamSectionContact | None = None
 
 
@@ -4705,6 +4710,8 @@ class TeamProfileUpdate(BaseModel):
     participation: list[Literal["home", "mobile", "field", "remote"]] | None = None
     skills: TeamLongText | None = None
     other_memberships: TeamLongText | None = None
+    license_class: str | None = Field(None, max_length=40)
+    winlink_address: str | None = Field(None, max_length=100)
     # The step, and each step's date (background_check_on is the approved
     # date); Checked by is one of the team's served agencies. Who may set which
     # is access.py (BACKGROUND, may_mark_background_submitted).
@@ -5653,6 +5660,8 @@ class TeamMemberResponse(BaseModel):
     share_changed_reason: str | None = None
     skills: str | None = None
     other_memberships: str | None = None
+    license_class: str | None = None
+    winlink_address: str | None = None
     background_check: str | None = None
     background_check_on: date | None = None
     background_check_sent_on: date | None = None
@@ -9622,3 +9631,100 @@ class TeamTagSheet(BaseModel):
     blank: bool
     layout: TeamTagSheetLayout
     rows: list[TeamTagSheetRow]
+
+
+# ========== COUNTY INFORMATION SHEETS (app/teams/county_sheets.py) ==========
+
+CountyText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+CountyLine = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+
+
+def _web_address(value: str) -> str:
+    """Empty, or an http(s) address: these are shown as links."""
+    if value and not re.match(r"https?://[^\s/]+", value, re.I):
+        raise ValueError("Enter a web address that starts with https://")
+    return value
+
+
+CountyLink = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500), AfterValidator(_web_address)]
+
+
+class CountySheetFields(BaseModel):
+    """What no other record holds. Empty means not stated."""
+    website: CountyLink = ""
+    meetings: CountyText = ""
+    meeting_link: CountyLink = ""
+    other_nets: CountyText = ""
+    repeaters: CountyText = ""
+    events: CountyText = ""
+
+
+class SectionCountyFields(CountySheetFields):
+    """A section's own notes for a county with no team here."""
+    ec: CountyLine = ""
+    alternate: CountyLine = ""
+    contact: CountyLine = ""
+    agencies: CountyText = ""
+
+
+class CountySheetUpdate(BaseModel):
+    """version is 0 for a sheet nobody has saved yet."""
+    version: int = Field(ge=0, strict=True)
+    fields: CountySheetFields | None = None
+    confirm: bool = False
+
+
+class CountySheetNet(BaseModel):
+    id: int
+    name: str
+    when: str
+    frequencies: list[str]
+
+
+class CountySheetBase(BaseModel):
+    team_id: int
+    team_name: str
+    leaders: list[TeamSectionPerson] | None  # null: the team doesn't share its leadership
+    agencies: list[str]
+    nets: list[CountySheetNet]
+    fields: CountySheetFields
+    confirmed_at: datetime | None
+    missing: list[str]
+    version: int
+
+
+class CountySheet(CountySheetBase):
+    may_edit: bool
+    shared: bool
+
+
+class SectionCountyCreate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    team_id: int | None = None
+    vacant: bool = False
+    fields: SectionCountyFields | None = None  # null leaves what the section wrote down
+
+
+class SectionCountyUpdate(SectionCountyCreate):
+    version: int = Field(ge=1, strict=True)
+
+
+class SectionCountyRow(BaseModel):
+    """source: team (its sheet), section (what the section wrote) or
+    not_shared. id is null for a linked team not on the section's list."""
+    id: int | None
+    version: int | None
+    name: str
+    vacant: bool
+    team_id: int | None
+    team_name: str | None
+    source: Literal["team", "section", "not_shared"]
+    section_fields: SectionCountyFields | None
+    sheet: CountySheetBase | None
+    confirmed_at: datetime | None
+    missing: list[str]
+
+
+class SectionDirectory(BaseModel):
+    counties: list[SectionCountyRow]
+    may_edit: bool

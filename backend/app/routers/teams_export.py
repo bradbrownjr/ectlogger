@@ -48,6 +48,7 @@ LABELS = {
     "share_with_team": "Share with team", "share_with_section": "Share with section",
     "share_changed_at": "Sharing changed", "share_changed_by_id": "Sharing changed by (account ID)",
     "share_changed_reason": "Reason for sharing change", "skills": "Skills", "other_memberships": "Other memberships",
+    "license_class": "License class", "winlink_address": "Winlink address",
     # The step, each step's date, and the agency that checked (by name). Never the form or a result.
     "background_check": "Background check", "background_check_sent_on": "Background check sent",
     "background_check_submitted_on": "Background check submitted", "background_check_on": "Background check approved",

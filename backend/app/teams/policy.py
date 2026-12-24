@@ -165,6 +165,7 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("section_share.net_participation", True, GRANT_TEAM_ADMIN, "5.22", "Share section net participation"),
     PolicyEntry("section_share.meeting_attendance", True, GRANT_TEAM_ADMIN, "5.22", "Share section meeting attendance"),
     PolicyEntry("section_share.deputy_named", True, GRANT_TEAM_ADMIN, "5.22", "Share whether a deputy is named"),
+    PolicyEntry("section_share.county_sheet", True, GRANT_TEAM_ADMIN, "5.23", "Share the county information sheet"),
     PolicyEntry("section_share.capabilities", True, GRANT_TEAM_ADMIN, "5.22", "Share capability counts"),
 )}
 

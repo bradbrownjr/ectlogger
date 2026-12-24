@@ -75,6 +75,8 @@ export const MEMBER_FIELD_GROUPS = {
   share_changed_reason: 'sharing',
   skills: 'skills',
   other_memberships: 'skills',
+  license_class: 'skills',
+  winlink_address: 'skills',
   background_check: 'background',
   background_check_on: 'background',
   background_check_sent_on: 'background',

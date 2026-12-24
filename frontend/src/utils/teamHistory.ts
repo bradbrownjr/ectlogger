@@ -184,6 +184,11 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.asset_owner_changed': 'Changed an equipment owner',
   'team.asset_owner_restored': 'Restored an equipment owner',
   'team.asset_report_exported': 'Downloaded an equipment report',
+  'team.county_added': 'Added a county',
+  'team.county_changed': 'Changed a county',
+  'team.county_removed': 'Removed a county',
+  'team.county_sheet_changed': 'Changed the county sheet',
+  'team.county_sheet_confirmed': 'Confirmed the county sheet',
   'team.coverage_result_added': 'Added a coverage result',
   'team.coverage_result_changed': 'Changed a coverage result',
   'team.coverage_result_removed': 'Removed a coverage result',
@@ -286,7 +291,7 @@ const FIELD_LABELS: Record<string, string> = {
   email: 'email', email_mode: 'email source', phone_cell: 'cell phone', phone_home: 'home phone',
   ok_to_text: 'okay to text', ok_to_call: 'okay to call', address: 'street address',
   share_with_team: 'sharing with the team', share_with_section: 'sharing with the section',
-  other_memberships: 'other memberships', background_check: 'background check',
+  license_class: 'license class', winlink_address: 'Winlink address', other_memberships: 'other memberships', background_check: 'background check',
   background_check_on: 'background check approved date', background_check_sent_on: 'background check sent date',
   background_check_submitted_on: 'background check submitted date', background_check_agency_id: 'background check agency',
   stage: 'member status', joined_on: 'date joined', historical_on: 'date left',
@@ -541,6 +546,11 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'radio_plan.restored':
       // Which plan and version, never what it says.
       extra = [typeof details.name === 'string' && details.name, typeof details.number === 'number' && `version ${details.number}`].filter(Boolean).join(', ');
+      break;
+    case 'team.county_added':
+    case 'team.county_changed':
+    case 'team.county_removed':
+      extra = String(details.name ?? '');
       break;
     case 'team.coverage_result_added':
     case 'team.coverage_result_changed':

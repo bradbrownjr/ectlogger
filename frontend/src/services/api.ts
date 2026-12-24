@@ -1014,6 +1014,8 @@ export interface TeamActions {
   link_section: boolean;
   answer_section_link: boolean;
   see_section_share: boolean;
+  see_county_sheet: boolean;
+  see_counties: boolean;
   apply: boolean;
   // Sent on the team page (not the roster's actions): Manage > Training.
   manage_training?: boolean;
@@ -1172,6 +1174,9 @@ export interface TeamSectionPerson {
   name: string | null;
   callsign: string | null;
   titles: string[];
+  /** Leaders only; the Winlink address only with their contact details. */
+  license_class?: string | null;
+  winlink_address?: string | null;
   contact?: TeamSectionContact | null;
 }
 export interface TeamSectionShare {
@@ -1233,6 +1238,8 @@ export interface TeamProfileUpdate {
   participation?: ('home' | 'mobile' | 'field' | 'remote')[] | null;
   skills?: string | null;
   other_memberships?: string | null;
+  license_class?: string | null;
+  winlink_address?: string | null;
   background_check?: TeamBackgroundCheckStep | null;
   /** The approved date. Each step keeps its own date (sent, submitted, approved). */
   background_check_on?: string | null;
@@ -1662,6 +1669,8 @@ export interface TeamMemberResponse {
   issued_items?: TeamIssuedItem[];
   skills?: string | null;
   other_memberships?: string | null;
+  license_class?: string | null;
+  winlink_address?: string | null;
   background_check?: TeamBackgroundCheckStep | null;
   background_check_on?: string | null;
   background_check_sent_on?: string | null;
@@ -2552,6 +2561,53 @@ export const teamCoverageApi = {
   add: (teamId: number, data: CoverageEntryFields) => api.post<CoverageEntry>(`${coveragePath(teamId)}/results`, data),
   update: (teamId: number, id: number, data: CoverageEntryFields & TeamVersion) => api.put<CoverageEntry>(`${coveragePath(teamId)}/results/${id}`, data),
   remove: (teamId: number, id: number, version: number) => api.delete(`${coveragePath(teamId)}/results/${id}`, { params: { version } }),
+};
+
+// ========== COUNTY INFORMATION SHEETS (backend routers/teams_county_sheets.py) ==========
+/** What no other record holds. Empty means not stated. */
+export interface CountySheetFields { website: string; meetings: string; meeting_link: string; other_nets: string; repeaters: string; events: string }
+export interface SectionCountyFields extends CountySheetFields { ec: string; alternate: string; contact: string; agencies: string }
+export type CountyMissing = 'ec' | 'alternate' | 'nets' | 'repeaters' | 'confirmed';
+export interface CountySheetBase {
+  team_id: number;
+  team_name: string;
+  /** Null: the team doesn't share its leadership. */
+  leaders: TeamSectionPerson[] | null;
+  agencies: string[];
+  nets: { id: number; name: string; when: string; frequencies: string[] }[];
+  fields: CountySheetFields;
+  confirmed_at: string | null;
+  missing: CountyMissing[];
+  /** 0 until the first save. */
+  version: number;
+}
+export interface CountySheet extends CountySheetBase { may_edit: boolean; shared: boolean }
+export interface SectionCountyRow {
+  /** Null for a linked team that isn't on the section's list. */
+  id: number | null;
+  version: number | null;
+  name: string;
+  vacant: boolean;
+  team_id: number | null;
+  team_name: string | null;
+  source: 'team' | 'section' | 'not_shared';
+  section_fields: SectionCountyFields | null;
+  sheet: CountySheetBase | null;
+  confirmed_at: string | null;
+  missing: CountyMissing[];
+}
+export interface SectionDirectory { counties: SectionCountyRow[]; may_edit: boolean }
+/** fields null: leave what the section wrote down as it is. */
+export interface SectionCountyChange { name: string; team_id: number | null; vacant: boolean; fields: SectionCountyFields | null }
+
+export const countySheetApi = {
+  get: (teamId: number) => api.get<CountySheet>(`${teamPath(teamId)}/county-sheet`),
+  save: (teamId: number, data: TeamVersion & { fields?: CountySheetFields; confirm?: boolean }) => api.put<CountySheet>(`${teamPath(teamId)}/county-sheet`, data),
+  counties: (sectionId: number) => api.get<SectionDirectory>(`${teamPath(sectionId)}/counties`),
+  workbook: (sectionId: number) => api.get<Blob>(`${teamPath(sectionId)}/counties/workbook`, { responseType: 'blob' }),
+  addCounty: (sectionId: number, data: SectionCountyChange) => api.post<SectionDirectory>(`${teamPath(sectionId)}/counties`, data),
+  changeCounty: (sectionId: number, id: number, data: SectionCountyChange & TeamVersion) => api.put<SectionDirectory>(`${teamPath(sectionId)}/counties/${id}`, data),
+  removeCounty: (sectionId: number, id: number, version: number) => api.delete(`${teamPath(sectionId)}/counties/${id}`, { params: { version } }),
 };
 
 // ========== TEAM EQUIPMENT (backend routers/teams_assets.py) ==========

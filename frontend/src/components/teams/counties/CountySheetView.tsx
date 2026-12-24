@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react';
+import { Box, Link, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import Sensitive from '../../shared/Sensitive';
+import type { SectionCountyRow, TeamSectionPerson } from '../../../services/api';
+import { confirmedDay, isEc, NOT_SHARED, NOT_STATED, personLine, SECTION_FIELDS, SHEET_FIELDS } from '../../../utils/countySheets';
+
+// ---------- One line of the sheet: what it is, and what it says ----------
+function Line({ label, children }: { label: string; children: ReactNode }) {
+  return <Box data-pdf-avoid-break sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, columnGap: 2, py: 0.75, borderBottom: 1, borderColor: 'divider' }}>
+    <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
+    <Typography component="dd" sx={{ m: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{children || <Box component="span" sx={{ color: 'text.secondary' }}>{NOT_STATED}</Box>}</Typography>
+  </Box>;
+}
+
+// ---------- The EC or an alternate. Contact details only with that person's consent ----------
+function Leader({ person, printing }: { person: TeamSectionPerson; printing: boolean }) {
+  const { contact } = person;
+  const hide = (kind: 'email' | 'phone', value: string) => (printing ? value : <Sensitive kind={kind} value={value} />);
+  const phones = [contact?.phone_cell, contact?.phone_home].filter((phone): phone is string => Boolean(phone));
+  return <Line label={isEc(person) ? 'EC' : 'Alternate'}>
+    {personLine(person)} ({person.titles.join(', ')}){'\n'}
+    {contact ? <>Email: {contact.email ? hide('email', contact.email) : NOT_STATED.toLowerCase()}{'\n'}
+      Phone: {phones.length ? phones.map((phone, index) => <span key={phone}>{index > 0 && ', '}{hide('phone', phone)}</span>) : NOT_STATED.toLowerCase()}{'\n'}</>
+      : <>Email, phone and Winlink: {NOT_SHARED.toLowerCase()}{'\n'}</>}
+    License: {person.license_class || NOT_STATED.toLowerCase()}
+    {contact && <>{'\n'}Winlink: {person.winlink_address || NOT_STATED.toLowerCase()}</>}
+  </Line>;
+}
+
+// ========== ONE COUNTY'S SHEET ==========
+// The team's own sheet, or what the section wrote down for a county with no
+// team here. What isn't known is said, never left blank. printing shows
+// contact details that Public mode hides on screen.
+export default function CountySheetView({ row, printing = false }: { row: SectionCountyRow; printing?: boolean }) {
+  if (row.source === 'not_shared') return <Typography color="text.secondary">This team doesn&apos;t share its county sheet.</Typography>;
+  const { sheet } = row;
+  const typed = sheet?.fields ?? row.section_fields;
+  return <Box component="dl" sx={{ m: 0 }}>
+    {/* ---------- From the team's roster, agencies and schedules ---------- */}
+    {sheet && <>
+      {sheet.leaders === null && <Line label="EC and alternates">{NOT_SHARED}</Line>}
+      {sheet.leaders && !sheet.leaders.some(isEc) && <Line label="EC">{row.vacant ? 'Vacant' : ''}</Line>}
+      {sheet.leaders?.map((person, index) => <Leader key={index} person={person} printing={printing} />)}
+      {sheet.leaders && sheet.leaders.every(isEc) && <Line label="Alternate">{''}</Line>}
+      <Line label="Supported agencies">{sheet.agencies.join('\n')}</Line>
+      <Line label="Nets on ECTLogger">{sheet.nets.length > 0 && sheet.nets.map((net, index) => <span key={net.id}>
+        {index > 0 && '\n'}<Link component={RouterLink} to={`/scheduler/${net.id}`}>{net.name}</Link>{[' ' + net.when, ...net.frequencies].map((text) => `,${text.startsWith(' ') ? '' : ' '}${text}`).join('')}
+      </span>)}</Line>
+    </>}
+    {/* ---------- Typed by the section ---------- */}
+    {row.section_fields && !sheet && SECTION_FIELDS.map(({ key, label }) => {
+      const value = row.section_fields?.[key] ?? '';
+      return <Line key={key} label={label}>{key === 'ec' && row.vacant ? 'Vacant' : key === 'contact' && value && !printing ? <Sensitive kind="phone" value={value} /> : value}</Line>;
+    })}
+    {typed && SHEET_FIELDS.map(({ key, label, link }) => <Line key={key} label={label}>
+      {link && typed[key] ? <Link href={typed[key]} target="_blank" rel="noopener noreferrer">{typed[key]}</Link> : typed[key]}
+    </Line>)}
+    <Line label="Last confirmed">{row.confirmed_at ? confirmedDay(row.confirmed_at) : 'Not confirmed yet'}</Line>
+  </Box>;
+}

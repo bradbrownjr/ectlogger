@@ -62,6 +62,8 @@ Dates are written YYYY-MM-DD, such as 2026-12-08. A date written M/D/YYYY or D/M
 | Deployment | Whether the person can be sent out | Willing, Unable, Not willing, Conditional or Unknown |
 | Participation | How the person takes part | Home, Mobile, Field or Remote. More than one is fine, separated by a semicolon, a comma or a slash, such as Home; Mobile |
 | Skills | Skills or background | Text |
+| License class | The person's FCC license class | Text, such as General |
+| Winlink address | The person's Winlink address | Text |
 | Other memberships | Other teams or groups the person belongs to | Text |
 | Background check | Where the member's background check stands | Not started, Sent, Submitted, Approved or Unknown. The older answers still work: Yes is read as Approved and No as Not started |
 | Background check sent | When the team gave the member the form | A date |

@@ -6,6 +6,7 @@ import MemberDialog from '../MemberDialog';
 import TitleLink from '../../shared/TitleLink';
 import TeamError from '../TeamError';
 import SectionSummary from '../SectionSummary';
+import TeamSheetPanel from '../counties/TeamSheetPanel';
 import { ManagementButton, ManagementFeedback, ManagementList, managementRow } from './ManagementControls';
 import { useManagementData, useManagementMutation } from './managementRequests';
 import { loadSettings, SettingSwitch } from './SettingsTab';
@@ -193,5 +194,6 @@ export default function SectionTab({ team, refreshTeam }: { team: TeamDetail; re
   return <Stack spacing={3} divider={<Divider />}>
     <OwnSectionLink team={team} refreshTeam={refreshTeam} />
     {team.actions.change_settings && <ShareSettings team={team} />}
+    {team.actions.see_county_sheet && <TeamSheetPanel teamId={team.id} />}
   </Stack>;
 }

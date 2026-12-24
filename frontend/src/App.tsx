@@ -67,6 +67,7 @@ import TeamOpenActions from './pages/teams/TeamOpenActions';
 import TeamRadioPlan from './pages/teams/TeamRadioPlan';
 import TeamRadioPlanEdit from './pages/teams/TeamRadioPlanEdit';
 import TeamRadioPlans from './pages/teams/TeamRadioPlans';
+import TeamCounties from './pages/teams/TeamCounties';
 import TeamCoverage from './pages/teams/TeamCoverage';
 import TeamLocations from './pages/teams/TeamLocations';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
@@ -385,6 +386,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/deployments/:calloutId" element={<TeamCallout />} />
           <Route path="/teams/:teamId/deployments/:calloutId/edit" element={<TeamCalloutEdit />} />
           {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}
+          <Route path="/teams/:teamId/counties" element={<TeamCounties />} />
           <Route path="/teams/:teamId/coverage" element={<TeamCoverage />} />
           <Route path="/teams/:teamId/locations" element={<TeamLocations />} />
           <Route path="/teams/invite/:token" element={<TeamInvite />} />

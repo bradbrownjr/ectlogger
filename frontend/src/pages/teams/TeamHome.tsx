@@ -7,6 +7,7 @@ import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import CellTowerIcon from '@mui/icons-material/CellTower';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import SettingsInputAntennaIcon from '@mui/icons-material/SettingsInputAntenna';
@@ -30,7 +31,8 @@ import AdminRequestPanel from '../../components/teams/AdminRequestPanel';
 import NeedsAttention from '../../components/teams/NeedsAttention';
 import { ProgramChips } from '../../components/teams/TeamIdentity';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamAgencyApi, teamApi, teamAssetApi, teamCoverageApi, teamLibraryApi, teamLocationApi, type TeamAgency, type TeamAsset, type TeamCoverageData, type TeamDetail, type TeamLibraryItem, type TeamLocationList, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
+import { countySheetApi, teamAgencyApi, teamApi, teamAssetApi, teamCoverageApi, teamLibraryApi, teamLocationApi, type SectionCountyRow, type TeamAgency, type TeamAsset, type TeamCoverageData, type TeamDetail, type TeamLibraryItem, type TeamLocationList, type TeamSectionLinkResponse, type TeamSectionShare } from '../../services/api';
+import { countiesTileText } from '../../utils/countySheets';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
 import { mayManageTeam } from '../../utils/teams';
@@ -73,6 +75,7 @@ export default function TeamHome() {
   usePageName(team?.name);
   const [share, setShare] = useState<TeamSectionShare | null>(null);
   const [links, setLinks] = useState<TeamSectionLinkResponse[] | null>(null);
+  const [counties, setCounties] = useState<SectionCountyRow[] | null>(null);
   const [error, setError] = useState('');
   const [extraError, setExtraError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
@@ -106,6 +109,7 @@ export default function TeamHome() {
       if (detail.kind === 'team' && detail.actions.see_section_share && !detail.actions.see_full_roster) requests.push(teamApi.sectionShare(id).then((result) => { if (active) setShare(result.data); }));
       if (detail.kind === 'section' && detail.actions.see_members_view) requests.push(teamApi.sectionLinks(id).then((result) => { if (active) setLinks(result.data); }));
       // Tile counts are extras: a refused or failed read leaves that tile's plain description.
+      if (detail.actions.see_counties) requests.push(countySheetApi.counties(id).then((result) => { if (active) setCounties(result.data.counties); }).catch(() => undefined));
       requests.push(teamLibraryApi.list(id).then((result) => { if (active) setLibraryItems(result.data.items); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamAssetApi.list(id).then((result) => { if (active) setAssets(result.data.items); }).catch(() => undefined));
       if (detail.actions.see_members_view) requests.push(teamRadioPlanApi.list(id).then((result) => { if (active) setRadioPlans(result.data.plans); }).catch(() => undefined));
@@ -171,6 +175,8 @@ export default function TeamHome() {
       {links && <SectionLinks links={links} />}
       {/* ========== TILES: the one way into each area (DESIGN.md "One Way In") ========== */}
       <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+        {/* A section's leadership only (access.may_see_counties). */}
+        {team.actions.see_counties && <HomeTile icon={<MapOutlinedIcon />} title="Counties" status={countiesTileText(counties)} to={`/teams/${team.id}/counties`} />}
         {/* Teammates and staff (access.may_see_tag_boards). */}
         {team.actions.see_tag_boards && <HomeTile icon={<HowToRegOutlinedIcon />} title="Activities" status={activitiesTileText(activities.boards)} to={activityPath(team.id)} />}
         {/* Shows for whoever may see the directory; the roster page is its own check. */}

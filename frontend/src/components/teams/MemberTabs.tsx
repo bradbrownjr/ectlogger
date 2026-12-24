@@ -38,7 +38,7 @@ export type MemberTabId = 'about' | 'contact' | 'participation' | 'stations' | '
 
 export function memberTabs(member: TeamMemberResponse) {
   const tabs: { id: MemberTabId; label: string }[] = [];
-  if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships'])
+  if (member.actions.manage || present(member, ['name', 'callsign', 'gmrs_callsign', 'titles', 'unit_number', 'stage', 'skills', 'other_memberships', 'license_class', 'winlink_address'])
     || Boolean(member.custom_fields?.length)) {
     tabs.push({ id: 'about', label: 'About' });
   }
@@ -112,6 +112,8 @@ export function AboutTab({ form, children }: { form: ProfileForm; children?: Rea
       </>}
       <TextValue form={form} field="callsign" label="Callsign" maxLength={50} editOnly />
       <TextValue form={form} field="gmrs_callsign" label="GMRS callsign" maxLength={50} />
+      <TextValue form={form} field="license_class" label="License class" maxLength={40} />
+      <TextValue form={form} field="winlink_address" label="Winlink address" maxLength={100} />
       <TextValue form={form} field="other_memberships" label="Other teams" multiline maxLength={2000} />
       <TextValue form={form} field="skills" label="Background skills" multiline maxLength={2000} />
     </FieldGrid>

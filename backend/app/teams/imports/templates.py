@@ -57,6 +57,8 @@ EXAMPLE_VALUES = {
     "deployment": ("Willing", "Conditional", ""),
     "participation": ("Home; Mobile", "Home", ""),
     "skills": ("Packet radio, first aid", "", ""),
+    "license_class": ("General", "Technician", ""),
+    "winlink_address": ("W1PINE@winlink.org", "", ""),
     "other_memberships": ("Example County SKYWARN", "", ""),
     "background_check": ("Approved", "Sent", ""),
     "background_check_sent_on": ("2025-01-05", "2026-11-20", ""),

@@ -93,6 +93,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team coverage](/docs/team-leads/coverage/)** covers which locations can reach each other by radio, matching a net's sites to the team's locations, adding older results, and what still needs testing.
 
+**[County sheets](/docs/team-leads/county-sheets/)** covers the page your section reads about your county, confirming it, and for section leaders, every county's EC, nets and repeaters in one list.
+
 **[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.
 
 **[Training](/docs/team-leads/training/)** — Choosing the courses your team asks for, marking which are required, recording what members have taken, and seeing who still needs a course or a renewal.

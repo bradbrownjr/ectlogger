@@ -370,6 +370,26 @@ def may_answer_section_link(section: TeamAccess) -> bool:
     return section.is_section_team and section.is_team_admin and not section.archived
 
 
+def may_see_county_sheet(a: TeamAccess) -> bool:
+    """A team's county information sheet (5.23): its administrators and
+    whole-team roster managers, and the linked section's leadership while the
+    team shares it (routers/teams_county_sheets.py)."""
+    return not a.is_section_team and (may_see_section_share(a) or a.roster_whole_team)
+
+
+def may_manage_county_sheet(a: TeamAccess) -> bool:
+    return a.is_team_admin and not a.archived and not a.is_section_team
+
+
+def may_see_counties(a: TeamAccess) -> bool:
+    """A section's directory: the same people a county team's link shares with."""
+    return a.is_section_team and (a.is_team_admin or a.roster_whole_team or a.is_support_admin)
+
+
+def may_manage_counties(a: TeamAccess) -> bool:
+    return a.is_section_team and not a.archived and (a.is_team_admin or a.roster_whole_team)
+
+
 def may_see_section_share(a: TeamAccess) -> bool:
     """What linked section leadership read (5.22). The team's own
     administrator may preview it."""
@@ -408,6 +428,8 @@ def team_actions(a: TeamAccess, existing_stage: Optional[str]) -> Dict[str, bool
         "link_section": may_link_section(a),
         "answer_section_link": may_answer_section_link(a),
         "see_section_share": may_see_section_share(a),
+        "see_county_sheet": may_see_county_sheet(a),
+        "see_counties": may_see_counties(a),
         "apply": may_apply(a, existing_stage),
     }
 

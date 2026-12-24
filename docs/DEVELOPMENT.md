@@ -1110,6 +1110,19 @@ Screens: **Manage > More fields** (`components/teams/manage/FieldsTab.tsx`) is g
 
 Tests: `backend/tests/test_teams_coverage.py`, `frontend/src/utils/teamCoverage.test.ts`.
 
+## Teams: county sheets
+
+`app/teams/county_sheets.py` builds one sheet per county for a section (hub 5.22, 5.23; revision `0049_county_sheets`).
+
+- **Worked out on every read** from titles, profiles, agencies and schedules. `TeamCountySheet` stores only what no other record holds, as encrypted JSON, with the date it was confirmed.
+- **Leadership goes through `teams_core.py::_share_people`**, the section share's own rule, so an email, phone or Winlink address needs that person's consent. `leaders: null` means the team turned leadership sharing off, which is not a gap.
+- **Agencies by name only**, and never a `team_only` schedule.
+- **`TeamSectionCounty`** is the section's own list. While its `team_id` has an active link the team's sheet is shown and the section's `fields` are kept unread. A write with `fields: null` leaves them alone, so a form that never showed them can't blank them.
+- A linked team missing from the list appears by itself, with `id: null`.
+- The routes take `{section_id}`, like the section links, so the gate tests probe them as a section's.
+
+Tests: `backend/tests/test_teams_county_sheets.py`, `backend/tests/county_gate_cases.py`, `frontend/src/utils/countySheets.test.ts`.
+
 ## Teams: radio plans
 
 A team's radio plan (`teams/radio_plans.py`, `routers/teams_radio_plans.py`,
