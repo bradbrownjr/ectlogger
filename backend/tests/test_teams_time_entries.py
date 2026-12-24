@@ -193,3 +193,13 @@ async def test_when_no_reminder_is_sent(client, db, w, outbox, monkeypatch, why)
     await db.commit()
     assert await remind(db, w, APRIL_2) == 0 and outbox == []
     assert w.team.report_reminded_at is None
+
+
+async def test_a_mistyped_year_is_refused_with_a_message(client, db, w):
+    a = await w.person("KC1AAA")
+    await db.commit()
+    await log(client, w, a, status=422, day="9999-12-31", start="20:00", end="01:00")
+    for start, end in (("0001-01-01T00:00:00+05:00", "0001-01-01T01:00:00+05:00"), ("9999-12-31T22:00:00-05:00", "9999-12-31T23:00:00-05:00")):
+        times = {"kind": "drill", "name": "Drill", "starts_at": start, "ends_at": end}
+        for path, extra in (("planned-activities", {}), ("tag-boards/meetings", {"channel": "in_person"})):
+            assert (await call(client, "POST", f"/{w.team.id}/{path}", w.lead, {**times, **extra})).status_code == 422

@@ -144,7 +144,7 @@ The team's administrators, the site's administrators and the leaders of the sect
 - **The team's administrators** can approve or decline it at any time.
 - **A site administrator** can approve it after 7 days, or sooner by giving a reason. If the team has no administrator who can sign in, there is no wait.
 - **Approving** makes that person a team administrator. Nobody loses a permission, so an administrator who comes back finds the team as they left it.
-- **Withdraw** takes back your own request. After a decline, the same person can ask again in 7 days.
+- **Withdraw** takes back your own request. After a decline, the same person can ask again in 7 days. One person can ask up to 3 times a day.
 
 The new administrator can then [hand over](/docs/team-leads/open-actions/#hand-over-a-members-work) what the earlier one held, and change their record. A net schedule has its own manager, and a co-manager or a site administrator can pass it to someone else.
 

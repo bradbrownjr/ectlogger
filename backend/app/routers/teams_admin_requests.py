@@ -1,8 +1,8 @@
 """Asking for a new team administrator (app/teams/admin_requests.py)."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import schemas as S
 from app.audit import record_event
@@ -70,6 +70,11 @@ async def ask(team_id: int, data: S.AdminRequestCreate, db: Db, user: SignedIn, 
         TeamAdminRequest.status == "declined", TeamAdminRequest.decided_at > now - R.ASK_AGAIN).limit(1))
     if declined:
         raise HTTPException(409, "Your last request was declined less than 7 days ago.")
+    asked = await db.scalar(select(func.count(TeamAdminRequest.id)).where(
+        TeamAdminRequest.team_id == team.id, TeamAdminRequest.requested_by_id == user.id,
+        TeamAdminRequest.requested_at > now - timedelta(days=1)))
+    if asked >= R.REQUESTS_PER_DAY:
+        raise HTTPException(429, f"You have asked {R.REQUESTS_PER_DAY} times in the last day. Try again tomorrow.")
     if data.membership_id not in {p.membership_id for p in await R.candidates(db, team.id)}:
         raise HTTPException(422, NOT_ELIGIBLE)
     row = TeamAdminRequest(team_id=team.id, membership_id=data.membership_id, reason=data.reason, requested_at=now,

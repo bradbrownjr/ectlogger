@@ -1,4 +1,4 @@
-from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import AwareDatetime as AnyAwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from typing import Annotated, Optional, List, Literal, Dict, Any, Union
 from pydantic import AfterValidator
 from datetime import date, datetime, time, timedelta, timezone
@@ -74,6 +74,11 @@ class UserBase(BaseModel):
                 if callsign and not re.match(r'^[A-Z0-9/]+$', callsign):
                     raise ValueError(f'Callsign {callsign} must contain only uppercase letters, numbers, and forward slashes')
         return v or []
+
+
+# A time with its offset. Years outside these bounds are typing mistakes, and
+# the ends of Python's own range fail when moved to another time zone.
+AwareDatetime = Annotated[AnyAwareDatetime, Field(ge=datetime(1900, 1, 1, tzinfo=timezone.utc), le=datetime(2200, 1, 1, tzinfo=timezone.utc))]
 
 
 class UserCreate(UserBase):
@@ -9086,7 +9091,7 @@ class TimeEntryInput(BaseModel):
     model_config = {"extra": "forbid", "str_strip_whitespace": True}
     what: str = Field(min_length=1, max_length=200)
     purpose: MeetingPurpose
-    day: date = Field(ge=date(2000, 1, 1))
+    day: date = Field(ge=date(2000, 1, 1), le=date(2200, 1, 1))
     start: time | None = None
     end: time | None = None  # at or before start means the next day
     minutes: int | None = Field(None, ge=1, le=1440, strict=True)

@@ -21,6 +21,8 @@ from app.teams.open_actions import people_of
 WAIT = timedelta(days=7)
 # After a no, the same person waits this long to ask again. Anyone else may ask.
 ASK_AGAIN = timedelta(days=7)
+# Each request emails every administrator, and withdrawing one lets another be sent.
+REQUESTS_PER_DAY = 3
 
 
 async def pending(db, team_id):

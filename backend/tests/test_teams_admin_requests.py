@@ -175,3 +175,15 @@ async def test_the_site_list_and_the_second_administrator_line(c, db):
     assert "second_admin" in await kinds("team_admin") and "second_admin" not in await kinds("roster_mgr")
     await c.answer("team_admin", "approve")
     assert "second_admin" not in await kinds("team_admin")
+
+
+async def test_withdrawing_and_asking_again_cannot_send_emails_without_end(c, db, outbox):
+    for _ in range(R.REQUESTS_PER_DAY):
+        await c.ask()
+        await c.answer("member", "withdraw")
+    sent = len(outbox)
+    assert sent
+    await c.ask(status=429)
+    assert len(outbox) == sent
+    # Somebody else on the team still can.
+    await c.ask(by="teammate", person="member")
