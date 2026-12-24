@@ -9,15 +9,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.models import Team, TeamPlannedActivity, TeamSectionLink
+from app.models import Team, TeamPlannedActivity, TeamSectionLink, User
 from app.services.ical_feed import _utc_stamp, escape_text, write_calendar
 from app.services.schedule_occurrences import get_occurrences
+from app.teams.access import activity_team_identities
 from app.utils import redact_contact_info
 
 
 @dataclass(frozen=True)
 class CalendarEntry:
-    team: str
+    team: str | None  # None: a team that isn't listed, which this reader may not be told of
     name: str
     kind: str
     start: datetime
@@ -36,15 +37,20 @@ class CalendarEntry:
 
 async def section_entries(
     db: AsyncSession, section: Team, start: datetime, end: datetime, now: datetime,
-    *, member_teams: Set[int] = frozenset(),
+    *, viewer: User | None = None, member_teams: Set[int] = frozenset(),
 ) -> list[CalendarEntry]:
-    """Make the same calendar entries for all outputs. Only teammates get plan paths."""
-    teams = dict((await db.execute(
-        select(Team.id, Team.name).join(TeamSectionLink, TeamSectionLink.team_id == Team.id)
+    """Make the same calendar entries for all outputs. Only teammates get plan paths.
+    viewer: None for the public link. A team that isn't listed keeps its name from
+    outsiders here as on its nets' own pages (access.may_see_public_page)."""
+    teams = set(await db.scalars(
+        select(Team.id).join(TeamSectionLink, TeamSectionLink.team_id == Team.id)
         .where(TeamSectionLink.section_team_id == section.id, TeamSectionLink.status == "active",
                Team.archived_at.is_(None))
-    )).all())
-    teams[section.id] = section.name
+    ))
+    names = {ident: team.name for ident, team in (await activity_team_identities(db, viewer, team_ids=teams)).items()}
+    # Its members read this page, and its administrators named the public link after it.
+    names[section.id] = section.name
+    teams.add(section.id)
     nets = await get_occurrences(db, start, end, now, public_team_ids=list(teams))
     # The link is public, so names get the same scrub as the personal feed's.
     entries = []
@@ -55,7 +61,7 @@ async def section_entries(
         else:
             path = f"/scheduler/{net.template_id}"
             uid = f"schedule-{net.template_id}-{_utc_stamp(net.start)}"
-        entries.append(CalendarEntry(teams[net.team_id], redact_contact_info(net.name), "net", net.start,
+        entries.append(CalendarEntry(names.get(net.team_id), redact_contact_info(net.name), "net", net.start,
                                      net.start + timedelta(hours=1), net.is_cancelled, uid, path))
 
     plan = TeamPlannedActivity
@@ -71,7 +77,7 @@ async def section_entries(
         # Include creation time so deleting and reusing a row id gives a new UID.
         identity = f"section-calendar:{row.team_id}:{row.id}:{row.created_at.isoformat()}"
         uid = hmac.digest(settings.secret_key.encode(), identity.encode(), "sha256").hex()
-        entries.append(CalendarEntry(teams[row.team_id], redact_contact_info(row.name), row.kind, row.starts_at,
+        entries.append(CalendarEntry(names.get(row.team_id), redact_contact_info(row.name), row.kind, row.starts_at,
                                      row.ends_at, row.cancelled, uid, path))
     return sorted(entries, key=lambda entry: (entry.start, entry.name, entry.uid))
 
@@ -89,9 +95,10 @@ def section_ical(section: Team, entries: list[CalendarEntry], now: datetime) -> 
         properties = [
             f"UID:{entry.uid}@{host}", f"DTSTAMP:{stamp}",
             f"DTSTART:{_utc_stamp(entry.start)}", f"DTEND:{_utc_stamp(entry.end)}",
-            f"SUMMARY:{escape_text(entry.name)}", f"DESCRIPTION:{escape_text(entry.team)}",
-            f"CATEGORIES:{escape_text(entry.kind)}",
+            f"SUMMARY:{escape_text(entry.name)}", f"CATEGORIES:{escape_text(entry.kind)}",
         ]
+        if entry.team is not None:
+            properties.append(f"DESCRIPTION:{escape_text(entry.team)}")
         if entry.kind == "net":
             properties.append(f"URL:{origin}{entry.path}")
         events.append(properties)

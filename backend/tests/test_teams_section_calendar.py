@@ -175,6 +175,37 @@ async def test_content_and_live_privacy(client, db):
     await check_county(True, True)
 
 
+async def test_unlisted_team_is_named_only_to_its_members_and_section_leaders(client, db):
+    w, _, _ = await _world(db)
+    now = datetime.now(timezone.utc)
+    admin, reader = w.users["s_admin"], w.users["stranger"]
+    path, params = f"/api/teams/{w.S}/calendar", _params(now)
+    feed = await _issue(client, path, admin)
+    db.add(Net(name="County net", team_id=w.B, owner_id=admin.id, status=NetStatus.SCHEDULED,
+               scheduled_start_time=(now + timedelta(days=2)).replace(tzinfo=None)))
+    w.b.discoverable = False
+    await db.commit()
+
+    async def named(user):
+        page = await client.get(path, params=params, headers=auth_headers(user))
+        download = await client.get(path + "/download.ics", params=params, headers=auth_headers(user))
+        entry = next(entry for entry in page.json()["entries"] if entry["name"] == "County net")
+        assert "SUMMARY:County net" in download.text
+        assert (w.b.name in download.text) is (entry["team"] is not None)
+        return entry["team"]
+
+    assert await named(admin) == w.b.name
+    assert await named(reader) is None
+    public = (await client.get(feed)).text
+    assert "SUMMARY:County net" in public and w.b.name not in public
+    await _membership(db, w.b, reader)
+    await db.commit()
+    assert await named(reader) == w.b.name
+    w.b.discoverable = True
+    await db.commit()
+    assert f"DESCRIPTION:{w.b.name}\r\n" in (await client.get(feed)).text
+
+
 async def test_permissions_feed_lifecycle_and_team_deletion(client, db):
     w, _, _ = await _world(db)
     admin = w.users["s_admin"]

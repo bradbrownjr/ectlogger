@@ -120,7 +120,7 @@ function Entry({ entry }: { entry: SectionCalendarEntry }) {
       {entry.path ? <Link component={RouterLink} to={entry.path} underline="hover">{entry.name}</Link> : entry.name}
     </Typography>
     <Typography component="div" variant="caption" color="text.secondary">
-      {entry.team} · {entry.kind === 'net' ? 'Net' : kindLabels[entry.kind]}
+      {entry.team && `${entry.team} · `}{entry.kind === 'net' ? 'Net' : kindLabels[entry.kind]}
     </Typography>
     <Typography component="div" variant="caption" color="text.secondary">{time}{entry.cancelled && ' · Cancelled'}</Typography>
   </Box>;

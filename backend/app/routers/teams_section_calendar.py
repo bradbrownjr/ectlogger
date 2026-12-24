@@ -50,7 +50,7 @@ async def read_calendar(section_id: int, start: AwareDatetime, end: AwareDatetim
     _window(start, end)
     now = datetime.now(timezone.utc)
     member_teams = set(await db.scalars(A.teammate_team_ids(user.id)))
-    entries = await section_entries(db, team, start, end, now, member_teams=member_teams)
+    entries = await section_entries(db, team, start, end, now, viewer=user, member_teams=member_teams)
     response.headers.update(NO_STORE)
     return dict(section=team.name, entries=[entry.page_fields() for entry in entries],
                 feed=_feed_fields(await _get_feed(db, team)),
@@ -63,7 +63,7 @@ async def download_calendar(section_id: int, start: AwareDatetime, end: AwareDat
     team, _ = await _team_for(db, section_id, user, A.may_see_section_calendar)
     _window(start, end)
     now = datetime.now(timezone.utc)
-    entries = await section_entries(db, team, start, end, now)
+    entries = await section_entries(db, team, start, end, now, viewer=user)
     return Response(section_ical(team, entries, now), media_type=MEDIA_TYPE,
                     headers={**NO_STORE, "Content-Disposition": 'attachment; filename="section-calendar.ics"'})
 

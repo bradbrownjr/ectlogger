@@ -25,6 +25,8 @@ Open it from the section team's page: the **Section calendar** tile. Times are i
 
 For a planned activity the calendar shows the team, the name, the kind, the date and the time. The place, the details, who is coming and who planned it stay with the team. You can open an activity from the calendar only if you are on the team that planned it.
 
+A linked team that isn't [listed on the Teams page](/docs/team-leads/setting-up-a-team/) keeps its name private here too. Its entries show without the team's name in the calendar link, and to section members who aren't on that team. The section's leaders still see the name.
+
 A team's entries leave the calendar when its link to the section ends or the team is archived.
 
 ## Download a month

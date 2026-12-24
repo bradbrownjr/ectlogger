@@ -2,7 +2,8 @@ import api from './api';
 import type { ActivityKind } from './teamTagBoards';
 
 export interface SectionCalendarEntry {
-  team: string;
+  /** null: a team that isn't listed on the Teams page, unless you are on it or lead the section. */
+  team: string | null;
   kind: 'net' | ActivityKind;
   name: string;
   start: string;
