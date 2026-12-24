@@ -22,8 +22,9 @@ In the team means a linked membership at a teammate stage
 
 The switch means nothing without a team, so saving one on a net with no team
 is refused (check_team_only), and so is a team administrator's unlink while
-it is on (teams/activity.py). A row that has the switch and no team anyway
-reads as an ordinary net.
+it is on (teams/activity.py). Only deleting a team leaves the switch on with
+no team (teams/deletion.py). Such a net has no members, so it is kept to the
+people running it until its manager turns Team only off or chooses a team.
 """
 from typing import Dict, Iterable, Optional, Set
 
@@ -48,9 +49,9 @@ TEAM_ONLY_NEEDS_TEAM = "Team only needs a team. Choose a team, or turn Team only
 
 
 def is_team_only(activity) -> bool:
-    """Whether a net or schedule is team only: the switch is on and it has a
-    team."""
-    return bool(activity.team_only) and activity.team_id is not None
+    """Whether a net or schedule is team only. True with no team too, so
+    deleting a team never opens its nets to everyone."""
+    return bool(activity.team_only)
 
 
 def check_team_only(activity) -> None:
@@ -68,7 +69,7 @@ def on_net_list(user: Optional[User]):
     counts only nets the viewer gets. The same rule as net_outsiders."""
     if user is not None and is_admin(user):
         return None
-    shown = [Net.team_only == False, Net.team_id.is_(None)]  # noqa: E712
+    shown = [Net.team_only == False]  # noqa: E712
     if user is not None:
         shown += [Net.team_id.in_(teammate_team_ids(user.id)), runs_net_filter(user.id)]
     return or_(*shown)

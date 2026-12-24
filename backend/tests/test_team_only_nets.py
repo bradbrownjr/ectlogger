@@ -382,12 +382,21 @@ async def test_the_team_cannot_unlink_a_team_only_net(client, db, w, kind):
     assert (await client.delete(url, headers=headers(w.users["lead"]))).status_code == 204
 
 
-async def test_a_switch_with_no_team_reads_as_an_ordinary_net(client, db, w):
-    """No route saves this; a row that has it anyway hides nothing."""
+async def test_team_only_with_no_team_is_kept_to_the_people_running_it(client, db, w):
+    """Left behind when the team is deleted (teams/deletion.py): it doesn't open to everyone."""
     net = await add_net(db, w, team_only=True, team_id=None)
+    for outsider in (None, w.users["stranger"], w.users["lead"]):
+        assert net.id not in await listed(client, outsider)
+    shown = await detail(client, net, w.users["stranger"])
+    assert (shown["team_only"], shown["may_take_part"]) == (True, False)
+    assert (await check_in(client, net, w.users["stranger"])).status_code == 403
+    runs = await db.get(User, net.owner_id)
+    assert net.id in await listed(client, runs)
+    assert (await check_in(client, net, runs)).status_code == 201
+    # Its manager opens it.
+    resp = await client.put(f"/api/nets/{net.id}", json={"team_only": False}, headers=headers(runs))
+    assert resp.status_code == 200, resp.text
     assert net.id in await listed(client, None)
-    assert (await detail(client, net, None))["team_only"] is False
-    assert (await check_in(client, net, w.users["stranger"])).status_code == 201
 
 
 async def test_copying_a_net(client, db, w):

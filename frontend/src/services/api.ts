@@ -1063,6 +1063,8 @@ export interface TeamOverview extends TeamIdentity {
   programs: string[];
   discoverable: boolean;
   archived: boolean;
+  /** When an archived team is deleted, if an administrator asked for that. */
+  delete_after?: string | null;
   actions: TeamActions;
 }
 export interface TeamListItem extends TeamOverview {
@@ -2081,6 +2083,8 @@ export const teamApi = {
   update: (id: number, data: TeamUpdate) => api.patch<TeamDetail>(teamPath(id), data),
   archive: (id: number, version: number) => api.post<TeamDetail>(`${teamPath(id)}/archive`, { version }),
   restore: (id: number, version: number) => api.post<TeamDetail>(`${teamPath(id)}/restore`, { version }),
+  /** Archives the team and sets the date it is deleted. `name` is the team's name, typed to confirm. */
+  remove: (id: number, version: number, name: string) => api.post<TeamDetail>(`${teamPath(id)}/delete`, { version, name }),
   settings: (id: number) => api.get<TeamSettingResponse[]>(`${teamPath(id)}/settings`),
   setSetting: (id: number, key: string, data: TeamSettingUpdate) => api.put<TeamSettingResponse>(`${teamPath(id)}/settings/${encodeURIComponent(key)}`, data),
   units: (id: number) => api.get<TeamUnitResponse[]>(`${teamPath(id)}/units`),

@@ -148,7 +148,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Approve or decline that request | The team's administrators; a site administrator in admin mode, after 7 days or with a reason |
 | Read the [monthly report](/docs/team-leads/monthly-report/) | Team administrators and roster managers |
 | Change the monthly report, mark it as submitted or reopen it | Team administrators and roster managers over the whole team, while the team isn't archived |
-| Change team details, list or archive, restore | Team administrators |
+| Change team details, list or archive, delete, restore | Team administrators |
 | Change settings, units and permissions | Team administrators, while the team isn't archived |
 | Open [Setup](/docs/team-leads/setting-up-a-team/#setup) | Team administrators. Read only while the team is archived |
 | Read the team's [decisions](/docs/team-leads/setting-up-a-team/#read-the-decisions) and the hints beside its settings | Team administrators and roster managers; admins in admin mode. Nobody can change a decision |

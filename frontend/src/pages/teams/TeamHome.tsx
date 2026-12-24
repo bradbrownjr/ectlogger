@@ -25,6 +25,7 @@ import ComingUp from '../../components/teams/boards/ComingUp';
 import { StartPlanned } from '../../components/teams/boards/PlannedActions';
 import type { Planned } from '../../services/teamPlanned';
 import { nextPlanned } from '../../utils/planned';
+import TeamArchivedNotice from '../../components/teams/TeamArchivedNotice';
 import TeamNets from '../../components/teams/TeamNets';
 import SectionSummary from '../../components/teams/SectionSummary';
 import GettingStarted from '../../components/teams/GettingStarted';
@@ -149,11 +150,13 @@ export default function TeamHome() {
   const mayManage = Boolean(team && mayManageTeam(team.actions));
 
   const overview = team && <Stack spacing={2}>
+      <TeamArchivedNotice team={team} />
       {/* ========== A REQUEST FOR A NEW ADMINISTRATOR ========== */}
       <AdminRequestPanel place="top" teamId={team.id} state={adminRequest} onChanged={() => setReload((value) => value + 1)} />
       {/* ========== CALLOUTS WAITING FOR THE VIEWER ========== */}
-      {/* Shows for each open callout that names them and has no answer from them to its current version. */}
-      {waitingForMe(callouts).map((item) => <Alert key={item.id} severity="warning" action={<Button color="inherit" component={RouterLink}
+      {/* Shows for each open callout that names them and has no answer from them to its current version.
+          Not on an archived team, where nobody can answer. */}
+      {!team.archived && waitingForMe(callouts).map((item) => <Alert key={item.id} severity="warning" action={<Button color="inherit" component={RouterLink}
         to={`/teams/${team.id}/deployments/${item.id}`} sx={{ minHeight: 44 }}>Answer</Button>}>
         {item.exercise ? `${EXERCISE_HEADING} deployment` : 'Deployment'}: {item.title}. {item.my_answer ? 'It has changed since you answered.' : 'No answer from you yet.'}
       </Alert>)}

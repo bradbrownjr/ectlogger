@@ -114,6 +114,11 @@ def may_edit_team(a: TeamAccess) -> bool:
     return a.is_team_admin
 
 
+def may_delete_team(a: TeamAccess) -> bool:
+    """Set the team to be deleted, archived or not. Restoring it is may_edit_team."""
+    return a.is_team_admin
+
+
 def may_link_activity(a: TeamAccess) -> bool:
     """Count a net or schedule toward this team, or remove it from the team's list."""
     return a.is_team_admin and not a.archived

@@ -78,7 +78,7 @@ Net control can still log any station it hears, members or not. A station logged
 
 Nets made from a schedule start with its team and its **Team only** setting. Changing the schedule changes only the nets it makes after that.
 
-**Team only** needs a team. To take the team off, turn **Team only** off in the same save. If you choose another team instead, the net becomes that team's. The old team's administrators can't unlink the net from their team page while the switch is on, since that would open it to everyone.
+**Team only** needs a team. To take the team off, turn **Team only** off in the same save. If you choose another team instead, the net becomes that team's. The old team's administrators can't unlink the net from their team page while the switch is on, since that would open it to everyone. If the team is deleted, the net stays closed to everyone except the people running it until its manager turns the switch off or chooses another team.
 
 ### Using a logo that's already here
 

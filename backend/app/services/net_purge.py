@@ -54,6 +54,10 @@ FORCE_DELETE: Set[Tuple[str, str]] = {
 PROTECTED_TABLES = frozenset({"users", "frequencies"})
 
 
+# PostgreSQL takes 32,767 parameters in a statement and SQLite 32,766 by default.
+MAX_IDS = 10_000
+
+
 @dataclass
 class _Reference:
     table: object  # sqlalchemy Table
@@ -95,6 +99,13 @@ async def _delete_rows(
     if not ids:
         return
     already.update(ids)
+    # A team's history can be longer than one statement's parameter limit.
+    if len(ids) > MAX_IDS:
+        ordered = sorted(ids)
+        already.difference_update(ids)
+        for start in range(0, len(ordered), MAX_IDS):
+            await _delete_rows(db, table, set(ordered[start:start + MAX_IDS]), deleted, force_delete)
+        return
     id_list = sorted(ids)
 
     for ref in references_to(table.name, force_delete):
@@ -192,6 +203,16 @@ async def _broadcast_deleted(net_id: int, template_id: Optional[int]) -> None:
         }, net_id)
     except Exception as e:
         logger.error("NET_PURGE", f"Could not announce deletion of net {net_id}: {e}")
+
+
+async def delete_table_rows(db: AsyncSession, table, ids: Set[int]) -> Dict[str, Set[int]]:
+    """Delete these rows of *table* and everything that belongs to them,
+    without committing. Returns what was deleted, per table. A team's purge
+    (teams/deletion.py) uses it, so it follows the same rules as a net's."""
+    deleted: Dict[str, Set[int]] = {}
+    await _delete_rows(db, table, ids, deleted)
+    _forget_deleted(db, deleted)
+    return deleted
 
 
 async def delete_net_rows(db: AsyncSession, net_id: int, force_delete: bool = False) -> Dict[str, Set[int]]:

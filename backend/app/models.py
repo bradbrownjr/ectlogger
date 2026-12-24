@@ -2181,6 +2181,8 @@ class Team(Base):
     created_at = Column(UTCDateTime, nullable=False)
     updated_at = Column(UTCDateTime, nullable=True)
     archived_at = Column(UTCDateTime, nullable=True)
+    # When the daily job removes the team and its records; only on an archived team (teams/deletion.py).
+    delete_after = Column(UTCDateTime, nullable=True)
     # The last email about a monthly report not yet submitted (teams/report_reminders.py).
     report_reminded_at = Column(UTCDateTime, nullable=True)
     version = Column(Integer, nullable=False, default=1)  # stale-edit check (6.1)

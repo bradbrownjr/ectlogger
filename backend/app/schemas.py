@@ -1119,7 +1119,7 @@ class NetResponse(NetBase):
             'poll_question': net.poll_question,
             'authenticated': net.authenticated or False,
             'participants_only': net.participants_only or False,
-            'team_only': bool(net.team_only) and net.team_id is not None,
+            'team_only': bool(net.team_only),
             # A group's address is for the people who can edit the net, not
             # every viewer (it would hand anyone a way to mail the group).
             'distribution_list': net.distribution_list if (actions or {}).get('edit') else None,
@@ -1349,7 +1349,7 @@ class NetTemplateResponse(NetTemplateBase):
             'poll_question': template.poll_question,
             'authenticated': template.authenticated or False,
             'participants_only': template.participants_only or False,
-            'team_only': bool(template.team_only) and template.team_id is not None,
+            'team_only': bool(template.team_only),
             # Only for the people who can edit the schedule (see NetResponse)
             'distribution_list': template.distribution_list if can_manage else None,
             'is_active': template.is_active,
@@ -4395,6 +4395,11 @@ class TeamVersion(BaseModel):
     version: int = Field(ge=1, strict=True)
 
 
+class TeamDeletion(TeamVersion):
+    """POST /teams/{id}/delete. name: the team's name, typed to confirm."""
+    name: str = Field(max_length=200)
+
+
 class TeamClearContact(TeamVersion):
     """POST .../clear-contact. delete_training (off unless sent): also delete
     the former member's training records, level sign-offs and certificate
@@ -4437,6 +4442,8 @@ class TeamOverview(TeamIdentity):
     programs: list[str]
     discoverable: bool
     archived: bool
+    # The date an archived team is deleted, when an administrator asked for that.
+    delete_after: datetime | None = None
     actions: TeamActions
 
 

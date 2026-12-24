@@ -31,7 +31,7 @@ Applications, settings and permissions have no tab for you. The **Manage** page 
 
 ## What you can never do
 
-With one exception, below, admin mode never writes. You can't edit a record, add a person, change a setting, give or take away a permission, approve an application, send an invite, or archive a team. Those stay with the team's own administrators. You can't choose a new administrator for a team yourself. A member has to ask.
+With one exception, below, admin mode never writes. You can't edit a record, add a person, change a setting, give or take away a permission, approve an application, send an invite, or archive or delete a team. Those stay with the team's own administrators. You can't choose a new administrator for a team yourself. A member has to ask.
 
 You can't download anything. Both roster exports and **Download my record** refuse with "Leave admin mode to download a record." The roster is read on screen only.
 
@@ -83,7 +83,7 @@ Adding, changing and retiring an entry each write a row to the [activity log](/d
 
 ## Other team events in the log
 
-These events show up in the activity log under **Teams**, whoever caused them: a team created, archived or restored, a permission granted or revoked, a section link requested, accepted, declined or ended, a team application approved, and a team member's status changed.
+These events show up in the activity log under **Teams**, whoever caused them: a team created, archived, restored, set to be deleted or deleted, a permission granted or revoked, a section link requested, accepted, declined or ended, a team application approved, and a team member's status changed.
 
 ## When an account is deleted or merged
 

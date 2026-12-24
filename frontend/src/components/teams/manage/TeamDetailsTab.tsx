@@ -8,6 +8,8 @@ import TeamError from '../TeamError';
 import TeamProgramsField from '../TeamProgramsField';
 import CountryRegionFields from '../CountryRegionFields';
 import { countryValue } from '../../../utils/teamPlaces';
+import { formatReportShortDate } from '../../../utils/dateUtils';
+import DeleteTeamDialog from './DeleteTeamDialog';
 import { ManagementButton, ManagementFooter } from './ManagementControls';
 import { useManagementMutation } from './managementRequests';
 
@@ -18,7 +20,7 @@ function teamFields(team: TeamDetail) {
   };
 }
 
-// ========== TEAM DETAILS AND ARCHIVE ==========
+// ========== TEAM DETAILS, ARCHIVE AND DELETE ==========
 export default function TeamDetailsTab({ team, onUpdate }: {
   team: TeamDetail;
   onUpdate: (team: TeamDetail) => void;
@@ -26,20 +28,22 @@ export default function TeamDetailsTab({ team, onUpdate }: {
   const [draft, setDraft] = useState<{ base: TeamDetail; fields: ReturnType<typeof teamFields> }>();
   const form = draft?.fields ?? teamFields(team);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const confirming = archiveOpen || deleteOpen;
   const [saved, setSaved] = useState(false);
-  // What the archive confirmation says about callouts still open; empty when there are none.
+  // What both confirmations say about callouts still open; empty when there are none.
   const [calloutNote, setCalloutNote] = useState('');
   const { busy, error, run, clearError } = useManagementMutation();
   const dirty = Boolean(draft && JSON.stringify(form) !== JSON.stringify(teamFields(draft.base)));
 
   useEffect(() => {
-    if (!archiveOpen) return undefined;
+    if (!confirming) return undefined;
     let active = true;
     setCalloutNote('');
     teamCalloutApi(team.id).list().then(({ data }) => { if (active) setCalloutNote(openCalloutsNote(data.callouts)); })
       .catch(() => { if (active) setCalloutNote('Could not check for open deployments.'); });
     return () => { active = false; };
-  }, [archiveOpen, team.id]);
+  }, [confirming, team.id]);
 
   function change<K extends keyof typeof form>(field: K, value: typeof form[K]) {
     // Keep the version the editor saw when they began editing, even if another tab refreshes access.
@@ -73,8 +77,20 @@ export default function TeamDetailsTab({ team, onUpdate }: {
       onUpdate(data);
       setDraft(undefined);
       setArchiveOpen(false);
+      setDeleteOpen(false);
       setSaved(false);
     });
+  }
+
+  // Archive, delete and restore change version. Keep the draft if the team fields stayed the same.
+  function showArchived(data: TeamDetail) {
+    setArchiveOpen(false);
+    setDeleteOpen(false);
+    setSaved(false);
+    setDraft((current) => current && JSON.stringify(teamFields(current.base)) === JSON.stringify(teamFields(data))
+      ? { ...current, base: data }
+      : current);
+    onUpdate(data);
   }
 
   function changeArchive(archive: boolean) {
@@ -82,22 +98,22 @@ export default function TeamDetailsTab({ team, onUpdate }: {
     if (version == null) return;
     void run(archive ? 'archive' : 'restore', archive ? 'Could not archive the team.' : 'Could not restore the team.', async () => {
       const { data } = await (archive ? teamApi.archive(team.id, version) : teamApi.restore(team.id, version));
-      setArchiveOpen(false);
-      setSaved(false);
-      // Archive and restore change version. Keep the draft if the team fields stayed the same.
-      setDraft((current) => current && JSON.stringify(teamFields(current.base)) === JSON.stringify(teamFields(data))
-        ? { ...current, base: data }
-        : current);
-      onUpdate(data);
+      showArchived(data);
     });
+  }
+
+  function deleteTeam(name: string) {
+    const version = team.version;
+    if (version == null) return;
+    void run('delete', 'Could not delete the team.', async () => { showArchived((await teamApi.remove(team.id, version, name)).data); });
   }
 
   return <Stack spacing={3}>
     {/* ========== TEAM FORM ========== */}
     <Box component="form" onSubmit={save}>
       <Stack spacing={2}>
-        {/* Archive errors stay in the open confirmation. */}
-        {!archiveOpen && error && <TeamError message={error} onReload={reloadTeam} />}
+        {/* Archive and delete errors stay in the open confirmation. */}
+        {!confirming && error && <TeamError message={error} onReload={reloadTeam} />}
         {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
         <TextField label="Team name" value={form.name} required inputProps={{ maxLength: 200 }}
           disabled={Boolean(busy)} onChange={(event) => change('name', event.target.value)} />
@@ -119,18 +135,25 @@ export default function TeamDetailsTab({ team, onUpdate }: {
         onDiscard={() => { setDraft(undefined); clearError(); setSaved(false); }} />
     </Box>
 
-    {/* ========== ARCHIVE OR RESTORE ========== */}
-    <Box>
+    {/* ========== ARCHIVE, RESTORE OR DELETE ========== */}
+    {team.delete_after && <Alert severity="warning">This team will be deleted on {formatReportShortDate(team.delete_after)}. Restore it to keep it.</Alert>}
+    <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
       {team.archived
         ? <ManagementButton variant="outlined" onClick={() => changeArchive(false)} busy={busy === 'restore'} disabled={Boolean(busy)}>Restore</ManagementButton>
         : <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)}
           onClick={() => { clearError(); setArchiveOpen(true); }}>Archive team</ManagementButton>}
-    </Box>
+      {!team.delete_after && <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)}
+        onClick={() => { clearError(); setDeleteOpen(true); }}>Delete team</ManagementButton>}
+    </Stack>
     {/* Confirm before the team is hidden from public discovery. */}
     {archiveOpen && <MemberDialog title="Archive team" action="Archive" color="error" busy={busy === 'archive'}
       error={error} onReload={reloadTeam} onClose={() => { setArchiveOpen(false); clearError(); }} onSubmit={() => changeArchive(true)}>
       <Typography>Archiving hides the team from public discovery and stops new applications. It pauses roster, settings, unit and permission changes. The team keeps its records and any existing section link. A team administrator can restore it.</Typography>
       {calloutNote && <Alert severity="warning">{calloutNote}</Alert>}
     </MemberDialog>}
+    {deleteOpen && <DeleteTeamDialog team={team} busy={busy === 'delete'} error={error} onReload={reloadTeam}
+      onClose={() => { setDeleteOpen(false); clearError(); }} onDelete={deleteTeam}>
+      {calloutNote && <Alert severity="warning">{calloutNote}</Alert>}
+    </DeleteTeamDialog>}
   </Stack>;
 }

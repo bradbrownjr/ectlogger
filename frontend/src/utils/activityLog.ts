@@ -158,6 +158,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'team.application_approved': 'Team application approved',
   'team.created': 'Team created',
   'team.archived': 'Team archived',
+  'team.deletion_scheduled': 'Team set to be deleted',
+  'team.deleted': 'Team deleted',
   'team.restored': 'Team restored',
   'team.grant_given': 'Team permission granted',
   'team.admin_requested': 'New team administrator requested',

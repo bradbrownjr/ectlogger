@@ -19,6 +19,7 @@ import useLocalStorage from '../../hooks/useLocalStorage';
 import { teamApi, type TeamList, type TeamListItem } from '../../services/api';
 import { teamAdminRequestApi, type AdminRequest } from '../../services/teamAdminRequests';
 import { getErrorMessage } from '../../utils/apiErrors';
+import { formatReportShortDate } from '../../utils/dateUtils';
 import { STORAGE_KEYS } from '../../utils/localStorageKeys';
 import { sortTeams, type TeamSortOrder } from '../../utils/teams';
 
@@ -40,7 +41,11 @@ function TeamCard({ team }: { team: TeamListItem & { stage?: string } }) {
             </Box>
           </Stack>
           {/* A membership stage is returned only for the viewer's teams. */}
-          {team.stage && <Box><Chip size="small" label={team.stage.replace(/_/g, ' ')} sx={{ textTransform: 'capitalize' }} /></Box>}
+          {(team.stage || team.archived) && <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5}>
+            {team.stage && <Chip size="small" label={team.stage.replace(/_/g, ' ')} sx={{ textTransform: 'capitalize' }} />}
+            {team.archived && <Chip size="small" variant="outlined" color={team.delete_after ? 'warning' : 'default'}
+              label={team.delete_after ? `Deleting ${formatReportShortDate(team.delete_after)}` : 'Archived'} />}
+          </Stack>}
           <ProgramChips programs={team.programs} />
           <Typography variant="body2" color="text.secondary">{team.member_count} {team.member_count === 1 ? 'member' : 'members'}</Typography>
         </Stack>

@@ -182,6 +182,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'report.monthly_reopened': 'Reopened a submitted monthly report',
   'report.monthly_submitted': 'Marked a monthly report as submitted',
   'team.archived': 'Archived the team',
+  'team.deletion_scheduled': 'Set the team to be deleted',
   'team.asset_owner_added': 'Added an equipment owner',
   'team.asset_owner_archived': 'Archived an equipment owner',
   'team.asset_owner_changed': 'Changed an equipment owner',

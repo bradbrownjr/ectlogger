@@ -1110,6 +1110,17 @@ Screens: **Manage > More fields** (`components/teams/manage/FieldsTab.tsx`) is g
 
 Tests: `backend/tests/test_teams_coverage.py`, `frontend/src/utils/teamCoverage.test.ts`.
 
+## Teams: deleting a team
+
+`POST /teams/{id}/delete` (`app/teams/deletion.py`, revision `0053`) archives the team and sets `Team.delete_after` 30 days on. Restore clears it. In between it is an archived team in every other way, so no other rule needs to know. The daily job in `teams/retention.py` then runs `purge_due_teams`.
+
+- **What goes is read from the models' foreign keys** by `services/net_purge.py::delete_table_rows`, never a list. A new Teams table needs a foreign key with `ondelete="CASCADE"` toward its team; one that should outlive the team needs `SET NULL`.
+- **A new folder of uploads goes in `file_folders`.** It is the one list, since files have no foreign keys.
+- Nets, schedules and a net's coverage sites stay, unlinked.
+- **Restoring a backup taken during the 30 days** brings `delete_after` back with it, and the job removes the team again once that date is past. Clear the column first.
+
+Tests: `backend/tests/test_team_deletion.py` puts a row in every table that hangs off a team.
+
 ## Teams: the printed binder
 
 `/teams/{id}/binder` (`pages/teams/TeamBinder.tsx`) makes one PDF of the team's records. The server keeps only what goes in it (`TeamBinder`) and the newest copy each member made of each kind (`TeamBinderCopy`); see `app/teams/binder.py`.
@@ -1392,8 +1403,9 @@ to a team to that team. Unlike `participants_only` the server enforces it.
   the switch on and no team (422), so clearing the team takes turning it off
   in the same request. Moving to another team keeps it on for the new team. A
   team administrator's unlink is a 409 while it is on, and a clone by someone
-  who can't keep the team link is a 403. A row with the switch and no team
-  reads as an ordinary net.
+  who can't keep the team link is a 403. Only deleting the team
+  leaves the switch on with no team; that net is kept to the people running
+  it (`is_team_only` doesn't look at the team), so a purge opens nothing.
 
 `runs_net_filter` is `runs_net` as SQL: change them together. Tests:
 `backend/tests/test_team_only_nets.py` asks every rule for every kind of viewer.

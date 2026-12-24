@@ -97,6 +97,25 @@ Change the name, description, country, region and programs, then click **Save**.
 
 [Close](/docs/team-leads/activities/#close-an-activity) any open activity first. If one is open, the team isn't archived, and the message lists each one with how many people are still in or en route.
 
+## Delete a team
+
+Delete a team you started to try things out, or one you want to start over. To keep the records, archive it instead.
+
+1. Export anything you want to keep. See [Exports and team history](/docs/team-leads/exports-and-history/).
+2. On the team's page choose **Manage**, then **Team details**, and click **Delete team**.
+3. Read what goes and what stays, type the team's name, and click **Delete**.
+
+The team is archived that day and deleted 30 days later. Every administrator of the team gets an email with the date, and the team's page shows it to everyone on the team. Until then:
+
+- members can read the team's records and [download their own](/docs/operators/your-team-record/#download-my-record);
+- an administrator can click **Restore** on **Team details** to keep the team.
+
+After 30 days its roster, records and uploaded files are deleted, and nobody can restore them from the app. The site's [backups](/docs/admins/backups/) hold a copy until the backups themselves are removed.
+
+Your nets and schedules stay, without the team. If one is [Team only](/docs/net-managers/creating-a-net/#keep-a-net-to-its-team), only the people running it can check in until its manager turns **Team only** off or chooses another team.
+
+As with archiving, close any open activity first.
+
 ## Units and their levels
 
 Units are optional. A team with one town and a dozen people may never need one. Add them when you want to give a roster manager part of the roster, or to see who belongs where.

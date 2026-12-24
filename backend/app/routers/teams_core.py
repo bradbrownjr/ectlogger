@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -14,6 +14,7 @@ from app import schemas as S
 from app.audit import field_changes, record_event
 from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
+from app.email.team_deletion import send_deletion_notice
 from app.models import (
     Net, NetStatus, NetTemplate, Team, TeamAppointment, TeamGrant, TeamLibraryItem, TeamMemberProfile, TeamMembership,
     TeamMemberTag, TeamPolicySetting, TeamSectionLink, TeamTagBoard, TeamUnit, User,
@@ -25,10 +26,11 @@ from app.teams import access as A
 from app.teams import background_check as BG
 from app.teams.activity import change_activity_team
 from app.teams.admin_requests import close_when_given
-from app.teams.administrators import require_administrator
+from app.teams.administrators import administrator_addresses, require_administrator
 from app.teams.constants import (
     GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, MAX_UNIT_NUMBER, TEAMMATE_STAGES,
 )
+from app.teams.deletion import GRACE, check_typed_name
 from app.teams.decisions import list_decisions, with_decision
 from app.teams.getting_started import getting_started_steps
 from app.teams.history import record_team_history
@@ -105,7 +107,7 @@ def _overview(team, access):
     return dict(
         id=team.id, name=team.name, kind=team.kind, region=team.region,
         country=team.country, programs=json.loads(team.programs), discoverable=team.discoverable,
-        archived=team.archived_at is not None,
+        archived=team.archived_at is not None, delete_after=team.delete_after,
         actions={**A.team_actions(access, access.stage), "manage_training": A.may_manage_training(access),
                  "see_tag_boards": A.may_see_tag_boards(access), "see_hours": A.may_see_hours(access),
                  "manage_tag_devices": A.may_manage_tag_devices(access),
@@ -316,6 +318,8 @@ async def _set_archived(db, team_id, user, version, *, archived):
             await _refuse_open_activities(db, team.id)
         now = datetime.now(timezone.utc)
         team.archived_at = now if archived else None
+        if not archived:
+            team.delete_after = None
         team.updated_at = now
         team.version += 1
         if archived:
@@ -342,6 +346,35 @@ async def archive_team(team_id: int, data: S.TeamVersion, db: Db, user: Viewer):
 async def restore_team(team_id: int, data: S.TeamVersion, db: Db, user: Viewer):
     """Restore an archived team and return its updated page."""
     return await _set_archived(db, team_id, user, data.version, archived=False)
+
+
+@router.post("/{team_id}/delete", response_model=S.TeamDetail, response_model_exclude_unset=True)
+async def delete_team(team_id: int, data: S.TeamDeletion, db: Db, user: Viewer, background: BackgroundTasks):
+    """Archive the team and set it to be deleted after the grace period. Restore undoes both.
+    Every administrator is emailed, so one of them can't do it unseen."""
+    team, _ = await _team_for(db, team_id, user, A.may_delete_team, write=True)
+    check_version(team, data.version)
+    check_typed_name(team, data.name)
+    addresses = []
+    if team.delete_after is None:
+        if team.archived_at is None:
+            await _refuse_open_activities(db, team.id)
+        now = datetime.now(timezone.utc)
+        team.archived_at = team.archived_at or now
+        team.delete_after = now + GRACE
+        team.updated_at = now
+        team.version += 1
+        record_event(db, "team.deletion_scheduled", user, target_type="team", target_id=team.id, target_label=team.name)
+        record_team_history(db, team.id, "team.deletion_scheduled", user)
+        await db.flush()
+        addresses = [address async for address, _ in administrator_addresses(db, team.id)]
+    access = await A.load_team_access(db, team, user)
+    response = await _detail(db, team, access, user)
+    name, delete_after = team.name, team.delete_after
+    await db.commit()
+    for address in addresses:
+        background.add_task(send_deletion_notice, address, team_id, name, account_label(user), delete_after)
+    return response
 
 
 # ========== SETTINGS ==========

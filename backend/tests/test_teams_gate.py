@@ -1144,6 +1144,7 @@ CASES: Dict[tuple, Case] = {
     ("GET", "/api/teams/{team_id}"): Case("stranger", team, public=True, staff=False),
     ("PATCH", "/api/teams/{team_id}"): Case("b_admin", team, lambda db, w: _team_patch(db, w)),
     ("POST", "/api/teams/{team_id}/archive"): Case("b_admin", team, ver(Team, team_version=True)),
+    ("POST", "/api/teams/{team_id}/delete"): Case("b_admin", team, lambda db, w: _deletion(db, w)),
     ("POST", "/api/teams/{team_id}/restore"): Case("b_admin", team, ver(Team, team_version=True), prepare=_archive_b),
     ("GET", "/api/teams/{team_id}/settings"): Case("b_admin", team),
     ("GET", "/api/teams/{team_id}/getting-started"): Case("b_admin", team),
@@ -1608,6 +1609,10 @@ async def _station_body(db, w, **extra):
 
 async def _team_patch(db, w):
     return {"version": await version(db, Team, w.B), "description": "Changed"}
+
+
+async def _deletion(db, w):
+    return {"version": await version(db, Team, w.B), "name": await db.scalar(select(Team.name).where(Team.id == w.B))}
 
 
 async def _version_body(db, model, id_):

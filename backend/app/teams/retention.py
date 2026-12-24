@@ -43,6 +43,7 @@ from app.models import (
     TeamTagBoard,
 )
 from app.teams.custom_fields import clear_contact_values, has_contact_values
+from app.teams.deletion import purge_due_teams
 from app.teams.history import record_team_history
 from app.teams.invites import record_invite_history
 from app.teams.locks import lock_team
@@ -341,7 +342,7 @@ async def apply_retention(db, now: Optional[datetime] = None) -> Dict[int, Dict[
 
 
 class TeamRetentionService:
-    """Once a day in the web service: apply_retention. Same shape as
+    """Once a day in the web service: apply_retention, then teams/deletion.py. Same shape as
     app.audit.AuditPruneService."""
 
     INTERVAL_SECONDS = 24 * 3600
@@ -373,6 +374,10 @@ class TeamRetentionService:
                     result = await apply_retention(db)
                 if result:
                     logger.info("TEAMS", f"Retention applied to {len(result)} team(s)")
+                async with AsyncSessionLocal() as db:
+                    gone = await purge_due_teams(db)
+                if gone:
+                    logger.info("TEAMS", f"Deleted {len(gone)} team(s) after the grace period")
             except Exception as exc:
                 logger.error("TEAMS", f"Team retention failed: {exc}")
             await asyncio.sleep(self.INTERVAL_SECONDS)
