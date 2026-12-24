@@ -27,7 +27,7 @@ export default function TeamSitesDialog({ locations, onClose, onAdd }: {
     <DialogContent>
       {locations.length === 0 ? <Typography>Every location on the team&apos;s list is already on this net.</Typography> : <>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Everyone who can see the net sees a supported location&apos;s name and address. The others, and all notes, stay with net staff.
+          Everyone who can see the net sees a supported location&apos;s name and town. The others, and every address, stay with net staff.
         </Typography>
         {locations.length > 8 && <TextField size="small" fullWidth label="Search locations" value={query} onChange={(e) => setQuery(e.target.value)} sx={{ mb: 1 }} />}
         <FormControlLabel label={query.trim() ? 'All shown' : 'All locations'} control={<Checkbox checked={allShown}

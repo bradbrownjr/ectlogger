@@ -37,6 +37,8 @@ You need to be able to edit the net: its manager, its schedule's manager or a co
 
 Open a site with the arrow at the end of its row to add its address, latitude and longitude, and notes such as a point of contact or how to get in. Latitude and longitude, when you have them, place the site on the map exactly.
 
+On a net with a team, **Team locations** adds places from the team's own list, so you don't retype them. Leaders of that team can use it. What the net finds then counts on the team's [Coverage](/docs/team-leads/coverage/) page.
+
 With coverage logging turned on, the list also takes repeaters and nodes, and a **Primary** star for the offices every other site should reach. Both are explained in [Coverage drills by site](/docs/net-managers/coverage-drills/).
 
 Removing a site takes the stations placed at it off that site; their check-ins are kept.

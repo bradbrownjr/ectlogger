@@ -3006,7 +3006,7 @@ class CoverageSiteItem(BaseModel):
 
 
 class CoverageSiteResponse(BaseModel):
-    """notes and details are filled in for net staff only
+    """address, notes and details are filled in for net staff only
     (routers/coverage_sites.py::list_coverage_sites)."""
     id: int
     net_id: int

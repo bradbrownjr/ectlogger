@@ -4,7 +4,7 @@ summary: Listing the shelters, EOCs, points of distribution and other places a t
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-18
+revised: 2026-12-24
 review_by: 2027-12-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/locations/
@@ -22,13 +22,14 @@ Open it from the team's page: the **Locations** tile, which also says how many l
 2. Enter the **Name**, such as "Example County EOC" or "Riverside School shelter". A name can be used once on the team. It makes no difference whether it is capitals or small letters, or whether the older location with that name is archived.
 3. Choose a **Type**: EOC, EMA office, Shelter, POD, Staging area, Hospital, Fire station, Warming or cooling center, Repeater site, or Other. POD means point of distribution.
 4. Enter the **Address**, and the **Coordinates or grid square** if you have them, such as `43.1001, -70.2002` or `FN43pc`. The page warns when it can't read what you typed as coordinates or a grid square, and still saves it.
-5. Add a **Note** for what the team needs to know, such as the power available, the best place for a radio or who holds the key.
-6. Tick **The team supports this location** if the team staffs or serves it. Leave it unticked for a place on an agency's list that the team has not agreed to staff.
-7. Click **Add**.
+5. Add a **Note** for what the team needs to know, such as who holds the key, parking or which door to use.
+6. Under **Setting up a radio there**, record the **Backup power** (none, a place for a portable generator, an inlet to plug one into, or a generator on site), the **Best spot for a radio**, the **Antenna**, and any **Radio there now**.
+7. Tick **The team supports this location** if the team staffs or serves it. Leave it unticked for a place on an agency's list that the team has not agreed to staff.
+8. Click **Add**.
 
 ## The list
 
-Each location shows its name and type, with a **Supported** tag, its address, coordinates, note and any other columns an import kept. The icons at the top switch the page between a striped list and cards, and sort it alphabetically or by type. The search box looks in the name, type, address, note and the other columns.
+Each location shows its name and type, with a **Supported** tag, its address, coordinates, note, radio details and any other columns an import kept. The icons at the top switch the page between a striped list and cards, and sort it alphabetically or by type. The search box looks in the name, type, address, note and the other columns.
 
 Under the search box, the first chips narrow by status: **All**, **Supported**, **Not supported** and **Archived**, each with its count. The chips after them narrow by type, and list only the types the team has used.
 
@@ -36,7 +37,7 @@ Under the search box, the first chips narrow by status: **All**, **Supported**, 
 
 A published list of possible shelters can send people to one that is closed. So the list is not public, and a member sees only what the team has chosen to staff.
 
-- **A member** (a trainee, active member or reserve with no permission on the team) sees only the **supported** locations, and only their name and type. They never see an address, coordinates, a note, the other columns, or the name of a location the team does not support.
+- **A member** (a trainee, active member or reserve with no permission on the team) sees only the **supported** locations, and only their name and type. They never see an address, coordinates, a note, the radio details, the other columns, or the name of a location the team does not support.
 - **Team staff** see every location with all of it. That is anyone who holds a permission on the team: a team administrator, a roster manager (over the whole team or a unit), a library editor or an equipment manager.
 - **Team administrators** are the only ones who add, change, archive, restore or import.
 - **Nobody outside the team** sees the list: not applicants, former members, section leaders, other teams or visitors. An administrator of the site in admin mode can read it, and the read goes in the site's activity log.
@@ -67,10 +68,14 @@ Click **Archive** on the location. It leaves the list and keeps everything. To s
 
 An item's **Usually kept at** can be one of these locations. See [Team equipment](/docs/team-leads/equipment/#where-it-is-usually-kept).
 
+## Coverage
+
+Which locations can reach each other by radio is on the team's [Coverage](/docs/team-leads/coverage/) page. It can also add a net's sites to this list.
+
 ## History
 
 The team's **History** tab lists each change under the **Locations** chip: a location added, changed, archived or restored, and an import with how many it added and skipped. A change names the location and the fields, never an address, coordinates or note, and an import records counts only. See [Exports and history](/docs/team-leads/exports-and-history/#history).
 
 ## Not here yet
 
-The page is a list. Which locations can reach each other by radio, saying at which location a station checked in, copying a net's sites into the team's locations, and showing locations on a map come later.
+Showing the locations on a map comes later.

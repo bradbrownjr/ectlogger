@@ -30,11 +30,11 @@ describe("what's missing", () => {
       to_kind: 'location', to_location_id: 1, to_name, channel: '146.550 FM', result: 'two_way', tested_on: '2026-10-24',
       net_id: 5, net_name: 'SET', entry_id: null, source: null, radios, note: null, ...extra });
     const groups = groupResults([path('Gym', { net_id: null, entry_id: 9, tested_on: '2026-11-30', result: 'heard', radios: [] }),
-      path('EOC'), path('Barn'), path('Repeater', { channel: null, result: 'not_reached', note: 'No tone' })]);
+      path('EOC'), path('Barn'), path('Pat', { channel: null, radios: [] }), path('Repeater', { to_kind: 'repeater', channel: null, result: 'not_reached', note: 'No tone' })]);
     expect(coverageDay(groups[0].first.tested_on)).toBe('Nov 30, 2026');
     expect(groups.map((g) => [g.lines.map((l) => `${l.label}: ${l.names.join(', ')}`), g.radios, g.notes])).toEqual([
       [['Hears them, one way, 146.550 FM: Gym'], [], []],
-      [['Both ways, 146.550 FM: EOC, Barn', 'Tried, not reached: Repeater'], ['N0ABC: FT-891, 25W, set up for the day'], ['Repeater: No tone']]]);
+      [['Both ways, 146.550 FM: EOC, Barn', 'Both ways, channel not recorded: Pat', 'Tried, not reached: Repeater'], ['N0ABC: FT-891, 25W, set up for the day'], ['Repeater: No tone']]]);
   });
 });
 

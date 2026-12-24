@@ -334,10 +334,10 @@ def suggestion(site, locations):
 
 def location_from_site(site, *, private):
     """A location's fields from a net's site. private: whether the person may
-    read the site's notes and other columns on the net."""
+    read the site's address, notes and other columns on the net."""
     point = f"{site.latitude}, {site.longitude}" if site.latitude is not None and site.longitude is not None else None
     # A site keeps its town (or grid square) apart from its street address.
-    address, place = site.address, site.location
+    address, place = site.address if private else None, site.location
     if place and GRID_SQUARE.match(place):
         point = point or place
     elif place and place.casefold() not in (address or "").casefold():

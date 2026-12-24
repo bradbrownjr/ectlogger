@@ -91,6 +91,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Team locations](/docs/team-leads/locations/)** — The shelters, EOCs, PODs and other places the team supports: what a member sees and what stays with the team's staff, importing an agency's site list, and archiving a location.
 
+**[Team coverage](/docs/team-leads/coverage/)** covers which locations can reach each other by radio, matching a net's sites to the team's locations, adding older results, and what still needs testing.
+
 **[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.
 
 **[Training](/docs/team-leads/training/)** — Choosing the courses your team asks for, marking which are required, recording what members have taken, and seeing who still needs a course or a renewal.

@@ -59,7 +59,9 @@ export function groupResults(paths: CoveragePath[]): ResultGroup[] {
     const key = path.net_id !== null ? `net-${path.net_id}` : `entry-${path.entry_id}`;
     const group = groups.get(key) ?? { key, first: path, lines: [], radios: [], notes: [] };
     groups.set(key, group);
-    const label = [RESULT_LABELS[path.result], path.channel].filter(Boolean).join(', ');
+    // A repeater is its own channel; anything else says when none was recorded.
+    const channel = path.channel ?? (path.to_kind === 'repeater' ? null : 'channel not recorded');
+    const label = [RESULT_LABELS[path.result], channel].filter(Boolean).join(', ');
     const line = group.lines.find((l) => l.key === label);
     if (line) line.names.push(path.to_name); else group.lines.push({ key: label, label, names: [path.to_name] });
     for (const radio of path.radios) {

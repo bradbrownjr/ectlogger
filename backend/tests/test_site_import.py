@@ -34,7 +34,7 @@ SITES = [
     {"name": "Example County EOC", "location": "Windham, ME", "site_type": "eoc", "is_primary": True,
      "is_supported": False},
     {"name": "Naples Shelter", "location": "Naples, ME", "site_type": "shelter", "is_supported": True,
-     "notes": "POC Jane Roe, 555-0100", "details": {"Emergency capacity": "150", "Generator": "Yes"}},
+     "address": "2 Shelter Rd", "notes": "POC Jane Roe, 555-0100", "details": {"Emergency capacity": "150", "Generator": "Yes"}},
     {"name": "Fire Station", "location": "Gray, ME", "site_type": "pod", "is_supported": False,
      "address": "1 Main St", "latitude": 43.88, "longitude": -70.33, "notes": "Key at town office"},
 ]
@@ -68,6 +68,8 @@ async def test_everyone_else_sees_only_sites_in_use_without_details(client, db, 
         # The primary office and the supported shelter, not the unused POD.
         assert set(sites) == {"Example County EOC", "Naples Shelter"}
         assert sites["Naples Shelter"]["notes"] is None
+        # Sent to everyone until 2026-12-24, though no page showed it.
+        assert sites["Naples Shelter"]["address"] is None
         assert sites["Naples Shelter"]["details"] is None
 
 

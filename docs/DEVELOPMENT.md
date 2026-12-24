@@ -1096,6 +1096,20 @@ Values ride on `PATCH /members/{id}/profile` as `custom_fields: {key: value | nu
 
 Screens: **Manage > More fields** (`components/teams/manage/FieldsTab.tsx`) is gated on the `change_settings` action, which is the same rule as `may_manage_custom_fields`; no new `TeamActions` key, so the roster snapshot stays unchanged. The member page shows a **Team fields** section on the About tab (`MemberTabs.tsx::TeamFieldsSection`) and saves edited values with the profile's Save. Form helpers are in `utils/teamFields.ts`. Tests: `backend/tests/test_teams_custom_fields.py`, the custom-field routes in `test_teams_gate.py`, and `frontend/src/utils/teamFields.test.ts`.
 
+## Teams: coverage
+
+`app/teams/coverage.py` works out which of a team's locations reach each other on every read (hub 5.6). Nothing is stored except what a person typed.
+
+- **Two sources.** The team's nets that ran (`linked_nets`: never a draft, cancelled or demo net), for sites with `CoverageSite.team_location_id`; and `TeamCoverageResult` rows typed in from older reports.
+- **The match counts only while the net belongs to the location's team.** Reads ignore any other `team_location_id`, so a net that changes team shows the new one nothing. `PUT /nets/{id}/coverage-sites` keeps a match when the field is left out (an older tab) and refuses a new one from somebody who can't read the team's whole list.
+- **A net's sites are never matched by themselves.** `suggestion` offers the same name and a person saves it. Matching writes nothing the net's log prints, so it is not a correction.
+- **Direction is never guessed**, and a pair with no result is untested, not "no path". A logged check-in is two-way (`site_coverage.check_in_contacts`).
+- **The status is worked out from every path, then filtered for the viewer.** Working it out from what a member may read would turn a relay through an unsupported shelter into "Not reached".
+- **The radio** is `CheckIn.radio_placement`, `radio_model` and the existing `power` text, set in the coverage dialog. Only `power` is a document field for corrections.
+- `utils/netLog.ts::canRecordHeard` offers that dialog on checked-out rows while a log is held.
+
+Tests: `backend/tests/test_teams_coverage.py`, `frontend/src/utils/teamCoverage.test.ts`.
+
 ## Teams: radio plans
 
 A team's radio plan (`teams/radio_plans.py`, `routers/teams_radio_plans.py`,

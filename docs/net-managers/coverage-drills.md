@@ -55,6 +55,7 @@ Use the ear icon on the station's row, as on any coverage net. On a drill with s
 
 - **Each station's site** under its callsign.
 - **Operating Position**, the same choice as the check-in form's **Site** box. It starts at the station's site.
+- **Radio setup**, **Radio** and **Power**: what the site used, such as a handheld at 5 watts.
 - **Repeaters and nodes**: for each one, **Reached**, **Couldn't reach**, or **Didn't try**, with an optional note. Write down why a failure happened; the note is what makes the result useful in the report.
 - **Outside the net**: stations reached that never checked in, such as another county's EOC. Add the callsign or the agency, its county and state, the frequency, and whether it was **Two-way** or **Heard only**. These are what the **Counties reached** list is built from, so fill in the county.
 
@@ -101,6 +102,7 @@ Each table keeps its heading row and first column in view as you scroll, so a sq
 
 - **The closing email** has a **Sites** section listing who was at each site, and a **Coverage by Site** section: reach to the primary sites, repeaters and nodes with their notes, the pairs of sites, counties reached, and outside contacts.
 - **The net report** has the same **Coverage by Site** section ahead of Station Coverage, in the page and its PDF. See [Reports and exports](/docs/net-managers/reports-and-exports/).
+- **The team's Coverage page** keeps the results by location, if the net belongs to a team. See [Team coverage](/docs/team-leads/coverage/).
 - **Personal coverage maps** are unaffected. A report from a site isn't a Home report, so it never lands on the operator's own map.
 
 ## Settings worth turning on for an exercise

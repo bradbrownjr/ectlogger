@@ -35,9 +35,10 @@ It's off unless the net's manager turned on **Enable Station-to-Station Coverage
 
 3. Tick each station they name. Each station is listed at its current place, so a report made after a station moved isn't credited to where it was. To tick one at an earlier place, for a report from earlier in the net, tick **Show earlier places**. For "everybody but W2FERN and N2OAKS", tick **All stations** at the top, then untick those two. **All stations** includes checked-out stations, because a station heard before it left was still heard; untick any that weren't.
 4. Set **Operating Position** if they aren't at home. It starts at **Home**, and only Home reports reach the station's personal coverage map. On a drill with sites it starts at the station's site instead, and offers the sites first; see [Coverage drills by site](/docs/net-managers/coverage-drills/).
-5. Click **Save**.
+5. Fill in the **Radio setup**, **Radio** and **Power** if the station gives them. All three are optional, and they say what it took to be heard.
+6. Click **Save**.
 
-Saving replaces that station's previous report for that frequency. To correct one, open it again; the dialog shows what's recorded. A checked-out station's row has no ear icon, since there's nobody left on the air to ask.
+Saving replaces that station's previous report for that frequency. To correct one, open it again; the dialog shows what's recorded. While the net is running, a checked-out station's row has no ear icon. After the net closes, the icons come back for every station until the log is sent, so you can add results from a team's notes.
 
 ### On a net with more than one frequency
 
@@ -97,4 +98,4 @@ On a net with more than one frequency, a dropdown beside the ear button limits t
 
 ## Next
 
-The operator's side of this, including the personal map, is [Reporting what you hear](/docs/operators/reporting-what-you-hear/). For an exercise that tests places rather than operators, see [Coverage drills by site](/docs/net-managers/coverage-drills/). Turning it on for a net or a schedule is [Creating a net](/docs/net-managers/creating-a-net/).
+The operator's side of this, including the personal map, is [Reporting what you hear](/docs/operators/reporting-what-you-hear/). For an exercise that tests places rather than operators, see [Coverage drills by site](/docs/net-managers/coverage-drills/). A team keeps the results of its drills on its [Coverage](/docs/team-leads/coverage/) page. Turning it on for a net or a schedule is [Creating a net](/docs/net-managers/creating-a-net/).

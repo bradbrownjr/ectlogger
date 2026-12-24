@@ -111,8 +111,10 @@ async def test_a_closed_net_can_be_linked_and_its_sites_matched_afterward(client
     (dict(location="FN43rs", latitude=43.7, longitude=-70.5), (None, "43.7, -70.5")),
 ])
 async def test_a_site_added_to_the_list_keeps_its_town(site, expected):
-    values = location_from_site(CoverageSite(name="Gym", site_type="shelter", is_supported=True, **site), private=False)
+    values = location_from_site(CoverageSite(name="Gym", site_type="shelter", is_supported=True, **site), private=True)
     assert (values["address"], values["coordinates"]) == expected
+    hidden = location_from_site(CoverageSite(name="Gym", site_type="shelter", notes="Key", **site), private=False)
+    assert hidden["notes"] is None and "School St" not in (hidden["address"] or "")
 
 
 async def test_matches_are_checked(client, db, owner):

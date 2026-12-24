@@ -90,7 +90,7 @@ def _site_response(site: CoverageSite, in_use: bool, staff: bool) -> CoverageSit
     return CoverageSiteResponse(
         id=site.id, net_id=site.net_id, name=site.name, location=site.location, site_type=site.site_type,
         is_primary=bool(site.is_primary), sort_order=site.sort_order, frequency_id=site.frequency_id,
-        address=site.address, latitude=site.latitude, longitude=site.longitude,
+        address=site.address if staff else None, latitude=site.latitude, longitude=site.longitude,
         is_supported=bool(site.is_supported), in_use=in_use,
         notes=site.notes if staff else None,
         details=(json.loads(site.details) if site.details else None) if staff else None,
