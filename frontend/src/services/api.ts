@@ -2503,8 +2503,6 @@ export interface CoveragePath {
   channel: string | null;
   result: CoverageResult;
   tested_on: string;
-  last_two_way_on: string | null;
-  times: number;
   net_id: number | null;
   net_name: string | null;
   /** Set for a result typed in. */

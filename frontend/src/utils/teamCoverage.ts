@@ -1,4 +1,5 @@
 import type { CoverageLocation, CoverageNet, CoveragePath, CoverageResult, CoverageSiteMatch, CoverageStatus } from '../services/api';
+import { describeRadio } from './radioSetup';
 import { libraryDate } from './teamLibrary';
 
 // ========== TEAM COVERAGE: WORDS AND FILTERS ==========
@@ -6,7 +7,7 @@ import { libraryDate } from './teamLibrary';
 // location's status (backend/app/teams/coverage.py); this says it in words.
 
 export const STATUS_LABELS: Record<CoverageStatus, string> = {
-  hub: 'EOC', repeater: 'Repeater', two_way: 'Reaches the EOC', relay: 'Reaches it by relay', one_way: 'One way only',
+  hub: 'EOC', repeater: 'Repeater', two_way: 'Reaches the EOC', relay: 'By relay', one_way: 'One way only',
   no_path: 'Not reached', untested: 'Not tested', tested: 'Tested',
 };
 export const STATUS_COLORS: Record<CoverageStatus, 'default' | 'success' | 'info' | 'warning' | 'error' | 'primary'> = {
@@ -16,7 +17,7 @@ export const STATUS_COLORS: Record<CoverageStatus, 'default' | 'success' | 'info
 export const STATUS_ORDER: CoverageStatus[] = ['two_way', 'relay', 'one_way', 'no_path', 'untested', 'tested', 'hub', 'repeater'];
 
 export const RESULT_LABELS: Record<CoverageResult, string> = {
-  two_way: 'Both ways', heard: 'Hears them only', heard_by: 'Heard by them only', not_reached: 'Tried, not reached',
+  two_way: 'Both ways', heard: 'Hears them, one way', heard_by: 'Heard by them, one way', not_reached: 'Tried, not reached',
 };
 export const RESULTS = Object.keys(RESULT_LABELS) as CoverageResult[];
 
@@ -39,8 +40,37 @@ export function filterCoverage(locations: CoverageLocation[], query: string, sta
     && words.every((word) => [l.name, ...l.paths.map((p) => p.to_name)].join(' ').toLocaleLowerCase().includes(word)));
 }
 
-/** "Both ways on Oct 5, 2024": an older, better result, when the newest one isn't two-way. */
-export const earlierTwoWay = (path: CoveragePath) => (path.last_two_way_on ? `Both ways on ${coverageDay(path.last_two_way_on)}` : '');
+// ---------- One location's results, by where they came from ----------
+// A drill gives one location a dozen results that share a date, a net and a
+// radio, so those are said once, with the names listed by result and channel.
+export interface ResultGroup {
+  key: string;
+  first: CoveragePath;
+  lines: { key: string; label: string; names: string[] }[];
+  /** "N0ABC: FT-891, 25W, set up for the day". */
+  radios: string[];
+  /** What was noted about one other end. */
+  notes: string[];
+}
+
+export function groupResults(paths: CoveragePath[]): ResultGroup[] {
+  const groups = new Map<string, ResultGroup>();
+  for (const path of paths) {
+    const key = path.net_id !== null ? `net-${path.net_id}` : `entry-${path.entry_id}`;
+    const group = groups.get(key) ?? { key, first: path, lines: [], radios: [], notes: [] };
+    groups.set(key, group);
+    const label = [RESULT_LABELS[path.result], path.channel].filter(Boolean).join(', ');
+    const line = group.lines.find((l) => l.key === label);
+    if (line) line.names.push(path.to_name); else group.lines.push({ key: label, label, names: [path.to_name] });
+    for (const radio of path.radios) {
+      const text = [radio.callsign, describeRadio(radio)].filter(Boolean).join(': ');
+      if (!group.radios.includes(text)) group.radios.push(text);
+    }
+    if (path.note) group.notes.push(`${path.to_name}: ${path.note}`);
+  }
+  // The server sends the newest first.
+  return [...groups.values()];
+}
 
 /** "5 locations, 3 reach the EOC" on the team's page. */
 export function coverageTileText(list: { locations: Pick<CoverageLocation, 'status'>[]; has_hub: boolean } | undefined): string {

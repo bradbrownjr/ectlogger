@@ -3,32 +3,30 @@ import { Box, Button, Chip, Collapse, Link, Stack, Typography } from '@mui/mater
 import { Link as RouterLink } from 'react-router-dom';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import type { CoverageLocation, CoveragePath } from '../../../services/api';
-import { describeRadio } from '../../../utils/radioSetup';
-import { coverageDay, earlierTwoWay, RESULT_LABELS, STATUS_COLORS, STATUS_LABELS } from '../../../utils/teamCoverage';
+import type { CoverageLocation } from '../../../services/api';
+import { coverageDay, groupResults, STATUS_COLORS, STATUS_LABELS, type ResultGroup } from '../../../utils/teamCoverage';
 import { locationTypeLabel } from '../../../utils/teamLocations';
 
-const FIRST = 8;
+// How many nets or typed-in results show before Show all.
+const FIRST = 5;
 
-// ---------- One result: who, how, on what, when, and where it came from ----------
-function PathLine({ path, onEdit }: { path: CoveragePath; onEdit?: (entryId: number) => void }) {
-  const radios = path.radios.map((r) => [r.callsign, describeRadio(r)].filter(Boolean).join(': '));
+// ---------- What one net or one typed-in result found ----------
+function Results({ group, onEdit }: { group: ResultGroup; onEdit?: (entryId: number) => void }) {
+  const { first } = group;
+  const quiet = { variant: 'body2', color: 'text.secondary', sx: { overflowWrap: 'anywhere' } } as const;
   return <Box component="li" sx={{ py: 0.75 }}>
-    <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-      <strong>{path.to_name}</strong>: {RESULT_LABELS[path.result].toLowerCase()}{path.channel && `, ${path.channel}`}
-    </Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-      {coverageDay(path.tested_on)}{', '}
-      {path.net_id !== null
-        ? <Link component={RouterLink} to={`/nets/${path.net_id}`}>{path.net_name}</Link>
-        : `entered by hand${path.source ? ` from ${path.source}` : ''}`}
-      {earlierTwoWay(path) && `. ${earlierTwoWay(path)}`}
+    <Typography {...quiet}>
+      {coverageDay(first.tested_on)}{', '}
+      {first.net_id !== null
+        ? <Link component={RouterLink} to={`/nets/${first.net_id}`}>{first.net_name}</Link>
+        : `entered by hand${first.source ? ` from ${first.source}` : ''}`}
       {/* Team administrators only: a result from a net is corrected on the net. */}
-      {onEdit && path.entry_id !== null && <>{' '}<Link component="button" type="button" variant="body2" sx={{ verticalAlign: 'baseline' }}
-        aria-label={`Edit the result with ${path.to_name}`} onClick={() => onEdit(path.entry_id as number)}>Edit</Link></>}
+      {onEdit && first.entry_id !== null && <>{' '}<Link component="button" type="button" variant="body2" sx={{ verticalAlign: 'baseline' }}
+        aria-label={`Edit the result with ${first.to_name}`} onClick={() => onEdit(first.entry_id as number)}>Edit</Link></>}
     </Typography>
-    {radios.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Radio: {radios.join('; ')}</Typography>}
-    {path.note && <Typography variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{path.note}</Typography>}
+    {group.lines.map((line) => <Typography key={line.key} sx={{ overflowWrap: 'anywhere' }}><strong>{line.label}:</strong> {line.names.join(', ')}</Typography>)}
+    {group.notes.map((note) => <Typography key={note} variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{note}</Typography>)}
+    {group.radios.length > 0 && <Typography {...quiet}>Radio: {group.radios.join('; ')}</Typography>}
   </Box>;
 }
 
@@ -37,7 +35,7 @@ export default function CoverageRow({ location, staff, onEdit }: { location: Cov
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const { paths, relays, status } = location;
-  const shown = all ? paths : paths.slice(0, FIRST);
+  const groups = groupResults(paths);
   return <Box component="li" sx={{ py: 0.75 }}>
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
       <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}>
@@ -56,9 +54,9 @@ export default function CoverageRow({ location, staff, onEdit }: { location: Cov
     </Box>
     <Collapse in={open} unmountOnExit>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, mt: 0.5, pl: { xs: 1, sm: 2 }, borderLeft: 2, borderColor: 'divider' }}>
-        {shown.map((path) => <PathLine key={`${path.to_kind}-${path.to_location_id ?? path.to_name}-${path.channel}`} path={path} onEdit={onEdit} />)}
+        {groups.slice(0, all ? undefined : FIRST).map((group) => <Results key={group.key} group={group} onEdit={onEdit} />)}
       </Box>
-      {paths.length > shown.length && <Button size="small" sx={{ minHeight: 44 }} onClick={() => setAll(true)}>Show all {paths.length}</Button>}
+      {!all && groups.length > FIRST && <Button size="small" sx={{ minHeight: 44 }} onClick={() => setAll(true)}>Show all {groups.length}</Button>}
     </Collapse>
   </Box>;
 }

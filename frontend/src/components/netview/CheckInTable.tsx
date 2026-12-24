@@ -45,7 +45,7 @@ import { placeChoice, placeChoiceLabel } from '../../utils/stationPlace';
 import HandRaisedIndicator from './HandRaisedIndicator';
 import { looksLikeEmailOrUrl, NAME_FIELD_EMAIL_WARNING } from '../../utils/nameFieldGuard';
 import { findCheckInRole, roleMatchesCheckIn, StationRole } from '../../utils/stationRoles';
-import { checkInTimeText, isLogOpen } from '../../utils/netLog';
+import { canRecordHeard, checkInTimeText, isLogOpen } from '../../utils/netLog';
 import { StationRow } from '../../utils/stationRows';
 import StationChannels from './StationChannels';
 import StationTimeline from './StationTimeline';
@@ -236,7 +236,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
       // report what it itself hears unless the net turned that off.
       hear: !!net.propagation_logging_enabled
         && (canReportCanHear || (own && net.self_can_hear_enabled !== false))
-        && isLogOpen(net) && checkIn.status !== 'checked_out',
+        && canRecordHeard(net, checkIn.status),
     };
   };
   const tableSlots = ACTION_SLOTS.filter((slot) => stationRows.some((group) => actionSlotsFor(group.row)[slot]));

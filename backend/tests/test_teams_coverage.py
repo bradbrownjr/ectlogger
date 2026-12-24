@@ -20,6 +20,7 @@ from app.models import (
     CanHearReport, CheckIn, CoverageAccess, CoverageSite, Frequency, Net, NetStatus, StationStatus, TeamHistory,
     TeamLocation,
 )
+from app.teams.coverage import location_from_site
 from tests.conftest import auth_headers
 from tests.test_teams_custom_fields import call
 from tests.test_teams_locations import HIDDEN, world
@@ -102,6 +103,18 @@ async def test_a_closed_net_can_be_linked_and_its_sites_matched_afterward(client
     assert "team.coverage_sites_matched" in actions and "team.location_added" in actions
 
 
+@pytest.mark.parametrize("site, expected", [
+    (dict(address="3 School St", location="Standish, ME"), ("3 School St, Standish, ME", None)),
+    (dict(address="3 School St, Standish, ME 04084", location="Standish, ME"), ("3 School St, Standish, ME 04084", None)),
+    (dict(location="Standish, ME"), ("Standish, ME", None)),
+    (dict(address="3 School St", location="FN43rs"), ("3 School St", "FN43rs")),
+    (dict(location="FN43rs", latitude=43.7, longitude=-70.5), (None, "43.7, -70.5")),
+])
+async def test_a_site_added_to_the_list_keeps_its_town(site, expected):
+    values = location_from_site(CoverageSite(name="Gym", site_type="shelter", is_supported=True, **site), private=False)
+    assert (values["address"], values["coordinates"]) == expected
+
+
 async def test_matches_are_checked(client, db, owner):
     team, users, ids, net_id, sites, _ = await matched(client, db, owner)
     path = f"/{team.id}/coverage/nets/{net_id}"
@@ -175,15 +188,19 @@ async def test_a_relay_a_teammate_may_not_know_of_is_not_named(client, db, owner
     assert (row["status"], row["relays"], row["paths"]) == ("relay", [], [])
 
 
-async def test_the_newest_result_wins_and_the_older_two_way_is_kept(client, db, owner):
+async def test_the_newest_result_decides_and_older_ones_stay_listed(client, db, owner):
     team, _, ids, _, _, _ = await matched(client, db, owner)
     entry = {"from_location_id": ids["school"], "to_location_id": ids["eoc"], "channel": "146.520 FM", "note": "New roof"}
-    await call(client, "POST", f"/{team.id}/coverage/results", owner, {**entry, "result": "heard", "tested_on": "2026-11-30"})
-    path = next(p for p in (await read(client, team, owner))[1]["Riverside School shelter"]["paths"] if p["to_location_id"] == ids["eoc"])
-    assert (path["result"], path["tested_on"], path["last_two_way_on"], path["times"]) == ("heard", "2026-11-30", "2026-10-24", 2)
-    assert path["entry_id"] and path["note"] == "New roof"
-    eoc = next(p for p in (await read(client, team, owner))[1]["Example County EOC"]["paths"] if p["to_location_id"] == ids["school"])
-    assert eoc["result"] == "heard_by"
+    for result, day in (("not_reached", "2024-10-05"), ("heard", "2026-11-30")):
+        await call(client, "POST", f"/{team.id}/coverage/results", owner, {**entry, "result": result, "tested_on": day})
+    rows = (await read(client, team, owner))[1]
+    school = rows["Riverside School shelter"]
+    assert (school["status"], school["last_tested"]) == ("one_way", "2026-11-30")
+    paths = [p for p in school["paths"] if p["to_location_id"] == ids["eoc"]]
+    assert [(p["result"], p["tested_on"]) for p in paths] == [
+        ("heard", "2026-11-30"), ("two_way", "2026-10-24"), ("not_reached", "2024-10-05")]
+    assert paths[2]["entry_id"] and paths[2]["note"] == "New roof"  # a superseded one can still be corrected
+    assert [p["result"] for p in rows["Example County EOC"]["paths"] if p["to_location_id"] == ids["school"]] == ["heard_by", "two_way", "not_reached"]
 
 
 async def test_a_repeater_tried_without_success_is_said_so(client, db, owner):

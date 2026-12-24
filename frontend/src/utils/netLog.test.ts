@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { canArchiveNet, chatGraceMinutes, isLogHeld, isLogOpen, ncsCreditLine, whoRanChoices } from './netLog';
+import { canArchiveNet, canRecordHeard, chatGraceMinutes, isLogHeld, isLogOpen, ncsCreditLine, whoRanChoices } from './netLog';
 
 const held = { status: 'closed', log_held_since: '2026-10-24T18:00:00', chat_grace_period_minutes: 30 };
 const sent = { status: 'closed', log_held_since: null, chat_grace_period_minutes: 30 };
 
 describe('netLog', () => {
+  it('offers what a station heard on a checked-out row only while the log is being finished', () => {
+    expect(canRecordHeard({ status: 'active' }, 'checked_in')).toBe(true);
+    expect(canRecordHeard({ status: 'active' }, 'checked_out')).toBe(false);
+    expect(canRecordHeard(held, 'checked_out')).toBe(true);
+    expect(canRecordHeard(sent, 'checked_in')).toBe(false);
+  });
   it('treats a closed net with a held log as still open to net control', () => {
     expect(isLogHeld(held)).toBe(true);
     expect(isLogOpen(held)).toBe(true);

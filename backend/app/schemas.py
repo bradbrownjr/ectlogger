@@ -7914,15 +7914,13 @@ class CoverageRadio(BaseModel):
 
 
 class CoveragePath(BaseModel):
-    """The newest result between a location and one other end, on one channel."""
+    """One result between a location and one other end, on one channel."""
     to_kind: Literal["location", "site", "station", "outside", "repeater"]
     to_location_id: int | None
     to_name: str
     channel: str | None  # null: not recorded, or a repeater
     result: CoverageResult
     tested_on: date
-    last_two_way_on: date | None  # when the newest result isn't two-way and an older one was
-    times: int  # nets and typed results it was found on
     net_id: int | None
     net_name: str | None
     entry_id: int | None  # typed in by hand

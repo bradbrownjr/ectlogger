@@ -33,7 +33,7 @@ import OffscreenArrivalArrow from './OffscreenArrivalArrow';
 import CheckInLocation from './CheckInLocation';
 import HandRaisedIndicator from './HandRaisedIndicator';
 import { findCheckInRole, roleMatchesCheckIn, StationRole } from '../../utils/stationRoles';
-import { checkInTimeText, isLogOpen } from '../../utils/netLog';
+import { canRecordHeard, checkInTimeText, isLogOpen } from '../../utils/netLog';
 import { StationRow } from '../../utils/stationRows';
 import StationChannels from './StationChannels';
 import StationTimeline from './StationTimeline';
@@ -490,7 +490,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
                         <DeleteIcon fontSize="small" />
                       </IconButton>
                     )}
-                    {showCanHear && !checkIn.deleted && isLogOpen(net) && checkIn.status !== 'checked_out' && (
+                    {showCanHear && !checkIn.deleted && canRecordHeard(net, checkIn.status) && (
                       <IconButton
                         size="small"
                         onClick={() => onOpenCanHearDialog(checkIn.id)}

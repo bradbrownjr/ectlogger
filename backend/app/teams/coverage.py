@@ -10,7 +10,8 @@ What the results say, and don't:
 - Direction is never guessed. Two-way means both ends heard each other on the
   channel, or one logged the other's check-in (site_coverage.check_in_contacts).
 - A pair with no result was not tested. It is never called "no path".
-- The newest result for a pair and channel is the one shown.
+- The newest result for a pair and channel decides the status. Older ones stay
+  listed under it, so a path that was lost shows when it last worked.
 - One relay in between is looked for, as on a net's own coverage page.
 
 Who sees it: a location's coverage follows the location (access.py, "TEAM
@@ -18,6 +19,7 @@ LOCATIONS"). A member reads the supported locations, and no path to one that
 isn't, so an EMA's full list is never told by its paths.
 """
 import json
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
@@ -47,6 +49,7 @@ LOCATION, SITE, STATION, OUTSIDE, REPEATER = "location", "site", "station", "out
 HUB_TYPES = ("eoc",)
 RAN = (NetStatus.ACTIVE, NetStatus.CLOSED, NetStatus.ARCHIVED)
 # A net's site type, as a location's.
+GRID_SQUARE = re.compile(r"^[A-R]{2}\d{2}([A-X]{2}(\d{2})?)?$", re.IGNORECASE)
 SITE_TO_LOCATION_TYPE = {"office": "ema_office", "infrastructure": "repeater_site"}
 
 
@@ -229,7 +232,7 @@ async def hand_paths(db, team_id, locations):
 # ========== THE TEAM'S VIEW ==========
 
 def newest(paths):
-    """{(near, far, channel): [the paths, the one to show first]}"""
+    """{(near, far, channel): [the paths, newest first]}"""
     found = defaultdict(list)
     for path in paths:
         found[path.near, path.far, (path.channel or "").casefold()].append(path)
@@ -239,7 +242,7 @@ def newest(paths):
 
 
 def summarize(locations, paths, *, readable):
-    """[(location, status, last tested, relays, its paths)], locations in name
+    """[(location, status, last tested, relays, every result)], locations in name
     order. readable(location): whether this viewer may be told it exists.
 
     The status comes from every path, so everyone reads the same one; a path
@@ -286,19 +289,17 @@ def summarize(locations, paths, *, readable):
             heard = {far.key for far in any_way[location.id] if far.kind == LOCATION}
             status = "relay" if relays else "one_way" if heard & hubs else "no_path"
         last = max((same[0].on for same in own), default=None)
-        own = [same for same in own if told(same[0].far)]
-        own.sort(key=lambda same: (same[0].far.kind != LOCATION, same[0].far.name.casefold(), same[0].channel or ""))
+        own = [path for same in own for path in same if told(path.far)]
+        own.sort(key=lambda path: (path.far.kind != LOCATION, path.far.name.casefold(), path.channel or ""))
+        own.sort(key=lambda path: path.on, reverse=True)
         result.append((location, status, last, sorted({end.name for end in relays if told(end)}), own))
     return result
 
 
-def path_response(same, *, details):
-    path = same[0]
-    earlier = next((other.on for other in same[1:] if other.result == TWO_WAY), None) if path.result != TWO_WAY else None
+def path_response(path, *, details):
     return dict(
         to_kind=path.far.kind, to_location_id=path.far.key if path.far.kind == LOCATION else None, to_name=path.far.name,
-        channel=path.channel, result=path.result, tested_on=path.on, last_two_way_on=earlier,
-        times=len({other.net or ("hand", other.entry.id) for other in same}),
+        channel=path.channel, result=path.result, tested_on=path.on,
         net_id=path.net[0] if path.net else None, net_name=path.net[1] if path.net else None,
         entry_id=path.entry.id if path.entry else None, source=path.entry.source if path.entry else None,
         radios=path.radios,
@@ -317,7 +318,7 @@ async def team_coverage(db, access):
         may_see_details=details,
         locations=[dict(
             id=loc.id, name=loc.name, location_type=loc.location_type, is_supported=bool(loc.is_supported), status=status,
-            last_tested=last, relays=relays, paths=[path_response(same, details=details) for same in own],
+            last_tested=last, relays=relays, paths=[path_response(path, details=details) for path in own],
             coordinates=loc.coordinates if details else None) for loc, status, last, relays, own in rows])
 
 
@@ -335,8 +336,14 @@ def location_from_site(site, *, private):
     """A location's fields from a net's site. private: whether the person may
     read the site's notes and other columns on the net."""
     point = f"{site.latitude}, {site.longitude}" if site.latitude is not None and site.longitude is not None else None
+    # A site keeps its town (or grid square) apart from its street address.
+    address, place = site.address, site.location
+    if place and GRID_SQUARE.match(place):
+        point = point or place
+    elif place and place.casefold() not in (address or "").casefold():
+        address = f"{address}, {place}" if address else place
     kind = SITE_TO_LOCATION_TYPE.get(site.site_type, site.site_type)
     return dict(
-        name=site.name, location_type=kind if kind in R.LOCATION_TYPES else "other", address=site.address or site.location,
+        name=site.name, location_type=kind if kind in R.LOCATION_TYPES else "other", address=address[:255] if address else None,
         coordinates=point, notes=site.notes if private else None,
         details=json.loads(site.details) if private and site.details else None, is_supported=bool(site.is_supported))

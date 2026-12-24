@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CoverageLocation, CoverageNet, CoveragePath, TeamLocation } from '../services/api';
 import { describeRadio, radioDraftFrom, radioPayload } from './radioSetup';
 import { draftsToPayload, locationToDraft } from './siteDrafts';
-import { changedMatches, coverageDay, coverageGaps, coverageTileText, earlierTwoWay, filterCoverage, matchChoices, repeatedChoice } from './teamCoverage';
+import { changedMatches, coverageDay, coverageGaps, coverageTileText, filterCoverage, groupResults, matchChoices, repeatedChoice } from './teamCoverage';
 
 const place = (name: string, status: CoverageLocation['status'], extra: Partial<CoverageLocation> = {}): CoverageLocation => ({
   id: 1, name, location_type: 'shelter', is_supported: true, status, last_tested: null, relays: [], paths: [], coordinates: null, ...extra,
@@ -24,9 +24,17 @@ describe("what's missing", () => {
     expect(coverageTileText({ has_hub: true, locations: [place('E', 'hub'), place('A', 'relay'), place('B', 'untested')] })).toBe('1 of 2 reach the EOC');
     expect(coverageTileText({ has_hub: false, locations: [place('A', 'tested')] })).toBe('1 tested');
   });
-  it('keeps a date on its day and mentions an older two-way result', () => {
-    expect(coverageDay('2026-10-24')).toBe('Oct 24, 2026');
-    expect(earlierTwoWay({ last_two_way_on: '2024-10-05' } as CoveragePath)).toBe('Both ways on Oct 5, 2024');
+  it('says a net, its date and its radio once, and lists who was reached', () => {
+    const radios = [{ callsign: 'N0ABC', radio_placement: 'portable', radio_model: 'FT-891', power: '25W' }];
+    const path = (to_name: string, extra: Partial<CoveragePath> = {}): CoveragePath => ({
+      to_kind: 'location', to_location_id: 1, to_name, channel: '146.550 FM', result: 'two_way', tested_on: '2026-10-24',
+      net_id: 5, net_name: 'SET', entry_id: null, source: null, radios, note: null, ...extra });
+    const groups = groupResults([path('Gym', { net_id: null, entry_id: 9, tested_on: '2026-11-30', result: 'heard', radios: [] }),
+      path('EOC'), path('Barn'), path('Repeater', { channel: null, result: 'not_reached', note: 'No tone' })]);
+    expect(coverageDay(groups[0].first.tested_on)).toBe('Nov 30, 2026');
+    expect(groups.map((g) => [g.lines.map((l) => `${l.label}: ${l.names.join(', ')}`), g.radios, g.notes])).toEqual([
+      [['Hears them, one way, 146.550 FM: Gym'], [], []],
+      [['Both ways, 146.550 FM: EOC, Barn', 'Tried, not reached: Repeater'], ['N0ABC: FT-891, 25W, set up for the day'], ['Repeater: No tone']]]);
   });
 });
 

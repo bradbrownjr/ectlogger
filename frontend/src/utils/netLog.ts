@@ -22,6 +22,15 @@ export const isLogHeld = (net: NetLogState | null | undefined): boolean =>
 export const isLogOpen = (net: NetLogState | null | undefined): boolean =>
   net?.status === 'active' || net?.status === 'lobby' || isLogHeld(net);
 
+/**
+ * Whether "who can this station hear?" is offered on a station's row. While
+ * the net runs, only for stations still on it; while its log is being
+ * finished every station has checked out, and what they heard and the radio
+ * they used can still be filled in from their notes.
+ */
+export const canRecordHeard = (net: NetLogState | null | undefined, status: string | undefined): boolean =>
+  isLogHeld(net) || (isLogOpen(net) && status !== 'checked_out');
+
 /** Archive is offered on a closed net whose log has gone out. */
 export const canArchiveNet = (net: NetLogState | null | undefined): boolean =>
   net?.status === 'closed' && !net?.log_held_since;
