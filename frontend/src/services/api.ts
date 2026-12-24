@@ -2518,6 +2518,8 @@ export interface CoveragePath {
   to_location_id: number | null;
   to_name: string;
   channel: string | null;
+  /** The server’s case-folded channel for grouping results. */
+  channel_key?: string;
   result: CoverageResult;
   tested_on: string;
   net_id: number | null;
@@ -2540,6 +2542,8 @@ export interface CoverageLocation {
   paths: CoveragePath[];
   /** Staff only. */
   coordinates: string | null;
+  /** The server rounds positions for members. */
+  position: { lat: number; lon: number; approximate: boolean } | null;
 }
 export interface TeamCoverageData { locations: CoverageLocation[]; has_hub: boolean; may_manage: boolean; may_see_details: boolean }
 export interface CoverageNet {

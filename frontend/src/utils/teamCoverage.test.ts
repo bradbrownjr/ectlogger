@@ -5,7 +5,7 @@ import { draftsToPayload, locationToDraft } from './siteDrafts';
 import { changedMatches, coverageDay, coverageGaps, coverageTileText, filterCoverage, groupResults, matchChoices, repeatedChoice } from './teamCoverage';
 
 const place = (name: string, status: CoverageLocation['status'], extra: Partial<CoverageLocation> = {}): CoverageLocation => ({
-  id: 1, name, location_type: 'shelter', is_supported: true, status, last_tested: null, relays: [], paths: [], coordinates: null, ...extra,
+  id: 1, name, location_type: 'shelter', is_supported: true, status, last_tested: null, relays: [], paths: [], coordinates: null, position: null, ...extra,
 });
 
 describe("what's missing", () => {

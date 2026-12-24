@@ -10,15 +10,13 @@ from app.database import get_db
 from app.dependencies import get_current_user_optional
 from app.models import CheckIn, User
 from app.services.demo_nets import not_on_demo_net
+from app.services.location_coordinates import parse_maidenhead
 from app.schemas import (
     CheckInMapDataPoint,
     CheckInMapResponse,
 )
 
 router = APIRouter()
-
-# Regex for Maidenhead grid square: 2 letters (A-R) + 2 digits, optional subsquare + extended
-_MAIDENHEAD_RE = re.compile(r'^([A-Ra-r]{2})(\d{2})([A-Xa-x]{2})?(\d{2})?$')
 
 # US state abbreviation regex (word boundary match at end of string or after comma/space)
 _STATE_ABBREV_RE = re.compile(
@@ -73,30 +71,6 @@ _REGION_CENTROIDS: dict[str, tuple[float, float]] = {
     "QC": (52.939916, -73.549136), "SK": (52.939916, -106.450856),
     "YT": (64.282823, -135.000000),
 }
-
-
-def _parse_maidenhead_to_latlon(grid: str) -> tuple[float, float] | None:
-    """Convert a Maidenhead grid square string to its approximate center lat/lon.
-    The caller is expected to then resolve this to a state/province centroid via
-    _nearest_region() so individual positions are never exposed on the map.
-    """
-    match = _MAIDENHEAD_RE.match(grid)
-    if not match:
-        return None
-
-    field = match.group(1).upper()
-    digits = match.group(2)
-
-    field1 = ord(field[0]) - ord('A')  # 0-17
-    field2 = ord(field[1]) - ord('A')  # 0-17
-    square1 = int(digits[0])  # 0-9
-    square2 = int(digits[1])  # 0-9
-
-    # Center of the 4-char grid square (2° lon x 1° lat)
-    lon = (field1 * 20) - 180 + (square1 * 2) + 1
-    lat = (field2 * 10) - 90 + (square2 * 1) + 0.5
-
-    return (lat, lon)
 
 
 def _extract_state_abbrev(location: str) -> str | None:
@@ -165,7 +139,7 @@ async def get_checkin_map(
         lon = None
 
         # Try Maidenhead grid square first — resolve to nearest state/province
-        coords = _parse_maidenhead_to_latlon(location)
+        coords = parse_maidenhead(location, coarsen=True)
         if coords:
             grid_lat, grid_lon = coords
             region = _nearest_region(grid_lat, grid_lon)

@@ -207,7 +207,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Read the team's locations by name and type | Teammates (the supported ones only), team administrators, roster managers, library editors, equipment managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See every location, supported or not, with its address, coordinates, notes and other columns | Anyone who holds a permission on the team: team administrators, roster managers, library editors and equipment managers; admins in admin mode |
 | Add, change, archive or restore a location, or import a site list | Team administrators, while the team isn't archived |
-| Read the team's coverage | Whoever reads its locations. Teammates see the supported ones only, and no notes |
+| Read the team's coverage and save a PDF or CSV | Whoever reads its locations. Teammates see supported locations with approximate positions. Staff can see all locations, full-precision positions and notes |
 | Match a net's sites to the team's locations, or add, change or remove a coverage result | Team administrators, while the team isn't archived |
 | Make a copy of the team's binder | Any member who is a trainee, active or reserve. It holds only what they can read |
 | Choose what goes in the team's binder | Team administrators and library editors, while the team isn't archived |

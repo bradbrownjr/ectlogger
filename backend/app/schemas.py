@@ -7952,6 +7952,7 @@ class CoveragePath(BaseModel):
     to_location_id: int | None
     to_name: str
     channel: str | None  # null: not recorded, or a repeater
+    channel_key: str  # case-folded as in the rollup, empty for a null channel
     result: CoverageResult
     tested_on: date
     net_id: int | None
@@ -7960,6 +7961,12 @@ class CoveragePath(BaseModel):
     source: str | None
     radios: list[CoverageRadio]  # at the location
     note: str | None  # team staff only
+
+
+class CoveragePosition(BaseModel):
+    lat: float
+    lon: float
+    approximate: bool
 
 
 class CoverageLocation(BaseModel):
@@ -7973,6 +7980,7 @@ class CoverageLocation(BaseModel):
     relays: list[str]
     paths: list[CoveragePath]
     coordinates: str | None  # team staff only
+    position: CoveragePosition | None
 
 
 class TeamCoverage(BaseModel):

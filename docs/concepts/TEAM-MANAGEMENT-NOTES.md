@@ -950,7 +950,7 @@ A title grants nothing (section 5.20): access follows the link and the section t
 | A tab per county with callsigns and repeaters, readable without ICS forms | Not built | The directory, the printed sheet and the workbook | M1C-2 |
 | What each EOC has: DMR, C4FM, GMRS, packet, SHARES | Members' stations have bands, modes, combinations and dated tests; locations have a type | A location can't record what works from it. He asked for capabilities, not an inventory: the equipment register stays in the team (Brad, 2026-12-20) | M1C-3 |
 | Who can help whom | Roster search inside one team | Nothing across teams | M1C-4 |
-| A calendar of meetings, nets and exercises | Schedules have a calendar, and each person has a calendar feed of the schedules they subscribe to | No calendar for a section | M1C-5 |
+| A calendar of meetings, nets and exercises | Schedules have a calendar, and each person has a calendar feed of the schedules they subscribe to | None; the section has its own calendar (`services/section_calendar.py`) | |
 | A simple opening message: operational period, team status, capabilities, in plain language | Custom check-in fields can carry a version of it | No board by county, and no record of who hasn't reported | M1C-6 |
 | About four state exercises a year, Field Day counted, monthly local ones, and a minimum per person | Drill plans hold one net's scenario, objectives and prepared messages | No year plan, no count per person or county | M1C-7 |
 | A second person named, and attendance at the monthly meeting | Designed (5.19, 5.20, 5.22) | Not built | M1B-1, M1C-8 |

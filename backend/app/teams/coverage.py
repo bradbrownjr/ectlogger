@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.services.check_in_columns import format_frequency
 from app.services.demo_nets import real_nets
+from app.services.location_coordinates import parse_coordinates
 from app.services.site_coverage import CheckInIn, ReportIn, check_in_contacts, parse_excluded_frequency_ids
 from app.services.station_place import station_place_key
 from app.teams import access as A
@@ -301,12 +302,25 @@ def path_response(path, *, details, repeaters=frozenset()):
     listed = path.far.kind == LOCATION and path.far.key in repeaters
     return dict(
         to_kind=REPEATER if listed else path.far.kind, to_location_id=path.far.key if path.far.kind == LOCATION else None, to_name=path.far.name,
-        channel=path.channel, result=path.result, tested_on=path.on,
+        channel=path.channel, channel_key=(path.channel or "").casefold(), result=path.result, tested_on=path.on,
         net_id=path.net[0] if path.net else None, net_name=path.net[1] if path.net else None,
         entry_id=path.entry.id if path.entry else None, source=path.entry.source if path.entry else None,
         radios=path.radios,
         # A note can say where the key is or which door was open.
         note=path.note if details else None)
+
+
+def coverage_position(location, *, details):
+    """Coordinates for the map, after applying the location's visibility."""
+    if not details and not R.member_can_read(location):
+        return None
+    point = parse_coordinates(location.coordinates)
+    if point is None:
+        return None
+    lat, lon = point
+    if not details:
+        lat, lon = round(lat, 2), round(lon, 2)
+    return dict(lat=lat, lon=lon, approximate=not details)
 
 
 async def team_coverage(db, access):
@@ -322,7 +336,8 @@ async def team_coverage(db, access):
         locations=[dict(
             id=loc.id, name=loc.name, location_type=loc.location_type, is_supported=bool(loc.is_supported), status=status,
             last_tested=last, relays=relays, paths=[path_response(path, details=details, repeaters=repeaters) for path in own],
-            coordinates=loc.coordinates if details else None) for loc, status, last, relays, own in rows])
+            coordinates=loc.coordinates if details else None, position=coverage_position(loc, details=details))
+            for loc, status, last, relays, own in rows])
 
 
 # ========== MATCHING A NET'S SITES ==========

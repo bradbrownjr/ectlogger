@@ -17,13 +17,14 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import (
-    CanHearReport, CheckIn, CoverageAccess, CoverageSite, Frequency, Net, NetStatus, StationStatus, TeamHistory,
+    AuditEvent, CanHearReport, CheckIn, CoverageAccess, CoverageSite, Frequency, Net, NetStatus, StationStatus, TeamHistory,
     TeamLocation,
 )
-from app.teams.coverage import location_from_site
+from app.teams.coverage import coverage_position, location_from_site
 from tests.conftest import auth_headers
+from tests.test_admin_mode import _enroll, _headers, _open
 from tests.test_teams_custom_fields import call
-from tests.test_teams_locations import HIDDEN, world
+from tests.test_teams_locations import HIDDEN, _location, world
 
 pytestmark = pytest.mark.asyncio
 DAY = datetime(2026, 10, 24, 14, 0)
@@ -175,6 +176,79 @@ async def test_a_teammate_reads_supported_locations_and_the_same_status(client, 
     assert {row["name"]: row["status"] for row in body["locations"]} == {
         "Example County EOC": "hub", "Riverside School shelter": "two_way", "Town Annex": "one_way"}
     assert all(row["coordinates"] is None for row in body["locations"])
+
+
+async def test_coverage_positions_follow_location_visibility(client, db, owner):
+    team, users, ids = await world(db, owner)
+    point = await db.get(TeamLocation, ids["eoc"])
+    point.coordinates = "43.127891, -70.563217"
+    hidden = await db.get(TeamLocation, ids["hidden"])
+    hidden.coordinates = "43.449955, -70.661122"
+    assert coverage_position(hidden, details=False) is None
+
+    grid_cases = {
+        "Subsquare": ("fn43pc", (43 + 2.5 / 24, -72 + 15.5 * 2 / 24)),
+        "Extended square": ("FN43pc37", (43 + 2.75 / 24, -72 + 15.35 * 2 / 24)),
+        "Broad square": ("FN43", None),
+        "Missing subsquare": ("FN4312", None),
+        "Address": ("99 Example Road, Sample, ME", None),
+        "Out of range": ("91, -181", None),
+        "Non-finite": ("NaN, -70", None),
+    }
+    for name, (coordinates, _) in grid_cases.items():
+        location = _location(team, name, "other")
+        location.coordinates = coordinates
+        db.add(location)
+    await db.commit()
+
+    _, staff = await read(client, team, owner)
+    assert staff[point.name]["coordinates"] == point.coordinates
+    assert staff[point.name]["position"] == dict(lat=43.127891, lon=-70.563217, approximate=False)
+    assert staff[HIDDEN]["position"] == dict(lat=43.449955, lon=-70.661122, approximate=False)
+
+    response = await call(client, "GET", f"/{team.id}/coverage", users["member"])
+    assert response.status_code == 200
+    for secret in (HIDDEN, "43.127891", "-70.563217", "43.449955", "-70.661122", *(case[0] for case in grid_cases.values())):
+        assert secret not in response.text
+    members = {row["name"]: row for row in response.json()["locations"]}
+    assert all(row["coordinates"] is None for row in members.values())
+    assert members[point.name]["position"] == dict(lat=43.13, lon=-70.56, approximate=True)
+
+    for name, (_, expected) in grid_cases.items():
+        if expected is None:
+            assert staff[name]["position"] is None
+            assert members[name]["position"] is None
+        else:
+            lat, lon = expected
+            assert staff[name]["position"] == dict(lat=pytest.approx(lat), lon=pytest.approx(lon), approximate=False)
+            assert members[name]["position"] == dict(lat=round(lat, 2), lon=round(lon, 2), approximate=True)
+
+
+@pytest.mark.real_admin_mode
+async def test_admin_mode_grants_staff_positions_for_that_browser(client, db, owner, admin):
+    team, _, ids = await world(db, owner)
+    hidden = await db.get(TeamLocation, ids["hidden"])
+    hidden.coordinates = "43.449955, -70.661122"
+    await _enroll(db, admin)
+
+    url = f"/api/teams/{team.id}/coverage"
+    headers = _headers(admin)
+    refused = await client.get(url, headers=headers)
+    assert refused.status_code == 403
+    assert HIDDEN not in refused.text and "43.449955" not in refused.text
+
+    assert (await _open(client, headers)).status_code == 200
+    response = await client.get(url, headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["may_see_details"] and not body["may_manage"]
+    row = next(row for row in body["locations"] if row["name"] == HIDDEN)
+    assert row["position"] == dict(lat=43.449955, lon=-70.661122, approximate=False)
+    assert "team.support_read" in (await db.scalars(select(AuditEvent.action))).all()
+
+    refused = await client.get(url, headers=_headers(admin, "browser-b"))
+    assert refused.status_code == 403
+    assert HIDDEN not in refused.text and "43.449955" not in refused.text
 
 
 async def test_a_relay_a_teammate_may_not_know_of_is_not_named(client, db, owner):

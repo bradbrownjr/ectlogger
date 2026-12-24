@@ -21,6 +21,7 @@ import 'leaflet/dist/leaflet.css';
 import { COVERAGE_ONE_WAY_COLOR, COVERAGE_TWO_WAY_COLOR, FitBounds } from '../CheckInMap';
 import { useMappedCheckIns } from '../../hooks/useMappedCheckIns';
 import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL, getMapTileClassName } from '../../utils/mapTiles';
+import { quoteCsvCell } from '../../utils/csv';
 import { frozenTableProps, frozenTableSx } from '../../utils/frozenTable';
 import {
   REACH_STATUS_LABELS,
@@ -79,9 +80,8 @@ export function frequencyText(fid: number | null, frequencyLabels: Record<number
 export function siteCoverageCsv(summary: SiteCoverageSummary, frequencyLabels: Record<number, string>): string {
   const names = new Map(summary.nodes.map((n) => [n.key, n.name]));
   const freqs = (ids: (number | null)[]) => ids.map((f) => frequencyText(f, frequencyLabels)).join('; ');
-  const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
   const lines: string[] = [];
-  const row = (...cells: string[]) => lines.push(cells.map(escape).join(','));
+  const row = (...cells: string[]) => lines.push(cells.map(quoteCsvCell).join(','));
 
   row('Reaching the primary sites');
   row('Site', 'Primary site', 'Result', 'Two-way on', 'One-way on', 'Relay through');
