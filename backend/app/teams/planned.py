@@ -102,6 +102,7 @@ async def roll(db, access):
             team_id=series.team_id, series_id=series.id, regular_on=series.last_on, kind=series.kind, name=series.name,
             starts_at=starts, ends_at=starts + timedelta(minutes=series.minutes), location_id=series.location_id,
             place_text=series.place_text, purposes=series.purposes, details=series.details, ask_answers=series.ask_answers,
+            on_section_calendar=series.on_section_calendar,
             created_by_id=series.created_by_id, created_at=instant))
     await db.flush()
 
@@ -127,7 +128,9 @@ def _actions(access, plan, past):
         code=A.may_show_planned_code(access, plan))
 
 
-async def responses(db, access, plans):
+async def responses(db, access, plans, *, may_share=None):
+    if may_share is None:
+        may_share = await A.may_share_planned_on_section_calendar(db, access)
     instant = now()
     zone = ZoneInfo(access.team_timezone)
     labels = await boards._labels(db, {plan.created_by_id for plan in plans})
@@ -148,7 +151,8 @@ async def responses(db, access, plans):
             repeat=repeats.repeat if repeats else None, repeat_from=plan.regular_on,
             repeat_last=bool(repeats and repeats.nth == -1), cancelled=plan.cancelled_at is not None, past=past,
             planned_by=labels.get(plan.created_by_id), board_id=plan.board_id, ask_answers=plan.ask_answers, **said[plan.id],
-            actions=_actions(access, plan, past)))
+            on_section_calendar=plan.on_section_calendar,
+            actions=dict(_actions(access, plan, past), share_on_section_calendar=may_share)))
     return results
 
 
@@ -162,9 +166,11 @@ async def list_plans(db, access):
         plan.team_id == access.team_id, plan.board_id.is_(None),
         or_(plan.ends_at > instant, plan.cancelled_at.is_(None) & (plan.ends_at > instant - KEEP_PAST)))
         .order_by(plan.starts_at, plan.id))).all()
-    found = [row for row in await responses(db, access, rows)
+    may_share = await A.may_share_planned_on_section_calendar(db, access)
+    found = [row for row in await responses(db, access, rows, may_share=may_share)
              if not row["past"] or row["actions"]["record"] or row["actions"]["remove"]]
-    return dict(planned=found, actions={"plan": A.may_plan_activity(access)})
+    return dict(planned=found, actions={"plan": A.may_plan_activity(access),
+                                         "share_on_section_calendar": may_share})
 
 
 async def detail(db, access, plan):
@@ -212,8 +218,13 @@ def code(access, plan):
 # ========== PLANNING AND CHANGING ==========
 
 async def _fields(db, access, data, current=None):
+    share = data.on_section_calendar
+    if current is not None and "on_section_calendar" not in data.model_fields_set:
+        share = current.on_section_calendar
+    elif share and not await A.may_share_planned_on_section_calendar(db, access):
+        raise HTTPException(403, DENIED)
     location = data.place.location_id if data.place else None
-    await boards._check_location(db, access, location, current)
+    await boards._check_location(db, access, location, current.location_id if current else None)
     starts, ends = data.starts_at.astimezone(timezone.utc), data.ends_at.astimezone(timezone.utc)
     if ends <= now():
         raise HTTPException(422, OVER)
@@ -221,7 +232,7 @@ async def _fields(db, access, data, current=None):
         raise HTTPException(422, "Choose a date within the next 3 years.")
     return dict(kind=data.kind, name=data.name, starts_at=starts, ends_at=ends, location_id=location,
                 place_text=data.place.place_text if data.place else None, purposes=data.purposes,
-                details=data.details or None, ask_answers=data.ask_answers)
+                details=data.details or None, ask_answers=data.ask_answers, on_section_calendar=share)
 
 
 def _repeat_fields(access, fields, data):
@@ -252,7 +263,8 @@ async def plan_activity(db, access, user, data):
     db.add(plan)
     await db.flush()
     record_team_history(db, access.team_id, "team.activity_planned", user, details={
-        "planned_id": plan.id, "kind": plan.kind, "name": plan.name, "repeat": data.repeat})
+        "planned_id": plan.id, "kind": plan.kind, "name": plan.name, "repeat": data.repeat,
+        **({"on_section_calendar": True} if plan.on_section_calendar else {})})
     return plan
 
 
@@ -299,9 +311,18 @@ async def change_plan(db, access, plan, user, data):
         raise HTTPException(403, DENIED)
     _check_waiting(plan)
     check_version(plan, data.version)
-    fields = await _fields(db, access, data, plan.location_id)
+    fields = await _fields(db, access, data, plan)
     series = await _series_of(db, plan)
     everything = data.scope == "all" or series is None
+    series_fields = fields
+    if series is not None and "on_section_calendar" not in data.model_fields_set:
+        # An older client can edit this date and the pattern without changing
+        # either opt-in, even when this date had its own setting.
+        series_fields = dict(fields, on_section_calendar=series.on_section_calendar)
+    share = fields["on_section_calendar"]
+    share_changed = share != plan.on_section_calendar or (
+        everything and series is not None and data.repeat is not None
+        and series_fields["on_section_calendar"] != series.on_section_calendar)
     if everything:
         if series is not None:
             # Made again from the new pattern when this one is done.
@@ -318,14 +339,15 @@ async def change_plan(db, access, plan, user, data):
         else:
             # A new series row, so an earlier date never clashes with one of the old pattern.
             series.ended_at = now()
-            plan.series_id = (await _new_series(db, access, series.created_by_id, fields, data)).id
+            plan.series_id = (await _new_series(db, access, series.created_by_id, series_fields, data)).id
     start, place = plan.starts_at, (plan.location_id, plan.place_text)
     for key, value in fields.items():
         setattr(plan, key, value)
     _note_change(plan, start, place)
     plan.version += 1
     record_team_history(db, plan.team_id, "team.planned_activity_changed", user, details={
-        "planned_id": plan.id, "name": plan.name, "all": bool(everything and data.repeat)})
+        "planned_id": plan.id, "name": plan.name, "all": bool(everything and data.repeat),
+        **({"on_section_calendar": share} if share_changed else {})})
     await db.flush()
 
 

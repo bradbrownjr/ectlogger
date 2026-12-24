@@ -186,7 +186,7 @@ export function ActivitiesList({ team, locations }: Props) {
     </Paper>
     {/* ---------- Dialogs ---------- */}
     {dialog === 'start' && <StartActivity team={team} open={open} checkMinutes={list.check_minutes} locations={locations} names={names} draft={draft} dismiss={dismiss} go={go} />}
-    {dialog === 'plan' && <PlanDialog team={team} locations={locations} names={names} dismiss={dismiss} done={plan => navigate(plannedPath(team, plan.id))} />}
+    {dialog === 'plan' && <PlanDialog team={team} mayShare={plans.actions.share_on_section_calendar} locations={locations} names={names} dismiss={dismiss} done={plan => navigate(plannedPath(team, plan.id))} />}
     {starting && <StartPlanned team={team} plan={starting} dismiss={dismiss} go={go} />}
     {recording && <MeetingDialog team={team} mode="log" planned={recording} locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)} />}
     {dialog === 'log' && <MeetingDialog team={team} mode="log" locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)}

@@ -97,6 +97,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[County sheets](/docs/team-leads/county-sheets/)** covers the page your section reads about your county, confirming it, and for section leaders, every county's EC, nets and repeaters in one list.
 
+**[Section calendar](/docs/team-leads/section-calendar/)** covers the section's public nets and shared plans, the download, and the calendar link.
+
 **[Section report](/docs/team-leads/section-report/)** covers ARRL's Form 4 for section leaders: which counties have reported, typing in the ones that report elsewhere, and marking a month as submitted.
 
 **[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.

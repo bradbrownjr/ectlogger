@@ -14,6 +14,7 @@ import { PlaceChoice, PurposeChoices } from './MeetingFields';
 
 interface Props {
   team: number;
+  mayShare?: boolean;
   /** Left out: a new one. */
   plan?: Planned;
   locations: TeamIdentity[];
@@ -24,7 +25,7 @@ interface Props {
 }
 
 // ========== PLAN AN ACTIVITY, OR CHANGE ONE ==========
-export default function PlanDialog({ team, plan, locations, names = [], dismiss, done }: Props) {
+export default function PlanDialog({ team, plan, mayShare, locations, names = [], dismiss, done }: Props) {
   const [kind, setKind] = useState<ActivityKind>(plan?.kind ?? 'meeting');
   const [name, setName] = useState(plan?.name ?? '');
   // The server sends times on the team's clock, so the first 16 characters are what the clock says.
@@ -34,6 +35,7 @@ export default function PlanDialog({ team, plan, locations, names = [], dismiss,
   const [details, setDetails] = useState(plan?.details ?? '');
   const [repeat, setRepeat] = useState(plan?.repeat ? `${plan.repeat}${plan.repeat_last ? '-last' : ''}` : '');
   const [ask, setAsk] = useState(plan?.ask_answers ?? false);
+  const [share, setShare] = useState<boolean | undefined>(plan ? Boolean(plan.on_section_calendar) : undefined);
   const [scope, setScope] = useState<PlanScope>('one');
   const [zone, setZone] = useState(plan?.timezone);
   const [busy, setBusy] = useState(false);
@@ -73,7 +75,8 @@ export default function PlanDialog({ team, plan, locations, names = [], dismiss,
     setError('');
     try {
       const data = { kind, name, starts_at: instant(window!.start, zone!)!, ends_at: instant(window!.end, zone!)!, place: optionalPlace(place),
-        purposes: chosen, details: details.trim() || null, repeat: picked?.repeat ?? null, repeat_last: picked?.last ?? false, ask_answers: ask };
+        purposes: chosen, details: details.trim() || null, repeat: picked?.repeat ?? null, repeat_last: picked?.last ?? false, ask_answers: ask,
+        ...(mayShare ? { on_section_calendar: share ?? kind === 'meeting' } : {}) };
       done((plan ? await plannedApi(team).change(plan.id, { ...data, version: plan.version, scope }) : await plannedApi(team).add(data)).data);
     } catch (err) {
       setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save the plan.'));
@@ -114,6 +117,15 @@ export default function PlanDialog({ team, plan, locations, names = [], dismiss,
       <FormControlLabel control={<Checkbox checked={ask} onChange={event => setAsk(event.target.checked)} />} label="Ask who's coming" />
       <FormHelperText sx={{ ml: 4, mt: 0 }}>Emails the team a week before{picked ? ' each date' : ''}. If it's sooner than that, the email goes out in about 10 minutes.</FormHelperText>
     </Box>
+    {/* Only sections and teams with an active section link can share a plan. */}
+    {mayShare && <Box>
+      <FormControlLabel control={<Checkbox checked={share ?? kind === 'meeting'}
+        onChange={event => setShare(event.target.checked)} inputProps={{ 'aria-describedby': 'plan-section-calendar-help' }} />}
+        label="Show on the section calendar" />
+      <FormHelperText id="plan-section-calendar-help" sx={{ ml: 4, mt: 0 }}>
+        Anyone with the section's calendar link sees its name, kind, date and time. The place and details stay with the team.
+      </FormHelperText>
+    </Box>}
     {/* ---------- Where and what for ---------- */}
     <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
     <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />

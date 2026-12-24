@@ -1,5 +1,6 @@
 """iCalendar for the signed-out reader of a user's subscribed schedules."""
 import re
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
@@ -88,12 +89,7 @@ async def build_calendar_feed(db: AsyncSession, user_id: int, now: datetime) -> 
     origin = settings.frontend_url.rstrip("/")
     host = urlsplit(origin).netloc
     stamp = _utc_stamp(now)
-    lines = [
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ECTLogger//Calendar//EN",
-        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:ECTLogger",
-        # RFC 7986 section 5.7. Older readers use X-PUBLISHED-TTL.
-        "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H",
-    ]
+    events = []
     for occurrence in occurrences:
         if occurrence.is_cancelled or occurrence.is_skipped:
             continue
@@ -110,15 +106,28 @@ async def build_calendar_feed(db: AsyncSession, user_id: int, now: datetime) -> 
         description = redact_contact_info(occurrence.description)
         description = f"{description}\n{url}" if description else url
         location = ", ".join(filter(None, map(_frequency_label, occurrence.frequencies)))
-        lines.extend([
-            "BEGIN:VEVENT",
+        events.append([
             f"UID:schedule-{occurrence.template_id}-{start}@{host}",
             f"DTSTAMP:{stamp}", f"DTSTART:{start}",
             f"DTEND:{_utc_stamp(occurrence.start + timedelta(hours=1))}",
             f"SUMMARY:{escape_text(redact_contact_info(title))}",
             f"DESCRIPTION:{escape_text(description)}",
             f"LOCATION:{escape_text(redact_contact_info(location))}",
-            f"URL:{url}", "END:VEVENT",
+            f"URL:{url}",
         ])
+    return write_calendar(events)
+
+
+def write_calendar(events: Iterable[list[str]], name: str = "ECTLogger") -> str:
+    """Write VCALENDAR and VEVENT boundaries, folding and CRLF (RFC 5545 §§3.1, 3.4, 3.6.1).
+    name: what a calendar app calls the subscription."""
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ECTLogger//Calendar//EN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-CALNAME:{escape_text(name)}",
+        # RFC 7986 section 5.7. Older readers use X-PUBLISHED-TTL.
+        "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H",
+    ]
+    for properties in events:
+        lines.extend(["BEGIN:VEVENT", *properties, "END:VEVENT"])
     lines.append("END:VCALENDAR")
     return "\r\n".join(map(fold_line, lines)) + "\r\n"

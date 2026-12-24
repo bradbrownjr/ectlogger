@@ -1019,6 +1019,7 @@ export interface TeamActions {
   see_section_share: boolean;
   see_county_sheet: boolean;
   see_counties: boolean;
+  see_section_calendar?: boolean;
   apply: boolean;
   // Sent on the team page (not the roster's actions): Manage > Training.
   manage_training?: boolean;

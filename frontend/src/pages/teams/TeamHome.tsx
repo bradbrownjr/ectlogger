@@ -7,6 +7,7 @@ import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import SummarizeOutlinedIcon from '@mui/icons-material/SummarizeOutlined';
 import CellTowerIcon from '@mui/icons-material/CellTower';
@@ -167,6 +168,8 @@ export default function TeamHome() {
       {extraError && <Alert severity="error">{extraError}</Alert>}
       {/* ========== TILES: the one way into each area (DESIGN.md "One Way In") ========== */}
       <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(200px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+        {/* Section members and leadership see the calendar. */}
+        {team.actions.see_section_calendar && <HomeTile icon={<CalendarMonthIcon />} title="Section calendar" status="Nets and planned activities" to={`/teams/${team.id}/calendar`} />}
         {/* A section's leadership only (access.may_see_counties). */}
         {team.actions.see_counties && <HomeTile icon={<MapOutlinedIcon />} title="Counties" status={countiesTileText(counties)} to={`/teams/${team.id}/counties`} />}
         {/* The same people (access.may_see_section_report). */}

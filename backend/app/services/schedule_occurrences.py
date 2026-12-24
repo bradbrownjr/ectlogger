@@ -26,7 +26,7 @@ scheduler will go on to create a second net for.
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -74,12 +74,14 @@ async def get_occurrences(
     now: Optional[datetime] = None,
     *,
     template_ids: Optional[Sequence[int]] = None,
+    public_team_ids: Optional[Sequence[int]] = None,
 ) -> List[CalendarOccurrence]:
     """All occurrences starting in [window_start, window_end), sorted by start.
 
     Cancelled occurrences are included and flagged, since the calendar has to show
     them struck through; callers that should omit them filter. Supplying
     template_ids restricts both real rows and the schedules we project.
+    public_team_ids scopes the section calendar, including standalone nets.
     """
     window_start = _naive_utc(window_start)
     window_end = _naive_utc(window_end)
@@ -102,7 +104,19 @@ async def get_occurrences(
         if not template_ids:
             return []
         net_query = net_query.where(Net.template_id.in_(template_ids))
-    nets = (await db.execute(net_query)).scalars().all()
+    if public_team_ids is None:
+        nets = (await db.scalars(net_query)).all()
+        occupied = nets
+    else:
+        # Even a hidden net can occupy a public schedule's slot. Keep it for
+        # matching, and check visibility separately before building the output.
+        schedule_scope = select(NetTemplate.id).where(NetTemplate.team_id.in_(public_team_ids))
+        occupied = (await db.scalars(net_query.options(selectinload(Net.template)).where(
+            or_(Net.team_id.in_(public_team_ids), Net.template_id.in_(schedule_scope))
+        ))).all()
+        nets = [net for net in occupied if net.team_id in public_team_ids
+                and not net.team_only
+                and not (net.template and (net.template.team_only or net.template.schedule_type == "demo"))]
 
     net_ids = [n.id for n in nets]
     check_in_counts: Dict[int, int] = {}
@@ -117,15 +131,17 @@ async def get_occurrences(
     occurrences: List[CalendarOccurrence] = []
     # template_id -> scheduled starts of its real rows, for suppressing projections
     real_slots: Dict[int, List[datetime]] = {}
-    for net in nets:
+    for net in occupied:
         if net.template_id is not None and net.scheduled_start_time is not None:
             real_slots.setdefault(net.template_id, []).append(_naive_utc(net.scheduled_start_time))
 
+    for net in nets:
         start = _naive_utc(net.scheduled_start_time or net.started_at or net.created_at)
         if not (window_start <= start < window_end):
             continue
         occurrences.append(CalendarOccurrence(
             source='net',
+            team_id=net.team_id if public_team_ids is not None else None,
             start=_aware_utc(start),
             name=net.name,
             template_id=net.template_id,
@@ -154,14 +170,21 @@ async def get_occurrences(
         )
         if template_ids is not None:
             template_query = template_query.where(NetTemplate.id.in_(template_ids))
+        if public_team_ids is not None:
+            template_query = template_query.where(NetTemplate.team_id.in_(public_team_ids),
+                                                  NetTemplate.team_only.is_not(True))
         templates = (await db.execute(template_query)).scalars().all()
 
         skip_sets = await load_skip_sets(db, [t.id for t in templates])
         for template in templates:
-            occurrences.extend(_project_template(
+            projected = _project_template(
                 template, projection_start, window_end, real_slots.get(template.id, []),
                 skip_sets[template.id],
-            ))
+            )
+            if public_team_ids is not None:
+                for occurrence in projected:
+                    occurrence.team_id = template.team_id
+            occurrences.extend(projected)
 
     occurrences.sort(key=lambda o: (o.start, o.name))
     return occurrences

@@ -72,6 +72,7 @@ export const PAGE_TITLES: readonly PageTitle[] = [
   { path: '/teams/:teamId/deployments/new', title: 'New deployment' },
   { path: '/teams/:teamId/deployments/:calloutId', title: 'Deployment', named: true },
   { path: '/teams/:teamId/deployments/:calloutId/edit', title: 'Change deployment' },
+  { path: '/teams/:teamId/calendar', title: 'Section calendar' },
   { path: '/teams/:teamId/counties', title: 'Counties' },
   { path: '/teams/:teamId/section-report', title: 'Section report' },
   { path: '/teams/:teamId/binder', title: 'Binder' },

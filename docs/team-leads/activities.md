@@ -61,6 +61,8 @@ Plan one ahead so the team can see it, put it on their calendars, and you can pr
 
 It's listed under **Coming up**, for the team only. **Calendar**, on its page, adds that date to a Google, Apple or Outlook calendar. If the date changes later, add it again.
 
+If your team is a section or is linked to one, the form also has **Show on the section calendar**. Anyone with the section's calendar link then sees the plan's name, kind, date and time. The place and details stay with the team. It starts ticked for a meeting and unticked for a work session, drill or activation. See [Section calendar](/docs/team-leads/section-calendar/).
+
 ### See who's coming
 
 Under **Coming up**, and on the activity's page, each member can choose **Going**, **Maybe** or **Can't make it**, and change it until the activity starts. Everyone on the team sees who chose what, and how many have no answer yet.

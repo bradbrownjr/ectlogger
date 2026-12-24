@@ -1118,6 +1118,14 @@ SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_
 COVERAGE_CASES = coverage_gate_cases.cases(Case, const)
 BINDER_CASES = binder_gate_cases.cases(Case, const)
 COUNTY_CASES = county_gate_cases.cases(Case, const)
+SECTION_CALENDAR = "/api/teams/{section_id}/calendar"
+CALENDAR_DATES = "?start=2026-12-01T00:00:00Z&end=2027-01-01T00:00:00Z"
+CALENDAR_CASES = {
+    ("GET", SECTION_CALENDAR): Case("s_admin", lambda w: {"section_id": w.S}, query=CALENDAR_DATES),
+    ("GET", SECTION_CALENDAR + "/download.ics"): Case("s_admin", lambda w: {"section_id": w.S}, query=CALENDAR_DATES),
+    ("POST", SECTION_CALENDAR + "/feed"): Case("s_admin", lambda w: {"section_id": w.S}),
+    ("DELETE", SECTION_CALENDAR + "/feed"): Case("s_admin", lambda w: {"section_id": w.S}),
+}
 RADIO_PLAN_CASES = radio_plan_gate_cases.cases(Case, const)
 CALLOUT_CASES = callout_gate_cases.cases(Case, const)
 PROCEDURE_CASES = procedure_gate_cases.cases(Case, const)
@@ -1134,6 +1142,7 @@ CASES: Dict[tuple, Case] = {
     **COVERAGE_CASES,
     **BINDER_CASES,
     **COUNTY_CASES,
+    **CALENDAR_CASES,
     **RADIO_PLAN_CASES,
     **CALLOUT_CASES,
     **PROCEDURE_CASES,
@@ -1772,3 +1781,17 @@ async def test_gate(client, db, route):
         **roles_before, **{uid: UserRole.USER for uid in set(dict((await db.execute(select(User.id, User.role))).all())) - set(roles_before)}}
     assert await db.scalar(select(func.count()).select_from(NetRole)) == 0
     assert await db.scalar(select(func.count()).select_from(TemplateStaff)) == 0
+
+
+@pytest.mark.asyncio
+async def test_section_calendar_token_gate(client, db):
+    """The signed-out feed uses a token alone. A session cannot bypass it."""
+    w = await build(db)
+    root = f"/api/teams/{w.S}/calendar"
+    response = await client.post(root + "/feed", headers=_headers(w.uid["s_admin"]))
+    assert response.status_code == 200
+    link = response.json()["url"].split("/api/", 1)[1]
+    good = await client.get("/api/" + link)
+    assert good.status_code == 200 and good.text.startswith("BEGIN:VCALENDAR")
+    refused = await client.get("/api/section-calendar-feed/invalid.ics", headers=_headers(w.uid["s_admin"]))
+    assert refused.status_code == 404

@@ -27,6 +27,7 @@ export const ACTION_GROUPS: { prefix: string; label: string }[] = [
   { prefix: 'alert.', label: 'Security alerts' },
   { prefix: 'auth.', label: 'Sign-ins' },
   { prefix: 'user.', label: 'Accounts' },
+  { prefix: 'section_calendar_feed.', label: 'Section calendar feeds' },
   { prefix: 'calendar_feed.', label: 'Calendar feeds' },
   { prefix: 'net.', label: 'Nets' },
   { prefix: 'schedule.', label: 'Schedules' },
@@ -90,6 +91,9 @@ export const ACTION_LABELS: Record<string, string> = {
   'user.callsign_claim_reverted': 'Callsign takeover reverted',
   'user.deleted': 'Account deleted',
 
+  'section_calendar_feed.created': 'Section calendar feed turned on',
+  'section_calendar_feed.regenerated': 'Section calendar link replaced',
+  'section_calendar_feed.revoked': 'Section calendar feed turned off',
   'calendar_feed.created': 'Calendar feed turned on',
   'calendar_feed.regenerated': 'Calendar feed link replaced',
   'calendar_feed.revoked': 'Calendar feed turned off',

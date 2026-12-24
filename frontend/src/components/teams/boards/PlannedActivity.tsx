@@ -149,7 +149,7 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
     </Typography>}
 
     {dialog === 'start' && <StartPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} go={go} />}
-    {dialog === 'change' && <PlanDialog team={team} plan={plan} locations={locations} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
+    {dialog === 'change' && <PlanDialog team={team} plan={plan} mayShare={plan.actions.share_on_section_calendar} locations={locations} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
     {dialog === 'cancel' && <CancelPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
     {dialog === 'record' && <MeetingDialog team={team} mode="log" planned={plan} locations={locations} dismiss={() => setDialog(undefined)} done={result => go(result.id)} />}
   </Stack>;
