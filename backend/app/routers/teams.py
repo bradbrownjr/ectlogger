@@ -32,6 +32,7 @@ from app.routers.teams_planned import router as teams_planned_router
 from app.routers.teams_tag_boards import router as teams_tag_boards_router
 from app.routers.teams_tag_devices import router as teams_tag_devices_router
 from app.routers.teams_tag_exports import router as teams_tag_exports_router
+from app.routers.teams_coverage import router as teams_coverage_router
 from app.routers.teams_hours import router as teams_hours_router
 from app.routers.teams_admin_requests import router as teams_admin_requests_router
 from app.routers.teams_monthly_report import router as teams_monthly_report_router
@@ -73,6 +74,7 @@ router.include_router(teams_tag_exports_router, prefix="/teams")
 router.include_router(teams_tag_boards_router, prefix="/teams")
 router.include_router(teams_planned_router, prefix="/teams")
 router.include_router(teams_tag_devices_router, prefix="/teams")
+router.include_router(teams_coverage_router, prefix="/teams")
 router.include_router(teams_hours_router, prefix="/teams")
 router.include_router(teams_monthly_report_router, prefix="/teams")
 router.include_router(teams_setup_router, prefix="/teams")

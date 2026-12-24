@@ -260,6 +260,10 @@ async def save_can_hear_report(
     if payload.operating_position is not None:
         reporter_check_in.operating_position = payload.operating_position
         reporter_check_in.coverage_site_id = payload.coverage_site_id
+    for field in ("radio_placement", "radio_model", "power"):
+        if field in payload.model_fields_set:
+            value = getattr(payload, field)
+            setattr(reporter_check_in, field, (value or "").strip() or None)
 
     try:
         await record_check_in_changes(db, net, current_user, [(reporter_check_in, correction_before, "edit")])

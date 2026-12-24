@@ -17,7 +17,6 @@ A location of another team answers 404.
 History rows name the location and the fields changed, never a value; an
 import writes one row with counts.
 """
-import json
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
@@ -106,13 +105,9 @@ async def add_location(team_id: int, data: S.TeamLocationCreate, db: Db, user: V
     and is_supported (false unless sent). The name must be new to the team."""
     team, access = await _team_for(db, team_id, user, A.may_manage_locations, write=True)
     locations = await R.team_locations(db, team.id)
-    values = data.model_dump()
-    values["name"] = values["name"].strip()
-    R.check_name(locations, values["name"])
+    R.check_name(locations, data.name)
     R.check_room(locations)
-    if values.get("details") is not None:
-        values["details"] = json.dumps(values["details"])
-    location = TeamLocation(team_id=team.id, **values, created_at=R.now(), created_by_id=user.id, version=1)
+    location = R.new_location(team.id, data, user)
     db.add(location)
     await db.flush()
     record_team_history(db, team.id, "team.location_added", user, details=R.location_details(location))
@@ -222,10 +217,7 @@ async def import_locations(team_id: int, data: S.TeamLocationImport, db: Db, use
     for item, status in plan:
         if status != "new":
             continue
-        values = item.model_dump()
-        values["name"] = values["name"].strip()
-        values["details"] = json.dumps(values["details"]) if values["details"] is not None else None
-        db.add(TeamLocation(team_id=team.id, **values, created_at=R.now(), created_by_id=user.id, version=1))
+        db.add(R.new_location(team.id, item, user))
     record_team_history(db, team.id, "team.locations_imported", user, details={
         "added": counts["new"], "already_on_list": counts["already_on_list"], "repeated": counts["repeated"]})
     await db.commit()

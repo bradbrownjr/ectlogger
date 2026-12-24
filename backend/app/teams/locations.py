@@ -33,7 +33,10 @@ from sqlalchemy import select
 # Stored values, in the order the app shows them (frontend/src/utils/teamLocations.ts).
 LOCATION_TYPES = ("eoc", "ema_office", "shelter", "pod", "staging", "hospital", "fire_station",
                   "warming_cooling", "repeater_site", "other")
-LOCATION_FIELDS = ("name", "location_type", "address", "coordinates", "notes", "details", "is_supported")
+LOCATION_FIELDS = ("name", "location_type", "address", "coordinates", "notes", "details", "is_supported",
+                   "backup_power", "radio_position", "antenna_options", "installed_radio")
+# Setting up a radio there. Staff only, as the notes are.
+RADIO_FIELDS = ("backup_power", "radio_position", "antenna_options", "installed_radio")
 # One import, and one team's whole list, are capped so a hostile or mistaken file stays bounded.
 MAX_IMPORT_ROWS = 500
 MAX_TEAM_LOCATIONS = 1000
@@ -88,6 +91,7 @@ def location_response(location, *, details: bool) -> dict:
         "coordinates": location.coordinates if details else None,
         "notes": location.notes if details else None,
         "details": parse_details(location) if details else None,
+        **{field: getattr(location, field) if details else None for field in RADIO_FIELDS},
         "created_at": location.created_at if details else None,
         "updated_at": location.updated_at if details else None,
         "version": location.version,
@@ -155,6 +159,15 @@ def settle_usual_place(values: dict, item=None):
 # ========== WRITES ==========
 # Each adds to the caller's transaction. The caller checks permission and
 # versions first, and writes the history row.
+
+def new_location(team_id, data, actor):
+    """data: schemas.TeamLocationCreate. Every way of adding one ends here."""
+    from app.models import TeamLocation
+    values = data.model_dump()
+    values["name"] = values["name"].strip()
+    values["details"] = json.dumps(values["details"]) if values["details"] is not None else None
+    return TeamLocation(team_id=team_id, **values, created_at=now(), created_by_id=actor.id, version=1)
+
 
 def touch(row, actor):
     row.version += 1

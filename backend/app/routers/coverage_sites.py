@@ -94,6 +94,7 @@ def _site_response(site: CoverageSite, in_use: bool, staff: bool) -> CoverageSit
         is_supported=bool(site.is_supported), in_use=in_use,
         notes=site.notes if staff else None,
         details=(json.loads(site.details) if site.details else None) if staff else None,
+        team_location_id=site.team_location_id if staff else None,
     )
 
 
@@ -118,6 +119,30 @@ async def list_coverage_sites(
     only the sites in use for everyone else."""
     net = await _load_net(db, net_id)
     return await _site_list(db, net, current_user)
+
+
+async def _check_team_locations(db, net, items, existing, user):
+    """A site newly tied to one of the team's locations: the net has to be
+    linked to that team, and the person has to be able to read its whole
+    list. A match that was already there is left alone, whoever saves."""
+    new = {
+        item.team_location_id for item in items
+        if item.team_location_id is not None
+        and (item.id is None or existing[item.id].team_location_id != item.team_location_id)
+    }
+    if new:
+        from app.teams import access as A
+        from app.teams.locations import team_locations
+        from app.teams.locks import load_team
+        team = await load_team(db, net.team_id) if net.team_id is not None else None
+        if team is None or not A.may_see_location_details(await A.load_team_access(db, team, user)):
+            raise HTTPException(status_code=403, detail="Only the net's team's leaders can use its locations")
+        locations = await team_locations(db, team.id)
+        if any(key not in locations or locations[key].archived_at is not None for key in new):
+            raise HTTPException(status_code=400, detail="One or more locations aren't on the team's list")
+    used = [item.team_location_id for item in items if item.team_location_id is not None]
+    if len(used) != len(set(used)):
+        raise HTTPException(status_code=400, detail="Two sites are the same team location")
 
 
 @router.put("/{net_id}/coverage-sites", response_model=List[CoverageSiteResponse])
@@ -150,6 +175,8 @@ async def save_coverage_sites(
     net_frequency_ids = {f.id for f in net.frequencies}
     if any(i.frequency_id is not None and i.frequency_id not in net_frequency_ids for i in items):
         raise HTTPException(status_code=400, detail="Frequency does not belong to this net")
+
+    await _check_team_locations(db, net, items, existing, current_user)
 
     check_ins = (await db.execute(select(CheckIn).where(CheckIn.net_id == net_id))).scalars().all() if net.log_sent_at else []
     correction_before = {row.id: snapshot_check_in(row) for row in check_ins}
@@ -186,6 +213,9 @@ async def save_coverage_sites(
         site.details = json.dumps(item.details) if item.details else None
         site.is_supported = item.is_supported
         site.sort_order = order
+        # Left out by a tab opened before this field existed: keep the match.
+        if 'team_location_id' in item.model_fields_set:
+            site.team_location_id = item.team_location_id
 
     await db.flush()
     infrastructure_ids = [s.id for s in await _sites(db, net_id) if s.site_type == 'infrastructure']

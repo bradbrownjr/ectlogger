@@ -33,7 +33,7 @@ from typing import Awaitable, Callable, Dict, Optional
 import pytest
 from sqlalchemy import delete, func, select, update
 
-from tests import callout_gate_cases, guide_gate_cases, procedure_gate_cases, radio_plan_gate_cases, sweep_gate_cases
+from tests import callout_gate_cases, coverage_gate_cases, guide_gate_cases, procedure_gate_cases, radio_plan_gate_cases, sweep_gate_cases
 from app.database import Base
 from app.main import app
 from app.models import (
@@ -53,7 +53,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = (*callout_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, "tag-place-b-secret", "planned-place-b-secret", "planned-details-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = (*callout_gate_cases.SECRETS, *coverage_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, "tag-place-b-secret", "planned-place-b-secret", "planned-details-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -374,7 +374,7 @@ async def build(db) -> World:
                  combination=combination.id, station_test=station_test.id, equipment=equipment.id,
                  spare_item=spare_item.id,
                  staff_field=staff_field.id, spare_field=spare_field.id, old_field=old_field.id,
-                 agency=agency.id, location=location.id, archived_location=archived_location.id, saved_view=saved_view.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
+                 agency=agency.id, location=location.id, unstaffed_location=unstaffed_location.id, archived_location=archived_location.id, saved_view=saved_view.id, archived_agency=archived_agency.id, agency_contact=agency_contact.id,
                  training_course=training_course.id, spare_course=spare_course.id, training_req=training_req.id,
                  training_record=training_record.id, training_level=training_level.id,
                  owner_club=owner_club.id, owner_ema=owner_ema.id, owned=owned.id, owned2=owned2.id, gift=gift.id,
@@ -1113,6 +1113,7 @@ DEVICE_CASES = {
 
 GUIDE_CASES = guide_gate_cases.cases(Case, maintenance_params, const)
 SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_body)
+COVERAGE_CASES = coverage_gate_cases.cases(Case, const)
 RADIO_PLAN_CASES = radio_plan_gate_cases.cases(Case, const)
 CALLOUT_CASES = callout_gate_cases.cases(Case, const)
 PROCEDURE_CASES = procedure_gate_cases.cases(Case, const)
@@ -1126,6 +1127,7 @@ CASES: Dict[tuple, Case] = {
     **DEVICE_CASES,
     **GUIDE_CASES,
     **SWEEP_CASES,
+    **COVERAGE_CASES,
     **RADIO_PLAN_CASES,
     **CALLOUT_CASES,
     **PROCEDURE_CASES,
@@ -1689,6 +1691,8 @@ async def test_gate(client, db, route):
         await guide_gate_cases.seed(db, w, NOW)
     if route in SWEEP_CASES:
         await sweep_gate_cases.seed(client, db, w)
+    if route in COVERAGE_CASES:
+        await coverage_gate_cases.seed(db, w, NOW)
     if route in RADIO_PLAN_CASES:
         await radio_plan_gate_cases.seed(db, w, NOW)
     if route in CALLOUT_CASES:

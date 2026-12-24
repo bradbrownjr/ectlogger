@@ -1468,6 +1468,11 @@ class NetTemplateSubscriptionDetailResponse(NetTemplateSubscriptionResponse):
 
 
 # CheckIn Schemas
+# How the radio was set up where the station is: part of the building, in a
+# vehicle, brought and set up for the day, or carried.
+RadioPlacement = Literal["installed", "mobile", "portable", "handheld"]
+
+
 class CheckInBase(BaseModel):
     callsign: str = Field(max_length=20, min_length=3, pattern=r'^[A-Z0-9/]+$')
     name: Optional[str] = Field(default='', max_length=100)
@@ -1482,6 +1487,9 @@ class CheckInBase(BaseModel):
     operating_position: Optional[str] = Field(None, max_length=50)
     # The net's coverage site (CoverageSite) this row is at; see models.CheckIn.
     coverage_site_id: Optional[int] = None
+    # The radio there. Its output is `power`.
+    radio_placement: Optional[RadioPlacement] = None
+    radio_model: Optional[str] = Field(None, max_length=100)
     # Topic of the Week / Poll responses
     topic_response: Optional[str] = Field(None, max_length=2000)
     poll_response: Optional[str] = Field(None, max_length=255)
@@ -1567,6 +1575,8 @@ class CheckInUpdate(BaseModel):
     relayed_by: Optional[str] = Field(None, max_length=50)
     operating_position: Optional[str] = Field(None, max_length=50)
     coverage_site_id: Optional[int] = None
+    radio_placement: Optional[RadioPlacement] = None
+    radio_model: Optional[str] = Field(None, max_length=100)
     # The frequency the station checked in on. Sent as null, the check-in has
     # none recorded (In person always has none).
     frequency_id: Optional[int] = None
@@ -2957,6 +2967,10 @@ class CanHearReportSave(BaseModel):
     # reporter's row is put at this site (null = not at one of the net's
     # sites). Ignored when operating_position is omitted.
     coverage_site_id: Optional[int] = None
+    # The reporter's radio, each kept as it is when left out.
+    radio_placement: Optional[RadioPlacement] = None
+    radio_model: Optional[str] = Field(None, max_length=100)
+    power: Optional[str] = Field(None, max_length=100)
 
 
 # ========== Coverage sites and contacts outside the net ==========
@@ -2978,6 +2992,8 @@ class CoverageSiteItem(BaseModel):
     # The source spreadsheet's other columns, label to value.
     details: Optional[Dict[str, str]] = None
     is_supported: bool = True
+    # The same place on the net's team's list. Left out, a match is kept.
+    team_location_id: Optional[int] = None
 
     @field_validator('details')
     @classmethod
@@ -3007,6 +3023,7 @@ class CoverageSiteResponse(BaseModel):
     in_use: bool = True
     notes: Optional[str] = None
     details: Optional[Dict[str, str]] = None
+    team_location_id: Optional[int] = None  # net staff only
 
 
 class SiteFileResponse(BaseModel):
@@ -7715,7 +7732,12 @@ class CalloutOptions(BaseModel):
 LocationType = Literal["eoc", "ema_office", "shelter", "pod", "staging", "hospital", "fire_station",
                        "warming_cooling", "repeater_site", "other"]
 LocationName = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_library_text("Enter a name"))]
-LOCATION_OPTIONAL_TEXT = ("address", "coordinates", "notes")
+LOCATION_OPTIONAL_TEXT = ("address", "coordinates", "notes", "radio_position", "antenna_options", "installed_radio")
+# What a site has when the grid is down, in the Montana Disaster Facility
+# Survey's words (TEAM-ROSTER-DATA-POINTS.md section 5): nothing, a place to
+# set up a generator, an inlet to plug one into the building, or fixed backup.
+BackupPower = Literal["none", "generator_spot", "generator_inlet", "fixed"]
+LocationRadioText = Annotated[str, Field(max_length=1000)]
 MAX_LOCATION_DETAILS = 40
 
 
@@ -7748,6 +7770,10 @@ class TeamLocationCreate(BaseModel):
     notes: str | None = Field(None, max_length=4000)
     details: LocationDetails | None = None
     is_supported: bool = Field(False, strict=True)
+    backup_power: BackupPower | None = None
+    radio_position: LocationRadioText | None = None
+    antenna_options: LocationRadioText | None = None
+    installed_radio: LocationRadioText | None = None
 
     @model_validator(mode="after")
     def tidy(self):
@@ -7764,6 +7790,10 @@ class TeamLocationUpdate(TeamVersion):
     notes: str | None = Field(None, max_length=4000)
     details: LocationDetails | None = None
     is_supported: bool | None = Field(None, strict=True)
+    backup_power: BackupPower | None = None
+    radio_position: LocationRadioText | None = None
+    antenna_options: LocationRadioText | None = None
+    installed_radio: LocationRadioText | None = None
 
     @model_validator(mode="after")
     def tidy(self):
@@ -7782,6 +7812,10 @@ class TeamLocationResponse(BaseModel):
     coordinates: str | None = None
     notes: str | None = None
     details: dict[str, str] | None = None
+    backup_power: str | None = None
+    radio_position: str | None = None
+    antenna_options: str | None = None
+    installed_radio: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
     version: int
@@ -7819,6 +7853,137 @@ class TeamLocationImportResult(BaseModel):
     added: int
     already_on_list: int
     repeated: int
+
+
+# ========== TEAM COVERAGE (routers/teams_coverage.py, teams/coverage.py) ==========
+# From the location's own end: both ways, it heard them, they heard it, or
+# tried without success.
+CoverageResult = Literal["two_way", "heard", "heard_by", "not_reached"]
+CoverageText = Annotated[str, Field(min_length=1, max_length=100)]
+
+
+class CoverageResultInput(BaseModel):
+    """A result typed in. The far end is one of the team's locations or typed text."""
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    from_location_id: int = Field(gt=0, strict=True)
+    to_location_id: int | None = Field(None, gt=0, strict=True)
+    to_text: CoverageText | None = None
+    channel: CoverageText | None = None
+    result: CoverageResult
+    tested_on: date = Field(ge=date(1950, 1, 1))
+    source: Annotated[str, Field(min_length=1, max_length=200)] | None = None
+    radio_placement: RadioPlacement | None = None
+    radio_model: CoverageText | None = None
+    power: CoverageText | None = None
+    note: Annotated[str, Field(min_length=1, max_length=1000)] | None = None
+
+    @model_validator(mode="after")
+    def two_ends(self):
+        if (self.to_location_id is None) == (self.to_text is None):
+            raise ValueError("Choose the other location or type who was at the other end.")
+        if self.to_location_id == self.from_location_id:
+            raise ValueError("Choose two different locations.")
+        return self
+
+
+class CoverageResultUpdate(CoverageResultInput):
+    version: int = Field(ge=1, strict=True)
+
+
+class CoverageResultResponse(BaseModel):
+    id: int
+    from_location_id: int
+    to_location_id: int | None
+    to_text: str | None
+    channel: str | None
+    result: CoverageResult
+    tested_on: date
+    source: str | None
+    radio_placement: str | None
+    radio_model: str | None
+    power: str | None
+    note: str | None
+    version: int
+
+
+class CoverageRadio(BaseModel):
+    callsign: str | None
+    radio_placement: str | None
+    radio_model: str | None
+    power: str | None
+
+
+class CoveragePath(BaseModel):
+    """The newest result between a location and one other end, on one channel."""
+    to_kind: Literal["location", "site", "station", "outside", "repeater"]
+    to_location_id: int | None
+    to_name: str
+    channel: str | None  # null: not recorded, or a repeater
+    result: CoverageResult
+    tested_on: date
+    last_two_way_on: date | None  # when the newest result isn't two-way and an older one was
+    times: int  # nets and typed results it was found on
+    net_id: int | None
+    net_name: str | None
+    entry_id: int | None  # typed in by hand
+    source: str | None
+    radios: list[CoverageRadio]  # at the location
+    note: str | None  # team staff only
+
+
+class CoverageLocation(BaseModel):
+    id: int
+    name: str
+    location_type: str
+    is_supported: bool
+    # hub: an EOC. The others say how this location reaches one.
+    status: Literal["hub", "repeater", "two_way", "relay", "one_way", "no_path", "untested", "tested"]
+    last_tested: date | None
+    relays: list[str]
+    paths: list[CoveragePath]
+    coordinates: str | None  # team staff only
+
+
+class TeamCoverage(BaseModel):
+    locations: list[CoverageLocation]
+    has_hub: bool
+    may_manage: bool
+    may_see_details: bool
+
+
+class CoverageNetSite(BaseModel):
+    id: int
+    name: str
+    location: str | None
+    site_type: str
+    team_location_id: int | None
+    suggested_location_id: int | None
+
+
+class CoverageNet(BaseModel):
+    id: int
+    name: str
+    date: date
+    sites: list[CoverageNetSite]
+
+
+class CoverageSiteMatch(BaseModel):
+    model_config = {"extra": "forbid"}
+    site_id: int = Field(gt=0, strict=True)
+    location_id: int | None = Field(None, gt=0, strict=True)
+    # Put the site on the team's list as a new location, and match it.
+    add: bool = Field(False, strict=True)
+
+    @model_validator(mode="after")
+    def one_choice(self):
+        if self.add and self.location_id is not None:
+            raise ValueError("Choose a location or add a new one, not both.")
+        return self
+
+
+class CoverageMatches(BaseModel):
+    model_config = {"extra": "forbid"}
+    matches: list[CoverageSiteMatch] = Field(min_length=1, max_length=500)
 
 
 # ========== TEAMS TRAINING (routers/teams_training.py) ==========

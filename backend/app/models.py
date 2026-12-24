@@ -707,6 +707,10 @@ class CheckIn(Base):
     # site, and the reports made from the first visit stay with the first
     # site. See services/site_coverage.py.
     coverage_site_id = Column(Integer, ForeignKey("coverage_sites.id", ondelete="SET NULL"), nullable=True, index=True)
+    # The radio in use there (schemas.RadioPlacement: installed at the site, in
+    # a vehicle, set up for the day, or a handheld). Its output is `power`.
+    radio_placement = Column(String(20), nullable=True)
+    radio_model = Column(String(100), nullable=True)
 
     # Authenticated nets: set once NCS/Logger has compared the station's live
     # TOTP code to the server-computed expected code and confirmed a match.
@@ -849,6 +853,10 @@ class CoverageSite(Base):
     # net staff: an EMA's full shelter list must never read as a list of open
     # shelters (see coverage_site_in_use).
     is_supported = Column(Boolean, nullable=False, default=True)
+    # The same place on the team's list, when a team administrator matched it
+    # (app/teams/coverage.py). It counts only while the net is linked to that
+    # location's team, so a net that changes team shows the new one nothing.
+    team_location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"), nullable=True, index=True)
     sort_order = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -2777,6 +2785,12 @@ class TeamLocation(Base):
     coordinates = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     notes = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     details = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    # Setting up a radio there (schemas.BackupPower; TEAM-ROSTER-DATA-POINTS.md
+    # section 5). Staff only, like the notes.
+    backup_power = Column(String(20), nullable=True)
+    radio_position = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    antenna_options = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    installed_radio = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     is_supported = Column(Boolean, nullable=False, default=False)
     archived_at = Column(UTCDateTime, nullable=True)
     archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -2784,6 +2798,31 @@ class TeamLocation(Base):
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at = Column(UTCDateTime, nullable=True)
     updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+
+
+
+class TeamCoverageResult(Base):
+    """One coverage result typed in from an older report, or tested without a
+    net (app/teams/coverage.py). What a net logged is never copied here: it is
+    read from the net. The far end is a location of the team's or typed text."""
+    __tablename__ = "team_coverage_results"
+
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    from_location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="CASCADE"), nullable=False, index=True)
+    to_location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="CASCADE"), nullable=True, index=True)
+    to_text = Column(String(100), nullable=True)
+    channel = Column(String(100), nullable=True)  # as typed: "146.52 simplex"
+    result = Column(String(20), nullable=False)  # schemas.CoverageResult, from the first end
+    tested_on = Column(Date, nullable=False)
+    source = Column(String(200), nullable=True)  # "2024 SET report"
+    radio_placement = Column(String(20), nullable=True)
+    radio_model = Column(String(100), nullable=True)
+    power = Column(String(100), nullable=True)
+    note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    entered_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False)
     version = Column(Integer, nullable=False, default=1)
 
 
