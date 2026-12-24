@@ -176,7 +176,7 @@ function PlanPage({ teamId, planId }: { teamId: number; planId: number }) {
 export default function TeamRadioPlan() {
   const { teamId, planId } = useParams();
   const { user, adminModeOpen } = useAuth();
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
     <TeamTrail />
     <PlanPage key={`${teamId}-${planId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} planId={Number(planId)} />
   </Container>;

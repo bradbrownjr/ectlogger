@@ -16,7 +16,9 @@ An activity is a meeting, a work session, a drill or an activation. Each has a *
 
 On the team's page, **Open now** lists what's running, with **Tag me in** beside a meeting. **Coming up** there shows the next one [planned](#plan-an-activity). The **Activities** card opens the list of what's open, what's coming up and what's past. Once there are more than five past ones, **Last of each kind** shows the newest meeting, drill, activation and work session, so people can catch up on what they missed. Choose one to open it. The arrow before its name goes back to the list, and the links above it go to the list or straight to the team's page.
 
-An activity's page shows what it is, where it is and who runs it, then the buttons you're likely to need, then **People**. **More** holds the rest, such as **Hand over**, **Change purpose** and **Export CSV**. Buttons you can't use don't show.
+At the top of an activity's page is where you stand: **Tag me in**, or since when you've been in, with **Tag me out** beside it. Under that is what it is, where it is and who runs it, then a toolbar, then **People**.
+
+The toolbar has **Tag someone in** and **Roll call**, then groups that open a menu: **People** (guests, people en route, tagging everyone out), **Write up** (notes and the after-action report), **Change** (purpose, kind, handing over, the overdue sound) and **Download** (the sign-in sheet and the attendance file). **Close** is at the right end. You see only what you can use. On a narrow screen, whatever doesn't fit is under **More**.
 
 While an activity is open, every trainee, active member and reserve on the team can see who is there and where. Once it closes, its people and places stay with those who were there, whoever ran it, team administrators and roster managers. Notes written about a person and handover briefings are only for those same people, open or closed. The activity's own [notes and after-action report](#notes-and-the-after-action-report) are for the whole team, so people who weren't there can read them. Nobody outside the team sees any of it. A teammate who isn't there yet can [tag themselves in](/docs/operators/your-team-record/#tag-yourself-in).
 
@@ -39,9 +41,9 @@ While an activity is open, every trainee, active member and reserve on the team 
 
 For a drill or activation, check the **Check interval**, in minutes. Someone tagged in and not heard from for that long is overdue. Use a shorter one for people in the field. Enter 0 to turn it off. It can't be changed after the activity starts.
 
-Every open activity has a **QR code** that opens it. On a phone, choose **QR code**. On a wider screen, whoever can close the activity sees it beside the details, and clicking it makes it larger. People scan it, sign in, and choose **Tag me in**. The code never tags anyone in by itself, and it stops showing once the activity closes.
+Every open activity has a **QR code** that opens it. On a phone, choose **QR code** on the toolbar or under **More**. On a wider screen, whoever can close the activity sees it beside the details, and clicking it makes it larger. People scan it, sign in, and choose **Tag me in**. The code never tags anyone in by itself, and it stops showing once the activity closes.
 
-If you picked the wrong kind, choose **More**, then **Change kind**. Whoever is running it, team administrators and whole-team roster managers can. Once someone is tagged in or it has closed, a meeting or work session can't become a drill or activation, or the other way around.
+If you picked the wrong kind, choose **Change**, then **Change kind**. Whoever is running it, team administrators and whole-team roster managers can. Once someone is tagged in or it has closed, a meeting or work session can't become a drill or activation, or the other way around.
 
 By default any teammate with an account can start an activity. A team administrator can limit that to staff in [Settings](/docs/team-leads/setting-up-a-team/#settings).
 
@@ -102,7 +104,7 @@ A date that passed without being started stays listed for 30 days, for those who
 
 Whoever is running the activity and team administrators can record visits across the team. Roster managers can record visits for the people they manage. Times use the team's time zone, and a time from today is shown without its date.
 
-1. Choose **Tag someone in** for an arrival. For someone still travelling, choose **More**, then **Tag someone en route**.
+1. Choose **Tag someone in** for an arrival. For someone still travelling, choose **People**, then **Tag someone en route**.
 2. Choose the person by name or callsign. They can be on the roster without an account or callsign.
 3. Choose the **Channel** you heard from them on. For a paper attendance sheet, choose **Paper**.
 4. Enter the time on the sheet or the time they reported. Leave it blank to use the current time.
@@ -110,7 +112,7 @@ Whoever is running the activity and team administrators can record visits across
 6. Fill in the task, expected departure and round trip travel minutes if known. For someone en route, you can also enter **Expected arrival**.
 7. Click **Tag in** or **En route**.
 
-For a visitor, choose **More**, then **Add a guest**. Enter their name and any details they give you. Choose a unit if required. Click **Add guest**, then choose them under **Tag someone in**. The guest has an External record and stays out of the member directory and headcount.
+For a visitor, choose **People**, then **Add a guest**. Enter their name and any details they give you. Choose a unit if required. Click **Add guest**, then choose them under **Tag someone in**. The guest has an External record and stays out of the member directory and headcount.
 
 If the name or callsign you type belongs to a member you can tag in, you're asked "Morgan Lee is on the roster. Tag in the member instead?" Choose **Tag in member**, or **Add as a guest** if it's someone else.
 
@@ -166,7 +168,7 @@ If an expected time is wrong, choose **Edit** on the row. An expected time never
 
 Overdue people are listed at the top of the activity and first at their place. When you reach someone, choose **Heard** on their row and pick **Radio**, **Phone** or **In person**. If a report was relayed, enter the time of the contact.
 
-An open activity refreshes at least once a minute while the timer runs. It plays a tone when someone becomes overdue. **More**, then **Turn overdue sound off** stops the tone, and the browser remembers your choice. A browser may stay silent until you click something on the page.
+An open activity refreshes at least once a minute while the timer runs. It plays a tone when someone becomes overdue. **Change**, then **Turn overdue sound off** stops the tone, and the browser remembers your choice. A browser may stay silent until you click something on the page.
 
 ### The overdue email
 
@@ -178,7 +180,7 @@ It goes to the address they sign in with. If they have turned off email notifica
 
 Call the roll when you're unsure where people are, when plans change or before you leave a site. Whoever is running the activity, team administrators and whole-team roster managers can do it.
 
-1. Choose **Start roll call**. At a meeting it's under **More**. Everyone tagged in or en route is listed as not answered.
+1. Choose **Roll call**. At a meeting it's under **People**, as **Start roll call**. Everyone tagged in or en route is listed as not answered.
 2. People with the activity open choose **I'm OK**. Call the rest.
 3. Choose **Heard** for each person you reach. Contact on the linked net also answers for them.
 4. Go and look for anyone still on the list.
@@ -191,7 +193,7 @@ Someone who tags in after the roll call starts isn't on its list. Anyone unanswe
 ## Hand over
 
 1. Brief the next person on the people still out, their assignments and any follow-up due.
-2. Choose **More**, then **Hand over**.
+2. Choose **Change**, then **Hand over**.
 3. Choose **Who runs it next**. They need a linked account.
 4. Enter the effective time and a briefing.
 5. Click **Hand over**. Check the name after **Run by** at the top.
@@ -216,13 +218,13 @@ A work session runs the same way.
 1. Click **Start an activity** and choose **Meeting**. The name, place and purposes come from the last meeting. Change what's different.
 2. Click **Start**.
 3. Show the [QR code](#start-an-activity). People scan it, sign in, and tap **Tag me in**.
-4. Use **Tag someone in** for anyone without a phone or an account, and **More**, then **Add a guest** for visitors. Their place is the meeting's place unless you change it.
-5. At the end, choose **More**, then **Tag everyone out**. Enter the time the meeting ended, or leave it blank for now. Anyone still en route stays listed.
+4. Use **Tag someone in** for anyone without a phone or an account, and **People**, then **Add a guest** for visitors. Their place is the meeting's place unless you change it.
+5. At the end, choose **People**, then **Tag everyone out**. Enter the time the meeting ended, or leave it blank for now. Anyone still en route stays listed.
 6. Choose **Close meeting**.
 
 Anyone tagged in at a meeting can tag another attendee out when they leave. It's recorded as in person, at that moment, with the name of the person who did it. They can't change anything else, and it isn't offered at a drill or activation.
 
-**Change purpose**, under **More**, works during the meeting or after it closes, for whoever runs it, team administrators and whole-team roster managers.
+**Change purpose**, under **Change**, works during the meeting or after it closes, for whoever runs it, team administrators and whole-team roster managers.
 
 ## Notes and the after-action report
 
@@ -230,7 +232,7 @@ Any activity can hold notes, such as a meeting's minutes, and an after-action re
 
 Whoever ran the activity, team administrators and whole-team roster managers can write them, while it's open or after it closes.
 
-1. Open the activity. Under **Notes** or **After-action report**, choose **Write**. If you don't see the section, choose **More**, then **Write notes** or **After-action report**.
+1. Open the activity. Under **Notes** or **After-action report**, choose **Write**. If you don't see the section, choose **Write up**, then **Write notes** or **After-action report**.
 2. Type them in, or choose **Attach a file** for minutes or a report you already have. A file can be up to 20 MB, of the types the [library](/docs/team-leads/library/) takes, and counts toward the team's file storage. One activity holds up to 10.
 3. Click **Save**.
 
@@ -297,7 +299,7 @@ Whoever ran the activity, team administrators and roster managers for that perso
 Whoever ran the activity, team administrators and whole-team roster managers can download an activity's attendance to paste into a served agency's attendance spreadsheet.
 
 1. Open the activity. Past ones are under **Past activities**.
-2. Choose **More**, then **Export CSV**.
+2. Choose **Download**, then **Attendance (CSV)**.
 
 There is one row for each visit that wasn't voided or waiting to be confirmed, with these columns: Row ID, Export number, Occasion, Date, Name, Callsign, Title, Agency, Phone, Email, Time in, Time out, Presence minutes, Travel minutes round trip, Recorded by and Channel.
 
@@ -311,7 +313,7 @@ A visit keeps its **Row ID** in every export. If you export the same activity ag
 
 ## Print a sign-in sheet
 
-1. On an activity, choose **More**, then **Sign-in sheet**. Team administrators and whole-team roster managers have the same choice under **More** on the **Activities** page, for a blank sheet.
+1. On an activity, choose **Download**, then **Sign-in sheet**. Team administrators and whole-team roster managers have the same choice under **More** on the **Activities** page, for a blank sheet.
 2. Choose **Filled in from this activity** or **Blank, with expected people**. From the **Activities** page the sheet is blank, so enter the meeting or event name and date.
 3. For a blank sheet, check **Expected people**. It starts with everyone from the last activity of the same name. Add or remove anyone.
 4. Choose a **Layout** and click **Download PDF**.

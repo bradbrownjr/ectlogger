@@ -114,7 +114,7 @@ export default function TeamManage() {
   const { teamId } = useParams();
   const { user, adminModeOpen } = useAuth();
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
     <TeamTrail />
     <ManagementPage key={`${teamId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} />
   </Container>;

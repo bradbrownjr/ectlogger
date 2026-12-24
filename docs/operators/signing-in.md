@@ -4,7 +4,7 @@ summary: The magic link, Google or Microsoft sign-in, changing the address it go
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-17
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/signing-in/
@@ -20,7 +20,7 @@ You don't choose one and give up the others. All of them can be live on the same
 
 1. Go to the sign-in page and type your email address.
 2. Click **Send Magic Link**.
-3. Open the email and click the link in it.
+3. Open the email and click the link in it. On a phone, press and hold the button and choose to open it in your browser. Some mail apps open the page inside themselves, and it's gone when you go back to your email.
 
 That is the whole thing. If nobody has ever signed in with that address, clicking the link creates the account right then, so there is no registration form to fill in first.
 

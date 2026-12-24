@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Chip, CircularProgress, Collapse, IconButton, Link, Paper, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Chip, CircularProgress, Collapse, IconButton, Link, Paper, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
+import EditNoteIcon from '@mui/icons-material/EditNote';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
+import GroupsIcon from '@mui/icons-material/Groups';
+import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
+import StopCircleOutlinedIcon from '@mui/icons-material/StopCircleOutlined';
+import TuneIcon from '@mui/icons-material/Tune';
 import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { useTagBoard } from '../../../hooks/useTagBoard';
@@ -15,7 +25,7 @@ import { usePageName } from '../../../utils/pageTitle';
 import { STORAGE_KEYS } from '../../../utils/localStorageKeys';
 import { afterVoidText, attendance, byPlace, heardSources, isOpen, isOverdue, isWaiting, newlyOverdue, personLabel, span, teamTime, zoneName } from '../../../utils/tagBoard';
 import { purposeLabels } from '../../../utils/meeting';
-import MoreMenu from '../../shared/MoreMenu';
+import PageToolbar, { type ToolbarItem } from '../../shared/PageToolbar';
 import BackArrow from '../BackArrow';
 import ServiceRequestCard from '../callouts/ServiceRequest';
 import { RecordDialog, RecordSectionCard } from './ActivityRecord';
@@ -48,6 +58,8 @@ export default function TagBoard({ team, locations, initial }: Props) {
   const [sheet, setSheet] = useState(false);
   const [editing, setEditing] = useState<'kind' | 'details' | 'attendees'>();
   const [writing, setWriting] = useState<RecordSection>();
+  const [showCode, setShowCode] = useState(false);
+  const wideEnough = useMediaQuery<Theme>(theme => theme.breakpoints.up('sm'));
   const [sound, setSound] = useLocalStorage(STORAGE_KEYS.TAG_BOARD_SOUND, true);
   const detail = 'tags' in view ? view : undefined;
   const actions = view.actions;
@@ -128,9 +140,8 @@ export default function TagBoard({ team, locations, initial }: Props) {
     setCommand({ kind, person });
   };
   // ---------- What the buttons show ----------
-  // A meeting's keeper needs three; the rest are in More. A drill or activation also keeps Start roll call
-  // in sight: it is how the team finds out who hasn't come back.
   const running = Boolean(detail && actions.close);
+  // Whoever runs a meeting is already there.
   const quietEnRoute = view.is_meeting && running;
   // ---------- Notes and after-action report ----------
   // Each has its own place once there is something in it, and on a past activity, where people look for it.
@@ -140,22 +151,40 @@ export default function TagBoard({ team, locations, initial }: Props) {
   ] as const).filter((item): item is RecordSection => Boolean(item));
   const record = sections.map(section => <RecordSectionCard key={section} team={team} board={view} section={section} edit={() => setWriting(section)} saved={saved} />);
   const code = { team, id: view.id, name: view.name, kind: kindLabel(view.kind), lines: view.place ? [view.place] : [] };
-  const more = [
-    actions.write_record && !sections.includes('notes') && { label: 'Write notes', onClick: () => setWriting('notes') },
-    actions.write_record && !sections.includes('after_action') && { label: 'After-action report', onClick: () => setWriting('after_action') },
-    ...(detail ? [
-    quietEnRoute && actions.en_route && { label: "I'm en route", onClick: () => setCommand({ kind: 'en_route', self: true }) },
-    actions.assisted_en_route && { label: 'Tag someone en route', onClick: () => void assist('en_route') },
-    actions.add_guest && { label: 'Add a guest', onClick: () => setCommand({ kind: 'guest' }) },
-    actions.start_roll_call && view.is_meeting && { label: 'Start roll call', disabled: acting, onClick: () => void act(() => api.startRollCall(view.id)) },
-    actions.everyone_out && !!view.in_count && { label: 'Tag everyone out', onClick: () => setCommand({ kind: 'everyone_out' }) },
-    actions.edit_meeting && { label: 'Change purpose', divided: true, onClick: () => setEditing('details') },
-    actions.change_kind && { label: 'Change kind', onClick: () => setEditing('kind') },
-    actions.handover && { label: 'Hand over', onClick: () => setCommand({ kind: 'handover' }) },
-    !closed && { label: sound ? 'Turn overdue sound off' : 'Turn overdue sound on', onClick: () => { if (!sound) playAlertTone(); setSound(!sound); } },
-    actions.export && { label: 'Sign-in sheet', divided: true, onClick: () => setSheet(true) },
-    actions.export && { label: 'Export CSV', disabled: acting, onClick: () => void exportCsv() },
-    ] : []),
+  // The code itself, for whoever is running an open activity on a screen people can walk up to.
+  // On a phone, and for everyone else, it is on the toolbar.
+  const codeOnPage = actions.code && running && wideEnough;
+  // The viewer's own visit, while they are here or on the way.
+  const mine = detail?.tags.find(row => row.membership_id === view.my_membership_id && isOpen(row));
+  // ---------- The toolbar: what is used all evening first, then groups ----------
+  const tools: (ToolbarItem | false | null | undefined)[] = [
+    detail && actions.tag_others && { label: 'Tag someone in', icon: <PersonAddAltIcon />, keep: 4, onClick: () => void assist('in') },
+    detail && actions.add_attendees && { label: 'Add attendees', icon: <GroupAddOutlinedIcon />, keep: 4, onClick: () => setEditing('attendees') },
+    detail && actions.start_roll_call && !view.is_meeting && { label: 'Roll call', icon: <CampaignOutlinedIcon />, keep: 3, disabled: acting,
+      onClick: () => void act(() => api.startRollCall(view.id)) },
+    actions.code && !codeOnPage && { label: 'QR code', icon: <QrCode2Icon />, keep: 2, onClick: () => setShowCode(true) },
+    detail && { label: 'People', icon: <GroupsIcon />, menu: [
+      quietEnRoute && actions.en_route && { label: "I'm en route", onClick: () => setCommand({ kind: 'en_route', self: true }) },
+      actions.assisted_en_route && { label: 'Tag someone en route', onClick: () => void assist('en_route') },
+      actions.add_guest && { label: 'Add a guest', onClick: () => setCommand({ kind: 'guest' }) },
+      actions.start_roll_call && view.is_meeting && { label: 'Start roll call', disabled: acting, onClick: () => void act(() => api.startRollCall(view.id)) },
+      actions.everyone_out && !!view.in_count && { label: 'Tag everyone out', onClick: () => setCommand({ kind: 'everyone_out' }) },
+    ] },
+    actions.write_record && { label: 'Write up', icon: <EditNoteIcon />, menu: [
+      !sections.includes('notes') && { label: 'Write notes', onClick: () => setWriting('notes') },
+      !sections.includes('after_action') && { label: 'After-action report', onClick: () => setWriting('after_action') },
+    ] },
+    detail && { label: 'Change', icon: <TuneIcon />, menu: [
+      actions.edit_meeting && { label: 'Change purpose', onClick: () => setEditing('details') },
+      actions.change_kind && { label: 'Change kind', onClick: () => setEditing('kind') },
+      actions.handover && { label: 'Hand over', onClick: () => setCommand({ kind: 'handover' }) },
+      !closed && { label: sound ? 'Turn overdue sound off' : 'Turn overdue sound on', onClick: () => { if (!sound) playAlertTone(); setSound(!sound); } },
+    ] },
+    detail && actions.export && { label: 'Download', icon: <FileDownloadOutlinedIcon />, menu: [
+      { label: 'Sign-in sheet', onClick: () => setSheet(true) },
+      { label: 'Attendance (CSV)', disabled: acting, onClick: () => void exportCsv() },
+    ] },
+    running && { label: `Close ${closeNoun}`, icon: <StopCircleOutlinedIcon />, danger: true, keep: 2, onClick: () => setCommand({ kind: 'close' }) },
   ];
   // Sent oldest first.
   const [newestHandover, ...earlierHandovers] = [...detail?.handovers ?? []].reverse();
@@ -180,6 +209,19 @@ export default function TagBoard({ team, locations, initial }: Props) {
     {!closed && !view.keeper && <Alert severity="warning">No one is running this activity.</Alert>}
     {/* Shows while anyone is overdue on an open board. */}
     {!closed && !!late.length && <Alert severity="warning">Overdue: {late.map(personLabel).join(', ')}</Alert>}
+    {/* ========== THE VIEWER: in, on the way, or not here yet ========== */}
+    {/* First, because it is what somebody who scanned the code came for. Scanning only opens this page: the
+        button here is what tags them in, so it says plainly when they already are. */}
+    {!closed && mine && <Alert severity={mine.state === 'in' ? 'success' : 'info'} sx={{ alignItems: 'center', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+      action={mine.actions.tag_out ? <Button color="inherit" variant="outlined" onClick={() => setCommand({ row: mine, kind: 'out', self: true })}>Tag me out</Button>
+        : mine.actions.tag_in && <Button variant="contained" onClick={() => setCommand({ row: mine, kind: 'in', self: true })}>Tag me in</Button>}>
+      {mine.state === 'in' ? "You're tagged in" : "You're en route"}{mine.place && ` ${mine.state === 'in' ? 'at' : 'to'} ${mine.place}`} since {when(mine.in_at ?? mine.en_route_at)}
+    </Alert>}
+    {(actions.tag_in || actions.claim || (actions.en_route && !quietEnRoute)) && <Box sx={wrap}>
+      {actions.tag_in && <Button variant="contained" size="large" busy={acting} onClick={tagMeIn}>Tag me in</Button>}
+      {actions.claim && <Button variant="contained" size="large" onClick={() => setCommand({ kind: 'claim' })}>I was there</Button>}
+      {actions.en_route && !quietEnRoute && <Button variant="outlined" size="large" onClick={() => setCommand({ kind: 'en_route', self: true })}>I'm en route</Button>}
+    </Box>}
     {/* ========== ROLL CALL ========== */}
     {/* Shows while a roll call is open, above everything else on the board. */}
     {detail && view.roll_call_started_at && <Paper component="section" aria-label="Roll call" sx={{ ...panel, border: 1, borderColor: 'warning.main' }}>
@@ -221,7 +263,9 @@ export default function TagBoard({ team, locations, initial }: Props) {
 
     {/* ========== WHAT IT IS, AND WHAT TO DO ========== */}
     <Paper component="section" aria-label="About this activity" sx={panel}>
-      <Box sx={{ display: 'flex', gap: 3, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      {/* The code takes the card's full height on the right, with the toolbar beside it under the details. */}
+      <Box sx={{ display: 'flex', gap: 3 }}>
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 2 }}>
         <Stack spacing={0.5} sx={{ minWidth: 0 }}>
           <Typography>{[kindLabel(view.kind), view.place, view.keeper && `Run by ${view.keeper}`].filter(Boolean).join(' · ')}</Typography>
           <Typography variant="body2" color="text.secondary">
@@ -241,23 +285,11 @@ export default function TagBoard({ team, locations, initial }: Props) {
           {/* Written when it was planned. */}
           {view.agenda && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 0.5 }}>{view.agenda}</Typography>}
         </Stack>
-        {/* The code itself, for whoever is running an open activity on a screen people can walk up to.
-            On a phone, and for everyone else, it is a button. */}
-        {actions.code && running && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
+          <PageToolbar label="Activity actions" items={tools} />
+        </Box>
+        {codeOnPage && <Box sx={{ flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
       </Box>
-      {/* ---------- The main actions, then More ---------- */}
-      <Box sx={{ ...wrap, mt: 2 }}>
-        {actions.tag_in && <Button variant="contained" busy={acting} onClick={tagMeIn}>Tag me in</Button>}
-        {actions.claim && <Button variant="contained" onClick={() => setCommand({ kind: 'claim' })}>I was there</Button>}
-        {actions.en_route && !quietEnRoute && <Button variant="outlined" onClick={() => setCommand({ kind: 'en_route', self: true })}>I'm en route</Button>}
-        {detail && actions.tag_others && <Button variant="outlined" onClick={() => assist('in')}>Tag someone in</Button>}
-        {detail && actions.add_attendees && <Button variant="outlined" onClick={() => setEditing('attendees')}>Add attendees</Button>}
-        {detail && actions.start_roll_call && !view.is_meeting && <Button variant="outlined" busy={acting} onClick={() => act(() => api.startRollCall(view.id))}>Start roll call</Button>}
-        {actions.code && <Box sx={{ display: running ? { sm: 'none' } : undefined }}><BoardCode {...code} onBoard={false} /></Box>}
-        <MoreMenu items={more} />
-        {/* On the right, away from the buttons used all evening. */}
-        {running && <Box sx={{ ml: 'auto' }}><Button variant="outlined" color="error" onClick={() => setCommand({ kind: 'close' })}>Close {closeNoun}</Button></Box>}
-      </Box>
+      {actions.code && !codeOnPage && <BoardCode {...code} onBoard={false} asked={showCode} onClose={() => setShowCode(false)} />}
     </Paper>
 
     {newestHandover && handover(newestHandover)}

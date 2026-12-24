@@ -172,3 +172,5 @@ async def test_emailed_link_carries_the_return_path(monkeypatch):
     assert f"{settings.frontend_url}/auth/verify?token=tok&amp;redirect=/nets/5%3Fcheck_in%3D1" in bodies[0] \
         or f"{settings.frontend_url}/auth/verify?token=tok&redirect=/nets/5%3Fcheck_in%3D1" in bodies[0]
     assert "redirect=" not in bodies[1]
+    # A mail app can open the link inside itself, where the page is lost on leaving it.
+    assert "On a phone, press and hold the button" in bodies[1]

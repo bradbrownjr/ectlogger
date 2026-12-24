@@ -231,10 +231,10 @@ export default function TeamAssetPage() {
   const team = Number(teamId);
   const asset = Number(assetId);
   if (!Number.isSafeInteger(team) || team < 1 || !Number.isSafeInteger(asset) || asset < 1) {
-    return <Container maxWidth="md" sx={{ mt: 4 }}><Alert severity="info">Equipment item not found.</Alert></Container>;
+    return <Container maxWidth="lg" sx={{ mt: 4 }}><Alert severity="info">Equipment item not found.</Alert></Container>;
   }
   // Bottom padding keeps the last history row clear of the floating info button.
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 10 }}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 10 }}>
     <TeamTrail />
     {/* Sign-in and admin mode change what the server sends, so the page starts over when either does. */}
     <AssetPage key={`${team}-${asset}-${user?.id}-${adminModeOpen}`} teamId={team} assetId={asset} />

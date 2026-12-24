@@ -58,7 +58,7 @@ export default function TeamActivities() {
   const planned = plannedId === undefined ? undefined : Number(plannedId);
   const isId = (value: number) => Number.isSafeInteger(value) && value > 0;
   const valid = isId(team) && (activity === undefined || isId(activity)) && (planned === undefined || isId(planned));
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
     <TeamTrail />
     {valid ? <ActivitiesPage key={`${team}-${user?.id}-${adminModeOpen}`} teamId={team} activityId={activity} plannedId={planned} />
       : <Alert severity="info">Activity not found.</Alert>}

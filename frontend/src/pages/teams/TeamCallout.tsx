@@ -195,7 +195,7 @@ export default function TeamCallout() {
   const { teamId, calloutId } = useParams();
   const { user, adminModeOpen } = useAuth();
   // Room at the bottom for the floating info button, which sits over the page's lower left on a phone.
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 8 }}>
     <TeamTrail />
     <CalloutPage key={`${teamId}-${calloutId}-${user?.id}-${adminModeOpen}`} teamId={Number(teamId)} calloutId={Number(calloutId)} />
   </Container>;

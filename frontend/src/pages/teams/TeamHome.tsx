@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, Navigate, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, Chip, CircularProgress, Container, Divider, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Container, Link, List, ListItem, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GroupsIcon from '@mui/icons-material/Groups';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
@@ -50,6 +50,7 @@ import { activitiesTileText, agenciesTileText, equipmentTileText, libraryTileTex
 import { coverageTileText } from '../../utils/teamCoverage';
 import { activityPath, movedActivityPath } from '../../utils/activities';
 import HomeTile from '../../components/teams/HomeTile';
+import PageToolbar from '../../components/shared/PageToolbar';
 
 const panelPadding = { p: { xs: 2, sm: 3 } };
 
@@ -163,23 +164,9 @@ export default function TeamHome() {
       </Alert>)}
       {/* ========== OPEN NOW ========== */}
       <OpenNow teamId={team.id} boards={activities.boards} reload={activities.reload} />
-      {/* ========== THE NEXT PLANNED ACTIVITY ========== */}
-      {next && <ComingUp team={team.id} plans={[next]} start={setStarting} answered={activities.reload} />}
-      {starting && <StartPlanned team={team.id} plan={starting} dismiss={() => setStarting(undefined)} go={(id) => navigate(activityPath(team.id, id))} />}
-      {/* ========== NEEDS ATTENTION ========== */}
-      {/* Signed-in viewers only; renders nothing when the viewer has nothing to act on. */}
-      {isAuthenticated && <NeedsAttention key={`${team.id}:${user?.id}:${adminModeOpen}`} teamId={team.id} />}
-      {/* ========== GETTING STARTED ========== */}
-      {/* Team administrators of an open team only (the server applies the same rule: manage_grants). */}
-      {isAuthenticated && team.actions.manage_grants && <GettingStarted key={`${team.id}:${user?.id}`} teamId={team.id} userId={user?.id}
-        setupUnfinished={Boolean(team.setup_unfinished)} />}
-      {/* M3: Add training and capability attention when those records exist. */}
       {extraError && <Alert severity="error">{extraError}</Alert>}
-      {/* Section share and section links appear only for eligible viewers. */}
-      {share && <SectionSummary share={share} />}
-      {links && <SectionLinks links={links} />}
       {/* ========== TILES: the one way into each area (DESIGN.md "One Way In") ========== */}
-      <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(180px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+      <Box component="section" aria-label="Team sections" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(200px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
         {/* A section's leadership only (access.may_see_counties). */}
         {team.actions.see_counties && <HomeTile icon={<MapOutlinedIcon />} title="Counties" status={countiesTileText(counties)} to={`/teams/${team.id}/counties`} />}
         {/* The same people (access.may_see_section_report). */}
@@ -207,14 +194,36 @@ export default function TeamHome() {
         {/* The same people; which locations reached each other by radio. */}
         {team.actions.see_members_view && <HomeTile icon={<CellTowerIcon />} title="Coverage" status={coverageTileText(coverage)} to={`/teams/${team.id}/coverage`} />}
       </Box>
-      <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
+      {/* ========== WHAT IS COMING, WHAT NEEDS DOING, AND THE NETS ========== */}
+      {/* Two columns on a wide screen. A column with nothing in it takes no room, so the other one fills the row. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 2, alignItems: 'start', '& > :empty': { display: 'none' } }}>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          {/* ========== THE NEXT PLANNED ACTIVITY ========== */}
+          {next && <ComingUp team={team.id} plans={[next]} start={setStarting} answered={activities.reload} />}
+          {/* ========== NEEDS ATTENTION ========== */}
+          {/* Signed-in viewers only; renders nothing when the viewer has nothing to act on. */}
+          {isAuthenticated && <NeedsAttention key={`${team.id}:${user?.id}:${adminModeOpen}`} teamId={team.id} />}
+          {/* ========== GETTING STARTED ========== */}
+          {/* Team administrators of an open team only (the server applies the same rule: manage_grants). */}
+          {isAuthenticated && team.actions.manage_grants && <GettingStarted key={`${team.id}:${user?.id}`} teamId={team.id} userId={user?.id}
+            setupUnfinished={Boolean(team.setup_unfinished)} />}
+          {/* M3: Add training and capability attention when those records exist. */}
+          {/* Section share and section links appear only for eligible viewers. */}
+          {share && <SectionSummary share={share} />}
+          {links && <SectionLinks links={links} />}
+        </Stack>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          <TeamNets key={`${team.id}:${user?.id}:${adminModeOpen}`} team={team} preferUtc={user?.prefer_utc} />
+        </Stack>
+      </Box>
+      {starting && <StartPlanned team={team.id} plan={starting} dismiss={() => setStarting(undefined)} go={(id) => navigate(activityPath(team.id, id))} />}
       {/* Shows for a member who isn't an administrator, while no request is waiting. */}
       <AdminRequestPanel place="bottom" teamId={team.id} state={adminRequest} onChanged={() => setReload((value) => value + 1)} />
   </Stack>;
 
   if (moved) return <Navigate replace to={moved} />;
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
     {/* No back link: the top bar's Teams goes to the list, as Schedule and Nets do. */}
     {/* A 404 covers both hidden and missing teams. */}
     {unavailable && <Paper sx={panelPadding}><Typography variant="h5" component="h1">Team unavailable</Typography></Paper>}
@@ -222,25 +231,28 @@ export default function TeamHome() {
     {loading && <CircularProgress aria-label="Loading team" />}
     {team && <>
       {/* ========== TEAM IDENTITY AND LINKS ========== */}
-      <Paper component="header" sx={{ p: { xs: 2, sm: 4 } }}><Stack spacing={1.5}>
-        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}><GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary', flexShrink: 0 }} />{team.name}</Typography>
+      <Paper component="header" sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={1.5}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1 }}>
+          <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, overflowWrap: 'anywhere' }}><GroupsIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'text.primary', flexShrink: 0 }} />{team.name}</Typography>
+          <ProgramChips programs={team.programs} />
+        </Box>
         {team.description && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{team.description}</Typography>}
-        <Stack spacing={0.75}>
-          {(team.region || team.country) && <Typography variant="body2" color="text.secondary">{[team.region, team.country].filter(Boolean).join(', ')}</Typography>}
-          {team.section && <Typography variant="body2" color="text.secondary">Reports to: <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link></Typography>}
-        </Stack>
-        <ProgramChips programs={team.programs} />
-        {(myRecord || mayManage || team.actions.see_members_view || team.actions.apply || (team.has_decisions && !team.actions.see_setup)) && <><Divider /><Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-          {/* Your own details, training, stations and hours. The roster is a card below. */}
-          {myRecord && <Button component={RouterLink} to={`/teams/${team.id}/members/${myRecord}`} variant="outlined" startIcon={<BadgeOutlinedIcon />} sx={{ minHeight: 44 }}>My record</Button>}
-          {/* The team's records as one PDF. */}
-          {team.actions.see_members_view && <Button component={RouterLink} to={`/teams/${team.id}/binder`} variant="outlined" startIcon={<PrintOutlinedIcon />} sx={{ minHeight: 44 }}>Binder</Button>}
-          {/* Management opens only when at least one management tab is available. */}
-          {mayManage && <Button component={RouterLink} to={`/teams/${team.id}/manage`} variant="outlined" startIcon={<SettingsIcon />} sx={{ minHeight: 44 }}>Manage</Button>}
-          {/* Roster managers read the decision log; administrators have it on Setup. */}
-          {team.has_decisions && !team.actions.see_setup && <Button component={RouterLink} to={`/teams/${team.id}/setup`} variant="outlined" startIcon={<ChecklistIcon />} sx={{ minHeight: 44 }}>Decisions</Button>}
-          {team.actions.apply && <Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button>}
-        </Stack></>}
+        {(team.region || team.country || team.section) && <Typography variant="body2" color="text.secondary">
+          {[team.region, team.country].filter(Boolean).join(', ')}
+          {team.section && <>{(team.region || team.country) && ' · '}Reports to: <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link></>}
+        </Typography>}
+        {/* The one thing somebody outside the team comes for. */}
+        {team.actions.apply && <Box><Button component={RouterLink} to={`/teams/${team.id}/apply`} variant="contained" startIcon={<PersonAddAltIcon />} sx={{ minHeight: 44 }}>Apply</Button></Box>}
+        <PageToolbar label="Team actions" items={[
+          // Your own details, training, stations and hours. The roster is a card below.
+          Boolean(myRecord) && { label: 'My record', icon: <BadgeOutlinedIcon />, to: `/teams/${team.id}/members/${myRecord}`, keep: 3 },
+          // The team's records as one PDF.
+          team.actions.see_members_view && { label: 'Binder', icon: <PrintOutlinedIcon />, to: `/teams/${team.id}/binder` },
+          // Roster managers read the decision log; administrators have it on Setup.
+          team.has_decisions && !team.actions.see_setup && { label: 'Decisions', icon: <ChecklistIcon />, to: `/teams/${team.id}/setup` },
+          // Management opens only when at least one management tab is available.
+          mayManage && { label: 'Manage', icon: <SettingsIcon />, to: `/teams/${team.id}/manage`, keep: 2 },
+        ]} />
       </Stack></Paper>
       {overview}
     </>}

@@ -137,7 +137,7 @@ export default function TeamAgencies() {
   const { teamId } = useParams();
   const { user, adminModeOpen } = useAuth();
   const id = Number(teamId);
-  if (!Number.isSafeInteger(id) || id < 1) return <Container maxWidth="md" sx={{ mt: 4 }}><Alert severity="info">Team unavailable.</Alert></Container>;
+  if (!Number.isSafeInteger(id) || id < 1) return <Container maxWidth="lg" sx={{ mt: 4 }}><Alert severity="info">Team unavailable.</Alert></Container>;
   return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
     {/* Sign-in and admin mode change what the server sends, so the page starts over when either does. */}
     <AgenciesPage key={`${id}-${user?.id}-${adminModeOpen}`} teamId={id} />

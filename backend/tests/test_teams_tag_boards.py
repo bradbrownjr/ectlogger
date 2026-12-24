@@ -52,6 +52,26 @@ async def setting(client, team, user, key, value, status=200):
     return await request(client, "PUT", f"/{team.id}/settings/{key}", user, {"version": 1, "value": value}, status)
 
 
+# ========== SCANNING THE QR CODE ==========
+
+async def test_scanning_the_code_tags_nobody_in(client, db, owner):
+    """The code opens the activity's page. Every read that page makes leaves the
+    board as it was: only pressing Tag me in tags somebody in (Brad, 2026-12-24)."""
+    team, _, users, _ = await build(db, owner)
+    path, board = await opened(client, team, owner)
+    code = await request(client, "GET", path + "/code", owner)
+    assert code["url"].endswith(f"/teams/{team.id}/activities/{board['id']}")
+    count = lambda model: select(func.count()).select_from(model)  # noqa: E731
+    before = [await db.scalar(count(model)) for model in (TeamMemberTag, TeamMemberTagEvent)]
+    readers = 0
+    for user in (owner, *users.values()):
+        for read in ("", "/header", "/code", ""):
+            readers += (await call(client, "GET", path + read, user)).status_code == 200
+        await call(client, "GET", f"/{team.id}/tag-boards", user)
+    assert readers > 4
+    assert [await db.scalar(count(model)) for model in (TeamMemberTag, TeamMemberTagEvent)] == before
+
+
 # ========== AUTHORITY AND PRIVACY ==========
 
 async def test_policy_defaults_old_team_and_grants(client, db, owner):

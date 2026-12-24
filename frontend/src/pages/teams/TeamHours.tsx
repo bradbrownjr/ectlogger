@@ -85,7 +85,7 @@ function TeamHoursPage() {
   const today = new Date().toLocaleDateString('en-CA');
   const shown = data ?? { first_day: today, last_day: today };
 
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
     {/* ========== PAGE HEADER ========== */}
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
       <Typography variant="h4" component="h1" sx={titleSx}>

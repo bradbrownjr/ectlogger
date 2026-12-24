@@ -199,7 +199,7 @@ export default function TeamSetup() {
   const { teamId } = useParams();
   const { user, adminModeOpen } = useAuth();
   const id = Number(teamId);
-  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
     {Number.isSafeInteger(id) && id > 0
       ? <SetupPage key={`${id}-${user?.id}-${adminModeOpen}`} teamId={id} />
       : <Alert severity="info">Team unavailable.</Alert>}

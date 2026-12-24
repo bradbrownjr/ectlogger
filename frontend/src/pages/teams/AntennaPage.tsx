@@ -139,7 +139,7 @@ function SystemPage({ team, id }: { team: number; id: number }) {
       .includes(query.toLowerCase()),
   );
   return (
-    <Container maxWidth="md" sx={{ py: 3, overflowWrap: 'anywhere', '& .MuiButton-root': { minHeight: 44 } }}>
+    <Container maxWidth="lg" sx={{ py: 3, overflowWrap: 'anywhere', '& .MuiButton-root': { minHeight: 44 } }}>
       <TeamTrail />
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" gap={1}>

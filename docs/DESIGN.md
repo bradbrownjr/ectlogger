@@ -113,10 +113,10 @@ What is happening now goes above everything else, with its one likely action on 
 
 - **Show what most people will press**: one contained button for the likeliest next step, then up to three outlined ones.
 - **Everything else is in `MoreMenu`** (`components/shared/MoreMenu.tsx`), a button with the word **More**, never three bare dots.
-- **Never put these in More**: the page's main action, anything urgent (Close, Heard, I'm OK, Report a problem), or a warning.
+- **Never put these in More**: the page's main action, anything urgent (Heard, I'm OK, Report a problem), or a warning. On a page toolbar, the red closing action goes to the bottom of More on a phone, where the row holds two buttons.
 - A list row has one main action. Its details and other actions open from the row, under **Details** or an arrow, with their labels.
 - A count shows only when it isn't zero.
-- Reference: `components/teams/boards/TagBoard.tsx`, `pages/teams/TeamAssetPage.tsx`.
+- Reference: `pages/teams/TeamAssetPage.tsx`. A page with more actions than that uses a [Page Toolbar](#page-toolbar).
 
 ### Section Lists
 
@@ -692,6 +692,27 @@ const handleTouchEnd = (e: React.TouchEvent) => {
 ```
 
 ---
+
+## Page Toolbar
+
+`components/shared/PageToolbar.tsx`, for a page whose actions are used over and over: a team's page and an activity (Brad, 2026-12-24: rows of outlined buttons looked cluttered on a phone, and he wanted something like the net view's command bar). A page with one to three steps, such as a radio plan or a deployment, keeps [buttons](#few-buttons-then-more).
+
+- **One row that never wraps.** Every button has its icon and its words. What doesn't fit, measured, moves into **More** in words, the lowest `keep` first. It is never cut down to a bare icon, which the net view does because it has three times the actions.
+- **Order:** what is used all evening, then groups with a drop-down named for what they act on (People, Write up, Change, Download), then the red closing action at the right end.
+- **The viewer's own action is not on it.** Tag me in and Apply are filled buttons above it, where somebody new looks first.
+- 36 px high with a mouse, 44 px on a phone or any touch screen. The icon carries the primary color and the words the text color.
+- Its background and border are theme tokens, so it needs no dark-mode case.
+
+## Page Width
+
+A page's `Container` is one of two widths (Brad, 2026-12-24: team pages were narrower than Nets and Schedule).
+
+| `maxWidth` | Used for |
+|---|---|
+| `lg` (1200 px) | Lists, dashboards, records and tools: Nets, Schedule, every team page not named below |
+| `md` (900 px) | Forms and pages of reading text, so lines stay readable: applying, invitations, letters, the edit pages, a library page |
+
+Loading and error states use the page's own width, so nothing jumps. Use the extra width for more tiles or a second column. A second column that can be empty goes in an `auto-fit` grid with `:empty` hidden, so the other one fills the row. Reference: `pages/teams/TeamHome.tsx`.
 
 ## Net View Toolbar (NetViewHeader.tsx) — "Command Bar" (3a)
 

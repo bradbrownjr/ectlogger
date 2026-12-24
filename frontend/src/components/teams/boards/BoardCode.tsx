@@ -13,7 +13,7 @@ const SIGN_ID = 'activity-code-sign';
 // ========== ACTIVITY QR CODE ==========
 /** The code opens this activity. Whoever scans it signs in and taps Tag me in themselves. One made while it is
  * still planned leads there once it starts. The keeper has it on the page; for everyone else it is a button. */
-export default function BoardCode({ team, id, planned = false, name, kind, lines, onBoard }: {
+export default function BoardCode({ team, id, planned = false, name, kind, lines, onBoard, asked, onClose }: {
   team: number;
   /** The activity's number, or the planned activity's with planned. */
   id: number;
@@ -24,10 +24,15 @@ export default function BoardCode({ team, id, planned = false, name, kind, lines
   /** Printed under it: when and where. */
   lines: string[];
   onBoard: boolean;
+  /** Opened from somewhere else, such as a toolbar: no button here, and onClose puts it away. */
+  asked?: boolean;
+  onClose?: () => void;
 }) {
   const [code, setCode] = useState<{ url: string; image: string }>();
   const [error, setError] = useState('');
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = asked ?? own;
+  const setOpen = (next: boolean) => { setOwn(next); if (!next) onClose?.(); };
   const [printing, setPrinting] = useState(false);
   const wanted = onBoard || open;
   useEffect(() => {
@@ -51,11 +56,11 @@ export default function BoardCode({ team, id, planned = false, name, kind, lines
   return <>
     {onBoard && code && <Stack alignItems="center" spacing={0.5}>
       <ButtonBase onClick={() => setOpen(true)} aria-label="Enlarge or print the QR code" sx={{ borderRadius: 1, overflow: 'hidden' }}>
-        <Box component="img" src={code.image} alt="QR code that opens this activity" sx={{ width: 144, height: 144, display: 'block' }} />
+        <Box component="img" src={code.image} alt="QR code that opens this activity" sx={{ width: { xs: 144, md: 200 }, height: 'auto', aspectRatio: '1', display: 'block' }} />
       </ButtonBase>
       <Typography variant="body2" color="text.secondary">{planned ? 'Works before and after it starts' : 'Scan, then tap Tag me in'}</Typography>
     </Stack>}
-    {!onBoard && <Box><Button variant="outlined" onClick={() => setOpen(true)}>QR code</Button></Box>}
+    {!onBoard && asked === undefined && <Box><Button variant="outlined" onClick={() => setOpen(true)}>QR code</Button></Box>}
     {error && <Alert severity="error">{error}</Alert>}
     {code && <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm" aria-labelledby="board-code-title">
       <DialogTitle id="board-code-title" sx={{ overflowWrap: 'anywhere' }}>{name}</DialogTitle>

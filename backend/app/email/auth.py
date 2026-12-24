@@ -12,6 +12,11 @@ async def send_magic_link(email: str, token: str, expire_days: int = 30, redirec
 
     redirect: optional path in this app to land on after sign-in. Callers
     pass one already validated by utils.safe_redirect_path.
+
+    The line about phones: a mail app can open the link inside itself, and the
+    page is gone once the reader goes back to their mail (Brad, 2026-12-24,
+    signing in from an activity's QR code). It quotes no menu label, because
+    they differ by app and none could be confirmed from Google or Apple.
     """
     logger.info("MAGIC LINK", f"Generating magic link for {email}")
     logger.debug("MAGIC LINK", f"Token: {token[:20]}...{token[-10:]} (truncated)")
@@ -55,6 +60,7 @@ async def send_magic_link(email: str, token: str, expire_days: int = 30, redirec
             <p>Click the button below to sign in to your account.</p>
             <p><strong>This link is valid for {{ expire_text }}.</strong></p>
             <a href="{{ magic_link }}" class="button" style="color: #ffffff;">Sign In</a>
+            <p>On a phone, press and hold the button and choose to open it in your browser, so the page stays open when you leave your email.</p>
             <p>Or copy and paste this link into your browser:</p>
             <p style="word-break: break-all; color: #1976d2;">{{ magic_link }}</p>
             <div class="footer">
