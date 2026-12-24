@@ -1199,7 +1199,7 @@ async def reopen_net(
     closed by mistake or by the inactivity timer (services/net_reopen.py).
     Same people as Close net (may_close_net). Nobody is emailed; its chat says
     who reopened it, and that message restarts the inactivity timer."""
-    from app.services.net_reopen import can_reopen, reopen
+    from app.services.net_reopen import can_reopen, reopen, reopened_too_often
     net = (await db.execute(
         select(Net).options(
             selectinload(Net.frequencies),
@@ -1218,6 +1218,8 @@ async def reopen_net(
         raise HTTPException(status_code=400, detail=refusal)
     if not can_reopen(net):
         raise HTTPException(status_code=400, detail="A net can be reopened for 24 hours after it closes.")
+    if await reopened_too_often(db, net):
+        raise HTTPException(status_code=429, detail="This net has been reopened 5 times in the last day. You can still correct its log.")
 
     await reopen(db, net)
     record_net_event(db, "net.reopened", current_user, net)

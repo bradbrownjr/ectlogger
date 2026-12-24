@@ -139,7 +139,7 @@ If its log had already gone out, closing the net again works like this:
 - **Something in the log changed.** A new log goes out to the same people. Its subject starts with **Corrected**, and it says when the log it replaces was sent. The net report and ICS-309 say so at the bottom of each page.
 - **Nothing changed.** No second log is sent, and the net keeps its first closing time.
 
-An archived net has to be unarchived first. After 24 hours a net can't be reopened. You can still [correct its log](#correcting-a-sent-log), or use **Create** on its schedule to start another net. Don't delete it: deleting can't be undone.
+An archived net has to be unarchived first. After 24 hours a net can't be reopened, or after 5 times in one day. You can still [correct its log](#correcting-a-sent-log), or use **Create** on its schedule to start another net. Don't delete it: deleting can't be undone.
 
 ## Next
 

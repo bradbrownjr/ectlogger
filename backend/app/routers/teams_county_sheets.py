@@ -20,7 +20,7 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 async def _sheet(db, team, access):
     settings = settings_dict(await _policy_rows(db, team.id))
-    if access.is_section_leader and not access.is_team_admin and not settings["section_share.county_sheet"]:
+    if not (access.is_team_admin or access.roster_whole_team or access.is_support_admin) and not settings["section_share.county_sheet"]:
         raise HTTPException(403, "This team doesn't share its county sheet.")
     return dict(await sheets.team_sheet(db, team, access, settings), may_edit=A.may_manage_county_sheet(access),
                 shared=settings["section_share.county_sheet"])

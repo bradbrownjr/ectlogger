@@ -15,14 +15,16 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import CheckInRevision, Net, NetStatus
+from app.models import AuditEvent, CheckInRevision, Net, NetStatus
 from app.services.log_corrections import DOCUMENT_CHECK_IN_FIELDS, snapshot_check_in
 
 # After this it is a finished net from another day, not one closed by mistake.
 REOPEN_WINDOW = timedelta(hours=24)
+# Each close with a changed log emails the net's list again, so reopening has a limit.
+REOPENS_PER_DAY = 5
 
 
 def _aware(value: Optional[datetime]) -> Optional[datetime]:
@@ -33,6 +35,12 @@ def can_reopen(net: Net, now: Optional[datetime] = None) -> bool:
     """Whether the net itself can be reopened; who may is permissions.may_close_net."""
     return (net.status == NetStatus.CLOSED and net.closed_at is not None
             and (now or datetime.now(timezone.utc)) - _aware(net.closed_at) <= REOPEN_WINDOW)
+
+
+async def reopened_too_often(db: AsyncSession, net: Net) -> bool:
+    since = datetime.now(timezone.utc) - timedelta(days=1)
+    return (await db.scalar(select(func.count(AuditEvent.id)).where(
+        AuditEvent.action == "net.reopened", AuditEvent.net_id == net.id, AuditEvent.created_at >= since))) >= REOPENS_PER_DAY
 
 
 async def _log_digest(db: AsyncSession, net: Net) -> str:

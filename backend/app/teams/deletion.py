@@ -29,6 +29,7 @@ from app.teams import library
 from app.teams.locks import lock_team
 
 GRACE = timedelta(days=30)
+NOTICES_PER_DAY = 3
 NAME_MISMATCH = "The name doesn't match. Type the team's name as it's shown."
 
 

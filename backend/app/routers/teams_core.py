@@ -1,7 +1,7 @@
 """Teams, policy settings, units, grants and section sharing."""
 import json
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
@@ -16,7 +16,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, get_current_user_optional
 from app.email.team_deletion import send_deletion_notice
 from app.models import (
-    Net, NetStatus, NetTemplate, Team, TeamAppointment, TeamGrant, TeamLibraryItem, TeamMemberProfile, TeamMembership,
+    Net, NetStatus, NetTemplate, Team, TeamAppointment, TeamGrant, TeamHistory, TeamLibraryItem, TeamMemberProfile, TeamMembership,
     TeamMemberTag, TeamPolicySetting, TeamSectionLink, TeamTagBoard, TeamUnit, User,
 )
 from app.services.creation_limits import (
@@ -30,7 +30,7 @@ from app.teams.administrators import administrator_addresses, require_administra
 from app.teams.constants import (
     GRANT_EQUIPMENT_MANAGER, GRANT_LIBRARY_EDITOR, GRANT_TEAM_ADMIN, MAX_UNIT_NUMBER, TEAMMATE_STAGES,
 )
-from app.teams.deletion import GRACE, check_typed_name
+from app.teams.deletion import GRACE, NOTICES_PER_DAY, check_typed_name
 from app.teams.decisions import list_decisions, with_decision
 from app.teams.getting_started import getting_started_steps
 from app.teams.history import record_team_history
@@ -367,7 +367,12 @@ async def delete_team(team_id: int, data: S.TeamDeletion, db: Db, user: Viewer, 
         record_event(db, "team.deletion_scheduled", user, target_type="team", target_id=team.id, target_label=team.name)
         record_team_history(db, team.id, "team.deletion_scheduled", user)
         await db.flush()
-        addresses = [address async for address, _ in administrator_addresses(db, team.id)]
+        # Restoring and deleting again and again would email them each time.
+        asked = await db.scalar(select(func.count(TeamHistory.id)).where(
+            TeamHistory.team_id == team.id, TeamHistory.action == "team.deletion_scheduled",
+            TeamHistory.created_at >= now - timedelta(days=1)))
+        if asked <= NOTICES_PER_DAY:
+            addresses = [address async for address, _ in administrator_addresses(db, team.id)]
     access = await A.load_team_access(db, team, user)
     response = await _detail(db, team, access, user)
     name, delete_after = team.name, team.delete_after

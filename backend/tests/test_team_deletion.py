@@ -84,6 +84,15 @@ async def test_who_and_how(client, db, owner, mailed):
     assert seen["delete_after"] == body["delete_after"]
 
 
+async def test_asking_again_and_again_stops_emailing(client, db, owner, mailed):
+    team, *_ = await build(db, owner)
+    version = team.version
+    for _ in range(5):
+        version = (await ask(client, team, owner, version=version)).json()["version"]
+        version = (await call(client, "POST", f"/{team.id}/restore", owner, json={"version": version})).json()["version"]
+    assert len(mailed) == 3
+
+
 async def test_nothing_goes_early_and_restore_stops_it(client, db, owner, mailed, folders):
     team, *_ = await build(db, owner)
     folders(team.id)

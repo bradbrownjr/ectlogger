@@ -180,6 +180,16 @@ async def test_who_and_when(client, db, owner, other, mail):
         await do(client, owner, net_id, "reopen", 400)
 
 
+async def test_not_over_and_over(client, db, owner, mail):
+    """Each changed log emails the net's list, so a loop is refused."""
+    net_id = await ran(client, db, owner)
+    for _ in range(5):
+        await do(client, owner, net_id, "close")
+        await do(client, owner, net_id, "reopen")
+    await do(client, owner, net_id, "close")
+    await do(client, owner, net_id, "reopen", status=429)
+
+
 async def test_a_lobby_goes_back_to_a_lobby(client, db, owner, mail):
     net_id = await ran(client, db, owner, status=NetStatus.LOBBY, started_at=None,
                        scheduled_start_time=datetime.utcnow() + timedelta(minutes=20))
