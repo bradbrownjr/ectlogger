@@ -68,6 +68,7 @@ import TeamRadioPlan from './pages/teams/TeamRadioPlan';
 import TeamRadioPlanEdit from './pages/teams/TeamRadioPlanEdit';
 import TeamRadioPlans from './pages/teams/TeamRadioPlans';
 import TeamCounties from './pages/teams/TeamCounties';
+import SectionCalendar from './pages/teams/SectionCalendar';
 import SectionReport from './pages/teams/SectionReport';
 import TeamBinder from './pages/teams/TeamBinder';
 import TeamCoverage from './pages/teams/TeamCoverage';
@@ -393,6 +394,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/:teamId/deployments/:calloutId/edit" element={<TeamCalloutEdit />} />
           {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}
           <Route path="/teams/:teamId/counties" element={<TeamCounties />} />
+          <Route path="/teams/:teamId/calendar" element={<SectionCalendar />} />
           <Route path="/teams/:teamId/section-report" element={<SectionReport />} />
           <Route path="/teams/:teamId/binder" element={<TeamBinder />} />
           <Route path="/teams/:teamId/coverage" element={<TeamCoverage />} />

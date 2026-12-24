@@ -25,6 +25,7 @@ from app.routers.teams_agencies import router as teams_agencies_router
 from app.routers.teams_binder import router as teams_binder_router
 from app.routers.teams_county_sheets import router as teams_county_sheets_router
 from app.routers.teams_section_report import router as teams_section_report_router
+from app.routers.teams_section_calendar import router as teams_section_calendar_router
 from app.routers.teams_locations import router as teams_locations_router
 from app.routers.teams_radio_plans import router as teams_radio_plans_router
 from app.routers.teams_callouts import router as teams_callouts_router
@@ -68,6 +69,7 @@ router.include_router(teams_agencies_router, prefix="/teams")
 router.include_router(teams_binder_router, prefix="/teams")
 router.include_router(teams_county_sheets_router, prefix="/teams")
 router.include_router(teams_section_report_router, prefix="/teams")
+router.include_router(teams_section_calendar_router, prefix="/teams")
 router.include_router(teams_locations_router, prefix="/teams")
 router.include_router(teams_radio_plans_router, prefix="/teams")
 router.include_router(teams_callouts_router, prefix="/teams")

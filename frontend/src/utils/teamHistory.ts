@@ -728,7 +728,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = typeof details.kind === 'string' ? kindLabel(details.kind as ActivityKind) : '';
       break;
     case 'team.activity_planned':
-      extra = [details.name, kindLabel(details.kind as ActivityKind), details.repeat ? 'repeats' : ''].filter(Boolean).join(', ');
+      extra = [details.name, kindLabel(details.kind as ActivityKind), details.repeat ? 'repeats' : '', details.on_section_calendar === true && 'shown on the section calendar'].filter(Boolean).join(', ');
       break;
     case 'team.planned_activity_emailed':
       extra = [details.name, PLANNED_EMAILS[details.what as string], details.sent === 1 ? '1 email' : `${details.sent} emails`].filter(Boolean).join(', ');
@@ -737,7 +737,9 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'team.planned_activity_cancelled':
     case 'team.planned_activity_restored':
     case 'team.planned_activity_removed':
-      extra = [details.name, details.all === true && 'this date and later ones'].filter(Boolean).join(', ');
+      extra = [details.name, details.all === true && 'this date and later ones',
+        typeof details.on_section_calendar === 'boolean' &&
+          (details.on_section_calendar ? 'shown on the section calendar' : 'removed from the section calendar')].filter(Boolean).join(', ');
       break;
     case 'team.activity_kind_changed':
       extra = `${kindLabel(details.from as ActivityKind | null)} to ${kindLabel(details.to as ActivityKind)}`;

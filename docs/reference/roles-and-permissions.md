@@ -148,6 +148,9 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Approve or decline that request | The team's administrators; a site administrator in admin mode, after 7 days or with a reason |
 | Read the [monthly report](/docs/team-leads/monthly-report/) | Team administrators and roster managers |
 | Change the monthly report, mark it as submitted or reopen it | Team administrators and roster managers over the whole team, while the team isn't archived |
+| Read or download the [section calendar](/docs/team-leads/section-calendar/) | Members and leaders of the section team |
+| Create, replace or turn off the section calendar link | The section's team administrators and its roster managers over the whole team |
+| Fetch the section calendar feed | Anyone with the current link |
 | Read a [section report](/docs/team-leads/section-report/), type in a county, mark it as submitted or reopen it | The section's team administrators and its roster managers over the whole team. A linked team's month is in it once that team submits it, while the team shares it |
 | Change team details, list or archive, delete, restore | Team administrators |
 | Change settings, units and permissions | Team administrators, while the team isn't archived |

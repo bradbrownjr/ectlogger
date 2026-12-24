@@ -320,3 +320,32 @@ def test_migration_111_is_idempotent(tmp_path):
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute(insert, (1, "new-hash"))
         assert conn.execute("PRAGMA foreign_key_list(calendar_feeds)").fetchone()[2:5] == ("users", "user_id", "id")
+
+
+@pytest.mark.asyncio
+async def test_personal_calendar_bytes(client, db, owner, monkeypatch):
+    from app.schemas import CalendarOccurrence
+    from app.services import ical_feed
+
+    async def schedules(*args):
+        return [72]
+
+    async def occurrences(*args, **kwargs):
+        return [CalendarOccurrence(source="net", start=NOW, template_id=72, net_id=81,
+                                   name="Net, weekly", description="First; second", ncs_callsign="W1ABC")]
+
+    monkeypatch.setattr(ical_feed, "subscribed_schedule_ids", schedules)
+    monkeypatch.setattr(ical_feed, "get_occurrences", occurrences)
+    feed = await _create(client, owner, db)
+    response = await client.get(feed["url"])
+    expected = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ECTLogger//Calendar//EN\r\n"
+        "CALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:ECTLogger\r\n"
+        "REFRESH-INTERVAL;VALUE=DURATION:PT6H\r\nX-PUBLISHED-TTL:PT6H\r\n"
+        "BEGIN:VEVENT\r\nUID:schedule-72-20260916T120000Z@club.example:8443\r\n"
+        "DTSTAMP:20260916T120000Z\r\nDTSTART:20260916T120000Z\r\nDTEND:20260916T130000Z\r\n"
+        "SUMMARY:Net\\, weekly (NCS: W1ABC)\r\n"
+        "DESCRIPTION:First\\; second\\nhttps://club.example:8443/nets/81\r\n"
+        "LOCATION:\r\nURL:https://club.example:8443/nets/81\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    assert response.content == expected.encode()

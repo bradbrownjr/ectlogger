@@ -3,17 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
-  Button,
   Chip,
-  CircularProgress,
-  IconButton,
   Paper,
   Popover,
   Tooltip,
   Typography,
 } from '@mui/material';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -28,6 +23,7 @@ import CardActionButton from '../CardActionButton';
 import CalendarButton from '../CalendarButton';
 import type { CalendarEvent } from '../../utils/calendarExport';
 import ExpandableDescription from '../ExpandableDescription';
+import { CalendarAgenda, CalendarMonthGrid, CalendarMonthNavigation } from './CalendarMonth';
 import { isAdHocSchedule, type Schedule } from './ScheduleCard';
 
 // ---- Types ----
@@ -56,7 +52,6 @@ export interface CalendarOccurrence {
 
 // How far ahead the arrows go; matches the backend's one-year limit.
 const MAX_MONTHS_AHEAD = 12;
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // ---- Occurrence state helpers ----
 
@@ -181,35 +176,14 @@ const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
   const open = (occurrence: CalendarOccurrence) => (e: React.MouseEvent<HTMLElement>) =>
     setSelected({ occurrence, anchor: e.currentTarget });
 
+  const renderDay = (key: string) => (gridByDay.get(key) ?? []).map((o) => (
+    <OccurrenceEntry key={`${o.source}-${o.net_id ?? o.template_id}-${o.start}`} occurrence={o} onClick={open(o)} />
+  ));
+
   // ========== MONTH NAVIGATION HEADER ==========
   const header = (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 }, mb: 1.5 }}>
-      <Tooltip title="Previous month">
-        <IconButton aria-label="previous month" onClick={() => setMonth(addMonths(year, month, -1))}>
-          <ChevronLeftIcon />
-        </IconButton>
-      </Tooltip>
-      <Typography variant="h6" component="h2" noWrap sx={{ minWidth: { sm: 180 }, textAlign: 'center' }}>
-        {monthLabel}
-      </Typography>
-      <Tooltip title={atMax ? 'The calendar goes up to one year ahead' : 'Next month'}>
-        <span>
-          <IconButton aria-label="next month" disabled={atMax} onClick={() => setMonth(addMonths(year, month, 1))}>
-            <ChevronRightIcon />
-          </IconButton>
-        </span>
-      </Tooltip>
-      <Button
-        size="small"
-        variant="outlined"
-        sx={{ ml: { xs: 'auto', sm: 1 }, minHeight: { xs: 44, sm: 32 }, flexShrink: 0 }}
-        disabled={year === today.getFullYear() && month === today.getMonth()}
-        onClick={() => setMonth({ year: today.getFullYear(), month: today.getMonth() })}
-      >
-        Today
-      </Button>
-      {loading && <CircularProgress size={20} sx={{ ml: 1 }} />}
-    </Box>
+    <CalendarMonthNavigation year={year} month={month} today={today} setMonth={setMonth}
+      atMax={atMax} maxHint="The calendar goes up to one year ahead" loading={loading} />
   );
 
   return (
@@ -221,69 +195,16 @@ const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
         // ========== AGENDA LIST (phones) ==========
         // A seven-column grid is unreadable at phone width, so the same month
         // is listed day by day, only days that have a net.
-        <AgendaList
+        <CalendarAgenda
           days={days.filter((d) => d.getMonth() === month)}
-          gridByDay={gridByDay}
+          hasEntries={key => gridByDay.has(key)}
           todayKey={todayKey}
-          loading={loading}
-          onOpen={open}
+          empty={loading ? null : 'No scheduled nets this month'}
+          renderDay={renderDay}
         />
       ) : (
         // ========== MONTH GRID (tablet and up) ==========
-        <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
-            {WEEKDAYS.map((d) => (
-              <Typography
-                key={d}
-                variant="caption"
-                color="text.secondary"
-                sx={{ py: 0.5, textAlign: 'center', fontWeight: 600, borderBottom: 1, borderColor: 'divider' }}
-              >
-                {d}
-              </Typography>
-            ))}
-            {days.map((day, i) => {
-              const key = localDayKey(day);
-              const inMonth = day.getMonth() === month;
-              const isToday = key === todayKey;
-              return (
-                <Box
-                  key={key}
-                  sx={{
-                    minHeight: 104,
-                    p: 0.5,
-                    borderRight: (i + 1) % 7 ? 1 : 0,
-                    borderBottom: i < 35 ? 1 : 0,
-                    borderColor: 'divider',
-                    bgcolor: inMonth ? 'background.paper' : 'action.hover',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 0.5,
-                    minWidth: 0,
-                  }}
-                >
-                  {/* Day number; today gets a filled marker */}
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      alignSelf: 'flex-end',
-                      px: 0.75,
-                      borderRadius: 1,
-                      fontWeight: isToday ? 700 : 400,
-                      color: isToday ? 'primary.contrastText' : inMonth ? 'text.primary' : 'text.disabled',
-                      bgcolor: isToday ? 'primary.main' : 'transparent',
-                    }}
-                  >
-                    {day.getDate()}
-                  </Typography>
-                  {(gridByDay.get(key) || []).map((o) => (
-                    <OccurrenceEntry key={`${o.source}-${o.net_id ?? o.template_id}-${o.start}`} occurrence={o} onClick={open(o)} />
-                  ))}
-                </Box>
-              );
-            })}
-          </Box>
-        </Paper>
+        <CalendarMonthGrid days={days} month={month} todayKey={todayKey} renderDay={renderDay} />
       )}
 
       {/* ========== AD-HOC NETS THIS MONTH ==========
@@ -395,47 +316,6 @@ const OccurrenceEntry: React.FC<{
         </Typography>
       )}
     </Box>
-  );
-};
-
-// ========== AGENDA LIST ==========
-
-const AgendaList: React.FC<{
-  days: Date[];
-  gridByDay: Map<string, CalendarOccurrence[]>;
-  todayKey: string;
-  loading: boolean;
-  onOpen: (o: CalendarOccurrence) => (e: React.MouseEvent<HTMLElement>) => void;
-}> = ({ days, gridByDay, todayKey, loading, onOpen }) => {
-  const withNets = days.filter((d) => gridByDay.has(localDayKey(d)));
-  if (!withNets.length) {
-    return loading ? null : (
-      <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
-        No scheduled nets this month
-      </Typography>
-    );
-  }
-  return (
-    <Paper variant="outlined">
-      {withNets.map((d, i) => {
-        const key = localDayKey(d);
-        return (
-          <Box key={key} sx={{ borderTop: i ? 1 : 0, borderColor: 'divider', p: 1 }}>
-            <Typography
-              variant="subtitle2"
-              color={key === todayKey ? 'primary' : 'text.secondary'}
-              sx={{ mb: 0.5 }}
-            >
-              {d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
-              {key === todayKey && ' · Today'}
-            </Typography>
-            {(gridByDay.get(key) || []).map((o) => (
-              <OccurrenceEntry key={`${o.source}-${o.net_id ?? o.template_id}-${o.start}`} occurrence={o} onClick={onOpen(o)} />
-            ))}
-          </Box>
-        );
-      })}
-    </Paper>
   );
 };
 

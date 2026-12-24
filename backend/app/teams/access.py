@@ -395,6 +395,28 @@ def may_manage_counties(a: TeamAccess) -> bool:
     return a.is_section_team and not a.archived and (a.is_team_admin or a.roster_whole_team)
 
 
+def may_see_section_calendar(a: TeamAccess) -> bool:
+    """The section's own teammates and leadership."""
+    return a.is_section_team and not a.archived and (a.is_teammate or a.is_roster_staff)
+
+
+def may_manage_section_calendar_feed(a: TeamAccess) -> bool:
+    return may_manage_counties(a)
+
+
+async def may_share_planned_on_section_calendar(db: AsyncSession, a: TeamAccess) -> bool:
+    from app.models import Team, TeamSectionLink
+
+    if a.archived:
+        return False
+    if a.is_section_team:
+        return True
+    return bool(await db.scalar(select(TeamSectionLink.id)
+        .join(Team, Team.id == TeamSectionLink.section_team_id)
+        .where(TeamSectionLink.team_id == a.team_id, TeamSectionLink.status == "active",
+               Team.kind == "section", Team.archived_at.is_(None)).limit(1)))
+
+
 def may_see_section_report(a: TeamAccess) -> bool:
     """A section's monthly report (teams/section_report.py): the people who read
     its counties. A county team's part also needs that team's own share."""

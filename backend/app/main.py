@@ -10,6 +10,7 @@ from app.routers import auth, users, nets, check_ins, frequencies, templates, ch
 from app.routers import settings as app_settings_router
 from app.teams.library_seed import seed_library_references
 from app.routers import schedule_favorites, training, net_logos, closing_email, sign_in_providers, ical_feed, teams, tablet, email_blocks
+from app.routers.teams_section_calendar import public_router as section_calendar_feed_router
 from app.security import sanitize_html, get_client_ip, limiter
 from app.ncs_reminder_service import ncs_reminder_service
 from app.whats_new_service import whats_new_service
@@ -115,7 +116,8 @@ async def lifespan(_app: FastAPI):
 # Calendar links, roster invites and board socket URLs contain credentials even on failed requests.
 def _omit_bearer_link(record: logging.LogRecord) -> bool:
     message = record.getMessage()
-    return ("/api/calendar-feed/" not in message and "/api/teams/invites/" not in message
+    return ("/api/calendar-feed/" not in message and "/api/section-calendar-feed/" not in message
+            and "/api/teams/invites/" not in message
             and "/api/ws/teams/tag-boards/" not in message)
 
 
@@ -217,6 +219,7 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(sign_in_providers.router, prefix="/api")
 app.include_router(sign_in_providers.admin_router, prefix="/api")
 app.include_router(ical_feed.router, prefix="/api")
+app.include_router(section_calendar_feed_router, prefix="/api")
 # Before users.router, so /users/me/... is never read as a user id.
 app.include_router(schedule_favorites.router, prefix="/api")
 app.include_router(users.router, prefix="/api")
