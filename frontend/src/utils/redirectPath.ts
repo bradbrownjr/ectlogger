@@ -4,5 +4,7 @@
 export const safeRedirectPath = (value: string | null | undefined): string | null => {
   if (!value || value.length > 300) return null;
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
+  // Browsers drop a tab or line break inside an address, so '/<tab>/host' is '//host'.
+  if ([...value].some((ch) => ch < ' ' || ch === '\x7f')) return null;
   return value;
 };

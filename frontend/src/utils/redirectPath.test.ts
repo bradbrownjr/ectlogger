@@ -8,7 +8,7 @@ describe('safeRedirectPath', () => {
   });
 
   it('drops anything that could leave the site', () => {
-    for (const value of ['https://evil.example/', '//evil.example/', '/\\evil.example', 'subscribe/12', '', null, undefined]) {
+    for (const value of ['https://evil.example/', '//evil.example/', '/\\evil.example', '/\t/evil.example', '/\n/evil.example', '/nets\x7f', 'subscribe/12', '', null, undefined]) {
       expect(safeRedirectPath(value)).toBeNull();
     }
   });
