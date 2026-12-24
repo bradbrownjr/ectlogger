@@ -806,9 +806,9 @@ scp ectlogger@app.ectlogger.us:~/ectlogger/backend/ectlogger.db \
     /home/bradb/ectlogger/backend/ectlogger.db
 
 # 3. Copy the uploaded files the database points at (net logos, profile
-#    pictures, chat images). tar's -k keeps beta's own files as they are.
-for d in net_logos avatars chat_images; do
-  (cd /home/bradb/ectlogger/backend/data/$d && \
+#    pictures, chat images, team files). tar's -k keeps beta's own files as they are.
+for d in net_logos avatars chat_images team_library; do
+  (mkdir -p /home/bradb/ectlogger/backend/data/$d && cd /home/bradb/ectlogger/backend/data/$d && \
    ssh ectlogger@app.ectlogger.us "cd ~/ectlogger/backend/data/$d && tar cf - ." | tar xkf - 2>/dev/null)
 done
 
