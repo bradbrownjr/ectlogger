@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
+import { Alert, Box, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import BackArrow from '../../components/teams/BackArrow';
 import TeamTrail from '../../components/teams/TeamTrail';
 import PlannedActivity from '../../components/teams/boards/PlannedActivity';
 import { ActivitiesList, OneActivity } from '../../components/teams/boards/Activities';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, teamLocationApi, type TeamDetail, type TeamLocationList } from '../../services/api';
-import { activityPath, plannedPath } from '../../utils/activities';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
-import { signInPath } from '../../utils/redirectPath';
 
 // ========== A TEAM'S ACTIVITIES ==========
 // /teams/3/activities is the list, /teams/3/activities/12 is one of them and /teams/3/activities/planned/5 is one
-// that hasn't started. QR codes and the overdue email open the last two, often on a phone that isn't signed in yet.
+// that hasn't started. QR codes and the overdue email open the last two, often on a phone that isn't signed in yet:
+// PrivateRoute (App.tsx) sends it straight to sign-in and back.
 function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; activityId?: number; plannedId?: number }) {
   const one = activityId ?? plannedId;
-  const { isAuthenticated } = useAuth();
   const [team, setTeam] = useState<TeamDetail>();
   // One activity puts its own name there.
   usePageName(one ? undefined : team?.name);
@@ -26,7 +24,6 @@ function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; act
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!isAuthenticated) return undefined;
     let active = true;
     teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
       if (active) setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
@@ -34,7 +31,7 @@ function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; act
     // The places to choose from. Without them a place can still be typed.
     teamLocationApi.list(teamId).then(({ data }) => { if (active) setLocations(data.locations); }).catch(() => undefined);
     return () => { active = false; };
-  }, [teamId, isAuthenticated]);
+  }, [teamId]);
 
   // An activity draws its own title row, with its name in it.
   const allowed = team?.actions.see_tag_boards;
@@ -44,13 +41,8 @@ function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; act
       Activities
       {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>}
-    {/* A signed-out visitor who followed a link, to a public or a hidden team. */}
-    {!isAuthenticated && <Alert severity="info" action={<Button color="inherit" component={RouterLink} sx={{ minHeight: 44 }}
-      to={signInPath(plannedId ? plannedPath(teamId, plannedId) : activityPath(teamId, activityId))}>Sign in</Button>}>
-      Sign in to see this team's activities.
-    </Alert>}
     {error && <Alert severity="error">{error}</Alert>}
-    {isAuthenticated && !team && !error && <Box><CircularProgress aria-label="Loading team" /></Box>}
+    {!team && !error && <Box><CircularProgress aria-label="Loading team" /></Box>}
     {team && !allowed && <Alert severity="info">Only this team's members can see its activities.</Alert>}
     {allowed && (plannedId ? <PlannedActivity key={plannedId} team={teamId} id={plannedId} locations={locations} />
       : activityId ? <OneActivity key={activityId} team={teamId} id={activityId} locations={locations} />
