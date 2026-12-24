@@ -159,6 +159,7 @@ class User(Base):
     notify_whats_new = Column(Boolean, default=False)  # Daily 8 AM digest of new platform features (off by default)
     notify_traffic_reminder = Column(Boolean, default=True, nullable=False)  # Escalating reminder ladder for traffic you're holding too long (D4). On by default -- an operational obligation, not a passive preference.
     notify_team_activities = Column(Boolean, default=True, server_default="1", nullable=False)  # The day-before email about a team's planned activity, and one when it moves or is cancelled.
+    notify_team_deployments = Column(Boolean, default=True, server_default="1", nullable=False)  # When a team deployment that includes them opens, changes or closes (teams/callout_emails.py)
     timezone = Column(String(64), nullable=True)  # IANA timezone (e.g. "America/New_York") used to schedule per-user emails. Falls back to PST when unset.
     unsubscribe_token = Column(String(64), unique=True, index=True, nullable=True)  # Token for one-click email unsubscribe
     show_activity_in_chat = Column(Boolean, default=True)  # Show check-in/out activity in chat
@@ -4146,6 +4147,7 @@ class TeamActivitySeries(Base):
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     purposes = Column(JSON)
+    ask_answers = Column(Boolean, nullable=False, default=False, server_default="0")
     details = Column(EncryptedText(TEAM_TAG_PURPOSE))
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     ended_at = Column(UTCDateTime)
@@ -4183,7 +4185,24 @@ class TeamPlannedActivity(Base):
     notice = Column(String(12))
     notice_at = Column(UTCDateTime)
     moved_from = Column(UTCDateTime)
+    # Email the team up to a week ahead to ask who's coming, and when that went out.
+    ask_answers = Column(Boolean, nullable=False, default=False, server_default="0")
+    asked_at = Column(UTCDateTime)
     version = Column(Integer, nullable=False, default=1)
+
+
+class TeamPlannedAnswer(Base):
+    """One member's own answer to "are you coming?" (teams/planned_answers.py).
+    starts_at is the time they answered for. It is never attendance."""
+    __tablename__ = "team_planned_answers"
+    __table_args__ = (UniqueConstraint("planned_id", "membership_id", name="uq_team_planned_answer"),)
+
+    id = Column(Integer, primary_key=True)
+    planned_id = Column(Integer, ForeignKey("team_planned_activities.id", ondelete="CASCADE"), nullable=False)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
+    answer = Column(String(10), nullable=False)  # going, maybe or no
+    starts_at = Column(UTCDateTime, nullable=False)
+    answered_at = Column(UTCDateTime, nullable=False)
 
 
 class TeamMemberTag(Base):
@@ -4301,7 +4320,7 @@ TEAM_CALLOUT_PURPOSE = "ectlogger-teams-callouts-v1"
 class TeamCallout(Base):
     """One callout to a team, by phone and radio (app/teams/callouts.py). This
     row holds the revisions, answers and links together; what people were asked
-    is on TeamCalloutRevision. Nothing is sent from it.
+    is on TeamCalloutRevision. Emails about it are teams/callout_emails.py.
 
     exercise never changes after opening. board_id and net_id only say which
     activity and net go with it: neither changes the other."""
@@ -4361,6 +4380,9 @@ class TeamCalloutRecipient(Base):
     added_at = Column(UTCDateTime)
     added_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     added_by_label = Column(String(255))
+    # When an email about this version was tried, and when one last went out (teams/callout_emails.py).
+    email_tried_at = Column(UTCDateTime)
+    emailed_at = Column(UTCDateTime)
 
 
 class TeamCalloutAttempt(Base):

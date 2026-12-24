@@ -1,4 +1,4 @@
-import type { Planned, Repeat } from '../services/teamPlanned';
+import type { Planned, PlannedAnswer, PlannedPerson, Repeat } from '../services/teamPlanned';
 import type { Header } from '../services/teamTagBoards';
 import type { CalendarEvent } from './calendarExport';
 import { activityKinds, kindLabels, plannedPath } from './activities';
@@ -69,6 +69,21 @@ export function planEvent(team: number, plan: Planned, origin: string): Calendar
     uid: `planned-activity-${plan.id}@${new URL(origin).host}`, title: plan.name, start: plan.starts_at, end: plan.ends_at,
     description: plan.details ?? '', location: plan.place ?? '', url: `${origin}${plannedPath(team, plan.id)}`,
   };
+}
+
+// ========== WHO'S COMING ==========
+export const plannedAnswers: PlannedAnswer[] = ['going', 'maybe', 'no'];
+export const answerLabels: Record<PlannedAnswer, string> = { going: 'Going', maybe: 'Maybe', no: "Can't make it" };
+/** "4 going, 1 maybe", or nothing before anyone has answered. */
+export function comingText({ answers }: Pick<Planned, 'answers'>): string {
+  return [answers.going && `${answers.going} going`, answers.maybe && `${answers.maybe} maybe`, answers.no && `${answers.no} can't make it`].filter(Boolean).join(', ');
+}
+/** People by answer. Those who answered before the time changed are counted with nobody. */
+export function answerGroups(people: readonly PlannedPerson[]): { key: string; label: string; people: PlannedPerson[] }[] {
+  return [
+    ...plannedAnswers.map(answer => ({ key: answer as string, label: answerLabels[answer], people: people.filter(person => person.current && person.answer === answer) })),
+    { key: 'earlier', label: 'Answered before the time changed', people: people.filter(person => !person.current) },
+  ].filter(group => group.people.length);
 }
 
 // ========== THE LAST ONE OF EACH KIND ==========

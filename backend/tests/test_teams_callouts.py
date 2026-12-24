@@ -5,7 +5,8 @@ Checks who reads, changes, records and answers; that the people are fixed when
 a revision is made; that a revision keeps the one before it; that reached,
 answered, available, assigned, present and authorized never set one another,
 in either direction, with a linked activity and net; what a member who leaves
-keeps; where phone numbers and notes go; and that nothing is sent.
+keeps; and where phone numbers and notes go. Emails about one are
+tests/test_teams_callout_emails.py.
 
 Synthetic data only: example.com addresses, 555-01xx numbers, invented names.
 """
@@ -787,15 +788,16 @@ async def test_notes_go_after_the_teams_retention_days(w):
     assert "callout_notes_cleared" not in (await apply_retention(w.db, cutoff)).get(w.team.id, {})
 
 
-async def test_nothing_is_sent(w, monkeypatch):
+async def test_a_call_or_an_answer_sends_nothing(w, monkeypatch):
     from app.email import base
+    callout = await w.open()
     sent = []
     # Every kind of email asks this first (app/email/base.py).
     monkeypatch.setattr(base, "_send_suppressed", lambda *a, **k: sent.append(a) or True)
-    callout = await w.open()
-    revised = await w.revise(callout, stage="activated")
-    await w.attempt(revised, "member", answer={"answer": "needs_call"})
-    await w.revise(revised, stage="closed")
+    monkeypatch.setattr("app.config.settings.email_enabled", True)
+    await w.attempt(callout, "member", answer={"answer": "needs_call"})
+    await w.answer(callout)
+    await w.staff_answer(callout, "member", "unavailable")
     assert sent == []
     await base.send_email("a@example.com", "Control", "<p>Hello</p>")
     assert len(sent) == 1

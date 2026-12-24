@@ -199,7 +199,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
       {/* ========== SAVE ========== */}
       {tried && problem && <Alert severity="error">{problem}</Alert>}
       {saveError && <TeamError message={saveError} onReload={() => window.location.reload()} />}
-      {!editing && <Typography variant="body2" color="text.secondary">Opening it sends nothing. Members see it in ECTLogger, and you get a list of who to call.</Typography>}
+      {!editing && <Typography variant="body2" color="text.secondary">Opening it emails the people you chose who have an account and take these emails. You get a list of who to call.</Typography>}
       <Stack direction="row" spacing={1} justifyContent="flex-end">
         <Button component={RouterLink} to={back} variant="outlined" color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
         <ManagementButton type="submit" variant="contained" busy={Boolean(busy)}>{!editing ? 'Open deployment' : callout?.closed_at ? 'Reopen' : 'Save'}</ManagementButton>

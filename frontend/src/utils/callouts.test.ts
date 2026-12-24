@@ -16,7 +16,7 @@ const attempt = (extra: Partial<CalloutAttempt> = {}): CalloutAttempt => ({
   id: 1, channel: 'phone', reached: true, at: '2026-12-23T22:10:00Z', note: null, recorded_at: '2026-12-23T22:10:00Z', recorded_by: 'Dana', ...extra,
 });
 const person = (id: number, extra: Partial<CalloutListedPerson> = {}): CalloutListedPerson => ({
-  membership_id: id, name: `Person ${id}`, callsign: null, left_team: false, added_at: null, added_by: null, phones: null, ok_to_call: null,
+  membership_id: id, name: `Person ${id}`, callsign: null, left_team: false, added_at: null, added_by: null, emailed_at: null, phones: null, ok_to_call: null,
   attempts: [], answers: [], to_call: null, may_record: true, ...extra,
 });
 const counts: CalloutCounts = { people: 5, reached: 2, no_answer: 1, acknowledged: 1, available: 1, unavailable: 1, needs_call: 1, earlier: 0, left_team: 1 };
@@ -154,6 +154,7 @@ describe('openCalloutsNote', () => {
 describe('deployment history', () => {
   it('names the deployment and says it was an exercise', () => {
     expect(describeTeamHistory({ action: 'callout.opened', details: { callout_id: 1, name: 'Storm', number: 1, exercise: true } })).toBe('Opened a deployment: Storm, version 1, exercise');
+    expect(describeTeamHistory({ action: 'callout.emailed', details: { callout_id: 1, name: 'Storm', number: 2, exercise: false, people: 3 } })).toBe('Emailed people about a deployment: Storm, version 2, 3 emails');
     expect(describeTeamHistory({ action: 'callout.revised', details: { name: 'Storm', number: 2, exercise: false } })).toBe('Changed a deployment: Storm, version 2');
     expect(historyCategory('callout.list_printed')).toBe('callouts');
   });

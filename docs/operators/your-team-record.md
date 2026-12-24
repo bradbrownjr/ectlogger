@@ -248,7 +248,9 @@ While you're tagged in, you can tap **Tag out** on another attendee's row if the
 
 On the team's page, **Coming up** shows the next activity the team has planned. The **Activities** card lists the rest. Open one for the time, place and agenda, and choose **Calendar** to add it to yours.
 
-You get an email the day before, and another if it is moved or cancelled. To stop these, click the link at the bottom of one, or turn off **Planned team activities** under **Notifications** in your [profile](/docs/operators/account-and-profile/).
+Choose **Going**, **Maybe** or **Can't make it** so your team can plan. You can change it until the activity starts, and your teammates see it. If the time changes, answer again. You still tag in when you get there.
+
+You get an email the day before, unless you said you can't make it, and another if it is moved or cancelled. Your team may also email you a week ahead to ask if you're coming. To stop these, click the link at the bottom of one, or turn off **Planned team activities** under **Notifications** in your [profile](/docs/operators/account-and-profile/).
 
 Past activities are on the same page. One marked **Notes** or **After-action report** has something to read, whether you were there or not.
 
@@ -305,13 +307,15 @@ The **Open actions** tile on the team's page lists what the team still has to do
 
 ## When your team asks for help
 
-If a deployment includes you, the team's page says so at the top, with an **Answer** button. The **Deployments** tile lists the deployments that have included you. ECTLogger doesn't send them to you, so your team may phone you or call on the radio.
+If a deployment includes you, the team's page says so at the top, with an **Answer** button. The **Deployments** tile lists the deployments that have included you. You also get an email when one opens, when it changes and needs a new answer, and when it closes. Your team may phone you or call on the radio as well.
 
 1. Read what is asked, and what the stage asks of you. A deployment for practice says **EXERCISE** at the top.
 2. Choose **I'm available**, **I'm not available**, **I've read it** or **Call me**. If you're available, you can say from when until when.
 3. Click **Send answer**.
 
 Being available isn't an assignment, so wait to be given one. **Change answer** replaces your answer, and your earlier ones are kept. If your team changes what the deployment asks, you are asked to answer again.
+
+To stop the emails, click the link at the bottom of one, or turn off **Team deployments** under **Notifications** in your [profile](/docs/operators/account-and-profile/). Your team then has to call you.
 
 Your team's leads see your answer and your note. Other members don't. See [Deployments](/docs/team-leads/deployments/).
 

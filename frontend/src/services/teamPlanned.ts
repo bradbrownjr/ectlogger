@@ -5,6 +5,15 @@ import type { ActivityKind, Header, MeetingPlace, Purpose } from './teamTagBoard
 // backend/app/routers/teams_planned.py. Not started, so none of these is a tag board.
 export type Repeat = 'weekly' | 'two_weeks' | 'monthly' | 'quarterly' | 'yearly';
 export type PlanScope = 'one' | 'all';
+export type PlannedAnswer = 'going' | 'maybe' | 'no';
+export interface PlannedPerson {
+  membership_id: number;
+  name: string | null;
+  callsign: string | null;
+  answer: PlannedAnswer;
+  /** False when the time has changed since they answered. */
+  current: boolean;
+}
 export interface Planned {
   id: number;
   version: number;
@@ -27,13 +36,21 @@ export interface Planned {
   past: boolean;
   planned_by: string | null;
   board_id: number | null;
-  actions: Record<'start' | 'change' | 'cancel' | 'restore' | 'remove' | 'record' | 'code', boolean>;
+  /** Whoever planned it chose to email the team and ask. */
+  ask_answers: boolean;
+  /** Counted for the time it is planned for now. */
+  answers: Record<PlannedAnswer, number>;
+  my_answer: { answer: PlannedAnswer; current: boolean } | null;
+  actions: Record<'start' | 'change' | 'cancel' | 'restore' | 'remove' | 'record' | 'code' | 'answer', boolean>;
 }
 export interface PlannedDetail extends Planned {
   /** The open activity this address leads to: its own, or another date's of the same series. */
   open_board_id: number | null;
   next: { id: number; starts_at: string } | null;
   last: { id: number; name: string; kind: ActivityKind | null; date: string } | null;
+  people: PlannedPerson[];
+  /** Teammates with no answer for this time. */
+  unanswered: number;
 }
 export interface PlannedList { planned: Planned[]; actions: { plan: boolean } }
 export interface PlannedInput {
@@ -46,6 +63,7 @@ export interface PlannedInput {
   details: string | null;
   repeat: Repeat | null;
   repeat_last: boolean;
+  ask_answers: boolean;
 }
 
 export function plannedApi(team: number) {
@@ -59,6 +77,7 @@ export function plannedApi(team: number) {
     cancel: (id: number, version: number, scope: PlanScope) => api.post<Planned>(`${root}/${id}/cancel`, { version, scope }),
     restore: (id: number, version: number) => api.post<Planned>(`${root}/${id}/restore`, { version }),
     remove: (id: number, version: number) => api.delete(`${root}/${id}`, { params: { version } }),
+    answer: (id: number, answer: PlannedAnswer | null) => api.put<PlannedDetail>(`${root}/${id}/answer`, { answer }),
     /** seen: the open activities the person was shown first. */
     start: (id: number, seen: number[]) => api.post<Header>(`${root}/${id}/start`, { seen_open_ids: seen }),
   };

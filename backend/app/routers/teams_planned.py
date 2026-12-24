@@ -8,7 +8,7 @@ from app import schemas as S
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.routers.teams_tag_boards import _commit_and_broadcast
 from app.teams import access as A
-from app.teams import planned
+from app.teams import planned, planned_answers
 from app.teams import tag_boards as boards
 
 router = APIRouter(prefix="/{team_id}/planned-activities")
@@ -105,6 +105,16 @@ async def remove_plan(team_id: int, planned_id: int, db: Db, user: Viewer, versi
     access, plan = await _plan_for(db, team_id, planned_id, user, write=True)
     await planned.remove_plan(db, access, plan, user, version)
     await _changed(db, access)
+
+
+@router.put("/{planned_id}/answer", response_model=S.TeamPlannedDetail)
+async def answer_plan(team_id: int, planned_id: int, data: S.TeamPlannedAnswerInput, db: Db, user: Viewer):
+    """Say whether you are coming, or take it back. It is not attendance."""
+    access, plan = await _plan_for(db, team_id, planned_id, user, write=True)
+    await planned_answers.answer(db, access, plan, data.answer)
+    result = await planned.detail(db, access, plan)
+    await _changed(db, access)
+    return result
 
 
 @router.post("/{planned_id}/start", response_model=S.TeamTagBoardHeader)

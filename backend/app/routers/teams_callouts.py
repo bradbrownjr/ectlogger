@@ -9,15 +9,17 @@ version, and an answer or a call takes the revision the person was reading
 
 Team history names the callout and its revision, never what it asked, an
 answer or a note. An attempt or answer adds no history row: those tables are
-append only and name who recorded each row. Nothing here sends anything.
+append only and name who recorded each row. Opening, changing or closing one
+emails the people on it afterward (teams/callout_emails.py).
 """
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 
 from app import schemas as S
 from app.models import TeamCallout, TeamCalloutRecipient
 from app.routers.teams_core import Db, Viewer, _team_for
 from app.teams import access as A
 from app.teams import callouts as C
+from app.teams.callout_emails import carry, schedule_callout_emails
 from app.teams import service_requests as R
 from app.teams.history import record_team_history
 from app.teams.members import check_version
@@ -101,9 +103,9 @@ async def get_callout(team_id: int, callout_id: int, db: Db, user: Viewer):
 # ========== OPEN AND REVISE ==========
 
 @router.post("/{team_id}/callouts", response_model=S.CalloutResponse, status_code=201)
-async def open_callout(team_id: int, data: S.CalloutOpen, db: Db, user: Viewer):
+async def open_callout(team_id: int, data: S.CalloutOpen, db: Db, user: Viewer, background: BackgroundTasks):
     """Open a callout. The people are worked out now and stay as they are
-    until someone changes them. Nothing is sent to anyone."""
+    until someone changes them, and those with an account are emailed."""
     team, access = await _team_for(db, team_id, user, A.may_open_callouts, write=True)
     units, people = await C.resolve_audience(db, access, data.audience)
     await C.check_radio_plan(db, team.id, data.radio_plan_version_id)
@@ -118,11 +120,13 @@ async def open_callout(team_id: int, data: S.CalloutOpen, db: Db, user: Viewer):
                         details=_about(row, revision, stage=revision.stage, people=len(people)))
     if data.request is not None:
         await R.save_request(db, team.id, data.request, user, callout_id=row.id)
+    schedule_callout_emails(background, db, row.id)
     return await _saved(db, access, row.id)
 
 
 @router.post("/{team_id}/callouts/{callout_id}/revisions", response_model=S.CalloutResponse)
-async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, db: Db, user: Viewer):
+async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, db: Db, user: Viewer,
+                         background: BackgroundTasks):
     """Replace what the callout says or who it goes to. The earlier version
     stays readable. Send every field; a null audience keeps the people already
     on it. Stage "closed" closes the callout, and any other stage reopens a
@@ -143,8 +147,9 @@ async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, d
         {r["membership_id"] for r in recipients} == {r.membership_id for r in callout.audience})
     if unchanged and C.same_content(current, data):
         return await _response(db, access, callout_id)
+    asks = C.asks_again(callout, data)
     revision = await C.add_revision(db, row, current.number + 1, data, user, kind=kind, units=units,
-                                    recipients=recipients, asks_again=C.asks_again(callout, data))
+                                    recipients=carry(callout, recipients, data.stage, asks), asks_again=asks)
     row.closed_at = C.now() if data.stage == "closed" else None
     row.version += 1
     details = _about(row, revision, stage=revision.stage, people=len(recipients))
@@ -154,11 +159,13 @@ async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, d
         record_team_history(db, team.id, "callout.reopened", user, details=details)
     else:
         record_team_history(db, team.id, "callout.revised", user, details=details)
+    schedule_callout_emails(background, db, callout_id)
     return await _saved(db, access, callout_id)
 
 
 @router.post("/{team_id}/callouts/{callout_id}/people", response_model=S.CalloutResponse)
-async def add_callout_people(team_id: int, callout_id: int, data: S.CalloutAddPeople, db: Db, user: Viewer):
+async def add_callout_people(team_id: int, callout_id: int, data: S.CalloutAddPeople, db: Db, user: Viewer,
+                             background: BackgroundTasks):
     """Add people to the version in force, marked with who added them and when."""
     team, access, callout = await _changing(db, team_id, callout_id, user, data.version)
     wanted = [mid for mid in dict.fromkeys(data.membership_ids) if not callout.includes(mid)]
@@ -174,6 +181,7 @@ async def add_callout_people(team_id: int, callout_id: int, data: S.CalloutAddPe
             record_team_history(db, team.id, "callout.person_added", user, people[mid].member,
                                 details=_about(callout.row, callout.current))
         callout.row.version += 1
+        schedule_callout_emails(background, db, callout_id)
     return await _saved(db, access, callout_id)
 
 

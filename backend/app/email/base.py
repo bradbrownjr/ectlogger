@@ -392,9 +392,11 @@ async def send_email(to_email: str, subject: str, html_content: str,
     ``always_send`` is for an email the person asked for (a sign-in link, an
     address confirmation): it goes even to a blocked address, and lifts the
     block when the mail server accepts it (app/email/blocks.py).
+
+    Returns True when the mail server took it, False when it was held back.
     """
     if _send_suppressed(to_email, subject):
-        return
+        return False
 
     logger.info("EMAIL", f"Sending email to {to_email}")
     logger.debug("EMAIL", f"Subject: {subject}")
@@ -406,8 +408,9 @@ async def send_email(to_email: str, subject: str, html_content: str,
     try:
         await _deliver(message, always_send)
         logger.info("EMAIL", f"Email sent successfully to {to_email}")
+        return True
     except BlockedAddress:
-        return
+        return False
     except aiosmtplib.SMTPException as e:
         logger.error("SMTP", f"SMTP error: {type(e).__name__}: {str(e)}")
         logger.info("SMTP", "Check SMTP credentials in .env file")

@@ -23,6 +23,7 @@ from app import schemas as S
 from app.config import settings
 from app.models import TeamActivitySeries, TeamPlannedActivity, TeamTagBoard
 from app.teams import access as A
+from app.teams import planned_answers as answers
 from app.teams import tag_boards as boards
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
@@ -100,7 +101,7 @@ async def roll(db, access):
         db.add(TeamPlannedActivity(
             team_id=series.team_id, series_id=series.id, regular_on=series.last_on, kind=series.kind, name=series.name,
             starts_at=starts, ends_at=starts + timedelta(minutes=series.minutes), location_id=series.location_id,
-            place_text=series.place_text, purposes=series.purposes, details=series.details,
+            place_text=series.place_text, purposes=series.purposes, details=series.details, ask_answers=series.ask_answers,
             created_by_id=series.created_by_id, created_at=instant))
     await db.flush()
 
@@ -122,6 +123,7 @@ def _actions(access, plan, past):
         start=not past and A.may_start_planned_activity(access, plan), change=change, cancel=change and not past,
         restore=(plan.cancelled_at is not None and not past and A.may_change_planned_activity(access, plan)),
         remove=change and past, record=waiting and past and A.may_log_meeting(access),
+        answer=waiting and not past and A.may_answer_planned_activity(access, plan),
         code=A.may_show_planned_code(access, plan))
 
 
@@ -133,6 +135,7 @@ async def responses(db, access, plans):
     ids = {plan.series_id for plan in plans} - {None}
     series = {row.id: row for row in await db.scalars(select(TeamActivitySeries).where(
         TeamActivitySeries.id.in_(ids), TeamActivitySeries.ended_at.is_(None)))} if ids else {}
+    said = await answers.summaries(db, access, plans)
     results = []
     for plan in plans:
         past = plan.ends_at <= instant
@@ -144,7 +147,8 @@ async def responses(db, access, plans):
             place_text=plan.place_text, purposes=plan.purposes or [], details=plan.details,
             repeat=repeats.repeat if repeats else None, repeat_from=plan.regular_on,
             repeat_last=bool(repeats and repeats.nth == -1), cancelled=plan.cancelled_at is not None, past=past,
-            planned_by=labels.get(plan.created_by_id), board_id=plan.board_id, actions=_actions(access, plan, past)))
+            planned_by=labels.get(plan.created_by_id), board_id=plan.board_id, ask_answers=plan.ask_answers, **said[plan.id],
+            actions=_actions(access, plan, past)))
     return results
 
 
@@ -180,8 +184,9 @@ async def detail(db, access, plan):
             *same, TeamPlannedActivity.id != plan.id, TeamPlannedActivity.board_id.is_(None),
             TeamPlannedActivity.cancelled_at.is_(None), TeamPlannedActivity.ends_at > now())
             .order_by(TeamPlannedActivity.starts_at).limit(1))
+    people, unanswered = await answers.who(db, access, plan)
     zone = ZoneInfo(access.team_timezone)
-    return dict(result, open_board_id=open_board, last=await _last_like(db, access, plan),
+    return dict(result, people=people, unanswered=unanswered, open_board_id=open_board, last=await _last_like(db, access, plan),
                 next=following and dict(id=following.id, starts_at=following.starts_at.astimezone(zone)))
 
 
@@ -216,7 +221,7 @@ async def _fields(db, access, data, current=None):
         raise HTTPException(422, "Choose a date within the next 3 years.")
     return dict(kind=data.kind, name=data.name, starts_at=starts, ends_at=ends, location_id=location,
                 place_text=data.place.place_text if data.place else None, purposes=data.purposes,
-                details=data.details or None)
+                details=data.details or None, ask_answers=data.ask_answers)
 
 
 def _repeat_fields(access, fields, data):
@@ -252,7 +257,7 @@ async def plan_activity(db, access, user, data):
 
 
 def _known(plan):
-    return plan.reminded_at is not None or now() - plan.created_at >= KNOWN_AFTER
+    return plan.reminded_at is not None or plan.asked_at is not None or now() - plan.created_at >= KNOWN_AFTER
 
 
 def _note_change(plan, start, place):
@@ -263,7 +268,7 @@ def _note_change(plan, start, place):
         plan.moved_from = told if told != plan.starts_at else None
         if plan.notice != "restored":
             plan.notice = "moved" if plan.moved_from else None
-    if (plan.location_id, plan.place_text) != place and plan.notice is None and plan.reminded_at is not None:
+    if (plan.location_id, plan.place_text) != place and plan.notice is None and (plan.reminded_at or plan.asked_at):
         plan.notice = "place"
     plan.notice_at = now() if plan.notice else None
 
@@ -301,7 +306,7 @@ async def change_plan(db, access, plan, user, data):
         if series is not None:
             # Made again from the new pattern when this one is done.
             for other in await _later_dates(db, plan):
-                await db.delete(other)
+                await answers.drop_plan(db, other)
         # The pattern is counted from this date now.
         plan.regular_on = local_day(fields["starts_at"], access.team_timezone)
         if not data.repeat:
@@ -377,7 +382,7 @@ async def remove_plan(db, access, plan, user, version):
         raise HTTPException(409, "This date hasn't passed. Cancel it instead.")
     record_team_history(db, plan.team_id, "team.planned_activity_removed", user, details={
         "planned_id": plan.id, "name": plan.name})
-    await db.delete(plan)
+    await answers.drop_plan(db, plan)
     await db.flush()
 
 

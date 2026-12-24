@@ -1050,6 +1050,8 @@ PLAN_CASES = {
     ("POST", PLAN + "/cancel"): Case("b_admin", plan_params, const({"version": 1}), whole_team=True),
     ("POST", PLAN + "/restore"): Case("b_admin", plan_params, const({"version": 1}), whole_team=True),
     ("DELETE", PLAN): Case("b_admin", plan_params, query="?version=1", whole_team=True),
+    # Each member for themselves.
+    ("PUT", PLAN + "/answer"): Case("b_member", plan_params, const({"answer": "going"}), staff=False),
     # Any teammate who may start an activity.
     ("POST", PLAN + "/start"): Case("b_member", plan_params, const({}), staff=False),
 }

@@ -27,6 +27,7 @@ def subject_and_lead(notice, zone):
     was = notice.moved_from.astimezone(zone) if notice.moved_from else None
     when = f"{day(starts)} at {clock(starts)}"
     return {
+        "asked": (f"Can you make it? {notice.name}, {when}", f"{notice.team} is asking who's coming."),
         "reminder": (f"{notice.name}, {when}", f"{notice.team} has this coming up."),
         "moved": (f"Moved: {notice.name}, now {when}",
                   f"The time changed. It was {day(was)} at {clock(was)}." if was else "The time changed."),
@@ -55,14 +56,17 @@ async def send_planned_notice(to_email, notice, unsubscribe_token=None):
     {{ kind }}, {{ team }}<br>
     {{ when }}{% if place %}<br>
     {{ place }}{% endif %}</p>
-    <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">Open it in {{ app_name }}</a></p>
+    {% if again %}<p>If you already said whether you're coming, please answer again for the new time.</p>
+    {% elif ask %}<p>Say whether you're coming on its page.</p>{% endif %}
+    <p><a style="display:inline-block;padding:10px 20px;background:#1565c0;color:white" href="{{ url }}">{{ 'Answer' if ask or again else 'Open it' }} in {{ app_name }}</a></p>
     {% if not linked %}<p>To stop these emails, turn off Planned team activities under Notifications in your profile.</p>{% endif %}
     <p>{{ app_name }}</p>{{ footer }}
     </body></html>
     """, autoescape=True).render(
         lead=lead, name=notice.name, kind=KINDS.get(notice.kind, "Activity"), team=notice.team, place=notice.place,
         when=f"{day(starts)}, {clock(starts)} to {until}, {ZONE_NAMES.get(notice.zone, notice.zone)}",
-        url=url, app_name=settings.app_name, footer=Markup(footer), linked=bool(unsubscribe_token))
+        url=url, app_name=settings.app_name, footer=Markup(footer), linked=bool(unsubscribe_token),
+        ask=notice.ask, again=notice.answered_before)
     try:
         await send_email(to_email=to_email, subject=f"{notice.team}: {subject}", html_content=html,
                          unsubscribe_token=unsubscribe_token,

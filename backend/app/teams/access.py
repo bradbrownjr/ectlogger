@@ -2266,6 +2266,11 @@ def may_start_planned_activity(a: TeamAccess, plan) -> bool:
             and plan.board_id is None and plan.cancelled_at is None)
 
 
+def may_answer_planned_activity(a: TeamAccess, plan) -> bool:
+    """A member, for themselves. Nobody answers for somebody else."""
+    return may_see_planned_activity(a, plan) and a.is_teammate and not a.archived
+
+
 def may_show_planned_code(a: TeamAccess, plan) -> bool:
     return may_see_planned_activity(a, plan) and not a.archived and plan.cancelled_at is None
 

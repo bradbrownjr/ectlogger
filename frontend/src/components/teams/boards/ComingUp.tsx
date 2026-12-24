@@ -3,11 +3,12 @@ import { ManagementButton as Button, stripedRows } from '../manage/ManagementCon
 import TitleLink from '../../shared/TitleLink';
 import type { Planned } from '../../../services/teamPlanned';
 import { kindLabels, plannedPath } from '../../../utils/activities';
-import { isToday, planWhen, repeatLabel } from '../../../utils/planned';
+import { comingText, isToday, planWhen, repeatLabel } from '../../../utils/planned';
+import { ComingAnswer } from './ComingAnswer';
 
 // ========== COMING UP ==========
 // Planned activities, soonest first: on the Activities page all of them, on the team's page the next one.
-export default function ComingUp({ team, plans, empty, start, record }: {
+export default function ComingUp({ team, plans, empty, start, record, answered }: {
   team: number;
   plans: readonly Planned[];
   /** Said when there are none. Left out: nothing shows. */
@@ -15,6 +16,8 @@ export default function ComingUp({ team, plans, empty, start, record }: {
   start: (plan: Planned) => void;
   /** Opens Add a past activity, filled in, for one that passed without being started. */
   record?: (plan: Planned) => void;
+  /** The viewer said whether they are coming. */
+  answered: () => void;
 }) {
   if (!plans.length && !empty) return null;
   return <Paper component="section" aria-labelledby="coming-up" sx={{ p: { xs: 2, sm: 3 } }}>
@@ -28,7 +31,9 @@ export default function ComingUp({ team, plans, empty, start, record }: {
           <Typography variant="body2" color="text.secondary">
             {[kindLabels[plan.kind], plan.place, plan.repeat && repeatLabel(plan.repeat, plan.repeat_last, plan.repeat_from)].filter(Boolean).join(' · ')}
           </Typography>
+          {!plan.cancelled && !plan.past && comingText(plan) && <Typography variant="body2" color="text.secondary">{comingText(plan)}</Typography>}
         </Box>
+        <ComingAnswer team={team} plan={plan} done={answered} />
         {plan.cancelled && <Chip size="small" label="Cancelled" />}
         {/* Passed and never started. Only those who can record or remove it are sent it. */}
         {plan.past && <Chip size="small" variant="outlined" label="Not started here" />}

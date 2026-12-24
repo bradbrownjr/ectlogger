@@ -18,6 +18,7 @@ import { sheetDate } from '../../../utils/signInSheet';
 import { teamTime, zoneName } from '../../../utils/tagBoard';
 import { openTeamSocket } from '../../../utils/teamSocket';
 import BoardCode from './BoardCode';
+import { ComingAnswer, WhosComing } from './ComingAnswer';
 import MeetingDialog from './MeetingDialog';
 import PlanDialog from './PlanDialog';
 import { CancelPlanned, StartPlanned } from './PlannedActions';
@@ -122,6 +123,10 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
         </Stack>
         {waiting && actions.code && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
       </Box>
+      {actions.answer && <Box sx={{ mt: 2 }}>
+        <Typography component="h2" variant="subtitle2" gutterBottom>Are you coming?</Typography>
+        <ComingAnswer team={team} plan={plan} done={setPlan} />
+      </Box>}
       <Box sx={{ ...wrap, mt: 2 }}>
         {/* It stands out on the day. */}
         {actions.start && <Button variant={isToday(plan) ? 'contained' : 'outlined'} onClick={() => setDialog('start')}>Start</Button>}
@@ -137,6 +142,7 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
         ]} />
       </Box>
     </Paper>
+    {waiting && <WhosComing plan={plan} />}
     {/* ---------- Something to read before coming ---------- */}
     {plan.last && plan.last.id !== plan.board_id && <Typography>
       Last {kindLabel(plan.last.kind).toLowerCase()}: <Link component={RouterLink} to={activityPath(team, plan.last.id)}>{plan.last.name}</Link>, {sheetDate(plan.last.date)}

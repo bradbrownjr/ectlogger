@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { PlannedPerson } from '../services/teamPlanned';
 import type { Header } from '../services/teamTagBoards';
-import { isToday, kindCounts, lastOfEachKind, planEvent, planTimes, planWhen, repeatChoice, repeatChoices, repeatLabel } from './planned';
+import { answerGroups, comingText, isToday, kindCounts, lastOfEachKind, planEvent, planTimes, planWhen, repeatChoice, repeatChoices, repeatLabel } from './planned';
 
 const evening = { starts_at: '2027-01-28T19:00:00-05:00', ends_at: '2027-01-28T21:00:00-05:00', timezone: 'America/New_York' };
 
@@ -62,5 +63,17 @@ describe('what was missed', () => {
   });
   it('counts only the kinds there are', () => {
     expect(kindCounts(closed).map(item => [item.label, item.count])).toEqual([['Meeting', 2], ['Drill', 1]]);
+  });
+});
+
+describe("who's coming", () => {
+  const person = (membership_id: number, answer: PlannedPerson['answer'], current = true): PlannedPerson => ({ membership_id, name: `Person ${membership_id}`, callsign: null, answer, current });
+  it('counts them on one line, and says nothing before anyone answers', () => {
+    expect(comingText({ answers: { going: 4, maybe: 0, no: 1 } })).toBe("4 going, 1 can't make it");
+    expect(comingText({ answers: { going: 0, maybe: 0, no: 0 } })).toBe('');
+  });
+  it('keeps an answer for the earlier time apart', () => {
+    expect(answerGroups([person(1, 'no'), person(2, 'going'), person(3, 'going', false)]).map(group => [group.key, group.people.map(p => p.membership_id)]))
+      .toEqual([['going', [2]], ['no', [1]], ['earlier', [3]]]);
   });
 });

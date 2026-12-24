@@ -148,6 +148,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'membership.unlinked_by_merge': 'Unlinked an account merged into another',
   'membership.updated': "Changed a member's status or dates",
   'callout.closed': 'Closed a deployment',
+  'callout.emailed': 'Emailed people about a deployment',
   'callout.linked': "Changed a deployment's activity or net",
   'callout.list_printed': 'Printed a call list',
   'callout.opened': 'Opened a deployment',
@@ -280,7 +281,7 @@ export const GRANT_KIND_LABELS: Record<string, string> = {
 };
 
 const PLANNED_EMAILS: Record<string, string> = {
-  reminder: 'reminder', moved: 'moved', place: 'new place', cancelled: 'cancelled', restored: 'back on',
+  asked: "asked who's coming", reminder: 'reminder', moved: 'moved', place: 'new place', cancelled: 'cancelled', restored: 'back on',
 };
 const EXPORT_KIND_NAMES: Record<string, string> = { directory: 'directory', staff: 'full roster' };
 
@@ -528,6 +529,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     }
     case 'callout.closed':
+    case 'callout.emailed':
     case 'callout.linked':
     case 'callout.list_printed':
     case 'callout.opened':
@@ -537,7 +539,7 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'callout.revised':
       // Which callout and version, and whether it was an exercise. Never what it asked, an answer or a note.
       extra = [typeof details.name === 'string' && details.name, typeof details.number === 'number' && `version ${details.number}`,
-        details.exercise === true && 'exercise'].filter(Boolean).join(', ');
+        details.exercise === true && 'exercise', entry.action === 'callout.emailed' && (details.people === 1 ? '1 email' : `${details.people} emails`)].filter(Boolean).join(', ');
       break;
     case 'radio_plan.adopted':
     case 'radio_plan.archived':

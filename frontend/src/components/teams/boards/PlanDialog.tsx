@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Autocomplete, Box, FormControlLabel, MenuItem, Radio, RadioGroup, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Checkbox, FormControlLabel, FormHelperText, MenuItem, Radio, RadioGroup, TextField, Typography } from '@mui/material';
 import axios from 'axios';
 import MemberDialog from '../MemberDialog';
 import type { TeamIdentity } from '../../../services/api';
@@ -33,6 +33,7 @@ export default function PlanDialog({ team, plan, locations, names = [], dismiss,
   const [chosen, setChosen] = useState<Purpose[]>(plan?.purposes ?? []);
   const [details, setDetails] = useState(plan?.details ?? '');
   const [repeat, setRepeat] = useState(plan?.repeat ? `${plan.repeat}${plan.repeat_last ? '-last' : ''}` : '');
+  const [ask, setAsk] = useState(plan?.ask_answers ?? false);
   const [scope, setScope] = useState<PlanScope>('one');
   const [zone, setZone] = useState(plan?.timezone);
   const [busy, setBusy] = useState(false);
@@ -72,7 +73,7 @@ export default function PlanDialog({ team, plan, locations, names = [], dismiss,
     setError('');
     try {
       const data = { kind, name, starts_at: instant(window!.start, zone!)!, ends_at: instant(window!.end, zone!)!, place: optionalPlace(place),
-        purposes: chosen, details: details.trim() || null, repeat: picked?.repeat ?? null, repeat_last: picked?.last ?? false };
+        purposes: chosen, details: details.trim() || null, repeat: picked?.repeat ?? null, repeat_last: picked?.last ?? false, ask_answers: ask };
       done((plan ? await plannedApi(team).change(plan.id, { ...data, version: plan.version, scope }) : await plannedApi(team).add(data)).data);
     } catch (err) {
       setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save the plan.'));
@@ -108,6 +109,11 @@ export default function PlanDialog({ team, plan, locations, names = [], dismiss,
       <MenuItem value="">Doesn't repeat</MenuItem>
       {choices.map(item => <MenuItem key={item.key} value={item.key}>{item.label}</MenuItem>)}
     </TextField>}
+    {/* Members can always answer. This only adds the email. */}
+    <Box>
+      <FormControlLabel control={<Checkbox checked={ask} onChange={event => setAsk(event.target.checked)} />} label="Ask who's coming" />
+      <FormHelperText sx={{ ml: 4, mt: 0 }}>Emails the team a week before{picked ? ' each date' : ''}. If it's sooner than that, the email goes out in about 10 minutes.</FormHelperText>
+    </Box>
     {/* ---------- Where and what for ---------- */}
     <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
     <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />

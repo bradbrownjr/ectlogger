@@ -26,7 +26,7 @@ function PersonRow({ person, zone, asked, onRecord }: { person: CalloutListedPer
       <Box sx={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography variant="subtitle1" component="h4" sx={{ lineHeight: 1.4 }}>{name}</Typography>
         <Typography variant="body2">{latest ? answerText(latest, zone) : NO_ANSWER}{latest && latest.revision < asked && ` (to version ${latest.revision})`}</Typography>
-        <Typography variant="body2" color="text.secondary">{reachedText(person, zone)}</Typography>
+        <Typography variant="body2" color="text.secondary">{[reachedText(person, zone), person.emailed_at && `Emailed ${teamTime(person.emailed_at, zone)}`].filter(Boolean).join(' · ')}</Typography>
         {person.added_at && <Typography variant="body2" color="text.secondary">Added {teamTime(person.added_at, zone)}{person.added_by && ` by ${person.added_by}`}</Typography>}
       </Box>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, minWidth: 0 }}>

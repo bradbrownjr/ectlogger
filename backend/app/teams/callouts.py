@@ -1,7 +1,7 @@
 """Team callouts by phone and radio (TEAM-ACTIVATION-CALLOUTS.md 5.14, 5.15).
 
-A call list and a record. Nothing here sends anything: no email, no text, no
-notification.
+A call list and a record. People with an account are also emailed
+(callout_emails.py), which is never counted as reaching them.
 
 "Reaching someone is not the same as them answering, answering is not the same
 as being available, being available is not the same as being assigned, and none
@@ -290,7 +290,7 @@ def _person(access, callout, recipient, person: Person) -> dict:
         ok_to_call = profile.ok_to_call if profile is not None else None
     return dict(
         **person.identity, left_team=not person.on_team, added_at=recipient.added_at,
-        added_by=recipient.added_by_label, phones=phones, ok_to_call=ok_to_call,
+        added_by=recipient.added_by_label, emailed_at=recipient.emailed_at, phones=phones, ok_to_call=ok_to_call,
         attempts=[dict(id=row.id, channel=row.channel, reached=row.reached, at=row.at, note=row.note if notes else None,
                        recorded_at=row.recorded_at, recorded_by=row.recorded_by_label)
                   for row in callout.attempts.get(mid, [])],

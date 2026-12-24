@@ -4,7 +4,7 @@ summary: Opening a deployment, working through the list of who to call by phone 
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/deployments/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/deployments/
 
 A deployment says what you need from your team, and gives you a list of who to call. Your team calls people by phone or radio, or members answer in ECTLogger, and each answer goes on the list.
 
-**ECTLogger doesn't contact anyone about a deployment.** There is no email, text or alert. Until someone calls them, members learn of it only if they open the team's page.
+**An email goes out, and you still need to call.** Members on the deployment who have a linked account are emailed when it opens. Someone may not see it for hours, may have turned these emails off, or may have no account. Work the call list until everyone has answered. ECTLogger sends no texts.
 
 Open them from the team's page: the **Deployments** tile, which also says how many are open.
 
@@ -74,6 +74,16 @@ This works the same for someone with no ECTLogger account.
 ### On paper
 
 **Print call list** makes a PDF of what is asked, who to call, the numbers you can see and room to write. It has no notes on it. The team's history records that you printed it.
+
+## Who was emailed
+
+Beside a person on the call list, **Emailed** and a time mean the mail server took an email to them. It doesn't mean they read it, and it never counts as **Reached**.
+
+- **When it opens**, or you add someone, they are emailed right away.
+- **When a change needs a new answer**, everyone on it is emailed again. Other changes send nothing.
+- **When you close it**, those who were emailed before are told it's over.
+
+The email has the title, the stage and what it asks, the **Answer by** time and a link. It leaves out your instructions, so don't put anything private in the title. An exercise says **EXERCISE** in the subject. Members turn these off with **Team deployments** in their own profile.
 
 ## Change a deployment
 

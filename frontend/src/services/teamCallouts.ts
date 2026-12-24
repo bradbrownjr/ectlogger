@@ -1,7 +1,7 @@
 import api, { BACKGROUND_REQUEST_CONFIG, type TeamIdentity } from './api';
 
 // ========== TEAM CALLOUTS (backend app/teams/callouts.py) ==========
-// A call list and a record: nothing here sends anything. Each fact has its own field. Being reached,
+// A call list and a record. People with an account are also emailed (app/teams/callout_emails.py). Each fact has its own field. Being reached,
 // answering, being available, being assigned, being there and the response being authorized never
 // stand in for one another.
 export type CalloutStage = 'normal' | 'advisory' | 'standby' | 'activated' | 'demobilizing' | 'closed';
@@ -92,6 +92,8 @@ export interface CalloutListedPerson extends CalloutPerson {
   left_team: boolean;
   added_at: string | null;
   added_by: string | null;
+  /** When an email about it last went out. It isn't being reached, or an answer. */
+  emailed_at: string | null;
   /** null when this viewer may not see their contact details. */
   phones: { kind: 'cell' | 'home'; number: string }[] | null;
   ok_to_call: boolean | null;

@@ -159,7 +159,24 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               label="Planned team activities"
             />
             <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
-              The day before a meeting, drill or other activity your team planned, and if it moves or is cancelled
+              Before a meeting, drill or other activity your team planned, and if it moves or is cancelled
+            </Typography>
+
+            {/* ========== Team deployments (on by default) ==========
+                teams/callout_emails.py: when one that includes them opens,
+                changes or closes. */}
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={formData.notify_team_deployments}
+                  onChange={(e) => setFormData({ ...formData, notify_team_deployments: e.target.checked })}
+                  disabled={!formData.email_notifications}
+                />
+              }
+              label="Team deployments"
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+              When your team asks for help and you're on the list, and when that changes or is over
             </Typography>
 
             {/* ========== "What's New" digest opt-in (off by default) ==========

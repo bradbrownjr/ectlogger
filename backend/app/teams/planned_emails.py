@@ -1,6 +1,6 @@
 """Emails about a team's planned activities (roadmap M1A-13; Brad, 2026-12-23):
-one the day before, and one when a date people knew about is moved, cancelled
-or put back.
+one up to a week ahead when whoever planned it asks who's coming, one the day
+before, and one when a date people knew about is moved, cancelled or put back.
 
 Sent to teammates with a linked account that takes email and hasn't turned
 these off (User.notify_team_activities, or the link in the email). A record
@@ -22,16 +22,19 @@ from sqlalchemy import or_, select
 
 from app.models import (
     Team, TeamActivitySeries, TeamLocation, TeamMemberProfile, TeamMembership, TeamPlannedActivity,
-    TeamPolicySetting, User,
+    TeamPlannedAnswer, TeamPolicySetting, User,
 )
 from app.teams import planned
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.history import record_team_history
 from app.teams.locks import lock_team
+from app.teams.planned_answers import not_coming
 from app.teams.policy import REGISTER
 
 ACTOR = "ECTLogger"
 AHEAD = timedelta(hours=24)
+# How far ahead the team is asked who's coming, when whoever planned it chose to ask.
+ASK_AHEAD = timedelta(days=7)
 SETTLE = timedelta(minutes=10)
 # This close to the start, a change goes out at once.
 URGENT = timedelta(hours=2)
@@ -39,7 +42,7 @@ URGENT = timedelta(hours=2)
 
 @dataclass(frozen=True)
 class PlannedNotice:
-    """What one email says. what: reminder, moved, place, cancelled or restored."""
+    """What one email says. what: asked, reminder, moved, place, cancelled or restored."""
     what: str
     team_id: int
     team: str
@@ -53,6 +56,9 @@ class PlannedNotice:
     moved_from: datetime | None
     # The rest of a repeating activity was cancelled with it.
     all_cancelled: bool
+    # Whether it asks who's coming, and whether people answered for the time before it moved.
+    ask: bool = False
+    answered_before: bool = False
 
 
 def due(plan, now):
@@ -66,16 +72,19 @@ def due(plan, now):
     if (plan.cancelled_at is None and plan.reminded_at is None and now < plan.starts_at <= now + AHEAD
             and now - plan.created_at >= wait):
         return "reminder"
+    if (plan.ask_answers and plan.asked_at is None and plan.cancelled_at is None
+            and now + AHEAD < plan.starts_at <= now + ASK_AHEAD and now - plan.created_at >= wait):
+        return "asked"
     return None
 
 
-async def _zone(db, team_id):
+async def team_zone(db, team_id):
     value = await db.scalar(select(TeamPolicySetting.value).where(
         TeamPolicySetting.team_id == team_id, TeamPolicySetting.key == "timezone"))
     return json.loads(value) if value is not None else REGISTER["timezone"].default
 
 
-async def _people(db, team_id):
+async def _people(db, team_id, without=()):
     """[(address, unsubscribe token or None)], one per address."""
     from app.teams.review import reminder_address
     rows = (await db.execute(
@@ -87,6 +96,8 @@ async def _people(db, team_id):
         .order_by(TeamMembership.id))).all()
     found = {}
     for membership, user, profile in rows:
+        if membership.id in without:
+            continue
         address, token = await reminder_address(db, membership, user, profile)
         if address:
             found.setdefault(address.strip().lower(), (address, token))
@@ -106,14 +117,19 @@ async def _prepare(db, team, plan, now):
         ended = await db.scalar(select(TeamActivitySeries.ended_at).where(TeamActivitySeries.id == plan.series_id))
     notice = PlannedNotice(
         what=what, team_id=team.id, team=team.name, planned_id=plan.id, name=plan.name, kind=plan.kind,
-        starts_at=plan.starts_at, ends_at=plan.ends_at, zone=await _zone(db, team.id), place=place,
-        moved_from=plan.moved_from if what == "moved" else None, all_cancelled=ended is not None)
+        starts_at=plan.starts_at, ends_at=plan.ends_at, zone=await team_zone(db, team.id), place=place,
+        moved_from=plan.moved_from if what == "moved" else None, all_cancelled=ended is not None,
+        ask=plan.ask_answers and what != "cancelled",
+        answered_before=what == "moved" and await db.scalar(select(TeamPlannedAnswer.id).where(
+            TeamPlannedAnswer.planned_id == plan.id).limit(1)) is not None)
+    if notice.ask:
+        plan.asked_at = now  # whatever the email is about, it asks
     # Inside the last day, news of a change says all the reminder would.
     # Further off, the new date gets a reminder of its own.
-    if what != "cancelled":
+    if what not in ("cancelled", "asked"):
         plan.reminded_at = now if plan.starts_at <= now + AHEAD else None
     plan.notice = plan.notice_at = plan.moved_from = None
-    people = await _people(db, team.id)
+    people = await _people(db, team.id, await not_coming(db, plan) if what == "reminder" else ())
     if people:
         record_team_history(db, team.id, "team.planned_activity_emailed", None, actor_label=ACTOR, details={
             "planned_id": plan.id, "name": plan.name, "what": what, "sent": len(people)})
@@ -132,7 +148,7 @@ async def _make_next_dates(db, now):
     for team_id in ids:
         team = await lock_team(db, team_id)
         if team is not None and team.archived_at is None:
-            await planned.roll(db, SimpleNamespace(team_id=team_id, team_timezone=await _zone(db, team_id)))
+            await planned.roll(db, SimpleNamespace(team_id=team_id, team_timezone=await team_zone(db, team_id)))
         await db.commit()
 
 
@@ -155,7 +171,9 @@ async def send_planned_emails(db, now=None):
         select(plan.id, plan.team_id).join(Team, Team.id == plan.team_id)
         .where(Team.archived_at.is_(None), plan.board_id.is_(None), plan.ends_at > now,
                or_(plan.notice.is_not(None),
-                   plan.reminded_at.is_(None) & plan.cancelled_at.is_(None) & (plan.starts_at <= now + AHEAD)))
+                   plan.reminded_at.is_(None) & plan.cancelled_at.is_(None) & (plan.starts_at <= now + AHEAD),
+                   plan.ask_answers.is_(True) & plan.asked_at.is_(None) & plan.cancelled_at.is_(None)
+                   & (plan.starts_at <= now + ASK_AHEAD)))
         .order_by(plan.id))).all()
     await db.rollback()
     sent = 0
@@ -200,11 +218,13 @@ class PlannedEmailService:
     async def _run_loop(self):
         from app.database import AsyncSessionLocal
         from app.logger import logger
+        from app.teams.callout_emails import send_waiting
 
         while True:
             await asyncio.sleep(self.INTERVAL_SECONDS)
             try:
                 async with AsyncSessionLocal() as db:
+                    await send_waiting(db)  # deployments first: they are the urgent ones
                     await send_planned_emails(db)
             except Exception as exc:
                 logger.error("TEAMS", f"Planned activity emails failed ({type(exc).__name__})")

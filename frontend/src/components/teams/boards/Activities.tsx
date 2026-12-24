@@ -156,7 +156,7 @@ export function ActivitiesList({ team, locations }: Props) {
       {open.length ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{open.map(row)}</Stack>
         : <Typography color="text.secondary">Nothing is open.</Typography>}
     </Paper>
-    <ComingUp team={team} plans={plans.planned} empty="Nothing is planned." start={setStarting} record={setRecording} />
+    <ComingUp team={team} plans={plans.planned} empty="Nothing is planned." start={setStarting} record={setRecording} answered={() => void load()} />
     {/* ---------- The last one of each kind ---------- */}
     {/* With only a few, the past list just below shows them all already. */}
     {closed.length > FEW && <Paper component="section" sx={panelPadding}>

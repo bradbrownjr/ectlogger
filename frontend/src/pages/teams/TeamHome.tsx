@@ -159,7 +159,7 @@ export default function TeamHome() {
       {/* ========== OPEN NOW ========== */}
       <OpenNow teamId={team.id} boards={activities.boards} reload={activities.reload} />
       {/* ========== THE NEXT PLANNED ACTIVITY ========== */}
-      {next && <ComingUp team={team.id} plans={[next]} start={setStarting} />}
+      {next && <ComingUp team={team.id} plans={[next]} start={setStarting} answered={activities.reload} />}
       {starting && <StartPlanned team={team.id} plan={starting} dismiss={() => setStarting(undefined)} go={(id) => navigate(activityPath(team.id, id))} />}
       {/* ========== NEEDS ATTENTION ========== */}
       {/* Signed-in viewers only; renders nothing when the viewer has nothing to act on. */}

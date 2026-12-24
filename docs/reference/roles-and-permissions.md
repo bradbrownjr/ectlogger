@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -193,6 +193,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | See a phone number or a staff note on a deployment | Whoever sees it on that person's record |
 | Plan an activity, and start one that was planned | Whoever may start an activity: teammates with an account, or team administrators and roster managers when the team limits it to staff. Not while the team is archived |
 | See what's planned, and its QR code | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
+| Say whether you're coming to a planned activity | Teammates, each for themselves, until it starts, while the team isn't archived. Everyone who reads the activity sees the answers |
 | Change, cancel or put back a planned activity | Whoever planned it, team administrators and roster managers over the whole team, while the team isn't archived |
 | Read an activity's notes, after-action report and their files | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
 | Write an activity's notes or after-action report, and attach or remove files | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |

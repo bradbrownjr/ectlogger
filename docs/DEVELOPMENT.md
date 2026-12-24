@@ -1185,7 +1185,7 @@ Tests: `tests/test_teams_radio_plans.py`, `radio_plan_gate_cases.py`,
 ## Teams: callouts
 
 A callout (`teams/callouts.py`, `routers/teams_callouts.py`, revision `0039`)
-is a call list and a record. **Nothing in it sends anything.** `TeamCallout`
+is a call list and a record. `TeamCallout`
 holds the exercise flag, the links and the version; `TeamCalloutRevision` what
 was asked; `TeamCalloutRecipient` who that revision named;
 `TeamCalloutAttempt` and `TeamCalloutAnswer` the calls and the answers.
@@ -1195,6 +1195,16 @@ was asked; `TeamCalloutRecipient` who that revision named;
   `callouts.counts` reads attempts only and the rest read answers only. No
   answer is "No answer yet". Don't add a field, count or color that merges
   two of them.
+- **Emails** are `teams/callout_emails.py` (revision `0050`), sent after the
+  response by `schedule_callout_emails`, to people on the version in force with a
+  linked account (`User.notify_team_deployments`, on by default). Each recipient
+  row holds `email_tried_at`, committed before sending so nothing goes twice, and
+  `emailed_at`, set only when the mail server took it (`send_email` returns
+  whether it did). `carry` decides what a new version sends: a change that asks
+  again emails everyone, closing emails those told before, anything else nobody.
+  The five-minute planned-activity job sends what a restart left, up to 30
+  minutes old. Never count `emailed_at` as `reached`, and never put the
+  instructions in the email.
 - **A revision is never written again.** `add_revision` writes the next number
   with its own recipient rows: worked out anew when an audience is sent,
   copied from the last one (`carried`) when it is null. A late addition is a
@@ -2874,7 +2884,15 @@ nobody has looked at, or a quiet team would get no reminder. The agenda is never
 in the email. `/auth/unsubscribe?list=team_activities` turns off these alone; a
 new list goes in `routers/auth.py::EMAIL_LISTS`.
 
-Tests: `backend/tests/test_teams_planned.py`, `test_teams_planned_emails.py`,
+**Who's coming** (`teams/planned_answers.py`, revision `0050`). `TeamPlannedAnswer`
+is one member's own answer (going, maybe, no) and the `starts_at` it was given
+for. It counts only while that is still the plan's start, so moving a plan keeps
+the answers and counts nobody at a time they never saw. Never read one as
+attendance. Delete a plan with `drop_plan`, or its answers would turn up on a
+later plan that reuses the id. `ask_answers`, off by default, adds one email 7
+days before each date. A "no" for the current time skips the reminder.
+
+Tests: `backend/tests/test_teams_planned.py`, `test_teams_planned_emails.py`, `test_teams_planned_answers.py`,
 `frontend/src/utils/planned.test.ts`.
 
 **Notes, after-action report and files.** `teams/activity_records.py`. Every

@@ -187,6 +187,7 @@ class UserUpdate(BaseModel):
     notify_net_reminder: Optional[bool] = None
     notify_traffic_reminder: Optional[bool] = None
     notify_team_activities: Optional[bool] = None
+    notify_team_deployments: Optional[bool] = None
     notify_ics309: Optional[bool] = None
     notify_whats_new: Optional[bool] = None
     timezone: Optional[str] = Field(None, max_length=64)
@@ -287,6 +288,7 @@ class UserResponse(UserBase):
     notify_net_reminder: bool = False
     notify_traffic_reminder: bool = True
     notify_team_activities: bool = True
+    notify_team_deployments: bool = True
     notify_ics309: bool = False
     notify_whats_new: bool = False
     timezone: Optional[str] = None
@@ -7612,6 +7614,8 @@ class CalloutPersonResponse(CalloutPerson):
     left_team: bool
     added_at: datetime | None = None
     added_by: str | None = None
+    # When an email about it last went out. It says nothing about whether they read it.
+    emailed_at: datetime | None = None
     # Null when this viewer may not see their contact details.
     phones: list[CalloutPhone] | None = None
     ok_to_call: bool | None = None
@@ -8712,6 +8716,9 @@ MONTHLY_REPEATS = ("monthly", "quarterly", "yearly")
 PlanScope = Literal["one", "all"]
 
 
+PlannedAnswer = Literal["going", "maybe", "no"]
+
+
 class TeamPlannedFields(TagBoardInput):
     kind: ActivityKind
     name: TagLabel
@@ -8723,6 +8730,8 @@ class TeamPlannedFields(TagBoardInput):
     repeat: ActivityRepeat | None = None
     # "The last Thursday" when the 4th Thursday is also the last one.
     repeat_last: bool = Field(False, strict=True)
+    # Email the team, up to a week ahead, to ask who's coming.
+    ask_answers: bool = Field(False, strict=True)
 
     @field_validator("purposes")
     @classmethod
@@ -8757,9 +8766,33 @@ class TeamPlannedVersion(TagBoardInput):
     version: int = Field(ge=1, strict=True)
 
 
+class TeamPlannedAnswerInput(TagBoardInput):
+    answer: PlannedAnswer | None  # null takes it back
+
+
 class TeamPlannedStart(TagBoardInput):
     # As TeamTagBoardOpen.
     seen_open_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(default_factory=list, max_length=500)
+
+
+class TeamPlannedAnswerCounts(BaseModel):
+    going: int
+    maybe: int
+    no: int
+
+
+class TeamPlannedMyAnswer(BaseModel):
+    answer: PlannedAnswer
+    # False when the time has changed since.
+    current: bool
+
+
+class TeamPlannedPerson(BaseModel):
+    membership_id: int
+    name: str | None
+    callsign: str | None
+    answer: PlannedAnswer
+    current: bool
 
 
 class TeamPlannedResponse(BaseModel):
@@ -8784,6 +8817,10 @@ class TeamPlannedResponse(BaseModel):
     past: bool
     planned_by: str | None
     board_id: int | None
+    ask_answers: bool
+    # Counted for the time it is planned for now.
+    answers: TeamPlannedAnswerCounts
+    my_answer: TeamPlannedMyAnswer | None
     actions: dict[str, bool]
 
 
@@ -8811,6 +8848,9 @@ class TeamPlannedDetail(TeamPlannedResponse):
     next: TeamPlannedNext | None
     # The last activity of this name, or of this kind, to read up on.
     last: TeamPlannedLast | None
+    people: list[TeamPlannedPerson]
+    # Teammates with no answer for this time.
+    unanswered: int
 
 
 class AttendanceTimes(TagBoardInput):

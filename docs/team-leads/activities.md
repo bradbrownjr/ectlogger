@@ -54,13 +54,26 @@ Plan one ahead so the team can see it, put it on their calendars, and you can pr
 3. Enter the date, start and end. An end earlier than the start is the next day.
 4. Under **Repeats**, choose how often it happens, or leave it at **Doesn't repeat**. The choices come from the date, such as "Every Thursday" or "4th Thursday of each month".
 5. Add an agenda, or what to bring. Everyone on the team can read it.
-6. Click **Plan it**.
+6. Tick **Ask who's coming** if you want the team emailed about a week before to answer. Members can answer without it.
+7. Click **Plan it**.
 
 It's listed under **Coming up**, for the team only. **Calendar**, on its page, adds that date to a Google, Apple or Outlook calendar. If the date changes later, add it again.
 
+### See who's coming
+
+Under **Coming up**, and on the activity's page, each member can choose **Going**, **Maybe** or **Can't make it**, and change it until the activity starts. Everyone on the team sees who chose what, and how many have no answer yet.
+
+- **If you move it**, the answers given for the old time are listed apart and no longer counted. Those members are asked to answer again.
+- **For a repeating activity**, each date has its own answers.
+- **It isn't attendance.** Someone who chose **Going** still tags in on the day, and it adds no hours.
+
+A member answers only for themselves. Someone without a linked account can't answer here, so call them.
+
 ### Who gets an email
 
-Everyone on the team with a linked account gets an email about 24 hours before the start, with the time and place. If you move it, cancel it or put it back, they get an email about that too, once you've left it alone for 10 minutes. A change of place is emailed only after the reminder has gone out, since the reminder has the new place in it. A change in the last two hours goes out within a few minutes.
+If you ticked **Ask who's coming**, everyone on the team with a linked account gets an email 7 days before the start. If the start is sooner than that, the email goes out about 10 minutes after you plan it.
+
+Everyone with a linked account also gets one about 24 hours before the start, with the time and place, unless they chose **Can't make it**. If you move it, cancel it or put it back, they get an email about that too, once you've left it alone for 10 minutes. A change of place is emailed only after the reminder has gone out, since the reminder has the new place in it. A change in the last two hours goes out within a few minutes.
 
 The email leaves out the agenda and links to the activity's page. Nothing goes out for a change made within an hour of planning it, or for an activity that has started. People turn these emails off in their own profile, with **Planned team activities**. Someone on the roster without a linked account doesn't get them, so call them or [invite them to link one](/docs/team-leads/invites-and-account-links/).
 
