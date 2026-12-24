@@ -2018,6 +2018,18 @@ Activity tab). Pruning clears `location` together with `ip`.
 
 ---
 
+## Teams pages load on demand
+
+`pages/teams/index.ts` exports every Teams page, and `App.tsx` loads them as one
+file the first time somebody opens one. They are about a quarter of the app
+(264 KB of 1.28 MB compressed, 2026-12-24), and most visitors never open them.
+A new Teams page goes in `index.ts` and gets a `teamsPage('Name')` line in
+`App.tsx`; importing it directly puts it back in everyone's first download.
+
+A release deletes the old files, so a tab open from before it can ask for one
+that is gone. `utils/reloadOnMissingFile.ts` reloads the page when Vite reports
+that (`vite:preloadError`), at most once a minute.
+
 ## Reopening a closed net
 
 `services/net_reopen.py`, `POST /nets/{id}/reopen` (`may_close_net`, revisions

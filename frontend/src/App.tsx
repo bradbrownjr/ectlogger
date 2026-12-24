@@ -1,8 +1,8 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 type PaletteMode = 'light' | 'dark';
-import { CssBaseline, Box } from '@mui/material';
+import { CssBaseline, Box, CircularProgress } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PublicModeProvider } from './contexts/PublicModeContext';
@@ -34,45 +34,9 @@ import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
 import ScheduleHome from './pages/ScheduleHome';
 import Tablet from './pages/Tablet';
-import TeamsList from './pages/teams/TeamsList';
 import { LIGHT_INFO, LIGHT_WARNING } from './theme/themes';
 import { PageTitles } from './utils/pageTitle';
 import TeamsTextSize from './components/teams/TeamsTextSize';
-import TeamHome from './pages/teams/TeamHome';
-import TeamActivities from './pages/teams/TeamActivities';
-import TeamManage from './pages/teams/TeamManage';
-import TeamSetup from './pages/teams/TeamSetup';
-import TeamRoster from './pages/teams/TeamRoster';
-import TeamHours from './pages/teams/TeamHours';
-import TeamMonthlyReport from './pages/teams/TeamMonthlyReport';
-import TeamImports from './pages/teams/TeamImports';
-import TeamImportBatch from './pages/teams/TeamImportBatch';
-import MemberProfile from './pages/teams/MemberProfile';
-import TeamApply from './pages/teams/TeamApply';
-import TeamInvite from './pages/teams/TeamInvite';
-import LibraryReferences from './pages/teams/LibraryReferences';
-import TeamLibrary from './pages/teams/TeamLibrary';
-import TeamLibraryPage from './pages/teams/TeamLibraryPage';
-import TeamEquipment from './pages/teams/TeamEquipment';
-import TeamMaintenance from './pages/teams/TeamMaintenance';
-import AntennaPage from './pages/teams/AntennaPage';
-import TeamAssetPage from './pages/teams/TeamAssetPage';
-import TeamDonationLetter from './pages/teams/TeamDonationLetter';
-import TeamOwners from './pages/teams/TeamOwners';
-import TeamAgencies from './pages/teams/TeamAgencies';
-import TeamCallout from './pages/teams/TeamCallout';
-import TeamCalloutEdit from './pages/teams/TeamCalloutEdit';
-import TeamCallouts from './pages/teams/TeamCallouts';
-import TeamOpenActions from './pages/teams/TeamOpenActions';
-import TeamRadioPlan from './pages/teams/TeamRadioPlan';
-import TeamRadioPlanEdit from './pages/teams/TeamRadioPlanEdit';
-import TeamRadioPlans from './pages/teams/TeamRadioPlans';
-import TeamCounties from './pages/teams/TeamCounties';
-import SectionCalendar from './pages/teams/SectionCalendar';
-import SectionReport from './pages/teams/SectionReport';
-import TeamBinder from './pages/teams/TeamBinder';
-import TeamCoverage from './pages/teams/TeamCoverage';
-import TeamLocations from './pages/teams/TeamLocations';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { signInPath } from './utils/redirectPath';
 import { scheduleSubscribeTarget } from './utils/scheduleLinks';
@@ -86,6 +50,50 @@ import TrainingBanner from './components/TrainingBanner';
 import FlashNotice from './components/FlashNotice';
 import ErrorBoundary from './components/ErrorBoundary';
 import { isTabletPath } from './utils/tablet';
+
+// ========== TEAMS PAGES ==========
+// About a quarter of the app, so they load when somebody first opens one, not
+// for everyone who opens a net. One download for all of them: moving between
+// Teams pages never waits again. utils/reloadOnMissingFile.ts covers a tab
+// still open from before a release.
+const teamsPage = (name: keyof typeof import('./pages/teams')) =>
+  lazy(() => import('./pages/teams').then((pages) => ({ default: pages[name] })));
+const TeamsList = teamsPage('TeamsList');
+const TeamHome = teamsPage('TeamHome');
+const TeamActivities = teamsPage('TeamActivities');
+const TeamManage = teamsPage('TeamManage');
+const TeamSetup = teamsPage('TeamSetup');
+const TeamRoster = teamsPage('TeamRoster');
+const TeamHours = teamsPage('TeamHours');
+const TeamMonthlyReport = teamsPage('TeamMonthlyReport');
+const TeamImports = teamsPage('TeamImports');
+const TeamImportBatch = teamsPage('TeamImportBatch');
+const MemberProfile = teamsPage('MemberProfile');
+const TeamApply = teamsPage('TeamApply');
+const TeamInvite = teamsPage('TeamInvite');
+const LibraryReferences = teamsPage('LibraryReferences');
+const TeamLibrary = teamsPage('TeamLibrary');
+const TeamLibraryPage = teamsPage('TeamLibraryPage');
+const TeamEquipment = teamsPage('TeamEquipment');
+const TeamMaintenance = teamsPage('TeamMaintenance');
+const AntennaPage = teamsPage('AntennaPage');
+const TeamAssetPage = teamsPage('TeamAssetPage');
+const TeamDonationLetter = teamsPage('TeamDonationLetter');
+const TeamOwners = teamsPage('TeamOwners');
+const TeamAgencies = teamsPage('TeamAgencies');
+const TeamCallout = teamsPage('TeamCallout');
+const TeamCalloutEdit = teamsPage('TeamCalloutEdit');
+const TeamCallouts = teamsPage('TeamCallouts');
+const TeamOpenActions = teamsPage('TeamOpenActions');
+const TeamRadioPlan = teamsPage('TeamRadioPlan');
+const TeamRadioPlanEdit = teamsPage('TeamRadioPlanEdit');
+const TeamRadioPlans = teamsPage('TeamRadioPlans');
+const TeamCounties = teamsPage('TeamCounties');
+const SectionCalendar = teamsPage('SectionCalendar');
+const SectionReport = teamsPage('SectionReport');
+const TeamBinder = teamsPage('TeamBinder');
+const TeamCoverage = teamsPage('TeamCoverage');
+const TeamLocations = teamsPage('TeamLocations');
 
 const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: ThemeDefinition | null) => {
   const source = (themeKey === 'custom' && customTheme) ? customTheme : (THEMES[themeKey] ?? THEMES[DEFAULT_THEME_KEY]);
@@ -255,6 +263,8 @@ const AppRoutes: React.FC = () => {
       <FlashNotice />
       {showChangelog && !isPaneWindow && <ChangelogNotification />}
       <Box component="main" sx={{ flexGrow: 1, bgcolor: 'background.default', display: 'flex', flexDirection: 'column', overflow: 'auto', minHeight: 0 }}>
+        {/* Shows while the Teams pages download */}
+        <Suspense fallback={<Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}><CircularProgress aria-label="Loading" /></Box>}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/auth/verify" element={<VerifyMagicLink />} />
@@ -413,6 +423,7 @@ const AppRoutes: React.FC = () => {
           />
           <Route path="/" element={<Navigate to="/dashboard" />} />
         </Routes>
+        </Suspense>
       </Box>
     </Box>
   );
