@@ -2524,6 +2524,7 @@ class CalendarOccurrence(BaseModel):
     UTC; the page places it on a day in the viewer's own timezone.
     """
     source: str
+    team_id: int | None = Field(default=None, exclude=True)
     start: datetime
     name: str
     template_id: Optional[int] = None
@@ -4477,7 +4478,12 @@ class TeamOwnSectionLink(BaseModel):
     accepted_at: datetime | None
 
 
+class TeamDetailActions(TeamActions):
+    see_section_calendar: bool
+
+
 class TeamDetail(TeamOverview):
+    actions: TeamDetailActions
     may_import_kinds: list[str] = Field(default_factory=list)
     description: str | None
     stats: TeamStats | None = None
@@ -8752,6 +8758,7 @@ class TeamPlannedFields(TagBoardInput):
     repeat_last: bool = Field(False, strict=True)
     # Email the team, up to a week ahead, to ask who's coming.
     ask_answers: bool = Field(False, strict=True)
+    on_section_calendar: bool = Field(False, strict=True)
 
     @field_validator("purposes")
     @classmethod
@@ -8838,6 +8845,7 @@ class TeamPlannedResponse(BaseModel):
     planned_by: str | None
     board_id: int | None
     ask_answers: bool
+    on_section_calendar: bool
     # Counted for the time it is planned for now.
     answers: TeamPlannedAnswerCounts
     my_answer: TeamPlannedMyAnswer | None

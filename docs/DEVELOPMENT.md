@@ -2083,6 +2083,24 @@ any other feature that adds up hours:
 - Setting a station back on the air clears its answer, so it is asked about
   again. The columns are revision `0004_long_stays`.
 
+## Section calendar
+
+`services/section_calendar.py` reads current active links and builds one set of
+entries for the page, its month download, and the public subscription window.
+It reads materialized planned dates without rolling the series. The optional
+public team scope in `services/schedule_occurrences.py` keeps a hidden net's
+slot occupied so it cannot reappear as a projection. The personal calendar
+feed shares the iCalendar writer.
+
+The feed uses [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html) sections
+3.1, 3.3.5, 3.3.11, 3.6.1 and 3.8 for folding, UTC timestamps, text escaping
+and events. [RFC 7986](https://www.rfc-editor.org/rfc/rfc7986.html) sections
+5.3 and 5.7 cover opaque UIDs and the refresh hint. The public token is hashed
+for lookup with an encrypted copy for display. The feed records when it was
+last fetched, rejects tokens issued before the team was created, and is removed
+when the team is deleted. Revision `0055_section_calendar` adds the feed
+table and the opt-in flags.
+
 ## Database Migrations
 
 Since 2026-12-06 the schema is changed by **Alembic** revisions in

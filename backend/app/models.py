@@ -4167,6 +4167,17 @@ class TeamActivityFile(Base):
     added_at = Column(UTCDateTime, nullable=False)
 
 
+class TeamCalendarFeed(Base):
+    """One revocable calendar link per section team."""
+    __tablename__ = "team_calendar_feeds"
+
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), primary_key=True)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    token_encrypted = Column(Text, nullable=False)
+    created_at = Column(UTCDateTime, nullable=False)
+    last_fetched_at = Column(UTCDateTime)
+
+
 class TeamActivitySeries(Base):
     """A planned activity that repeats (app/teams/planned.py). It holds what each
     new date starts with. Times are by the team's clock, so 7 PM stays 7 PM
@@ -4187,6 +4198,7 @@ class TeamActivitySeries(Base):
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     purposes = Column(JSON)
+    on_section_calendar = Column(Boolean, nullable=False, default=False, server_default="0")
     ask_answers = Column(Boolean, nullable=False, default=False, server_default="0")
     details = Column(EncryptedText(TEAM_TAG_PURPOSE))
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
@@ -4225,6 +4237,8 @@ class TeamPlannedActivity(Base):
     notice = Column(String(12))
     notice_at = Column(UTCDateTime)
     moved_from = Column(UTCDateTime)
+    # The section's calendar and its public link show the name, kind and times, and nothing else.
+    on_section_calendar = Column(Boolean, nullable=False, default=False, server_default="0")
     # Email the team up to a week ahead to ask who's coming, and when that went out.
     ask_answers = Column(Boolean, nullable=False, default=False, server_default="0")
     asked_at = Column(UTCDateTime)

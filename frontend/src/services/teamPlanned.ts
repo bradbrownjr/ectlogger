@@ -38,10 +38,11 @@ export interface Planned {
   board_id: number | null;
   /** Whoever planned it chose to email the team and ask. */
   ask_answers: boolean;
+  on_section_calendar?: boolean;
   /** Counted for the time it is planned for now. */
   answers: Record<PlannedAnswer, number>;
   my_answer: { answer: PlannedAnswer; current: boolean } | null;
-  actions: Record<'start' | 'change' | 'cancel' | 'restore' | 'remove' | 'record' | 'code' | 'answer', boolean>;
+  actions: Record<'start' | 'change' | 'cancel' | 'restore' | 'remove' | 'record' | 'code' | 'answer', boolean> & { share_on_section_calendar?: boolean };
 }
 export interface PlannedDetail extends Planned {
   /** The open activity this address leads to: its own, or another date's of the same series. */
@@ -52,7 +53,7 @@ export interface PlannedDetail extends Planned {
   /** Teammates with no answer for this time. */
   unanswered: number;
 }
-export interface PlannedList { planned: Planned[]; actions: { plan: boolean } }
+export interface PlannedList { planned: Planned[]; actions: { plan: boolean; share_on_section_calendar?: boolean } }
 export interface PlannedInput {
   kind: ActivityKind;
   name: string;
@@ -64,6 +65,7 @@ export interface PlannedInput {
   repeat: Repeat | null;
   repeat_last: boolean;
   ask_answers: boolean;
+  on_section_calendar?: boolean;
 }
 
 export function plannedApi(team: number) {
