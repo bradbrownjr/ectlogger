@@ -67,6 +67,12 @@ async def _enforce_spam_guard(db: AsyncSession, field_values: dict) -> None:
             raise HTTPException(status_code=400, detail=f"{label} can't contain a link or email address")
 
 
+async def may_edit_check_in(db: AsyncSession, net: Net, check_in: CheckIn, user: User) -> bool:
+    """The station itself, or the net's NCS, Logger or manager. Shared with
+    the coverage dialog, which can change the station's radio (can_hear.py)."""
+    return check_in.user_id == user.id or await check_net_permission(db, net, user, ["NCS", "LOGGER"])
+
+
 # ========== SHARED CONTACT / USER LOOKUP HELPERS ==========
 # Used by both create_check_in and update_check_in so a station's shared
 # Contact row stays in sync no matter which path recorded the location.
@@ -854,7 +860,7 @@ async def update_check_in(
     # endpoint had no permission check at all until this fix — any
     # authenticated user could edit any other station's check-in.
     is_own_check_in = check_in.user_id == current_user.id
-    if not is_own_check_in and net and not await check_net_permission(db, net, current_user, ["NCS", "LOGGER"]):
+    if net and not await may_edit_check_in(db, net, check_in, current_user):
         raise HTTPException(status_code=403, detail="Not authorized to edit this check-in")
 
     correction_before = snapshot_check_in(check_in)

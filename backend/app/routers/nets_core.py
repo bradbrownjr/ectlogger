@@ -59,7 +59,7 @@ from app.services.log_corrections import lock_sent_log, record_check_in_changes
 from app.services.long_stays import (
     ENDED, RowChanges, as_utc, ask_about_long_stays, load_rows, move_check_outs_to_end, settle_at_close,
 )
-from app.services.net_closure import close_net_and_notify, compute_auto_close_at, schedule_net_log
+from app.services.net_closure import close_net_and_notify, compute_auto_close_at, release_held_log, schedule_net_log
 from app.services.net_purge import purge_net
 from app.teams.activity import change_activity_team, visible_activity_team
 from app.services.team_nets import check_team_only, may_take_part, net_outsiders, on_net_list
@@ -653,7 +653,8 @@ async def resend_log(
 
     record_net_event(db, "net.log_resent", current_user, net, details={"to": body.to})
     await db.commit()
-    schedule_net_log(background_tasks, db, net_id, audience=body.to, user_id=current_user.id)
+    schedule_net_log(background_tasks, db, net_id, audience=body.to, user_id=current_user.id,
+                     closing=net.close_recorded_at)
     return ResendLogResponse(to=body.to)
 
 
@@ -1199,7 +1200,7 @@ async def reopen_net(
     closed by mistake or by the inactivity timer (services/net_reopen.py).
     Same people as Close net (may_close_net). Nobody is emailed; its chat says
     who reopened it, and that message restarts the inactivity timer."""
-    from app.services.net_reopen import can_reopen, reopen, reopened_too_often
+    from app.services.net_reopen import can_reopen, claim_reopen, reopen, reopened_too_often
     net = (await db.execute(
         select(Net).options(
             selectinload(Net.frequencies),
@@ -1221,9 +1222,15 @@ async def reopen_net(
     if await reopened_too_often(db, net):
         raise HTTPException(status_code=429, detail="This net has been reopened 5 times in the last day. You can still correct its log.")
 
+    net = await claim_reopen(db, net)
+    if net is None:
+        raise HTTPException(status_code=409, detail="This net changed a moment ago. Refresh the page and try again.")
     await reopen(db, net)
     record_net_event(db, "net.reopened", current_user, net)
     await db.commit()
+    # Its NCS may have checked out by now, which pauses a running net
+    from app.net_pause import sync_net_pause_state
+    await sync_net_pause_state(db, net_id)
 
     from app.main import manager, post_system_message
     await post_system_message(net_id, f"Net reopened by {display_callsign(current_user)}", db)
@@ -1231,6 +1238,8 @@ async def reopen_net(
         "type": "net_status_change",
         "data": {"net_id": net_id, "status": net.status.value},
     }, net_id)
+    # A corrected log also listed its deleted check-ins; this refetches the list
+    await manager.broadcast({"type": "status_change", "data": {"net_id": net_id}}, net_id)
     await db.refresh(net, ['frequencies'])
     return NetResponse.from_orm(net, signed_in=True)
 
@@ -1261,13 +1270,8 @@ async def send_held_log(
         raise HTTPException(status_code=400, detail="This net's log has already been sent")
     await _settle_ncs(db, net, body.ncs_check_in_id if body else None, current_user)
 
-    net.log_held_since = None
-    net.log_held_by_user_id = None
-    net.log_hold_reminded_at = None
-    net.log_hold_send_at = None
-    if net.log_sent_at is None:
-        net.log_sent_at = datetime.now(timezone.utc)
-        net.log_revision = 0
+    if not await release_held_log(db, net):
+        raise HTTPException(status_code=409, detail="This net's log was sent, or the net reopened, a moment ago. Refresh the page.")
     record_net_event(db, "net.log_sent", current_user, net)
     await db.commit()
 
@@ -1277,7 +1281,7 @@ async def send_held_log(
         "data": {"net_id": net_id, "status": "closed", "log_held": False},
     }, net_id)
     # user_id: a demo net's log goes to whoever sends it (closing_log_recipients).
-    schedule_net_log(background_tasks, db, net_id, user_id=current_user.id)
+    schedule_net_log(background_tasks, db, net_id, user_id=current_user.id, closing=net.close_recorded_at)
 
     await db.refresh(net, ['frequencies'])
     return NetResponse.from_orm(net, signed_in=True)

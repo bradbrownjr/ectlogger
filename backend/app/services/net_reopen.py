@@ -12,13 +12,15 @@ and the net gets its earlier close time back (settle_reclose).
 """
 import hashlib
 import json
+from dataclasses import asdict, is_dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.models import AuditEvent, CheckInRevision, Net, NetStatus
+from app.models import AuditEvent, CheckIn, CheckInRevision, Net, NetStatus
 from app.services.log_corrections import DOCUMENT_CHECK_IN_FIELDS, snapshot_check_in
 
 # After this it is a finished net from another day, not one closed by mistake.
@@ -31,10 +33,17 @@ def _aware(value: Optional[datetime]) -> Optional[datetime]:
     return value.replace(tzinfo=timezone.utc) if value is not None and value.tzinfo is None else value
 
 
+def reopen_until(net: Net) -> Optional[datetime]:
+    """When a closed net stops being reopenable; None when it never was."""
+    if net.status != NetStatus.CLOSED or net.close_recorded_at is None:
+        return None
+    return _aware(net.close_recorded_at) + REOPEN_WINDOW
+
+
 def can_reopen(net: Net, now: Optional[datetime] = None) -> bool:
     """Whether the net itself can be reopened; who may is permissions.may_close_net."""
-    return (net.status == NetStatus.CLOSED and net.closed_at is not None
-            and (now or datetime.now(timezone.utc)) - _aware(net.closed_at) <= REOPEN_WINDOW)
+    until, now = reopen_until(net), now or datetime.now(timezone.utc)
+    return until is not None and until - REOPEN_WINDOW <= now <= until
 
 
 async def reopened_too_often(db: AsyncSession, net: Net) -> bool:
@@ -43,36 +52,74 @@ async def reopened_too_often(db: AsyncSession, net: Net) -> bool:
         AuditEvent.action == "net.reopened", AuditEvent.net_id == net.id, AuditEvent.created_at >= since))) >= REOPENS_PER_DAY
 
 
+def _plain(value):
+    """What json can't write, in a form that reads the same every time."""
+    if isinstance(value, (set, frozenset)):
+        return sorted(value, key=str)
+    if is_dataclass(value):
+        return asdict(value)
+    return str(value)
+
+
 async def _log_digest(db: AsyncSession, net: Net) -> str:
-    """A fingerprint of everything the net's log shows apart from the app's
-    own chat lines ("Net has been closed by ..."). Read while closed_at holds
-    the first close, so times are written the same way in both."""
+    """A fingerprint of what the net's log emails say, plain and ICS-309, and
+    of its check-ins, apart from the app's own chat lines ("Net has been
+    closed by ..."). Read while the net is closed in the database, with
+    closed_at holding the first close, so both are worked out the same way."""
     from app.services.net_closure import load_net_log
+    from app.services.report_sections import sections_for_recipient
     log = await load_net_log(db, net)
-    shown = dict(log.payload(None))
-    shown["chat_messages"] = [m for m in shown["chat_messages"] if m["callsign"] != "System"]
     system = {m.message for m in log.chat_messages if m.is_system}
-    shown["ics309_rows"] = [r for r in shown["ics309_rows"] if r.get("message") not in system]
-    shown["rows"] = [{k: v for k, v in snapshot_check_in(c).items() if k in DOCUMENT_CHECK_IN_FIELDS or k == "id"}
-                     for c in log.sorted_check_ins]
-    shown["net"] = [net.name, net.description, net.announcements, log.ncs_name, log.ncs_callsign]
-    return hashlib.sha256(json.dumps(shown, sort_keys=True, default=str).encode()).hexdigest()
+    emails = []
+    for prefers_ics309 in (False, True):
+        fmt, sections = sections_for_recipient(net, log.has_sites, prefers_ics309)
+        said = log.email_kwargs(None, fmt, sections)
+        said.pop("replaces", None)
+        said["chat_messages"] = [m for m in said.get("chat_messages") or [] if m["callsign"] != "System"]
+        said["log_entries"] = [r for r in said.get("log_entries") or [] if r.get("message") not in system]
+        emails.append([fmt, said])
+    rows = [{k: v for k, v in snapshot_check_in(c).items() if k in DOCUMENT_CHECK_IN_FIELDS or k == "id"}
+            for c in log.sorted_check_ins]
+    shown = [emails, rows, net.announcements, log.ncs_callsign]
+    return hashlib.sha256(json.dumps(shown, sort_keys=True, default=_plain).encode()).hexdigest()
+
+
+async def claim_reopen(db: AsyncSession, net: Net) -> Optional[Net]:
+    """Take the net's closing, so only one of two people reopening it at once
+    does, and read the net again as it stands now. None when somebody else
+    got there first, or the net was archived or closed again meanwhile. The
+    database holds other writers off until the caller commits."""
+    claimed = await db.execute(update(Net).where(
+        Net.id == net.id, Net.status == NetStatus.CLOSED, Net.close_recorded_at == net.close_recorded_at,
+    ).values(close_recorded_at=None).execution_options(synchronize_session=False))
+    if claimed.rowcount != 1:
+        await db.rollback()
+        return None
+    return (await db.execute(
+        select(Net).options(
+            selectinload(Net.frequencies),
+            selectinload(Net.check_ins).selectinload(CheckIn.frequency),
+        ).where(Net.id == net.id).execution_options(populate_existing=True)
+    )).scalar_one()
 
 
 async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> None:
-    """Put *net* (can_reopen, with frequencies and check-ins loaded) back on
-    the air. Leaves the commit to the caller."""
+    """Put *net* (from claim_reopen) back on the air. Leaves the commit to the caller."""
     now = now or datetime.now(timezone.utc)
     sent_at = net.log_sent_at
-    if sent_at is not None:
+    # log_sent_at is stamped as the net closes, before any email goes. One
+    # reopened that quickly reached nobody, so there is nothing to replace.
+    if sent_at is not None and net.log_emailed_at is not None:
         # A log corrected after it went out isn't the one people have, so the
         # next one always goes.
         digest = None if net.log_revision else await _log_digest(db, net)
         net.reopen_state = json.dumps({
             "digest": digest, "closed_at": _aware(net.closed_at).isoformat(), "log_sent_at": _aware(sent_at).isoformat(),
+            "log_emailed_at": _aware(net.log_emailed_at).isoformat(), "paused_seconds": net.total_paused_seconds or 0,
             "replaces": _aware(net.log_replaces_sent_at).isoformat() if net.log_replaces_sent_at else None,
         })
         net.log_replaces_sent_at = sent_at
+    if sent_at is not None:
         # Corrections to the log being replaced stay on record, out of the
         # way of the next log's own numbering, which starts at 1 again.
         await db.execute(update(CheckInRevision).where(
@@ -86,27 +133,35 @@ async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> 
         net.status = NetStatus.ACTIVE
     net.closed_at = None
     net.delete_after = None  # a demo net's clock starts again when it closes
-    net.log_sent_at = net.log_revision = None
+    net.log_sent_at = net.log_revision = net.log_emailed_at = None
     net.log_held_since = net.log_held_by_user_id = net.log_hold_reminded_at = net.log_hold_send_at = None
     net.reopened_at = now
 
 
 async def settle_reclose(db: AsyncSession, net: Net, *, keep_as_sent: bool) -> bool:
-    """Called as a net closes, after its status and closed_at are set. True
-    when the log already sent still stands: the net gets back its earlier
-    close and nothing is emailed. keep_as_sent is False when the closer chose
-    to finish the log later or gave an earlier end, which always makes a new one."""
+    """Called as a net closes, after its status, closed_at and started_at are
+    set. True when the log already sent still stands: the net gets back its
+    earlier close and nothing is emailed. keep_as_sent is False when the
+    closer chose to finish the log later or gave an earlier end, which always
+    makes a new one."""
     if not net.reopen_state:
         return False
     state, net.reopen_state = json.loads(net.reopen_state), None
     if not keep_as_sent or state["digest"] is None:
         return False
-    closed_at, started_at = net.closed_at, net.started_at
+    # An earlier close's figures stand with it, so time paused since the
+    # reopening isn't in the comparison.
+    now_closed = (net.closed_at, net.total_paused_seconds, net.paused_at)
     net.closed_at = datetime.fromisoformat(state["closed_at"]).replace(tzinfo=None)
-    if net.started_at is None or await _log_digest(db, net) != state["digest"]:
-        net.closed_at, net.started_at = closed_at, started_at
+    net.total_paused_seconds, net.paused_at = state["paused_seconds"], None
+    # Who is credited as NCS is worked out from the net's status in the
+    # database, and sessions here never flush by themselves.
+    await db.flush()
+    if await _log_digest(db, net) != state["digest"]:
+        net.closed_at, net.total_paused_seconds, net.paused_at = now_closed
         return False
     net.log_sent_at = datetime.fromisoformat(state["log_sent_at"])
+    net.log_emailed_at = datetime.fromisoformat(state["log_emailed_at"])
     net.log_revision = 0
     net.log_replaces_sent_at = datetime.fromisoformat(state["replaces"]) if state["replaces"] else None
     return True

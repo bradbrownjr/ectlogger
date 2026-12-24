@@ -809,8 +809,16 @@ const NetView: React.FC = () => {
   useEffect(() => {
     const prevStatus = prevNetStatusRef.current;
     prevNetStatusRef.current = net?.status;
-    // Reopened, here or by someone else: the notice after closing is stale
-    if (prevStatus === 'closed' && (net?.status === 'active' || net?.status === 'lobby') && archiveReminder.open) archiveReminder.onClose();
+    // Reopened, here or by someone else: the notice after closing is stale,
+    // and so is a Delete confirmation, which would now delete a running net.
+    if (prevStatus === 'closed' && (net?.status === 'active' || net?.status === 'lobby')) {
+      if (archiveReminder.open) archiveReminder.onClose();
+      if (archiveHelp.open) archiveHelp.onClose();
+      if (archiveDeleteConfirm.open) {
+        archiveDeleteConfirm.onClose();
+        setToastMessage('This net has been reopened.');
+      }
+    }
     if (net?.status === 'archived' && prevStatus && prevStatus !== 'archived') {
       if (archiveReminder.open) archiveReminder.onClose();
       if (archiveDeleteConfirm.open) archiveDeleteConfirm.onClose();
@@ -1272,7 +1280,7 @@ const NetView: React.FC = () => {
   // Banner's Delete now on a closed demo net (after its confirmation)
   const handleDeleteDemoNow = async () => {
     try {
-      await netApi.delete(Number(netId));
+      await netApi.delete(Number(netId), net?.status);
       leaveDeletedNet(net?.template_id);
     } catch (error) {
       console.error('Failed to delete demo net:', error);
@@ -1513,11 +1521,12 @@ const NetView: React.FC = () => {
 
   const handleDeleteConfirmed = async () => {
     try {
-      await api.delete(`/nets/${netId}`);
+      await netApi.delete(Number(netId), net?.status);
       navigate('/dashboard');
     } catch (error) {
       console.error('Failed to delete net:', error);
-      setToastMessage('Failed to delete net');
+      setToastMessage(getErrorMessage(error, 'Failed to delete net'));
+      fetchNet();
     }
   };
 
@@ -3262,6 +3271,7 @@ const NetView: React.FC = () => {
           netId={Number(netId)}
           net={net}
           reporterCheckIn={canHearDialogCheckIn}
+          canEditRadio={canManageCheckIns || (!!user?.id && canHearDialogCheckIn.user_id === user.id)}
           allCheckIns={checkIns}
           existingReports={canHearReports}
           sites={siteCoverage.sites}

@@ -2020,8 +2020,8 @@ Activity tab). Pruning clears `location` together with `ip`.
 
 ## Reopening a closed net
 
-`services/net_reopen.py`, `POST /nets/{id}/reopen` (`may_close_net`, revision
-`0051`), for 24 hours after a net closes. It keeps `started_at`,
+`services/net_reopen.py`, `POST /nets/{id}/reopen` (`may_close_net`, revisions
+`0051` and `0056`), for 24 hours after a net closes. It keeps `started_at`,
 `start_notification_sent_at`, roles and check-ins, and clears `closed_at`,
 `log_sent_at`, `log_revision` and the held-log columns, so a net on the air
 again never counts its edits as corrections. Never reopen through `start_net`.
@@ -2033,6 +2033,24 @@ again never counts its edits as corrections. Never reopen through `start_net`.
   and its close and send times. `close_net_and_notify` calls `settle_reclose`,
   which works the digest out again. The same digest sends nothing and puts those
   times back. A log corrected after it was sent has no digest, so it always goes.
+- The digest covers what the log emails say (`NetLog.email_kwargs`, plain and
+  ICS-309) and the check-in rows, so a new section is compared without being
+  listed. Anything put in `email_kwargs` must read the same twice: `_plain`
+  sorts sets and spells out dataclasses.
+- `Net.close_recorded_at` is the moment of closing. `closed_at` is the net's
+  end, which can be edited, so the 24 hours count from `close_recorded_at`
+  (`reopen_until` in the API). It also names that one closing. `claim_reopen`
+  clears it in one conditional UPDATE, so only one of two people reopening a net
+  does; the other gets a 409. `schedule_net_log(closing=...)` carries it, and an
+  email waiting for an earlier closing is dropped.
+- `Net.log_emailed_at` is when the closing's log started going out, claimed by
+  `_claim_closing_log`. `log_sent_at` is stamped earlier, as the net closes. A
+  net reopened between the two reached nobody, so its next close always sends.
+- `release_held_log` ends a hold for both the Send log button and the scheduler,
+  and says when the net was reopened or its log sent meanwhile.
+- `DELETE /nets/{id}?expected_status=` answers 409 when the net no longer has the
+  status the person was shown. Without it, a running net that was reopened is
+  refused; other running nets can still be deleted from the Nets page.
 - Corrections to the replaced log get a negative `CheckInRevision.revision`.
   Every read of that table for a log filters `revision > 0`.
 - The system chat message counts as activity, which restarts auto-close.

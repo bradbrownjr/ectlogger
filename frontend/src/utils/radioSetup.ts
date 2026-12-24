@@ -27,6 +27,12 @@ export const radioPayload = (draft: RadioDraft) => ({
   radio_placement: draft.radio_placement || null, radio_model: draft.radio_model.trim() || null, power: draft.power.trim() || null,
 });
 
+/** Only what differs between two drafts, as the API takes it. */
+export const radioChanges = (before: RadioDraft, after: RadioDraft): Partial<ReturnType<typeof radioPayload>> => {
+  const was = radioPayload(before);
+  return Object.fromEntries(Object.entries(radioPayload(after)).filter(([field, value]) => was[field as keyof typeof was] !== value));
+};
+
 /** "FT-991A, 50W, installed there", or '' when nothing was recorded. */
 export function describeRadio(row: RadioRecord): string {
   const placement = RADIO_PLACEMENT_LABELS[row.radio_placement as RadioPlacement];

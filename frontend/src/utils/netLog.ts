@@ -35,9 +35,9 @@ export const canRecordHeard = (net: NetLogState | null | undefined, status: stri
 export const canArchiveNet = (net: NetLogState | null | undefined): boolean =>
   net?.status === 'closed' && !net?.log_held_since;
 
-/** Reopen is offered for 24 hours after a net closes (backend services/net_reopen.py). */
-export const canReopenNet = (net: (NetLogState & { closed_at?: string | null }) | null | undefined, now = new Date()): boolean =>
-  net?.status === 'closed' && !!net.closed_at && now.getTime() - parseUtc(net.closed_at).getTime() <= 24 * 60 * 60 * 1000;
+/** Reopen is offered for 24 hours after a net closes (backend services/net_reopen.py::reopen_until). */
+export const canReopenNet = (net: (NetLogState & { reopen_until?: string | null }) | null | undefined, now = new Date()): boolean =>
+  net?.status === 'closed' && !!net.reopen_until && now <= parseUtc(net.reopen_until);
 
 /** What to say once a net has closed: a reopened net whose log didn't change sends no second one. */
 export const closedAsBefore = (net: { reopened_at?: string | null; log_sent_at?: string | null } | null | undefined): boolean =>

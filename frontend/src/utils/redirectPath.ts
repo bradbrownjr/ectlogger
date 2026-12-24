@@ -17,8 +17,9 @@ export const signInPath = (from: string): string => {
   // Already there: keep the destination it holds.
   if (pathname === '/login') return from;
   const back = safeRedirectPath(from);
-  // Nowhere worth coming back to: the front page, or a used-up emailed link.
-  if (!back || pathname === '/' || pathname.startsWith('/auth/')) return '/login';
+  // Nowhere worth coming back to: the front page, a used-up emailed link, or
+  // Unsubscribe, which would unsubscribe someone again after they undid it.
+  if (!back || pathname === '/' || pathname === '/unsubscribe' || pathname.startsWith('/auth/')) return '/login';
   return `/login?redirect=${encodeURIComponent(back)}`;
 };
 

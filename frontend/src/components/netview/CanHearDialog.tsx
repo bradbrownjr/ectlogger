@@ -28,7 +28,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { canHearApi, coverageSiteApi } from '../../services/api';
 import { CoverageAccess, CoverageContact, CoverageSite, coverageFrequencies, infrastructureSites, reportingSites, stationSiteName } from '../../utils/coverageSites';
 import RadioFields from '../shared/RadioFields';
-import { radioDraftFrom, radioPayload } from '../../utils/radioSetup';
+import { radioChanges, radioDraftFrom } from '../../utils/radioSetup';
 import { POSITION_OPTIONS, stationPlaceKey } from '../../utils/stationPlace';
 
 // ========== "WHO CAN THIS STATION HEAR?" COVERAGE REPORTING DIALOG ==========
@@ -154,6 +154,9 @@ interface CanHearDialogProps {
   netId: number;
   net: any;
   reporterCheckIn: any;
+  // Its radio is part of the check-in: the station itself, NCS, Logger or a
+  // manager. A Relay records who hears whom without it.
+  canEditRadio: boolean;
   allCheckIns: any[];
   existingReports: any[];
   // The net's coverage sites and its contacts outside the net (useSiteCoverage).
@@ -204,6 +207,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
   netId,
   net,
   reporterCheckIn,
+  canEditRadio,
   allCheckIns,
   existingReports,
   sites: allSites = [],
@@ -313,10 +317,10 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
     setAccess((prev) => (prev[targetId] ? { ...prev, [targetId]: { ...prev[targetId], note } } : prev));
     setAccessChanged(true);
   };
-  // The radio in use there. Sent only once changed, so a report saved for
-  // the stations heard never rewrites the check-in's power.
+  // The radio in use there. Only a field changed here is sent, so saving
+  // never puts back a power someone else has corrected meanwhile.
   const [radio, setRadio] = useState(() => radioDraftFrom(reporterCheckIn));
-  const [radioChanged, setRadioChanged] = useState(false);
+  const [radioBefore] = useState(radio);
   const [saving, setSaving] = useState(false);
   // Finding a station on a long drill: rows narrow by callsign or site, and
   // the grid can show one frequency's column instead of all of them. Both
@@ -427,7 +431,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
     // nobody filled in: drop it rather than have the save refused.
     const filledContacts = contacts.filter((c) => c.callsign.trim() || c.station.trim());
     const position = operatingPosition.trim() || null;
-    const radioFields = radioChanged ? radioPayload(radio) : {};
+    const radioFields = radioChanges(radioBefore, radio);
     const coverageSiteId = position ? siteForPosition(position)?.id ?? null : null;
     setSaving(true);
     try {
@@ -671,9 +675,11 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
 
         {/* ========== THE RADIO THERE ========== */}
         {/* What reached: a 5W handheld and a 50W radio on the roof are different results. */}
-        <Box sx={{ mt: 2 }}>
-          <RadioFields value={radio} onChange={(next) => { setRadio(next); setRadioChanged(true); }} />
-        </Box>
+        {canEditRadio && (
+          <Box sx={{ mt: 2 }}>
+            <RadioFields value={radio} onChange={setRadio} />
+          </Box>
+        )}
 
         {/* ========== REPEATERS AND NODES ========== */}
         {/* Whether this station got into each of the net's repeaters, packet

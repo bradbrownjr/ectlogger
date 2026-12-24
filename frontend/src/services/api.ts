@@ -380,7 +380,10 @@ export const netApi = {
   unarchive: (id: number) => api.post(`/nets/${id}/unarchive`),
   cancel: (id: number, reason?: string) => api.post(`/nets/${id}/cancel`, { reason: reason || null }),
   restore: (id: number) => api.post(`/nets/${id}/restore`),
-  delete: (id: number) => api.delete(`/nets/${id}`),
+  // status: what the person was shown when confirming. The server refuses
+  // when the net has another by now, such as one reopened meanwhile.
+  delete: (id: number, status?: string) =>
+    api.delete(`/nets/${id}`, { params: { expected_status: status } }),
   setActiveFrequency: (netId: number, frequencyId: number) => 
     api.put(`/nets/${netId}/active-frequency/${frequencyId}`),
   clearActiveFrequency: (netId: number) => 

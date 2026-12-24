@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CoverageLocation, CoverageNet, CoveragePath, TeamLocation } from '../services/api';
-import { describeRadio, radioDraftFrom, radioPayload } from './radioSetup';
+import { describeRadio, radioChanges, radioDraftFrom, radioPayload } from './radioSetup';
 import { draftsToPayload, locationToDraft } from './siteDrafts';
 import { changedMatches, coverageDay, coverageGaps, coverageTileText, filterCoverage, groupResults, matchChoices, repeatedChoice } from './teamCoverage';
 
@@ -24,6 +24,13 @@ describe("what's missing", () => {
     expect(coverageTileText({ has_hub: true, locations: [place('E', 'hub'), place('A', 'relay'), place('B', 'untested')] })).toBe('1 of 2 reach the EOC');
     expect(coverageTileText({ has_hub: false, locations: [place('A', 'tested')] })).toBe('1 tested');
   });
+  it('sends only the radio fields that were changed', () => {
+    const before = radioDraftFrom({ radio_model: 'FT-891', power: '5W' });
+    expect(radioChanges(before, { ...before })).toEqual({});
+    expect(radioChanges(before, { ...before, radio_model: 'FT-991A ' })).toEqual({ radio_model: 'FT-991A' });
+    expect(radioChanges(before, { ...before, power: ' ' })).toEqual({ power: null });
+  });
+
   it('says a net, its date and its radio once, and lists who was reached', () => {
     const radios = [{ callsign: 'N0ABC', radio_placement: 'portable', radio_model: 'FT-891', power: '25W' }];
     const path = (to_name: string, extra: Partial<CoveragePath> = {}): CoveragePath => ({

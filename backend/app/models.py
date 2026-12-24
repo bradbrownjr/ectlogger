@@ -335,6 +335,12 @@ class Net(Base):
     # Reopened after closing by mistake (services/net_reopen.py): when, when
     # the log its next one replaces went out, and until it closes again, how
     # that log stood (JSON).
+    # close_recorded_at is when it was closed, which closed_at (the net's end,
+    # and editable) may not be. It names that one closing: an email waiting to
+    # go out for an earlier one is dropped, and reopening clears it.
+    # log_emailed_at is when that closing's log started going out.
+    close_recorded_at = Column(DateTime(timezone=True), nullable=True)
+    log_emailed_at = Column(DateTime(timezone=True), nullable=True)
     reopened_at = Column(DateTime(timezone=True), nullable=True)
     log_replaces_sent_at = Column(DateTime(timezone=True), nullable=True)
     reopen_state = Column(Text, nullable=True)

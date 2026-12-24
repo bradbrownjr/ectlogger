@@ -171,11 +171,11 @@ async def test_who_and_when(client, db, owner, other, mail):
     await do(client, other, net_id, "reopen")
     await do(client, owner, net_id, "close")
     net = await row(db, net_id)
-    net.closed_at = datetime.utcnow() - timedelta(hours=25)
+    net.close_recorded_at = datetime.utcnow() - timedelta(hours=25)
     await db.commit()
     assert "24 hours" in (await do(client, owner, net_id, "reopen", 400))["detail"]
     for status in (NetStatus.ARCHIVED, NetStatus.CANCELLED, NetStatus.SCHEDULED):
-        net.status, net.closed_at = status, datetime.utcnow()
+        net.status, net.closed_at, net.close_recorded_at = status, datetime.utcnow(), datetime.utcnow()
         await db.commit()
         await do(client, owner, net_id, "reopen", 400)
 
@@ -217,11 +217,12 @@ async def test_the_inactivity_timer_starts_over(client, db, owner, mail):
 async def test_a_log_still_on_its_way_waits(client, db, owner, mail, monkeypatch):
     """Reopened before the close's own email went: that copy is dropped."""
     held = []
-    monkeypatch.setattr(net_closure, "schedule_net_log", lambda tasks, session, *a, **k: held.append((session.bind, *a)))
+    monkeypatch.setattr(net_closure, "schedule_net_log", lambda tasks, session, *a, **k: held.append((session.bind, a, k)))
     net_id = await ran(client, db, owner)
     await do(client, owner, net_id, "close")
     await do(client, owner, net_id, "reopen")
-    await net_closure._send_net_log_by_id(*held[0])
+    bind, a, k = held[0]
+    await net_closure._send_net_log_by_id(bind, *a, **k)
     assert mail == []
 
 
@@ -232,3 +233,230 @@ async def test_a_demo_net_is_not_deleted_while_it_is_back(client, db, owner, mai
     await do(client, owner, net_id, "reopen")
     assert (await row(db, net_id)).delete_after is None
     assert await db.scalar(select(User.id))
+
+
+# ========== A log goes out once, for the close it belongs to ==========
+
+@pytest.fixture
+def waiting(monkeypatch):
+    """Log emails that are scheduled but haven't gone yet; run one with go()."""
+    jobs = []
+    monkeypatch.setattr(net_closure, "schedule_net_log",
+                        lambda tasks, session, *a, **k: jobs.append((session.bind, a, k)))
+
+    async def go(n):
+        bind, a, k = jobs[n]
+        await net_closure._send_net_log_by_id(bind, *a, **k)
+    go.jobs = jobs
+    return go
+
+
+async def test_reopened_before_the_log_went_out_still_sends_one(client, db, owner, mail, waiting):
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+    await do(client, owner, net_id, "reopen")
+    await waiting(0)
+    assert mail == []
+    closed = await do(client, owner, net_id, "close")  # nothing changed, but nobody has the log
+    assert len(waiting.jobs) == 2 and closed["log_replaces_sent_at"] is None
+    await waiting(0)
+    assert mail == []
+    await waiting(1)
+    await waiting(1)
+    assert len(mail) == 1
+
+
+async def test_an_old_log_email_never_sends_a_held_log(client, db, owner, mail, waiting):
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+    await do(client, owner, net_id, "reopen")
+    await check_in(client, owner, net_id, "N1NEW")
+    await do(client, owner, net_id, "close", body={"hold_log": True})
+    await waiting(0)
+    assert mail == [] and (await row(db, net_id)).log_held_since
+
+
+async def test_two_people_reopening_at_once(client, db, owner, mail, monkeypatch):
+    from app.services import net_reopen
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+    real, answers = net_reopen.reopened_too_often, []
+
+    async def slow(session, net):
+        monkeypatch.setattr(net_reopen, "reopened_too_often", real)
+        answers.append(await client.post(f"/api/nets/{net_id}/reopen", headers=auth_headers(owner)))
+        return await real(session, net)
+    monkeypatch.setattr(net_reopen, "reopened_too_often", slow)
+    second = await client.post(f"/api/nets/{net_id}/reopen", headers=auth_headers(owner))
+    assert (answers[0].status_code, second.status_code) == (200, 409)
+    assert len((await db.scalars(select(AuditEvent.id).where(AuditEvent.action == "net.reopened"))).all()) == 1
+    assert (await row(db, net_id)).status == NetStatus.ACTIVE
+
+
+@pytest.mark.parametrize("before, after", [
+    (dict(topic_of_week_enabled=True, topic_of_week_prompt="Old?"), dict(topic_of_week_prompt="New?")),
+    (dict(poll_enabled=True, poll_question="Old?"), dict(poll_question="New?")),
+    (dict(), dict(ics309_enabled=True)),
+    (dict(report_sections='["figures"]'), dict(report_sections='["figures", "chat_log"]')),
+])
+async def test_a_change_the_email_shows_sends_a_new_one(client, db, owner, mail, before, after):
+    net_id = await ran(client, db, owner, **before)
+    await do(client, owner, net_id, "close")
+    await do(client, owner, net_id, "reopen")
+    net = await row(db, net_id)
+    for key, value in after.items():
+        setattr(net, key, value)
+    await db.commit()
+    await do(client, owner, net_id, "close")
+    assert len(mail) == 2
+
+
+@pytest.fixture
+def as_production(prod_db):
+    """Requests get a session that never autoflushes, as production's do."""
+    from app.database import get_db
+    from app.main import app
+    before = app.dependency_overrides.get(get_db)
+
+    async def session():
+        prod_db.expire_all()
+        yield prod_db
+    app.dependency_overrides[get_db] = session
+    yield
+    app.dependency_overrides[get_db] = before
+
+
+@pytest.mark.parametrize("values", [
+    dict(), dict(ics309_enabled=True), dict(report_sections='["figures", "chat_log", "report_link", "announcements"]'),
+    dict(ics309_enabled=True, report_sections='["figures", "chat_log", "ics309_log"]'),
+    dict(propagation_logging_enabled=True, traffic_enabled=True),
+])
+async def test_nothing_changed_with_an_ncs_who_never_came(client, db, owner, other, mail, as_production, values):
+    net_id = await ran(client, db, owner, **values)
+    db.add(NetRole(net_id=net_id, user_id=other.id, role="NCS"))
+    await db.commit()
+    await do(client, owner, net_id, "close")
+    first = len(mail)
+    assert first
+    await do(client, owner, net_id, "reopen")
+    await do(client, owner, net_id, "close")
+    assert len(mail) == first
+
+
+async def test_a_lobby_closed_twice_sends_one_log(client, db, owner, mail):
+    net_id = await ran(client, db, owner, status=NetStatus.LOBBY, started_at=None,
+                       scheduled_start_time=datetime.utcnow() + timedelta(minutes=20))
+    await do(client, owner, net_id, "close")
+    await do(client, owner, net_id, "reopen")
+    await do(client, owner, net_id, "close")
+    assert len(mail) == 1
+
+
+async def test_a_pause_after_reopening(client, db, owner, mail):
+    """Reopened with its NCS checked out, it is paused. The time away belongs to
+    a new log only: one that still stands keeps the figures it had."""
+    net_id = await ran(client, db, owner)
+    mine = (await db.scalars(select(CheckIn).where(CheckIn.net_id == net_id, CheckIn.user_id == owner.id))).first()
+    mine.status = "CHECKED_OUT"
+    net = await row(db, net_id)
+    net.total_paused_seconds = 120
+    await db.commit()
+    await do(client, owner, net_id, "close")
+    assert (await do(client, owner, net_id, "reopen"))["paused_at"]
+    closed = await do(client, owner, net_id, "close")
+    assert (closed["paused_at"], closed["total_paused_seconds"], len(mail)) == (None, 120, 1)
+
+
+async def test_the_24_hours_count_from_the_closing(client, db, owner, mail):
+    """Not from the end time, which can be edited."""
+    net_id = await ran(client, db, owner)
+    closed = await do(client, owner, net_id, "close")
+    assert closed["reopen_until"]
+    net = await row(db, net_id)
+    net.close_recorded_at = datetime.utcnow() - timedelta(hours=25)
+    await db.commit()
+    for end in (datetime.utcnow(), datetime.utcnow() + timedelta(days=365)):
+        r = await client.put(f"/api/nets/{net_id}", json={"closed_at": end.isoformat()}, headers=auth_headers(owner))
+        assert r.status_code == 200, r.text
+        await do(client, owner, net_id, "reopen", 400)
+    net = await row(db, net_id)
+    net.close_recorded_at = datetime.utcnow() + timedelta(days=1)
+    await db.commit()
+    await do(client, owner, net_id, "reopen", 400)
+
+
+async def test_a_held_log_reopened_as_it_was_about_to_send_itself(client, db, owner, mail, monkeypatch):
+    """The scheduler read the net as held; by its turn it is running again."""
+    from app.services import net_log_hold
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close", body={"hold_log": True})
+    net = await row(db, net_id)
+    net.log_hold_send_at = datetime.utcnow() - timedelta(minutes=1)
+    await db.commit()
+    from sqlalchemy import update
+    execute, seen = db.execute, []
+
+    async def then_reopen(statement, *a, **k):
+        result = await execute(statement, *a, **k)
+        if not seen:
+            seen.append(1)
+            await execute(update(Net).where(Net.id == net_id).values(status=NetStatus.ACTIVE, log_held_since=None)
+                          .execution_options(synchronize_session=False))
+        return result
+    monkeypatch.setattr(db, "execute", then_reopen)
+    assert await net_log_hold.send_due_held_logs(db) == 0
+    monkeypatch.undo()
+    net = await row(db, net_id)
+    assert net.log_sent_at is None and net.status == NetStatus.ACTIVE
+
+
+async def test_a_correction_that_was_waiting_when_the_net_reopened(client, db, owner, mail):
+    """It read a sent log, then the net reopened: an ordinary edit now."""
+    from sqlalchemy import update
+    from app.services.log_corrections import lock_sent_log, record_check_in_changes, snapshot_check_in
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+    net = await row(db, net_id)
+    station = (await db.scalars(select(CheckIn).where(CheckIn.net_id == net_id))).first()
+    before = snapshot_check_in(station)
+    await db.execute(update(Net).where(Net.id == net_id).values(status=NetStatus.ACTIVE, log_sent_at=None, log_revision=None)
+                     .execution_options(synchronize_session=False))
+    await lock_sent_log(db, net)
+    station.name = "Pat"
+    assert await record_check_in_changes(db, net, owner, [(station, before, "edit")]) is None
+    await db.commit()
+    assert not (await db.scalars(select(CheckInRevision.id))).all()
+
+
+# ========== What an open page does while a net reopens ==========
+
+async def test_a_delete_confirmed_before_the_net_reopened(client, db, owner, mail):
+    net_id = await ran(client, db, owner)
+    url = f"/api/nets/{net_id}"
+    await do(client, owner, net_id, "close")
+    await do(client, owner, net_id, "reopen")
+    # A page from before the status was sent, then one that shows it closed
+    for asked in (url, f"{url}?expected_status=closed"):
+        r = await client.delete(asked, headers=auth_headers(owner))
+        assert r.status_code == 409 and "reopened" in r.json()["detail"]
+    assert await row(db, net_id)
+    assert (await client.delete(f"{url}?expected_status=active", headers=auth_headers(owner))).status_code == 204
+
+
+@pytest.mark.parametrize("query, status", [("", 204), ("?expected_status=active", 204), ("?expected_status=closed", 409)])
+async def test_deleting_a_running_net_still_works(client, db, owner, mail, query, status):
+    net_id = await ran(client, db, owner)
+    assert (await client.delete(f"/api/nets/{net_id}{query}", headers=auth_headers(owner))).status_code == status
+
+
+async def test_reopening_refetches_the_check_ins(client, db, owner, mail, monkeypatch):
+    from app.main import manager
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+    sent = []
+
+    async def heard(message, *a, **k):
+        sent.append(message["type"])
+    monkeypatch.setattr(manager, "broadcast", heard)
+    await do(client, owner, net_id, "reopen")
+    assert {"net_status_change", "status_change"} <= set(sent)

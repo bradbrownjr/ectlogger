@@ -524,6 +524,7 @@ const NetPaneWindow: React.FC = () => {
           netId={Number(netId)}
           net={net}
           reporterCheckIn={canHearDialogCheckIn}
+          canEditRadio={canManageCheckIns || (!!user?.id && canHearDialogCheckIn.user_id === user.id)}
           allCheckIns={checkIns}
           existingReports={canHearReports}
           sites={siteCoverage.sites}

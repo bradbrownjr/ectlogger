@@ -651,10 +651,13 @@ async def export_net_rri_strips(
 @router.delete("/{net_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_net(
     net_id: int,
+    expected_status: Optional[NetStatus] = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Delete a net"""
+    """Delete a net. expected_status is the status the person was shown when
+    they confirmed; 409 when the net has another one by now, such as a closed
+    net somebody else has just reopened."""
     result = await db.execute(select(Net).where(Net.id == net_id))
     net = result.scalar_one_or_none()
     
@@ -666,6 +669,14 @@ async def delete_net(
     access = await net_access(db, net, current_user)
     if not (may_change_net_lifecycle(access) or may_delete_demo_net(access)):
         raise HTTPException(status_code=403, detail="Not authorized to delete this net")
+
+    # A page from before expected_status existed sends none. A running net may
+    # be deleted on purpose (the Nets page), but not a reopened one from there.
+    running = net.status in (NetStatus.ACTIVE, NetStatus.LOBBY)
+    if expected_status is not None and expected_status != net.status or expected_status is None and running and net.reopened_at:
+        raise HTTPException(status_code=409, detail=(
+            "This net has been reopened, so it wasn't deleted." if running and net.reopened_at
+            else "This net has changed, so it wasn't deleted. Refresh the page and try again."))
 
     # Every row that belongs to the net goes with it (services/net_purge.py);
     # until 2026-12-03 this was db.delete(net), which left rows behind in

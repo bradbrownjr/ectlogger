@@ -45,10 +45,12 @@ describe('netLog', () => {
 describe('reopening', () => {
   const now = new Date('2026-12-24T20:00:00Z');
   it('is offered on a closed net for 24 hours', () => {
-    expect(canReopenNet({ status: 'closed', closed_at: '2026-12-23T20:00:00' }, now)).toBe(true);
-    expect(canReopenNet({ status: 'closed', closed_at: '2026-12-23T19:59:59' }, now)).toBe(false);
-    expect(canReopenNet({ status: 'archived', closed_at: '2026-12-24T19:00:00' }, now)).toBe(false);
-    expect(canReopenNet({ status: 'active', closed_at: null }, now)).toBe(false);
+    expect(canReopenNet({ status: 'closed', reopen_until: '2026-12-24T20:00:00' }, now)).toBe(true);
+    expect(canReopenNet({ status: 'closed', reopen_until: '2026-12-24T19:59:59' }, now)).toBe(false);
+    expect(canReopenNet({ status: 'archived', reopen_until: '2026-12-25T19:00:00' }, now)).toBe(false);
+    expect(canReopenNet({ status: 'active', reopen_until: null }, now)).toBe(false);
+    // Closed before nets could be reopened, or an older server
+    expect(canReopenNet({ status: 'closed' }, now)).toBe(false);
   });
   it('knows a close that sent no second log', () => {
     expect(closedAsBefore({ reopened_at: '2026-12-24T19:10:00', log_sent_at: '2026-12-24T19:00:00' })).toBe(true);

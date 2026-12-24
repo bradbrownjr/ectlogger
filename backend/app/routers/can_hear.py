@@ -256,14 +256,26 @@ async def save_can_hear_report(
             reported_at=now,
         ))
 
+    # The radio is part of the check-in, so changing it takes the same people
+    # and the same field checks as Edit check-in. A Relay records who hears
+    # whom, which this doesn't touch.
+    radio = {
+        field: (getattr(payload, field) or "").strip() or None
+        for field in ("radio_placement", "radio_model", "power") if field in payload.model_fields_set
+    }
+    radio = {field: value for field, value in radio.items() if value != (getattr(reporter_check_in, field) or None)}
+    if radio:
+        from app.routers.check_ins import _enforce_spam_guard, may_edit_check_in
+        if not await may_edit_check_in(db, net, reporter_check_in, current_user):
+            raise HTTPException(status_code=403, detail="Not authorized to change this station's radio. Net control or a Logger can.")
+        await _enforce_spam_guard(db, radio)
+
     correction_before = snapshot_check_in(reporter_check_in)
     if payload.operating_position is not None:
         reporter_check_in.operating_position = payload.operating_position
         reporter_check_in.coverage_site_id = payload.coverage_site_id
-    for field in ("radio_placement", "radio_model", "power"):
-        if field in payload.model_fields_set:
-            value = getattr(payload, field)
-            setattr(reporter_check_in, field, (value or "").strip() or None)
+    for field, value in radio.items():
+        setattr(reporter_check_in, field, value)
 
     try:
         await record_check_in_changes(db, net, current_user, [(reporter_check_in, correction_before, "edit")])
@@ -288,6 +300,9 @@ async def save_can_hear_report(
         "data": {"net_id": net_id, "reporter_check_in_id": payload.reporter_check_in_id},
         "timestamp": dt.datetime.utcnow().isoformat()
     }, net_id)
+    if radio:
+        # can_hear_changed refetches the reports only; this refetches check-ins
+        await manager.broadcast({"type": "status_change", "data": {"net_id": net_id}}, net_id)
 
     result = await db.execute(
         select(CanHearReport).where(

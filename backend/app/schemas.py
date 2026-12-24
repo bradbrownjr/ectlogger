@@ -1015,6 +1015,8 @@ class NetResponse(NetBase):
     # The app marks the report a draft and holds archive until it's cleared.
     log_held_since: Optional[datetime] = None
     log_sent_at: Optional[datetime] = None
+    # Until when a closed net can be reopened (services/net_reopen.py)
+    reopen_until: Optional[datetime] = None
     # Reopened after closing (services/net_reopen.py), and when the log this one replaces was sent
     reopened_at: Optional[datetime] = None
     log_replaces_sent_at: Optional[datetime] = None
@@ -1072,6 +1074,7 @@ class NetResponse(NetBase):
     @classmethod
     def from_orm(cls, net, *, signed_in: bool, owner_callsign: str = None, owner_name: str = None, check_in_count: int = None, can_manage: bool = False, actions: dict = None, is_owner_or_ncs: bool = False, current_user_ncs_eligible: bool = False, current_user_logger_eligible: bool = False, ncs_callsign: str = None, ncs_name: str = None, user_attended: bool = None, user_ran: bool = None, template_schedule_type: str = None, auto_close_at: datetime = None, has_drill_plan: bool = False, team: TeamIdentity | None = None, may_take_part: bool = True):
         import json
+        from app.services.net_reopen import reopen_until
         data = {
             'id': net.id,
             'name': net.name,
@@ -1132,6 +1135,7 @@ class NetResponse(NetBase):
             'closed_at': net.closed_at,
             'log_held_since': net.log_held_since,
             'log_sent_at': net.log_sent_at,
+            'reopen_until': reopen_until(net),
             'reopened_at': net.reopened_at,
             'log_replaces_sent_at': net.log_replaces_sent_at,
             'log_revision': net.log_revision,

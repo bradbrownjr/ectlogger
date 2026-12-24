@@ -141,7 +141,7 @@ async def send_due_held_logs(db: AsyncSession, now: Optional[datetime] = None) -
 
     from app.audit import record_net_event
     from app.models import CheckIn
-    from app.services.net_closure import send_net_log
+    from app.services.net_closure import release_held_log, send_net_log
 
     now = now or datetime.now(timezone.utc)
     nets = (await db.execute(
@@ -154,13 +154,10 @@ async def send_due_held_logs(db: AsyncSession, now: Optional[datetime] = None) -
     for net in nets:
         if _aware(net.log_hold_send_at) > now:
             continue
-        net.log_held_since = None
-        net.log_held_by_user_id = None
-        net.log_hold_reminded_at = None
-        net.log_hold_send_at = None
-        if net.log_sent_at is None:
-            net.log_sent_at = now
-            net.log_revision = 0
+        # Sending the ones before it takes a while: reopened or sent meanwhile?
+        if not await release_held_log(db, net):
+            await db.commit()  # nothing changed; lets go of the database
+            continue
         record_net_event(db, "net.log_sent", None, net, details={"automatic": True})
         await db.commit()
         try:

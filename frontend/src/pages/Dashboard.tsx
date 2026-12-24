@@ -271,7 +271,7 @@ const Dashboard: React.FC = () => {
   const handleDeleteConfirm = async () => {
     if (!netToDelete) return;
     try {
-      await netApi.delete(netToDelete.id);
+      await netApi.delete(netToDelete.id, netToDelete.status);
       fetchNets();
       // Also refresh archived nets if the dialog is open
       if (showArchived) {
@@ -279,7 +279,8 @@ const Dashboard: React.FC = () => {
       }
     } catch (error) {
       console.error('Failed to delete net:', error);
-      alert('Failed to delete net. Make sure you have permission.');
+      alert(getErrorMessage(error, 'Failed to delete net. Make sure you have permission.'));
+      fetchNets();
     } finally {
       setDeleteConfirmOpen(false);
       setNetToDelete(null);

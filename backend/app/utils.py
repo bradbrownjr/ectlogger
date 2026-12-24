@@ -435,7 +435,7 @@ _PHONE_RE = re.compile(r'(?<!\d)(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d
 # The free-text check-in fields that go through redact_contact_info for a
 # guest (unauthenticated) viewer, wherever check-ins are shown or exported:
 # CheckInResponse.from_orm and the net CSV export both read this list.
-GUEST_REDACTED_CHECK_IN_FIELDS = ("location", "weather_observation", "feedback", "notes", "topic_response")
+GUEST_REDACTED_CHECK_IN_FIELDS = ("location", "weather_observation", "feedback", "notes", "topic_response", "radio_model")
 
 
 def redact_contact_info(text: Optional[str]) -> Optional[str]:

@@ -42,6 +42,8 @@ async def lock_sent_log(db, net):
         await db.execute(update(Net).where(Net.id == net.id)
                          .values(log_revision=Net.log_revision)
                          .execution_options(synchronize_session=False))
+        # Reopened while this waited: an ordinary edit, not a correction
+        await db.refresh(net, ["log_sent_at", "log_revision"])
 
 
 async def record_check_in_changes(db, net, user, changes):
