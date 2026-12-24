@@ -5,7 +5,7 @@ import { columns, Label, number, rowSx, TextBlock, TextRow, Value } from './repo
 import type { SectionReportData, SectionReportEdit } from '../../../services/sectionReport';
 import type { ReportTextKey } from '../../../services/teamReport';
 import { formatValue, monthLabel } from '../../../utils/monthlyReport';
-import { countyFigure, eventLines, isCounted, nameList, netLines, typedPositions, type FigureLine } from '../../../utils/sectionReport';
+import { countyPart, eventLines, isCounted, nameList, netLines, notGiven, typedPositions, type FigureLine } from '../../../utils/sectionReport';
 
 interface Shared {
   data: SectionReportData;
@@ -26,9 +26,7 @@ function SumRow({ line, data }: { line: FigureLine; data: SectionReportData }) {
       <Label open={open} controls={body} onToggle={() => setOpen(!open)}>
         <Typography component="span" sx={{ overflowWrap: 'anywhere' }}>{line.label}</Typography>
         {/* Shows when a county reported and left this figure out, so the sum lacks it. */}
-        {line.keys.map((key, index) => data.totals[key].not_stated.length > 0 && <Typography key={key} variant="body2" color="warning.main" component="span" sx={{ display: 'block' }}>
-          {pair ? `${names[index][0].toUpperCase()}${names[index].slice(1)} not` : 'Not'} given by {nameList(data.totals[key].not_stated)}
-        </Typography>)}
+        {notGiven(line, data.totals).map((text) => <Typography key={text} variant="body2" color="warning.main" component="span" sx={{ display: 'block' }}>{text}</Typography>)}
       </Label>
     </Box>
     {line.keys.map((key, index) => <Value key={key} shown={formatValue(key, data.totals[key].value)} label={`item ${line.item} ${names[index]}`.trim()} />)}
@@ -38,8 +36,7 @@ function SumRow({ line, data }: { line: FigureLine; data: SectionReportData }) {
           sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.25 }}>
           <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{county.name}</Typography>
           <Typography variant="body2" color={isCounted(county) ? 'text.primary' : 'text.secondary'} sx={{ textAlign: 'right' }}>
-            {isCounted(county) ? line.keys.map((key, index) => `${countyFigure(county, key)}${pair ? ` ${names[index]}` : ''}`).join(', ')
-              : countyFigure(county, line.keys[0])}
+            {countyPart(county, line)}
           </Typography>
         </Box>)}
         {!data.counties.length && <Typography variant="body2" color="text.secondary" component="li">No counties listed.</Typography>}

@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, statuses, units, who may 
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -96,6 +96,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[Team binder](/docs/team-leads/binder/)** covers making one PDF of the team's records to print or keep offline, the copy to hand out and the leader's copy, and replacing the pages that change.
 
 **[County sheets](/docs/team-leads/county-sheets/)** covers the page your section reads about your county, confirming it, and for section leaders, every county's EC, nets and repeaters in one list.
+
+**[Section report](/docs/team-leads/section-report/)** covers ARRL's Form 4 for section leaders: which counties have reported, typing in the ones that report elsewhere, and marking a month as submitted.
 
 **[Issued items](/docs/team-leads/issued-items/)** — Recording the ID badge, uniform shirt, vest, helmet, door access or team kit issued to a member, marking it returned, who sees it, exports and imports.
 

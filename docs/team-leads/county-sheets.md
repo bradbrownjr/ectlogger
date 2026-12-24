@@ -58,6 +58,8 @@ When that county's team links to the section, click **Edit** and choose it under
 
 You can also use **Edit** on a linked team to list it under its county's name.
 
+**Remove from the list** in the same box takes a county off. It also deletes the monthly figures you typed in for that county on the [section report](/docs/team-leads/section-report/), and says how many months that is. Months you already marked as submitted keep them.
+
 ## Who sees it
 
 The section's team administrators, and its roster managers over the whole team, read every sheet that is shared. A team's own administrators and whole-team roster managers read theirs. An administrator of the site in admin mode can read them too, and the read goes in the site's activity log. Other members, other teams and the public don't see any of them. See [Roles and permissions](/docs/reference/roles-and-permissions/).

@@ -21,7 +21,7 @@ export const nameList = (names: readonly string[]) => names.length < 3 ? names.j
 export function incompleteText(data: Pick<SectionReportData, 'missing' | 'counties' | 'vacant'>): string {
   if (!data.missing.length) return '';
   const expected = data.counties.length - data.vacant.length;
-  return `Incomplete: ${data.missing.length} of ${expected} ${expected === 1 ? 'county is' : 'counties are'} not in the figures. Missing: ${nameList(data.missing)}.`;
+  return `Incomplete: ${data.missing.length} of ${expected} ${expected === 1 ? 'county' : 'counties'} ${data.missing.length === 1 ? 'is' : 'are'} not in the figures. Missing: ${nameList(data.missing)}.`;
 }
 
 /** What one county gave for one figure, in words when it gave none. */
@@ -39,6 +39,37 @@ export const netLines: FigureLine[] = NET_ITEMS.map(({ key, item, label }) => ({
 export const eventLines = (categories: Record<string, string>): FigureLine[] => categoryRows(categories).map((row) => ({
   item: row, label: categories[row].replace(/ events$/, ''), keys: [`count_${row}`, `hours_${row}`],
 }));
+
+const PAIR = ['events', 'person-hours'] as const;
+
+/** Who left a line's figures out, one note for both figures when the same counties did. */
+export function notGiven(line: FigureLine, totals: SectionReportData['totals']): string[] {
+  const names = line.keys.map((key) => nameList(totals[key].not_stated));
+  if (names.length === 1 || names[0] === names[1]) return names[0] ? [`Not given by ${names[0]}`] : [];
+  return names.flatMap((name, index) => name ? [`${index ? 'Person-hours' : 'Events'} not given by ${name}`] : []);
+}
+
+/** The same, a line for each county, for paper: "York: items 7, 9 and 10 person-hours." */
+export function notGivenByCounty(data: Pick<SectionReportData, 'categories' | 'totals'>): string[] {
+  const found = new Map<string, string[]>();
+  for (const { item, keys } of [...netLines, ...eventLines(data.categories)]) {
+    const lacking = keys.map((key) => data.totals[key].not_stated);
+    for (const name of new Set(lacking.flat())) {
+      const only = keys.length === 2 && !lacking.every((names) => names.includes(name)) ? ` ${PAIR[lacking.findIndex((names) => names.includes(name))]}` : '';
+      found.set(name, [...(found.get(name) ?? []), `${item}${only}`]);
+    }
+  }
+  return [...found].map(([name, items]) => `${name}: ${items.length === 1 ? 'item' : 'items'} ${nameList(items)}.`);
+}
+
+/** One county's part in a line, in words. */
+export function countyPart(county: SectionCounty, line: FigureLine): string {
+  if (!isCounted(county) || line.keys.length === 1) return countyFigure(county, line.keys[0]);
+  const [events, hours] = line.keys.map((key) => county.values[key]);
+  if (events === null && hours === null) return 'Not given';
+  return [events === null ? 'events not given' : `${events} ${events === 1 ? 'event' : 'events'}`,
+    hours === null ? 'person-hours not given' : `${formatValue(line.keys[1], hours)} person-hours`].join(', ');
+}
 
 // ---------- Typing in what a county reported ----------
 export type TypedValues = Partial<Record<ReportValueKey, string>>;

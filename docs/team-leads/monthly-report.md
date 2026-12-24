@@ -4,8 +4,8 @@ summary: The ARRL ARES Form 2 monthly EC report. Where each item comes from, cha
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
-review_by: 2027-12-23
+revised: 2026-12-24
+review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/monthly-report/
 ---
@@ -100,7 +100,13 @@ On an ARES team, the administrators are emailed when a month is over, and once a
 
 A submitted month shows the figures and records as they were when you marked it. If the records change later, the page lists the items that now count differently and leaves the submitted figures alone. **Reopen** takes the mark off so the month can be changed and submitted again.
 
-ECTLogger does not send the report to ARRL or to your section.
+ECTLogger does not send the report to ARRL.
+
+## What your section sees
+
+If your team has an active [link to a section](/docs/team-leads/setting-up-a-team/#link-to-a-section-team), its leaders can read the month here once you mark it as submitted: the figures, both texts and the Emergency Coordinator's name. They don't see the activities, people or times behind them. The figures are added into the [section report](/docs/team-leads/section-report/). Reopening the month takes it out until you submit it again.
+
+To stop sharing it, open **Manage**, then **Section**, and turn off **Share the monthly report**.
 
 ## Keep a copy
 

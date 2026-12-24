@@ -18,7 +18,7 @@ export default function SectionReportCounties({ sectionId, data, onSaved }: {
   return <Paper component="section" aria-label="Counties" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
     <Box sx={{ ...managementRow, mb: 1 }}>
       <Typography variant="h6" component="h2">Counties</Typography>
-      <Typography variant="body2" color="text.secondary">{counted} of {data.counties.length} in the figures</Typography>
+      <Typography variant="body2" color="text.secondary">{counted} of {data.counties.length - data.vacant.length} in the figures</Typography>
     </Box>
     {!data.counties.length && <Typography color="text.secondary">
       No counties listed. Add them on <Link component={RouterLink} to={`/teams/${sectionId}/counties`}>Counties</Link>.

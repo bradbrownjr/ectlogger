@@ -1144,6 +1144,19 @@ Tests: `backend/tests/test_team_deletion.py` puts a row in every table that hang
 
 Tests: `backend/tests/test_teams_county_sheets.py`, `backend/tests/county_gate_cases.py`, `frontend/src/utils/countySheets.test.ts`.
 
+## Teams: section report
+
+`app/teams/section_report.py` is ARRL ARES Form 4 ([instructions](https://ares.arrl.org/aresform4instructions.pdf), revision of 11-13-2024), built from what the section's counties reported for the month (revision `0054`). Every item from 4 to 15 is a sum and none can be typed over.
+
+- **A linked team's month counts once it is submitted**, read from `TeamMonthlySubmission.snapshot` while `section_share.monthly_report` is on. Only the figures, the two texts and the EC's name leave the team. Never return more of the snapshot: it holds the activities and people.
+- **`TeamSectionCountyReport`** is what the section typed in for a county. A team's own submitted month replaces it.
+- **A missing figure is never 0.** A total carries `not_stated`, the counties that reported without it, and is null when none gave it.
+- **Marking it as submitted** stores the whole response in `TeamSectionReport.snapshot`, so `build()` returns plain JSON values. The request carries the page's fingerprint and its count of missing counties; either one out of date is a 409.
+- **Who.** `may_see_section_report` is `may_see_counties`; changing it needs `may_manage_counties`.
+- The page shares its rows, header, month picker and page logic (`useMonthReport`) with Form 2, in `components/teams/report/`.
+
+Tests: `backend/tests/test_teams_section_report.py`, with a month worked by hand, `backend/tests/county_gate_cases.py`, `frontend/src/utils/sectionReport.test.ts`, `frontend/src/components/teams/report/SectionReportForm.test.tsx`.
+
 ## Teams: radio plans
 
 A team's radio plan (`teams/radio_plans.py`, `routers/teams_radio_plans.py`,

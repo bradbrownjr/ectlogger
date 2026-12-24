@@ -6,19 +6,18 @@ import ReportSectionTitle from '../../report/ReportSectionTitle';
 import { table, Text } from './reportPrint';
 import type { SectionReportData } from '../../../services/sectionReport';
 import { formatValue, monthLabel } from '../../../utils/monthlyReport';
-import { eventLines, incompleteText, nameList, netLines, STATUS_LABELS } from '../../../utils/sectionReport';
+import { eventLines, incompleteText, netLines, notGivenByCounty, STATUS_LABELS } from '../../../utils/sectionReport';
 
 // ========== THE PRINTED SECTION REPORT ==========
 // Drawn off screen for utils/pdfExport.ts. Each county's figures are in the CSV.
 export default function SectionReportPrintView({ id, data, generatedAt }: { id: string; data: SectionReportData; generatedAt: string }) {
-  const notices = [incompleteText(data), data.submitted ? '' : 'Not marked as submitted. The figures may change.'].filter(Boolean);
+  const incomplete = incompleteText(data);
   const cell = (key: Parameters<typeof formatValue>[0]) => <td className="figure">{formatValue(key, data.totals[key].value) || '-'}</td>;
-  // A sum that lacks a county's figure says so on paper too.
-  const lacking = [...netLines, ...eventLines(data.categories)].flatMap(({ item, keys }) => keys.flatMap((key, index) =>
-    data.totals[key].not_stated.length ? [`Item ${item}${keys.length === 2 ? [' events', ' person-hours'][index] : ''}: not given by ${nameList(data.totals[key].not_stated)}.`] : []));
+  // What the sums lack is said on paper too, whether or not the month was submitted.
+  const lacking = [incomplete, ...notGivenByCounty(data)].filter(Boolean);
   return <ReportPaper id={id}>
     <ReportMasthead eyebrow="ARRL ARES Form 4, monthly SEC report" title={data.section_name} when={monthLabel(data.month)}
-      draftNotice={notices.join(' ') || undefined} />
+      draftNotice={data.submitted ? undefined : 'Not marked as submitted. The figures may change.'} />
     <Box component="table" sx={table}>
       <tbody>
         <tr><td>1</td><td>Section</td><td className="figure">{data.section_name}</td></tr>
@@ -36,7 +35,7 @@ export default function SectionReportPrintView({ id, data, generatedAt }: { id: 
         </tr>)}
       </tbody>
     </Box>
-    {lacking.length > 0 && <Text title="Figures not given" text={lacking.join('\n')} />}
+    {lacking.length > 0 && <Text title="Not in the figures" text={lacking.join('\n')} />}
     <Text title={`DECs and ECs reporting: ${data.reporters}`} text={data.reporter_callsigns.join(', ')} />
     <Text title="Activity details" text={data.texts.activity_details.value} />
     <Text title="Administrative and other comments" text={data.texts.comments.value} />

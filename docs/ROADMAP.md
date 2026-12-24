@@ -171,7 +171,7 @@ A package that cannot be briefed this way is too large. Split it.
 | M1B-5 | Remaining hint entries and the 5.16 training catalog seed, with the IS-200/IS-800 edition conflict left visible | Haiku | none | 5.20 (catalog), 5.16 |
 | M1B-6 | **Adversarial check:** attempt to make a hint of each strength block a save, disable a field, or change a permission outcome, and report what was attempted | Sonnet | think hard | M1B exit criteria |
 
-**M1C — Section Coordinator Tools.** What Maine's Section Emergency Coordinator asked the county ECs for in December 2026, matched to what Teams has in hub section 5.23. Section links, the shares, the county sheets and the section's directory are built ([County sheets](/docs/team-leads/county-sheets/)); nothing below is.
+**M1C — Section Coordinator Tools.** What Maine's Section Emergency Coordinator asked the county ECs for in December 2026, matched to what Teams has in hub section 5.23. Section links, the shares, the county sheets, the section's directory and the Form 4 roll-up are built ([County sheets](/docs/team-leads/county-sheets/), [Section report](/docs/team-leads/section-report/)); nothing below is.
 
 | # | Package | Model | Think | Reads |
 |---|---|---|---|---|
@@ -181,7 +181,6 @@ A package that cannot be briefed this way is too large. Split it.
 | M1C-6 | Opening status report: on a section net, a board with a line per county and a short plain-language check sheet for the operational period. Counties are called first. Net control fills it in by voice, or the county's own station does; earlier reports are kept; prints as a blank sheet. The questions are the section's to set. Settle the default list after the SEC publishes his | Opus | think hard | 5.14, 5.23, [incident planner](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
 | M1C-7 | Exercise year: the section's and each team's planned exercises with type and scope (tabletop, on the air from home, deployed), who took part, messages passed against the goal, and what to fix. Field Day can count. Yearly goals per person and per team are shown as progress and block nothing. Built on drill plans. Waits for M1A and M4-1 | Sonnet | think hard | 5.5, 5.16, 5.23 |
 | M1C-8 | Section meetings: attendance by county from a meeting board, the EC or the named alternate counted as the county present. Waits for M1A-9 and the deputy record in M1B-1 | Sonnet | think | 5.19, 5.22 |
-| M1C-9 | Monthly roll-up for the section: which teams have submitted, their Form 2 figures added into ARRL Form 4's items with the ECs reporting listed by callsign, and an open month marked as incomplete. Figures are typed into ARRL's site by the SEC. A county that reports on ARRL's site or on paper can be entered by the section. Waits for M4-3 | Opus | ultrathink | 5.5, 5.22, 5.23 |
 | M1C-G | **Gate:** what a section leader can read, probed through the API: another section, an ended link, each share turned off, a member who did not agree, EMA site lists, and the workbook and calendar feed as well as the pages | Opus | ultrathink | 5.22, 7, 8 |
 
 **M2 — Onboarding, Import, and Freshness.**

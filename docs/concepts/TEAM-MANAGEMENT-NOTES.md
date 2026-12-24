@@ -954,7 +954,7 @@ A title grants nothing (section 5.20): access follows the link and the section t
 | A simple opening message: operational period, team status, capabilities, in plain language | Custom check-in fields can carry a version of it | No board by county, and no record of who hasn't reported | M1C-6 |
 | About four state exercises a year, Field Day counted, monthly local ones, and a minimum per person | Drill plans hold one net's scenario, objectives and prepared messages | No year plan, no count per person or county | M1C-7 |
 | A second person named, and attendance at the monthly meeting | Designed (5.19, 5.20, 5.22) | Not built | M1B-1, M1C-8 |
-| Service hours each month | Form 2 designed (5.5) | No roll-up to Form 4 | M4-3, M1C-9 |
+| Service hours each month | Form 2 (`teams/monthly_report.py`) and its roll-up to Form 4 (`teams/section_report.py`) are built | None | |
 | A roster of members and their capabilities, kept by each EC | Built | None | |
 
 **A section works before every county does.** Some counties will have no EC, and some ECs will never sign up. If the section's pages only show linked teams, the SEC keeps his spreadsheet. So a section keeps a list of the counties it covers, and for a county with no linked team it fills in the same sheet itself. When that county's team links, the team's sheet takes its place and the section's version stays in history. A county with no EC is shown as vacant. The section's entry is never merged into a team's records.
