@@ -30,7 +30,7 @@ KEY_KIND = "activity"
 record_column = TeamImportRow.record_id
 CONFLICT_SUBJECT = "activity or roster"
 SKIP_UNDECIDED = True
-CORRECT = "Correct it on the activity's page."
+CORRECT = "This differs from what the team already has. Correct it on the activity's page."
 KINDS = ("meeting", "work_session", "drill", "activation")
 PURPOSES = {
     "business_meeting": "Business meeting", "training": "Training", "exercise": "Exercise",
@@ -299,7 +299,8 @@ def _no_overlaps(lines, column):
         for line in sorted(visits, key=lambda row: row.result.apply["entry"][1:3]):
             start, end = line.result.apply["entry"][1:3]
             if last and start < last.result.apply["entry"][2]:
-                message = f"This person's visits overlap in rows {last.number} and {line.number}."
+                first, second = sorted((last.number, line.number))
+                message = f"This person's visits overlap in rows {first} and {second}."
                 _issue(line.result, column, message)
                 if last.result.outcome != "error":
                     _issue(last.result, column, message)
@@ -311,7 +312,9 @@ def _board_matches(board, data, values):
     if (board.name, board.kind, board.opened_at, board.closed_at) != (
             data.name, data.kind, data.starts_at, data.ends_at):
         return False
-    if "place" in values and (board.location_id is not None or board.place_text != values["place"]):
+    # No place on the activity is not a difference: the team's record settings
+    # remove it some days after the close (retention._clear_tag_whereabouts).
+    if "place" in values and (board.location_id is not None or board.place_text not in (None, values["place"])):
         return False
     if "purposes" in values:
         purposes = data.purposes or boards.STARTING_PURPOSES.get(data.kind, [])
@@ -320,22 +323,32 @@ def _board_matches(board, data, values):
     return "note" not in values or board.notes == data.notes
 
 
+# The daily retention pass empties these on any activity closed long enough ago,
+# which most imported ones are. That is not somebody's change. Nobody can edit
+# a closed activity's place, and an edited visit gets a new version and an event.
+CLEARED_BY_RETENTION = {"place_text", "location_id", "task_label", "expected_in_at"}
+
+
 def _snapshot(record):
-    return [getattr(record, column.key) for column in record.__table__.columns]
+    return [getattr(record, column.key) for column in record.__table__.columns
+            if column.key not in CLEARED_BY_RETENTION]
 
 
 def _signature(*values):
     return sha256(json.dumps(values, default=str, sort_keys=True).encode()).hexdigest()
 
 
-def _items(result, data, values, zone):
+def _items(result, data, values, zone, board):
     _, start, end, travel = result.apply["entry"]
     identity = result.apply["identity"]
     preview = {**values, "kind": label_for(TARGETS["kind"], data.kind),
                "purposes": "; ".join(PURPOSES[p] for p in data.purposes or boards.STARTING_PURPOSES.get(data.kind, [])),
                "person": " · ".join(part for part in (identity["name"], identity["callsign"]) if part),
-               "in_at": start.astimezone(zone).isoformat(timespec="minutes"),
-               "out_at": end.astimezone(zone).isoformat(timespec="minutes"), "travel_minutes": travel}
+               "start": f"{values['start']:%H:%M}", "end": f"{values['end']:%H:%M}",
+               "in_at": f"{start.astimezone(zone):%Y-%m-%d %H:%M}",
+               "out_at": f"{end.astimezone(zone):%Y-%m-%d %H:%M}", "travel_minutes": travel}
+    if result.outcome == "unchanged" and board.place_text is None:
+        preview["place"] = None  # removed under the team's record settings
     for field in (*ACTIVITY_FIELDS, "person", "in_at", "out_at", "travel_minutes"):
         value = preview.get(field)
         if value is not None:
@@ -406,7 +419,7 @@ def _preview_group(key, lines, columns, state):
         result.record_id = board.id if board else None
         result.record_created_at = board.logged_at.isoformat() if board else None
         result.apply["data"] = data
-        _items(result, data, values, state.zone)
+        _items(result, data, values, state.zone, board)
     if writes > S.MAX_MEETING_ATTENDEES:
         for line in lines:
             if line.result.outcome in ("create", "update"):

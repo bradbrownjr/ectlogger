@@ -15,6 +15,7 @@ from app.models import (
 )
 from app.main import manager, tag_board_manager, tag_list_manager
 from app.teams.imports import past_activities as P
+from app.teams.retention import apply_retention
 from tests.test_teams_import import call, commit, make_team, make_user, rows_of, upload
 from tests.test_teams_import_assets import csv_rows
 from tests.test_teams_import_gate import NS, client, count, decide, keyed, no_mail, reverse  # noqa: F401
@@ -107,6 +108,8 @@ async def test_grouped_writes_no_outreach_history_and_reversal(client, db, world
     assert "Matched by callsign" in str(rows[1]["messages"])
     assert "2 people from this file" in str(rows[2]["messages"])
     assert rows[1]["membership_id"] == second.id
+    shown = {item["field"]: item["new"] for item in rows[1]["items"]}
+    assert [shown[f] for f in ("start", "end", "in_at", "out_at")] == ["23:00", "01:00", "2025-05-01 00:15", "2025-05-01 01:00"]
     batch = await commit(client, team, owner, draft)
     assert batch["counts"] == {"rows": 3, "created": 2, "error": 1} and batch["reconciled"]
     board = await db.scalar(select(TeamTagBoard))
@@ -235,6 +238,23 @@ async def test_same_activity_under_another_source_name_is_held(client, db, world
     assert await count(db, TeamTagBoard) == 1
     later = await preview(client, team, owner, file({**row, "Date": "2025-04-29"}), namespace="Another spreadsheet")
     assert later["counts"] == {"rows": 1, "create": 1}
+
+
+async def test_retention_clearing_places_is_not_a_change(client, db, world):
+    team, owner, *_ = world
+    batch = await commit(client, team, owner, await preview(client, team, owner, file(BASE)))
+    draft = await preview(client, team, owner, file({**BASE, "Member key": "example-002"}))
+    assert await db.scalar(select(TeamTagBoard.place_text)) == "Example hall"
+    await apply_retention(db)
+    await db.commit()
+    assert await db.scalar(select(TeamTagBoard.place_text)) is None
+    assert (await preview(client, team, owner, file(BASE)))["counts"] == {"rows": 1, "unchanged": 1}
+    extra = await commit(client, team, owner, draft)
+    assert extra["counts"] == {"rows": 1, "updated": 1}
+    for done in (extra, batch):
+        undone = await reverse(client, team, owner, done["id"], done["version"])
+        assert undone["counts"]["reversal"] == {"reversed": 1, "kept": 0}
+    assert await count(db, TeamTagBoard) == 0
 
 
 async def test_timezone_change_requires_another_preview(client, db, world):

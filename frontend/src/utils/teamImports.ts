@@ -511,8 +511,18 @@ export function dependencyMessage(issue: { key: string; kind: string }): string 
   }
 }
 
-export function importRowName(kind: string, row: Pick<TeamImportRow, 'cells' | 'items'>, headers: readonly string[], columns: Record<string, string>): string {
+export function importRowName(kind: string, row: Pick<TeamImportRow, 'cells' | 'items' | 'applied'>, headers: readonly string[], columns: Record<string, string>): string {
   if (kind === 'members') return rowDisplayName(row, headers, columns);
+  if (kind === 'past_activities') {
+    // The activity and who was there, so a match by callsign can be checked without opening the row.
+    // The activity's name may be on another row of the file, and a person who wasn't found has only what was typed.
+    const cell = (field: string) => row.cells?.[headers.indexOf(headerFor(columns, field) ?? '')]?.trim() ?? '';
+    const read = (field: string) => {
+      const value = row.items?.find((entry) => entry.field === field)?.new ?? row.applied?.[field]?.[1];
+      return typeof value === 'string' ? value : '';
+    };
+    return [cell('name') || read('name'), read('person') || cell('callsign') || cell('member_key')].filter(Boolean).join(' · ');
+  }
   const fieldNames = kind === 'equipment' ? ['make_model'] : kind === 'sweeps' ? ['system', 'tested_on']
     : kind === 'capabilities' ? ['band', 'mode'] : kind === 'radio_plans' ? ['plan', 'role', 'frequency', 'network', 'detail'] : ['name'];
   return fieldNames.map((field) => {
