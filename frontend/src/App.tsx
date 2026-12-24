@@ -110,6 +110,8 @@ const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: Theme
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        // The browser draws the calendar and clock icons in these boxes, in black unless told the page is dark.
+        'input[type="date"], input[type="time"], input[type="datetime-local"]': { colorScheme: mode },
         body: {
           '&::-webkit-scrollbar, & *::-webkit-scrollbar': {
             width: 8,

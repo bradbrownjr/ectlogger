@@ -167,13 +167,15 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
         <Typography variant="h6" mr="auto">
           Operating guides
         </Typography>
-        {/* Creation and linking have separate permissions. */}
-        {list.actions.link && (
-          <Button disabled={busy} onClick={link}>
-            Link a guide
-          </Button>
-        )}
-        {list.actions.write && <Button onClick={() => setDialog({ kind: 'Write a guide' })}>Write a guide</Button>}
+        {/* Creation and linking have separate permissions. The two wrap together on a phone. */}
+        <Box display="flex" gap={1}>
+          {list.actions.link && (
+            <Button disabled={busy} onClick={link}>
+              Link a guide
+            </Button>
+          )}
+          {list.actions.write && <Button onClick={() => setDialog({ kind: 'Write a guide' })}>Write a guide</Button>}
+        </Box>
       </Stack>
       {!dialog && (error || files.error) && <Alert severity="error">{error || files.error}</Alert>}
       {list.items.length > 0 && (

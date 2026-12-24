@@ -124,7 +124,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
     {draft.exercise === 'exercise' && <ExerciseBanner />}
     {error && <Alert severity="error">{error}</Alert>}
     {(!options || (editing && !callout)) && !error && <CircularProgress aria-label="Loading the form" />}
-    {options && !error && (!editing || callout) && <Box component="form" noValidate sx={{ colorScheme: (theme) => theme.palette.mode }} onSubmit={(event) => { event.preventDefault(); save(); }}><Stack spacing={2}>
+    {options && !error && (!editing || callout) && <Box component="form" noValidate onSubmit={(event) => { event.preventDefault(); save(); }}><Stack spacing={2}>
       {callout && <Alert severity="info">Saving makes version {callout.revision.number + 1}. Version {callout.revision.number} stays readable, marked replaced, and answers to it are kept.</Alert>}
 
       {/* ========== WHAT IS ASKED ========== */}

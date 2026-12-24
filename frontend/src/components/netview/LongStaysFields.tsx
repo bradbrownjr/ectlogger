@@ -47,8 +47,7 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
       disabled={disabled}
       InputLabelProps={{ shrink: true }}
       {...extra}
-      // The browser draws the calendar icon, black unless told the page is dark
-      sx={(theme) => ({ width: { xs: '100%', sm: width }, '& input': { colorScheme: theme.palette.mode } })}
+      sx={{ width: { xs: '100%', sm: width } }}
     />
   );
 

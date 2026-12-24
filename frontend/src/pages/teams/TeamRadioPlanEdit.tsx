@@ -113,7 +113,7 @@ function Editor({ teamId, planId }: { teamId: number; planId?: number }) {
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {!draft && !error && <CircularProgress aria-label="Loading the radio plan" />}
-    {draft && <Box component="form" noValidate sx={{ colorScheme: (theme) => theme.palette.mode }} onSubmit={(event) => { event.preventDefault(); save(); }}><Stack spacing={2}>
+    {draft && <Box component="form" noValidate onSubmit={(event) => { event.preventDefault(); save(); }}><Stack spacing={2}>
       {/* Shows when this starts or continues a draft beside a plan in force. */}
       {plan?.adopted && <Alert severity="info">Version {plan.adopted.number} stays in force until this draft is adopted.</Alert>}
 

@@ -11,16 +11,19 @@ import { hide, isHidden, SETUP_STEP, showGettingStarted, stepInfo, stepsToDo } f
 // when every step is done or when this administrator hides it (remembered in this browser).
 export default function GettingStarted({ teamId, userId, setupUnfinished }: { teamId: number; userId?: number; setupUnfinished?: boolean }) {
   const [steps, setSteps] = useState<TeamGettingStartedStep[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [hidden, setHidden] = useState(() => isHidden(teamId, userId));
 
   useEffect(() => {
     let active = true;
     // The panel is an extra: a failed read leaves it out rather than showing an error on the home page.
-    teamApi.gettingStarted(teamId).then((response) => { if (active) setSteps(response.data.steps); }).catch(() => undefined);
+    teamApi.gettingStarted(teamId).then((response) => { if (active) setSteps(response.data.steps); }).catch(() => undefined)
+      .finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
   }, [teamId]);
 
-  if (hidden || !(setupUnfinished || showGettingStarted(steps, hidden))) return null;
+  // Waits for the steps, so the count never starts at Setup's one and then jumps.
+  if (!loaded || hidden || !(setupUnfinished || showGettingStarted(steps, hidden))) return null;
   const setup = setupUnfinished ? 1 : 0;
   const todo = [...(setupUnfinished ? [SETUP_STEP(teamId)] : []), ...stepsToDo(steps).map((step) => stepInfo(step.key, teamId))];
   return <Paper component="section" aria-labelledby="team-getting-started" sx={{ p: { xs: 2, sm: 3 } }}>
