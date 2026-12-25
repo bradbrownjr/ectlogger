@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Checkbox, FormControlLabel, FormHelperText, MenuItem, TextField, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
+import SiteRadioEditor, { SharesField } from '../SiteRadioEditor';
 import { SensitiveTextField } from '../../shared/Sensitive';
 import { useManagementMutation } from '../manage/managementRequests';
 import { teamLocationApi, type TeamLocation } from '../../../services/api';
 import { changedFields } from '../../../utils/teamAgencies';
+import { siteRadioProblem } from '../../../utils/siteRadio';
 import {
   BACKUP_POWER_LABELS, BACKUP_POWERS, coordinatesHint, emptyLocationDraft, LOCATION_TYPES, LOCATION_TYPE_LABELS, locationDraftFrom, locationFields,
   locationNameProblem, type LocationDraft,
@@ -26,10 +28,11 @@ export default function LocationDialog({ teamId, location, onClose, onSaved }: {
   const { busy, error, run } = useManagementMutation();
   const set = <K extends keyof LocationDraft>(key: K, value: LocationDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const problem = locationNameProblem(draft.name);
+  const radioProblem = siteRadioProblem(draft.radio);
 
   const submit = () => {
     setTouched(true);
-    if (problem) return;
+    if (problem || radioProblem) return;
     void run('save', 'Could not save the location.', async () => {
       const fields = locationFields(draft);
       if (location) {
@@ -70,10 +73,17 @@ export default function LocationDialog({ teamId, location, onClose, onSaved }: {
       helperText="One already up, or where one can go and how the coax gets in" inputProps={{ maxLength: 1000 }} />
     <TextField label="Radio there now" value={draft.installed_radio} onChange={(e) => set('installed_radio', e.target.value)} fullWidth multiline
       helperText="Only team staff see these" inputProps={{ maxLength: 1000 }} />
+    {/* ---------- What works by radio from there ---------- */}
+    <SiteRadioEditor value={draft.radio} onChange={(radio) => set('radio', radio)} disabled={Boolean(busy)} />
+    <SharesField value={draft.shares_station} onChange={(value) => set('shares_station', value)} />
+    {/* An EOC's lines go on the county sheet (backend app/teams/site_radio.py). */}
+    {draft.location_type === 'eoc' && <FormHelperText>{draft.is_supported
+      ? 'A linked section sees what works here, the backup power and SHARES on your county sheet. Turn that off on Manage, under Section.'
+      : 'A linked section sees an EOC only when the team supports it.'}</FormHelperText>}
     <div>
       <FormControlLabel control={<Checkbox checked={draft.is_supported} onChange={(e) => set('is_supported', e.target.checked)} />}
         label="The team supports this location" />
-      <FormHelperText sx={{ mt: -0.5, ml: 4 }}>Members see only the locations you mark supported, by name and type.</FormHelperText>
+      <FormHelperText sx={{ mt: -0.5, ml: 4 }}>Members see only the locations you mark supported: the name, type and what works by radio.</FormHelperText>
     </div>
   </MemberDialog>;
 }

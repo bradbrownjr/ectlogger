@@ -214,9 +214,10 @@ Under **What the section sees**, each switch saves as soon as you click it:
 - **Share leadership and their contact details** shows the section the people who hold a current title, such as EC or AEC. A person's email and phone numbers appear only if that person turned on **Share my contact details with the section** on their own record.
 - **Share the member list (names, callsigns, titles)** shows every teammate, with the same rule for contact details.
 - **Share the county information sheet** shows the section your [county sheet](/docs/team-leads/county-sheets/).
+- **Share what your EOC can work by radio** adds the bands, modes and last tests at each EOC you support to that sheet.
 - **Share the monthly report** shows the section each month of your [monthly report](/docs/team-leads/monthly-report/#what-your-section-sees) once you mark it as submitted.
 
-All four are on by default. Only teammates are ever shared; Interested, Former and External records are not. The tab shows a **Preview** of what the section sees.
+They are all on by default. Only teammates are ever shared; Interested, Former and External records are not. The tab shows a **Preview** of what the section sees.
 
 On the section team's side, a section team's administrators open **Manage**, then **Section**. **Requests** lists the teams waiting, each with **Accept** and **Decline**. **Linked teams** lists the active links, each with **End link**. The section's own page shows its linked teams under **Teams**.
 

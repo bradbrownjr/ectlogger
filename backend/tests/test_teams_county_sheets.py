@@ -20,6 +20,7 @@ from app.models import (
     Frequency, NetTemplate, TeamAgencyContact, TeamAppointment, TeamCountySheet, TeamHistory, TeamMemberProfile,
     TeamMembership, TeamSectionLink, TeamServedAgency, User,
 )
+from app.schemas import SectionCountyFields
 from app.teams.county_sheets import net_when, workbook
 from app.teams.service import create_team
 from tests.test_teams_custom_fields import build, call
@@ -84,7 +85,7 @@ async def test_a_sheet_is_filled_from_the_teams_records(client, db, owner):
     assert (alternate["titles"], alternate["license_class"], alternate["contact"]) == (["AEC"], "General", None)
     assert sheet["agencies"] == ["Example County EMA"]
     assert [(n["name"], n["when"], n["frequencies"]) for n in sheet["nets"]] == [("Weekly net", "Mondays at 8:00 PM", ["146.550 FM"])]
-    assert sheet["fields"]["meeting_link"] == "https://example.com/meet" and row["missing"] == []
+    assert sheet["fields"]["meeting_link"] == "https://example.com/meet" and row["missing"] == ["eoc_radio"]
     for hidden in ("207-555-0177", "hidden@winlink.org", "Hidden net", "Pat Director", "207-555-0188"):
         assert hidden not in text
     logged = (await db.scalars(select(TeamHistory).where(TeamHistory.action == "team.county_sheet_changed"))).one()
@@ -125,7 +126,7 @@ async def test_the_sections_own_entry_gives_way_and_comes_back(client, db, owner
     body = {"name": "Example County", "fields": {"ec": "Old EC, W1OLD"}}
     added = (await call(client, "POST", path, sec, body)).json()["counties"]
     mine = next(row for row in added if row["name"] == "Example County")
-    assert mine["source"] == "section" and set(mine["missing"]) == {"alternate", "nets", "repeaters"}
+    assert mine["source"] == "section" and set(mine["missing"]) == {"alternate", "nets", "repeaters", "eoc_radio"}
     assert (await call(client, "POST", path, sec, {"name": "EXAMPLE county"})).status_code == 409
     changed = await call(client, "PUT", f"{path}/{mine['id']}", sec, {"name": "Example County", "version": 1, "team_id": team.id})
     rows = changed.json()["counties"]
@@ -190,7 +191,7 @@ async def test_when_a_net_meets(kind, config, expected):
 async def test_the_workbook_uses_the_sections_day_and_a_vacancy_is_not_a_gap():
     evening = datetime(2026, 12, 24, 3, 0, tzinfo=timezone.utc)  # 10 PM on the 23rd in Maine
     row = dict(name="Example", team_name=None, source="section", vacant=True, confirmed_at=evening, missing=["ec", "nets", "confirmed"],
-               section_fields=dict.fromkeys(("ec", "alternate", "contact", "agencies", "other_nets", "repeaters", "meetings", "meeting_link", "website", "events"), ""))
+               section_fields=SectionCountyFields().model_dump())
     book = load_workbook(io.BytesIO(workbook("Example", [row], evening.date(), "America/New_York")))
     assert [c.value for c in book["Counties"][3]][2:] == ["Vacant", "Not stated", "Nets", "2026-12-23"]
     assert [c.value for c in list(book["Example"].iter_rows())[-1]] == ["Last confirmed", "2026-12-23"]

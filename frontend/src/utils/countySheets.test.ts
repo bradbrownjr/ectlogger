@@ -9,7 +9,7 @@ const row = (extra: Partial<SectionCountyRow> = {}): SectionCountyRow => ({
 });
 const team = (leaders: TeamSectionPerson[] | null) => row({ source: 'team', section_fields: null, sheet: {
   team_id: 2, team_name: 'Example ARES', leaders, agencies: [], nets: [{ id: 1, name: 'Monday net', when: 'Mondays', frequencies: [] }],
-  fields: EMPTY_SHEET, confirmed_at: null, missing: [], version: 0 } });
+  eocs: [], fields: EMPTY_SHEET, confirmed_at: null, missing: [], version: 0 } });
 
 describe('county sheets', () => {
   it('says who the EC is, or why that is not known', () => {

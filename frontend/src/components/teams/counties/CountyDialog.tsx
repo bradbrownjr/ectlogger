@@ -3,9 +3,12 @@ import { Alert, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typogra
 import MemberDialog from '../MemberDialog';
 import { useManagementMutation } from '../manage/managementRequests';
 import SheetFields from './SheetFields';
-import { countySheetApi, type SectionCountyRow, type SectionDirectory, type TeamSectionLinkResponse } from '../../../services/api';
+import SiteRadioEditor, { SharesField } from '../SiteRadioEditor';
+import { countySheetApi, type SectionCountyRow, type SiteRadio, type SectionDirectory, type TeamSectionLinkResponse } from '../../../services/api';
 import { plural } from '../../../utils/teamHours';
 import { badLink, EMPTY_COUNTY, SECTION_FIELDS } from '../../../utils/countySheets';
+import { linesToSend, radioDraftFrom, siteRadioProblem } from '../../../utils/siteRadio';
+import { BACKUP_POWER_LABELS, BACKUP_POWERS } from '../../../utils/teamLocations';
 
 // ========== A COUNTY ON THE SECTION'S LIST ==========
 // While a linked team covers the county its own sheet is shown, so only the
@@ -24,6 +27,8 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
   const [teamId, setTeamId] = useState<number | ''>(row?.team_id ?? '');
   const [vacant, setVacant] = useState(row?.vacant ?? false);
   const [fields, setFields] = useState(row?.section_fields ?? EMPTY_COUNTY);
+  const [radio, setRadio] = useState(() => radioDraftFrom(fields.eoc_radio.lines));
+  const setEoc = (part: Partial<SiteRadio>) => setFields((now) => ({ ...now, eoc_radio: { ...now.eoc_radio, ...part } }));
   const { busy, error, run } = useManagementMutation();
   // A team covers one county, so one already placed elsewhere isn't offered.
   const free = links.filter((link) => link.status === 'active' && (link.team_id === row?.team_id || !rows.some((other) => other.id != null && other.team_id === link.team_id)));
@@ -32,7 +37,8 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
   const keepsOwn = listed && row?.source !== 'section';
 
   const save = () => void run('save', 'Could not save the county.', async () => {
-    const data = { name: name.trim(), team_id: teamId === '' ? null : teamId, vacant, fields: keepsOwn ? null : fields };
+    const data = { name: name.trim(), team_id: teamId === '' ? null : teamId, vacant,
+      fields: keepsOwn ? null : { ...fields, eoc_radio: { ...fields.eoc_radio, lines: linesToSend(radio) } } };
     const { data: saved } = listed ? await countySheetApi.changeCounty(sectionId, row.id as number, { ...data, version: row.version as number })
       : await countySheetApi.addCounty(sectionId, data);
     onSaved(saved);
@@ -45,7 +51,7 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
   });
 
   return <MemberDialog title={listed ? 'Edit county' : 'Add a county'} action={listed ? 'Save' : 'Add'} maxWidth="sm" busy={Boolean(busy)} error={error}
-    disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link)} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
+    disabled={!name.trim() || badLink(fields.website) || badLink(fields.meeting_link) || Boolean(siteRadioProblem(radio))} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
     <TextField label="County" value={name} required autoFocus fullWidth inputProps={{ maxLength: 200 }} onChange={(event) => setName(event.target.value)} />
     <TextField select label="Team" value={teamId} fullWidth helperText="A linked team keeps its county's sheet itself"
       onChange={(event) => setTeamId(event.target.value === '' ? '' : Number(event.target.value))}>
@@ -58,6 +64,14 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
       {SECTION_FIELDS.filter(({ key }) => !(vacant && key === 'ec')).map(({ key, label, help, max }) => <TextField key={key} label={label} value={fields[key]} fullWidth
         helperText={help} multiline={max > 200} inputProps={{ maxLength: max }} onChange={(event) => setFields({ ...fields, [key]: event.target.value })} />)}
       <SheetFields value={fields} onChange={setFields} />
+      {/* ---------- The county EOC's radio ---------- */}
+      <SiteRadioEditor title="What works by radio from the EOC" value={radio} onChange={setRadio} disabled={Boolean(busy)} />
+      <TextField select label="Backup power at the EOC" value={fields.eoc_radio.backup_power ?? ''} fullWidth InputLabelProps={{ shrink: true }}
+        SelectProps={{ displayEmpty: true }} onChange={(event) => setEoc({ backup_power: (event.target.value || null) as SiteRadio['backup_power'] })}>
+        <MenuItem value=""><em>Not stated</em></MenuItem>
+        {BACKUP_POWERS.map((power) => <MenuItem key={power} value={power}>{BACKUP_POWER_LABELS[power]}</MenuItem>)}
+      </TextField>
+      <SharesField value={fields.eoc_radio.shares_station} onChange={(value) => setEoc({ shares_station: value })} />
     </>}
     {!covered && keepsOwn && <Alert severity="info">Save, then edit the county again to fill in its sheet.</Alert>}
     {/* Removing the county takes the section's typed figures with it (section_report.py). */}

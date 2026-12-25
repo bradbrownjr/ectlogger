@@ -316,7 +316,7 @@ const FIELD_LABELS: Record<string, string> = {
   sort_order: 'order', body: 'page text', url: 'web address',
   // Equipment fields.
   serial_number: 'serial number', asset_tag: 'asset tag', legal_owner: 'owner', parent_id: 'kit',
-  held_since: 'holder since', held_note: 'holder note', backup_power: 'backup power', radio_position: 'radio spot', antenna_options: 'antenna', installed_radio: 'radio there now', usual_location: 'usually kept at', usual_location_id: 'usually kept at',
+  held_since: 'holder since', held_note: 'holder note', backup_power: 'backup power', radio_position: 'radio spot', antenna_options: 'antenna', installed_radio: 'radio there now', radio_capabilities: 'what works by radio', shares_station: 'SHARES', usual_location: 'usually kept at', usual_location_id: 'usually kept at',
   // Location fields.
   location_type: 'type', is_supported: 'supported', coordinates: 'coordinates', details: 'extra columns',
   // Agency and agency contact fields.

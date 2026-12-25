@@ -5,6 +5,7 @@ import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading } f
 import { buildEquipmentTree, CONDITION_LABELS, flattenEquipment, makeModelLine, personLabel, placeText, STATUS_LABELS as ASSET_STATUS_LABELS } from './teamEquipment';
 import { STATUS_LABELS as COVERAGE_LABELS } from './teamCoverage';
 import { adoptionFacts, groupByCategory, printedDetails } from './teamLibrary';
+import { siteLineTested, siteLineText } from './siteRadio';
 import { locationTypeLabel, radioFacts } from './teamLocations';
 
 // ========== WHAT A BINDER HOLDS ==========
@@ -83,7 +84,7 @@ function locationRows({ locations, coverage }: BinderRecords): TableRow[] {
     const status = reached.get(l.id);
     return { cells: [
       lines(l.name, locationTypeLabel(l.location_type)), status ? COVERAGE_LABELS[status] : '', lines(l.address, l.coordinates),
-      lines(...[...radioFacts(l), ...Object.entries(l.details ?? {})].map(([label, text]) => `${label}: ${text}`), l.notes)] };
+      lines(...l.radio_capabilities.map((line) => `${siteLineText(line)}: ${siteLineTested(line)}`), ...[...radioFacts(l), ...Object.entries(l.details ?? {})].map(([label, text]) => `${label}: ${text}`), l.notes)] };
   });
 }
 

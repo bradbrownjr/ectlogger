@@ -2793,8 +2793,8 @@ class TeamLocation(Base):
     check-in map's parser reads ("43.1, -70.7" or a grid square). details is
     a JSON object of label to value, the other columns of an imported site
     list. address, coordinates, notes and details are encrypted at rest and
-    go only to team staff; a member reads the name and type of a supported
-    location and nothing else (access.may_see_location_details). is_supported
+    go only to team staff; a member reads a supported location's name, type
+    and what works by radio from it (access.may_see_location_details). is_supported
     means the team staffs or serves it. archived_at hides the row from the
     list; it is kept, and an equipment item that points at it keeps the
     pointer."""
@@ -2815,6 +2815,11 @@ class TeamLocation(Base):
     radio_position = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     antenna_options = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     installed_radio = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    # What works by radio from here: a JSON list of schemas.SiteRadioLine
+    # (teams/site_radio.py). NULL is not stated. Members read it for a
+    # supported location, and the section reads it for a supported EOC.
+    radio_capabilities = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
+    shares_station = Column(Boolean, nullable=True)  # takes part in SHARES; NULL is not stated
     is_supported = Column(Boolean, nullable=False, default=False)
     archived_at = Column(UTCDateTime, nullable=True)
     archived_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

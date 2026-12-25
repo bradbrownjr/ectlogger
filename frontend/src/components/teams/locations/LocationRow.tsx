@@ -5,6 +5,7 @@ import UnarchiveOutlinedIcon from '@mui/icons-material/UnarchiveOutlined';
 import CardActionButton from '../../CardActionButton';
 import Sensitive from '../../shared/Sensitive';
 import TitleLink from '../../shared/TitleLink';
+import SiteRadioLines from '../SiteRadioLines';
 import type { TeamLocation } from '../../../services/api';
 import { locationTypeLabel, radioFacts } from '../../../utils/teamLocations';
 
@@ -17,8 +18,8 @@ interface Handlers {
 }
 
 // ========== WHAT A LOCATION SHOWS ==========
-// Name and chips, then what the server sent: the address, coordinates, note and extra columns for team staff, and
-// nothing under the name for a member. Shared by the list rows and the cards.
+// Name and chips, what works by radio from there, then what the server sent only to team staff: the address,
+// coordinates, note and extra columns. Shared by the list rows and the cards.
 function LocationFacts({ location, staff, onOpen }: { location: TeamLocation; staff: boolean; onOpen?: () => void }) {
   const details = [...radioFacts(location), ...Object.entries(location.details ?? {})];
   return <>
@@ -31,6 +32,9 @@ function LocationFacts({ location, staff, onOpen }: { location: TeamLocation; st
       {staff && location.is_supported && <Chip size="small" color="primary" variant="outlined" label="Supported" />}
       {location.archived && <Chip size="small" variant="outlined" label="Archived" />}
     </Box>
+    {/* Everybody who sees the location: they may be sent there. Nothing shows when nothing is stated. */}
+    {location.radio_capabilities.length > 0 && <SiteRadioLines lines={location.radio_capabilities} />}
+    {location.shares_station && <Typography variant="body2" color="text.secondary">Takes part in SHARES</Typography>}
     {/* Staff only: the server sends these to team staff alone. */}
     {location.address && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}><Sensitive kind="address" value={location.address} /></Typography>}
     {location.coordinates && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{location.coordinates}</Typography>}

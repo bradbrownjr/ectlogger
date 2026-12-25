@@ -204,7 +204,7 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Add a past activity | Team administrators and roster managers over the whole team, while the team isn't archived |
 | [Import past activities](/docs/team-leads/importing-past-activities/) from a spreadsheet, or reverse that import | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Record who asked for the team on a drill or activation | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |
-| Read the team's locations by name and type | Teammates (the supported ones only), team administrators, roster managers, library editors, equipment managers, and admins in admin mode. Nobody outside the team, section leaders included |
+| Read the team's locations by name, type and what works by radio | Teammates (the supported ones only), team administrators, roster managers, library editors, equipment managers, and admins in admin mode. Nobody outside the team, section leaders included |
 | See every location, supported or not, with its address, coordinates, notes and other columns | Anyone who holds a permission on the team: team administrators, roster managers, library editors and equipment managers; admins in admin mode |
 | Add, change, archive or restore a location, or import a site list | Team administrators, while the team isn't archived |
 | Read the team's coverage and save a PDF or CSV | Whoever reads its locations. Teammates see supported locations with approximate positions. Staff can see all locations, full-precision positions and notes |

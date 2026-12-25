@@ -1,9 +1,10 @@
 import type { TeamBackupPower, TeamLocation, TeamLocationFields, TeamLocationType } from '../services/api';
 import { parseLocation } from './locationParser';
+import { emptyRadioDraft, linesToSend, radioDraftFrom, siteLineText, type SiteRadioDraft } from './siteRadio';
 
 // ========== TEAM LOCATIONS: LABELS, FILTERING AND THE LOCATION FORM ==========
 // Pure helpers for pages/teams/TeamLocations.tsx. The values match backend/app/teams/locations.py; what a viewer
-// may read is the server's call (a member is sent supported locations by name and type, nothing more).
+// may read is the server's call (a member is sent supported locations by name, type and what works by radio from them).
 
 export const LOCATION_TYPE_LABELS: Record<TeamLocationType, string> = {
   eoc: 'EOC',
@@ -64,12 +65,12 @@ export function matchesChip(location: Pick<TeamLocation, 'archived' | 'is_suppor
   return chip === 'supported' ? location.is_supported : !location.is_supported;
 }
 
-/** Search words all appear in the name, type, address, coordinates, notes or an extra column (the last four only when sent). */
+/** Search words all appear in the name, type, what works by radio, address, coordinates, notes or an extra column (the last four only when sent). */
 export function matchesSearch(location: TeamLocation, query: string): boolean {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const haystack = [location.name, locationTypeLabel(location.location_type), location.address, location.coordinates, location.notes,
-    ...radioFacts(location).flat(), ...Object.entries(location.details ?? {}).flat()].filter(Boolean).join(' ').toLocaleLowerCase();
+    ...location.radio_capabilities.map(siteLineText), ...radioFacts(location).flat(), ...Object.entries(location.details ?? {}).flat()].filter(Boolean).join(' ').toLocaleLowerCase();
   return words.every((word) => haystack.includes(word));
 }
 
@@ -93,18 +94,21 @@ export interface LocationDraft {
   radio_position: string;
   antenna_options: string;
   installed_radio: string;
+  radio: SiteRadioDraft;
+  shares_station: boolean | null;
 }
 
 export const emptyLocationDraft = (): LocationDraft => ({
   name: '', location_type: 'shelter', address: '', coordinates: '', notes: '', is_supported: false,
   backup_power: '', radio_position: '', antenna_options: '', installed_radio: '',
+  radio: emptyRadioDraft(), shares_station: null,
 });
 
 export const locationDraftFrom = (location: TeamLocation): LocationDraft => ({
   name: location.name, location_type: location.location_type, address: location.address ?? '',
   coordinates: location.coordinates ?? '', notes: location.notes ?? '', is_supported: location.is_supported,
   backup_power: location.backup_power ?? '', radio_position: location.radio_position ?? '', antenna_options: location.antenna_options ?? '',
-  installed_radio: location.installed_radio ?? '',
+  installed_radio: location.installed_radio ?? '', radio: radioDraftFrom(location.radio_capabilities), shares_station: location.shares_station,
 });
 
 const text = (value: string) => value.trim() || null;
@@ -114,7 +118,7 @@ export const locationFields = (draft: LocationDraft): Partial<TeamLocationFields
   name: draft.name.trim(), location_type: draft.location_type, address: text(draft.address),
   coordinates: text(draft.coordinates), notes: text(draft.notes), is_supported: draft.is_supported,
   backup_power: draft.backup_power || null, radio_position: text(draft.radio_position), antenna_options: text(draft.antenna_options),
-  installed_radio: text(draft.installed_radio),
+  installed_radio: text(draft.installed_radio), radio_capabilities: linesToSend(draft.radio), shares_station: draft.shares_station,
 });
 
 export const locationNameProblem = (name: string) => (name.trim() ? '' : 'Enter a name.');

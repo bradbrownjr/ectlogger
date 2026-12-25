@@ -24,12 +24,28 @@ Open it from the team's page: **Radio**, then **Locations**. The menu also says 
 4. Enter the **Address**, and the **Coordinates or grid square** if you have them, such as `43.1001, -70.2002` or `FN43pc`. The page warns when it can't read what you typed as coordinates or a grid square, and still saves it.
 5. Add a **Note** for what the team needs to know, such as who holds the key, parking or which door to use.
 6. Under **Setting up a radio there**, record the **Backup power** (none, a place for a portable generator, an inlet to plug one into, or a generator on site), the **Best spot for a radio**, the **Antenna**, and any **Radio there now**.
-7. Tick **The team supports this location** if the team staffs or serves it. Leave it unticked for a place on an agency's list that the team has not agreed to staff.
-8. Click **Add**.
+7. Under **What works by radio from here**, list what you can do from there: see [What works by radio](#what-works-by-radio).
+8. Tick **The team supports this location** if the team staffs or serves it. Leave it unticked for a place on an agency's list that the team has not agreed to staff.
+9. Click **Add**.
+
+## What works by radio
+
+List the bands and modes that work from an EOC, a shelter or any other location, so nobody has to ask on the day. It is about what you can do there. The radio itself goes in **Radio there now**.
+
+1. Choose the **Mode**, then tick every one of the **Bands** it works on.
+2. Choose what it is **Used for**, such as voice net control or a Winlink client. For Winlink, choose the **Path** too.
+3. Click **Add**. Each band gets its own line.
+4. On a line you have tried, enter the **Last tested** date and the **Result**. Change them after the next test.
+
+**Takes part in SHARES** is yes, no or not stated. SHARES is the federal HF program for emergency messages, and its frequencies and stations are For Official Use Only, so don't type them here.
+
+Anything you leave out reads **Not stated**, never "no".
+
+If your team is linked to a section, the section sees the name of each EOC you support, what works there, its backup power and SHARES, on your [county sheet](/docs/team-leads/county-sheets/). It doesn't see the address, notes or equipment, or any other location. To stop sharing it, open **Manage**, then **Section**, and turn off **Share what your EOC can work by radio**.
 
 ## The list
 
-Each location shows its name and type, with a **Supported** tag, its address, coordinates, note, radio details and any other columns an import kept. The icons at the top switch the page between a striped list and cards, and sort it alphabetically or by type. The search box looks in the name, type, address, note and the other columns.
+Each location shows its name and type, with a **Supported** tag, its address, coordinates, note, radio details and any other columns an import kept. The icons at the top switch the page between a striped list and cards, and sort it alphabetically or by type. The search box looks in the name, type, what works by radio, address, note and the other columns.
 
 Under the search box, the first chips narrow by status: **All**, **Supported**, **Not supported** and **Archived**, each with its count. The chips after them narrow by type, and list only the types the team has used.
 
@@ -37,10 +53,10 @@ Under the search box, the first chips narrow by status: **All**, **Supported**, 
 
 A published list of possible shelters can send people to one that is closed. So the list is not public, and a member sees only what the team has chosen to staff.
 
-- **A member** (a trainee, active member or reserve with no permission on the team) sees only the **supported** locations, and only their name and type. Addresses, original coordinates, notes, radio details, and other columns are for staff. On **Coverage**, members can see roughly where each supported location is when it has usable coordinates.
+- **A member** (a trainee, active member or reserve with no permission on the team) sees only the **supported** locations, with their name, type and what works by radio from them. Addresses, original coordinates, notes, the details under **Setting up a radio there**, and other columns are for staff. On **Coverage**, members can see roughly where each supported location is when it has usable coordinates.
 - **Team staff** see every location with all of it. That is anyone who holds a permission on the team: a team administrator, a roster manager (over the whole team or a unit), a library editor or an equipment manager.
 - **Team administrators** are the only ones who add, change, archive, restore or import.
-- **Nobody outside the team** sees the list: not applicants, former members, section leaders, other teams or visitors. An administrator of the site in admin mode can read it, and the read goes in the site's activity log.
+- **Nobody outside the team** sees the list: not applicants, former members, section leaders, other teams or visitors. A linked section reads what works at an EOC on the county sheet instead. An administrator of the site in admin mode can read it, and the read goes in the site's activity log.
 
 Addresses are hidden while Public mode is on, like a member's contact details. They are stored encrypted.
 
