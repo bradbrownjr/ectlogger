@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, CircularProgress, Container, Link, Paper, Stack, Typography } from '@mui/material';
+import Sensitive from '../components/shared/Sensitive';
 import { textingApi, type TextingPublic } from '../services/api';
 import { getErrorMessage } from '../utils/apiErrors';
 import { showNumber, TEXTING_PAGES } from '../utils/textNumbers';
@@ -36,7 +37,10 @@ function TextingPage({ title, children }: { title: string; children: (about: Tex
 }
 
 const Heading = ({ children }: { children: ReactNode }) => <Typography variant="h6" component="h2" sx={{ pt: 1 }}>{children}</Typography>;
-const Help = ({ about }: { about: TextingPublic }) => <Link href={`mailto:${about.support_email}`}>{about.support_email}</Link>;
+// The shared ContactLink adds an icon button, which is for a record, not the middle of a sentence.
+const Help = ({ email }: { email: string | null }) => <Sensitive kind="email" value={email}>
+  <Link href={`mailto:${email}`}>{email}</Link>
+</Sensitive>;
 const Sample = ({ children }: { children: ReactNode }) => <Box component="blockquote"
   sx={{ m: 0, p: 1.5, borderLeft: 4, borderColor: 'primary.main', bgcolor: 'action.hover', overflowWrap: 'anywhere' }}>{children}</Box>;
 
@@ -64,7 +68,7 @@ export function TextingSignUp() {
     <Heading>Stopping</Heading>
     <Typography>
       Reply <strong>STOP</strong> to any text to end texts from every team on ECTLogger, or select Stop texts on your record to end one
-      team&apos;s. Reply <strong>HELP</strong> for help, or write to <Help about={about} />.
+      team&apos;s. Reply <strong>HELP</strong> for help, or write to <Help email={about.support_email} />.
     </Typography>
     <Typography><Link component={RouterLink} to={TEXTING_PAGES.terms}>Terms of Service</Link> · <Link component={RouterLink} to={TEXTING_PAGES.privacy}>Privacy Policy</Link></Typography>
   </>}</TextingPage>;
@@ -87,7 +91,7 @@ export function TextingTerms() {
     <Heading>Stopping and getting help</Heading>
     <Typography>
       <strong>Reply STOP</strong> to any text to opt out. That ends texts from every team on ECTLogger. <strong>Reply HELP for help</strong>, or
-      write to <Help about={about} />.{about.from_number && <> Texts come from {showNumber(about.from_number)}.</>}
+      write to <Help email={about.support_email} />.{about.from_number && <> Texts come from <Sensitive kind="phone" value={showNumber(about.from_number)} />.</>}
     </Typography>
     <Heading>Your phone</Heading>
     <Typography>Sign up only a phone that is yours, and change the number on your record if you get a new one.</Typography>
@@ -130,7 +134,7 @@ export function TextingPrivacy() {
     <Heading>Your choices</Heading>
     <Typography>
       You can stop, change your number, or download what is kept about you from your record on the team&apos;s page. For anything else,
-      write to <Help about={about} />.
+      write to <Help email={about.support_email} />.
     </Typography>
     <Typography>See also the <Link component={RouterLink} to={TEXTING_PAGES.terms}>Terms of Service</Link>.</Typography>
   </>}</TextingPage>;
