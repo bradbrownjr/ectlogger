@@ -14,7 +14,7 @@ from sqlalchemy import delete, func, insert, or_, select, union_all, update
 
 from app import schemas as S
 from app.models import (
-    TeamActivityFile, TeamCallout, TeamExternalKey, TeamImportRow, TeamMemberTag, TeamMemberTagEvent,
+    TeamActivityFile, TeamCallout, TeamExercise, TeamExternalKey, TeamImportRow, TeamMemberTag, TeamMemberTagEvent,
     TeamMonthlySubmission, TeamOpenAction, TeamPlannedActivity, TeamSectionMeetingCounty, TeamServiceRequest, TeamTagBoard,
     TeamTagBoardExport,
 )
@@ -61,7 +61,7 @@ REQUIRED = ACTIVITY_FIELDS[:5]
 # The board's own visits and events are checked against the import's snapshot.
 # These are all the other incoming board relationships in the models.
 BOARD_REFERENCES = (
-    TeamActivityFile, TeamCallout, TeamOpenAction, TeamPlannedActivity, TeamServiceRequest, TeamTagBoardExport,
+    TeamActivityFile, TeamCallout, TeamExercise, TeamOpenAction, TeamPlannedActivity, TeamServiceRequest, TeamTagBoardExport,
 )
 
 

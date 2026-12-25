@@ -34,6 +34,7 @@ import { SessionDetails } from './SessionFields';
 import BoardCode from './BoardCode';
 import BoardDialog, { channels, type Command } from './BoardDialog';
 import ChangeKindDialog from './ChangeKindDialog';
+import ExerciseDialog from '../exercises/ExerciseDialog';
 import MeetingDialog from './MeetingDialog';
 import MeetingDetailsDialog from './MeetingFields';
 import SheetDialog from './SheetDialog';
@@ -60,7 +61,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
   const [failure, setFailure] = useState('');
   const [creditOpen, setCreditOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const [editing, setEditing] = useState<'kind' | 'details' | 'attendees'>();
+  const [editing, setEditing] = useState<'kind' | 'details' | 'attendees' | 'exercise'>();
   const [writing, setWriting] = useState<RecordSection>();
   const [showCode, setShowCode] = useState(false);
   const wideEnough = useMediaQuery<Theme>(theme => theme.breakpoints.up('sm'));
@@ -177,6 +178,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
     actions.write_record && { label: 'Write up', icon: <EditNoteIcon />, menu: [
       !sections.includes('notes') && { label: 'Write notes', onClick: () => setWriting('notes') },
       !sections.includes('after_action') && { label: 'After-action report', onClick: () => setWriting('after_action') },
+      { label: 'Exercise details', onClick: () => setEditing('exercise') },
     ] },
     detail && { label: 'Change', icon: <TuneIcon />, menu: [
       actions.edit_meeting && { label: 'Change purpose', onClick: () => setEditing('details') },
@@ -319,6 +321,8 @@ export default function TagBoard({ team, locations, initial }: Props) {
           </Box>}
         </Stack>
       </Paper>}
+    {editing === 'exercise' && <ExerciseDialog team={team} kind="board" id={view.id} name={view.name}
+      dismiss={() => setEditing(undefined)} done={() => { setEditing(undefined); setNotice('Exercise details saved.'); }} />}
     {creditOpen && <GiveTrainingCredit team={team} board={view.id} close={() => setCreditOpen(false)}
       done={() => { setCreditOpen(false); void refresh(false); }} />}
     {/* ========== WHO IS HERE ========== */}

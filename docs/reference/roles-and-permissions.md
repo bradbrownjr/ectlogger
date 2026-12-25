@@ -206,6 +206,9 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Remove training credit while voiding a visit | Whoever may void the visit and change that person's training records |
 | Read an activity's notes, after-action report and their files | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
 | Write an activity's notes or after-action report, and attach or remove files | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |
+| See the team's year of [exercises](/docs/team-leads/exercises/), and your own count | Teammates, team administrators and roster managers. The names of who took part follow the activity's own rule |
+| See how many exercises each member took part in | Whoever may read everyone's hours |
+| Add an exercise's type, messages and **Counts as an exercise** | For an activity, whoever may write its after-action report. For a planned one, whoever may change it. For a net with no activity, whoever may link the net to the team |
 | Add a past activity | Team administrators and roster managers over the whole team, while the team isn't archived |
 | [Import past activities](/docs/team-leads/importing-past-activities/) from a spreadsheet, or reverse that import | Team administrators and roster managers over the whole team, while the team isn't archived |
 | Record who asked for the team on a drill or activation | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |
@@ -225,6 +228,8 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Read, print or download [section meeting attendance](/docs/team-leads/section-meetings/) | Section administrators, roster managers over the whole section, and admins in admin mode |
 | Enter or remove a county's representative at a section meeting | Section administrators and roster managers over the whole section, while the section isn't archived |
 | Preview a county team's shared meeting attendance | The team's administrators, its linked section's leaders and admins in admin mode. Attendance appears while the link and the team's share are active |
+| Read, print or download every county's exercises | Section administrators, roster managers over the whole section, and admins in admin mode. A county's appear while its link and share are active |
+| Preview a county team's shared exercises | The team's administrators, its linked section's leaders and admins in admin mode, while the link and the team's share are active |
 | Add the team's locations to a net's sites | Anyone who holds a permission on the net's team and may edit the net |
 | Add, change or retire a shared reference | Site administrators in admin mode |
 | Download the Directory | Anyone who may see it, except an admin in admin mode |

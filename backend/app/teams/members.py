@@ -227,6 +227,9 @@ async def member_response(db, membership, user, profile, target, access, *, deta
                 TeamIssuedItem.membership_id == membership.id).order_by(TeamIssuedItem.id))).all()
             result["issued_items"] = [item_response(item, notes=notes) for item in items]
         result["actions"]["issued_items"] = A.may_manage_issued_items(access, target)
+        if A.may_see_own_exercises(access, target):
+            from app.teams.exercises import own_progress
+            result["exercise_progress"] = await own_progress(db, access, now())
         result["actions"]["review_station_tests"] = A.may_review_station_tests(access, target)
         result["write_groups"] = sorted(A.member_write_groups(access, target))
         result["actions"]["review_titles"] = A.may_review_appointment(access)

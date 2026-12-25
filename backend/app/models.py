@@ -4279,6 +4279,26 @@ class TeamPlannedActivity(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamExercise(Base):
+    """What an exercise adds to one planned date, activity or net of the team
+    (teams/exercises.py). Everything is optional, and null means nobody has
+    said, never zero. Exactly one of planned_id, board_id and net_id is set; the row
+    follows a planned date to its activity."""
+    __tablename__ = "team_exercises"
+
+    id = Column(Integer, primary_key=True)
+    planned_id = Column(Integer, ForeignKey("team_planned_activities.id", ondelete="CASCADE"), unique=True)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"), unique=True)
+    net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"), unique=True)
+    exercise_type = Column(String(20))  # schemas.ExerciseType
+    modes = Column(JSON)  # list of schemas.ExerciseMode, or null
+    message_goal = Column(Integer)
+    messages_passed = Column(Integer)
+    # For Field Day and the like: an activity whose kind and purposes don't say so.
+    counts_as_exercise = Column(Boolean, nullable=False, default=False)
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamPlannedAnswer(Base):
     """One member's own answer to "are you coming?" (teams/planned_answers.py).
     starts_at is the time they answered for. It is never attendance."""

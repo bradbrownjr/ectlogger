@@ -291,7 +291,7 @@ describe('settingsForTab', () => {
     const hidden = ['doctrine_profile', 'unit_number_label',
       'section_share.deputy_named', 'section_share.net_participation'].map((key) => ({ key }));
     const shown = [{ key: 'unit_number_start' }, { key: 'section_share.leadership' }, { key: 'section_share.monthly_report' },
-      { key: 'section_share.meeting_attendance' }, { key: 'section_share.capabilities' }];
+      { key: 'section_share.meeting_attendance' }, { key: 'section_share.capabilities' }, { key: 'section_share.exercises' }];
     expect(settingsForTab([...hidden, ...shown], 'settings')).toEqual([shown[0]]);
     expect(settingsForTab([...hidden, ...shown], 'section')).toEqual(shown.slice(1));
   });

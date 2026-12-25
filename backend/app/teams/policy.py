@@ -171,6 +171,12 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("section_share.county_sheet", True, GRANT_TEAM_ADMIN, "5.23", "Share the county information sheet"),
     PolicyEntry("section_share.eoc_radio", True, GRANT_TEAM_ADMIN, "5.23", "Share what your EOC can work by radio"),
     PolicyEntry("section_share.capabilities", True, GRANT_TEAM_ADMIN, "5.22", "Share capability counts"),
+    PolicyEntry("section_share.exercises", True, GRANT_TEAM_ADMIN, "5.22", "Share this year's exercises"),
+    # Shown as progress on the Exercises page (app/teams/exercises.py). Nothing
+    # else reads them. Null, the default, is no goal: the ARES Plan (July 2025)
+    # names no number.
+    PolicyEntry("exercises.team_goal", None, GRANT_TEAM_ADMIN, "5.16", "Goal for the team"),
+    PolicyEntry("exercises.member_goal", None, GRANT_TEAM_ADMIN, "5.16", "Goal for each member"),
 )}
 
 
@@ -182,6 +188,10 @@ TRAINING_KEYS = ("training.start", "training.task_book_edition")
 # accepts null for these and checks the range below.
 RETENTION_KEYS = tuple(k for k in REGISTER if k.startswith("retention."))
 RETENTION_DAYS_MIN, RETENTION_DAYS_MAX = 30, 3650
+
+# A number a year, or null for no goal.
+EXERCISE_GOAL_KEYS = ("exercises.team_goal", "exercises.member_goal")
+EXERCISE_GOAL_MAX = 365
 
 # tag_board.check_minutes: 0 (off) to a day.
 CHECK_MINUTES_MAX = 1440

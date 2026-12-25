@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from app.routers.teams_core import router as teams_core_router, seen_by_teammate
 from app.routers.teams_custom_fields import router as teams_custom_fields_router
 from app.routers.teams_members import router as teams_members_router
+from app.routers.teams_exercises import router as teams_exercises_router
 from app.routers.teams_export import router as teams_export_router
 from app.routers.teams_applications import router as teams_applications_router
 from app.routers.teams_claims import router as teams_claims_router
@@ -88,6 +89,7 @@ router.include_router(teams_tag_boards_router, prefix="/teams")
 router.include_router(teams_planned_router, prefix="/teams")
 router.include_router(teams_tag_devices_router, prefix="/teams")
 router.include_router(teams_coverage_router, prefix="/teams")
+router.include_router(teams_exercises_router, prefix="/teams")
 router.include_router(teams_hours_router, prefix="/teams")
 router.include_router(teams_texting_router, prefix="/teams")
 router.include_router(teams_monthly_report_router, prefix="/teams")

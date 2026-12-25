@@ -361,28 +361,36 @@ def _callsign(value):
     return (value or "").strip().upper() or None
 
 
-async def load_stage_roster(db, team_id, zone, instant):
-    rows = (await db.execute(
+async def load_stage_rosters(db, zones, instant):
+    """Load the same identities and stage histories for all requested teams."""
+    by_team = defaultdict(list)
+    rows = await db.execute(
         select(TeamMembership, User, TeamMemberProfile)
         .outerjoin(User, User.id == TeamMembership.user_id)
         .outerjoin(TeamMemberProfile, TeamMemberProfile.membership_id == TeamMembership.id)
         .options(load_only(User.name, User.callsign, User.gmrs_callsign, User.callsigns, User.previous_callsigns),
                  load_only(TeamMemberProfile.first_name, TeamMemberProfile.last_name, TeamMemberProfile.callsign,
                            TeamMemberProfile.gmrs_callsign))
-        .where(TeamMembership.team_id == team_id).order_by(TeamMembership.id))).all()
+        .where(TeamMembership.team_id.in_(zones)).order_by(TeamMembership.id))
+    for row in rows:
+        by_team[row[0].team_id].append(row)
     changes = defaultdict(list)
     for at, details in await db.execute(
             select(AuditEvent.created_at, AuditEvent.details).where(
                 AuditEvent.action == "team.membership_stage_changed", AuditEvent.target_type == "team",
-                AuditEvent.target_id == team_id)):
+                AuditEvent.target_id.in_(zones))):
         change = json.loads(details)
         changes[change["membership_id"]].append((_utc(at), *change["stage"]))
     for at, member_id in await db.execute(
             select(TeamHistory.created_at, TeamHistory.membership_id).where(
-                TeamHistory.team_id == team_id, TeamHistory.action == "application.approved",
+                TeamHistory.team_id.in_(zones), TeamHistory.action == "application.approved",
                 TeamHistory.membership_id.is_not(None))):
         changes[member_id].append((_utc(at), None, None))
-    return Roster(rows, changes, zone, instant)
+    return {team_id: Roster(by_team[team_id], changes, zone, instant) for team_id, zone in zones.items()}
+
+
+async def load_stage_roster(db, team_id, zone, instant):
+    return (await load_stage_rosters(db, {team_id: zone}, instant))[team_id]
 
 
 # ========== THE TEAM'S ACTIVITIES ==========
@@ -468,6 +476,10 @@ async def _load_rows(db, activities):
                TeamMemberTag.out_at, TeamMemberTag.travel_minutes)
         .where(TeamMemberTag.board_id.in_(board_ids), TeamMemberTag.voided_at.is_(None), TeamMemberTag.pending.is_(False))
         .order_by(TeamMemberTag.id))).all()
+    return check_ins, visits, await net_control(db, net_ids)
+
+
+async def net_control(db, net_ids):
     # Net control: an NCS or Logger, and the managers who may keep any net's
     # log (permissions.py::_manager), other than a site administrator.
     control = defaultdict(set)
@@ -481,7 +493,7 @@ async def _load_rows(db, activities):
         control[net_id].update(managers)
     for accounts in control.values():
         accounts.discard(None)
-    return check_ins, visits, control
+    return control
 
 
 async def _overlapping(db, team_id, first, last):

@@ -5,7 +5,7 @@ import { teamAgencyApi, teamApi, teamLibraryApi, type TeamSettingResponse } from
 import { rosterLayouts } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import {
-  CHECK_MINUTES_MAX, RENEW_MONTHS_MAX, RENEW_MONTHS_MIN, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, SETTING_SECTIONS, settingChips,
+  CHECK_MINUTES_MAX, EXERCISE_GOAL_MAX, RENEW_MONTHS_MAX, RENEW_MONTHS_MIN, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, retentionSettings, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, SETTING_SECTIONS, settingChips,
   settingSectionStartsOpen, settingsForTab, settingsInSection, ungroupedSettings, type SettingSectionId,
 } from '../../../utils/teams';
 import FoldingFormSection from '../../forms/FoldingFormSection';
@@ -54,7 +54,8 @@ export function SettingSwitch({ setting, checked, disabled, pending, onChange }:
 // Numbers whose default is unset: an empty box saves null (no first unit number; no review period,
 // so no record is ever called due or overdue).
 // Blank renewal: an approved background check never comes due again.
-const OPTIONAL_NUMBER_SETTINGS = new Set(['unit_number_start', 'review_period_days', 'background_check.renew_months']);
+const OPTIONAL_NUMBER_SETTINGS = new Set(['unit_number_start', 'review_period_days', 'background_check.renew_months',
+  'exercises.team_goal', 'exercises.member_goal']);
 
 // Settings that name a record of the team, chosen from a list. Each list is the team's own: its agencies,
 // the library items members can read, and its published sign-in sheet layouts.
@@ -75,6 +76,7 @@ function numberRange(key: string): { min: number; max?: number } {
   if (key === 'review_period_days') return { min: REVIEW_PERIOD_MIN, max: REVIEW_PERIOD_MAX };
   if (key === 'background_check.renew_months') return { min: RENEW_MONTHS_MIN, max: RENEW_MONTHS_MAX };
   if (key === 'tag_board.check_minutes') return { min: 0, max: CHECK_MINUTES_MAX };
+  if (key.startsWith('exercises.')) return { min: 1, max: EXERCISE_GOAL_MAX };
   return { min: 1 };
 }
 
@@ -167,7 +169,9 @@ export function SettingField({ setting, input, busy, options, onChange }: {
         ? [input == null || input === '' ? 'Blank: an approved check never comes due again' : `${RENEW_MONTHS_MIN} to ${RENEW_MONTHS_MAX} months`, caption].filter(Boolean).join('. ')
         : setting.key === 'tag_board.check_minutes'
           ? ['Without contact. 0 turns this off', caption].filter(Boolean).join('. ')
-          : caption;
+          : setting.key.startsWith('exercises.')
+            ? [(input == null || input === '') && 'Blank: no goal', caption].filter(Boolean).join('. ')
+            : caption;
     const hintId = `setting-hint-${setting.key}`;
     return <Box>
       <TextField label={setting.label} type="number" size="small" value={input == null ? '' : String(input)}

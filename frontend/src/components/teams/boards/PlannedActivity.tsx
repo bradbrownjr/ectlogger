@@ -23,6 +23,7 @@ import { ComingAnswer, WhosComing } from './ComingAnswer';
 import MeetingDialog from './MeetingDialog';
 import PlanDialog from './PlanDialog';
 import { CancelPlanned, StartPlanned } from './PlannedActions';
+import ExerciseDialog from '../exercises/ExerciseDialog';
 
 const wrap = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' };
 
@@ -35,7 +36,7 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
   const [error, setError] = useState('');
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<'start' | 'change' | 'cancel' | 'record'>();
+  const [dialog, setDialog] = useState<'start' | 'change' | 'cancel' | 'record' | 'exercise'>();
   usePageName(plan?.name);
   // Only the latest answer counts when two reads overlap.
   const request = useRef(0);
@@ -137,6 +138,7 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
         {actions.change && waiting && <Button variant="outlined" onClick={() => setDialog('change')}>Change</Button>}
         {actions.restore && <Button variant="outlined" busy={busy} onClick={() => act(() => plannedApi(team).restore(plan.id, plan.version), () => void load())}>Put it back</Button>}
         <MoreMenu items={[
+          actions.change && { label: 'Exercise details', onClick: () => setDialog('exercise') },
           actions.change && plan.past && { label: 'Move to a new date', onClick: () => setDialog('change') },
           actions.remove && { label: 'Remove from the list', danger: true, disabled: busy,
             onClick: () => void act(() => plannedApi(team).remove(plan.id, plan.version), () => navigate(activityPath(team))) },
@@ -153,6 +155,7 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
     {dialog === 'start' && <StartPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} go={go} />}
     {dialog === 'change' && <PlanDialog team={team} plan={plan} mayShare={plan.actions.share_on_section_calendar} locations={locations} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
     {dialog === 'cancel' && <CancelPlanned team={team} plan={plan} dismiss={() => setDialog(undefined)} done={() => { setDialog(undefined); void load(); }} />}
+    {dialog === 'exercise' && <ExerciseDialog team={team} kind="planned" id={plan.id} name={plan.name} dismiss={() => setDialog(undefined)} done={() => setDialog(undefined)} />}
     {dialog === 'record' && <MeetingDialog team={team} mode="log" planned={plan} locations={locations} dismiss={() => setDialog(undefined)} done={result => go(result.id)} />}
   </Stack>;
 }

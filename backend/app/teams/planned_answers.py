@@ -14,7 +14,7 @@ from collections import Counter
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 
-from app.models import TeamMemberProfile, TeamMembership, TeamPlannedActivity, TeamPlannedAnswer, User
+from app.models import TeamExercise, TeamMemberProfile, TeamMembership, TeamPlannedActivity, TeamPlannedAnswer, User
 from app.teams import access as A
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.members import now
@@ -82,9 +82,10 @@ async def answer(db, access, plan, value):
 
 
 async def drop_plan(db, plan):
-    """Delete a plan with its answers. SQLite doesn't enforce the foreign key,
+    """Delete a plan with its answers and exercise details. SQLite doesn't enforce the foreign key,
     and it reuses ids, so an answer left behind would turn up on a later plan."""
     await db.execute(delete(TeamPlannedAnswer).where(TeamPlannedAnswer.planned_id == plan.id))
+    await db.execute(delete(TeamExercise).where(TeamExercise.planned_id == plan.id))
     await db.delete(plan)
 
 

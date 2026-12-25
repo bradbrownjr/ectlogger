@@ -65,6 +65,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Activities](/docs/team-leads/activities/)** covers planning or starting a meeting, drill or activation, arrivals, places, departures, finding anyone overdue, roll calls, handing over to the next person, running a meeting, and keeping notes and after-action reports.
 
+**[Exercises](/docs/team-leads/exercises/)** covers a year of the team's exercises, the messages passed, goals for the year, and for section leaders, every county's exercises.
+
 **[Team hours](/docs/team-leads/hours/)** covers the hours report: which time counts, fixing the time that doesn't, and downloading the report as a spreadsheet.
 
 **[Monthly report](/docs/team-leads/monthly-report/)** covers ARRL's Form 2: where each item comes from, moving an activity to another item, and marking a month as submitted.

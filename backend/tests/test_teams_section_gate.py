@@ -46,11 +46,13 @@ MARKERS = {
     "monthly_report": "form2-details-marker",
     "meeting_attendance": "Rep Remy",
     "capabilities": '"member_status":"shared"',
+    "exercises": gate.exercise_gate_cases.NAME,
 }
 CALENDAR = "Shared plan marker"
 # Never in anything a section reads, whatever is shared.
 NEVER = (*(s for s in gate.SECRETS if s not in ("county-link-b-secret", "county-link-s-secret", "county-report-s-secret",
-                                                gate.meeting_attendance_gate_cases.SECRET)),
+                                                gate.meeting_attendance_gate_cases.SECRET,
+                                                gate.exercise_gate_cases.NAME)),
          "kept-back@example.com", "207-555-0177", "Unshared plan marker", "Imported EC")
 
 
@@ -69,7 +71,7 @@ async def world(client, db):
     await gate.seed_roster_template(db, w)
     await gate.seed_tag_device(db, w)
     for cases in (gate.guide_gate_cases, gate.radio_plan_gate_cases, gate.callout_gate_cases, gate.coverage_gate_cases,
-                  gate.county_gate_cases, gate.procedure_gate_cases):
+                  gate.county_gate_cases, gate.procedure_gate_cases, gate.exercise_gate_cases):
         await cases.seed(db, w, gate.NOW)
     await gate.sweep_gate_cases.seed(client, db, w)
     await gate.meeting_attendance_gate_cases.seed(db, w)
@@ -127,6 +129,7 @@ async def section_reads(client, w, actor="s_admin", section=None):
         "report": (s + "/section-report", {"month": MONTH}), "report csv": (s + "/section-report.csv", {"month": MONTH}),
         "attendance": (s + "/meeting-attendance", {}), "attendance csv": (s + "/meeting-attendance.csv", {}),
         "capabilities": (s + "/capabilities", {}), "capabilities csv": (s + "/capabilities.csv", {}),
+        "exercises": (s + "/exercises", {}), "exercises csv": (s + "/exercises.csv", {}),
         "search": (s + "/capabilities", {"q": '{"modes":["Packet"]}'}),
         "calendar": (s + "/calendar", DATES), "calendar file": (s + "/calendar/download.ics", DATES),
     }
@@ -237,7 +240,7 @@ async def test_another_sections_leader_reads_nothing(client, db):
     for marker in (*MARKERS.values(), CALENDAR, "agreed@example.com", *NEVER):
         assert not places(reads, marker), (marker, places(reads, marker))
     for path in ("/counties", "/counties/workbook", "/section-report", "/section-report.csv", "/meeting-attendance",
-                 "/meeting-attendance.csv", "/capabilities", "/capabilities.csv"):
+                 "/meeting-attendance.csv", "/capabilities", "/capabilities.csv", "/exercises", "/exercises.csv"):
         response = await client.get(f"/api/teams/{w.S}{path}", headers=gate._headers(w.uid["t_admin"]))
         assert response.status_code in (403, 404), (path, response.status_code)
 
@@ -253,7 +256,8 @@ async def test_only_the_sections_leaders_hold_the_access(client, db):
     async def refused(actor):
         for path in (f"{w.B}/section-share", f"{w.B}/county-sheet", f"{w.S}/counties", f"{w.S}/counties/workbook",
                      f"{w.S}/section-report", f"{w.S}/section-report.csv", f"{w.S}/meeting-attendance",
-                     f"{w.S}/meeting-attendance.csv", f"{w.S}/capabilities", f"{w.S}/capabilities.csv"):
+                     f"{w.S}/meeting-attendance.csv", f"{w.S}/capabilities", f"{w.S}/capabilities.csv",
+                     f"{w.S}/exercises.csv"):
             response = await client.get(f"/api/teams/{path}", headers=gate._headers(w.uid[actor]))
             assert response.status_code in (403, 404), (actor, path, response.status_code)
 

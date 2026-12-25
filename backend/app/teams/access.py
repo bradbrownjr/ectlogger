@@ -2373,6 +2373,43 @@ def may_write_activity_record(a: TeamAccess, board) -> bool:
     return _answers_for_tag_board(a, board)
 
 
+# ---------- The exercise year (app/teams/exercises.py) ----------
+
+def may_see_section_exercises(a: TeamAccess) -> bool:
+    """A year of the exercises its counties share."""
+    return may_see_counties(a)
+
+
+def may_see_exercises(a: TeamAccess) -> bool:
+    """The page: teammates, and a section's leadership for the counties on it."""
+    return may_see_tag_boards(a) or may_see_section_exercises(a)
+
+
+def may_see_exercise_goals(a: TeamAccess) -> bool:
+    """The team's goal, and the viewer's own count."""
+    return may_see_tag_boards(a)
+
+
+def may_see_exercise_counts(a: TeamAccess) -> bool:
+    """How many each member took part in: whoever reads everyone's hours."""
+    return may_see_tag_boards(a) and may_see_team_hours(a)
+
+
+def may_see_own_exercises(a: TeamAccess, t: MemberTarget) -> bool:
+    """This year's count on a member's own record."""
+    return may_see_exercise_goals(a) and t.membership_id == a.membership_id
+
+
+def may_edit_exercise(a: TeamAccess, kind: str, target) -> bool:
+    """Its type, messages and "Counts as an exercise": whoever may change the
+    planned date, write up the activity, or link the net to the team."""
+    if kind == "planned":
+        return may_change_planned_activity(a, target)
+    if kind == "board":
+        return may_write_activity_record(a, target)
+    return kind == "net" and target.team_id == a.team_id and may_link_activity(a)
+
+
 # ---------- Planned activities (app/teams/planned.py) ----------
 
 def may_plan_activity(a: TeamAccess) -> bool:

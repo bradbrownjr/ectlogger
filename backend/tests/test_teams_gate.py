@@ -33,6 +33,7 @@ from typing import Awaitable, Callable, Dict, Optional
 import pytest
 from sqlalchemy import delete, func, select, update
 
+from tests import exercise_gate_cases
 from tests import meeting_attendance_gate_cases
 from tests import binder_gate_cases, callout_gate_cases, county_gate_cases, coverage_gate_cases, guide_gate_cases, procedure_gate_cases, radio_plan_gate_cases, sweep_gate_cases, texting_gate_cases
 from app.database import Base
@@ -54,7 +55,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = (meeting_attendance_gate_cases.SECRET, *callout_gate_cases.SECRETS, *coverage_gate_cases.SECRETS, *county_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, *texting_gate_cases.SECRETS, "tag-place-b-secret", "planned-place-b-secret", "planned-details-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = (meeting_attendance_gate_cases.SECRET, *exercise_gate_cases.SECRETS, *callout_gate_cases.SECRETS, *coverage_gate_cases.SECRETS, *county_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, *texting_gate_cases.SECRETS, "tag-place-b-secret", "planned-place-b-secret", "planned-details-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -1159,6 +1160,7 @@ RADIO_PLAN_CASES = radio_plan_gate_cases.cases(Case, const)
 CALLOUT_CASES = callout_gate_cases.cases(Case, const)
 PROCEDURE_CASES = procedure_gate_cases.cases(Case, const)
 TEXTING_CASES = texting_gate_cases.cases(Case, const)
+EXERCISE_CASES = exercise_gate_cases.cases(Case, const)
 
 
 CASES: Dict[tuple, Case] = {
@@ -1180,6 +1182,7 @@ CASES: Dict[tuple, Case] = {
     **CALLOUT_CASES,
     **PROCEDURE_CASES,
     **TEXTING_CASES,
+    **EXERCISE_CASES,
     **MAINTENANCE_CASES,
     # Teams
     ("GET", "/api/teams"): Case("stranger", lambda w: {}, public=True, staff=False),
@@ -1762,6 +1765,8 @@ async def test_gate(client, db, route, monkeypatch):
         await procedure_gate_cases.seed(db, w, NOW)
     if route in TEXTING_CASES or route[1].endswith("/callouts/text-preview"):
         await texting_gate_cases.seed(db, w, NOW, monkeypatch)
+    if route in EXERCISE_CASES:
+        await exercise_gate_cases.seed(db, w, NOW)
     if route in MAINTENANCE_CASES:
         await seed_maintenance(db, w)
     params = case.params(w)
