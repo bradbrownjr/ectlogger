@@ -1,5 +1,5 @@
 import api, { BACKGROUND_REQUEST_CONFIG } from './api';
-import type { ActivityKind, Header, MeetingPlace, Purpose } from './teamTagBoards';
+import type { ActivityKind, Header, MeetingPlace, Purpose, TrainingSession, TrainingSessionInput } from './teamTagBoards';
 
 // ========== ACTIVITIES PLANNED AHEAD ==========
 // backend/app/routers/teams_planned.py. Not started, so none of these is a tag board.
@@ -15,6 +15,7 @@ export interface PlannedPerson {
   current: boolean;
 }
 export interface Planned {
+  training_session?: TrainingSession | null;
   id: number;
   version: number;
   kind: ActivityKind;
@@ -55,6 +56,7 @@ export interface PlannedDetail extends Planned {
 }
 export interface PlannedList { planned: Planned[]; actions: { plan: boolean; share_on_section_calendar?: boolean } }
 export interface PlannedInput {
+  training_session?: TrainingSessionInput | null;
   kind: ActivityKind;
   name: string;
   starts_at: string;

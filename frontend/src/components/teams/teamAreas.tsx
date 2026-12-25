@@ -13,6 +13,7 @@ import ChecklistIcon from '@mui/icons-material/Checklist';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
@@ -74,6 +75,7 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
       a.see_members_view && area('open-actions', 'Open actions', <AssignmentTurnedInOutlinedIcon />, summaries.openActions ?? openActionsTileText(undefined)),
       a.see_hours && area('hours', 'Hours', <ScheduleIcon />, hoursTileText(team.stats)),
     ] },
+    a.see_tag_boards && area('training', 'Training', <SchoolOutlinedIcon />),
     a.see_directory && { ...area('roster', 'Roster', <GroupsIcon />, rosterTileText(team.stats?.member_count)), keep: 3 },
     a.see_members_view && area('equipment', 'Equipment', <Inventory2OutlinedIcon />, summaries.equipment ?? equipmentTileText(undefined)),
     { label: 'Radio', icon: <SettingsInputAntennaIcon />, menu: [

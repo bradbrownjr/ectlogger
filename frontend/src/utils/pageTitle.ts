@@ -42,6 +42,7 @@ export const PAGE_TITLES: readonly PageTitle[] = [
   { path: '/teams/library', title: 'Shared library' },
   { path: '/teams/invite/:token', title: 'Team invite' },
   { path: '/teams/:teamId', title: 'Team', named: true },
+  { path: '/teams/:teamId/training', title: 'Training', named: true },
   { path: '/teams/:teamId/activities', title: 'Activities' },
   { path: '/teams/:teamId/activities/:activityId', title: 'Activity', named: true },
   { path: '/teams/:teamId/activities/planned/:plannedId', title: 'Planned activity', named: true },

@@ -56,6 +56,11 @@ def split_item(text: str) -> tuple[str, str]:
     return text[:LEGACY_TITLE_LENGTH].rstrip() + "…", text.strip()
 
 
+def themes_text(raw: dict) -> str:
+    """An item's themes as plain text, a line for each, for a reader with no layout."""
+    return "\n".join(f'{theme["title"]}: {"; ".join(theme["points"])}.' for theme in raw.get("themes") or [])
+
+
 def item_key(day: date, text: str) -> str:
     """Stable identity for an item: its day and label.
 
@@ -75,6 +80,7 @@ def iter_items(entries: Iterable[dict]) -> Iterator[ChangelogItem]:
         for section in entry.get("sections", []):
             for raw in section.get("items", []):
                 title, body = split_item(raw["text"])
+                body = "\n".join(filter(None, (body, themes_text(raw))))
                 yield ChangelogItem(
                     day=day,
                     version=entry["version"],

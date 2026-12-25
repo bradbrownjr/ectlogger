@@ -21,6 +21,7 @@ from sqlalchemy import func, insert, select
 from app import schemas as S
 from app.models import TeamMemberTag, TeamMemberTagEvent, TeamTagBoard
 from app.teams import access as A
+from app.teams import training_sessions
 from app.teams import planned
 from app.teams import tag_boards as boards
 from app.teams.history import record_team_history
@@ -219,7 +220,11 @@ async def write_past_boards(db, access, user, activities, recorded):
 async def log_meeting(db, access, user, data):
     """Log a closed board and its visits, including any hand-entered guests."""
     recorded = now()
-    board = TeamTagBoard(**await _past_board_fields(db, access, user, data, recorded))
+    fields = await _past_board_fields(db, access, user, data, recorded)
+    plan = await planned.get_plan(db, access.team_id, data.planned_id) if data.planned_id is not None else None
+    fields["training_session"] = await training_sessions.fields(
+        db, access, fields["purposes"], data, plan.training_session if plan else None)
+    board = TeamTagBoard(**fields)
     db.add(board)
     await db.flush()
     if data.planned_id is not None:
@@ -244,6 +249,7 @@ async def add_attendees(db, access, board, user, data):
 async def edit_meeting(db, access, board, user, data):
     if not A.may_edit_meeting(access, board):
         raise HTTPException(403, boards.DENIED)
+    board.training_session = await training_sessions.fields(db, access, data.purposes, data, board.training_session)
     board.purposes = data.purposes
     if "notes" in data.model_fields_set and (data.notes or None) != board.notes:
         board.notes = data.notes or None

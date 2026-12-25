@@ -144,6 +144,8 @@ For a task, click **I've done this** beside it, check the date (it starts at tod
 
 What you add shows **Reported** until a team lead checks it against your certificate, or signs off the task. Attaching a file doesn't check it. You can edit or remove it while it says Reported. Once a lead has checked it, ask a lead to change it. Other teammates don't see your training.
 
+Open **Training** on your team's page to see coming sessions. Credit staff gave you from an activity says **From** or **Taught at**, with the session name and date. The name opens the activity while you have access to it. **Download my record** includes the session name and date.
+
 ### Your certificate files
 
 Each training record can hold one certificate file. To add one later, or change it, click the edit icon on the line. Under **Certificate file**, click **Attach certificate**, **Replace** or **Remove certificate**, then click **Save**. You can do this while the record says Reported; once a lead has checked it, ask a lead to replace or remove the file.

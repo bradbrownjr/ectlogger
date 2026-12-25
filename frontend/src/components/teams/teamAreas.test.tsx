@@ -21,7 +21,7 @@ const team = (actions: Partial<TeamActions>, kind = 'team'): TeamDetail => ({
 });
 const deployments: CalloutList = { sees_all: true, callouts: [], may_open: true, timezone: 'UTC' };
 
-const teammateAreas = ['activities', 'roster', 'hours', 'library', 'equipment', 'agencies', 'open-actions', 'radio-plans', 'locations', 'coverage', 'binder'];
+const teammateAreas = ['activities', 'roster', 'training', 'hours', 'library', 'equipment', 'agencies', 'open-actions', 'radio-plans', 'locations', 'coverage', 'binder'];
 const paths = (detail: TeamDetail, summaries: AreaSummaries = {}) => [...new Set(teamAreas(detail, summaries, '').flatMap((item) =>
   item.menu ? item.menu.flatMap((entry) => entry ? [entry.to] : []) : [item.to],
 ).map((path) => path?.split('#')[0].replace(/^\/teams\/3\/?/, '')))].sort();

@@ -981,6 +981,28 @@ MEETING_CASES = {
 }
 
 
+# ---------- Training on an activity ----------
+CREDIT = BOARD + "/training-credit"
+CREDIT_COURSE = {"course_key": "is-100"}
+
+
+async def seed_activity_training(db, w):
+    from app.models import TeamTagBoard
+
+    board = await db.get(TeamTagBoard, w.ids["board_id"])
+    board.purposes = ["training"]
+    board.training_session = dict(courses=[CREDIT_COURSE], trainer_ids=[])
+    await db.commit()
+
+
+TRAINING_SESSION_CASES = {
+    ("GET", BOARD_LIST + "/training-options"): Case("b_member", team, teammates=True),
+    ("GET", CREDIT): Case("b_admin", board_params),
+    ("POST", CREDIT): Case("b_admin", board_params, lambda db, w: _const({
+        "courses": [CREDIT_COURSE], "membership_ids": [w.ids["south_rec"]]}), whole_team=True),
+}
+
+
 # ---------- Notes, after-action report and their files ----------
 async def _activity_file(client, db, w):
     from app.models import TeamActivityFile
@@ -1141,6 +1163,7 @@ PROCEDURE_CASES = procedure_gate_cases.cases(Case, const)
 CASES: Dict[tuple, Case] = {
     **BOARD_CASES,
     **MEETING_CASES,
+    **TRAINING_SESSION_CASES,
     **PLAN_CASES,
     **EXPORT_CASES,
     **DEVICE_CASES,
@@ -1708,6 +1731,9 @@ async def test_gate(client, db, route):
     w = await build(db)
     if (route in BOARD_CASES and route != ("POST", BOARD_LIST)) or route in EXPORT_CASES or route in MEETING_CASES:
         await seed_tag_board(db, w)
+    if route[1] == CREDIT:
+        await seed_tag_board(db, w)
+        await seed_activity_training(db, w)
     if route in MEETING_CASES:
         await seed_meeting(db, w, route)
     if route in PLAN_CASES:

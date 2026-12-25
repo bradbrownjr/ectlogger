@@ -24,6 +24,7 @@ from app.config import settings
 from app.models import TeamActivitySeries, TeamPlannedActivity, TeamTagBoard
 from app.teams import access as A
 from app.teams import planned_answers as answers
+from app.teams import training_sessions
 from app.teams import tag_boards as boards
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
@@ -102,7 +103,7 @@ async def roll(db, access):
             team_id=series.team_id, series_id=series.id, regular_on=series.last_on, kind=series.kind, name=series.name,
             starts_at=starts, ends_at=starts + timedelta(minutes=series.minutes), location_id=series.location_id,
             place_text=series.place_text, purposes=series.purposes, details=series.details, ask_answers=series.ask_answers,
-            on_section_calendar=series.on_section_calendar,
+            on_section_calendar=series.on_section_calendar, training_session=series.training_session,
             created_by_id=series.created_by_id, created_at=instant))
     await db.flush()
 
@@ -140,6 +141,7 @@ async def responses(db, access, plans, *, may_share=None):
         TeamActivitySeries.id.in_(ids), TeamActivitySeries.ended_at.is_(None)))} if ids else {}
     said = await answers.summaries(db, access, plans)
     results = []
+    sessions = await training_sessions.sessions(db, access, plans)
     for plan in plans:
         past = plan.ends_at <= instant
         repeats = series.get(plan.series_id)
@@ -151,7 +153,7 @@ async def responses(db, access, plans, *, may_share=None):
             repeat=repeats.repeat if repeats else None, repeat_from=plan.regular_on,
             repeat_last=bool(repeats and repeats.nth == -1), cancelled=plan.cancelled_at is not None, past=past,
             planned_by=labels.get(plan.created_by_id), board_id=plan.board_id, ask_answers=plan.ask_answers, **said[plan.id],
-            on_section_calendar=plan.on_section_calendar,
+            on_section_calendar=plan.on_section_calendar, training_session=sessions.get(plan.id),
             actions=dict(_actions(access, plan, past), share_on_section_calendar=may_share)))
     return results
 
@@ -230,7 +232,8 @@ async def _fields(db, access, data, current=None):
         raise HTTPException(422, OVER)
     if starts > now() + FURTHEST:
         raise HTTPException(422, "Choose a date within the next 3 years.")
-    return dict(kind=data.kind, name=data.name, starts_at=starts, ends_at=ends, location_id=location,
+    session = await training_sessions.fields(db, access, data.purposes, data, current.training_session if current else None)
+    return dict(training_session=session, kind=data.kind, name=data.name, starts_at=starts, ends_at=ends, location_id=location,
                 place_text=data.place.place_text if data.place else None, purposes=data.purposes,
                 details=data.details or None, ask_answers=data.ask_answers, on_section_calendar=share)
 
@@ -319,6 +322,8 @@ async def change_plan(db, access, plan, user, data):
         # An older client can edit this date and the pattern without changing
         # either opt-in, even when this date had its own setting.
         series_fields = dict(fields, on_section_calendar=series.on_section_calendar)
+    if series is not None and "training_session" not in data.model_fields_set and "training" in data.purposes:
+        series_fields = dict(series_fields, training_session=series.training_session)
     share = fields["on_section_calendar"]
     share_changed = share != plan.on_section_calendar or (
         everything and series is not None and data.repeat is not None

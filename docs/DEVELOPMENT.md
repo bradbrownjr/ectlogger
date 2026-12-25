@@ -3098,6 +3098,22 @@ days before each date. A "no" for the current time skips the reminder.
 Tests: `backend/tests/test_teams_planned.py`, `test_teams_planned_emails.py`, `test_teams_planned_answers.py`,
 `frontend/src/utils/planned.test.ts`.
 
+**Training on an activity** (revision `0060`, `teams/training_sessions.py`).
+A date and its board carry the course references and trainer membership IDs.
+The series supplies the next date's starting values. The Training page reads
+the planned list, which resolves names for all dates together. Its calendar
+download gets the course names from the same response. Section calendar
+projections read their own fields.
+
+Credit writes use the team lock and `may_manage_training_records` per
+membership. The two unique indexes on session board, membership and course
+cover catalog keys and team course IDs separately. Confirmed arrivals use
+the board's counted-visit rule. A void and any training removals commit
+together. The source name and date stay with the credit when a board is
+removed. Past-activity import reversal clears the link explicitly because
+SQLite can run without foreign key enforcement. Roster imports preserve an
+exported source description without assigning a board ID.
+
 **Notes, after-action report and files.** `teams/activity_records.py`. Every
 teammate may read them (`may_read_activity_record`); who was there stays limited
 as before. **The list carries only `has_notes` and `has_report`**; the text comes

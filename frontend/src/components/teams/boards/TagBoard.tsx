@@ -29,6 +29,8 @@ import PageToolbar, { type ToolbarItem } from '../../shared/PageToolbar';
 import BackArrow from '../BackArrow';
 import ServiceRequestCard from '../callouts/ServiceRequest';
 import { RecordDialog, RecordSectionCard } from './ActivityRecord';
+import GiveTrainingCredit from './GiveTrainingCredit';
+import { SessionDetails } from './SessionFields';
 import BoardCode from './BoardCode';
 import BoardDialog, { channels, type Command } from './BoardDialog';
 import ChangeKindDialog from './ChangeKindDialog';
@@ -56,6 +58,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
   const [notice, setNotice] = useState('');
   const [acting, setActing] = useState(false);
   const [failure, setFailure] = useState('');
+  const [creditOpen, setCreditOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [editing, setEditing] = useState<'kind' | 'details' | 'attendees'>();
   const [writing, setWriting] = useState<RecordSection>();
@@ -301,6 +304,23 @@ export default function TagBoard({ team, locations, initial }: Props) {
 
     {/* ========== NOTES AND AFTER-ACTION REPORT: first on a past activity, below the people on an open one ========== */}
     {closed && record}
+    {/* ========== TRAINING CREDIT ========== */}
+    {(view.training_session || view.training_credit || actions.give_training_credit) &&
+      <Paper component="section" aria-label="Training" sx={panel}>
+        <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
+          <Typography component="h2" variant="h6">Training</Typography>
+          <SessionDetails session={view.training_session} />
+          {view.training_credit && <Typography variant="body2">
+            {view.training_credit.count} {view.training_credit.count === 1 ? 'person has' : 'people have'} training credit
+            {view.training_credit.people.length > 0 && `: ${view.training_credit.people.map(personLabel).join(', ')}`}
+          </Typography>}
+          {actions.give_training_credit && <Box>
+            <Button onClick={() => setCreditOpen(true)}>Give training credit</Button>
+          </Box>}
+        </Stack>
+      </Paper>}
+    {creditOpen && <GiveTrainingCredit team={team} board={view.id} close={() => setCreditOpen(false)}
+      done={() => { setCreditOpen(false); void refresh(false); }} />}
     {/* ========== WHO IS HERE ========== */}
     {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
     {!detail && attendance(view) && <Typography>{attendance(view)}</Typography>}
@@ -360,12 +380,18 @@ export default function TagBoard({ team, locations, initial }: Props) {
       tagIn={person => void assist('in', person)}
       done={result => {
         dismiss();
-        const undone = 'state' in result && 'after_void' in result && afterVoidText(result.after_void as AfterVoid, personLabel(result), true);
-        if (undone) setNotice(undone);
+        if ('state' in result && 'after_void' in result) {
+          const effect = result.after_void as AfterVoid;
+          const position = afterVoidText(effect, personLabel(result), true);
+          const credit = effect.training_credit && !effect.training_credit.may_remove
+            ? 'Training credit stayed. Team staff who manage this member’s training records can remove it.' : '';
+          const outcome = [position, credit].filter(Boolean).join(' ');
+          if (outcome) setNotice(outcome);
+        }
         if ('opened_at' in result || 'state' in result) {
           saved(result);
           // Many rows changed, and the socket may be down.
-          if (command.kind === 'everyone_out') void refresh(false);
+          if (command.kind === 'everyone_out' || command.kind === 'void') void refresh(false);
         }
         else {
           guestAdded();

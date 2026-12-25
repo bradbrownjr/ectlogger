@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import delete, func, insert, or_, select, union_all
+from sqlalchemy import delete, func, insert, or_, select, union_all, update
 
 from app import schemas as S
 from app.models import (
@@ -330,8 +330,10 @@ CLEARED_BY_RETENTION = {"place_text", "location_id", "task_label", "expected_in_
 
 
 def _snapshot(record):
+    # Course and trainer details were never in the attendance import. Keep
+    # old signatures valid and let reversal detach any later training credit.
     return [getattr(record, column.key) for column in record.__table__.columns
-            if column.key not in CLEARED_BY_RETENTION]
+            if column.key not in CLEARED_BY_RETENTION and column.key != "training_session"]
 
 
 def _signature(*values):
@@ -589,6 +591,10 @@ async def reverse_grouped(db, team, batch, rows, state):
         await db.execute(delete(TeamMemberTagEvent).where(TeamMemberTagEvent.member_tag_id.in_(removed_visits)))
         await db.execute(delete(TeamMemberTag).where(TeamMemberTag.id.in_(removed_visits)))
     if removed_boards:
+        # SQLite does not enforce ON DELETE SET NULL. Keep the credit and its description.
+        from app.models import TeamTrainingRecord
+        await db.execute(update(TeamTrainingRecord).where(
+            TeamTrainingRecord.session_board_id.in_(removed_boards)).values(session_board_id=None))
         await db.execute(delete(TeamExternalKey).where(TeamExternalKey.team_id == team.id,
                          TeamExternalKey.kind == KEY_KIND, TeamExternalKey.record_id.in_(removed_boards)))
         await db.execute(delete(TeamMemberTagEvent).where(TeamMemberTagEvent.board_id.in_(removed_boards)))

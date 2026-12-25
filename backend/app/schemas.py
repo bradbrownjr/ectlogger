@@ -8429,7 +8429,15 @@ class TeamTrainingCertificate(BaseModel):
     uploaded_at: datetime | None = None
 
 
+class TeamTrainingCreditSource(BaseModel):
+    name: str
+    date: date
+    taught: bool
+    board_id: int | None = None
+
+
 class TeamTrainingRecordResponse(BaseModel):
+    session: TeamTrainingCreditSource | None = Field(default=None, exclude_if=lambda value: value is None)
     id: int
     course_key: str | None = None
     course_id: int | None = None
@@ -8816,7 +8824,72 @@ class MeetingPlace(TagBoardInput):
         return self
 
 
+class ActivityCourseRef(TagBoardInput):
+    course_key: str | None = Field(None, max_length=40)
+    course_id: int | None = Field(None, gt=0, strict=True)
+
+    @model_validator(mode="after")
+    def one_course(self):
+        if (self.course_key is None) == (self.course_id is None):
+            raise ValueError("Choose one course")
+        return self
+
+
+class ActivityTrainingInput(TagBoardInput):
+    courses: list[ActivityCourseRef] = Field(default_factory=list, max_length=100)
+    trainer_ids: list[Annotated[int, Field(gt=0, strict=True)]] = Field(default_factory=list, max_length=100)
+    trainer_name: TagLabel | None = None
+    trainer_organization: TagLabel | None = None
+
+
+class ActivityTrainingCourse(ActivityCourseRef):
+    name: str
+
+
+class ActivityTrainingPerson(BaseModel):
+    membership_id: int
+    name: str | None = None
+    callsign: str | None = None
+
+
+class ActivityTrainingSession(ActivityTrainingInput):
+    courses: list[ActivityTrainingCourse]
+    trainers: list[ActivityTrainingPerson]
+
+
+class ActivityCreditPerson(ActivityTrainingPerson):
+    confirmed: bool
+    taught: bool
+
+
+class ActivityCreditOptions(BaseModel):
+    courses: list[ActivityTrainingCourse]
+    people: list[ActivityCreditPerson]
+
+
+class ActivityCreditInput(TagBoardInput):
+    courses: list[ActivityCourseRef] = Field(min_length=1, max_length=100)
+    membership_ids: list[Annotated[int, Field(gt=0, strict=True)]] = Field(min_length=1, max_length=10000)
+
+
+class ActivityCreditSummary(BaseModel):
+    count: int
+    people: list[ActivityTrainingPerson]
+
+
+class ActivityTrainingChoices(BaseModel):
+    courses: list[ActivityTrainingCourse]
+    trainers: list[ActivityTrainingPerson]
+
+
+class ActivityCreditAfterVoid(BaseModel):
+    count: int
+    courses: list[str]
+    may_remove: bool
+
+
 class MeetingFields(TagBoardInput):
+    training_session: ActivityTrainingInput | None = None
     purposes: list[MeetingPurpose] = Field(default_factory=list, max_length=9)
     notes: MeetingNotes | None = None
 
@@ -8904,6 +8977,7 @@ PlannedAnswer = Literal["going", "maybe", "no"]
 
 
 class TeamPlannedFields(TagBoardInput):
+    training_session: ActivityTrainingInput | None = None
     kind: ActivityKind
     name: TagLabel
     starts_at: AwareDatetime
@@ -8981,6 +9055,7 @@ class TeamPlannedPerson(BaseModel):
 
 
 class TeamPlannedResponse(BaseModel):
+    training_session: ActivityTrainingSession | None = None
     id: int
     version: int
     kind: ActivityKind
@@ -9193,6 +9268,7 @@ class TeamMemberTagEdit(TeamTagFields):
 
 
 class TeamMemberTagVoid(TagBoardInput):
+    remove_training_credit: bool | None = None
     version: int = Field(ge=1, strict=True)
     reason: str = Field(min_length=1, max_length=2000)
     channel: TagChannel
@@ -9282,6 +9358,7 @@ class TeamTagAfterVoid(BaseModel):
     activity: str | None
     # The visit began as a move and can't be undone, so no activity has them.
     nowhere: bool
+    training_credit: ActivityCreditAfterVoid | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TeamMemberTagVoided(TeamMemberTagResponse):
@@ -9297,6 +9374,8 @@ class TeamTagClaim(BaseModel):
 
 
 class TeamTagBoardHeader(BaseModel):
+    training_session: ActivityTrainingSession | None = None
+    training_credit: ActivityCreditSummary | None = None
     id: int
     team_id: int
     name: str

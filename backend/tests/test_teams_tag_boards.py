@@ -146,7 +146,9 @@ async def test_limited_header_and_self_channel(client, db, owner):
     for user in (None, users["section_lead"], users["stranger"], users["support"]):
         await request(client, "GET", path + "/header", user, status=403)
     header = await request(client, "GET", path + "/header", member)
-    # The list says whether there are notes. Their text and files come with the one activity.
+    # The list says whether there are notes. Their text and files come with the one activity,
+    # and so does its training. None is sent, so a page drops the courses once they are removed.
+    assert header.pop("training_session") is None and not header["actions"].pop("give_training_credit")
     record = ("notes", "notes_version", "went_well", "to_improve", "follow_up", "report_version", "files", "agenda")
     assert {key: value for key, value in header.items() if key not in record} == (
         await request(client, "GET", f"/{team.id}/tag-boards", member))["boards"][0]

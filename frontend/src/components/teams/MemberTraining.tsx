@@ -10,6 +10,7 @@ import {
   teamApi, type TeamMemberTraining, type TeamTrainingCertificate, type TeamTrainingCourse, type TeamTrainingLevelOutcome,
   type TeamTrainingLevelRecord, type TeamTrainingList, type TeamTrainingRecord, type TeamTrainingRequirement,
 } from '../../services/api';
+import { activityPath } from '../../utils/activities';
 import { blobErrorMessage, saveBlob } from '../../utils/teamExport';
 import { formatFileSize, libraryDownloadName } from '../../utils/teamLibrary';
 import { localDate, memberError } from '../../utils/teams';
@@ -300,7 +301,9 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
     return data.records.find((record) => refs.has(courseRef(record)));
   };
   const listedRefs = new Set((list?.requirements ?? []).flatMap(rowRefs));
-  const otherRecords = data.records.filter((record) => !listedRefs.has(courseRef(record)));
+  const displayed = new Set((list?.requirements ?? []).map(row => rowRecord(row)?.id));
+  const otherRecords = data.records.filter(record => !listedRefs.has(courseRef(record)));
+  const pastCredits = data.records.filter(record => record.session && listedRefs.has(courseRef(record)) && !displayed.has(record.id));
   const strayLevelRecords = levelRecords.filter((record) => !named.includes(record.level));
 
   // ---------- One course record ----------
@@ -312,6 +315,12 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
         {record.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
         {record.current && record.due_soon && <Chip size="small" color="warning" variant="outlined" label="Due soon" sx={{ ml: 1 }} />}
       </Typography>
+      {/* Session credit carries its own date, even if staff edit the completion date later. */}
+      {record.session && <Typography variant="body2" color="text.secondary">
+        <TitleLink to={record.session.board_id ? activityPath(teamId, record.session.board_id) : undefined}>
+          {record.session.taught ? 'Taught at' : 'From'} {record.session.name}, {recordDate(record.session.date)}
+        </TitleLink>
+      </Typography>}
       {record.certificate_number && <Typography variant="body2" color="text.secondary">Certificate {record.certificate_number}</Typography>}
       {record.note && <Typography variant="body2" color="text.secondary">{record.note}</Typography>}
     </Box>
@@ -432,6 +441,11 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
 
     {/* ========== RECORDS NOT ON THE LIST ========== */}
     {strayLevelRecords.map(levelLine)}
+    {/* Older session credits for courses whose latest record is shown above. */}
+    {pastCredits.length > 0 && <Stack spacing={0.5}>
+      <Typography variant="subtitle2" component="h4">Past session credit</Typography>
+      <Box sx={stripedRows}>{pastCredits.map(record => recordRow(record, `session-${record.id}`))}</Box>
+    </Stack>}
     {otherRecords.length > 0 && <Stack spacing={0.5}>
       {named.length > 0 && <Typography variant="subtitle2" component="h4">Other training</Typography>}
       <Box sx={stripedRows}>{otherRecords.map((record) => recordRow(record, `other-${record.id}`))}</Box>

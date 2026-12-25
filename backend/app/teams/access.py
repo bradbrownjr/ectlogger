@@ -1586,6 +1586,12 @@ def may_manage_training_records(a: TeamAccess, t: MemberTarget) -> bool:
     return may_manage_member(a, t)
 
 
+def may_give_activity_training_credit(a: TeamAccess, board) -> bool:
+    """The activity and staff gate. Each person also passes the record rule."""
+    return (may_see_tag_boards(a) and board.team_id == a.team_id and not a.archived
+            and a.is_roster_staff and "training" in (board.purposes or []))
+
+
 def may_add_own_training(a: TeamAccess, t: MemberTarget) -> bool:
     """The member reports a course on their own record. A former,
     interested or external member does not."""

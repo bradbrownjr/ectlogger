@@ -11,6 +11,7 @@ import type { TeamIdentity } from '../../../services/api';
 import { plannedApi, type PlannedDetail } from '../../../services/teamPlanned';
 import { activityPath, kindLabel, kindLabels, plannedPath } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
+import { SessionDetails } from './SessionFields';
 import { purposeLabels } from '../../../utils/meeting';
 import { usePageName } from '../../../utils/pageTitle';
 import { isToday, planEvent, planTimes, planWhen, repeatLabel } from '../../../utils/planned';
@@ -117,6 +118,7 @@ export default function PlannedActivity({ team, id, locations }: { team: number;
           <Typography fontWeight="bold">{planWhen(plan)}</Typography>
           <Typography>{[kindLabels[plan.kind], plan.place].filter(Boolean).join(' · ')}</Typography>
           {repeats && <Typography>{repeats}</Typography>}
+          <SessionDetails session={plan.training_session} />
           {!!plan.purposes.length && <Typography variant="body2" color="text.secondary">{plan.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
           <Typography variant="body2" color="text.secondary">{plan.planned_by && `Planned by ${plan.planned_by}. `}Times are in {zoneName(plan.timezone)}.</Typography>
           {plan.details && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 1 }}>{plan.details}</Typography>}

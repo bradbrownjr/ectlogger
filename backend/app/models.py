@@ -2684,10 +2684,21 @@ class TeamTrainingRecord(Base):
     with its record, and kept when the member leaves."""
     __tablename__ = "team_training_records"
 
+    # Separate indexes enforce uniqueness on each kind of course reference.
+    # A manual record or one detached from a deleted board has a null board.
+    __table_args__ = (
+        Index("uq_training_session_builtin", "session_board_id", "membership_id", "course_key", unique=True),
+        Index("uq_training_session_own", "session_board_id", "membership_id", "course_id", unique=True),
+    )
+
     id = Column(Integer, primary_key=True, index=True)
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), nullable=False, index=True)
     course_key = Column(String(40), nullable=True)
     course_id = Column(Integer, ForeignKey("team_training_courses.id", ondelete="CASCADE"), nullable=True, index=True)
+    session_board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="SET NULL"))
+    session_name = Column(String(200))
+    session_date = Column(Date)
+    session_taught = Column(Boolean)
     completed_on = Column(Date, nullable=True)
     certificate_number = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
     note = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=True)
@@ -4150,6 +4161,7 @@ class TeamTagBoard(Base):
     # are open. At most one per team (tag_devices.choose_meeting).
     on_tablets = Column(Boolean, nullable=False, default=False, server_default="0")
     purposes = Column(JSON)  # schemas.MeetingPurpose
+    training_session = Column(JSON, nullable=True)
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     notes = Column(EncryptedText(TEAM_TAG_PURPOSE))
@@ -4214,6 +4226,7 @@ class TeamActivitySeries(Base):
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     purposes = Column(JSON)
+    training_session = Column(JSON, nullable=True)
     on_section_calendar = Column(Boolean, nullable=False, default=False, server_default="0")
     ask_answers = Column(Boolean, nullable=False, default=False, server_default="0")
     details = Column(EncryptedText(TEAM_TAG_PURPOSE))
@@ -4240,6 +4253,7 @@ class TeamPlannedActivity(Base):
     location_id = Column(Integer, ForeignKey("team_locations.id", ondelete="SET NULL"))
     place_text = Column(EncryptedText(TEAM_TAG_PURPOSE))
     purposes = Column(JSON)
+    training_session = Column(JSON, nullable=True)
     details = Column(EncryptedText(TEAM_TAG_PURPOSE))
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     created_at = Column(UTCDateTime, nullable=False)

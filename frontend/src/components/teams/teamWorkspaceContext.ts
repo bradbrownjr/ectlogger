@@ -12,6 +12,7 @@ export interface TeamWorkspaceData {
   boards?: Header[];
   locations: TeamIdentity[];
   plans?: Planned[];
+  plansError?: unknown;
   callouts?: CalloutList;
   reloadCallouts: () => void;
   reloadActivities: () => void;

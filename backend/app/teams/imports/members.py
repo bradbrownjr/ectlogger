@@ -216,13 +216,20 @@ async def _apply_training(db, team, membership, plan, actor, applied) -> dict:
     from app.teams import training as T
     from app.teams.imports.targets import training_course_key
     refs = {}
-    for name, completed in plan.items():
+    for name, values in plan.items():
         ref = ("key", training_course_key(name))
+        session = values if isinstance(values, dict) else None
+        completed = session["completed_on"] if session else values
         record = T.add_record(db, membership, ref, {"completed_on": completed}, status="reported", actor=actor)
+        if session:
+            record.session_name = session["session_name"]
+            record.session_date = session["session_date"]
+            record.session_taught = session["session_taught"]
         await db.flush()
         record_team_history(db, team.id, "membership.training_added", actor, membership,
                             T.course_details(T.builtin_info(ref[1]), ref, how="import"))
-        applied[name] = [None, R.plain(completed) if completed is not None else True]
+        shown = T.session_export_text(**session) if session else (R.plain(completed) if completed is not None else True)
+        applied[name] = [None, shown]
         refs[name] = record.id
     return refs
 

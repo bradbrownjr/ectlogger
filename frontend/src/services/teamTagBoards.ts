@@ -6,6 +6,25 @@ export interface Person {
   name: string | null;
   callsign: string | null;
 }
+export interface TrainingCourseRef {
+  course_key?: string | null;
+  course_id?: number | null;
+}
+export interface SessionCourse extends TrainingCourseRef { name: string }
+export interface TrainingSessionInput {
+  courses: TrainingCourseRef[];
+  trainer_ids: number[];
+  trainer_name?: string | null;
+  trainer_organization?: string | null;
+}
+export interface TrainingSession extends TrainingSessionInput {
+  courses: SessionCourse[];
+  trainers: Person[];
+}
+export interface CreditPerson extends Person { confirmed: boolean; taught: boolean }
+export interface CreditOptions { courses: SessionCourse[]; people: CreditPerson[] }
+export interface CreditSummary { count: number; people: Person[] }
+
 export type Channel = 'self' | 'radio' | 'phone' | 'in_person' | 'paper';
 export interface Entry {
   id: number;
@@ -66,6 +85,7 @@ export interface AfterVoid {
   /** That activity, for someone who may see it. */
   activity: string | null;
   nowhere: boolean;
+  training_credit?: { count: number; courses: string[]; may_remove: boolean } | null;
 }
 // ========== MEETINGS ==========
 export type Purpose = 'business_meeting' | 'training' | 'exercise' | 'equipment_maintenance' | 'public_service' |
@@ -96,6 +116,7 @@ export interface MeetingAttendees {
   guests: (AttendanceTimes & Omit<Guest, 'unit_id' | 'not_on_roster'>)[];
 }
 export interface MeetingLog extends MeetingAttendees {
+  training_session?: TrainingSessionInput | null;
   kind: ActivityKind;
   name: string;
   /** Null only for a drill or activation. */
@@ -127,6 +148,7 @@ export interface Elsewhere {
 }
 
 export interface Opening {
+  training_session?: TrainingSessionInput | null;
   name: string;
   kind?: ActivityKind | null;
   net_id?: number | null;
@@ -157,6 +179,8 @@ export interface AfterAction {
   follow_up: string | null;
 }
 export interface Header extends Opening {
+  training_session?: TrainingSession | null;
+  training_credit?: CreditSummary | null;
   id: number;
   opened_by: string | null;
   /** Null on an open one with nobody running it. */
@@ -198,7 +222,7 @@ export interface Header extends Opening {
   actions: Record<'see_people' | 'tag_in' | 'tag_others' | 'en_route' | 'assisted_en_route' |
     'add_guest' | 'add_guest_without_unit' | 'handover' | 'close' |
     'start_roll_call' | 'end_roll_call' | 'export' | 'code' | 'tag_out_attendees' | 'everyone_out' |
-    'edit_meeting' | 'write_record' | 'add_attendees' | 'record_request' | 'claim' | 'change_kind' | 'change_line', boolean>;
+    'edit_meeting' | 'write_record' | 'add_attendees' | 'record_request' | 'claim' | 'change_kind' | 'change_line', boolean> & { give_training_credit?: boolean };
 }
 export interface ActivityList {
   boards: Header[];
@@ -338,9 +362,13 @@ export function tagBoards(team: number) {
     showOnTablets: (id: number) => api.post<Header>(`${root}/${id}/tablets`),
     meetingOptions: (params: { name?: string; kind?: ActivityKind; board_id?: number }) =>
       api.get<MeetingOptions>(`${root}/meeting-options`, { params }),
+    trainingOptions: () => api.get<{ courses: SessionCourse[]; trainers: Person[] }>(`${root}/training-options`),
+    creditOptions: (id: number) => api.get<CreditOptions>(`${root}/${id}/training-credit`),
+    giveCredit: (id: number, data: { courses: TrainingCourseRef[]; membership_ids: number[] }) =>
+      api.post<CreditSummary>(`${root}/${id}/training-credit`, data),
     logMeeting: (data: MeetingLog) => api.post<Header>(`${root}/meetings`, data),
     addAttendees: (id: number, data: MeetingAttendees) => api.post<Header>(`${root}/${id}/attendees`, data),
-    editMeeting: (id: number, data: { purposes: Purpose[] }) => api.put<Header>(`${root}/${id}/meeting`, data),
+    editMeeting: (id: number, data: { purposes: Purpose[]; training_session?: TrainingSessionInput | null }) => api.put<Header>(`${root}/${id}/meeting`, data),
     /** version: notes_version as it was read. The server refuses the save if somebody saved since. */
     saveNotes: (id: number, notes: string | null, version: number) => api.put<Header>(`${root}/${id}/notes`, { notes, version }),
     saveReport: (id: number, data: AfterAction, version: number) => api.put<Header>(`${root}/${id}/after-action`, { ...data, version }),
@@ -375,7 +403,7 @@ export function tagBoards(team: number) {
     edit: (id: number, row: number, data: Fields & { version: number; in_at?: string; out_at?: string; en_route_at?: string }) =>
       api.patch<Visit>(`${root}/${id}/tags/${row}`, data),
     afterVoid: (id: number, row: number) => api.get<AfterVoid>(`${root}/${id}/tags/${row}/after-void`),
-    void: (id: number, row: number, data: { version: number; channel: Channel; reason: string }) =>
+    void: (id: number, row: number, data: { version: number; channel: Channel; reason: string; remove_training_credit?: boolean }) =>
       api.post<Visit & { after_void: AfterVoid }>(`${root}/${id}/tags/${row}/void`, data),
   };
 }

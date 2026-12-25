@@ -7,6 +7,7 @@ export { default as MeetingAttendance } from './MeetingAttendance';
 export { default as SectionCapabilities } from './SectionCapabilities';
 export { default as SectionReport } from './SectionReport';
 export { default as TeamActivities } from './TeamActivities';
+export { default as TeamTraining } from './TeamTraining';
 export { default as TeamAgencies } from './TeamAgencies';
 export { default as TeamApply } from './TeamApply';
 export { default as TeamAssetPage } from './TeamAssetPage';

@@ -26,8 +26,8 @@ PRIVATE = ("KC1MEMB", "Member", PRIVATE_STATION, "Portable Backup Private", "Pri
 VOICE = dict(band="60m", mode="SSB", function=None, path=None)
 CLIENT = dict(band="40m", mode="VARA", function="winlink_client", path="rf_gateway")
 FULL_SEARCH = dict(bands=["60m"], modes=["SSB"])
-COMMON_LABELS = ["HF voice", "HF Winlink", "VHF/UHF FM voice", "DMR", "D-STAR", "System Fusion", "Packet", "APRS",
-                 "GMRS", "Winlink RMS gateway"]
+COMMON_LABELS = ["HF voice", "HF Winlink", "VHF/UHF FM", "DMR", "D-STAR", "Fusion", "Packet", "APRS",
+                 "GMRS", "RMS gateway"]
 
 
 def _line(combination, result=None):

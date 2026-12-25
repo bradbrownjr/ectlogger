@@ -29,6 +29,9 @@ import { teamViewKey } from '../../utils/teams';
 const PRINT_ID = 'meeting-attendance-print';
 const countyKey = (county: AttendanceCounty) => county.county_id === null ? `team-${county.team_id}` : `county-${county.county_id}`;
 const count = (county: AttendanceCounty) => `${county.attended} of ${county.counted}`;
+// The table covers twelve months, so the month and day say which meeting. Its year is in the details.
+const shortDate = (meeting: AttendanceMeeting) =>
+  new Date(`${meeting.date}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const meetingLabel = (meeting: AttendanceMeeting) => `${recordDate(meeting.date)} · ${meeting.name}`;
 
 // Ids, not rows: a refused save reloads the grid, and the dialog then shows
@@ -60,6 +63,16 @@ function MeetingTitle({ sectionId, meeting }: { sectionId: number; meeting: Atte
     <TitleLink to={meeting.may_open ? `/teams/${sectionId}/activities/${meeting.id}` : undefined}>{meeting.name}</TitleLink>
     <Typography variant="body2">{recordDate(meeting.date)}{meeting.open && ' · In progress'}</Typography>
   </Box>;
+}
+
+// A column heading is the date alone when every meeting has the same name.
+function MeetingHeading({ sectionId, meeting, named }: { sectionId: number; meeting: AttendanceMeeting; named: boolean }) {
+  return <TableCell sx={{ px: 1, whiteSpace: 'nowrap' }} title={meetingLabel(meeting)}>
+    <TitleLink to={meeting.may_open ? `/teams/${sectionId}/activities/${meeting.id}` : undefined}>{shortDate(meeting)}</TitleLink>
+    {(named || meeting.open) && <Typography variant="caption" color="text.secondary" display="block" noWrap sx={{ maxWidth: 110 }}>
+      {meeting.open ? 'In progress' : meeting.name}
+    </Typography>}
+  </TableCell>;
 }
 
 function CellDetails({ cell }: { cell: AttendanceCell }) {
@@ -97,6 +110,7 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
   const month = data?.month ?? asked;
   const attendance = sectionMeetingsApi(sectionId, month);
 
+  const sameName = new Set(data?.meetings.map((meeting) => meeting.name)).size < 2;
   const selected = findSelected(data, selection);
 
   const change = async (remove: boolean) => {
@@ -112,11 +126,12 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
   };
   const close = () => { clearError(); setSelection(undefined); };
   const cellButton = (county: AttendanceCounty, meeting: AttendanceMeeting, cell: AttendanceCell) =>
-    <Button sx={{ minHeight: 44, px: 0, justifyContent: 'flex-start', textAlign: 'left', textTransform: 'none', overflowWrap: 'anywhere' }}
+    <Button sx={{ minHeight: 44, minWidth: 44, px: 0, justifyContent: 'flex-start', textTransform: 'none', whiteSpace: 'nowrap',
+      color: cell.status === 'present' ? 'success.main' : 'text.secondary' }}
       aria-label={`${county.name}, ${meetingLabel(meeting)}, ${attendanceLabels[cell.status]}`}
       onClick={() => { clearError(); setTyped(cell.represented_by ?? '');
         setSelection({ countyId: county.county_id, teamId: county.team_id, meetingId: meeting.id }); }}>
-      {attendanceLabels[cell.status]}{cell.represented_by && !cell.who.length && ' · Entered by the section'}
+      {attendanceLabels[cell.status]}
     </Button>;
 
   return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}>
@@ -138,6 +153,9 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
         {data.meetings.length > 0 && data.counties.length === 0 && <Alert severity="info">Add counties from Counties.</Alert>}
 
         {/* ========== DESKTOP GRID ========== */}
+        {/* The meetings' one name is given once, not over every column. */}
+        {data.meetings.length > 0 && data.counties.length > 0 && sameName &&
+          <Typography color="text.secondary" sx={{ display: { xs: 'none', md: 'block' } }}>{data.meetings[0].name}</Typography>}
         {data.meetings.length > 0 && data.counties.length > 0 &&
           <TableContainer component={Paper} {...frozenTableProps}
             sx={(theme) => ({ ...frozenTableSx(theme), display: { xs: 'none', md: 'block' } })}>
@@ -146,16 +164,14 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
                 <TableCell>County</TableCell>
                 {/* Before the meetings, so a full year doesn't push it off the screen. */}
                 <TableCell>Attended</TableCell>
-                {data.meetings.map((meeting) => <TableCell key={meeting.id} sx={{ minWidth: 140 }}>
-                  <MeetingTitle sectionId={sectionId} meeting={meeting} />
-                </TableCell>)}
+                {data.meetings.map((meeting) => <MeetingHeading key={meeting.id} sectionId={sectionId} meeting={meeting} named={!sameName} />)}
               </TableRow></TableHead>
               <TableBody>{data.counties.map((county) => <TableRow key={countyKey(county)} sx={(theme) => ({
                 '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
               })}>
-                <TableCell scope="row" role="rowheader" sx={{ minWidth: 120, maxWidth: 180, overflowWrap: 'anywhere' }}>{county.name}</TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>{count(county)}</TableCell>
-                {data.meetings.map((meeting, index) => <TableCell key={meeting.id}>{cellButton(county, meeting, county.cells[index])}</TableCell>)}
+                <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, maxWidth: 240, overflowWrap: 'anywhere' }}>{county.name}</TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>{county.counted ? count(county) : '-'}</TableCell>
+                {data.meetings.map((meeting, index) => <TableCell key={meeting.id} sx={{ px: 1 }}>{cellButton(county, meeting, county.cells[index])}</TableCell>)}
               </TableRow>)}</TableBody>
             </Table>
           </TableContainer>}
@@ -168,12 +184,14 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
               <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 44, overflowWrap: 'anywhere' }}>
                 <Stack>
                   <Typography>{county.name}</Typography>
-                  <Typography variant="body2">Attended {count(county)}</Typography>
-                  {last && <Typography variant="body2">Last attended {meetingLabel(last)}</Typography>}
+                  <Typography variant="body2" color="text.secondary">
+                    {county.counted ? `Attended ${count(county)}${last ? `, last ${recordDate(last.date)}` : ''}` : attendanceLabels[county.cells[0].status]}
+                  </Typography>
                 </Stack>
               </AccordionSummary>
               <AccordionDetails><Stack spacing={1}>
-                {data.meetings.map((meeting, index) => <Box key={meeting.id}>
+                {data.meetings.map((meeting, index) => <Box key={meeting.id} sx={{ display: 'grid', alignItems: 'center', gap: 1,
+                  gridTemplateColumns: 'minmax(0, 1fr) auto', justifyItems: 'start' }}>
                   <MeetingTitle sectionId={sectionId} meeting={meeting} />
                   {cellButton(county, meeting, county.cells[index])}
                 </Box>)}
@@ -207,7 +225,7 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
           <ReportPaper id={PRINT_ID}>
             <ReportMasthead eyebrow="Meeting attendance by county" title={data.section_name} when={`Year ending ${monthLabel(data.month)}`} />
             {data.counties.map((county) => <Box key={countyKey(county)} data-pdf-avoid-break="true" sx={{ overflowWrap: 'anywhere' }}>
-              <ReportSectionTitle>{county.name} · attended {count(county)}</ReportSectionTitle>
+              <ReportSectionTitle>{county.name}{county.counted > 0 && ` · attended ${count(county)}`}</ReportSectionTitle>
               <Box component="table" sx={{ ...table, tableLayout: 'fixed' }}><tbody>
                 {data.meetings.map((meeting, index) => <tr key={meeting.id}>
                   <td>{meetingLabel(meeting)}{meeting.open && ' · In progress'}</td>

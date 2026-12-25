@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
+import { Alert, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
 import type { TeamIdentity } from '../../../services/api';
 import { tagBoards, type ActivityKind, type Header } from '../../../services/teamTagBoards';
@@ -38,6 +38,9 @@ export default function ChangeKindDialog({ team, board, locations, dismiss, done
       {board.is_meeting ? "Once someone is tagged in or it closes, a meeting or work session can't become a drill or activation."
         : "Once someone is tagged in or it closes, it can't become a meeting or work session."}
     </Typography>}
+    {/* Crossing between sign-in styles resets the activity's purposes. */}
+    {kind && crosses(kind) && board.training_session &&
+      <Alert severity="info">Saving will remove the training courses and trainers from this activity.</Alert>}
     {needsPlace && <PlaceChoice value={place} onChange={setPlace} locations={locations} />}
   </MemberDialog>;
 }

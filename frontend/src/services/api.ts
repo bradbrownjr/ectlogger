@@ -1857,6 +1857,7 @@ export interface TeamTrainingList {
   task_book_tasks_offered?: boolean;
 }
 export interface TeamTrainingRecord {
+  session?: { name: string; date: string; taught: boolean; board_id?: number | null } | null;
   id: number;
   course_key?: string | null;
   course_id?: number | null;
