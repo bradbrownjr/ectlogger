@@ -545,6 +545,22 @@ async def test_the_public_page_says_who_and_what_only_while_sign_ups_are_open(cl
     assert FULL["account_sid"] not in shown.text and "secret" not in shown.text
 
 
+async def test_the_number_to_expect_shows_once_entered_and_only_to_people_signed_in(client, db, world):
+    _, pat, (team, _) = world
+    await site(db, "signup", from_number=None)
+    assert (await call(client, "GET", team, pat)).json()["texts_from"] is None
+    row = await db.get(TextingSettings, 1)
+    row.from_number = FULL["from_number"]
+    await db.commit()
+    assert (await call(client, "GET", team, pat)).json()["texts_from"] == FULL["from_number"]
+    assert (await client.get("/api/texting", headers=auth_headers(pat))).json()["from_number"] == FULL["from_number"]
+    guest = await client.get("/api/texting")
+    assert guest.json()["open"] and FULL["from_number"] not in guest.text and "833" not in guest.text
+    row.mode = "off"
+    await db.commit()
+    assert (await call(client, "GET", team, pat)).json()["texts_from"] is None
+
+
 async def test_deleting_a_team_deletes_its_agreements_and_keeps_the_bill(client, db, world, twilio):
     from app.services.net_purge import delete_table_rows
     _, pat, (team, _) = world

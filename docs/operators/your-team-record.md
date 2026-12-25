@@ -205,7 +205,9 @@ When your team can use texts, the **Contact and sharing** tab has a section call
 
 If the section says ECTLogger can't send texts yet, you are done for now. Your sign-up is saved, and you can confirm your number once texts are turned on.
 
-The number is separate from the **Cell phone** on your record, and your team isn't shown it. It is the same for every team you are on, so you confirm it once. **Change number** stops texts from your other teams too, and the page names them, so sign up again on your record there.
+**Texts come from** is the number to expect. It appears once your administrator has entered it.
+
+The number you sign up with is separate from the **Cell phone** on your record, and your team isn't shown it. It is the same for every team you are on, so you confirm it once. **Change number** stops texts from your other teams too, and the page names them, so sign up again on your record there.
 
 When a text asks whether you can help, reply **1** if you are available, **2** if not, or **3** if you want a call. Send only the number. Your team's leaders can read anything else you write, but it isn't counted as an answer. You can also open the link and answer there, which lets you add times.
 

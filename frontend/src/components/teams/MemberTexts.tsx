@@ -91,6 +91,9 @@ export default function MemberTexts({ teamId }: { teamId: number }) {
         <Button color="error" disabled={busy} onClick={() => void run(() => textingApi.stop(teamId))} sx={{ minHeight: 44 }}>Stop texts</Button>
       </Stack>
     </>}
+    {texts.texts_from && <Typography variant="body2" color="text.secondary">
+      Texts come from <Sensitive kind="phone" value={showNumber(texts.texts_from)} />.
+    </Typography>}
     {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
   </Stack></Full>;
 }

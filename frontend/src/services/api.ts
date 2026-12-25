@@ -1031,6 +1031,8 @@ export interface OwnTexting {
   code_sent: boolean;
   /** This phone replied STOP before: it must text START to this number before a code can reach it. */
   text_start_to: string | null;
+  /** The number texts come from, once an administrator has entered it. */
+  texts_from: string | null;
   /** Teams whose texts stop too if the number changes. */
   other_teams: string[];
 }

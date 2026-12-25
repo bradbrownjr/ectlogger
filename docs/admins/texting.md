@@ -59,7 +59,7 @@ Members sign up behind a sign-in, so say that in the application and point to th
 |---|---|
 | **Account SID** and **Auth token** | The account's main page |
 | **API key SID** and **API key secret** | API keys. Create a standard key for ECTLogger. Twilio shows the secret once |
-| **Phone number** | The number you bought |
+| **Phone number** | The number you bought. Signed-in people see it on their team record and the terms page. Guests don't |
 
 ECTLogger sends with the API key, so you can cancel that key without changing the account's own password. The secret and the token are stored encrypted and never shown again. Leave either box empty to keep the one that is saved.
 

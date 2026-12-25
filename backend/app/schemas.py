@@ -10318,6 +10318,7 @@ class OwnTexting(BaseModel):
     code_sent: bool
     # The phone replied STOP before, so no code reaches it until it texts START to this number.
     text_start_to: str | None
+    texts_from: str | None
     other_teams: list[str]
 
 

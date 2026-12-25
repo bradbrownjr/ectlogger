@@ -134,6 +134,7 @@ async def status(db, team, access, user):
         "number": number.number if number else None, "suggested_number": suggested,
         "confirmed": number is not None and number.confirmed_at is not None,
         "code_sent": waiting, "text_start_to": site.from_number if blocked and site else None,
+        "texts_from": site.from_number if offered else None,
         "other_teams": await _other_teams(db, user.id, team.id),
     }
 

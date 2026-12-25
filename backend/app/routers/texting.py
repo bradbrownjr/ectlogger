@@ -21,7 +21,7 @@ from app import schemas as S
 from app.audit import field_changes, record_event
 from app.config import settings
 from app.database import get_db
-from app.dependencies import get_admin_user
+from app.dependencies import get_admin_user, get_current_user_optional
 from app.models import Team, TextingSettings, TextMessage, User
 from app.services import texting as X
 from app.teams import callout_texts as T
@@ -34,13 +34,15 @@ SAMPLE_TEAM = "your team"
 
 
 @router.get("", response_model=S.TextingPublic)
-async def about_texts(db: AsyncSession = Depends(get_db)):
-    """For the public pages. Nothing but "open: false" while texting is off."""
+async def about_texts(user: User | None = Depends(get_current_user_optional), db: AsyncSession = Depends(get_db)):
+    """For the public pages. Nothing but "open: false" while texting is off.
+    The number texts come from is for people who are signed in."""
     site = await X.load_settings(db)
     if not X.signup_open(site):
         return S.TextingPublic(open=False)
     return S.TextingPublic(
-        open=True, operator_name=site.operator_name, support_email=site.support_email, from_number=site.from_number,
+        open=True, operator_name=site.operator_name, support_email=site.support_email,
+        from_number=site.from_number if user else None,
         notice_text=TX.notice(site, SAMPLE_TEAM)[1],
         code_sample=TX.code_text("Example County ARES", "123456"),
         welcome_sample=TX.welcome_text("Example County ARES"),
