@@ -21,15 +21,17 @@ Facts from Twilio, read 2026-12-25:
 - 21211 is a bad number, 21614 one that can't get texts, 21408 a place the
   account isn't allowed to text (docs/api/errors).
 """
+import base64
 import hashlib
 import hmac
+import math
 import re
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 import httpx
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 
 from app.config import settings
 from app.logger import logger
@@ -118,12 +120,110 @@ def sending_ready(row):
     return row is not None and row.mode == "on" and not missing(row) and settings.email_enabled
 
 
-async def texts_this_month(db):
+async def texts_this_month(db, *where):
     """Texts since the first of the month (UTC, as Twilio bills), without the
-    ones Twilio refused, which cost nothing."""
+    ones that never went. One still waiting to go is counted."""
     start = now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     return await db.scalar(select(func.count(TextMessage.id)).where(
-        TextMessage.created_at >= start, TextMessage.status != "failed")) or 0
+        TextMessage.created_at >= start, TextMessage.status.not_in(("failed", "skipped")), *where)) or 0
+
+
+def small_share(limit):
+    """How far codes and other small texts may take the month. The rest is
+    kept for deployments, so sign-ups can't use up an emergency's texts."""
+    return limit - limit // 5
+
+
+async def left_for(db, site, team):
+    """Deployment texts this team can still send this month."""
+    used = await texts_this_month(db, TextMessage.team_id == team.id, TextMessage.purpose == "deployment")
+    return max(0, min(site.monthly_limit - await texts_this_month(db), team.texting_limit - used))
+
+
+# ========== LENGTH AND COST ==========
+# A text is sent and charged in segments: 160 plain characters, or 153 each when
+# there are several; 70 and 67 as soon as one character isn't in the GSM-7 set
+# (twilio.com/docs/glossary/what-sms-character-limit, read 2026-12-25). The set
+# is 3GPP TS 23.038's default alphabet; the second line counts as two each.
+
+GSM7 = frozenset("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
+                 "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà")
+GSM7_DOUBLE = frozenset("^{}\\[~]|€")
+# Dollars a segment from a US local number: 0.0083 and up to 0.005 for the phone
+# company (twilio.com/en-us/sms/pricing/us, read 2026-12-25). An estimate only.
+SEGMENT_COST = 0.0133
+TYPOGRAPHY = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-",
+                            "\u2026": "...", "\u00a0": " "})
+
+
+def plain(words):
+    """One line, with the curly quotes and dashes a phone types made plain:
+    each one would make the whole text cost about twice as much."""
+    return " ".join((words or "").translate(TYPOGRAPHY).split())
+
+
+def segments(body):
+    if all(c in GSM7 or c in GSM7_DOUBLE for c in body):
+        length, single, part = len(body) + sum(c in GSM7_DOUBLE for c in body), 160, 153
+    else:
+        length, single, part = len(body.encode("utf-16-le")) // 2, 70, 67
+    return 1 if length <= single else math.ceil(length / part)
+
+
+# ========== WHAT TWILIO TELLS US ==========
+
+REPLY_PATH, STATUS_PATH = "/api/texting/webhook/reply", "/api/texting/webhook/status"
+
+
+def public_url(path):
+    """Built from FRONTEND_URL, never from the request: behind the proxy the
+    request's own address isn't the one Twilio signed."""
+    return settings.frontend_url.rstrip("/") + path
+
+
+def signed_by_twilio(auth_token, url, fields, signature):
+    """Whether Twilio made this request: base64 HMAC-SHA1, keyed by the Auth
+    Token, of the address and then every form field's name and value, sorted by
+    name (docs/usage/webhooks/webhooks-security; the details, the port Twilio
+    may or may not include among them, are twilio-python's request_validator.py,
+    read 2026-12-25). fields: [(name, value)]."""
+    if not auth_token or not signature:
+        return False
+    tail = "".join(name + value for name, value in sorted(set(fields)))
+    scheme, _, rest = url.partition("://")
+    host, slash, path = rest.partition("/")
+    bare = host.rsplit(":", 1)[0] if re.search(r":\d+$", host) else host
+    with_port = host if bare != host else f"{host}:{443 if scheme == 'https' else 80}"
+    good = False
+    for name in (bare, with_port):
+        made = hmac.new(auth_token.encode(), f"{scheme}://{name}{slash}{path}{tail}".encode(), hashlib.sha1).digest()
+        good |= hmac.compare_digest(base64.b64encode(made), signature.encode())
+    return good
+
+
+# How far along a text is. Twilio's reports can come late or out of order
+# (docs/messaging/guides/track-outbound-message-status), so a text only moves forward.
+WAITING, HANDED_OVER, SENT = ("waiting",), ("sending", "queued", "accepted", "scheduled", "unknown"), ("sent",)
+FINISHED = ("delivered", "undelivered", "failed", "canceled", "read")
+
+
+def _earlier(status):
+    """The statuses this one may replace."""
+    if status in FINISHED:
+        return WAITING + HANDED_OVER + SENT
+    return WAITING + HANDED_OVER if status in SENT + HANDED_OVER else ()
+
+
+async def settle(db, message_id, status, *, sid=None, error_code=None, segments=None):
+    """Move one text forward. Nothing changes when it has gone further already,
+    or when the report names another message than the one this row became."""
+    mine = and_(TextMessage.id == message_id, or_(TextMessage.provider_sid.is_(None), TextMessage.provider_sid == sid))
+    if sid is not None:
+        await db.execute(update(TextMessage).where(mine).values(
+            provider_sid=sid, segments=func.coalesce(TextMessage.segments, segments)))
+    moved = await db.execute(update(TextMessage).where(mine, TextMessage.status.in_(_earlier(status))).values(
+        status=status, error_code=error_code))
+    return bool(moved.rowcount)
 
 
 # ========== SENDING ==========
@@ -146,13 +246,19 @@ async def _get(url, auth, params=None):
         return await client.get(url, params=params, auth=auth)
 
 
-async def send(account, to, body):
+async def send(account, to, body, message_id, useful_for=None):
     """Hand one text to Twilio, once. A timeout is "unknown": it may have gone,
     so the caller never repeats it. Holds no database lock, since it waits on
-    the network."""
+    the network. The report address carries our own id, so a text that got no
+    answer is still recognized. useful_for: Twilio drops it after that long in
+    its queue (ValidityPeriod, docs/messaging/api/message-resource)."""
+    form = {"To": to, "From": account.from_number, "Body": body}
+    if settings.frontend_url.startswith("https://"):  # Twilio needs an address it can reach
+        form["StatusCallback"] = public_url(f"{STATUS_PATH}?m={message_id}")
+    if useful_for is not None:
+        form["ValidityPeriod"] = str(int(useful_for.total_seconds()))
     try:
-        answer = await _post(f"{API}/{account.account_sid}/Messages.json",
-                             {"To": to, "From": account.from_number, "Body": body},
+        answer = await _post(f"{API}/{account.account_sid}/Messages.json", form,
                              (account.api_key_sid, account.api_key_secret))
     except (httpx.ConnectError, httpx.ConnectTimeout):
         return Sent("failed")  # never reached Twilio
@@ -177,8 +283,7 @@ async def send(account, to, body):
 
 async def finish(db, message_id, result):
     """Write down what became of a text, in its own transaction."""
-    await db.execute(update(TextMessage).where(TextMessage.id == message_id).values(
-        status=result.status, provider_sid=result.sid, error_code=result.error_code, segments=result.segments))
+    await settle(db, message_id, result.status, sid=result.sid, error_code=result.error_code, segments=result.segments)
     await db.commit()
 
 
@@ -217,6 +322,9 @@ async def check(row):
                 problems.append("This Twilio account doesn't have that phone number.")
             elif not (numbers[0].get("capabilities") or {}).get("sms"):
                 problems.append("That phone number can't send texts.")
+            elif (numbers[0].get("sms_url"), numbers[0].get("sms_method", "POST")) != (public_url(REPLY_PATH), "POST"):
+                problems.append("Replies won't reach ECTLogger. On the number's page in Twilio, set A message comes in "
+                                f"to Webhook, {public_url(REPLY_PATH)}, HTTP POST.")
         account = await _get(f"{API}/{row.account_sid}.json", (row.account_sid, row.auth_token))
         if account.status_code in (401, 403, 404):
             problems.append("Twilio didn't accept the auth token.")

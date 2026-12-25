@@ -516,7 +516,8 @@ async def test_the_check_names_what_is_wrong_and_sends_nothing(client, db, admin
     async def problems():
         return (await client.post("/api/admin/texting/check", headers=auth_headers(admin))).json()["problems"]
 
-    good = httpx.Response(200, json={"incoming_phone_numbers": [{"capabilities": {"sms": True}}]})
+    good = httpx.Response(200, json={"incoming_phone_numbers": [
+        {"capabilities": {"sms": True}, "sms_url": X.public_url(X.REPLY_PATH), "sms_method": "POST"}]})
     active = httpx.Response(200, json={"status": "active"})
     answers(good, active)
     assert await problems() == []
@@ -526,6 +527,10 @@ async def test_the_check_names_what_is_wrong_and_sends_nothing(client, db, admin
     assert len(await problems()) == 2
     answers(httpx.Response(401), active)
     assert "API key" in (await problems())[0]
+    # Replies, STOP among them, come here only when the number is told to send them.
+    answers(httpx.Response(200, json={"incoming_phone_numbers": [
+        {"capabilities": {"sms": True}, "sms_url": "https://demo.twilio.com/welcome/sms/reply"}]}), active)
+    assert X.REPLY_PATH in (await problems())[0]
     assert twilio.sent == []
 
 

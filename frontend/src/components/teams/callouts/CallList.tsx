@@ -5,7 +5,7 @@ import ContactLink from '../../shared/ContactLink';
 import { SensitiveText } from '../../shared/Sensitive';
 import { ManagementButton, stripedRows } from '../manage/ManagementControls';
 import type { Callout, CalloutListedPerson } from '../../../services/teamCallouts';
-import { answered, answerSource, answerText, leftTeam, NO_ANSWER, reachedText, toCall, toCallReason, VOICES } from '../../../utils/callouts';
+import { answered, answerSource, answerText, leftTeam, NO_ANSWER, reachedText, textedText, toCall, toCallReason, VOICES } from '../../../utils/callouts';
 import { personLabel, teamTime } from '../../../utils/tagBoard';
 
 const SEARCH_FROM = 10;
@@ -20,13 +20,17 @@ function PersonRow({ person, zone, asked, onRecord }: { person: CalloutListedPer
       text: `${item.reached ? 'Reached' : 'Not reached'} by ${VOICES[item.channel].toLowerCase()}, ${teamTime(item.at, zone)}` })),
     ...person.answers.map((item) => ({ key: `answer-${item.id}`, at: item.at, note: item.note, by: null,
       text: `Answered: ${answerText(item, zone)}. ${answerSource(item, zone)}, to version ${item.revision}` })),
+    // Their own words, which couldn't be read as an answer.
+    ...person.replies.map((item) => ({ key: `reply-${item.id}`, at: item.at, note: item.note, by: null, text: `Texted back, not an answer. ${teamTime(item.at, zone)}` })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return <Box component="li">
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, rowGap: 0.5, minWidth: 0 }}>
       <Box sx={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography variant="subtitle1" component="h4" sx={{ lineHeight: 1.4 }}>{name}</Typography>
         <Typography variant="body2">{latest ? answerText(latest, zone) : NO_ANSWER}{latest && latest.revision < asked && ` (to version ${latest.revision})`}</Typography>
-        <Typography variant="body2" color="text.secondary">{[reachedText(person, zone), person.emailed_at && `Emailed ${teamTime(person.emailed_at, zone)}`].filter(Boolean).join(' · ')}</Typography>
+        <Typography variant="body2" color="text.secondary">{[reachedText(person, zone), person.emailed_at && `Emailed ${teamTime(person.emailed_at, zone)}`, textedText(person, zone)].filter(Boolean).join(' · ')}</Typography>
+        {/* Shown in the open: somebody has to read it and call. */}
+        {person.to_call && person.replies[0]?.note && <Typography variant="body2">Texted back: <SensitiveText text={person.replies[0].note} /></Typography>}
         {person.added_at && <Typography variant="body2" color="text.secondary">Added {teamTime(person.added_at, zone)}{person.added_by && ` by ${person.added_by}`}</Typography>}
       </Box>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, minWidth: 0 }}>
@@ -38,10 +42,10 @@ function PersonRow({ person, zone, asked, onRecord }: { person: CalloutListedPer
       </Box>
     </Box>
     {entries.length > 0 && <Box component="details">
-      <Typography component="summary" variant="body2" color="text.secondary" sx={{ cursor: 'pointer', py: 0.5 }}>Calls and answers ({entries.length})</Typography>
+      <Typography component="summary" variant="body2" color="text.secondary" sx={{ cursor: 'pointer', py: 0.5 }}>Calls, texts and answers ({entries.length})</Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {entries.map((entry) => <Typography component="li" variant="body2" key={entry.key} sx={{ overflowWrap: 'anywhere' }}>
-          {entry.text}{entry.by && `, recorded by ${entry.by}`}{entry.note && <>. Note: <SensitiveText text={entry.note} /></>}
+          {entry.text}{entry.by && `, recorded by ${entry.by}`}{entry.note && <>. {entry.key.startsWith('reply') ? 'They wrote' : 'Note'}: <SensitiveText text={entry.note} /></>}
         </Typography>)}
       </Box>
     </Box>}

@@ -40,7 +40,7 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from app.models import (
     Team, TeamActivitySeries, TeamApplication, TeamCallout, TeamCalloutAnswer, TeamCalloutAttempt, TeamMemberInvite,
     TeamMemberProfile, TeamMembership, TeamMemberTag, TeamMemberTagEvent, TeamPlannedActivity, TeamPolicySetting,
-    TeamTagBoard,
+    TeamTagBoard, TextReply,
 )
 from app.teams.custom_fields import clear_contact_values, has_contact_values
 from app.teams.deletion import purge_due_teams
@@ -243,11 +243,11 @@ async def _clear_tag_whereabouts(db, team_id, cutoff, counts):
 
 
 async def _clear_callout_notes(db, team_id, cutoff, counts):
-    """Notes on calls and answers, once the callout has been closed that long.
+    """Notes on calls and answers, and the words of texts sent back, once the callout has been closed that long.
     Reopening one clears closed_at, so its clock starts over at the next close."""
     closed = select(TeamCallout.id).where(TeamCallout.team_id == team_id, TeamCallout.closed_at <= cutoff)
     cleared = 0
-    for model in (TeamCalloutAttempt, TeamCalloutAnswer):
+    for model in (TeamCalloutAttempt, TeamCalloutAnswer, TextReply):
         result = await db.execute(update(model).where(
             model.callout_id.in_(closed), model.note.is_not(None)).values(note=None))
         cleared += result.rowcount or 0

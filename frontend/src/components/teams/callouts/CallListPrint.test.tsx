@@ -4,7 +4,7 @@ import type { Callout, CalloutListedPerson } from '../../../services/teamCallout
 import CallListPrint, { callListPages } from './CallListPrint';
 
 const people = (count: number): CalloutListedPerson[] => Array.from({ length: count }, (_, i) => ({
-  membership_id: i + 1, name: `Person ${i + 1}`, callsign: null, left_team: false, added_at: null, added_by: null, emailed_at: null,
+  membership_id: i + 1, name: `Person ${i + 1}`, callsign: null, left_team: false, added_at: null, added_by: null, emailed_at: null, text: null, replies: [],
   phones: i ? null : [{ kind: 'cell', number: '207-555-0101' }], ok_to_call: null, to_call: 'no_answer', may_record: true, answers: [],
   attempts: i ? [] : [{ id: 1, channel: 'phone', reached: true, at: '2026-12-23T22:10:00Z', note: 'private-note', recorded_at: '', recorded_by: null }],
 }));

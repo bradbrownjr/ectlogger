@@ -73,6 +73,9 @@ export default function MemberTexts({ teamId }: { teamId: number }) {
       {texts.offered && !texts.confirmed && !texts.can_confirm && <Alert severity="info">
         ECTLogger can&apos;t send texts yet. Come back to confirm your number once it can.
       </Alert>}
+      {texts.text_start_to && <Alert severity="warning">
+        This phone replied STOP to ECTLogger. Text START to {showNumber(texts.text_start_to)} from it, then ask for another code.
+      </Alert>}
       {texts.offered && !texts.confirmed && texts.can_confirm && <Stack component="form" direction="row" useFlexGap flexWrap="wrap" spacing={1} alignItems="center"
         onSubmit={(event) => { event.preventDefault(); void run(() => textingApi.confirm(teamId, code)); }}>
         {texts.code_sent && <>

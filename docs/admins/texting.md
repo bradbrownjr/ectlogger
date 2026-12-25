@@ -14,7 +14,7 @@ permalink: /docs/admins/texting/
 
 Members of a team can sign up to be texted when the team needs people. One [Twilio](https://www.twilio.com/) account, set up by an administrator, sends the texts for every team on the site, and its owner pays for them. Texting is off until you turn it on, and nothing on a team's pages mentions it before then.
 
-Members can sign up and confirm their numbers now. Sending a deployment by text isn't built yet: deployments still go out by email, phone and radio.
+Team leads choose whether to text people each time they open or change a deployment: see [Text people](/docs/team-leads/deployments/#text-people).
 
 You need to be in admin mode: choose **Switch to admin** from your account menu and enter your code. Everything is in **Admin → Texting**.
 
@@ -26,6 +26,7 @@ Twilio won't deliver texts to the United States from an ordinary local number un
 2. Turn texting on for at least one team under **Teams that can use texts**.
 3. In Twilio, upgrade the account from a trial, buy a number, and register it. See [Which number to buy](#which-number-to-buy).
 4. When Twilio approves the registration, fill in the rest, choose **On**, and click **Save**.
+5. Tell Twilio where to send replies. See [Replies](#replies).
 
 Members who signed up while you waited are asked to confirm their number the next time they open their record.
 
@@ -64,11 +65,26 @@ ECTLogger sends with the API key, so you can cancel that key without changing th
 
 **Check with Twilio** asks Twilio whether the settings work and the number can send texts. It sends no text. It can't tell whether the number has been approved, which Twilio shows on the number's own page.
 
-**Most texts a month** stops the bill from running away. When the count reaches it, no text goes out until the first of the next month (UTC), confirmation codes included.
+**Most texts a month** stops the bill from running away. When the count reaches it, no text goes out until the first of the next month (UTC). The last fifth is kept for deployments, so confirmation codes stop sooner.
+
+A deployment is usually two segments a person. In December 2026 a segment cost about 1.3 cents from a US local number, [phone company fees](https://www.twilio.com/en-us/sms/pricing/us) included, and that is the figure the cost estimate uses.
+
+## Replies
+
+Members answer a deployment by replying to the text, and stop texts by replying **STOP**. Twilio has to know where to send those.
+
+1. In **Admin → Texting**, copy **Replies (A message comes in)**.
+2. In Twilio, open the number's page. Under Messaging, set **A message comes in** to **Webhook**, paste the address, and choose **HTTP POST**.
+3. If the number is in a Messaging Service, leave that service's incoming messages set to [Defer to sender's webhook](https://www.twilio.com/docs/messaging/services), which is how Twilio sets it up.
+4. Click **Check with Twilio**. It says so if the address is missing or different.
+
+ECTLogger checks Twilio's signature on each one with the **Auth token**, so replace the token here when you change it in Twilio.
 
 ## Choose the teams
 
 Under **Teams that can use texts**, turn the switch on for each team that may use them. **Signed up** counts the members who have agreed and confirmed their number. Turning a team off keeps their sign-ups and texts nobody.
+
+**Sent** counts the team's deployment texts this month, and **Limit** is the most it may send. The site's own limit still applies.
 
 ## What members agree to
 
@@ -76,7 +92,7 @@ Only the member can sign up, on their own record: see [Get texts from ECTLogger]
 
 ECTLogger keeps the words each member saw, when they agreed, and when they stopped. A sign-up ends when the member stops it, changes their number, or leaves the team.
 
-A member who replies **STOP** is blocked by Twilio from every text your number sends, whatever team it is for. Twilio lifts that only when they text **START** from the same phone.
+A member who replies **STOP** is blocked by Twilio from every text your number sends, whatever team it is for. ECTLogger ends their sign-ups on every team at the same time. To get texts again they text **START** from the same phone, then sign up again on their record.
 
 ## On a test server
 

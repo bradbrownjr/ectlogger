@@ -28,7 +28,7 @@ from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy import func, or_, select, update
 
-from app.models import Team, TeamMembership, TeamMemberProfile, TextConsent, TextMessage, TextNumber, User
+from app.models import Team, TeamCallout, TeamMembership, TeamMemberProfile, TextConsent, TextMessage, TextNumber, TextReply, User
 from app.services import texting as X
 from app.teams import access as A
 from app.teams.constants import TEAMMATE_STAGES
@@ -57,17 +57,17 @@ def notice(site, team_name):
     return f"{NOTICE_DATE}.{hashlib.sha256(text.encode()).hexdigest()[:8]}", text
 
 
-def _short(team_name):
+def short_name(team_name):
     return team_name if len(team_name) <= 60 else team_name[:57].rstrip() + "..."
 
 
 def code_text(team_name, code):
-    return (f"ECTLogger: {code} is your code to confirm this number for texts from {_short(team_name)}. "
+    return (f"ECTLogger: {code} is your code to confirm this number for texts from {short_name(team_name)}. "
             "It works for 10 minutes. Reply STOP to opt out.")
 
 
 def welcome_text(team_name):
-    return (f"ECTLogger, {_short(team_name)}: You're signed up for texts about deployments, exercises and drills. "
+    return (f"ECTLogger, {short_name(team_name)}: You're signed up for texts about deployments, exercises and drills. "
             "Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.")
 
 
@@ -124,13 +124,17 @@ async def status(db, team, access, user):
             select(TeamMemberProfile.phone_cell).where(TeamMemberProfile.membership_id == access.membership_id)) or "")
     version, text = notice(site, team.name) if offered else (None, None)
     waiting = number is not None and number.code_hash is not None and number.code_expires_at > X.now()
+    blocked = waiting and await db.scalar(select(TextMessage.error_code).where(
+        TextMessage.purpose == "code", TextMessage.user_id == user.id, TextMessage.number_key == number.number_key)
+        .order_by(TextMessage.id.desc()).limit(1)) == X.OPTED_OUT
     return {
         "offered": offered, "can_confirm": offered and X.sending_ready(site),
         "notice_version": version, "notice_text": text,
         "agreed_at": consent.agreed_at if consent else None,
         "number": number.number if number else None, "suggested_number": suggested,
         "confirmed": number is not None and number.confirmed_at is not None,
-        "code_sent": waiting, "other_teams": await _other_teams(db, user.id, team.id),
+        "code_sent": waiting, "text_start_to": site.from_number if blocked and site else None,
+        "other_teams": await _other_teams(db, user.id, team.id),
     }
 
 
@@ -141,8 +145,13 @@ async def own_download(db, user_id, team_id):
     if not rows:
         return None
     number = await own_number(db, user_id)
+    sent_back = await db.execute(select(TextReply.received_at, TextReply.meaning, TextReply.note)
+                                 .join(TeamCallout, TeamCallout.id == TextReply.callout_id)
+                                 .where(TextReply.user_id == user_id, TeamCallout.team_id == team_id)
+                                 .order_by(TextReply.id))
     return {"number": number.number if number else None,
             "number_confirmed_at": number.confirmed_at if number else None,
+            "replies": [{"at": at, "meaning": meaning, "text": note} for at, meaning, note in sent_back],
             "agreements": [{"agreed_to": row.notice_text, "agreed_at": row.agreed_at,
                             "withdrawn_at": row.withdrawn_at, "withdrawn_how": row.withdrawn_how} for row in rows]}
 
@@ -173,13 +182,31 @@ async def left_team(db, membership):
                        TextConsent.team_id == membership.team_id)
 
 
+async def phone_said_stop(db, key):
+    """STOP came from this phone, or Twilio says it did (error 21610). It ends
+    every team's texts to the number, since they share one sender, whoever's
+    account it is on. The number has to be confirmed again too: Twilio goes on
+    refusing it until the phone texts START, and the code is where that shows."""
+    owners = {row.user_id: row for row in await db.scalars(select(TextNumber).where(TextNumber.number_key == key))}
+    standing = (await db.execute(select(TextConsent.user_id, TextConsent.team_id).distinct().where(
+        TextConsent.number_key == key, TextConsent.withdrawn_at.is_(None)))).all()
+    await withdraw(db, "stop", TextConsent.number_key == key)
+    for user_id, team_id in standing:
+        own = await db.scalar(select(TeamMembership).where(
+            TeamMembership.team_id == team_id, TeamMembership.user_id == user_id))
+        record_team_history(db, team_id, "member.texts_off", await db.get(User, user_id), own, {"how": "stop"})
+    for number in owners.values():
+        number.confirmed_at = number.code_hash = number.code_expires_at = None
+
+
 async def forget_account(db, user_id):
     """Before an account is deleted. SQLite enforces no cascade and reuses ids,
     so the next account given this one would inherit the number and the agreements."""
     from sqlalchemy import delete
     await db.execute(delete(TextConsent).where(TextConsent.user_id == user_id))
     await db.execute(delete(TextNumber).where(TextNumber.user_id == user_id))
-    await db.execute(update(TextMessage).where(TextMessage.user_id == user_id).values(user_id=None))
+    for model in (TextMessage, TextReply):
+        await db.execute(update(model).where(model.user_id == user_id).values(user_id=None))
 
 
 async def agree(db, team, access, user, membership, typed, version):
@@ -221,12 +248,13 @@ async def stop(db, team, user, membership):
 
 # ========== CONFIRMING THE NUMBER ==========
 
-async def _reserve(db, site, purpose, team, number):
-    """Count a text against the month before it is sent, so two at once can't
-    both take the last one. The caller commits, then sends."""
-    if await X.texts_this_month(db) >= site.monthly_limit:
+async def reserve(db, site, purpose, team_id, number):
+    """Count a small text (a code, a welcome, a reply) against the month before
+    it is sent, so two at once can't both take the last one. The caller commits,
+    then sends. The month's last fifth is kept for deployments."""
+    if await X.texts_this_month(db) >= X.small_share(site.monthly_limit):
         return None
-    message = TextMessage(purpose=purpose, team_id=team.id, user_id=number.user_id, number_key=number.number_key,
+    message = TextMessage(purpose=purpose, team_id=team_id, user_id=number.user_id, number_key=number.number_key,
                           status="sending", created_at=X.now())
     db.add(message)
     await db.flush()
@@ -253,7 +281,7 @@ async def start_code(db, team, access, user):
         raise HTTPException(429, "That's all the codes you can get today. Try again tomorrow.")
     if last is not None and X.now() - last < CODE_GAP:
         raise HTTPException(429, "A code was just sent. Wait a minute before you ask for another.")
-    message_id = await _reserve(db, site, "code", team, number)
+    message_id = await reserve(db, site, "code", team.id, number)
     if message_id is None:
         raise HTTPException(409, MONTH_FULL)
     code = X.new_code()
@@ -292,5 +320,5 @@ async def start_welcome(db, team, user):
             TextMessage.purpose == "welcome", TextMessage.user_id == user.id, TextMessage.team_id == team.id,
             TextMessage.created_at > X.now() - timedelta(days=1)).limit(1)) is not None:
         return None
-    message_id = await _reserve(db, site, "welcome", team, number)
+    message_id = await reserve(db, site, "welcome", team.id, number)
     return message_id and (message_id, X.account_of(site), number.number, welcome_text(team.name))

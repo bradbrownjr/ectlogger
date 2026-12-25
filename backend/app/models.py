@@ -2197,6 +2197,8 @@ class Team(Base):
     report_reminded_at = Column(UTCDateTime, nullable=True)
     # A site administrator lets this team's members sign up for texts (services/texting.py).
     texting_enabled = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # The most deployment texts this team may send in a calendar month (UTC).
+    texting_limit = Column(Integer, nullable=False, default=200, server_default=text("200"))
     version = Column(Integer, nullable=False, default=1)  # stale-edit check (6.1)
 
 
@@ -4501,7 +4503,7 @@ class TeamCalloutAnswer(Base):
     available_from = Column(UTCDateTime)
     available_until = Column(UTCDateTime)
     note = Column(EncryptedText(TEAM_CALLOUT_PURPOSE))
-    channel = Column(String(10), nullable=False)  # app when they answered themselves, else phone or radio
+    channel = Column(String(10), nullable=False)  # app or text when they answered themselves, else phone or radio
     at = Column(UTCDateTime, nullable=False)
     recorded_at = Column(UTCDateTime, nullable=False)
     recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
@@ -4748,19 +4750,24 @@ class TextConsent(Base):
     notice_text = Column(Text, nullable=False)  # the words shown beside the box they ticked
     agreed_at = Column(UTCDateTime, nullable=False)
     withdrawn_at = Column(UTCDateTime)
-    withdrawn_how = Column(String(20))  # member, number_changed, left_team
+    withdrawn_how = Column(String(20))  # member, number_changed, left_team, stop
 
 
 class TextMessage(Base):
     """One text the site sent or tried to send, for the monthly limit and the
     bill. Never the words or the number.
 
-    status: "sending" until the provider answers, then its own status,
-    "failed", or "unknown" when no answer came (never sent again on its own)."""
+    status: "waiting" (a deployment's, not handed over yet), "sending" until the
+    provider answers, then its own status, "failed", "skipped" (not sent, with
+    the reason), or "unknown" when no answer came (never sent again on its own).
+
+    A deployment's text names the callout, its version and the person. The
+    unique rule is what keeps one version from texting a phone twice."""
     __tablename__ = "text_messages"
+    __table_args__ = (UniqueConstraint("callout_id", "revision_number", "number_key", name="uq_text_message_callout"),)
 
     id = Column(Integer, primary_key=True)
-    purpose = Column(String(20), nullable=False)  # code, welcome
+    purpose = Column(String(20), nullable=False)  # code, welcome, deployment, reply
     team_id = Column(Integer, ForeignKey("teams.id", ondelete="SET NULL"), index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True)
     number_key = Column(String(64), nullable=False, index=True)
@@ -4769,3 +4776,26 @@ class TextMessage(Base):
     error_code = Column(Integer)
     segments = Column(Integer)
     created_at = Column(UTCDateTime, nullable=False, index=True)
+    # Named, so the migration that added them can find them again.
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="SET NULL", name="fk_text_messages_callout"),
+                        index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL",
+                                               name="fk_text_messages_membership"), index=True)
+    revision_number = Column(Integer)
+    reason = Column(String(20))  # why it was skipped: off, signed_off, replaced or late
+
+
+class TextReply(Base):
+    """One text a member sent back. Kept so the same one, delivered twice, counts
+    once. note holds the words only when they weren't an answer, for the team's
+    staff to read; it is cleared with the deployment's other notes."""
+    __tablename__ = "text_replies"
+
+    id = Column(Integer, primary_key=True)
+    provider_sid = Column(String(34), nullable=False, unique=True)
+    meaning = Column(String(20), nullable=False)  # stop, answer or unclear
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"), index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), index=True)
+    note = Column(EncryptedText(TEXTING_PURPOSE))
+    received_at = Column(UTCDateTime, nullable=False)

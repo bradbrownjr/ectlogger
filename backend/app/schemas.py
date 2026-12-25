@@ -7598,7 +7598,25 @@ class CalloutContent(BaseModel):
         return self
 
 
+class CalloutTextPreviewInput(BaseModel):
+    """What a deployment is about to say. audience null: the people on callout_id."""
+    model_config = {"extra": "forbid"}
+    callout_id: int | None = None
+    exercise: bool = False  # the saved one counts when there is a callout_id
+    title: CalloutTitle
+    stage: CalloutStage
+    answer_by: AwareDatetime | None = None
+    audience: CalloutAudience | None = None
+
+    @model_validator(mode="after")
+    def goes_to_somebody(self):
+        if self.callout_id is None and self.audience is None:
+            raise ValueError("Choose who this goes to")
+        return self
+
+
 class CalloutOpen(CalloutContent):
+    also_text: bool = Field(False, strict=True)  # teams/callout_texts.py
     # No default: whoever opens it says which.
     exercise: bool = Field(strict=True)
     audience: CalloutAudience
@@ -7617,11 +7635,13 @@ class CalloutRevise(CalloutContent):
     """A null audience keeps the people already on it."""
     version: int = Field(ge=1, strict=True)
     audience: CalloutAudience | None = None
+    also_text: bool = Field(False, strict=True)
 
 
 class CalloutAddPeople(TeamVersion):
     model_config = {"extra": "forbid"}
     membership_ids: CalloutIds = Field(min_length=1)
+    also_text: bool = Field(False, strict=True)
 
 
 class CalloutLinks(TeamVersion):
@@ -7747,6 +7767,37 @@ class CalloutPhone(BaseModel):
     number: str
 
 
+class CalloutPersonText(BaseModel):
+    """The latest text about it. delivered means the phone got it, not that
+    anyone read it. stopped: the phone has replied STOP, or they took back
+    their agreement."""
+    status: Literal["sending", "sent", "delivered", "failed", "unknown", "not_sent"]
+    at: datetime
+    revision: int
+    stopped: bool
+
+
+class CalloutReply(BaseModel):
+    """A text they sent back that wasn't an answer. note: what it said, null when
+    this viewer may not read notes or it has been cleared."""
+    id: int
+    at: datetime
+    note: str | None = None
+
+
+class CalloutTextWithout(CalloutPerson):
+    reason: Literal["no_account", "not_signed_up", "same_phone"]
+
+
+class CalloutTextPreview(BaseModel):
+    body: str
+    segments: int
+    count: int
+    cost: float  # dollars, about
+    left: int  # deployment texts left this month
+    without: list[CalloutTextWithout]
+
+
 class CalloutPersonResponse(CalloutPerson):
     """One person on the current revision, for staff. Each fact is its own
     field: attempts, answers and whether they have left the team."""
@@ -7755,6 +7806,8 @@ class CalloutPersonResponse(CalloutPerson):
     added_by: str | None = None
     # When an email about it last went out. It says nothing about whether they read it.
     emailed_at: datetime | None = None
+    text: CalloutPersonText | None = None
+    replies: list[CalloutReply]
     # Null when this viewer may not see their contact details.
     phones: list[CalloutPhone] | None = None
     ok_to_call: bool | None = None
@@ -7799,6 +7852,8 @@ class CalloutActions(BaseModel):
     reopen: bool = False
     answer: bool = False
     print: bool = False
+    # Also text people when saving a change (teams/callout_texts.py).
+    text: bool = False
 
 
 class CalloutListItem(BaseModel):
@@ -7876,6 +7931,7 @@ class CalloutOptions(BaseModel):
     nets: list[CalloutLinkedNet]
     programs: list[str]
     timezone: str
+    may_text: bool
 
 
 # ========== TEAMS LOCATIONS (routers/teams_locations.py) ==========
@@ -10260,6 +10316,8 @@ class OwnTexting(BaseModel):
     suggested_number: str | None
     confirmed: bool
     code_sent: bool
+    # The phone replied STOP before, so no code reaches it until it texts START to this number.
+    text_start_to: str | None
     other_teams: list[str]
 
 
@@ -10285,6 +10343,7 @@ class TextingPublic(BaseModel):
     notice_text: str | None = None
     code_sample: str | None = None
     welcome_sample: str | None = None
+    deployment_sample: str | None = None
 
 
 class TextingTeam(BaseModel):
@@ -10292,6 +10351,8 @@ class TextingTeam(BaseModel):
     name: str
     enabled: bool
     signed_up: int  # with a confirmed number
+    limit: int  # deployment texts a month
+    sent_this_month: int
 
 
 class TextingAdmin(BaseModel):
@@ -10309,6 +10370,7 @@ class TextingAdmin(BaseModel):
     missing: list[str]
     outgoing_off: bool
     sent_this_month: int
+    reply_url: str  # where Twilio has to send replies
     teams: list[TextingTeam]
 
 
@@ -10327,8 +10389,10 @@ class TextingSettingsUpdate(BaseModel):
 
 
 class TextingTeamUpdate(BaseModel):
+    """A field left out keeps its value."""
     model_config = ConfigDict(extra="forbid")
-    enabled: bool
+    enabled: bool | None = None
+    limit: int | None = Field(None, ge=0, le=100_000)
 
 
 class TextingCheck(BaseModel):

@@ -8,6 +8,7 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import BackArrow from '../../components/teams/BackArrow';
 import TeamTrail from '../../components/teams/TeamTrail';
 import MemberDialog from '../../components/teams/MemberDialog';
+import AlsoText from '../../components/teams/callouts/AlsoText';
 import { AddPeopleDialog, LinksDialog } from '../../components/teams/callouts/CalloutDialogs';
 import CalloutNotice, { CalloutChips, ExerciseBanner } from '../../components/teams/callouts/CalloutNotice';
 import { AnsweredList, StillToCall } from '../../components/teams/callouts/CallList';
@@ -23,7 +24,7 @@ import { activityPath } from '../../utils/activities';
 import { usePageName } from '../../utils/pageTitle';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { exportCallList } from '../../utils/calloutPdf';
-import { audienceText, callsFirst, countItems, isExpired, peopleText } from '../../utils/callouts';
+import { audienceText, callsFirst, countItems, isExpired, peopleText, textAsk, wasTexted } from '../../utils/callouts';
 import { personLabel, teamTime } from '../../utils/tagBoard';
 
 const REFRESH_MS = 30_000;
@@ -41,6 +42,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
   const [recording, setRecording] = useState<CalloutListedPerson>();
   const [dialog, setDialog] = useState<'people' | 'links' | 'close'>();
   const [printing, setPrinting] = useState(false);
+  const [alsoText, setAlsoText] = useState(false);
   const action = useManagementMutation();
 
   // ---------- Loading, and again every half minute while it is open ----------
@@ -86,7 +88,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
   const close = () => callout && void action.run('close', 'Could not close the deployment.', async () => {
     const { title, program, instructions, answer_by, valid_until, next_update_at, radio_plan } = callout.revision;
     saved((await api.revise(calloutId, { title, program, instructions, answer_by, valid_until, next_update_at, stage: 'closed',
-      radio_plan_version_id: radio_plan?.version_id ?? null, version: callout.version, audience: null })).data);
+      radio_plan_version_id: radio_plan?.version_id ?? null, version: callout.version, audience: null, also_text: alsoText })).data);
     setDialog(undefined);
   });
   const print = async () => {
@@ -190,6 +192,8 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
     {dialog === 'close' && <MemberDialog title="Close this deployment?" action="Close deployment" color="error" busy={Boolean(action.busy)} error={action.error}
       onClose={() => { setDialog(undefined); action.clearError(); }} onSubmit={close} onReload={reload}>
       <Typography>Nobody can answer it or record a call. Everything on it stays readable, and you can reopen it. {activity || net ? 'The linked activity and net stay as they are.' : ''}</Typography>
+      {actions.text && callout.people?.some(wasTexted) && <AlsoText teamId={teamId} label="Also text those who were texted about it" checked={alsoText} onChange={setAlsoText}
+        ask={{ ...textAsk(callout), stage: 'closed' }} />}
     </MemberDialog>}
   </Stack>;
 }

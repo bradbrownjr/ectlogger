@@ -59,7 +59,7 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
   });
 
   // The team switch saves at once, and leaves whatever is typed in the form alone.
-  const setTeam = (id: number, enabled: boolean) => run(async () => { setSaved((await textingApi.adminSetTeam(id, enabled)).data); });
+  const setTeam = (id: number, change: { enabled?: boolean; limit?: number }) => run(async () => { setSaved((await textingApi.adminSetTeam(id, change)).data); });
   const check = () => run(async () => { setProblems((await textingApi.adminCheck()).data.problems); });
 
   const field = (name: Exclude<keyof Form, 'mode'>, label: string, props: React.ComponentProps<typeof TextField> = {}) => (
@@ -113,20 +113,27 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
         <CopyField label="Opt-in page" value={window.location.origin + TEXTING_PAGES.signUp} />
         <CopyField label="Terms of Service" value={window.location.origin + TEXTING_PAGES.terms} />
         <CopyField label="Privacy Policy" value={window.location.origin + TEXTING_PAGES.privacy} />
+        <CopyField label="Replies (A message comes in)" value={saved.reply_url} />
       </Box>
     </Stack>}
 
     {/* ========== TEAMS ========== */}
     <Box>
       <Typography variant="subtitle1" component="h3">Teams that can use texts</Typography>
+      <Typography variant="body2" color="text.secondary">Sent and Limit count deployment texts this month.</Typography>
       {!saved.teams.length ? <Typography color="text.secondary">No teams yet.</Typography> : <TableContainer>
         <Table size="small">
-          <TableHead><TableRow><TableCell>Team</TableCell><TableCell align="right">Signed up</TableCell><TableCell align="right">Texting</TableCell></TableRow></TableHead>
+          <TableHead><TableRow><TableCell>Team</TableCell><TableCell align="right">Signed up</TableCell><TableCell align="right">Sent</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Texting</TableCell></TableRow></TableHead>
           <TableBody>{saved.teams.map((team) => <TableRow key={team.id}>
             <TableCell>{team.name}</TableCell>
             <TableCell align="right">{team.signed_up}</TableCell>
+            <TableCell align="right">{team.sent_this_month}</TableCell>
+            {/* Saved on leaving the box, like the switch beside it. */}
+            <TableCell align="right"><TextField key={team.limit} size="small" type="number" defaultValue={team.limit} disabled={busy} sx={{ width: 96 }}
+              inputProps={{ min: 0, max: 100000, 'aria-label': `Deployment texts a month for ${team.name}` }}
+              onBlur={(event) => { const limit = Number(event.target.value); if (event.target.value !== '' && limit !== team.limit) void setTeam(team.id, { limit }); }} /></TableCell>
             <TableCell align="right"><Switch checked={team.enabled} disabled={busy} inputProps={{ 'aria-label': `Texting for ${team.name}` }}
-              onChange={(event) => void setTeam(team.id, event.target.checked)} /></TableCell>
+              onChange={(event) => void setTeam(team.id, { enabled: event.target.checked })} /></TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </TableContainer>}

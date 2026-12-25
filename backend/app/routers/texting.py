@@ -2,13 +2,18 @@
 
   GET  /texting               who runs the texts and what they are, public, for
                               the pages a phone company or Twilio reads
+  POST /texting/webhook/...   replies, and what became of a text, from Twilio
+                              alone: each is checked against its signature
   /admin/texting              the settings, which teams have texting, and a check
                               that sends no text (admin mode)
 
 The API key secret and auth token are never sent back: the answer only says
 whether each is saved and can still be read.
 """
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import timedelta
+from urllib.parse import parse_qsl
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,8 +22,9 @@ from app.audit import field_changes, record_event
 from app.config import settings
 from app.database import get_db
 from app.dependencies import get_admin_user
-from app.models import Team, TextingSettings, User
+from app.models import Team, TextingSettings, TextMessage, User
 from app.services import texting as X
+from app.teams import callout_texts as T
 from app.teams import texting as TX
 
 router = APIRouter(prefix="/texting", tags=["texting"])
@@ -37,7 +43,70 @@ async def about_texts(db: AsyncSession = Depends(get_db)):
         open=True, operator_name=site.operator_name, support_email=site.support_email, from_number=site.from_number,
         notice_text=TX.notice(site, SAMPLE_TEAM)[1],
         code_sample=TX.code_text("Example County ARES", "123456"),
-        welcome_sample=TX.welcome_text("Example County ARES"))
+        welcome_sample=TX.welcome_text("Example County ARES"),
+        deployment_sample=T.words(
+            Team(id=1, name="Example County ARES"), 1, exercise=False, stage="standby",
+            title="Coastal storm, Tuesday night", answer_by=X.now() + timedelta(hours=2), zone="America/New_York",
+            told_at=X.now() + timedelta(hours=2)))
+
+
+# ========== FROM TWILIO ==========
+
+MAX_BODY = 64 * 1024
+EMPTY = "<Response/>"  # TwiML for "send nothing back"
+
+
+async def _from_twilio(request, db, path):
+    """The form's fields, once it is certain that Twilio sent them about this
+    site's account. Everything else is refused alike, before any row is read."""
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY:
+            raise HTTPException(413, "Too large.")
+    try:
+        fields = parse_qsl(body.decode(), keep_blank_values=True, max_num_fields=200)
+    except ValueError:
+        raise HTTPException(403, "Not allowed.")
+    query = f"?{request.url.query}" if request.url.query else ""
+    site = await X.load_settings(db)
+    found = dict(fields)
+    if (site is None or not X.signed_by_twilio(site.auth_token, X.public_url(path) + query, fields,
+                                               request.headers.get("X-Twilio-Signature"))
+            or found.get("AccountSid") != site.account_sid):
+        raise HTTPException(403, "Not allowed.")
+    return site, found
+
+
+@router.post("/webhook/reply", include_in_schema=False)
+async def text_received(request: Request, background: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+    """A text somebody sent to the site's number."""
+    site, found = await _from_twilio(request, db, X.REPLY_PATH)
+    sid = found.get("MessageSid") or ""
+    if found.get("To") != site.from_number or not sid or len(sid) > 34:
+        raise HTTPException(403, "Not allowed.")
+    prepared = await T.receive(db, sid, found.get("From") or "", found.get("Body") or "", found.get("OptOutType"))
+    await db.commit()
+    if prepared:
+        background.add_task(_send_back, db.bind, prepared)
+    return Response(content=EMPTY, media_type="text/xml", background=background)
+
+
+async def _send_back(bind, prepared):
+    message_id, account, number, words = prepared
+    async with AsyncSession(bind, expire_on_commit=False) as db:
+        await X.finish(db, message_id, await X.send(account, number, words, message_id))
+
+
+@router.post("/webhook/status", include_in_schema=False)
+async def text_reported(request: Request, m: int, db: AsyncSession = Depends(get_db)):
+    """What became of a text this site sent. m is its own id, which was in the
+    address Twilio signed."""
+    _, found = await _from_twilio(request, db, X.STATUS_PATH)
+    code = found.get("ErrorCode") or ""
+    await T.reported(db, m, found.get("MessageSid"), found.get("MessageStatus"), int(code) if code.isdigit() else None)
+    await db.commit()
+    return Response(content=EMPTY, media_type="text/xml")
 
 
 # ========== ADMIN > TEXTING ==========
@@ -46,15 +115,21 @@ async def _view(db, row):
     counts = {}
     for team_id, _, _ in (await db.execute(TX.agreed(select(Team.id)))).all():
         counts[team_id] = counts.get(team_id, 0) + 1
-    teams = (await db.execute(select(Team.id, Team.name, Team.texting_enabled).where(Team.archived_at.is_(None))
-                              .order_by(func.lower(Team.name), Team.id))).all()
+    teams = (await db.execute(select(Team.id, Team.name, Team.texting_enabled, Team.texting_limit).where(
+        Team.archived_at.is_(None)).order_by(func.lower(Team.name), Team.id))).all()
+    start = X.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    sent = dict((await db.execute(select(TextMessage.team_id, func.count(TextMessage.id)).where(
+        TextMessage.purpose == "deployment", TextMessage.created_at >= start,
+        TextMessage.status.not_in(("failed", "skipped"))).group_by(TextMessage.team_id))).all())
     names = ("account_sid", "api_key_sid", "from_number", "operator_name", "support_email")
     return S.TextingAdmin(
         mode=row.mode if row else "off", monthly_limit=row.monthly_limit if row else 500,
         **{name: getattr(row, name) if row else None for name in names},
         **{f"has_{name}": bool(row and getattr(row, name)) for name in SECRETS},
         missing=X.missing(row), outgoing_off=not settings.email_enabled, sent_this_month=await X.texts_this_month(db),
-        teams=[S.TextingTeam(id=i, name=n, enabled=e, signed_up=counts.get(i, 0)) for i, n, e in teams])
+        reply_url=X.public_url(X.REPLY_PATH),
+        teams=[S.TextingTeam(id=i, name=n, enabled=e, signed_up=counts.get(i, 0), limit=limit,
+                             sent_this_month=sent.get(i, 0)) for i, n, e, limit in teams])
 
 
 @admin_router.get("", response_model=S.TextingAdmin)
@@ -104,15 +179,20 @@ async def save_settings(payload: S.TextingSettingsUpdate, admin: User = Depends(
 @admin_router.put("/teams/{team_id}", response_model=S.TextingAdmin)
 async def set_team(team_id: int, payload: S.TextingTeamUpdate, admin: User = Depends(get_admin_user),
                    db: AsyncSession = Depends(get_db)):
-    """Let one team's members sign up, or stop. Stopping keeps what they agreed to."""
+    """Let one team use texts, or stop, and set how many deployment texts it
+    may send a month. Stopping keeps what its members agreed to."""
     from app.teams.locks import lock_team
     team = await lock_team(db, team_id)
     if team is None:
         raise HTTPException(404, "Team not found.")
-    if team.texting_enabled != payload.enabled:
-        team.texting_enabled = payload.enabled
+    changes = {}
+    if payload.enabled is not None and team.texting_enabled != payload.enabled:
+        changes["enabled"] = team.texting_enabled = payload.enabled
+    if payload.limit is not None and team.texting_limit != payload.limit:
+        changes["limit"] = team.texting_limit = payload.limit
+    if changes:
         record_event(db, "admin.team_texting_changed", admin, target_type="team", target_id=team.id,
-                     target_label=team.name, details={"enabled": payload.enabled})
+                     target_label=team.name, details=changes)
     await db.commit()
     return await _view(db, await X.load_settings(db))
 

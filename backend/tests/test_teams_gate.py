@@ -1760,7 +1760,7 @@ async def test_gate(client, db, route, monkeypatch):
         await callout_gate_cases.seed(db, w, NOW)
     if route in PROCEDURE_CASES:
         await procedure_gate_cases.seed(db, w, NOW)
-    if route in TEXTING_CASES:
+    if route in TEXTING_CASES or route[1].endswith("/callouts/text-preview"):
         await texting_gate_cases.seed(db, w, NOW, monkeypatch)
     if route in MAINTENANCE_CASES:
         await seed_maintenance(db, w)

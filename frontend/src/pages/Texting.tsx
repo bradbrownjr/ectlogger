@@ -65,6 +65,9 @@ export function TextingSignUp() {
     <Sample>{about.code_sample}</Sample>
     <Typography>Then one text says the sign-up worked:</Typography>
     <Sample>{about.welcome_sample}</Sample>
+    <Heading>What the team sends</Heading>
+    <Typography>When a team opens or changes a deployment, its leaders can text the members on it who signed up:</Typography>
+    <Sample>{about.deployment_sample}</Sample>
     <Heading>Stopping</Heading>
     <Typography>
       Reply <strong>STOP</strong> to any text to end texts from every team on ECTLogger, or select Stop texts on your record to end one
@@ -113,6 +116,7 @@ export function TextingPrivacy() {
       <li>Your number, encrypted, and when you confirmed it.</li>
       <li>What you agreed to, in the words you saw, for which team, and when you agreed or stopped.</li>
       <li>That a text was sent, what kind, for which team, and whether it was delivered. The words of a code or sign-up text aren&apos;t kept.</li>
+      <li>What you text back about a deployment. Your team&apos;s leaders can read a reply that isn&apos;t a plain answer.</li>
     </Typography>
     <Heading>What it is for</Heading>
     <Typography>

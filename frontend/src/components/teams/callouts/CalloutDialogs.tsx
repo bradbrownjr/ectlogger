@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CircularProgress, MenuItem, TextField, Typography } from '@mui/material';
 import MemberDialog from '../MemberDialog';
+import AlsoText from './AlsoText';
 import PeoplePicker from './PeoplePicker';
 import { useManagementMutation } from '../manage/managementRequests';
 import { teamCalloutApi, type Callout, type CalloutOptions } from '../../../services/teamCallouts';
 import type { TeamIdentity } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
+import { textAsk } from '../../../utils/callouts';
 
 interface DialogProps {
   teamId: number;
@@ -31,14 +33,17 @@ function useOptions(teamId: number) {
 export function AddPeopleDialog({ teamId, callout, onClose, onSaved, onReload }: DialogProps) {
   const [version] = useState(callout.version);
   const [ids, setIds] = useState<number[]>([]);
+  const [alsoText, setAlsoText] = useState(false);
   const { options, failed } = useOptions(teamId);
   const { busy, error, run } = useManagementMutation();
   const already = new Set(callout.people?.map((person) => person.membership_id));
   return <MemberDialog title="Add people" action="Add" maxWidth="sm" busy={Boolean(busy)} error={error || failed} disabled={!ids.length} onClose={onClose} onReload={onReload}
-    onSubmit={() => void run('add', 'Could not add them.', async () => { onSaved((await teamCalloutApi(teamId).addPeople(callout.id, version, ids)).data); onClose(); })}>
+    onSubmit={() => void run('add', 'Could not add them.', async () => { onSaved((await teamCalloutApi(teamId).addPeople(callout.id, version, ids, alsoText)).data); onClose(); })}>
     <Typography>They are marked as added later, with your name and the time.</Typography>
     {options ? <PeoplePicker label="Team members" people={options.people.filter((person) => !already.has(person.membership_id))} value={ids} onChange={setIds} />
       : !failed && <CircularProgress aria-label="Loading the team" />}
+    {callout.actions.text && <AlsoText teamId={teamId} label="Also text them" checked={alsoText} onChange={setAlsoText} ask={ids.length ? {
+      ...textAsk(callout), audience: { kind: 'people', unit_ids: [], membership_ids: ids } } : null} />}
   </MemberDialog>;
 }
 

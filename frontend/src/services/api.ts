@@ -1029,6 +1029,8 @@ export interface OwnTexting {
   suggested_number: string | null;
   confirmed: boolean;
   code_sent: boolean;
+  /** This phone replied STOP before: it must text START to this number before a code can reach it. */
+  text_start_to: string | null;
   /** Teams whose texts stop too if the number changes. */
   other_teams: string[];
 }
@@ -1041,6 +1043,7 @@ export interface TextingPublic {
   notice_text: string | null;
   code_sample: string | null;
   welcome_sample: string | null;
+  deployment_sample: string | null;
 }
 
 export type TextingMode = 'off' | 'signup' | 'on';
@@ -1059,7 +1062,10 @@ export interface TextingAdmin {
   /** EMAIL_ENABLED is off on this server, so no text is sent either. */
   outgoing_off: boolean;
   sent_this_month: number;
-  teams: { id: number; name: string; enabled: boolean; signed_up: number }[];
+  /** Where Twilio has to send replies. */
+  reply_url: string;
+  /** limit and sent_this_month count deployment texts. */
+  teams: { id: number; name: string; enabled: boolean; signed_up: number; limit: number; sent_this_month: number }[];
 }
 
 export type TextingSettingsUpdate = Partial<Pick<TextingAdmin,
@@ -1077,7 +1083,7 @@ export const textingApi = {
 
   adminGet: () => api.get<TextingAdmin>('/admin/texting'),
   adminSave: (changes: TextingSettingsUpdate) => api.put<TextingAdmin>('/admin/texting', changes),
-  adminSetTeam: (teamId: number, enabled: boolean) => api.put<TextingAdmin>(`/admin/texting/teams/${teamId}`, { enabled }),
+  adminSetTeam: (teamId: number, change: { enabled?: boolean; limit?: number }) => api.put<TextingAdmin>(`/admin/texting/teams/${teamId}`, change),
   adminCheck: () => api.post<{ problems: string[] }>('/admin/texting/check'),
 };
 

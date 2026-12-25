@@ -815,6 +815,12 @@ def may_change_callout(a: TeamAccess, audience: Iterable["MemberTarget"]) -> boo
     return may_open_callouts(a) and all(in_roster_scope(a, t) for t in audience)
 
 
+def may_text_callouts(a: TeamAccess, texting_enabled: bool) -> bool:
+    """Also text the people on a callout: whoever may open one, while a site
+    administrator has texting on for the team (teams/callout_texts.py)."""
+    return texting_enabled and may_open_callouts(a)
+
+
 def may_record_for_callout(a: TeamAccess, t: "MemberTarget") -> bool:
     return may_open_callouts(a) and may_manage_member(a, t) and t.stage in TEAMMATE_STAGES
 

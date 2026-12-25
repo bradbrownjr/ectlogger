@@ -1,6 +1,6 @@
 ---
 title: Deployments
-summary: Opening a deployment, working through the list of who to call by phone and radio, recording who was reached and what they answered, and keeping a record of who asked for the team.
+summary: Opening a deployment, texting the people on it, working through the list of who to call by phone and radio, recording who was reached and what they answered, and keeping a record of who asked for the team.
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
@@ -12,9 +12,9 @@ permalink: /docs/team-leads/deployments/
 
 # Deployments
 
-A deployment says what you need from your team, and gives you a list of who to call. Your team calls people by phone or radio, or members answer in ECTLogger, and each answer goes on the list.
+A deployment says what you need from your team, and gives you a list of who to call. Your team calls people by phone or radio, or members answer in ECTLogger or by text, and each answer goes on the list.
 
-**An email goes out, and you still need to call.** Members on the deployment who have a linked account are emailed when it opens. Someone may not see it for hours, may have turned these emails off, or may have no account. Work the call list until everyone has answered. ECTLogger sends no texts.
+**An email goes out, and you still need to call.** Members on the deployment who have a linked account are emailed when it opens. Someone may not see it for hours, may have turned these emails off, or may have no account. Work the call list until everyone has answered.
 
 Open them from the team's page: **Activities**, then **Deployments**. The menu also says how many are open.
 
@@ -41,7 +41,8 @@ Assignments, who is present and who authorized the response are recorded elsewhe
 7. Add an **Answer by** time, a **Valid until** time and when the **Next update** is due, if you have them. Times are in the team's time zone.
 8. Choose a **Radio plan**, an **Activity** or a **Net** to go with it, if there is one.
 9. Open **Who asked for the team** and enter what you know. You can do this later.
-10. Click **Open deployment**.
+10. To text people as well, tick **Also text people**. See [Text people](#text-people).
+11. Click **Open deployment**.
 
 | Stage | What it asks |
 |---|---|
@@ -67,7 +68,7 @@ Once the **Answer by** time has passed, or if you didn't set one, **Still to cal
 
 You see a phone number here only if you see it on the person's record. "Asked not to be called" shows when their record says so.
 
-To correct an answer, or write down one you heard on a net, click **Record** and choose **No call: record or correct their answer**. The latest answer counts. The earlier ones stay under **Calls and answers**.
+To correct an answer, or write down one you heard on a net, click **Record** and choose **No call: record or correct their answer**. The latest answer counts. The earlier ones stay under **Calls, texts and answers**.
 
 This works the same for someone with no ECTLogger account.
 
@@ -84,6 +85,40 @@ Beside a person on the call list, **Emailed** and a time mean the mail server to
 - **When you close it**, those who were emailed before are told it's over.
 
 The email has the title, the stage and what it asks, the **Answer by** time and a link. It leaves out your instructions, so don't put anything private in the title. An exercise says **EXERCISE** in the subject. Members turn these off with **Team deployments** in their own profile.
+
+## Text people
+
+**Also text people** shows only when an administrator of the site has turned on [text messages](/docs/admins/texting/) for your team. It is off each time you save, so a text goes out only when you ask for one. Texts cost the site money, so keep them for emergencies and important events.
+
+Tick it and the page shows the exact text, how many people will get it, and about what it costs. Open **No text for** to see who won't get one and why. Only members who [signed up for texts](/docs/operators/your-team-record/#get-texts-from-ectlogger) get them, and you can't sign someone up. Call everyone else.
+
+The text names your team and gives the stage, the title, the **Answer by** time and a link. An exercise says **EXERCISE**. It leaves out your instructions.
+
+You can also text people when you change a deployment, add people, or close it. Each version goes to a phone once. A closing text goes only to those who were texted before.
+
+There is a limit on texts each month. If this one needs more than are left, nothing is sent or saved until you clear the box. Then call people instead.
+
+### What happened to a text
+
+| On the call list | What it means |
+|---|---|
+| Sending | It is on its way |
+| Sent | The phone company has it |
+| Delivered | The phone got it. They may not have read it |
+| Didn't go through | Call them |
+| May not have gone | ECTLogger didn't hear back. It isn't sent again, so call them |
+| Text not sent | Something changed before it left, such as a newer version. Call them |
+| No longer takes texts | They stopped texts. Call them |
+
+A text never counts as **Reached**.
+
+### Answers by text
+
+A member can reply **1** for available, **2** for unavailable or **3** for a call. It goes on the list as their answer, marked **By text**.
+
+Any other reply isn't counted as an answer. You see what they wrote under their name, as **Texted back**, if you can read staff notes on their record. They stay on the call list, so call them.
+
+A reply isn't recorded when it could mean more than one thing: when the member has been texted about two open deployments, or shares a phone with another member. ECTLogger texts them a link to answer instead.
 
 ## Change a deployment
 
@@ -120,7 +155,7 @@ Their answers stay on the deployment under **Left the team since**. They come of
 - **Team administrators and roster managers** see every deployment, everyone on it, and the calls and answers.
 - **Team administrators and roster managers over the whole team** open and change deployments and record calls for anyone. **A roster manager over units** can do that when everyone on the deployment is in their units. On any other deployment they record calls for their own people only.
 - **Members** see the deployments that include them, what is asked, who asked for the team, and their own answers. They don't see who else is on it, any count, or the calls made to them.
-- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download. They are kept, unless your team sets a number of days under **Keeping records** in its settings.
+- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. What someone texted back is treated the same way, except that it is in their own download. Notes aren't in the team's history, on the printed list or in a member's download. They are kept, unless your team sets a number of days under **Keeping records** in its settings.
 - **Nobody else** sees a deployment: not applicants, former members, section leaders, visitors, or an administrator of the site.
 
 The team's **History** page lists each change under the **Deployments** chip. It names the deployment and its version, never what it asked or what anyone answered.

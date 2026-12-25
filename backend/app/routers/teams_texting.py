@@ -22,7 +22,7 @@ MINE = "/{team_id}/texting/mine"
 
 async def _send(db, prepared):
     message_id, account, number, words = prepared
-    result = await X.send(account, number, words)
+    result = await X.send(account, number, words, message_id)
     await X.finish(db, message_id, result)
     return result
 

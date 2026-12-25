@@ -1312,14 +1312,19 @@ Tests: `tests/test_teams_callouts.py`, `callout_gate_cases.py`,
 
 ## Teams: text messages
 
-`services/texting.py` is the site's one Twilio account: settings (`TextingSettings`, one row, secrets encrypted), numbers, sending. `teams/texting.py` is who agreed. `routers/teams_texting.py` is the member's own sign-up and `routers/texting.py` the admin settings and the public read. So far members can sign up and confirm a number; sending deployments, replies and STOP callbacks come next (TEAM-ACTIVATION-CALLOUTS.md 5.15).
+`services/texting.py` is the site's one Twilio account: settings (`TextingSettings`, one row, secrets encrypted), numbers, sending. `teams/texting.py` is who agreed. `routers/teams_texting.py` is the member's own sign-up and `routers/texting.py` the admin settings and the public read. `teams/callout_texts.py` sends deployments and reads replies; the two webhooks are in `routers/texting.py` (TEAM-ACTIVATION-CALLOUTS.md 5.15).
 
 - **`TX.agreed(team_ids)` is the only test of who may be texted.** Ask it again when a text goes out. Never use `ok_to_text`, a phone on the roster, or an older answer.
 - Only the member agrees. No route takes a member id. `TextConsent` keeps the exact words and is withdrawn, never deleted; it counts only while `number_key` still matches the account's `TextNumber`, so a merged or changed number carries nothing over. `change_stage` withdraws on leaving.
 - The code is itself a text, and an unregistered number can send none (error 30034, or 30032 toll-free), so agreeing comes before confirming.
 - Changing any word of `notice()` changes its version by itself. Move `NOTICE_DATE` too. Existing agreements stand on the words they were given.
-- Count a text (`_reserve`) and commit before sending it, and hold no lock while Twilio answers. No answer is stored as `unknown` and never sent again.
+- Count a text (`reserve`, or `callout_texts.queue`) and commit before sending it, and hold no lock while Twilio answers. No answer is stored as `unknown` and never sent again.
 - Lock order: the team, then the settings row (`load_settings(lock=True)`), which also makes the monthly limit exact.
+- A deployment's text is a `TextMessage` row in the transaction that saves the version: `waiting`, then `sending` (claimed by an `UPDATE` and committed before the text leaves), then Twilio's status. `uq_text_message_callout` keeps one version from texting a phone twice. `_claim` asks again whether it may go; a row it refuses is `skipped` with a `reason`.
+- `settle` only moves a status forward, since Twilio's reports can come late or out of order. The report address carries our own id, so a text that got no answer is still matched.
+- **Webhooks are checked against `FRONTEND_URL`, never the request's own address**, which the proxy changes. A reply is stored by `MessageSid`, so one delivered twice counts once.
+- STOP goes through `phone_said_stop`: every team's agreement for that number ends and the number is unconfirmed. Error 21610 does the same, except on a code.
+- A reply is an answer only when one confirmed account has the phone, one open deployment was texted to it, and the whole message is a known word (`MEANINGS`). The text offers digits because YES is one of Twilio's own opt-in words.
 - `EMAIL_ENABLED=false` stops texts too. Tests replace `X._post`; none reaches the network.
 
 ## Teams: issued items

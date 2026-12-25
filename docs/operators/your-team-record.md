@@ -207,7 +207,9 @@ If the section says ECTLogger can't send texts yet, you are done for now. Your s
 
 The number is separate from the **Cell phone** on your record, and your team isn't shown it. It is the same for every team you are on, so you confirm it once. **Change number** stops texts from your other teams too, and the page names them, so sign up again on your record there.
 
-**Stop texts** ends this team's texts. Replying **STOP** to a text ends them from every team on ECTLogger. To undo a STOP, text **START** from the same phone. Leaving the team ends its texts for good, and coming back takes a new sign-up.
+When a text asks whether you can help, reply **1** if you are available, **2** if not, or **3** if you want a call. Send only the number. Your team's leaders can read anything else you write, but it isn't counted as an answer. You can also open the link and answer there, which lets you add times.
+
+**Stop texts** ends this team's texts. Replying **STOP** to a text ends them from every team on ECTLogger. To undo a STOP, text **START** from the same phone, then sign up again on your record. Leaving the team ends its texts for good, and coming back takes a new sign-up.
 
 **Okay to text**, in the same tab, is a different thing: it tells teammates they may text you from their own phones.
 

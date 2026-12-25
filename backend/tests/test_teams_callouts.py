@@ -374,7 +374,8 @@ async def test_close_and_reopen(w):
     closed = await w.revise(callout, stage="closed")
     # Closing asks nobody again: whoever answered has answered.
     assert w.person(closed, "member")["to_call"] is None and closed["counts"]["earlier"] == 0
-    assert closed["closed_at"] and closed["actions"] == {"change": False, "reopen": True, "answer": False, "print": True}
+    assert closed["closed_at"] and closed["actions"] == {"change": False, "reopen": True, "answer": False, "print": True,
+                                                          "text": False}
     await w.answer(closed, status=400)
     await w.attempt(closed, "member", status=400)
     await w.staff_answer(closed, "member", "available", status=400)
@@ -606,7 +607,8 @@ async def test_archived_team_is_read_only(w):
     await w.db.execute(update(Team).where(Team.id == w.team.id).values(archived_at=NOW))
     await w.db.commit()
     body = await w.read(callout)
-    assert body["actions"] == {"change": False, "reopen": False, "answer": False, "print": True}
+    assert body["actions"] == {"change": False, "reopen": False, "answer": False, "print": True,
+                                                          "text": False}
     assert not w.person(body, "member")["may_record"]
     assert (await w.read(callout, "member"))["actions"]["answer"] is False
     before = await w.history()

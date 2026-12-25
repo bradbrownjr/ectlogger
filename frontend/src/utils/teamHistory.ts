@@ -160,6 +160,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'callout.reopened': 'Reopened a deployment',
   'callout.request_recorded': 'Recorded the request for a deployment',
   'callout.revised': 'Changed a deployment',
+  'callout.texted': 'Texted people about a deployment',
   'open_action.added': 'Added an open action',
   'open_action.changed': 'Changed an open action',
   'open_action.closed': 'Closed an open action',
@@ -565,9 +566,11 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
     case 'callout.reopened':
     case 'callout.request_recorded':
     case 'callout.revised':
+    case 'callout.texted':
       // Which callout and version, and whether it was an exercise. Never what it asked, an answer or a note.
       extra = [typeof details.name === 'string' && details.name, typeof details.number === 'number' && `version ${details.number}`,
-        details.exercise === true && 'exercise', entry.action === 'callout.emailed' && (details.people === 1 ? '1 email' : `${details.people} emails`)].filter(Boolean).join(', ');
+        details.exercise === true && 'exercise', entry.action === 'callout.emailed' && (details.people === 1 ? '1 email' : `${details.people} emails`),
+        entry.action === 'callout.texted' && (details.people === 1 ? '1 text' : `${details.people} texts`)].filter(Boolean).join(', ');
       break;
     case 'radio_plan.adopted':
     case 'radio_plan.archived':
