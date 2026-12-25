@@ -4,7 +4,7 @@ summary: Inviting people, editing an account's identity and role, undoing a call
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-25
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/users-and-roles/
@@ -13,6 +13,10 @@ permalink: /docs/admins/users-and-roles/
 # Users and roles
 
 The Users tab (Admin panel → **Users**) lists every account on the instance: name, callsign, email, role, whether they're active or banned, when they were last seen, and when they signed up. It refreshes itself every 30 seconds. Filter by typing into the box above the table, and sort any column by clicking its header.
+
+Above the list, **Net toolbar** counts people active in the last 90 days.
+It shows how many use the earlier toolbar, switched back to the new toolbar,
+or never switched. The counts cover active accounts. Signed-out visits are left out.
 
 ## The four roles
 

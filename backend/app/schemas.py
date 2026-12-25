@@ -176,6 +176,9 @@ class AdminUserUpdate(BaseModel):
         return v
 
 
+NetToolbar = Literal["grouped", "earlier"]
+
+
 class UserUpdate(BaseModel):
     name: Optional[str] = Field(None, max_length=100, min_length=1)
     callsign: Optional[str] = Field(None, max_length=20, min_length=3)
@@ -193,6 +196,7 @@ class UserUpdate(BaseModel):
     timezone: Optional[str] = Field(None, max_length=64)
     show_activity_in_chat: Optional[bool] = None
     hide_while_watching: Optional[bool] = None
+    net_toolbar: Optional[NetToolbar] = None
     location_awareness: Optional[bool] = None
     sms_gateway: Optional[str] = Field(None, max_length=100)
     skywarn_number: Optional[str] = Field(None, max_length=50)
@@ -213,6 +217,14 @@ class UserUpdate(BaseModel):
             if values.get(field) == '':
                 values[field] = None
         return values
+
+    @field_validator('net_toolbar')
+    @classmethod
+    def net_toolbar_not_null(cls, value: Optional[NetToolbar]) -> NetToolbar:
+        # The default is for omitted fields. Only the server records "never switched".
+        if value is None:
+            raise ValueError('net_toolbar must be grouped or earlier')
+        return value
 
     @field_validator('hide_while_watching')
     @classmethod
@@ -368,6 +380,12 @@ class UserResponse(UserBase):
             getattr(obj, 'avatar_url', None),
         )
         return super().from_orm(obj)
+
+
+# Self responses include private preferences. Admin and public reads use
+# their own schemas so a preference never leaves the account.
+class OwnUserResponse(UserResponse):
+    net_toolbar: Optional[NetToolbar] = None
 
 
 # Directory entry — minimal user info for staff/rotation pickers and
@@ -1886,11 +1904,17 @@ class ChatMessageResponse(BaseModel):
         return cls(**data)
 
 
+class NetToolbarCounts(BaseModel):
+    earlier: int = 0
+    grouped: int = 0
+    never_switched: int = 0
+
+
 # Authentication Schemas
 class Token(BaseModel):
     access_token: str
     token_type: str
-    user: UserResponse
+    user: OwnUserResponse
 
 
 class MagicLinkRequest(BaseModel):
@@ -1951,7 +1975,7 @@ class LoginResult(BaseModel):
     login_status: Literal["ok", "mfa_required", "mfa_setup_required"]
     access_token: Optional[str] = None
     token_type: Optional[str] = None
-    user: Optional[UserResponse] = None
+    user: Optional[OwnUserResponse] = None
 
 
 class PasswordSetRequest(BaseModel):

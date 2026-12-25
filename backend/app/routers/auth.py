@@ -14,7 +14,7 @@ from app.admin_mode import (
 )
 from app.models import User, UserEmail, UserRole, Contact
 from app.schemas import (
-    UserResponse, MagicLinkRequest, MagicLinkVerify, MagicLinkResend,
+    OwnUserResponse, MagicLinkRequest, MagicLinkVerify, MagicLinkResend,
     PasswordLoginRequest, LoginResult, PasswordSetRequest,
     MfaSetupStartResult, MfaSetupConfirmRequest, MfaSetupConfirmResult,
     MfaReplaceStartRequest, MfaDisableRequest, EmailChangeRequest, EmailChangeConfirm,
@@ -381,7 +381,7 @@ async def verify_magic_link(
         login_status=mfa_status,  # "ok" or "mfa_setup_required"
         access_token=access_token,
         token_type="bearer",
-        user=UserResponse.from_orm(user)
+        user=OwnUserResponse.from_orm(user)
     )
 
 
@@ -459,7 +459,7 @@ async def password_login(
         login_status=mfa_status,  # "ok" or "mfa_setup_required"
         access_token=access_token,
         token_type="bearer",
-        user=UserResponse.from_orm(user)
+        user=OwnUserResponse.from_orm(user)
     )
 
 
@@ -902,12 +902,12 @@ async def lock_admin_mode_route(
     return _admin_mode_status(current_user, response)
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get("/me", response_model=OwnUserResponse)
 async def get_current_user_info(
     current_user: User = Depends(get_current_user)
 ):
     """Get current authenticated user information"""
-    return UserResponse.from_orm(current_user)
+    return OwnUserResponse.from_orm(current_user)
 
 
 # The lists an email can offer to stop on its own: the preference it clears, and its name.

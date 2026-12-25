@@ -262,6 +262,14 @@ export const emailBlockApi = {
   sendTest: () => api.post<EmailTestResult>('/email-blocks/me/test'),
 };
 
+export type NetToolbar = 'grouped' | 'earlier';
+
+export interface NetToolbarCounts {
+  earlier: number;
+  grouped: number;
+  never_switched: number;
+}
+
 // User API
 export const userApi = {
   // The schedules the signed-in person starred (routers/schedule_favorites.py).
@@ -287,6 +295,9 @@ export const userApi = {
     api.post(`/users/${userId}/callsign-claims/${claimId}/revert`),
   getProfile: () => api.get('/users/me'),
   updateProfile: (data: any) => api.put('/users/me', data),
+  saveNetToolbar: (net_toolbar: NetToolbar) =>
+    api.put('/users/me', { net_toolbar }, BACKGROUND_REQUEST_CONFIG),
+  getNetToolbarCounts: () => api.get<NetToolbarCounts>('/users/net-toolbar-counts', BACKGROUND_REQUEST_CONFIG),
   // lat/lon are sent rounded to ~1 km (see LocationContext) so the server can
   // name the town; only the grid is required.
   updateLocation: (location: string, lat?: number, lon?: number) =>

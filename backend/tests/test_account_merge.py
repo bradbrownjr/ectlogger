@@ -89,6 +89,8 @@ def test_every_users_column_is_found_from_the_models():
 @pytest.mark.asyncio
 async def test_merge_moves_everything_and_keeps_the_originals_copy(client, db, admin, admin_code, pair, notices):
     original, second = pair
+    original.net_toolbar = "earlier"
+    second.net_toolbar = "grouped"
     template = NetTemplate(name="Granite State Net", owner_id=admin.id, schedule_type="weekly",
                            schedule_config='{"time": "19:00", "day_of_week": 1, "timezone": "UTC"}')
     db.add(template)
@@ -120,10 +122,12 @@ async def test_merge_moves_everything_and_keeps_the_originals_copy(client, db, a
     moves = {m["label"]: m["count"] for m in preview.json()["moves"]}
     assert moves["Check-ins"] == 1 and moves["Net roles"] == 1 and moves["Sign-in addresses"] == 1
     assert preview.json()["source"]["email"] == "k9npd@gmail.example"
+    assert all("net_toolbar" not in preview.json()[side] for side in ("source", "target"))
 
     second_id, oid, net_id, template_id = second.id, original.id, net.id, template.id
     resp = await _merge(client, admin, admin_code, original, second)
     assert resp.status_code == 200, resp.text
+    assert "net_toolbar" not in resp.json()
     db.expire_all()
 
     assert (await db.execute(select(User).where(User.id == second_id))).scalar_one_or_none() is None
@@ -151,6 +155,7 @@ async def test_merge_moves_everything_and_keeps_the_originals_copy(client, db, a
     assert [e.email for e in (await rows(UserEmail, user_id=oid)).scalars()] == ["k9npd@gmail.example"]
     signed = await client.post("/api/auth/magic-link/verify", json={"token": create_magic_link_token("k9npd@gmail.example")})
     assert signed.json()["user"]["id"] == oid
+    assert signed.json()["user"]["net_toolbar"] == "earlier"
     assert sorted(to for to, change, _ in notices if change == "merged") == ["k9npd@arrl.example", "k9npd@gmail.example"]
 
 

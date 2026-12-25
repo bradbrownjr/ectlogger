@@ -753,119 +753,62 @@ Chat panel header land on the same top edge again.
 
 ### Command bar
 
-Full-bleed strip directly below the title row:
-`display:flex; align-items:center; gap:1px; flex-wrap:nowrap; padding:3px 8px;
-background:#f7f8f9; border-top/bottom:1px solid #e4e6e9`. Buttons are
-borderless "application toolbar" buttons flush against each other (1px gap)
-so 15 controls read as one calm strip instead of separate cards — no card
-outline until hover (`background:#e6e9ec; border-color:#d3d7dc`). The icon
-carries the action's color; the label stays near-black (`#25282c`). **Close
-net** is the only emphasised item (red `#c62828` label text, weight 500 — not
-a filled block). Every button keeps its Tooltip regardless of whether its
-label is currently shown.
+The two layouts share the actions in `netToolbarItems.tsx`. Each definition
+carries its permission, handler, tooltip, button state, earlier position,
+and grouped position. `arrangeNetToolbar` places the visible actions.
+Its tests compare the action sets for both layouts.
 
-Two groups, separated by a `1px × 20px` vertical divider (shown whenever both
-groups have at least one visible item):
+The grouped bar is the default. Its flush buttons use the theme's paper,
+divider, text and action colors. A menu appears when it has an available
+entry. A single panel appears as its own button. The Net menu always has
+**Earlier toolbar**. Each menu has named entries and keyboard navigation.
 
-**Information group** (left) — Bulk add, Search, Map, Coverage, Traffic, Audio,
-Stats, Script, Announcements, Notes, Topics, Website, Net info, Import, then the
-`More` button for whatever didn't fit. Traffic (`MailIcon`, the same envelope the
-navbar uses for the Traffic section) opens the per-net traffic panel; it is an
-Information item because the pane is a view of the net's traffic, with filing
-happening in a dialog inside it — the same reasoning that puts Coverage here
-despite its reporting action. Topics opens a read-only prior-topics list to
-everyone (with a new-tab link to the originating net for each entry, so
-browsing history doesn't lose your place in the currently-open net); the
-"Add Historical Topic" control inside that dialog is staff-only
-(`canManage`). Net info opens a card for the net (`NetInfoDialog.tsx`),
-shaped like the operator profile popup: logo, name, status, description,
-when it runs, its frequencies, its manager, NCS and staff, and links to the
-website, subscribe page, report and Edit. Everyone sees it at every status,
-guests included, so it shows only what is already public. It replaced a
-read-only render of the Edit Net form at `/nets/:netId/info` (2026-10-23),
-which was staff-only and hidden once the lobby opened; that route now
-redirects to `/nets/:netId?info=1`, which opens the card. The card also
-lists the stations blocked from the net, with Unblock, for whoever may
-block (`actions.block_station`).
+- On the left, **Open lobby**, **Start net**, **Bulk add**, **Search**, **Map**,
+  **Sites**, and **Traffic** come before **Panels**, **Net**, and **Reports**.
+- **Panels** holds **Notes**, **Script**, **Announcements**, and **Coverage**.
+  A tick marks an open panel.
+- **Net** holds **Net info**, **Stats**, **Website**, **Audio**, **Topics**,
+  **Drill plan**, and **Off-net**, then **Edit net**, **Roles**, and **Import**,
+  then **Archive**, **Unarchive**, and red **Delete**. Each set has a line
+  between it and the next. **Earlier toolbar** is last.
+- **Reports** keeps its three sets of downloads for running the net, incident
+  forms, and the finished log. Its contents and permissions stay the same.
+- On the right, **Check in**, **Raise hand**, **I hear**, **Claim NCS**,
+  **Go live**, and **Reopen** come before **You** and red **Close net**.
+- **You** shows your status while checked in. **Away** takes precedence over
+  **NCS**. An orange tint and a **Return** button mark a break. The menu
+  shows **Acting as** for stations that can switch roles, then **Edit my
+  check-in**, **Step away**, **Just listening**, and red **Check out**. The
+  only active NCS still gets a confirmation before stepping away.
 
-**Management group** (right) — Start net, Edit net, Roles, Claim NCS, Raise
-hand (hidden for the acting NCS — doesn't make sense to raise a hand to get
-your own attention), Step away, Role switch (labelled "Role: NCS" / "Role:
-Standard" depending on current state — click to toggle), Check out, Check in, Go live, Close
-net, Reports, Archive, Unarchive, Delete. **Reports** opens a menu rather
-than acting itself, holding every download the net has, in three groups split
-by a divider and ordered by when they're useful (Brad, 2026-11-15): running
-the net (Net script PDF, Announcements PDF, Net notes PDF, each only when it
-has content, at any status), the EMA or an incident (ICS-205 radio plan, then
-on a closed net ICS-214 with `actions.prepare_ics214`, ICS-309 PDF and
-ICS-309 CSV), and after the net (Net report, Check-ins CSV). The button shows
-whenever a group has something in it. It replaced four buttons (Export,
-ICS-309, ICS-309 PDF, Report) on 2026-10-31 and the combined Paperwork button
-on 2026-11-15; a net's downloads belong in that menu, not on the bar. Same visibility
-conditions as before the redesign (see `NetViewHeader.tsx` — each button's
-condition is unchanged, only the visual treatment and grouping moved), except
-Step Away: if the acting NCS is the only currently-active NCS on the net,
-clicking it shows a confirmation dialog warning that no one else is running
-the net before letting it proceed (doesn't block the action, just warns).
+The earlier bar keeps the original Information and Management strips, their
+divider and button order. Its **More** menu always contains **New toolbar**.
+Both layouts are available under **Net toolbar** in Profile > Settings.
 
-**Active-state tinting** — some buttons carry a persistent tinted background
-+ border (via `activeTone`) so their current state reads at a glance instead
-of blending into the flush strip: primary (blue) for toggles like Search-open
-or Role: NCS, warning (orange) for Return-from-away, success (green) for
-Check in — the primary call-to-action for anyone not yet logged into the
-net, including guests who might otherwise skim past a plain icon+label.
-On hover, a tinted (`active`) button deepens its own tone's background
-alpha instead of switching to the generic neutral hover gray — losing the
-color on hover reads as the button turning "off." Untinted buttons still
-get the plain neutral hover.
+**Net info** opens the public net card for every viewer. It also lists
+blocked stations with **Unblock** for those who may block. **Topics** opens the
+prior topics and lets staff set the current topic. The panel and dialog
+behavior belongs to their existing handlers.
 
-**Dark mode** — see "Theme & Dark Mode Compliance" above. The strip's
-background, top/bottom border, group divider, hover state, label text, and
-neutral gray icons (Script, Edit net, etc.) are all gated on `isDarkMode`;
-brand-hued icons (blue/orange/purple/green/red/teal) are left unconditional.
+### Collapse ladder
 
-### Collapse ladder — measured, not breakpoint-based
+`NetToolbarBar` measures the row with a `ResizeObserver` and hidden button
+samples. It uses post-zoom widths on both sides of the calculation because
+Net View can scale to fit a short screen. The row stays on one line. The
+lowest-priority buttons lose their labels first, then move into **More**.
+On a phone, the grouped bar moves buttons into **More** before dropping
+labels, and **I hear** goes before **Raise hand**. A menu that moves there opens from **More** with the same entries.
+The earlier bar keeps its icon-first ladder.
 
-The bar never wraps (`flex-wrap:nowrap`, `flex:0 0 auto` on every child) and
-is **not** capped to a fixed maximum width or fixed viewport breakpoints —
-every item uses inline labelled space whenever the bar's actual measured
-width allows it, all the way up to ultrawide monitors. Nothing is
-permanently pinned to the `More` menu; Website/Net info/Import show inline
-like everything else whenever there's room.
+**Open lobby**, **Start net**, **Check in**, **Go live**, **Close net**, and
+the grouped bar's **Return** keep their labels and stay on the bar. The
+topic and poll reminder is measured with **Start net** or **Go live**.
+The grouped bar's buttons and menu entries have a 44 px touch target on a
+phone or touch screen, and the earlier bar keeps its 30 px height on a phone
+and 26 px elsewhere. Icon buttons keep their accessible names and tooltips.
 
-Implementation (`NetViewHeader.tsx`): a `ResizeObserver` on the bar tracks
-its real rendered width (via `getBoundingClientRect()`, not
-`ResizeObserver`'s `contentRect` — `NetView.tsx` applies a CSS `zoom` on
-short viewports to fit the logging panel without scrolling, and `contentRect`
-reports the pre-zoom layout width while `getBoundingClientRect()` reports the
-actual post-zoom rendered width, the same basis the per-item widths use). A
-hidden off-screen clone of every visible item (both labelled and icon-only
-form) is measured the same way. Every item carries a `priority` (1 lowest–4
-highest); `computeLayout()` is a pure function that, given the real widths
-and the real available width: keeps everything labelled if it fits;
-otherwise drops labels lowest-priority-first (one at a time, re-checking
-after each) until it fits; otherwise moves items into the `More` menu,
-again lowest-priority-first, until it fits. Priority 4 (Open lobby, Start net,
-Check in, Go live, Close net — the primary status CTA for whatever the net is
-doing right now) never loses its label and never overflows. Open lobby and
-Start net are a pair: each does only what its label says (the server no
-longer turns an early Start into a lobby), and Open lobby shows only until
-the scheduled start (`utils/netStart.ts`).
-
-On touch/mobile (`< 600px`) buttons use the "comfortable" 30px height instead
-of the 26px desktop-dense height (still narrower than the general 44px
-touch-target rule — an explicit, documented exception for this dense toolbar
-context, matching the approved design handoff).
-
-### Decision rule for new buttons
-
-> **Ask: is this a read/view action, or does it change net state or user
-> participation?**
->
-> - **View action** (search, map, stats, script, notes, topics, website) →
->   **Information group**
-> - **State/participation action** (start, check in/out, roles, close,
->   export, archive, delete) → **Management group**
+When adding an action, give it a place in both layouts in the same
+definition. Keep viewer permissions on that definition.
 
 ---
 

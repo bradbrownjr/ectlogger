@@ -166,6 +166,8 @@ class User(Base):
     # Counted but not named in net control's list of people watching a net
     # without checking in (services/net_watchers.py). Off by default. Migration 106.
     hide_while_watching = Column(Boolean, default=False, nullable=False, server_default="0")
+    # Null records an account that has never switched toolbar layouts.
+    net_toolbar = Column(String(7), nullable=True)
     location_awareness = Column(Boolean, default=False)  # Enable browser geolocation for grid square
     sms_gateway = Column(String(255))  # email-to-sms gateway address
     skywarn_number = Column(String(50))

@@ -4,6 +4,7 @@ from sqlalchemy import select, nullslast, and_, func, delete as sql_delete
 from sqlalchemy.orm import aliased
 from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from PIL import Image, ImageOps
 from app.database import get_db
@@ -14,7 +15,7 @@ from app.services.account_email import (
     MAX_BACKUP_EMAILS, account_addresses, apply_email_change, backup_emails, email_in_use,
     notify_backups_of_primary_change, notify_sign_in_address_change,
 )
-from app.schemas import AccountEmailsResponse, AccountMergePreview, DuplicateAccountPair, AccountMergeRequest, AccountMergeSide, BackupEmailEntry, LiveLocationUpdate, UserResponse, UserUpdate, AdminUserCreate, AdminUserUpdate, CallsignLookupResponse, UserDirectoryEntry, UserPopupResponse, CoverageStationResponse, AdminPasswordResetResult
+from app.schemas import AccountEmailsResponse, AccountMergePreview, DuplicateAccountPair, AccountMergeRequest, AccountMergeSide, BackupEmailEntry, LiveLocationUpdate, UserResponse, OwnUserResponse, NetToolbarCounts, UserUpdate, AdminUserCreate, AdminUserUpdate, CallsignLookupResponse, UserDirectoryEntry, UserPopupResponse, CoverageStationResponse, AdminPasswordResetResult
 from app.dependencies import get_current_user, get_current_user_optional, get_admin_user
 from app.auth import generate_temporary_password, hash_password
 from app.email_service import EmailService
@@ -74,10 +75,10 @@ def _profile_value(field: str, value):
     return value or None
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get("/me", response_model=OwnUserResponse)
 async def get_my_profile(current_user: User = Depends(get_current_user)):
     """Get current user's profile"""
-    return UserResponse.from_orm(current_user)
+    return OwnUserResponse.from_orm(current_user)
 
 
 # The profile fields find_user_by_callsign matches a station on; changing any
@@ -94,7 +95,7 @@ _AUDITED_PROFILE_FIELDS = (
 )
 
 
-@router.put("/me", response_model=UserResponse)
+@router.put("/me", response_model=OwnUserResponse)
 async def update_my_profile(
     user_update: UserUpdate,
     background_tasks: BackgroundTasks,
@@ -172,10 +173,10 @@ async def update_my_profile(
     if (current_user.callsign or '').upper() != primary_before and current_user.callsign:
         await claim_and_queue_notices(db, current_user, background_tasks)
     await db.refresh(current_user)
-    return UserResponse.from_orm(current_user)
+    return OwnUserResponse.from_orm(current_user)
 
 
-@router.post("/me/avatar", response_model=UserResponse)
+@router.post("/me/avatar", response_model=OwnUserResponse)
 async def upload_my_avatar(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
@@ -214,10 +215,10 @@ async def upload_my_avatar(
                  target_id=current_user.id, target_label=user_label(current_user))
     await db.commit()
     await db.refresh(current_user)
-    return UserResponse.from_orm(current_user)
+    return OwnUserResponse.from_orm(current_user)
 
 
-@router.delete("/me/avatar", response_model=UserResponse)
+@router.delete("/me/avatar", response_model=OwnUserResponse)
 async def delete_my_avatar(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -231,7 +232,7 @@ async def delete_my_avatar(
                  target_id=current_user.id, target_label=user_label(current_user))
     await db.commit()
     await db.refresh(current_user)
-    return UserResponse.from_orm(current_user)
+    return OwnUserResponse.from_orm(current_user)
 
 
 @router.put("/me/location")
@@ -396,6 +397,26 @@ async def get_my_can_hear_coverage(
     ]
     stations.sort(key=lambda s: s.last_heard, reverse=True)
     return stations
+
+
+@router.get("/net-toolbar-counts", response_model=NetToolbarCounts)
+async def net_toolbar_counts(
+    current_user: User = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Count toolbar choices among active accounts seen in the last 90 days."""
+    since = datetime.now(timezone.utc) - timedelta(days=90)
+    rows = await db.execute(
+        select(User.net_toolbar, func.count())
+        .where(User.is_active.is_(True), User.last_active >= since)
+        .group_by(User.net_toolbar)
+    )
+    counts = dict(rows.all())
+    return NetToolbarCounts(
+        earlier=counts.get("earlier", 0),
+        grouped=counts.get("grouped", 0),
+        never_switched=counts.get(None, 0),
+    )
 
 
 @router.get("", response_model=List[UserResponse])

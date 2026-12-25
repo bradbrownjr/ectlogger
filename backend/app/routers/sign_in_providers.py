@@ -49,7 +49,7 @@ from app.schemas import (
     SignInProviderPublic,
     SignInProviderTestResult,
     SignInProviderUpdate,
-    UserResponse,
+    OwnUserResponse,
 )
 from app.security import get_client_ip
 from app.services import sign_in_providers as sip
@@ -261,7 +261,7 @@ async def provider_exchange(request: Request, payload: ProviderExchangeRequest,
     lifetime_days, _ = await get_session_config(db)
     access_token = create_access_token(data={"sub": str(user.id)}, expires_delta=timedelta(days=lifetime_days))
     return LoginResult(login_status=row.login_status or "ok", access_token=access_token,
-                       token_type="bearer", user=UserResponse.from_orm(user))
+                       token_type="bearer", user=OwnUserResponse.from_orm(user))
 
 
 # ========== SIGNED IN: LINK AND UNLINK (Profile > Security) ==========

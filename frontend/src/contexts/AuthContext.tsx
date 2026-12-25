@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { didAdminModeTimeOut } from '../utils/adminModeClose';
 import { showFlashNotice } from '../utils/flashNotice';
-import api, { authApi, userApi, ADMIN_MODE_EVENT, AdminModeReport, BACKGROUND_REQUEST_CONFIG, setAdminModePrompt } from '../services/api';
+import api, { authApi, userApi, ADMIN_MODE_EVENT, AdminModeReport, BACKGROUND_REQUEST_CONFIG, setAdminModePrompt, type NetToolbar } from '../services/api';
+import { STORAGE_KEYS } from '../utils/localStorageKeys';
 
 interface User {
   id: number;
@@ -21,6 +22,7 @@ interface User {
   schedule_age_bypass?: boolean;
   show_activity_in_chat?: boolean;
   hide_while_watching?: boolean;
+  net_toolbar?: NetToolbar | null;
   location_awareness?: boolean;
   live_location?: string;
   live_location_updated?: string;
@@ -56,6 +58,8 @@ interface AuthContextType {
   login: (token: string) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
+  netToolbar: NetToolbar;
+  changeNetToolbar: (choice: NetToolbar) => void;
   // The account holds the admin role, whether or not admin mode is open.
   isActualAdmin: boolean;
   // ========== ADMIN MODE ==========
@@ -79,6 +83,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [actualUser, setActualUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [guestToolbar, setGuestToolbar] = useState<NetToolbar>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.GUEST_NET_TOOLBAR) === 'earlier' ? 'earlier' : 'grouped';
+    } catch {
+      return 'grouped';
+    }
+  });
+  const [pendingToolbar, setPendingToolbar] = useState<{ accountId: number; choice: NetToolbar } | null>(null);
+  const toolbarSaves = useRef(Promise.resolve());
+  const toolbarSession = useRef(0);
   const [adminModeClosesAt, setAdminModeClosesAt] = useState<Date | null>(null);
   const [adminPromptOpen, setAdminPromptOpen] = useState(false);
   // Everyone waiting on one code prompt (several requests can be refused at once).
@@ -138,12 +152,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (authToken: string) => {
+    if (localStorage.getItem('token') !== authToken) {
+      toolbarSession.current += 1;
+      setPendingToolbar(null);
+    }
     localStorage.setItem('token', authToken);
     setToken(authToken);
     await fetchUser(authToken);
   };
 
   const logout = () => {
+    toolbarSession.current += 1;
+    setPendingToolbar(null);
     localStorage.removeItem('token');
     // Left behind by "View as Regular User", which admin mode replaced.
     localStorage.removeItem('admin_simulate_user');
@@ -241,6 +261,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ? { ...actualUser, role: 'user' }
     : actualUser;
 
+  const netToolbar = actualUser
+    ? (pendingToolbar?.accountId === actualUser.id ? pendingToolbar.choice : actualUser.net_toolbar ?? 'grouped')
+    : guestToolbar;
+
+  const changeNetToolbar = (choice: NetToolbar) => {
+    if (choice === netToolbar) return;
+    const errorMessage = 'Could not save your net toolbar.';
+    if (!actualUser) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.GUEST_NET_TOOLBAR, choice);
+        setGuestToolbar(choice);
+      } catch {
+        showFlashNotice(errorMessage);
+      }
+      return;
+    }
+
+    const session = toolbarSession.current;
+    const pending = { accountId: actualUser.id, choice };
+    setPendingToolbar(pending);
+    // Keep quick switches in click order. The last saved choice is the one
+    // to show again if the latest request fails.
+    toolbarSaves.current = toolbarSaves.current.then(async () => {
+      if (session !== toolbarSession.current) return;
+      try {
+        await userApi.saveNetToolbar(choice);
+        if (session === toolbarSession.current) {
+          setActualUser(current => current?.id === pending.accountId ? { ...current, net_toolbar: choice } : current);
+        }
+      } catch {
+        if (session === toolbarSession.current) showFlashNotice(errorMessage);
+      } finally {
+        setPendingToolbar(current => current === pending ? null : current);
+      }
+    });
+  };
+
   if (loading) {
     return <div>Loading...</div>;
   }
@@ -253,6 +310,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         logout,
         isAuthenticated: !!token && !!actualUser,
+        netToolbar,
+        changeNetToolbar,
         isActualAdmin,
         adminModeOpen,
         adminModeClosesAt,

@@ -7,6 +7,10 @@ import {
   Button,
   Alert,
   FormControlLabel,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
   Switch,
   Divider,
   Dialog,
@@ -18,7 +22,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeMode } from '../../contexts/ThemeContext';
-import api from '../../services/api';
+import api, { type NetToolbar } from '../../services/api';
 import type { ProfileFormData } from './profileFormTypes';
 import ThemeSwatchPicker from '../ThemeSwatchPicker';
 import { STORAGE_KEYS, clearNetViewLayoutPrefs } from '../../utils/localStorageKeys';
@@ -48,7 +52,7 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
   error,
   success,
 }) => {
-  const { user, login } = useAuth();
+  const { user, login, netToolbar, changeNetToolbar } = useAuth();
   const { mode, toggleColorMode, setPreviewThemeKey } = useThemeMode();
   const navigate = useNavigate();
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
@@ -105,6 +109,19 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
             Switch between light and dark display. Applies immediately — also available from the navbar icon.
           </Typography>
         </Box>
+
+        <FormControl size="small" sx={{ mb: 2, minWidth: 160 }}>
+          <InputLabel id="net-toolbar-label">Net toolbar</InputLabel>
+          <Select
+            labelId="net-toolbar-label"
+            label="Net toolbar"
+            value={netToolbar}
+            onChange={(e) => changeNetToolbar(e.target.value as NetToolbar)}
+          >
+            <MenuItem value="grouped">New</MenuItem>
+            <MenuItem value="earlier">Earlier</MenuItem>
+          </Select>
+        </FormControl>
 
         <Divider sx={{ my: 3 }} />
 

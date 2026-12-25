@@ -54,7 +54,7 @@ import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import HistoryIcon from '@mui/icons-material/History';
 import useSortableTable from '../../hooks/useSortableTable';
-import api, { BACKGROUND_REQUEST_CONFIG, userApi } from '../../services/api';
+import api, { BACKGROUND_REQUEST_CONFIG, type NetToolbarCounts, userApi } from '../../services/api';
 import useVisibilityAwareInterval from '../../hooks/useVisibilityAwareInterval';
 import { formatDateTime, formatDate, parseUtc } from '../../utils/dateUtils';
 import { displayCallsign } from '../../utils/userDisplay';
@@ -144,6 +144,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
   // pair together, with the reasons under each email.
   const [duplicatePairs, setDuplicatePairs] = useState<DuplicatePair[]>([]);
   const [showDuplicates, setShowDuplicates] = useState(false);
+  const [toolbarCounts, setToolbarCounts] = useState<NetToolbarCounts | null>(null);
   // Drives the "updated Xs ago" caption so the admin can see the list is live.
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
@@ -181,6 +182,10 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
       const response = await api.get('/users', background ? BACKGROUND_REQUEST_CONFIG : undefined);
       setUsers(response.data);
       setLastRefreshed(new Date());
+      if (!background) {
+        // The counts describe all recent accounts, regardless of the table filter.
+        void userApi.getNetToolbarCounts().then(({ data }) => setToolbarCounts(data)).catch(() => setToolbarCounts(null));
+      }
       // Not on the 30 s poll: duplicates only change when accounts do.
       if (!background) {
         const duplicates = await userApi.listDuplicates();
@@ -545,6 +550,10 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
     }
   };
 
+  const toolbarSummary = toolbarCounts
+    ? `Net toolbar, people active in the last 90 days: ${toolbarCounts.earlier} earlier, ${toolbarCounts.grouped} switched back, ${toolbarCounts.never_switched} never switched.`
+    : '';
+
   return (
     <>
       {/* ========== USERS TAB ========== */}
@@ -597,6 +606,17 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
           </Tooltip>
         </Box>
       </AdminFilterBar>
+
+      {toolbarCounts && (
+        <Typography variant="body2" color="text.secondary" noWrap title={toolbarSummary}
+          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+        >
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{toolbarSummary}</Box>
+          <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+            Net toolbar, 90 days: {toolbarCounts.earlier} earlier, {toolbarCounts.grouped} back, {toolbarCounts.never_switched} never switched.
+          </Box>
+        </Typography>
+      )}
 
       <TableContainer>
         {/* Tighter horizontal padding on non-checkbox cells so this wide table (Name

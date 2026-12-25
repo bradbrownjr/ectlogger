@@ -1726,6 +1726,20 @@ endpoints.
 
 ---
 
+## Net toolbar preference
+
+Alembic revision `0057` adds nullable `users.net_toolbar`. Null means the
+account has never switched and gets the grouped bar. The self-profile update
+`PUT /users/me` accepts `grouped` or `earlier` and rejects an explicit null.
+`OwnUserResponse` includes the choice for self reads, self updates and sign-in.
+Other user responses omit it. Account merges keep the surviving account's
+choice. Guest choices stay in the browser.
+
+The Users tab reads `GET /users/net-toolbar-counts` with the existing admin
+guard. It returns `earlier`, `grouped` and `never_switched` totals for active
+accounts with `last_active` within 90 days. The count request and preference
+save use the background request header to leave `last_active` alone.
+
 ## Admin mode
 
 An admin acts as a regular user until they enter a two-factor code, for one

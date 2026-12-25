@@ -68,8 +68,8 @@ export const OPERATOR_STEPS: WalkthroughStep[] = [
     icon: 'status',
     title: 'Your status',
     body:
-      'Raise hand to ask for net control\'s attention, Step away for a short break, or Just listening if you are only monitoring. ' +
-      'Check out when you are done.',
+      'Raise hand to ask for net control. Open You to step away, listen, edit your check-in, or check out. ' +
+      'Use Return to come back from a break.',
     learnMore: '/docs/operators/status-and-checking-out/',
   },
   {
@@ -115,7 +115,7 @@ export const OPERATOR_STEPS: WalkthroughStep[] = [
     title: 'Your profile and settings',
     body:
       'Your profile has tabs for Profile, Settings, Security, Notifications and Activity. ' +
-      'Add two-factor authentication under Security and choose your emails under Notifications. On a phone, open the menu to find it.',
+      'Choose New or Earlier under Settings > Net toolbar. Add two-factor authentication under Security and choose your emails under Notifications. On a phone, open the menu to find it.',
     learnMore: '/docs/operators/account-and-profile/',
   },
   {
@@ -149,15 +149,15 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
     title: 'Roles and stepping away',
     body:
       'Check in as NCS or Logger to take a role on the net. A net can have several NCS. ' +
-      'Step away hands off for a break; the only active NCS gets a warning first.',
+      'Open You to switch roles or step away. The only active NCS gets a warning before stepping away.',
     learnMore: '/docs/net-control/roles-and-stepping-away/',
   },
   {
     icon: 'desk',
     title: 'The net control desk',
     body:
-      'The toolbar holds the net\'s tools: Map, Traffic, Off-net, Script, Notes, Reports and more. ' +
-      'Roles assigns NCS and Logger to other operators.',
+      'Open Panels for Script and Notes. Open Net for Off-net or Roles, where you can assign NCS and Logger. ' +
+      'Choose Net > Earlier toolbar to switch back. To return, choose More > New toolbar.',
     learnMore: '/docs/net-control/the-net-control-desk/',
   },
   {
@@ -171,8 +171,7 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
     icon: 'offNet',
     title: 'Traffic and the off-net log',
     body:
-      'Traffic tracks messages handled during the net. Off-net records a contact a station made away from the net, ' +
-      'so it lands on the ICS-309.',
+      'Traffic tracks messages handled during the net. Open Net > Off-net to record a contact made away from this net for the ICS-309.',
     learnMore: '/docs/net-control/handling-traffic/',
   },
   {

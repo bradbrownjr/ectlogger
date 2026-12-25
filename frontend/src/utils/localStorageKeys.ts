@@ -24,6 +24,7 @@ export const STORAGE_KEYS = {
   // Settings). Deliberately outside every prefix swept by
   // clearNetViewLayoutPrefs() - it's a preference ABOUT remembering, not
   // remembered layout data itself. Read by useNetViewLayoutStorage.ts.
+  GUEST_NET_TOOLBAR: 'guest_net_toolbar',
   REMEMBER_NET_VIEW_LAYOUT: 'remember_netview_layout',
   FLOATING_CHECKIN_LIST: 'floatingWindow_checkInList_detached',
   FLOATING_CHAT: 'floatingWindow_chat_detached',
