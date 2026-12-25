@@ -61,6 +61,8 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
     a.see_section_calendar && area('calendar', 'Calendar', <CalendarMonthIcon />, 'Nets and planned activities'),
     a.see_counties && area('counties', 'Counties', <MapOutlinedIcon />, summaries.counties ?? countiesTileText(null)),
     a.see_counties && area('section-report', 'Section report', <SummarizeOutlinedIcon />, "The counties' month, for ARRL Form 4"),
+    team.kind === 'section' && a.see_section_meeting_attendance &&
+      area('meeting-attendance', 'Meeting attendance', <ChecklistIcon />, 'County representation at section meetings'),
     { label: 'Activities', icon: <HowToRegOutlinedIcon />, keep: 4, menu: [
       a.see_tag_boards && area(`activities#${activitySections.open}`, 'Open now', <HowToRegOutlinedIcon />, summaries.open),
       a.see_tag_boards && area(`activities#${activitySections.coming}`, 'Coming up', <CalendarMonthIcon />, summaries.coming),

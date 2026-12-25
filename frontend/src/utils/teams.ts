@@ -540,7 +540,6 @@ const HIDDEN_SETTINGS = new Set([
   // Section shares with no data behind them yet (teams_core.py::get_section_share).
   'section_share.deputy_named', // M1B: guided setup records a deputy.
   'section_share.net_participation', // M4
-  'section_share.meeting_attendance', // M4
   'section_share.capabilities', // M3
   // Chosen on Manage > Training, the only place they change (the API refuses them here).
   'training.start',

@@ -432,8 +432,9 @@ async def test_section_share_respects_settings_and_consent_for_every_viewer(clie
         assert rows["Taylor"]["titles"] == []
         assert set(rows["Taylor"]) == {"name", "callsign", "titles"}
         assert '"address"' not in response.text and "withheld@test.com" not in response.text
+        assert share["meeting_attendance"] == []
         assert all(share[key] is None for key in (
-            "monthly_report", "meeting_attendance", "net_participation", "capabilities", "deputy_named",
+            "monthly_report", "net_participation", "capabilities", "deputy_named",
         ))
 
     settings = f"/{county.id}/settings/section_share."

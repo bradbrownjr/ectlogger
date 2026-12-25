@@ -12,6 +12,8 @@ permalink: /docs/team-leads/county-sheets/
 
 # County sheets
 
+Open [Meeting attendance](/docs/team-leads/section-meetings/) on your section team to see which counties were represented at its meetings.
+
 A section needs to know who the EC is in each county, who fills in for them, and which nets and repeaters the county uses. Each team linked to a section has a county sheet with those details. Most of it comes from records the team already keeps.
 
 The linked teams' nets and planned activities are on the [section calendar](/docs/team-leads/section-calendar/).

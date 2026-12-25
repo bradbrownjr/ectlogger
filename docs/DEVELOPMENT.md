@@ -1176,6 +1176,12 @@ Tests: `backend/tests/test_teams_county_sheets.py`, `backend/tests/county_gate_c
 
 Tests: `backend/tests/test_teams_section_report.py`, with a month worked by hand, `backend/tests/county_gate_cases.py`, `frontend/src/utils/sectionReport.test.ts`, `frontend/src/components/teams/report/SectionReportForm.test.tsx`.
 
+### Section meeting attendance
+
+`app/teams/section_meetings.py` builds the 12-month grid from the section's meeting boards. It reads matching county appointments and arrivals in batches. The section's timezone sets the range and the appointment date. The county team's share preview uses the same match and returns that team's representatives only. Section support reads are recorded in the audit log.
+
+Revision `0058` adds `team_section_meeting_counties` for entries made by the section. Writes take the section's team lock and check the entry version. The typed text uses the same encrypted field type as county sheet text. County removal and activity-import reversal explicitly remove these rows. Team purge follows their foreign keys. `test_teams_section_meetings.py` checks the query count as the grid grows, and `meeting_attendance_gate_cases.py` covers its routes.
+
 ## Teams: radio plans
 
 A team's radio plan (`teams/radio_plans.py`, `routers/teams_radio_plans.py`,

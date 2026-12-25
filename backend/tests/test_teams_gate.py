@@ -33,6 +33,7 @@ from typing import Awaitable, Callable, Dict, Optional
 import pytest
 from sqlalchemy import delete, func, select, update
 
+from tests import meeting_attendance_gate_cases
 from tests import binder_gate_cases, callout_gate_cases, county_gate_cases, coverage_gate_cases, guide_gate_cases, procedure_gate_cases, radio_plan_gate_cases, sweep_gate_cases
 from app.database import Base
 from app.main import app
@@ -53,7 +54,7 @@ pytestmark = pytest.mark.asyncio
 NOW = datetime.now(timezone.utc)
 
 # Values only team B's staff (and support access) may ever read.
-SECRETS = (*callout_gate_cases.SECRETS, *coverage_gate_cases.SECRETS, *county_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, "tag-place-b-secret", "planned-place-b-secret", "planned-details-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
+SECRETS = (meeting_attendance_gate_cases.SECRET, *callout_gate_cases.SECRETS, *coverage_gate_cases.SECRETS, *county_gate_cases.SECRETS, *procedure_gate_cases.SECRETS, *radio_plan_gate_cases.SECRETS, "tag-place-b-secret", "planned-place-b-secret", "planned-details-b-secret", "tag-device-b-secret", "guide-problem-b-secret", "b-secret@example.com", "207-555-0199", "staff-note-b-secret", "b-open@example.com", "b-held@example.com",
            "library-staff-title", "library-staff-body", "library-file-bytes", "asset-serial-b-secret",
            "asset-note-b-secret", "station-note-b-secret", "custom-staff-secret", "issued-note-b-secret",
            "ISSUED-NUMBER-B-SECRET", "agency-note-b-secret", "agency-contact-note-b-secret", "AGENCY-MOU-B-SECRET",
@@ -1118,6 +1119,7 @@ SWEEP_CASES = sweep_gate_cases.cases(Case, maintenance_params, const, _document_
 COVERAGE_CASES = coverage_gate_cases.cases(Case, const)
 BINDER_CASES = binder_gate_cases.cases(Case, const)
 COUNTY_CASES = county_gate_cases.cases(Case, const)
+MEETING_ATTENDANCE_CASES = meeting_attendance_gate_cases.cases(Case)
 SECTION_CALENDAR = "/api/teams/{section_id}/calendar"
 CALENDAR_DATES = "?start=2026-12-01T00:00:00Z&end=2027-01-01T00:00:00Z"
 CALENDAR_CASES = {
@@ -1142,6 +1144,7 @@ CASES: Dict[tuple, Case] = {
     **COVERAGE_CASES,
     **BINDER_CASES,
     **COUNTY_CASES,
+    **MEETING_ATTENDANCE_CASES,
     **CALENDAR_CASES,
     **RADIO_PLAN_CASES,
     **CALLOUT_CASES,
@@ -1713,6 +1716,8 @@ async def test_gate(client, db, route):
         await sweep_gate_cases.seed(client, db, w)
     if route in COVERAGE_CASES:
         await coverage_gate_cases.seed(db, w, NOW)
+    if route in MEETING_ATTENDANCE_CASES:
+        await meeting_attendance_gate_cases.seed(db, w)
     if route in COUNTY_CASES:
         await county_gate_cases.seed(db, w, NOW)
     if route in RADIO_PLAN_CASES:

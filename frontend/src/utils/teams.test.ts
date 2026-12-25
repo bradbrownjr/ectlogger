@@ -290,10 +290,11 @@ describe('settingsForTab', () => {
   it('leaves out settings nothing reads yet', () => {
     const hidden = ['doctrine_profile', 'unit_number_label',
       'section_share.deputy_named', 'section_share.net_participation',
-      'section_share.meeting_attendance', 'section_share.capabilities'].map((key) => ({ key }));
-    const shown = [{ key: 'unit_number_start' }, { key: 'section_share.leadership' }, { key: 'section_share.monthly_report' }];
+      'section_share.capabilities'].map((key) => ({ key }));
+    const shown = [{ key: 'unit_number_start' }, { key: 'section_share.leadership' }, { key: 'section_share.monthly_report' },
+      { key: 'section_share.meeting_attendance' }];
     expect(settingsForTab([...hidden, ...shown], 'settings')).toEqual([shown[0]]);
-    expect(settingsForTab([...hidden, ...shown], 'section')).toEqual([shown[1], shown[2]]);
+    expect(settingsForTab([...hidden, ...shown], 'section')).toEqual(shown.slice(1));
   });
 
   it('gives the retention settings their own group, on neither tab', () => {

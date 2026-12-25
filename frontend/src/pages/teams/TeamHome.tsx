@@ -91,7 +91,7 @@ export default function TeamHome() {
     let active = true;
     setExtraError('');
     const fail = () => { if (active) setExtraError('Could not load all team information.'); };
-    if (readsShare) void teamApi.sectionShare(loaded).then(({ data }) => { if (active) setShare(data); }).catch(fail);
+    if (readsShare) void teamApi.sectionShare(loaded, false).then(({ data }) => { if (active) setShare(data); }).catch(fail);
     if (readsLinks) void teamApi.sectionLinks(loaded).then(({ data }) => { if (active) setLinks(data); }).catch(fail);
     if (readsRequest) void teamAdminRequestApi.get(loaded).then(({ data }) => { if (active) setAdminRequest(data); }).catch(() => undefined);
     return () => { active = false; };

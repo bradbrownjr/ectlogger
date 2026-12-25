@@ -4574,6 +4574,20 @@ class TeamSectionCountyReport(Base):
     version = Column(Integer, nullable=False, default=1)
 
 
+class TeamSectionMeetingCounty(Base):
+    """Who the section recorded for a county on a meeting's sign-in sheet."""
+    __tablename__ = "team_section_meeting_counties"
+    __table_args__ = (UniqueConstraint("board_id", "county_id", name="uq_team_section_meeting_county"),)
+
+    id = Column(Integer, primary_key=True)
+    board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"), nullable=False)
+    county_id = Column(Integer, ForeignKey("team_section_counties.id", ondelete="CASCADE"), nullable=False, index=True)
+    represented_by = Column(EncryptedText(TEAM_PROFILE_PURPOSE), nullable=False)
+    entered_at = Column(UTCDateTime, nullable=False)
+    entered_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    version = Column(Integer, nullable=False, default=1)
+
+
 class TeamReportHeader(Base):
     """What the team's monthly report says about itself and no setting holds
     (teams/monthly_report.py): typed once, carried to the next month."""
