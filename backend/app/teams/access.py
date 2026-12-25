@@ -1076,9 +1076,13 @@ def may_manage_agencies(a: TeamAccess) -> bool:
 #                a grant on the team (administrator, roster manager over the
 #                whole team or a unit, library editor, equipment manager), and
 #                a support admin reading as support.
-#   a member     only the supported locations, name and type: never an
+#   a member     only the supported locations, name, type and what works by
+#                radio from them, since they may be sent there: never an
 #                address, coordinates, notes or details, and never the name
 #                of a location the team does not staff.
+#   the section  nothing on this list. Its county sheet carries what works
+#                by radio from a supported EOC, and only while the team shares
+#                it (may_see_county_sheet, site_radio.py).
 #   changes      team administrators, while the team is not archived. An
 #                equipment manager picks a location on an item through the
 #                equipment rules (may_edit_equipment) and changes nothing here.

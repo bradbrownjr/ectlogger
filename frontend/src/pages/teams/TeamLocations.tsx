@@ -43,7 +43,7 @@ function savedView(): View {
 
 // ========== TEAM LOCATIONS ==========
 // The places the team supports or works from. Teammates read it, but the server sends a member only the supported
-// locations, by name and type; team staff (anyone holding a grant) read every location with its address, coordinates,
+// locations, by name, type and what works by radio; team staff (anyone holding a grant) read every location with its address, coordinates,
 // notes and extra columns; team administrators (`may_manage`) add, change, archive, restore and import. Which of
 // these a viewer is, is the server's call: nothing here hides what the server did not send.
 function LocationsPage({ teamId }: { teamId: number }) {
@@ -141,7 +141,7 @@ function LocationsPage({ teamId }: { teamId: number }) {
     {!list && !error && <CircularProgress aria-label="Loading the locations" />}
     {team?.archived && <Alert severity="info">This team is archived. Its locations can be read but not changed.</Alert>}
     {/* Shows to team staff: why a member's list is shorter. */}
-    {staff && <Typography variant="body2" color="text.secondary">Members see only the locations marked supported, by name and type. Addresses, coordinates and notes are for team staff.</Typography>}
+    {staff && <Typography variant="body2" color="text.secondary">Members see only the locations marked supported: the name, type and what works by radio. Addresses, coordinates and notes are for team staff.</Typography>}
 
     {list && <Paper component="section" aria-label="Locations" sx={panelPadding}>
       {/* ========== SEARCH AND FILTERS ========== */}

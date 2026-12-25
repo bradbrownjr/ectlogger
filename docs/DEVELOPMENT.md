@@ -1157,11 +1157,12 @@ Tests: `backend/tests/test_team_deletion.py` puts a row in every table that hang
 - **Worked out on every read** from titles, profiles, agencies and schedules. `TeamCountySheet` stores only what no other record holds, as encrypted JSON, with the date it was confirmed.
 - **Leadership goes through `teams_core.py::_share_people`**, the section share's own rule, so an email, phone or Winlink address needs that person's consent. `leaders: null` means the team turned leadership sharing off, which is not a gap.
 - **Agencies by name only**, and never a `team_only` schedule.
+- **What an EOC can work by radio** (`app/teams/site_radio.py`, revision `0059_site_radio`) is `TeamLocation.radio_capabilities`, an encrypted JSON list of band, mode, use, Winlink path and last test, plus `shares_station`. The vocabulary and rules are the member stations' (`teams/stations.py`), never a second list. `site_radio.eoc_radio` is the only read a section gets: a supported, unarchived EOC's name, lines, backup power and SHARES, while `section_share.eoc_radio` is on. `eocs: null` means not shared, which is not a gap; an EOC with no lines is. Nothing about SHARES beyond yes or no is stored: CISA keeps its frequencies and stations For Official Use Only. A county with no team here has the same fields under `eoc_radio` in its own JSON.
 - **`TeamSectionCounty`** is the section's own list. While its `team_id` has an active link the team's sheet is shown and the section's `fields` are kept unread. A write with `fields: null` leaves them alone, so a form that never showed them can't blank them.
 - A linked team missing from the list appears by itself, with `id: null`.
 - The routes take `{section_id}`, like the section links, so the gate tests probe them as a section's.
 
-Tests: `backend/tests/test_teams_county_sheets.py`, `backend/tests/county_gate_cases.py`, `frontend/src/utils/countySheets.test.ts`.
+Tests: `backend/tests/test_teams_county_sheets.py`, `backend/tests/test_teams_site_radio.py`, `backend/tests/county_gate_cases.py`, `frontend/src/utils/countySheets.test.ts`.
 
 ## Teams: section report
 

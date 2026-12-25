@@ -11,7 +11,6 @@ import ReportMasthead from '../../components/report/ReportMasthead';
 import ReportPaper from '../../components/report/ReportPaper';
 import ReportSectionTitle from '../../components/report/ReportSectionTitle';
 import TitleLink from '../../components/shared/TitleLink';
-import { recordDate } from '../../components/teams/MemberFields';
 import MonthPicker from '../../components/teams/report/MonthPicker';
 import ReportHeader from '../../components/teams/report/ReportHeader';
 import { table } from '../../components/teams/report/reportPrint';
@@ -22,6 +21,7 @@ import {
   attendanceLabels, representativeLabel, sectionMeetingsApi, type AttendanceCell, type AttendanceCounty,
   type AttendanceMeeting, type MeetingAttendance as AttendanceData,
 } from '../../services/sectionMeetings';
+import { recordDate } from '../../utils/dateUtils';
 import { frozenCellTint, frozenTableProps, frozenTableSx } from '../../utils/frozenTable';
 import { monthLabel } from '../../utils/monthlyReport';
 import { teamViewKey } from '../../utils/teams';

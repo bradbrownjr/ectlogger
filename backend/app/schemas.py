@@ -8,6 +8,7 @@ from app.utils import normalize_email, normalize_spotter_number, looks_like_emai
 from app.logo_accent import logo_accent_colors
 from app.services.report_sections import parse_sections, validate_section_keys
 from app.services.skip_dates import LABEL_MAX_LENGTH, normalized_fields, validate_rule
+from app.teams import site_radio
 from app.teams.constants import MAX_UNIT_NUMBER, PROGRAMS
 from app.teams.stations import (
     BANDS as STATION_BANDS, MAX_COMBINATIONS as STATION_MAX_COMBINATIONS, MODES as STATION_MODES,
@@ -7876,6 +7877,36 @@ def _location_details(value):
 LocationDetails = Annotated[dict[str, str], AfterValidator(_location_details)]
 
 
+class SiteRadioLine(BaseModel):
+    """One thing that works by radio from a place, and its last test
+    (app/teams/site_radio.py). Never what equipment is there."""
+    model_config = {"extra": "forbid"}
+    band: StationBand
+    mode: StationMode
+    function: StationFunction | None = None
+    path: StationPath | None = None
+    tested_on: date | None = None
+    result: Literal["worked", "partial", "failed"] | None = None
+
+    @model_validator(mode="after")
+    def check(self):
+        problem = site_radio.line_problem(self.model_dump())
+        if problem:
+            raise ValueError(problem)
+        return self
+
+
+def _site_radio_lines(lines):
+    values = [line.model_dump() for line in lines]
+    problem = site_radio.lines_problem(values)
+    if problem:
+        raise ValueError(problem)
+    return sorted(lines, key=lambda line: site_radio.sort_key(line.model_dump()))
+
+
+SiteRadioLines = Annotated[list[SiteRadioLine], AfterValidator(_site_radio_lines)]
+
+
 class TeamLocationCreate(BaseModel):
     model_config = {"extra": "forbid"}
     name: LocationName
@@ -7890,6 +7921,8 @@ class TeamLocationCreate(BaseModel):
     radio_position: LocationRadioText | None = None
     antenna_options: LocationRadioText | None = None
     installed_radio: LocationRadioText | None = None
+    radio_capabilities: SiteRadioLines | None = None
+    shares_station: bool | None = Field(None, strict=True)
 
     @model_validator(mode="after")
     def tidy(self):
@@ -7910,6 +7943,8 @@ class TeamLocationUpdate(TeamVersion):
     radio_position: LocationRadioText | None = None
     antenna_options: LocationRadioText | None = None
     installed_radio: LocationRadioText | None = None
+    radio_capabilities: SiteRadioLines | None = None
+    shares_station: bool | None = Field(None, strict=True)
 
     @model_validator(mode="after")
     def tidy(self):
@@ -7923,6 +7958,9 @@ class TeamLocationResponse(BaseModel):
     location_type: str
     is_supported: bool
     archived: bool
+    # What works by radio from here. Members read it too: they may be sent there.
+    radio_capabilities: list[SiteRadioLine]
+    shares_station: bool | None
     # Only for viewers who may see location details (access.may_see_location_details).
     address: str | None = None
     coordinates: str | None = None
@@ -9901,8 +9939,21 @@ class CountySheetFields(BaseModel):
     events: CountyText = ""
 
 
+class SectionEocRadio(BaseModel):
+    """What a section wrote down about an EOC it can work with (app/teams/site_radio.py)."""
+    model_config = {"extra": "forbid"}
+    lines: SiteRadioLines = Field(default_factory=list)
+    backup_power: BackupPower | None = None
+    shares_station: bool | None = Field(None, strict=True)
+
+
+class CountyEoc(SectionEocRadio):
+    name: str
+
+
 class SectionCountyFields(CountySheetFields):
     """A section's own notes for a county with no team here."""
+    eoc_radio: SectionEocRadio = Field(default_factory=SectionEocRadio)
     ec: CountyLine = ""
     alternate: CountyLine = ""
     contact: CountyLine = ""
@@ -9929,6 +9980,7 @@ class CountySheetBase(BaseModel):
     leaders: list[TeamSectionPerson] | None  # null: the team doesn't share its leadership
     agencies: list[str]
     nets: list[CountySheetNet]
+    eocs: list[CountyEoc] | None  # null: the team doesn't share what its EOC can work
     fields: CountySheetFields
     confirmed_at: datetime | None
     missing: list[str]

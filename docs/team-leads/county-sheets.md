@@ -34,11 +34,12 @@ Your team needs an active [link to its section](/docs/team-leads/setting-up-a-te
 | Email, phone and Winlink address | Shown only for a person who turned on **Share my contact details with the section** |
 | Supported agencies | The names on [Served agencies](/docs/team-leads/served-agencies/). The people there and their numbers are never included |
 | Nets on ECTLogger | The team's schedules. A **Team only** net is left out |
+| EOC radio | What works by radio at each EOC the team [supports](/docs/team-leads/locations/#what-works-by-radio), its last tests, its backup power, and whether it takes part in SHARES. Never its address, notes or equipment |
 | Other nets, repeaters, meetings, website and supported events | What you type under **Edit** |
 
 A line with nothing in it reads **Not stated**. Confirm the sheet again at least once a year: after 12 months the section sees that it is out of date.
 
-To stop sharing it, turn off **Share the county information sheet** on the same page. The section then sees your team's name and that the sheet isn't shared.
+To stop sharing it, turn off **Share the county information sheet** on the same page. The section then sees your team's name and that the sheet isn't shared. To share the sheet without the EOC radio line, turn off **Share what your EOC can work by radio** instead.
 
 ## Read every county's sheet
 
@@ -55,7 +56,7 @@ The files hold the contact details that people agreed to share with the section,
 Section administrators can keep a sheet for a county themselves:
 
 1. On **Counties**, click the **+** button at the bottom right.
-2. Type the county's name and what you know. Tick **No EC right now** if the position is vacant.
+2. Type the county's name and what you know, including what works by radio from its EOC. Tick **No EC right now** if the position is vacant.
 3. Click **Add**.
 
 When that county's team links to the section, click **Edit** and choose it under **Team**. The team's own sheet is shown from then on. What the section typed is kept, and comes back if the link ends.

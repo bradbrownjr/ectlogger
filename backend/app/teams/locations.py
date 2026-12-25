@@ -9,7 +9,8 @@ usual place.
 Decided rules (Brad, 2026-12-16):
 - A published list of possible shelters sends people to closed ones
   (Cumberland County EMA, 2026-10-21). A member reads only the supported
-  locations, by name and type; every address, coordinate, note and detail,
+  locations, by name, type and what works by radio from them (site_radio.py);
+  every address, coordinate, note and detail,
   and every location the team does not staff, is for team staff. Coverage
   may show a supported location at a rounded position, without the original
   coordinate text (coverage.py, 2026-12-24).
@@ -31,12 +32,15 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from app.teams import site_radio
+
 # ========== FIXED LISTS ==========
 # Stored values, in the order the app shows them (frontend/src/utils/teamLocations.ts).
 LOCATION_TYPES = ("eoc", "ema_office", "shelter", "pod", "staging", "hospital", "fire_station",
                   "warming_cooling", "repeater_site", "other")
 LOCATION_FIELDS = ("name", "location_type", "address", "coordinates", "notes", "details", "is_supported",
-                   "backup_power", "radio_position", "antenna_options", "installed_radio")
+                   "backup_power", "radio_position", "antenna_options", "installed_radio",
+                   "radio_capabilities", "shares_station")
 # Setting up a radio there. Staff only, as the notes are.
 RADIO_FIELDS = ("backup_power", "radio_position", "antenna_options", "installed_radio")
 # One import, and one team's whole list, are capped so a hostile or mistaken file stays bounded.
@@ -89,6 +93,8 @@ def location_response(location, *, details: bool) -> dict:
     return {
         "id": location.id, "name": location.name, "location_type": location.location_type,
         "is_supported": bool(location.is_supported), "archived": location.archived_at is not None,
+        "radio_capabilities": site_radio.read_lines(location.radio_capabilities),
+        "shares_station": location.shares_station,
         "address": location.address if details else None,
         "coordinates": location.coordinates if details else None,
         "notes": location.notes if details else None,
@@ -165,9 +171,7 @@ def settle_usual_place(values: dict, item=None):
 def new_location(team_id, data, actor):
     """data: schemas.TeamLocationCreate. Every way of adding one ends here."""
     from app.models import TeamLocation
-    values = data.model_dump()
-    values["name"] = values["name"].strip()
-    values["details"] = json.dumps(values["details"]) if values["details"] is not None else None
+    values = {field: _stored(field, value) for field, value in field_values(data).items()}
     return TeamLocation(team_id=team_id, **values, created_at=now(), created_by_id=actor.id, version=1)
 
 
@@ -177,16 +181,33 @@ def touch(row, actor):
     row.updated_by_id = actor.id
 
 
+def field_values(data, **dump) -> dict:
+    """The fields of a TeamLocationCreate or Update (dump: model_dump's own
+    arguments), the name trimmed and the radio lines whole, with dates as text."""
+    values = data.model_dump(**dump)
+    if "name" in values:
+        values["name"] = values["name"].strip()
+    if values.get("radio_capabilities"):
+        values["radio_capabilities"] = [line.model_dump(mode="json") for line in data.radio_capabilities]
+    return values
+
+
 def _stored(field, value):
+    if field == "radio_capabilities":
+        return site_radio.stored(value)
     return json.dumps(value) if field == "details" and value is not None else value
 
 
 def _current(row, field):
+    if field == "radio_capabilities":
+        return site_radio.read_lines(row.radio_capabilities) or None
     return parse_details(row) if field == "details" else getattr(row, field)
 
 
 def apply_changes(row, values) -> list[str]:
     """Write the fields in `values` that differ; return their names."""
+    if "radio_capabilities" in values:  # an empty list is nothing stated
+        values = {**values, "radio_capabilities": values["radio_capabilities"] or None}
     changed = [f for f in LOCATION_FIELDS if f in values and _current(row, f) != values[f]]
     for field in changed:
         setattr(row, field, _stored(field, values[field]))

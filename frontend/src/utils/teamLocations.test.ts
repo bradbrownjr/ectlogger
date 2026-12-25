@@ -7,7 +7,7 @@ import {
 
 const location = (extra: Partial<TeamLocation> = {}): TeamLocation => ({
   id: 1, name: 'Example County EOC', location_type: 'eoc', is_supported: true, archived: false, address: null, coordinates: null,
-  notes: null, details: null, backup_power: null, radio_position: null, antenna_options: null, installed_radio: null, created_at: null, updated_at: null, version: 1, ...extra,
+  notes: null, details: null, backup_power: null, radio_position: null, antenna_options: null, installed_radio: null, radio_capabilities: [], shares_station: null, created_at: null, updated_at: null, version: 1, ...extra,
 });
 
 describe('sortLocations', () => {
@@ -64,7 +64,7 @@ describe('the location form', () => {
     const fields = locationFields({ ...locationDraftFrom(saved), notes: '  ', coordinates: '' });
     expect(fields).toEqual({
       name: 'Example County EOC', location_type: 'eoc', address: '12 Example Rd', coordinates: null, notes: null, is_supported: true,
-      backup_power: null, radio_position: null, antenna_options: null, installed_radio: null,
+      backup_power: null, radio_position: null, antenna_options: null, installed_radio: null, radio_capabilities: [], shares_station: null,
     });
     expect('details' in fields).toBe(false);
   });

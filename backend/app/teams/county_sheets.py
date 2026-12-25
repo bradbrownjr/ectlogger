@@ -7,8 +7,10 @@ records, and both are read from them.
   the same consent rules as the rest of the section's share), agencies by
   name, nets from the team's schedules. Only what no other record holds is
   stored (TeamCountySheet.fields).
+- What an EOC can work by radio comes from the team's locations, for an EOC it
+  supports, while the team shares it (site_radio.py).
 - Never on a sheet: an agency's contacts or agreement, a team only net, a
-  member who isn't a leader, a location, or equipment.
+  member who isn't a leader, any other location, or equipment.
 - A section lists its own counties, and writes the sheet itself for one with no
   team here. While a linked team covers the county, the team's sheet is shown
   and the section's is kept unread. Neither is ever copied into the other.
@@ -30,6 +32,7 @@ from app.models import (
     NetTemplate, Team, TeamCountySheet, TeamSectionCounty, TeamSectionCountyReport, TeamSectionLink,
     TeamSectionMeetingCounty, TeamServedAgency, User,
 )
+from app.teams import site_radio
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.members import check_version, now
@@ -40,7 +43,8 @@ EC_TITLES = frozenset({"ec", "emergency coordinator", "county ec", "county emerg
 STALE_AFTER = timedelta(days=365)
 WEEKDAYS = ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 ORDINALS = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "Last"}
-MISSING = {"ec": "EC", "alternate": "Alternate", "nets": "Nets", "repeaters": "Repeaters", "confirmed": "Confirmed in the last year"}
+MISSING = {"ec": "EC", "alternate": "Alternate", "nets": "Nets", "repeaters": "Repeaters", "eoc_radio": "EOC radio",
+           "confirmed": "Confirmed in the last year"}
 NOT_STATED, NOT_SHARED = "Not stated", "Not shared"
 
 
@@ -87,6 +91,7 @@ def _missing(sheet, leaders):
         ec=any(map(is_ec, leaders)) if leaders is not None else True,
         alternate=any(not is_ec(person) for person in leaders) if leaders is not None else True,
         nets=bool(sheet["nets"] or sheet["fields"]["other_nets"]), repeaters=bool(sheet["fields"]["repeaters"]),
+        eoc_radio=sheet["eocs"] is None or any(map(site_radio.states_radio, sheet["eocs"])),
         confirmed=sheet["confirmed_at"] is not None and now() - sheet["confirmed_at"] < STALE_AFTER)
     return [key for key in MISSING if not known[key]]
 
@@ -103,8 +108,9 @@ async def team_sheet(db, team, access, settings):
     agencies = (await db.scalars(select(TeamServedAgency.name).where(
         TeamServedAgency.team_id == team.id, TeamServedAgency.archived_at.is_(None))
         .order_by(func.lower(TeamServedAgency.name)))).all()
+    eocs = (await site_radio.eoc_radio(db, [team.id]))[team.id] if settings[site_radio.SHARE_SETTING] else None
     sheet = dict(
-        team_id=team.id, team_name=team.name, leaders=leaders, agencies=agencies, nets=await _nets(db, team.id),
+        team_id=team.id, team_name=team.name, leaders=leaders, agencies=agencies, nets=await _nets(db, team.id), eocs=eocs,
         fields=S.CountySheetFields(**json.loads(row.fields)).model_dump() if row else S.CountySheetFields().model_dump(),
         confirmed_at=row.confirmed_at if row else None, version=row.version if row else 0)
     sheet["missing"] = _missing(sheet, leaders)
@@ -144,7 +150,7 @@ async def _linked_teams(db, section_id):
 
 def _section_missing(county, fields):
     known = dict(ec=bool(fields["ec"]), alternate=bool(fields["alternate"]), nets=bool(fields["other_nets"]),
-                 repeaters=bool(fields["repeaters"]),
+                 repeaters=bool(fields["repeaters"]), eoc_radio=site_radio.states_radio(fields["eoc_radio"]),
                  confirmed=county.confirmed_at is not None and now() - county.confirmed_at < STALE_AFTER)
     return [key for key in MISSING if not known[key]]
 
@@ -237,7 +243,7 @@ async def save_county(db, section, user, data, county=None):
         check_version(county, data.version)
     county.name, county.team_id, county.vacant = data.name, data.team_id, data.vacant
     if data.fields is not None:
-        county.fields = json.dumps(data.fields.model_dump())
+        county.fields = json.dumps(data.fields.model_dump(mode="json"))
         # The section wrote it down today, so that is how current it is.
         county.confirmed_at = now()
     county.version += 1
@@ -288,7 +294,8 @@ def county_lines(row, zone="UTC"):
     if row["source"] == "section":
         fields = row["section_fields"]
         lines += [("EC", "Vacant" if row["vacant"] else said(fields["ec"])), ("Alternate", said(fields["alternate"])),
-                  ("Contact", said(fields["contact"])), ("Supported agencies", said(fields["agencies"]))]
+                  ("Contact", said(fields["contact"])), ("Supported agencies", said(fields["agencies"])),
+                  ("EOC radio", site_radio.eoc_text(fields["eoc_radio"], NOT_STATED))]
     else:
         sheet, fields = row["sheet"], row["sheet"]["fields"]
         if sheet["leaders"] is None:
@@ -303,6 +310,10 @@ def county_lines(row, zone="UTC"):
         lines.append(("Supported agencies", said(", ".join(sheet["agencies"]))))
         for net in sheet["nets"]:
             lines.append(("Net", ", ".join([net["name"], net["when"], *net["frequencies"]])))
+        if not sheet["eocs"]:
+            lines.append(("EOC radio", NOT_SHARED if sheet["eocs"] is None else NOT_STATED))
+        for eoc in sheet["eocs"] or ():
+            lines.append(("EOC radio", f"{eoc['name']}\n{site_radio.eoc_text(eoc, NOT_STATED)}"))
     lines += [(label, said(fields[key])) for key, label in FIELD_LABELS]
     return lines + [("Last confirmed", _confirmed(row, zone))]
 

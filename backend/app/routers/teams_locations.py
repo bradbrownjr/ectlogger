@@ -4,7 +4,7 @@
 Every read goes through access.may_see_locations, shaped by
 access.may_see_location_details: staff read every location and its address,
 coordinates, notes and extra columns; a member reads only the supported
-locations, by name and type. Every write goes through
+locations, by name, type and what works by radio from them. Every write goes through
 access.may_manage_locations under the team's write lock, and takes the
 version of the location it changes (409 when someone else changed it first).
 A location of another team answers 404.
@@ -61,13 +61,6 @@ def _response(location, access) -> S.TeamLocationResponse:
     return S.TeamLocationResponse(**R.location_response(location, details=A.may_see_location_details(access)))
 
 
-def _stored_values(data) -> dict:
-    values = data.model_dump(exclude={"version"}, exclude_unset=True)
-    if "name" in values:
-        values["name"] = values["name"].strip()
-    return values
-
-
 # ========== READS ==========
 
 @router.get("/{team_id}/locations", response_model=S.TeamLocationList)
@@ -76,7 +69,8 @@ async def list_locations(team_id: int, db: Db, user: Viewer,
     """The team's locations by name. Team staff (anyone with a grant) read
     every location with its address, coordinates, notes and extra columns,
     archived ones only with include_archived (listed after the others). A
-    member reads only the supported locations, by name and type, whatever
+    member reads only the supported locations, by name, type and what works by
+    radio from them, whatever
     include_archived says. Strangers, applicants, former members, section
     leadership and signed-out visitors get 403 (404 for a hidden team)."""
     team, access = await _team_for(db, team_id, user, A.may_see_locations)
@@ -101,7 +95,8 @@ async def list_locations(team_id: int, db: Db, user: Viewer,
 @router.post("/{team_id}/locations", response_model=S.TeamLocationResponse, status_code=201)
 async def add_location(team_id: int, data: S.TeamLocationCreate, db: Db, user: Viewer):
     """Add a location. Request: name, and optionally location_type, address,
-    coordinates (a latitude and longitude or a grid square), notes, details
+    coordinates (a latitude and longitude or a grid square), notes, details,
+    radio_capabilities (what works by radio from there: site_radio.py)
     and is_supported (false unless sent). The name must be new to the team."""
     team, access = await _team_for(db, team_id, user, A.may_manage_locations, write=True)
     locations = await R.team_locations(db, team.id)
@@ -122,7 +117,7 @@ async def update_location(team_id: int, location_id: int, data: S.TeamLocationUp
     must keep a name that is new to the team."""
     team, access, location = await _managed(db, team_id, location_id, user)
     check_version(location, data.version)
-    values = _stored_values(data)
+    values = R.field_values(data, exclude={"version"}, exclude_unset=True)
     if "name" in values and values["name"].casefold() != location.name.casefold():
         R.check_name(await R.team_locations(db, team.id), values["name"], except_id=location.id)
     changed = R.apply_changes(location, values)

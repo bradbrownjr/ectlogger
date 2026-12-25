@@ -14,7 +14,7 @@ const records = (over: Partial<Record<keyof BinderRecords, unknown>> = {}) => ({
     { id: 6, kind: 'page', title: 'Draft page', category: 'procedure', status: 'draft', created_at: 'a' },
     { id: 7, kind: 'file', title: 'Repeater manual', category: 'manual', status: 'adopted', created_at: 'a', file: { file_name: 'manual.pdf' }, adoption: null }] },
   agencies: { agencies: [{ id: 1, name: 'Example EMA', kind: 'emergency_management', archived: false, agreement: 'MOU', agreement_review_on: '2020-01-01', contacts: [] }] },
-  locations: { locations: [{ id: 1, name: 'Shelter', location_type: 'shelter', archived: false, address: null, details: null }] },
+  locations: { locations: [{ id: 1, name: 'Shelter', location_type: 'shelter', archived: false, address: null, details: null, radio_capabilities: [] }] },
   coverage: { locations: [{ id: 1, status: 'two_way' }] },
   equipment: { items: [
     { id: 1, name: 'Go-kit', retired: false, parent: null, holder: null, status: 'in_service', condition: 'good' },

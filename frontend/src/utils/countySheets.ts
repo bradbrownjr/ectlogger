@@ -1,3 +1,4 @@
+import { emptySiteRadio, siteLineText } from './siteRadio';
 import type { CountyMissing, CountySheet, CountySheetFields, SectionCountyFields, SectionCountyRow, TeamSectionPerson } from '../services/api';
 
 // ========== COUNTY INFORMATION SHEETS (backend app/teams/county_sheets.py) ==========
@@ -5,7 +6,7 @@ export const NOT_STATED = 'Not stated';
 export const NOT_SHARED = 'Not shared';
 
 export const MISSING_LABELS: Record<CountyMissing, string> = {
-  ec: 'EC', alternate: 'alternate', nets: 'nets', repeaters: 'repeaters', confirmed: 'confirmed in the last year',
+  ec: 'EC', alternate: 'alternate', nets: 'nets', repeaters: 'repeaters', eoc_radio: 'EOC radio', confirmed: 'confirmed in the last year',
 };
 
 /** The typed lines, in the order the sheet and its forms show them. */
@@ -17,7 +18,7 @@ export const SHEET_FIELDS: { key: keyof CountySheetFields; label: string; help?:
   { key: 'website', label: 'Website', link: true, max: 500 },
   { key: 'events', label: 'Supported events', help: 'Races, parades and other events each year', max: 2000 },
 ];
-export const SECTION_FIELDS: { key: Exclude<keyof SectionCountyFields, keyof CountySheetFields>; label: string; help?: string; max: number }[] = [
+export const SECTION_FIELDS: { key: Exclude<keyof SectionCountyFields, keyof CountySheetFields | 'eoc_radio'>; label: string; help?: string; max: number }[] = [
   { key: 'ec', label: 'EC', help: 'Name and callsign', max: 200 },
   { key: 'alternate', label: 'Alternate', help: 'Name and callsign', max: 200 },
   { key: 'contact', label: 'Contact', help: 'Phone or email', max: 200 },
@@ -25,7 +26,7 @@ export const SECTION_FIELDS: { key: Exclude<keyof SectionCountyFields, keyof Cou
 ];
 
 export const EMPTY_SHEET: CountySheetFields = { website: '', meetings: '', meeting_link: '', other_nets: '', repeaters: '', events: '' };
-export const EMPTY_COUNTY: SectionCountyFields = { ...EMPTY_SHEET, ec: '', alternate: '', contact: '', agencies: '' };
+export const EMPTY_COUNTY: SectionCountyFields = { ...EMPTY_SHEET, ec: '', alternate: '', contact: '', agencies: '', eoc_radio: emptySiteRadio() };
 
 /** The day somebody confirmed it, where the reader is. */
 export const confirmedDay = (at: string): string => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -56,6 +57,7 @@ export function missingText(row: Pick<SectionCountyRow, 'missing' | 'vacant'>): 
 
 export function countyMatches(row: SectionCountyRow, query: string): boolean {
   const text = [row.name, row.team_name, ecText(row), row.sheet?.fields.repeaters, row.section_fields?.repeaters,
+    ...[...(row.sheet?.eocs ?? []), ...(row.section_fields ? [row.section_fields.eoc_radio] : [])].flatMap((eoc) => eoc.lines.map(siteLineText)),
     ...(row.sheet?.nets.map((net) => net.name) ?? []), ...(row.sheet?.leaders?.map(personLine) ?? [])].join(' ').toLowerCase();
   return text.includes(query.trim().toLowerCase());
 }

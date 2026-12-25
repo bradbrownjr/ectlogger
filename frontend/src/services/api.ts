@@ -2464,9 +2464,22 @@ export interface TeamLocation extends TeamVersion {
   radio_position: string | null;
   antenna_options: string | null;
   installed_radio: string | null;
+  /** What works by radio from here, empty when not stated. A member reads it for a supported location. */
+  radio_capabilities: SiteRadioLine[];
+  shares_station: boolean | null;
   created_at: string | null;
   updated_at: string | null;
 }
+/** One thing that works by radio from a place, and its last test (backend app/teams/site_radio.py). */
+export interface SiteRadioLine {
+  band: string;
+  mode: string;
+  function: TeamStationFunction | null;
+  path: TeamStationPath | null;
+  tested_on: string | null;
+  result: TeamStationTestResult | null;
+}
+export interface SiteRadio { lines: SiteRadioLine[]; backup_power: TeamBackupPower | null; shares_station: boolean | null }
 export type TeamBackupPower = 'none' | 'generator_spot' | 'generator_inlet' | 'fixed';
 export interface TeamLocationList {
   locations: TeamLocation[];
@@ -2487,6 +2500,8 @@ export interface TeamLocationFields {
   radio_position: string | null;
   antenna_options: string | null;
   installed_radio: string | null;
+  radio_capabilities: SiteRadioLine[];
+  shares_station: boolean | null;
 }
 export type TeamLocationImportStatus = 'new' | 'already_on_list' | 'repeated';
 export interface TeamLocationImportPreview {
@@ -2595,8 +2610,10 @@ export const teamCoverageApi = {
 // ========== COUNTY INFORMATION SHEETS (backend routers/teams_county_sheets.py) ==========
 /** What no other record holds. Empty means not stated. */
 export interface CountySheetFields { website: string; meetings: string; meeting_link: string; other_nets: string; repeaters: string; events: string }
-export interface SectionCountyFields extends CountySheetFields { ec: string; alternate: string; contact: string; agencies: string }
-export type CountyMissing = 'ec' | 'alternate' | 'nets' | 'repeaters' | 'confirmed';
+export interface SectionCountyFields extends CountySheetFields {
+  ec: string; alternate: string; contact: string; agencies: string; eoc_radio: SiteRadio;
+}
+export type CountyMissing = 'ec' | 'alternate' | 'nets' | 'repeaters' | 'eoc_radio' | 'confirmed';
 export interface CountySheetBase {
   team_id: number;
   team_name: string;
@@ -2604,6 +2621,8 @@ export interface CountySheetBase {
   leaders: TeamSectionPerson[] | null;
   agencies: string[];
   nets: { id: number; name: string; when: string; frequencies: string[] }[];
+  /** The team's supported EOCs. Null: the team doesn't share what they can work. */
+  eocs: (SiteRadio & { name: string })[] | null;
   fields: CountySheetFields;
   confirmed_at: string | null;
   missing: CountyMissing[];
