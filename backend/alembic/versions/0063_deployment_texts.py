@@ -4,8 +4,7 @@ Revision ID: 0063
 Revises: 0061
 Create Date: 2026-12-25
 
-0062 is the exercise year, built beside this one. Whichever merges second takes
-the other as its down_revision.
+There is no 0062: the exercise year, built beside this one, became 0064.
 """
 from alembic import op
 import sqlalchemy as sa

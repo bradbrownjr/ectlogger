@@ -40,8 +40,8 @@ from app.teams.locks import begin_team_write, load_team
 from app.teams.members import check_version
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import (
-    CHECK_MINUTES_MAX, REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS, REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, TRAINING_KEYS,
-    settings_dict, valid_timezone,
+    CHECK_MINUTES_MAX, EXERCISE_GOAL_KEYS, EXERCISE_GOAL_MAX, REGISTER, RETENTION_DAYS_MAX, RETENTION_DAYS_MIN, RETENTION_KEYS,
+    REVIEW_PERIOD_MAX, REVIEW_PERIOD_MIN, TRAINING_KEYS, settings_dict, valid_timezone,
 )
 from app.teams.roster_templates import published_template
 from app.teams.service import create_team
@@ -128,6 +128,7 @@ async def _member_counts(db, team_ids):
 async def _detail(db, team, access, user):
     fields = _overview(team, access)
     fields["actions"]["see_section_calendar"] = A.may_see_section_calendar(access)
+    fields["actions"]["see_exercises"] = A.may_see_exercises(access)
     if access.is_section_team:
         fields["actions"]["see_section_meeting_attendance"] = A.may_see_section_meeting_attendance(access)
         fields["actions"]["see_section_capabilities"] = A.may_see_section_capabilities(access)
@@ -440,8 +441,8 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
     value = data.value
     valid = type(value) is type(default)
     if key in ("unit_number_start", "review_period_days", "tag_board.roster_template", *BG_NUMBER_KEYS) \
-            or key in RETENTION_KEYS:
-        # null means keep (retention) or not set (unit_number_start, and
+            or key in RETENTION_KEYS or key in EXERCISE_GOAL_KEYS:
+        # null means keep (retention) or not set (unit_number_start, the exercise goals, and
         # review_period_days: records are not reviewed; the background check's
         # agency, form and renewal). bool is not a number here.
         valid = value is None or type(value) is int
@@ -456,6 +457,7 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         and (key != "unit_number_start" or value is None or 1 <= value <= MAX_UNIT_NUMBER)
         and (key != "review_period_days" or value is None or REVIEW_PERIOD_MIN <= value <= REVIEW_PERIOD_MAX)
         and (key != BG.RENEW_KEY or value is None or BG.RENEW_MONTHS_MIN <= value <= BG.RENEW_MONTHS_MAX)
+        and (key not in EXERCISE_GOAL_KEYS or value is None or 1 <= value <= EXERCISE_GOAL_MAX)
         and (key not in RETENTION_KEYS or value is None or RETENTION_DAYS_MIN <= value <= RETENTION_DAYS_MAX)
         and (key != "unit_level_names" or
              (1 <= len(value) <= 6 and all(name.strip() and len(name) <= 60 for name in value)))
@@ -885,7 +887,7 @@ async def _share_people(db, team, access, settings, fields):
 
 @router.get("/{team_id}/section-share", response_model=S.TeamSectionShare, response_model_exclude_unset=True)
 async def get_section_share(team_id: int, db: Db, user: Viewer, response: Response, include_meeting_attendance: bool = True,
-                            include_capabilities: bool = True):
+                            include_capabilities: bool = True, include_exercises: bool = True):
     """Return the share allowed by team policy and each person's consent."""
     team, access = await _team_for(db, team_id, user, A.may_see_section_share)
     settings = settings_dict(await _policy_rows(db, team.id))
@@ -910,5 +912,8 @@ async def get_section_share(team_id: int, db: Db, user: Viewer, response: Respon
         from app.teams.section_capabilities import share_preview
         fields["capabilities"] = await share_preview(db, team)
         response.headers["Cache-Control"] = "no-store"
+    if include_exercises and settings["section_share.exercises"] and not access.is_section_team:
+        from app.teams.exercises import share_preview
+        fields["exercises"] = await share_preview(db, team, access.team_timezone, datetime.now(timezone.utc))
     await _support_read(db, access, user, team, "section share", A.may_see_section_share)
     return S.TeamSectionShare(**fields)

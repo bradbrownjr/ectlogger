@@ -23,6 +23,7 @@ from app import schemas as S
 from app.config import settings
 from app.models import TeamActivitySeries, TeamPlannedActivity, TeamTagBoard
 from app.teams import access as A
+from app.teams import exercises
 from app.teams import planned_answers as answers
 from app.teams import training_sessions
 from app.teams import tag_boards as boards
@@ -99,12 +100,15 @@ async def roll(db, access):
             starts = _instant(series.last_on, series.start_time, access.team_timezone)
             if starts > instant:
                 break
-        db.add(TeamPlannedActivity(
+        plan = TeamPlannedActivity(
             team_id=series.team_id, series_id=series.id, regular_on=series.last_on, kind=series.kind, name=series.name,
             starts_at=starts, ends_at=starts + timedelta(minutes=series.minutes), location_id=series.location_id,
             place_text=series.place_text, purposes=series.purposes, details=series.details, ask_answers=series.ask_answers,
             on_section_calendar=series.on_section_calendar, training_session=series.training_session,
-            created_by_id=series.created_by_id, created_at=instant))
+            created_by_id=series.created_by_id, created_at=instant)
+        db.add(plan)
+        await db.flush()
+        await exercises.copy_to_next(db, plan)
     await db.flush()
 
 
@@ -431,6 +435,7 @@ async def start_plan(db, access, plan, user, seen_open_ids):
     board = await boards.open_board(db, access, user, data, plan=plan)
     plan.board_id = board.id
     plan.version += 1
+    await exercises.move_to_board(db, plan, board.id)
     await db.flush()
     return board, True
 
@@ -441,4 +446,5 @@ async def recorded_as(db, access, planned_id, board):
     _check_waiting(plan)
     plan.board_id = board.id
     plan.version += 1
+    await exercises.move_to_board(db, plan, board.id)
     await db.flush()

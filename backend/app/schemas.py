@@ -4510,8 +4510,8 @@ class TeamOwnSectionLink(BaseModel):
 class TeamDetailActions(TeamActions):
     see_section_calendar: bool
     see_section_meeting_attendance: bool = False
-    see_team_exercises: bool
     see_section_capabilities: bool = False
+    see_exercises: bool
 
 
 class TeamDetail(TeamOverview):
@@ -4778,29 +4778,33 @@ class CapabilityShare(BaseModel):
     counts: list[CapabilityCounts]
 
 
+# FEMA, Homeland Security Exercise and Evaluation Program (HSEEP), January 2020,
+# tables 2.3 to 2.9: four discussion-based exercises, then three operations-based ones.
+# https://www.fema.gov/sites/default/files/2020-04/Homeland-Security-Exercise-and-Evaluation-Program-Doctrine-2020-Revision-2-2-25.pdf
 ExerciseType = Literal["seminar", "workshop", "tabletop", "game", "drill", "functional", "full-scale"]
 ExerciseMode = Literal["at_table", "from_home", "deployed"]
-ExerciseNumber = Annotated[int, Field(strict=True, ge=0, le=2_147_483_647)]
+ExerciseNumber = Annotated[int, Field(strict=True, ge=0, le=1_000_000)]
 
 
-class ExerciseSettings(BaseModel):
+class ExerciseChange(BaseModel):
+    """What someone saves about one exercise. Null is "nobody has said"."""
     exercise_type: ExerciseType | None = None
     modes: list[ExerciseMode] = Field(default_factory=list, max_length=3)
     message_goal: ExerciseNumber | None = None
     messages_passed: ExerciseNumber | None = None
     counts_as_exercise: bool = False
-
-
-class ExerciseChange(ExerciseSettings):
     version: int = Field(ge=0)
 
 
 class ExerciseEditor(ExerciseChange):
+    # Its kind and purposes don't already say it is an exercise.
     may_mark: bool
+    # Drill messages filed on its net, as a suggestion. Null with no net.
     filed_messages: int | None
 
 
 class ExerciseLine(BaseModel):
+    """One exercise as a section reads it: no link, place, name of a person or words of a report."""
     name: str
     date: date
     status: Literal["planned", "started", "finished"]
@@ -4809,18 +4813,21 @@ class ExerciseLine(BaseModel):
     took_part: int
     message_goal: int | None
     messages_passed: int | None
+    # Null until it is finished, and for a net with no activity, which has nowhere to write one.
     report_written: bool | None
     to_fix: int
 
 
 class ExerciseCounty(BaseModel):
+    """took_part and messages_passed add up finished exercises. Nulls where the
+    county shares nothing, never zeros."""
     name: str
-    finished: int
-    planned: int
-    took_part: int
-    message_goal: int | None
-    messages_passed: int | None
-    exercises: list[ExerciseLine]
+    status: Literal["shared", "not_shared", "no_team"]
+    finished: int | None = None
+    planned: int | None = None
+    took_part: int | None = None
+    messages_passed: int | None = None
+    exercises: list[ExerciseLine] = []
 
 
 class ExerciseProgress(BaseModel):
@@ -4831,7 +4838,7 @@ class ExerciseProgress(BaseModel):
 
 class ExercisePerson(BaseModel):
     membership_id: int
-    name: str
+    name: str | None
     callsign: str | None
 
 
@@ -4840,6 +4847,8 @@ class ExerciseMemberCount(ExercisePerson):
 
 
 class TeamExerciseLine(ExerciseLine):
+    """The same on the team's own page. people: null when this viewer may not
+    read who was there; url: null for section leadership from outside the team."""
     kind: Literal["planned", "board", "net"]
     id: int
     url: str | None
@@ -4854,9 +4863,11 @@ class ExerciseYear(BaseModel):
     goal: int | None
     finished: int
     own: ExerciseProgress | None
+    # With members, for those who may read everyone's participation.
     member_goal: int | None
     members: list[ExerciseMemberCount] | None
     exercises: list[TeamExerciseLine]
+    # A section's page only.
     counties: list[ExerciseCounty] | None
 
 
@@ -5844,7 +5855,6 @@ class TeamBackgroundCheckInfo(BaseModel):
 
 
 class TeamMemberResponse(BaseModel):
-    exercise_progress: ExerciseProgress | None = None
     invite: TeamMemberInviteSummary | None = None
     id: int
     actions: TeamMemberActions
@@ -5925,6 +5935,8 @@ class TeamMemberResponse(BaseModel):
     # review period; status is "due", "overdue" or null.
     review_status: Literal["due", "overdue"] | None = None
     review_due_on: date | None = None
+    # Their own record only: exercises they took part in this year, and the team's goal.
+    exercise_progress: ExerciseProgress | None = None
     # Member page only: who confirmed it last. by_self: the member's own
     # account; otherwise last_confirmed_by is the staff member's label.
     last_confirmed_by_self: bool | None = None

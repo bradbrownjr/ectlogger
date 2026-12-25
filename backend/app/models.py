@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, JSON, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index, CheckConstraint
+from sqlalchemy import BigInteger, JSON, Column, Float, Integer, String, Boolean, Date, DateTime, ForeignKey, Text, Enum, Table, UniqueConstraint, Index
 from sqlalchemy.orm import relationship, validates, column_property
 from sqlalchemy import select, text
 from sqlalchemy.sql import func
@@ -4280,21 +4280,21 @@ class TeamPlannedActivity(Base):
 
 
 class TeamExercise(Base):
-    """Optional details for one date, started activity or team net."""
+    """What an exercise adds to one planned date, activity or net of the team
+    (teams/exercises.py). Everything is optional, and null means nobody has
+    said, never zero. Exactly one of planned_id, board_id and net_id is set; the row
+    follows a planned date to its activity."""
     __tablename__ = "team_exercises"
-    __table_args__ = (CheckConstraint(
-        "(CASE WHEN planned_id IS NULL THEN 0 ELSE 1 END + "
-        "CASE WHEN board_id IS NULL THEN 0 ELSE 1 END + "
-        "CASE WHEN net_id IS NULL THEN 0 ELSE 1 END) = 1", name="ck_team_exercise_source"),)
 
     id = Column(Integer, primary_key=True)
     planned_id = Column(Integer, ForeignKey("team_planned_activities.id", ondelete="CASCADE"), unique=True)
     board_id = Column(Integer, ForeignKey("team_tag_boards.id", ondelete="CASCADE"), unique=True)
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"), unique=True)
-    exercise_type = Column(String(20))
-    modes = Column(JSON)
+    exercise_type = Column(String(20))  # schemas.ExerciseType
+    modes = Column(JSON)  # list of schemas.ExerciseMode, or null
     message_goal = Column(Integer)
     messages_passed = Column(Integer)
+    # For Field Day and the like: an activity whose kind and purposes don't say so.
     counts_as_exercise = Column(Boolean, nullable=False, default=False)
     version = Column(Integer, nullable=False, default=1)
 

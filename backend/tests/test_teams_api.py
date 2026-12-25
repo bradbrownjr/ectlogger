@@ -435,6 +435,8 @@ async def test_section_share_respects_settings_and_consent_for_every_viewer(clie
         assert share["meeting_attendance"] == []
         assert all(share[key] is None for key in ("monthly_report", "net_participation", "deputy_named"))
         # Capabilities are totals for the whole team, never a person.
+        assert set(share["exercises"]) == {"name", "status", "finished", "planned", "took_part", "messages_passed", "exercises"}
+        assert (share["exercises"]["status"], share["exercises"]["exercises"]) == ("shared", [])
         capabilities = share["capabilities"]
         assert set(capabilities) == {"active_members", "headings", "counts"}
         assert capabilities["active_members"] == 3
@@ -443,7 +445,7 @@ async def test_section_share_respects_settings_and_consent_for_every_viewer(clie
                    for row in capabilities["counts"])
 
     settings = f"/{county.id}/settings/section_share."
-    for key in ("member_list", "deputy_named", "monthly_report", "meeting_attendance", "capabilities", "net_participation"):
+    for key in ("member_list", "deputy_named", "monthly_report", "meeting_attendance", "capabilities", "exercises", "net_participation"):
         assert (await _request(client, "PUT", settings + key, owner, {"version": 1, "value": False})).status_code == 200
     assert set((await _request(client, "GET", path, other)).json()) == {"leadership"}
     assert (await _request(client, "PUT", settings + "leadership", owner, {"version": 1, "value": False})).status_code == 200
