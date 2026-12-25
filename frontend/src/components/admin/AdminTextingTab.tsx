@@ -122,18 +122,19 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
       <Typography variant="subtitle1" component="h3">Teams that can use texts</Typography>
       <Typography variant="body2" color="text.secondary">Sent and Limit count deployment texts this month.</Typography>
       {!saved.teams.length ? <Typography color="text.secondary">No teams yet.</Typography> : <TableContainer>
-        <Table size="small">
-          <TableHead><TableRow><TableCell>Team</TableCell><TableCell align="right">Signed up</TableCell><TableCell align="right">Sent</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Texting</TableCell></TableRow></TableHead>
+        <Table size="small" sx={{ '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } } }}>
+          <TableHead><TableRow><TableCell>Team</TableCell><TableCell align="right">Texting</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Sent</TableCell><TableCell align="right">Signed up</TableCell></TableRow></TableHead>
           <TableBody>{saved.teams.map((team) => <TableRow key={team.id}>
             <TableCell>{team.name}</TableCell>
-            <TableCell align="right">{team.signed_up}</TableCell>
-            <TableCell align="right">{team.sent_this_month}</TableCell>
+            {/* The two that are changed come first, so a phone shows them without scrolling. */}
+            <TableCell align="right"><Switch checked={team.enabled} disabled={busy} inputProps={{ 'aria-label': `Texting for ${team.name}` }}
+              onChange={(event) => void setTeam(team.id, { enabled: event.target.checked })} /></TableCell>
             {/* Saved on leaving the box, like the switch beside it. */}
             <TableCell align="right"><TextField key={team.limit} size="small" type="number" defaultValue={team.limit} disabled={busy} sx={{ width: 96 }}
               inputProps={{ min: 0, max: 100000, 'aria-label': `Deployment texts a month for ${team.name}` }}
               onBlur={(event) => { const limit = Number(event.target.value); if (event.target.value !== '' && limit !== team.limit) void setTeam(team.id, { limit }); }} /></TableCell>
-            <TableCell align="right"><Switch checked={team.enabled} disabled={busy} inputProps={{ 'aria-label': `Texting for ${team.name}` }}
-              onChange={(event) => void setTeam(team.id, { enabled: event.target.checked })} /></TableCell>
+            <TableCell align="right">{team.sent_this_month}</TableCell>
+            <TableCell align="right">{team.signed_up}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </TableContainer>}

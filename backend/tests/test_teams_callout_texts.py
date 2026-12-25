@@ -472,6 +472,14 @@ async def test_a_reply_about_nothing_open_changes_nothing(t, how):
     assert await t.db.scalar(select(func.count(TeamCalloutAnswer.id))) == 0 and to(t) == []
 
 
+async def test_an_answer_counts_after_texting_is_turned_off(t):
+    callout = await t.open("member", also_text=True)
+    await t.db.execute(update(Team).where(Team.id == t.team.id).values(texting_enabled=False))
+    await t.db.commit()
+    await reply(t, "member", "1")
+    assert t.person(await t.read(callout), "member")["answers"][0]["answer"] == "available"
+
+
 async def test_someone_who_only_typed_your_number_changes_nothing(t):
     """An account that entered this phone but never confirmed it."""
     stranger = t.users["stranger"].id

@@ -28,8 +28,8 @@ from app.config import settings
 from app.email.team_callout import STAGES
 from app.email.team_planned import clock, day
 from app.models import (
-    Team, TeamCallout, TeamCalloutAnswer, TeamCalloutRecipient, TeamCalloutRevision, TeamMembership, TextMessage,
-    TextNumber, TextReply, User,
+    Team, TeamCallout, TeamCalloutAnswer, TeamCalloutRecipient, TeamCalloutRevision, TeamMembership, TextConsent,
+    TextMessage, TextNumber, TextReply, User,
 )
 from app.services import texting as X
 from app.teams import access as A
@@ -290,25 +290,31 @@ def asks_to_stop(body):
 async def _open_ones(db, key):
     """{callout id: (callout, membership id, version last texted)} for the open
     callouts this phone was texted about, while the person is still on them and
-    their agreement stands."""
+    their agreement stands. Texting may have been turned off since: what comes
+    back about a text that went is still an answer."""
     rows = (await db.execute(
         select(TeamCallout, TextMessage, User)
         .join(TextMessage, TextMessage.callout_id == TeamCallout.id)
         .join(TeamMembership, TeamMembership.id == TextMessage.membership_id)
         .join(User, User.id == TeamMembership.user_id)
-        .where(TextMessage.number_key == key, TextMessage.purpose == "deployment", TeamCallout.closed_at.is_(None),
+        .join(Team, Team.id == TeamCallout.team_id)
+        .join(TextNumber, TextNumber.user_id == User.id)
+        .where(TextNumber.number_key == key, TextNumber.confirmed_at.is_not(None), User.is_active.is_(True),
+               Team.archived_at.is_(None), select(TextConsent.id).where(
+                   TextConsent.user_id == User.id, TextConsent.team_id == Team.id, TextConsent.number_key == key,
+                   TextConsent.withdrawn_at.is_(None)).exists(),
+               TextMessage.number_key == key, TextMessage.purpose == "deployment", TeamCallout.closed_at.is_(None),
                TextMessage.status.not_in(("waiting", "skipped", "failed")), TeamMembership.stage.in_(TEAMMATE_STAGES))
         .order_by(TextMessage.id))).all()
     found = {}
     for row, message, user in rows:
-        number = (await _signed_up(db, row.team_id)).get(user.id)
         newest = select(func.max(TeamCalloutRevision.number)).where(
             TeamCalloutRevision.callout_id == row.id).scalar_subquery()
         on_it = await db.scalar(select(TeamCalloutRecipient.id).join(
             TeamCalloutRevision, TeamCalloutRevision.id == TeamCalloutRecipient.revision_id).where(
             TeamCalloutRevision.callout_id == row.id, TeamCalloutRevision.number == newest,
             TeamCalloutRecipient.membership_id == message.membership_id))
-        if number is not None and number.number_key == key and on_it is not None:
+        if on_it is not None:
             found[row.id] = (row, message.membership_id, user, message.revision_number)
     return found
 
