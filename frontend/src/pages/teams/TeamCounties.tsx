@@ -13,6 +13,7 @@ import BackArrow from '../../components/teams/BackArrow';
 import CountyDialog from '../../components/teams/counties/CountyDialog';
 import CountySheetView from '../../components/teams/counties/CountySheetView';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { countySheetApi, teamApi, type SectionCountyRow, type SectionDirectory, type TeamDetail, type TeamSectionLinkResponse } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
@@ -63,6 +64,7 @@ function County({ row, onEdit, onPrint, printing }: { row: SectionCountyRow; onE
 // One row per county: its linked team's sheet, or what the section wrote down
 // (backend app/teams/county_sheets.py). Section leadership only.
 function CountiesPage({ sectionId }: { sectionId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const [section, setSection] = useState<TeamDetail>();
   usePageName(section?.name);
   const [data, setData] = useState<SectionDirectory>();
@@ -81,10 +83,10 @@ function CountiesPage({ sectionId }: { sectionId: number }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     let active = true;
-    teamApi.get(sectionId).then((response) => { if (active) setSection(response.data); }).catch(() => undefined);
+    readTeam().then((response) => { if (active) setSection(response.data); }).catch(() => undefined);
     teamApi.sectionLinks(sectionId).then((response) => { if (active) setLinks(response.data); }).catch(() => undefined);
     return () => { active = false; };
-  }, [sectionId]);
+  }, [readTeam, sectionId]);
 
   const all = useMemo(() => data?.counties ?? [], [data]);
   const shown = useMemo(() => all.filter((row) => countyMatches(row, query)), [all, query]);
@@ -108,9 +110,9 @@ function CountiesPage({ sectionId }: { sectionId: number }) {
     {/* ========== PAGE HEADER ========== */}
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        <BackArrow to={`/teams/${sectionId}`} label={section ? `Back to ${section.name}` : 'Back to the section'} />
+        {!hasBar && <BackArrow to={`/teams/${sectionId}`} label={section ? `Back to ${section.name}` : 'Back to the section'} />}
         Counties
-        {section && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{section.name}</Typography>}
+        {!hasBar && section && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{section.name}</Typography>}
       </Typography>
       {all.length > 0 && <Button color="inherit" startIcon={<FileDownloadIcon />} disabled={busy} sx={{ minHeight: 44 }} onClick={() => void download()}>Spreadsheet</Button>}
     </Box>

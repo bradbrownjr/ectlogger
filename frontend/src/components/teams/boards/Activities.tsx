@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
   Alert, Box, Chip, CircularProgress, ListItemButton, ListItemText, Paper, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
@@ -17,6 +17,7 @@ import { getErrorMessage } from '../../../utils/apiErrors';
 import { kindCounts, lastOfEachKind } from '../../../utils/planned';
 import { attendance, teamTime } from '../../../utils/tagBoard';
 import { openTeamSocket } from '../../../utils/teamSocket';
+import { activitySections } from '../teamAreas';
 import MoreMenu from '../../shared/MoreMenu';
 import ComingUp from './ComingUp';
 import MeetingDialog, { type MeetingDraft } from './MeetingDialog';
@@ -58,6 +59,7 @@ const FEW = 5;
 // ========== THE LIST ==========
 export function ActivitiesList({ team, locations }: Props) {
   const navigate = useNavigate();
+  const { hash, key } = useLocation();
   const go = (id: number) => navigate(activityPath(team, id));
   const [list, setList] = useState<ActivityList>();
   const [error, setError] = useState('');
@@ -109,6 +111,15 @@ export function ActivitiesList({ team, locations }: Props) {
     return () => window.clearInterval(timer);
   }, []);
 
+  const ready = Boolean(list && plans);
+  useEffect(() => {
+    if (!ready || !Object.values(activitySections).includes(hash.slice(1))) return;
+    // The list may have loaded after navigation to a section.
+    const heading = document.getElementById(hash.slice(1));
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'nearest' });
+  }, [ready, hash, key]);
+
   if (!list || !plans) return error ? <Alert severity="error" action={<Button color="inherit" onClick={() => { setError(''); void load(); }}>Retry</Button>}>{error}</Alert>
     : <CircularProgress aria-label="Loading activities" />;
   const open = list.boards.filter(item => !item.closed_at);
@@ -152,7 +163,7 @@ export function ActivitiesList({ team, locations }: Props) {
     {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
     {/* ---------- Open now ---------- */}
     <Paper component="section" sx={panelPadding}>
-      <Typography component="h2" variant="h6" gutterBottom>Open now</Typography>
+      <Typography id={activitySections.open} tabIndex={-1} component="h2" variant="h6" gutterBottom>Open now</Typography>
       {open.length ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{open.map(row)}</Stack>
         : <Typography color="text.secondary">Nothing is open.</Typography>}
     </Paper>
@@ -166,7 +177,7 @@ export function ActivitiesList({ team, locations }: Props) {
     {/* ---------- Past activities ---------- */}
     <Paper component="section" sx={panelPadding}>
       <Box sx={{ ...wrap, justifyContent: 'space-between', mb: 1 }}>
-        <Typography component="h2" variant="h6">Past activities</Typography>
+        <Typography id={activitySections.past} tabIndex={-1} component="h2" variant="h6">Past activities</Typography>
         <Box sx={wrap}>
           {/* Here, and not beside Start an activity, so it isn't taken for the way to start one. */}
           {list.actions.log_meeting && <Button variant="outlined" onClick={() => setDialog('log')}>Add a past activity</Button>}

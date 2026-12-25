@@ -9,7 +9,7 @@ const iconButton = { minWidth: 44, minHeight: 44 } as const;
 // ========== A MONTHLY REPORT'S TITLE AND COPIES ==========
 export default function ReportHeader({ title, back, ready, printing, onPdf, onCsv }: {
   title: string;
-  back: { to: string; label: string };
+  back?: { to: string; label: string };
   /** The report has loaded, so there is something to save. */
   ready: boolean;
   printing: boolean;
@@ -18,7 +18,7 @@ export default function ReportHeader({ title, back, ready, printing, onPdf, onCs
   onCsv?: () => void;
 }) {
   return <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-    <Typography variant="h4" component="h1" sx={titleSx}><BackArrow {...back} />{title}</Typography>
+    <Typography variant="h4" component="h1" sx={titleSx}>{back && <BackArrow {...back} />}{title}</Typography>
     {ready && <Box sx={{ display: 'flex', flexShrink: 0 }}>
       <Tooltip title="Save as PDF">
         <span><IconButton aria-label="Save as PDF" disabled={printing} sx={iconButton} onClick={onPdf}>

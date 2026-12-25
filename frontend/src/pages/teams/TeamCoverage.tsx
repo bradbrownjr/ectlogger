@@ -13,8 +13,9 @@ import CoverageRow from '../../components/teams/coverage/CoverageRow';
 import MatchSitesDialog from '../../components/teams/coverage/MatchSitesDialog';
 import ResultDialog from '../../components/teams/coverage/ResultDialog';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, teamCoverageApi, type CoverageEntry, type CoverageNet, type CoverageStatus, type TeamCoverageData, type TeamDetail } from '../../services/api';
+import { teamCoverageApi, type CoverageEntry, type CoverageNet, type CoverageStatus, type TeamCoverageData, type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { localDayKey } from '../../utils/calendarGrid';
 import { coverageCsv } from '../../utils/coverageMap';
@@ -34,6 +35,7 @@ type Dialog = { type: 'match'; nets: CoverageNet[] } | { type: 'result'; entry?:
 // viewer only the locations they may read (backend app/teams/coverage.py).
 // Team administrators match a net's sites to the list and type in results.
 function CoveragePage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
   const [data, setData] = useState<TeamCoverageData>();
@@ -55,11 +57,11 @@ function CoveragePage({ teamId }: { teamId: number }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     let active = true;
-    teamApi.get(teamId).then((response) => { if (active) setTeam(response.data); }).catch((err) => {
+    readTeam().then((response) => { if (active) setTeam(response.data); }).catch((err) => {
       if (active) setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
     });
     return () => { active = false; };
-  }, [teamId]);
+  }, [readTeam, teamId]);
 
   const manage = Boolean(data?.may_manage);
   const all = useMemo(() => data?.locations ?? [], [data]);
@@ -101,9 +103,9 @@ function CoveragePage({ teamId }: { teamId: number }) {
   return <Stack spacing={2}>
     {/* ========== PAGE HEADER ========== */}
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       Coverage
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {/* The copy buttons use this response. Matching follows the server's manage flag. */}
     {data && <PageToolbar label="Coverage actions" items={[

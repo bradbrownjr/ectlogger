@@ -1,4 +1,7 @@
 import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import { dashboardHeading } from '../dashboardHeading';
+import { activitySections } from '../teamAreas';
 import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import TitleLink from '../../shared/TitleLink';
 import type { Planned } from '../../../services/teamPlanned';
@@ -7,9 +10,10 @@ import { comingText, isToday, planWhen, repeatLabel } from '../../../utils/plann
 import { ComingAnswer } from './ComingAnswer';
 
 // ========== COMING UP ==========
-// Planned activities, soonest first: on the Activities page all of them, on the team's page the next one.
-export default function ComingUp({ team, plans, empty, start, record, answered }: {
+// Planned activities, soonest first: on the Activities page all of them, on the team's page the next two.
+export default function ComingUp({ team, plans, empty, start, record, answered, dashboard }: {
   team: number;
+  dashboard?: boolean;
   plans: readonly Planned[];
   /** Said when there are none. Left out: nothing shows. */
   empty?: string;
@@ -20,10 +24,13 @@ export default function ComingUp({ team, plans, empty, start, record, answered }
   answered: () => void;
 }) {
   if (!plans.length && !empty) return null;
-  return <Paper component="section" aria-labelledby="coming-up" sx={{ p: { xs: 2, sm: 3 } }}>
-    <Typography id="coming-up" component="h2" variant="h6" gutterBottom>Coming up</Typography>
+  return <Paper component="section" aria-labelledby={activitySections.coming} variant={dashboard ? 'outlined' : undefined} sx={dashboard ? undefined : { p: { xs: 2, sm: 3 } }}>
+    {dashboard ? <Box sx={dashboardHeading}>
+      <EventOutlinedIcon color="primary" fontSize="small" />
+      <Typography id={activitySections.coming} component="h2" variant="subtitle1">Coming up</Typography>
+    </Box> : <Typography id={activitySections.coming} tabIndex={-1} component="h2" variant="h6" gutterBottom>Coming up</Typography>}
     {!plans.length && <Typography color="text.secondary">{empty}</Typography>}
-    <Stack component="ul" spacing={0.5} sx={stripedRows}>
+    <Stack component="ul" spacing={0.5} sx={dashboard ? { ...stripedRows, p: 1 } : stripedRows}>
       {plans.map(plan => <Box component="li" key={plan.id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
         <Box sx={{ minWidth: 0, flex: '1 1 220px', overflowWrap: 'anywhere' }}>
           <Typography component="h3" sx={{ textDecoration: plan.cancelled ? 'line-through' : undefined }}><TitleLink to={plannedPath(team, plan.id)}>{plan.name}</TitleLink></Typography>

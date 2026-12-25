@@ -12,6 +12,7 @@ import PeoplePicker from '../../components/teams/callouts/PeoplePicker';
 import { RequestFields } from '../../components/teams/callouts/ServiceRequest';
 import { ManagementButton } from '../../components/teams/manage/ManagementControls';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamCalloutApi, type AudienceKind, type Callout, type CalloutOptions, type CalloutStage } from '../../services/teamCallouts';
 import { getErrorMessage } from '../../utils/apiErrors';
@@ -38,6 +39,7 @@ const NEW: Draft = {
 // reopening a closed one is the same form with a stage to choose.
 function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
   const navigate = useNavigate();
+  const { reloadCallouts } = useTeamWorkspace();
   const [options, setOptions] = useState<CalloutOptions>();
   const [callout, setCallout] = useState<Callout>();
   const [draft, setDraft] = useState<Draft>(NEW);
@@ -110,6 +112,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         : await api.open({ ...content, exercise: draft.exercise === 'exercise', audience: audience!, activity_id: Number(draft.activity) || null, net_id: Number(draft.net) || null,
           request: requestIsBlank(request) ? null : { version: null, ...requestInput(request, zone) } });
       setChanged(false);
+      reloadCallouts();
       navigate(`/teams/${teamId}/deployments/${data.id}`, { replace: true });
     });
   };

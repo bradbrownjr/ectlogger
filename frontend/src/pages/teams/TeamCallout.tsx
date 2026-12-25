@@ -16,8 +16,8 @@ import RecordDialog from '../../components/teams/callouts/RecordDialog';
 import ServiceRequestCard from '../../components/teams/callouts/ServiceRequest';
 import { ManagementButton, managementRow } from '../../components/teams/manage/ManagementControls';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi } from '../../services/api';
 import { teamCalloutApi, type Callout, type CalloutListedPerson } from '../../services/teamCallouts';
 import { activityPath } from '../../utils/activities';
 import { usePageName } from '../../utils/pageTitle';
@@ -32,6 +32,7 @@ const REFRESH_MS = 30_000;
 // For staff, a call list: who still needs a call comes first once the answer-by time has passed. For a member, what
 // is asked and their own answer. The server decides which of these to send.
 function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number }) {
+  const { reloadCallouts, readTeam } = useTeamWorkspace();
   const [callout, setCallout] = useState<Callout>();
   usePageName(callout?.revision.title);
   const [teamName, setTeamName] = useState('');
@@ -67,9 +68,9 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
   }, [teamId, calloutId, show]);
   useEffect(() => {
     load();
-    teamApi.get(teamId).then(({ data }) => setTeamName(data.name)).catch(() => undefined);
+    readTeam().then(({ data }) => setTeamName(data.name)).catch(() => undefined);
     return dropPending;
-  }, [teamId, load, dropPending]);
+  }, [readTeam, load, dropPending]);
   const open = Boolean(callout && !callout.closed_at);
   useEffect(() => {
     if (!open) return undefined;
@@ -77,12 +78,14 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
     return () => window.clearInterval(timer);
   }, [open, load]);
 
+  // A saved answer or revision changes the alert on the dashboard.
+  const saved = (data: Callout) => { show(data); reloadCallouts(); };
   const reload = () => { setRecording(undefined); setDialog(undefined); action.clearError(); load(); };
   const api = teamCalloutApi(teamId);
 
   const close = () => callout && void action.run('close', 'Could not close the deployment.', async () => {
     const { title, program, instructions, answer_by, valid_until, next_update_at, radio_plan } = callout.revision;
-    show((await api.revise(calloutId, { title, program, instructions, answer_by, valid_until, next_update_at, stage: 'closed',
+    saved((await api.revise(calloutId, { title, program, instructions, answer_by, valid_until, next_update_at, stage: 'closed',
       radio_plan_version_id: radio_plan?.version_id ?? null, version: callout.version, audience: null })).data);
     setDialog(undefined);
   });
@@ -116,7 +119,7 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
   const ask = <Paper component="section" aria-label="What is asked" sx={section}>
     <CalloutNotice teamId={teamId} revision={revision} zone={zone} />
   </Paper>;
-  const own = (callout.included || callout.my_answers.length > 0) && <OwnAnswer key={revision.number} teamId={teamId} callout={callout} onSaved={show} onReload={reload} />;
+  const own = (callout.included || callout.my_answers.length > 0) && <OwnAnswer key={revision.number} teamId={teamId} callout={callout} onSaved={saved} onReload={reload} />;
   const calls = staff && <StillToCall callout={callout} onRecord={setRecording} />;
 
   return <Stack spacing={2}>
@@ -181,9 +184,9 @@ function CalloutPage({ teamId, calloutId }: { teamId: number; calloutId: number 
     </Paper>}
 
     {/* ========== DIALOGS ========== */}
-    {recording && <RecordDialog key={recording.membership_id} teamId={teamId} callout={callout} person={recording} onClose={() => setRecording(undefined)} onSaved={show} onReload={reload} />}
-    {dialog === 'people' && <AddPeopleDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={show} onReload={reload} />}
-    {dialog === 'links' && <LinksDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={show} onReload={reload} />}
+    {recording && <RecordDialog key={recording.membership_id} teamId={teamId} callout={callout} person={recording} onClose={() => setRecording(undefined)} onSaved={saved} onReload={reload} />}
+    {dialog === 'people' && <AddPeopleDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
+    {dialog === 'links' && <LinksDialog teamId={teamId} callout={callout} onClose={() => setDialog(undefined)} onSaved={saved} onReload={reload} />}
     {dialog === 'close' && <MemberDialog title="Close this deployment?" action="Close deployment" color="error" busy={Boolean(action.busy)} error={action.error}
       onClose={() => { setDialog(undefined); action.clearError(); }} onSubmit={close} onReload={reload}>
       <Typography>Nobody can answer it or record a call. Everything on it stays readable, and you can reopen it. {activity || net ? 'The linked activity and net stay as they are.' : ''}</Typography>

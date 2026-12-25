@@ -6,6 +6,7 @@ import LinkIcon from '@mui/icons-material/Link';
 import { CalendarAgenda, CalendarMonthGrid, CalendarMonthNavigation } from '../../components/scheduler/CalendarMonth';
 import PageToolbar from '../../components/shared/PageToolbar';
 import BackArrow from '../../components/teams/BackArrow';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import useLayoutTier from '../../hooks/useLayoutTier';
 import { sectionCalendarApi, type SectionCalendarEntry, type SectionCalendarFeed } from '../../services/sectionCalendar';
@@ -29,6 +30,7 @@ export default function SectionCalendar() {
 
 // ========== SECTION CALENDAR ==========
 function SectionCalendarPage({ section }: { section: number }) {
+  const { hasBar } = useTeamWorkspace();
   const today = new Date();
   const [{ year, month }, setMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [name, setName] = useState('');
@@ -82,9 +84,9 @@ function SectionCalendarPage({ section }: { section: number }) {
     <Stack spacing={2}>
       {/* ========== PAGE HEADER ========== */}
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        <BackArrow to={`/teams/${section}`} label={name ? `Back to ${name}` : 'Back to the section'} />
+        {!hasBar && <BackArrow to={`/teams/${section}`} label={name ? `Back to ${name}` : 'Back to the section'} />}
         Section calendar
-        {name && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{name}</Typography>}
+        {!hasBar && name && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{name}</Typography>}
       </Typography>
       {entries && <PageToolbar label="Section calendar actions" items={[
         { label: 'Download', icon: <DownloadIcon />, onClick: () => void download() },

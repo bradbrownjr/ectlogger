@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { Box, Button, Paper } from '@mui/material';
-import MoreMenu, { type MoreMenuItem } from './MoreMenu';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Box, Button, MenuList, Paper } from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import MoreMenu, { moreMenuRows, type MoreMenuItem } from './MoreMenu';
 import { fitToolbar } from '../../utils/toolbarFit';
 
 export interface ToolbarItem {
@@ -12,6 +14,9 @@ export interface ToolbarItem {
   to?: string;
   menu?: readonly (MoreMenuItem | false | null | undefined)[];
   disabled?: boolean;
+  status?: string;
+  current?: boolean;
+  alignRight?: boolean;
   /** Red, at the right end. For the one action that ends or closes the thing on the page. */
   danger?: boolean;
   /** When the row is too narrow, the lowest goes into More first. 1 when left out. */
@@ -30,12 +35,18 @@ const look = (danger?: boolean) => ({
 // ========== A PAGE'S TOOLBAR ==========
 // One row of labelled buttons and drop-downs, built like the net view's command bar (DESIGN.md "Page Toolbar").
 // It never wraps and never drops a label: what doesn't fit moves into More, in words, a line above each group.
-export default function PageToolbar({ label, items }: { label: string; items: readonly (ToolbarItem | false | null | undefined)[] }) {
-  const navigate = useNavigate();
+export default function PageToolbar({ label, items, navigation = false }: {
+  label: string; items: readonly (ToolbarItem | false | null | undefined)[]; navigation?: boolean;
+}) {
   const shownItems = items.filter((item): item is ToolbarItem => Boolean(item) && (!(item as ToolbarItem).menu || (item as ToolbarItem).menu!.some(Boolean)));
   const bar = useRef<HTMLDivElement>(null);
   const clones = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState<boolean[]>([]);
+  const id = useId();
+  const { key: page } = useLocation();
+  const [openOn, setOpenOn] = useState<string>();
+  const expanded = openOn === page;
+  const trigger = useRef<HTMLButtonElement>(null);
   const signature = shownItems.map((item) => `${item.label}:${item.keep ?? 1}`).join('|');
 
   // ---------- Measured, not guessed from the screen's width ----------
@@ -56,32 +67,58 @@ export default function PageToolbar({ label, items }: { label: string; items: re
     if (clones.current) watch.observe(clones.current);
     measure();
     return () => watch.disconnect();
-  }, [signature]);
+  }, [signature, navigation]);
 
   if (!shownItems.length) return null;
-  const draw = (item: ToolbarItem) => item.menu
-    ? <MoreMenu key={item.label} label={item.label} items={item.menu} disabled={item.disabled} button={{ variant: 'text', color: 'inherit', startIcon: item.icon, sx: look(item.danger) }} />
-    : <Button key={item.label} color="inherit" startIcon={item.icon} disabled={item.disabled} sx={look(item.danger)}
+  const activeLook = (active?: boolean) => navigation ? {
+    border: '1px solid', borderColor: active ? 'primary.main' : 'transparent',
+    bgcolor: active ? 'action.selected' : undefined,
+  } : {};
+  const draw = (item: ToolbarItem, measuring = false) => item.menu
+    ? <MoreMenu key={item.label} label={item.label} items={item.menu} disabled={item.disabled} areaMenu={navigation}
+      button={{ variant: 'text', color: 'inherit', startIcon: item.icon, sx: { ...look(item.danger), ...activeLook(item.menu.some((entry) => entry && entry.current)) } }} />
+    : <Button key={item.label} color="inherit" startIcon={item.icon} disabled={item.disabled} title={item.status}
+      aria-current={!measuring && item.current ? 'page' : undefined} sx={{ ...look(item.danger), ...activeLook(item.current) }}
       {...(item.to ? { component: RouterLink, to: item.to } : { onClick: item.onClick })}>{item.label}</Button>;
   const more = (rest: MoreMenuItem[]) => <MoreMenu items={rest} button={{ variant: 'text', color: 'inherit', sx: look() }} />;
   const inRow = (index: number) => fits[index] ?? true;
-  const left = shownItems.filter((item, index) => inRow(index) && !item.danger);
-  const ending = shownItems.filter((item, index) => inRow(index) && item.danger);
+  const left = shownItems.filter((item, index) => inRow(index) && !item.danger && !item.alignRight);
+  const ending = shownItems.filter((item, index) => inRow(index) && (item.danger || item.alignRight));
   const rest = shownItems.filter((_, index) => !inRow(index)).flatMap((item): MoreMenuItem[] => item.menu
-    ? item.menu.filter((entry): entry is MoreMenuItem => Boolean(entry)).map((entry, index) => ({ ...entry, divided: index === 0 }))
+    ? item.menu.filter((entry): entry is MoreMenuItem => Boolean(entry)).map((entry, index) => ({ ...entry, divided: !navigation && index === 0 }))
     : [{ label: item.label, icon: item.icon, disabled: item.disabled, danger: item.danger, divided: item.danger,
-      onClick: () => (item.to ? navigate(item.to) : item.onClick?.()) }]);
+      status: item.status, current: item.current, to: item.to, onClick: item.onClick }]);
 
-  return <Paper ref={bar} variant="outlined" role="group" aria-label={label}
-    sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: `${GAP}px`, px: 0.5, py: 0.25, bgcolor: 'action.hover', overflow: 'hidden' }}>
-    {left.map(draw)}
-    {rest.length > 0 && more(rest)}
-    {/* On the right, away from the buttons used all evening. */}
-    {ending.length > 0 && <Box sx={{ ml: 'auto' }}>{ending.map(draw)}</Box>}
+  const closeAreas = () => { setOpenOn(undefined); trigger.current?.focus(); };
+  const allAreas = (measuring = false) => <Button color="inherit" startIcon={<MoreHorizIcon />} endIcon={<ExpandMoreIcon />}
+    sx={{ ...look(), ...activeLook(expanded || rest.some((item) => item.current)) }}
+    {...(!measuring && { ref: trigger, id: `${id}-button`, 'aria-haspopup': 'menu', 'aria-expanded': expanded,
+      'aria-controls': expanded ? id : undefined, onClick: () => setOpenOn(expanded ? undefined : page) })}>All areas</Button>;
+  const row = <Paper ref={bar} variant="outlined" role={navigation ? undefined : 'group'} aria-label={navigation ? undefined : label}
+    sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: `${GAP}px`, px: 0.5, py: 0.25, bgcolor: 'action.hover', overflow: 'hidden',
+      ...(navigation && { borderRadius: 0, borderLeft: 0, borderRight: 0, displayPrint: 'none', px: { xs: 1, sm: 1.5 } }) }}>
+    {left.map((item) => draw(item))}
+    {rest.length > 0 && (navigation ? <Box sx={{ ml: 'auto' }}>{allAreas()}</Box> : more(rest))}
+    {/* The navigation links share the measured gap. Action bars keep their existing closing group. */}
+    {ending.length > 0 && <Box sx={{ ml: 'auto', ...(navigation && { display: 'flex', gap: `${GAP}px` }) }}>{ending.map((item) => draw(item))}</Box>}
     {/* ---------- The same buttons off screen, for their widths. More is the last. ---------- */}
     <Box ref={clones} aria-hidden sx={{ position: 'absolute', top: 0, left: 0, height: 0, overflow: 'hidden', display: 'flex', visibility: 'hidden' }}>
-      {shownItems.map(draw)}
-      {more([{ label: 'More', onClick: () => undefined }])}
+      {shownItems.map((item) => draw(item, true))}
+      {navigation ? allAreas(true) : more([{ label: 'More' }])}
     </Box>
   </Paper>;
+
+  return navigation ? <Box component="nav" aria-label={label} sx={{ displayPrint: 'none' }}>
+    {row}
+    {/* Expand beneath the bar so the first dashboard panel stays readable. */}
+    {expanded && rest.length > 0 && <Paper square variant="outlined" sx={{ bgcolor: 'action.hover' }}>
+      <MenuList id={id} aria-labelledby={`${id}-button`} autoFocusItem
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') { event.preventDefault(); closeAreas(); }
+        }}
+        sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', px: 0.5 }}>
+        {moreMenuRows(rest, closeAreas, true, true)}
+      </MenuList>
+    </Paper>}
+  </Box> : row;
 }

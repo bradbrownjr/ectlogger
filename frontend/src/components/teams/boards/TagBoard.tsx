@@ -36,6 +36,7 @@ import MeetingDialog from './MeetingDialog';
 import MeetingDetailsDialog from './MeetingFields';
 import SheetDialog from './SheetDialog';
 import { useTagMove } from './useTagMove';
+import { HeardButtons, VisitButtons, VisitMoreButtons, type RowActions } from './VisitActions';
 
 type Props = { team: number; locations: TeamIdentity[]; initial: Header };
 const states = { in: 'In', out: 'Out', en_route: 'En route' };
@@ -382,19 +383,6 @@ function LastHeard({ row, when }: { row: Visit; when: (time: string | null) => s
   </Typography>;
 }
 
-interface RowActions {
-  row: Visit;
-  acting: boolean;
-  imOk: (row: Visit) => void;
-  run: (command: Command) => void;
-}
-function HeardButtons({ row, acting, imOk, run }: RowActions) {
-  return <>
-    {row.actions.im_ok && <Button variant="contained" busy={acting} onClick={() => imOk(row)}>I'm OK</Button>}
-    {row.actions.heard && !row.actions.im_ok && <Button onClick={() => run({ row, kind: 'heard' })}>Heard</Button>}
-  </>;
-}
-
 // ========== ONE PERSON'S VISIT ==========
 // The row says who, since when, and the one thing usually done next. Everything else is behind its arrow:
 // when they were last heard from, what they hold, the other actions and the history.
@@ -406,15 +394,8 @@ function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPl
   const [open, setOpen] = useState(false);
   // A finished visit to a meeting, or somebody's own entry, reads as the time they were there.
   const whole = (meeting || row.pending) && row.in_at && row.out_at;
-  const a = row.actions;
   // The heading above already says who is in and who has left.
   const state = row.voided_at ? (row.pending ? 'Declined' : 'Void') : row.pending ? 'Not confirmed' : row.state === 'en_route' ? states.en_route : undefined;
-  const others = [
-    a.move && { label: 'Move me', onClick: () => run({ row, kind: 'moved', self: true }) },
-    a.assisted_move && !a.move && { label: 'Move', onClick: () => run({ row, kind: 'moved' }) },
-    row.actions.heard && !row.actions.im_ok && { label: 'Heard from', onClick: () => run({ row, kind: 'heard' }) },
-    a.edit && { label: 'Edit', onClick: () => run({ row, kind: 'edit' }) },
-  ].filter(item => item !== false);
   return <Box component="li">
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <Box sx={{ ...wrap, flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
@@ -433,18 +414,7 @@ function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPl
             {row.expected_out_at && ` · Expected out ${when(row.expected_out_at)}`}
           </Typography>
         </Box>
-        {/* On your own row the self button stands in for the assisted one, so each action appears once. */}
-        <Box sx={wrap}>
-          {row.actions.im_ok && <Button variant="contained" busy={acting} onClick={() => imOk(row)}>I'm OK</Button>}
-          {a.tag_in && <Button variant="contained" onClick={() => run({ row, kind: 'in', self: true })}>Tag me in</Button>}
-          {a.tag_out && <Button variant="outlined" onClick={() => run({ row, kind: 'out', self: true })}>Tag me out</Button>}
-          {a.assisted_in && !a.tag_in && <Button variant="outlined" onClick={() => run({ row, kind: 'in' })}>Tag in</Button>}
-          {a.assisted_out && !a.tag_out && <Button variant="outlined" onClick={() => run({ row, kind: 'out' })}>Tag out</Button>}
-          {/* At a meeting, another attendee. Whoever may tag anyone out has the fuller form above. */}
-          {a.attendee_out && !a.assisted_out && <Button variant="outlined" onClick={() => run({ row, kind: 'attendee_out' })}>Tag out</Button>}
-          {a.confirm && <Button variant="contained" busy={acting} onClick={() => confirm(row)}>Confirm</Button>}
-          {a.void && row.pending && <Button variant="outlined" color="error" onClick={() => run({ row, kind: 'void' })}>Decline</Button>}
-        </Box>
+        <VisitButtons row={row} acting={acting} imOk={imOk} run={run} confirm={confirm} />
       </Box>
       <Tooltip title={open ? 'Hide details' : 'Show details'}>
         <IconButton aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details for ${personLabel(row)}`} onClick={() => setOpen(!open)}
@@ -458,10 +428,7 @@ function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPl
         <LastHeard row={row} when={when} />
         {!!row.held_equipment.length && <Typography variant="body2">Holding {row.held_equipment.join(', ')}</Typography>}
         {row.travel_minutes != null && <Typography variant="body2">Round trip {row.travel_minutes} min</Typography>}
-        {(!!others.length || (a.void && !row.pending)) && <Box sx={wrap}>
-          {others.map(item => item && <Button key={item.label} variant="outlined" onClick={item.onClick}>{item.label}</Button>)}
-          {a.void && !row.pending && <Button variant="outlined" color="error" onClick={() => run({ row, kind: 'void' })}>Void</Button>}
-        </Box>}
+        <VisitMoreButtons row={row} run={run} />
         {!!row.events.length && <Box>
           <Typography component="h5" variant="body2" fontWeight="bold">History</Typography>
           {row.events.map(item => <Box key={item.id} sx={{ my: 0.75 }}>

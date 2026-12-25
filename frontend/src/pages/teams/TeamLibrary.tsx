@@ -18,8 +18,9 @@ import { ReferenceEntry } from '../../components/teams/library/ReferenceList';
 import useLibraryDownload from '../../components/teams/library/useLibraryDownload';
 import MemberDialog from '../../components/teams/MemberDialog';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, teamLibraryApi, type LibraryReference, type TeamDetail, type TeamLibraryItem, type TeamLibraryItemKind, type TeamLibraryList } from '../../services/api';
+import { teamLibraryApi, type LibraryReference, type TeamDetail, type TeamLibraryItem, type TeamLibraryItemKind, type TeamLibraryList } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
 import { groupByCategory } from '../../utils/teamLibrary';
@@ -38,6 +39,7 @@ type Dialog =
 // shared catalogue lives on /teams/library. What a viewer sees is the server's call: each item comes back only when the viewer may
 // read it, and its `actions` say which buttons to draw. Editors (`may_edit`) also get the Add button.
 function LibraryPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
   const [library, setLibrary] = useState<TeamLibraryList>();
@@ -56,7 +58,7 @@ function LibraryPage({ teamId }: { teamId: number }) {
 
   useEffect(() => {
     let active = true;
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
       if (!active) return;
       setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
     });
@@ -65,7 +67,7 @@ function LibraryPage({ teamId }: { teamId: number }) {
     teamLibraryApi.references().then(({ data }) => { if (active) setReferences(data); })
       .catch((err) => { if (active) setReferenceError(getErrorMessage(err, 'Could not load the shared references.')); });
     return () => { active = false; };
-  }, [teamId, loadLibrary]);
+  }, [readTeam, teamId, loadLibrary]);
 
   const items = library?.items ?? [];
   const titles = useMemo(() => new Map(items.map((item) => [item.id, item.title])), [items]);
@@ -86,9 +88,9 @@ function LibraryPage({ teamId }: { teamId: number }) {
   return <Stack spacing={2}>
     {/* ========== TITLE ROW: back to the team ========== */}
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       Library
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {files.error && <Alert severity="error" onClose={files.clearError}>{files.error}</Alert>}

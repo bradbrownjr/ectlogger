@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText,
+import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText,
   DialogTitle, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import SettingsInputAntennaIcon from '@mui/icons-material/SettingsInputAntenna';
+import { dashboardHeading } from './dashboardHeading';
 import { teamApi, type TeamIdentity, type TeamLinkedActivity } from '../../services/api';
 import TeamOnlyChip from '../netview/TeamOnlyChip';
 import TitleLink from '../shared/TitleLink';
@@ -57,13 +59,16 @@ export default function TeamNets({ team, preferUtc }: { team: TeamIdentity; pref
     </ListItem>
   );
 
-  return <Paper component="section" sx={{ p: { xs: 2, sm: 3 } }}>
-    <Stack spacing={1}>
-      <Typography variant="h6" component="h2">Nets</Typography>
+  return <Paper component="section" variant="outlined" aria-labelledby="team-nets">
+    <Box sx={dashboardHeading}>
+      <SettingsInputAntennaIcon color="primary" fontSize="small" />
+      <Typography id="team-nets" variant="subtitle1" component="h2">Team nets</Typography>
+    </Box>
+    <Stack spacing={1} sx={{ p: 1.5 }}>
       {error && !selected && <Alert severity="error">{error}</Alert>}
       {!linked && !error && <CircularProgress size={20} aria-label="Loading nets and schedules" />}
       {linked && !linked.schedules.length && !linked.nets.length &&
-        <Typography color="text.secondary">No nets or schedules count toward this team yet.</Typography>}
+        <Typography color="text.secondary">{linked.may_unlink ? 'No nets yet. Link a net or schedule to this team.' : 'No nets yet.'}</Typography>}
       {!!linked?.schedules.length && <>
         <Typography variant="subtitle1" component="h3">Schedules</Typography>
         <List disablePadding>{linked.schedules.map((schedule) => row({ ...schedule, kind: 'schedule' },

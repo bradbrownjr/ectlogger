@@ -18,8 +18,9 @@ import { LocationCard, LocationListRow } from '../../components/teams/locations/
 import MemberDialog from '../../components/teams/MemberDialog';
 import { stripedRows } from '../../components/teams/manage/ManagementControls';
 import { useManagementMutation } from '../../components/teams/manage/managementRequests';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, teamLocationApi, type TeamDetail, type TeamLocation, type TeamLocationImportResult, type TeamLocationList } from '../../services/api';
+import { teamLocationApi, type TeamDetail, type TeamLocation, type TeamLocationImportResult, type TeamLocationList } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
 import {
@@ -46,6 +47,7 @@ function savedView(): View {
 // notes and extra columns; team administrators (`may_manage`) add, change, archive, restore and import. Which of
 // these a viewer is, is the server's call: nothing here hides what the server did not send.
 function LocationsPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
   const [list, setList] = useState<TeamLocationList>();
@@ -71,11 +73,11 @@ function LocationsPage({ teamId }: { teamId: number }) {
 
   useEffect(() => {
     let active = true;
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
       if (active) setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
     });
     return () => { active = false; };
-  }, [teamId]);
+  }, [readTeam, teamId]);
   useEffect(() => { load(); }, [load]);
 
   const manage = Boolean(list?.may_manage);
@@ -111,9 +113,9 @@ function LocationsPage({ teamId }: { teamId: number }) {
     {/* ========== LIST PAGE HEADER: title on the left, import, sort and view on the right (DESIGN.md) ========== */}
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
         Locations
-        {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+        {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         {/* Team administrators only. */}

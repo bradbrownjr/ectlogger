@@ -36,6 +36,7 @@ import ScheduleHome from './pages/ScheduleHome';
 import Tablet from './pages/Tablet';
 import { LIGHT_INFO, LIGHT_WARNING } from './theme/themes';
 import { PageTitles } from './utils/pageTitle';
+import TeamWorkspace from './components/teams/TeamWorkspace';
 import TeamsTextSize from './components/teams/TeamsTextSize';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { signInPath } from './utils/redirectPath';
@@ -364,51 +365,53 @@ const AppRoutes: React.FC = () => {
           <Route path="/scheduler/:scheduleId/live" element={<ScheduleLiveRedirect />} />
           {/* ========== TEAMS ROUTES ========== */}
           <Route path="/teams" element={<TeamsList />} />
-          <Route path="/teams/:teamId" element={<TeamHome />} />
-          <Route path="/teams/:teamId/activities" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
-          <Route path="/teams/:teamId/activities/:activityId" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
-          <Route path="/teams/:teamId/activities/planned/:plannedId" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
-          <Route path="/teams/:teamId/manage" element={<TeamManage />} />
-          <Route path="/teams/:teamId/setup" element={<TeamSetup />} />
-          <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
-          <Route path="/teams/:teamId/hours" element={<TeamHours />} />
-          <Route path="/teams/:teamId/report" element={<TeamMonthlyReport />} />
-          <Route path="/teams/:teamId/roster/import" element={<TeamImports />} />
-          <Route path="/teams/:teamId/roster/import/:batchId" element={<TeamImportBatch />} />
-          <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />
-          <Route path="/teams/:teamId/apply" element={<TeamApply />} />
-          {/* Library: the shared references (public), a team's library, and one of its pages. */}
           <Route path="/teams/library" element={<LibraryReferences />} />
-          <Route path="/teams/:teamId/library" element={<TeamLibrary />} />
-          <Route path="/teams/:teamId/library/:itemId" element={<TeamLibraryPage />} />
-          {/* A team's equipment register: teammates read it, editors change it. */}
-          <Route path="/teams/:teamId/equipment" element={<TeamEquipment />} />
-          <Route path="/teams/:teamId/equipment/owners" element={<TeamOwners />} />
-          <Route path="/teams/:teamId/equipment/maintenance" element={<TeamMaintenance />} />
-          <Route path="/teams/:teamId/equipment/antenna-systems/:systemId" element={<AntennaPage />} />
-          <Route path="/teams/:teamId/equipment/:assetId" element={<TeamAssetPage />} />
-          <Route path="/teams/:teamId/equipment/:assetId/ownership/:eventId/letter" element={<TeamDonationLetter />} />
-          {/* The agencies a team works for and the people there: teammates read it, agency staff change it. */}
-          <Route path="/teams/:teamId/agencies" element={<TeamAgencies />} />
-          {/* A team's radio plans: teammates read the adopted ones, team administrators and library editors change them. */}
-          <Route path="/teams/:teamId/radio-plans" element={<TeamRadioPlans />} />
-          <Route path="/teams/:teamId/radio-plans/new" element={<TeamRadioPlanEdit />} />
-          <Route path="/teams/:teamId/radio-plans/:planId" element={<TeamRadioPlan />} />
-          <Route path="/teams/:teamId/radio-plans/:planId/edit" element={<TeamRadioPlanEdit />} />
-          {/* Open actions: teammates read the list; staff who keep it add and change. */}
-          <Route path="/teams/:teamId/open-actions" element={<TeamOpenActions />} />
-          {/* A team's callouts: staff run them, and a member reads and answers the ones that name them. */}
-          <Route path="/teams/:teamId/deployments" element={<TeamCallouts />} />
-          <Route path="/teams/:teamId/deployments/new" element={<TeamCalloutEdit />} />
-          <Route path="/teams/:teamId/deployments/:calloutId" element={<TeamCallout />} />
-          <Route path="/teams/:teamId/deployments/:calloutId/edit" element={<TeamCalloutEdit />} />
-          {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}
-          <Route path="/teams/:teamId/counties" element={<TeamCounties />} />
-          <Route path="/teams/:teamId/calendar" element={<SectionCalendar />} />
-          <Route path="/teams/:teamId/section-report" element={<SectionReport />} />
-          <Route path="/teams/:teamId/binder" element={<TeamBinder />} />
-          <Route path="/teams/:teamId/coverage" element={<TeamCoverage />} />
-          <Route path="/teams/:teamId/locations" element={<TeamLocations />} />
+          <Route path="/teams/:teamId" element={<TeamWorkspace />}>
+            <Route path="/teams/:teamId" element={<TeamHome />} />
+            <Route path="/teams/:teamId/activities" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
+            <Route path="/teams/:teamId/activities/:activityId" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
+            <Route path="/teams/:teamId/activities/planned/:plannedId" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
+            <Route path="/teams/:teamId/manage" element={<TeamManage />} />
+            <Route path="/teams/:teamId/setup" element={<TeamSetup />} />
+            <Route path="/teams/:teamId/roster" element={<TeamRoster />} />
+            <Route path="/teams/:teamId/hours" element={<TeamHours />} />
+            <Route path="/teams/:teamId/report" element={<TeamMonthlyReport />} />
+            <Route path="/teams/:teamId/roster/import" element={<TeamImports />} />
+            <Route path="/teams/:teamId/roster/import/:batchId" element={<TeamImportBatch />} />
+            <Route path="/teams/:teamId/members/:memberId" element={<MemberProfile />} />
+            <Route path="/teams/:teamId/apply" element={<TeamApply />} />
+            {/* Library: the shared references (public), a team's library, and one of its pages. */}
+            <Route path="/teams/:teamId/library" element={<TeamLibrary />} />
+            <Route path="/teams/:teamId/library/:itemId" element={<TeamLibraryPage />} />
+            {/* A team's equipment register: teammates read it, editors change it. */}
+            <Route path="/teams/:teamId/equipment" element={<TeamEquipment />} />
+            <Route path="/teams/:teamId/equipment/owners" element={<TeamOwners />} />
+            <Route path="/teams/:teamId/equipment/maintenance" element={<TeamMaintenance />} />
+            <Route path="/teams/:teamId/equipment/antenna-systems/:systemId" element={<AntennaPage />} />
+            <Route path="/teams/:teamId/equipment/:assetId" element={<TeamAssetPage />} />
+            <Route path="/teams/:teamId/equipment/:assetId/ownership/:eventId/letter" element={<TeamDonationLetter />} />
+            {/* The agencies a team works for and the people there: teammates read it, agency staff change it. */}
+            <Route path="/teams/:teamId/agencies" element={<TeamAgencies />} />
+            {/* A team's radio plans: teammates read the adopted ones, team administrators and library editors change them. */}
+            <Route path="/teams/:teamId/radio-plans" element={<TeamRadioPlans />} />
+            <Route path="/teams/:teamId/radio-plans/new" element={<TeamRadioPlanEdit />} />
+            <Route path="/teams/:teamId/radio-plans/:planId" element={<TeamRadioPlan />} />
+            <Route path="/teams/:teamId/radio-plans/:planId/edit" element={<TeamRadioPlanEdit />} />
+            {/* Open actions: teammates read the list; staff who keep it add and change. */}
+            <Route path="/teams/:teamId/open-actions" element={<TeamOpenActions />} />
+            {/* A team's callouts: staff run them, and a member reads and answers the ones that name them. */}
+            <Route path="/teams/:teamId/deployments" element={<TeamCallouts />} />
+            <Route path="/teams/:teamId/deployments/new" element={<TeamCalloutEdit />} />
+            <Route path="/teams/:teamId/deployments/:calloutId" element={<TeamCallout />} />
+            <Route path="/teams/:teamId/deployments/:calloutId/edit" element={<TeamCalloutEdit />} />
+            {/* The places a team supports: teammates read the supported ones by name, staff read all, administrators change them. */}
+            <Route path="/teams/:teamId/counties" element={<TeamCounties />} />
+            <Route path="/teams/:teamId/calendar" element={<SectionCalendar />} />
+            <Route path="/teams/:teamId/section-report" element={<SectionReport />} />
+            <Route path="/teams/:teamId/binder" element={<TeamBinder />} />
+            <Route path="/teams/:teamId/coverage" element={<TeamCoverage />} />
+            <Route path="/teams/:teamId/locations" element={<TeamLocations />} />
+          </Route>
           <Route path="/teams/invite/:token" element={<TeamInvite />} />
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/statistics/nets/:netId" element={<NetStatistics />} />

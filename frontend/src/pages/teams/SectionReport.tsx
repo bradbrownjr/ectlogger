@@ -9,6 +9,7 @@ import SectionReportCounties from '../../components/teams/report/SectionReportCo
 import SectionReportForm from '../../components/teams/report/SectionReportForm';
 import SectionReportPrintView from '../../components/teams/report/SectionReportPrintView';
 import { useMonthReport } from '../../components/teams/report/useMonthReport';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { sectionReportApi, type SectionReportData } from '../../services/sectionReport';
 import { formatShortDateTime } from '../../utils/dateUtils';
@@ -31,6 +32,7 @@ export default function SectionReport() {
 }
 
 function SectionReportPage({ sectionId }: { sectionId: number }) {
+  const { hasBar } = useTeamWorkspace();
   const [params, setParams] = useSearchParams();
   const asked = params.get('month') ?? '';
   const [confirming, setConfirming] = useState<'submit' | 'reopen' | null>(null);
@@ -55,7 +57,7 @@ function SectionReportPage({ sectionId }: { sectionId: number }) {
 
   return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}><Stack spacing={2}>
     {/* ========== PAGE HEADER ========== */}
-    <ReportHeader title="Section report" back={{ to: `/teams/${sectionId}`, label: 'Back to the section' }} ready={Boolean(data)}
+    <ReportHeader title="Section report" back={hasBar ? undefined : { to: `/teams/${sectionId}`, label: 'Back to the section' }} ready={Boolean(data)}
       printing={Boolean(printing)} onPdf={print} onCsv={() => void download(report.csv, `form4-${month}.csv`)} />
     {loadError && <Alert severity="error">{loadError}</Alert>}
     {!data && !loadError && <CircularProgress aria-label="Loading the report" />}

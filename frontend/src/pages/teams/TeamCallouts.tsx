@@ -6,8 +6,9 @@ import AddIcon from '@mui/icons-material/Add';
 import BackArrow from '../../components/teams/BackArrow';
 import { CalloutChips } from '../../components/teams/callouts/CalloutNotice';
 import TitleLink from '../../components/shared/TitleLink';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamDetail } from '../../services/api';
+import { type TeamDetail } from '../../services/api';
 import { teamCalloutApi, type CalloutList, type CalloutListItem } from '../../services/teamCallouts';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
@@ -42,6 +43,7 @@ function CalloutCard({ item, to, zone }: { item: CalloutListItem; to: string; zo
 // ========== TEAM CALLOUTS ==========
 // Open ones first. Staff see all of them; a member sees the ones that name them.
 function CalloutsPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
@@ -54,16 +56,16 @@ function CalloutsPage({ teamId }: { teamId: number }) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
       setError(status === 404 ? 'Team unavailable.' : status === 403 ? "Only this team's members can see its deployments." : getErrorMessage(err, 'Could not load the deployments.'));
     });
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch(() => undefined);
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch(() => undefined);
     return () => { active = false; };
-  }, [teamId]);
+  }, [readTeam, teamId]);
   const add = () => navigate(`/teams/${teamId}/deployments/new`);
 
   return <Stack spacing={2}>
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       Deployments
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {!list && !error && <CircularProgress aria-label="Loading the deployments" />}

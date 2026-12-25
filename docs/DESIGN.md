@@ -97,7 +97,7 @@ Added 2026-12-23 with the Teams review. Many people running a team are retired v
 
 | The source says | What ECTLogger does |
 |---|---|
-| Hiding a site's main navigation cut its discoverability almost in half ([NN/g, hamburger menus](https://www.nngroup.com/articles/hamburger-menus/)) | The parts of a team are cards on its page, always in view. Only the less used actions go in a menu. See "One Way In" and "Few Buttons, Then More" |
+| Hiding a site's main navigation cut its discoverability almost in half ([NN/g, hamburger menus](https://www.nngroup.com/articles/hamburger-menus/)) | The team bar stays in view on the dashboard and area pages. Related areas share named menus. See "One Way In" and "Few Buttons, Then More" |
 | An icon needs a text label beside it, since few icons mean the same thing to everyone ([NN/g, icon usability](https://www.nngroup.com/articles/icon-usability/)) | A button that does something carries a word. Icon-only is for the sort and view toggles, the back arrow, the download icons in a report's or record's title row, and a dialog's own controls |
 | Use at least 12-point type for older readers, and keep links from crowding each other ([NN/g, usability for seniors](https://www.nngroup.com/articles/usability-for-senior-citizens/), [improvements for seniors](https://www.nngroup.com/articles/usability-seniors-improvements/)) | Text on the Teams pages is `body2` (14px) or larger, body text is 16px, and buttons keep the 44px target. 14px is still under 12-point (16px), so put anything a person must act on in `body1` |
 | About half of the older people studied keep written steps for the sites they use, so moving things costs them ([NN/g, improvements for seniors](https://www.nngroup.com/articles/usability-seniors-improvements/)) | Pages people already know keep their layout. Move a button only for a reason worth relearning it, and update its help page in the same change |
@@ -105,14 +105,14 @@ Added 2026-12-23 with the Teams review. Many people running a team are retired v
 
 ### One Way In
 
-A part of a page has one way in. A team's page had tabs and cards for the same areas, and it wasn't clear how they differed (Brad, 2026-12-23). Cards lead to pages of their own; tabs are for views of one thing, such as a member's record. Never put both on a page for the same areas. Reference: `pages/teams/TeamHome.tsx`.
+The team bar is the way into a team's areas. It stays below the team title on the dashboard and the first page of each area. It marks the current area and shows the same links to each viewer throughout the team. Use tabs for views of one thing, such as a member's record.
 
-What is happening now goes above everything else, with its one likely action on the row (`components/teams/OpenNow.tsx`).
+On the dashboard, deployment alerts that need an answer come first. Open activities come first among the panels. A row can link to the activity, record, or task it names. See `components/teams/TeamWorkspace.tsx` and `pages/teams/TeamHome.tsx`.
 
 ### Few Buttons, Then More
 
 - **Show what most people will press**: one contained button for the likeliest next step, then up to three outlined ones.
-- **Everything else is in `MoreMenu`** (`components/shared/MoreMenu.tsx`), a button with the word **More**, never three bare dots.
+- **Everything else goes under More** for actions, or **All areas** for team navigation. Each button has its label.
 - **Never put these in More**: the page's main action, anything urgent (Heard, I'm OK, Report a problem), or a warning. On a page toolbar, the red closing action goes to the bottom of More on a phone, where the row holds two buttons.
 - A list row has one main action. Its details and other actions open from the row, under **Details** or an arrow, with their labels.
 - A count shows only when it isn't zero.
@@ -703,16 +703,20 @@ const handleTouchEnd = (e: React.TouchEvent) => {
 - 36 px high with a mouse, 44 px on a phone or any touch screen. The icon carries the primary color and the words the text color.
 - Its background and border are theme tokens, so it needs no dark-mode case.
 
+The team bar uses the same measured row for navigation. Overview and the section links come first, with the viewer's own record and staff links at the right. Each menu lists the areas with their short status. The current link has `aria-current="page"`, and its menu button takes the same highlight. Narrow screens put the links that do not fit into **All areas**, with two columns and touch rows of at least 44 px. Hide the bar in print. The sign-in tablet has its own route outside the app layout.
+
 ## Page Width
 
-A page's `Container` is one of two widths (Brad, 2026-12-24: team pages were narrower than Nets and Schedule).
+The team dashboard, team title and team bar use the full width, as the net view does. The dashboard has a two-thirds column for Open now, Coming up and Team nets, and a one-third column for Needs attention and recent records. The panels stack on a phone, with Open now first. When there is nothing in the right column, the left fills the row.
+
+Other pages use one of two `Container` widths.
 
 | `maxWidth` | Used for |
 |---|---|
-| `lg` (1200 px) | Lists, dashboards, records and tools: Nets, Schedule, every team page not named below |
+| `lg` (1200 px) | Lists, records and tools, including Nets, Schedule and the contents of team area pages |
 | `md` (900 px) | Forms and pages of reading text, so lines stay readable: applying, invitations, letters, the edit pages, a library page |
 
-Loading and error states use the page's own width, so nothing jumps. Use the extra width for more tiles or a second column. A second column that can be empty goes in an `auto-fit` grid with `:empty` hidden, so the other one fills the row. Reference: `pages/teams/TeamHome.tsx`.
+Loading and error states use the same width as the page.
 
 ## Net View Toolbar (NetViewHeader.tsx) — "Command Bar" (3a)
 
@@ -1229,8 +1233,9 @@ A page that lists things (Nets, Schedule, Teams) opens with one header row, buil
 Added 2026-12-08, after the Teams pages each opened with a "← Teams" or "← Roster" button on a row of its own (Brad: Schedule and Nets have none, and the top bar is the way back).
 
 - **A page the top bar leads to, or one opened straight from its list, has no back link**: the net view, a schedule's page, a team's page. The top bar's own item is the way back.
-- **A page under one of those** (a net's report or statistics, an ICS form, a team's roster, a member's profile) puts a small back `IconButton` with `ArrowBack` and `aria-label="Back to ..."` **before its title, in the title row**, never a button on a row of its own. Reference: `components/report/ReportPageHeader.tsx`.
-- **A page two or more levels under a team also names the way back** (Brad, 2026-12-23, after an activity took two presses of the arrow to reach the team). `components/teams/TeamTrail.tsx` is the first thing in the page's `Container`: links to the team and to the area, such as "Example County ARES > Activities", on one line above the title. The arrow still goes up one level. An area's own page has no trail, since its arrow already goes to the team, and a page with a trail doesn't repeat the team's name beside its title. `utils/teamTrail.ts` works it out from the address; its test fails for a deeper route with no area.
+- **A team's area page** uses **Overview** in the team bar to go back to the dashboard. Its own toolbar goes below the team bar.
+- **A detail page or form** puts a small back arrow before its title with `aria-label="Back to ..."`. The arrow goes up one level. See `components/report/ReportPageHeader.tsx`.
+- **A deeper team page** uses `components/teams/TeamTrail.tsx` above the title in its `Container`. It links to the team and the area, such as "Example County ARES > Activities". The team name appears in the trail. `utils/teamTrail.ts` finds the area from the address.
 - NN/g's advice is to link each parent level, keep the trail on one line and make its links big enough to tap ([breadcrumbs, 11 guidelines](https://www.nngroup.com/articles/breadcrumbs/)). Here the links are 44px tall and a long team name is cut short on a phone.
 
 ## Clickable Titles (`TitleLink.tsx`)
