@@ -8,7 +8,7 @@ import TextsAgreement from '../components/teams/TextsAgreement';
 
 // ========== PUBLIC PAGES ABOUT TEXTS ==========
 // How people sign up, the terms and the privacy policy, open to anyone. Twilio reviews all three before it
-// approves a toll-free number, and asks for separate addresses for the terms and the policy
+// approves a number, and asks for separate addresses for the terms and the policy
 // (help.twilio.com/articles/13264118705051, read 2026-12-25). Who runs the site and the help address come
 // from Admin > Texting, so another site's pages name its own operator. "Message and data rates may apply",
 // "Wireless carriers are not liable..." and the opt-in data sentence are Twilio's required words.

@@ -1,6 +1,6 @@
 ---
 title: Text messages
-summary: Connecting a Twilio account so teams can text their members, applying for a toll-free number, choosing which teams can use texts, and what a member agrees to.
+summary: Connecting a Twilio account so teams can text their members, registering a phone number, choosing which teams can use texts, and what a member agrees to.
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
@@ -20,14 +20,27 @@ You need to be in admin mode: choose **Switch to admin** from your account menu 
 
 ## The order to do it in
 
-Twilio won't let a toll-free number text the United States or Canada until it has approved the number ([Twilio's rule](https://www.twilio.com/docs/api/errors/30032)). To approve it, Twilio looks at how people sign up. So the sign-up comes first.
+Twilio won't deliver texts to the United States from an ordinary local number until the number is registered ([error 30034](https://www.twilio.com/docs/api/errors/30034)), and the review looks at how people sign up. So the sign-up comes first.
 
 1. In **Admin → Texting**, fill in **Run by** and **Help email**, choose **Sign-ups only**, and click **Save**. People see both before they agree, and so does anyone who opens the public pages.
 2. Turn texting on for at least one team under **Teams that can use texts**.
-3. In Twilio, upgrade the account from a trial, buy a toll-free number that can send texts, and [apply to have it verified](https://www.twilio.com/docs/messaging/compliance/toll-free/console-onboarding).
-4. When Twilio approves the number, fill in the rest, choose **On**, and click **Save**.
+3. In Twilio, upgrade the account from a trial, buy a number, and register it. See [Which number to buy](#which-number-to-buy).
+4. When Twilio approves the registration, fill in the rest, choose **On**, and click **Save**.
 
 Members who signed up while you waited are asked to confirm their number the next time they open their record.
+
+## Which number to buy
+
+| You are | Buy | Register it as |
+|---|---|---|
+| One person, with no EIN | A local number | A [Sole Proprietor](https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/direct-sole-proprietor-registration-overview). Twilio says this is for individuals and hobbyists |
+| An organization with an EIN | A local number | A [Low-Volume Standard](https://www.twilio.com/docs/messaging/compliance/a2p-10dlc) brand |
+
+A Sole Proprietor registration allows one number and about 3,000 text segments a day. A long text is sent as several segments. In December 2026 Twilio [charged](https://help.twilio.com/articles/1260803965530) $4.50 once to register, $15 once for the review and $2 a month, plus the number and each text.
+
+A toll-free number works too, after [its own review](https://help.twilio.com/articles/13264118705051). That review's checklist asks for an EIN. Short codes are for mass mailings, and approval takes [8 to 12 weeks](https://www.twilio.com/en-us/messaging/channels/sms/short-codes).
+
+You need one account and one number for the whole site. Every text names the team it is for.
 
 ## What Twilio asks for
 
@@ -37,9 +50,7 @@ Three pages on your site answer most of the application. They are open to anyone
 - **Terms of Service** says what the texts are and what they cost.
 - **Privacy Policy** says what is kept and who handles it.
 
-Twilio's [list of requirements](https://help.twilio.com/articles/13264118705051) covers the rest: your legal name and address, a website, how many texts you expect to send, and sample messages. Members sign up behind a sign-in, so say that in the application and point to the opt-in page, which shows the same form.
-
-That list asks United States businesses for an EIN. Twilio's [application reference](https://www.twilio.com/docs/messaging/compliance/toll-free/api-onboarding) says a sole proprietor doesn't need a registration number. If the form insists on one, ask Twilio's support before you make one up or borrow another organization's.
+Members sign up behind a sign-in, so say that in the application and point to the opt-in page, which shows the same form. Twilio's [guide to the application](https://help.twilio.com/articles/11847054539547) also asks for a description and sample messages. The opt-in page has two you can copy.
 
 ## Connect the account
 
@@ -47,7 +58,7 @@ That list asks United States businesses for an EIN. Twilio's [application refere
 |---|---|
 | **Account SID** and **Auth token** | The account's main page |
 | **API key SID** and **API key secret** | API keys. Create a standard key for ECTLogger. Twilio shows the secret once |
-| **Phone number** | The toll-free number you bought |
+| **Phone number** | The number you bought |
 
 ECTLogger sends with the API key, so you can cancel that key without changing the account's own password. The secret and the token are stored encrypted and never shown again. Leave either box empty to keep the one that is saved.
 

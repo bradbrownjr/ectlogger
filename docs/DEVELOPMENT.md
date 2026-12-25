@@ -1316,7 +1316,7 @@ Tests: `tests/test_teams_callouts.py`, `callout_gate_cases.py`,
 
 - **`TX.agreed(team_ids)` is the only test of who may be texted.** Ask it again when a text goes out. Never use `ok_to_text`, a phone on the roster, or an older answer.
 - Only the member agrees. No route takes a member id. `TextConsent` keeps the exact words and is withdrawn, never deleted; it counts only while `number_key` still matches the account's `TextNumber`, so a merged or changed number carries nothing over. `change_stage` withdraws on leaving.
-- The code is itself a text, and an unapproved toll-free number can send none (error 30032), so agreeing comes before confirming.
+- The code is itself a text, and an unregistered number can send none (error 30034, or 30032 toll-free), so agreeing comes before confirming.
 - Changing any word of `notice()` changes its version by itself. Move `NOTICE_DATE` too. Existing agreements stand on the words they were given.
 - Count a text (`_reserve`) and commit before sending it, and hold no lock while Twilio answers. No answer is stored as `unknown` and never sent again.
 - Lock order: the team, then the settings row (`load_settings(lock=True)`), which also makes the monthly limit exact.

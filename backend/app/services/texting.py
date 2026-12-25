@@ -13,11 +13,11 @@ A text goes out only while all of these hold (sending_ready):
 Facts from Twilio, read 2026-12-25:
 - Sending is POST /Accounts/{sid}/Messages.json with HTTP Basic auth, the API
   key's SID and secret (docs/usage/requests-to-twilio).
-- A toll-free number sends nothing to the US or Canada until Twilio has
-  verified it, codes included: error 30032 (docs/api/errors/30032). So people
-  agree first and confirm the number once texting is on.
-- After STOP, a send to that number is refused with error 21610. On a toll-free
-  number only START or UNSTOP undoes it (help.twilio.com/articles/223134027).
+- A number sends nothing to the US until it is registered, codes included:
+  error 30034 for a local number, 30032 for a toll-free one (docs/api/errors).
+  So people agree first and confirm the number once texting is on.
+- After STOP, a send to that number is refused with error 21610, until the
+  person texts START (help.twilio.com/articles/223134027).
 - 21211 is a bad number, 21614 one that can't get texts, 21408 a place the
   account isn't allowed to text (docs/api/errors).
 """
@@ -45,8 +45,8 @@ REFUSED = {
     21408: "ECTLogger can't text that number's area.",
 }
 
-# +1 is shared by the US, Canada and about 20 other countries. A US toll-free
-# number texts the US and Canada only, and codes sent to the others are a known
+# +1 is shared by the US, Canada and about 20 other countries. This is for
+# teams in the US and Canada, and codes sent to the others are a known
 # way to run up someone's bill, so those area codes are refused before sending.
 # Source: nanpa.com/resources/area-code-map/territories, read 2026-12-25: countries outside
 # the US, its territories and Canada.

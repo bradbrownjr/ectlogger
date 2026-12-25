@@ -68,7 +68,7 @@ This path is for whoever holds the **Admin** role on an ECTLogger instance. Ever
 
 **[Supporting a team in admin mode](/docs/admins/teams-support/)** — What an admin can read of a team's roster in admin mode, what is written to the activity log, and what an admin can never do.
 
-**[Text messages](/docs/admins/texting/)** — Connecting a Twilio account, applying for a toll-free number, and choosing which teams can text their members.
+**[Text messages](/docs/admins/texting/)** — Connecting a Twilio account, registering a phone number, and choosing which teams can text their members.
 
 ## Not here
 
