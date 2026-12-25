@@ -21,7 +21,9 @@ def cases(case, const):
         return {"team_id": w.B}
 
     async def agree(db, w):
-        site, row = await X.load_settings(db), await db.get(Team, w.B)
+        # The section gate asks with no texting set up at all.
+        site = await X.load_settings(db) or TextingSettings(operator_name="Pat Example")
+        row = await db.get(Team, w.B)
         return {"number": "207-555-0178", "agree": True, "notice_version": TX.notice(site, row.name)[0]}
 
     return {
