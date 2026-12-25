@@ -211,6 +211,9 @@ async def _build(db_path: Path, out_path: Path):
                 # of every page the first time each demo account is used, which
                 # is exactly when a screenshot is being taken of it.
                 walkthrough_seen=True,
+                # Old enough to create a schedule: a new account gets the
+                # "Cannot Create Schedule Yet" dialog over the form instead.
+                created_at=datetime.now(timezone.utc) - timedelta(days=90),
                 **kwargs,
             )
             if is_admin:
