@@ -11,8 +11,9 @@ import BackArrow from '../../components/teams/BackArrow';
 import { ActionDialog, CloseActionDialog, RetestDialog } from '../../components/teams/OpenActionDialogs';
 import { SensitiveText } from '../../components/shared/Sensitive';
 import TitleLink from '../../components/shared/TitleLink';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamDetail } from '../../services/api';
+import { type TeamDetail } from '../../services/api';
 import { teamOpenActionApi, type OpenAction, type OpenActionList } from '../../services/teamOpenActions';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
@@ -61,6 +62,7 @@ function ActionCard({ teamId, action, onOpen }: { teamId: number; action: OpenAc
 // One list for the whole team: what needs doing, who has it and by when. Every teammate reads it. The server
 // says who may add (`may_add`) and what each card's buttons are (`actions`).
 function OpenActionsPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
   const [list, setList] = useState<OpenActionList>();
@@ -75,10 +77,10 @@ function OpenActionsPage({ teamId }: { teamId: number }) {
   }, [teamId]);
   useEffect(() => {
     let active = true;
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch(() => undefined);
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch(() => undefined);
     load();
     return () => { active = false; };
-  }, [teamId, load]);
+  }, [readTeam, teamId, load]);
 
   const close = () => setDialog(undefined);
   const saved = () => { setDialog(undefined); load(); };
@@ -86,9 +88,9 @@ function OpenActionsPage({ teamId }: { teamId: number }) {
   return <Stack spacing={2}>
     {/* ========== TITLE ROW: back to the team ========== */}
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       Open actions
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {!list && !error && <CircularProgress aria-label="Loading the open actions" />}

@@ -8,8 +8,9 @@ import BackArrow from '../../components/teams/BackArrow';
 import { MethodDetail } from '../../components/teams/radio/PlanVersionView';
 import { SensitiveText } from '../../components/shared/Sensitive';
 import TitleLink from '../../components/shared/TitleLink';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamDetail } from '../../services/api';
+import { type TeamDetail } from '../../services/api';
 import { teamRadioPlanApi, type RadioPlan, type RadioPlanList } from '../../services/teamRadioPlans';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
@@ -48,6 +49,7 @@ function PlanCard({ plan, to }: { plan: RadioPlan; to: string }) {
 // Teammates read the adopted plans; staff also see drafts and archived ones; team administrators and
 // library editors (`may_edit`) add and change them.
 function PlansPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
@@ -68,18 +70,18 @@ function PlansPage({ teamId }: { teamId: number }) {
   useEffect(() => load(), [load]);
   useEffect(() => {
     let active = true;
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch(() => undefined);
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch(() => undefined);
     return () => { active = false; };
-  }, [teamId]);
+  }, [readTeam, teamId]);
 
   const add = () => navigate(`/teams/${teamId}/radio-plans/new`);
   return <Stack spacing={2}>
     {/* ========== TITLE ROW: back to the team; Show archived on the right ========== */}
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
       <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
         Radio plans
-        {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+        {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
         {/* Shows to staff when the team has archived a plan. */}

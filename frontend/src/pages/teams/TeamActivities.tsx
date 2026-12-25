@@ -6,8 +6,9 @@ import BackArrow from '../../components/teams/BackArrow';
 import TeamTrail from '../../components/teams/TeamTrail';
 import PlannedActivity from '../../components/teams/boards/PlannedActivity';
 import { ActivitiesList, OneActivity } from '../../components/teams/boards/Activities';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, teamLocationApi, type TeamDetail, type TeamLocationList } from '../../services/api';
+import { teamLocationApi, type TeamDetail, type TeamLocationList } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
 
@@ -16,6 +17,7 @@ import { usePageName } from '../../utils/pageTitle';
 // that hasn't started. QR codes and the overdue email open the last two, often on a phone that isn't signed in yet:
 // PrivateRoute (App.tsx) sends it straight to sign-in and back.
 function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; activityId?: number; plannedId?: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const one = activityId ?? plannedId;
   const [team, setTeam] = useState<TeamDetail>();
   // One activity puts its own name there.
@@ -25,21 +27,21 @@ function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; act
 
   useEffect(() => {
     let active = true;
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
       if (active) setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
     });
     // The places to choose from. Without them a place can still be typed.
     teamLocationApi.list(teamId).then(({ data }) => { if (active) setLocations(data.locations); }).catch(() => undefined);
     return () => { active = false; };
-  }, [teamId]);
+  }, [readTeam, teamId]);
 
   // An activity draws its own title row, with its name in it.
   const allowed = team?.actions.see_tag_boards;
   return <Stack spacing={2}>
     {!(one && allowed) && <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       Activities
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>}
     {error && <Alert severity="error">{error}</Alert>}
     {!team && !error && <Box><CircularProgress aria-label="Loading team" /></Box>}

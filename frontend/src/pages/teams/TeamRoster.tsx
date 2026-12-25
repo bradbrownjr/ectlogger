@@ -23,6 +23,7 @@ import RosterList from '../../components/teams/RosterList';
 import RosterStationSearch from '../../components/teams/RosterStationSearch';
 import { DeleteViewDialog, SaveViewDialog } from '../../components/teams/SavedViewDialogs';
 import TeamTabs from '../../components/teams/TeamTabs';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   teamApi, type TeamActions, type TeamChangeResponse, type TeamDetail, type TeamHeldClaim, type TeamMemberResponse, type TeamSavedView, type TeamSavedViewList, type TeamStationSearch,
@@ -72,6 +73,7 @@ export default function TeamRoster() {
 }
 
 function TeamRosterPage() {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const { teamId } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -144,7 +146,8 @@ function TeamRosterPage() {
     setError(''); setExtraError(''); setUnitError(''); setClaimsError(''); setUnavailable(false);
     (async () => {
       try {
-        const [teamResponse, rosterResponse] = await Promise.all([teamApi.get(id), teamApi.roster(id)]);
+        // A roster change can update the member count in the shared title.
+        const [teamResponse, rosterResponse] = await Promise.all([readTeam(refresh > 0), teamApi.roster(id)]);
         if (!active) return;
         const { members: list, actions: rosterActions, manages_whole_team: whole, manageable_unit_ids: unitIds, review_period_days: period } = rosterResponse.data;
         setReviewPeriod(period ?? null);
@@ -196,7 +199,7 @@ function TeamRosterPage() {
       }
     })();
     return () => { active = false; };
-  }, [id, validId, isAuthenticated, adminModeOpen, refresh, user?.id, openSaved]);
+  }, [readTeam, id, validId, isAuthenticated, adminModeOpen, refresh, user?.id, openSaved]);
 
   const staff = Boolean(actions?.see_full_roster);
   // Staff rows carry training counts once the team has chosen its training: adds Training needed.
@@ -311,7 +314,7 @@ function TeamRosterPage() {
   const profilePath = (member: TeamMemberResponse) => `/teams/${id}/members/${member.id}`;
 
   return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><BackArrow to={`/teams/${teamId}`} label="Back to the team" />Roster unavailable</Typography></Paper>}
+    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{!hasBar && <BackArrow to={`/teams/${teamId}`} label="Back to the team" />}Roster unavailable</Typography></Paper>}
     {error && <Alert severity="error">{error}</Alert>}
     {loading && <CircularProgress aria-label="Loading roster" />}
     {members && actions && team && <>
@@ -319,8 +322,8 @@ function TeamRosterPage() {
       {/* The server sorts the roster by last name, so there are no sort toggles. */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere' }}>
-          <BackArrow to={`/teams/${teamId}`} label={`Back to ${team.name}`} />Roster
-          <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>
+          {!hasBar && <BackArrow to={`/teams/${teamId}`} label={`Back to ${team.name}`} />}Roster
+          {!hasBar && <Typography component="span" variant="subtitle1" color="text.secondary">{team.name}</Typography>}
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, ml: { xs: -0.5, sm: 0 } }}>
           {/* Roster staff: opens the station search; primary while it is open. */}

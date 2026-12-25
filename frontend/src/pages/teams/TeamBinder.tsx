@@ -6,8 +6,9 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import BackArrow from '../../components/teams/BackArrow';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamDetail } from '../../services/api';
+import { type TeamDetail } from '../../services/api';
 import { teamBinderApi, type BinderKind, type BinderRecords, type BinderSection, type TeamBinder as Binder } from '../../services/teamBinder';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { formatDateTime, formatShortDateTime } from '../../utils/dateUtils';
@@ -54,6 +55,7 @@ function Changed({ changes }: { changes: BinderChanges }) {
 // each member makes their own copy, which holds only what they may read (backend app/teams/binder.py). The page
 // remembers the last copy made and says what has changed since.
 function BinderPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam } = useTeamWorkspace();
   const { user } = useAuth();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
@@ -72,13 +74,13 @@ function BinderPage({ teamId }: { teamId: number }) {
       if (active) setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.'
         : axios.isAxiosError(err) && err.response?.status === 403 ? "Only this team's members can see its binder." : getErrorMessage(err, 'Could not load the binder.'));
     };
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch(fail);
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch(fail);
     teamBinderApi.get(teamId).then(({ data }) => {
       if (!active) return;
       setBinder(data); setChoice(choiceOf(data)); setKind(data.leader && data.may_print ? 'team' : 'own');
     }).catch(fail);
     return () => { active = false; };
-  }, [teamId]);
+  }, [readTeam, teamId]);
 
   // ---------- Read as whoever the copy is for ----------
   const load = useCallback(async (which: BinderKind) => ({ kind: which, data: await teamBinderApi.records(teamId, which) }), [teamId]);
@@ -140,9 +142,9 @@ function BinderPage({ teamId }: { teamId: number }) {
   return <Stack spacing={2}>
     {/* ========== TITLE ROW: back to the team ========== */}
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       Binder
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     <Typography>The team's records in one PDF, to print or to keep on a computer for when there's no internet.</Typography>
     {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}

@@ -10,6 +10,7 @@ import HoursReport from '../../components/teams/hours/HoursReport';
 import PeriodPicker from '../../components/teams/hours/PeriodPicker';
 import { RemoveEntryDialog, TimeEntryDialog } from '../../components/teams/hours/TimeEntryDialog';
 import { recordDate } from '../../components/teams/MemberFields';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamHoursApi, type HoursEntry, type HoursReportData } from '../../services/teamHours';
 import { usePageName } from '../../utils/pageTitle';
@@ -31,6 +32,7 @@ export default function TeamHours() {
 }
 
 function TeamHoursPage() {
+  const { hasBar } = useTeamWorkspace();
   const { teamId } = useParams();
   const id = Number(teamId);
   const [params, setParams] = useSearchParams();
@@ -89,8 +91,8 @@ function TeamHoursPage() {
     {/* ========== PAGE HEADER ========== */}
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
       <Typography variant="h4" component="h1" sx={titleSx}>
-        <BackArrow to={`/teams/${teamId}`} label={teamName ? `Back to ${teamName}` : 'Back to the team'} />Hours
-        {teamName && <Typography component="span" variant="subtitle1" color="text.secondary">{teamName}</Typography>}
+        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={teamName ? `Back to ${teamName}` : 'Back to the team'} />}Hours
+        {!hasBar && teamName && <Typography component="span" variant="subtitle1" color="text.secondary">{teamName}</Typography>}
       </Typography>
       {/* Shows when the API lets this viewer download the file (team staff). */}
       {data?.actions.export_csv && <Tooltip title="Download as CSV">

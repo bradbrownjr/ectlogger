@@ -14,25 +14,31 @@ import TabletsTab from '../../components/teams/manage/TabletsTab';
 import TeamDetailsTab from '../../components/teams/manage/TeamDetailsTab';
 import TrainingTab from '../../components/teams/manage/TrainingTab';
 import UnitsTab from '../../components/teams/manage/UnitsTab';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { teamApi, type TeamDetail } from '../../services/api';
+import { type TeamDetail } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { usePageName } from '../../utils/pageTitle';
 import { managementTabs } from '../../utils/teams';
 
 // ========== TEAM MANAGEMENT ==========
 function ManagementPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam, updateTeam } = useTeamWorkspace();
   const [params] = useSearchParams();
   const [team, setTeam] = useState<TeamDetail>();
   const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
   const [visited, setVisited] = useState<string[]>([]);
-  const refreshTeam = () => setRevision((value) => value + 1);
+  const refreshTeam = () => {
+    void readTeam(true).then(({ data }) => { setTeam(data); setError(''); }).catch((err) => {
+      setTeam(undefined);
+      setError(getErrorMessage(err, 'Could not load the team.'));
+    });
+  };
 
   useEffect(() => {
     if (!Number.isSafeInteger(teamId) || teamId < 1) return;
     let active = true;
-    teamApi.get(teamId).then(({ data }) => {
+    readTeam().then(({ data }) => {
       if (active) { setTeam(data); setError(''); }
     }).catch((err) => {
       if (!active) return;
@@ -41,7 +47,7 @@ function ManagementPage({ teamId }: { teamId: number }) {
         ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
     });
     return () => { active = false; };
-  }, [teamId, revision]);
+  }, [readTeam, teamId]);
 
   const tabs = team ? managementTabs(team.actions) : [];
   const requested = params.get('tab');
@@ -62,9 +68,9 @@ function ManagementPage({ teamId }: { teamId: number }) {
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex',
       alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
       {section ? <BackArrow to={`/teams/${teamId}/manage`} label="Back to Manage team" />
-        : <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+        : !hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       {section?.label ?? 'Manage team'}
-      {team && !section && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && !section && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {!team && !error && <CircularProgress aria-label="Loading team" />}
@@ -88,7 +94,7 @@ function ManagementPage({ teamId }: { teamId: number }) {
     {team && <Paper sx={section ? { p: { xs: 2, sm: 3 } } : { display: 'none' }}>
       {/* The two forms keep their unsaved edits between tabs while access still allows them. */}
       {team.actions.edit_team && (tabId === 'team' || visited.includes('team')) &&
-        <div hidden={tabId !== 'team'}><TeamDetailsTab team={team} onUpdate={setTeam} /></div>}
+        <div hidden={tabId !== 'team'}><TeamDetailsTab team={team} onUpdate={(detail) => { setTeam(detail); updateTeam(detail); }} /></div>}
       {tabId === 'units' && <UnitsTab teamId={teamId} />}
       {tabId === 'permissions' && <PermissionsTab teamId={teamId} refreshTeam={refreshTeam} />}
       {team.actions.change_settings && (tabId === 'settings' || visited.includes('settings')) &&

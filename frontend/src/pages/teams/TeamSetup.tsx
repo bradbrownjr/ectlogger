@@ -10,6 +10,7 @@ import SettingsStep from '../../components/teams/setup/SettingsStep';
 import StepFrame from '../../components/teams/setup/StepFrame';
 import SetupSummary, { type SummaryLines } from '../../components/teams/setup/SetupSummary';
 import { useTeamHints } from '../../components/teams/setup/useTeamHints';
+import { useTeamWorkspace } from '../../components/teams/teamWorkspaceContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail, type TeamGrantResponse, type TeamMemberResponse, type TeamSettingResponse } from '../../services/api';
 import { teamSetupApi, type SetupStepKey, type TeamSetupState } from '../../services/teamSetup';
@@ -167,29 +168,30 @@ function Decisions({ teamId, heading = false }: { teamId: number; heading?: bool
 }
 
 function SetupPage({ teamId }: { teamId: number }) {
+  const { hasBar, readTeam, updateTeam } = useTeamWorkspace();
   const [team, setTeam] = useState<TeamDetail>();
   usePageName(team?.name);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-    teamApi.get(teamId).then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
+    readTeam().then(({ data }) => { if (active) setTeam(data); }).catch((err) => {
       if (active) setError(axios.isAxiosError(err) && err.response?.status === 404 ? 'Team unavailable.' : getErrorMessage(err, 'Could not load the team.'));
     });
     return () => { active = false; };
-  }, [teamId]);
+  }, [readTeam, teamId]);
 
   const actions = team?.actions;
   return <Stack spacing={2}>
     <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />
+      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
       {actions && !actions.see_setup ? 'Decisions' : 'Setup'}
-      {team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
     </Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {!team && !error && <CircularProgress aria-label="Loading team" />}
     {/* Administrators get Setup, other team staff the decision log; the API applies the same rules. */}
-    {team && actions?.see_setup && <AdministratorSetup team={team} onTeam={setTeam} />}
+    {team && actions?.see_setup && <AdministratorSetup team={team} onTeam={(detail) => { setTeam(detail); updateTeam(detail); }} />}
     {team && !actions?.see_setup && actions?.see_decisions && <Decisions teamId={team.id} />}
     {team && !actions?.see_setup && !actions?.see_decisions && <Paper sx={panel}><Typography>Only team staff can see this page.</Typography></Paper>}
   </Stack>;
