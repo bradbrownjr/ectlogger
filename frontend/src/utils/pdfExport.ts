@@ -1108,11 +1108,23 @@ const BOOK_MARGIN_MM = 10;
 // Two lines of footer.
 const BOOK_FOOTER_MM = 11;
 const BOOK_SCALE = 2;
+const A4_MM = { width: 210, height: 297 };
+export type BookPaper = 'letter' | 'a4';
+export const bookPaper = (size: BookPaper) => size === 'a4' ? A4_MM : LETTER_MM;
+
+export function bookPrintSize(size: BookPaper) {
+  const { width, height } = bookPaper(size);
+  return {
+    width: Math.round((width - BOOK_MARGIN_MM * 2) * PAPER_PX_PER_MM),
+    pageHeight: Math.floor((height - BOOK_MARGIN_MM * 2) * PAPER_PX_PER_MM),
+  };
+}
 
 export interface BookPart {
   pages: PdfPage[];
   /** What the part is, beside "Page 2 of 4". Null for a blank form, which is a whole page with no footer. */
   label: string | null;
+  appendedPages?: number;
 }
 
 /**
@@ -1121,24 +1133,26 @@ export interface BookPart {
  */
 export const captureBookPart = async (
   element: HTMLElement,
-  { sheets = false, footer = true }: { sheets?: boolean; footer?: boolean } = {}
+  { sheets = false, footer = true, paperSize = 'letter' }: { sheets?: boolean; footer?: boolean; paperSize?: BookPaper } = {}
 ): Promise<PdfPage[]> => {
+  const paper = bookPaper(paperSize);
   const box = {
     scale: BOOK_SCALE,
-    contentWidth: LETTER_MM.width - BOOK_MARGIN_MM * 2,
-    contentHeight: LETTER_MM.height - BOOK_MARGIN_MM * 2 - (footer ? BOOK_FOOTER_MM : 0),
+    contentWidth: paper.width - BOOK_MARGIN_MM * 2,
+    contentHeight: paper.height - BOOK_MARGIN_MM * 2 - (footer ? BOOK_FOOTER_MM : 0),
   };
   return sheets
     ? sheetPages(Array.from(element.querySelectorAll<HTMLElement>('[data-pdf-page]')), { ...box, widenTallPages: true })
     : flowPages(element, box);
 };
 
-/** Put captured parts in one PDF. `below` is the second line of every footer: when it was made, and where the current copy is. */
-export const saveBook = (parts: BookPart[], { filename, below }: { filename: string; below: string }): void => {
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+/** Draw the generated sheets and their running footers. An uploaded PDF follows its title sheet. */
+export const makeBook = (parts: BookPart[], { below, paperSize = 'letter' }: { below: string; paperSize?: BookPaper }): jsPDF => {
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: paperSize });
   placePages(pdf, parts.flatMap((part) => part.pages), BOOK_MARGIN_MM);
-  const right = LETTER_MM.width - BOOK_MARGIN_MM;
-  const ruleY = LETTER_MM.height - BOOK_MARGIN_MM - BOOK_FOOTER_MM + 3;
+  const paper = bookPaper(paperSize);
+  const right = paper.width - BOOK_MARGIN_MM;
+  const ruleY = paper.height - BOOK_MARGIN_MM - BOOK_FOOTER_MM + 3;
   const fit = (text: string, width: number) => {
     const first = (pdf.splitTextToSize(text, width) as string[])[0] ?? '';
     return first.length < text.length ? `${first}...` : first;
@@ -1154,14 +1168,14 @@ export const saveBook = (parts: BookPart[], { filename, below }: { filename: str
     pdf.setFontSize(9);
     pdf.setTextColor(40, 44, 52);
     pdf.setFont('helvetica', 'bold');
-    const count = `Page ${i + 1} of ${part.pages.length}`;
+    const count = `Page ${i + 1} of ${part.pages.length + (part.appendedPages ?? 0)}`;
     pdf.text(fit(part.label, right - BOOK_MARGIN_MM - pdf.getTextWidth(count) - 6), BOOK_MARGIN_MM, ruleY + 4);
     pdf.text(count, right, ruleY + 4, { align: 'right' });
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
     pdf.text(fit(below, right - BOOK_MARGIN_MM), BOOK_MARGIN_MM, ruleY + 8);
   }));
-  pdf.save(`${filename}.pdf`);
+  return pdf;
 };
 
 /**

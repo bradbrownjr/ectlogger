@@ -176,6 +176,10 @@ Every save of a draft page's text, and every version adopted after the first, is
 
 Anyone who can read a page can click **Download PDF** on it. The PDF of a draft says "Draft, not adopted" above the title and at the foot of each sheet. The file starts with the team's name and the page title, then the edition and dates, then the text, with the page's address at the end so a printed copy says where to find the latest. Each sheet is footed with the team and page names and "Page X of Y". The button is off while a page is empty.
 
+## Print an uploaded PDF in the binder
+
+If an adopted PDF is included in the [team binder](/docs/team-leads/binder/), its pages follow a title sheet with the adoption details. Each copy uses the library access of its intended reader. The binder lists other files and links on **Print these separately**, along with any PDFs that could not go in. When a new file is adopted, **Print what changed** can pick up that upload.
+
 ## Remove an item
 
 1. Click **Remove** on the item.

@@ -28,24 +28,26 @@ The first sheet is a cover with the contents. After it come:
 |---|---|
 | Roster and contacts | Each member's name, callsign, title, phone numbers and email, as far as you can see them |
 | Radio plans | The card for each adopted plan |
-| Library | Each adopted document written in the library, and a sheet listing the files and links |
+| Library | Adopted documents and uploaded PDFs, plus a sheet for other files and links |
 | Agencies | Who may activate the team, and each agency's contacts |
 | Locations and coverage | Each location, and whether it has reached an EOC by radio |
 | Equipment | Each item, who has it, where it's kept and its condition. A kit's contents follow the kit |
+| My pages | Your stations and training, for your own copy |
+| For leaders | Antenna systems with their latest sweep and result, and the missing or due training you can see for each member |
 | Blank forms | An ICS-213, an ICS-214 and an ICS-309 to copy and write on |
 
 Drafts are left out, and so are archived records and members who have left.
 
-Files in the library, such as a repeater's PDF manual, aren't printed in the binder. The **Print these separately** sheet lists them, so you can print each one and put it behind that sheet.
+Each uploaded PDF starts after a title sheet with its adoption details. The binder can include up to 200 uploaded pages and 50 MB of uploads. The **Print these separately** sheet lists links, other file types and any PDFs that could not go in. If a PDF is encrypted, unreadable or over a limit, or has filled-in fields, a signature or comments on it, the Binder page and the sheet give the reason.
 
 ## Two kinds of copy
 
 Someone who helps lead the team can see more than other members can, so the page asks **Who will read it?**
 
 - **Anyone on the team** holds only what every teammate can see. Make this one to hand out, or for a kit or a trailer.
-- **You and the other leaders** also holds what only you can see, such as a location's address or a phone number that isn't shared with the team. **Leader's copy** is printed on the cover and at the foot of every page except the blank forms.
+- **Your own copy** may also hold your stations, your training and details you can see as a leader, such as a location's address or a phone number shared only with staff. **Leader's copy** is printed on the cover and at the foot of every page except the blank forms.
 
-Paper can't be taken back. Keep a leader's copy where only the team's leaders can read it.
+Keep your own copy with your private records. **My pages** and **For leaders** start unticked and are available only in your own copy.
 
 ## Replace the pages that changed
 
@@ -68,7 +70,15 @@ Every member's page then starts with that choice. They can still change it for t
 
 The team's history shows who changed the choice and who made a copy, and whether it was a leader's copy.
 
+## Print a pocket notebook
+
+Under **Binder**, click **Pocket notebook**. It holds the adopted radio plans your team can read, a signal report guide, the phonetic alphabet and ruled log pages. Each sheet holds four pocket pages. Print at actual size, cut along the dashed lines and stack the numbered pages in order.
+
+## Choose Letter or A4
+
+On **Manage**, open **Settings**, then **Binder**. A team administrator can set **Paper size** to **Letter** or **A4**. Letter is the default. The setting applies to the binder and pocket notebook. Uploaded PDFs keep their own size and orientation.
+
 ## Next
 
 - [Radio plans](/docs/team-leads/radio-plan/): the card that goes in the binder.
-- [Team library](/docs/team-leads/library/): write a procedure as a document, so it prints in the binder.
+- [Team library](/docs/team-leads/library/): write a procedure or upload a PDF for the binder.

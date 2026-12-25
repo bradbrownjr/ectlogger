@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BinderRecords } from '../services/teamBinder';
-import { binderParts, changesSince, choiceOf, chosenParts, copyParts, digestOf, sameChoice } from './teamBinder';
+import { binderParts, changesSince, choiceOf, chosenParts, copyParts, digestOf, onPaper, sameChoice } from './teamBinder';
 
 const records = (over: Partial<Record<keyof BinderRecords, unknown>> = {}) => ({
   roster: { members: [
@@ -39,6 +39,16 @@ describe('binderParts', () => {
     expect(find('locations')).not.toContain('Address');
     expect(find('locations')).toContain('Coverage');
   });
+  it('puts an uploaded PDF in library order and detects the replacement upload', () => {
+    const now = records();
+    const manual = now.library.items[2];
+    manual.file = { id: 10, content_type: 'application/pdf', file_name: 'manual.pdf', size: 600, is_current: true, uploaded_at: '2026-12-25' };
+    const before = binderParts(now);
+    expect(keys(before).slice(2, 4)).toEqual(['library:7', 'library:5']);
+    expect(before.find((part) => part.key === 'library:7')?.content.type).toBe('pdf');
+    manual.file = { ...manual.file, id: 11 };
+    expect(keys(changesSince(copyParts(before), binderParts(now)).replace)).toEqual(['library:7']);
+  });
   it('makes no part of an empty list', () => {
     expect(keys(binderParts(records({ roster: { members: [] }, agencies: { agencies: [] } })))).not.toContain('agencies');
   });
@@ -69,13 +79,21 @@ describe('changes since a copy', () => {
 });
 
 describe('the choice', () => {
-  it('is everything until one is saved', () => {
+  it('starts with the original sections and respects a saved choice', () => {
+    expect(choiceOf({ sections: null, left_out: [] }).sections).toEqual(['roster', 'radio_plans', 'library', 'agencies', 'locations', 'equipment', 'forms']);
+    expect(choiceOf({ sections: ['my_pages'], left_out: [] }).sections).toEqual(['my_pages']);
     expect(chosenParts(binderParts(records()), choiceOf({ sections: null, left_out: [] }))).toHaveLength(10);
   });
   it('leaves out a section and a single page', () => {
     const choice = choiceOf({ sections: ['library', 'roster'], left_out: ['library:5'] });
     expect(keys(chosenParts(binderParts(records()), choice))).toEqual(['roster', 'library']);
     expect(sameChoice(choice, { sections: ['roster', 'library'], leftOut: ['library:5'] })).toBe(true);
+  });
+  it('reprints for A4 and keeps Letter digests', () => {
+    const parts = binderParts(records());
+    const letter = copyParts(parts);
+    expect(changesSince(letter, onPaper(parts, 'letter')).replace).toEqual([]);
+    expect(keys(changesSince(letter, onPaper(parts, 'a4')).replace)).toEqual(keys(parts));
   });
   it('digests are what the server accepts', () => {
     expect(digestOf(['x'])).toMatch(/^[0-9a-f]{1,32}$/);

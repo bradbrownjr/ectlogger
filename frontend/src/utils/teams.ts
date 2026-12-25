@@ -566,7 +566,7 @@ export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(se
 // ========== SETTINGS TAB SECTIONS ==========
 // The Settings tab folds its rows into four sections (DESIGN.md "Folding Form Sections"). A key
 // listed nowhere stays outside every section, so a new setting is never hidden.
-export type SettingSectionId = 'calendar' | 'board' | 'units' | 'members' | 'reviews' | 'report' | 'background' | 'records';
+export type SettingSectionId = 'calendar' | 'board' | 'units' | 'members' | 'reviews' | 'report' | 'background' | 'records' | 'binder';
 
 // The team's background check setting (backend teams/background_check.py): off by default.
 export const BACKGROUND_SETTING_KEYS = ['background_check.required', 'background_check.agency_id', 'background_check.form_id', 'background_check.renew_months'];
@@ -582,6 +582,7 @@ export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: s
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
   { id: 'report', title: 'Monthly report', caption: 'The email to team administrators.', keys: ['report.reminders'] },
   { id: 'background', title: 'Background check', caption: 'Whether members need one, who runs it, and the blank form.', keys: BACKGROUND_SETTING_KEYS },
+  { id: 'binder', title: 'Binder', caption: 'Paper for the binder and pocket notebook.', keys: ['binder.paper_size'] },
   { id: 'records', title: 'Keeping records', caption: 'How long old records are kept. Team history is always kept.', keys: [] },
 ];
 

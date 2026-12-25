@@ -14,7 +14,7 @@ import { getErrorMessage } from '../../utils/apiErrors';
 import { formatDateTime, formatShortDateTime } from '../../utils/dateUtils';
 import { usePageName } from '../../utils/pageTitle';
 import {
-  anyChange, BINDER_SECTIONS, binderParts, changesSince, choiceOf, chosenParts, copyParts, sameChoice, separable,
+  anyChange, BINDER_SECTIONS, binderParts, changesSince, choiceOf, chosenParts, copyParts, onPaper, PDF_FALLBACK_TEXT, sameChoice, separable, withPdfFallbacks,
   type BinderChanges, type BinderChoice, type BinderPart,
 } from '../../utils/teamBinder';
 
@@ -36,6 +36,8 @@ function sectionText(id: BinderSection, parts: BinderPart[]): string {
     case 'agencies': return parts[0]?.content.type === 'agencies' ? count(parts[0].content.agencies.length, 'agency', 'agencies') : '';
     case 'locations': return count(rows, 'location', 'locations');
     case 'equipment': return count(rows, 'item', 'items');
+    case 'my_pages':
+    case 'for_leaders': return parts.map((part) => part.title).join(', ');
     default: return parts.map((part) => part.title.split(' ')[0]).join(', ');
   }
 }
@@ -83,20 +85,26 @@ function BinderPage({ teamId }: { teamId: number }) {
   }, [readTeam, teamId]);
 
   // ---------- Read as whoever the copy is for ----------
-  const load = useCallback(async (which: BinderKind) => ({ kind: which, data: await teamBinderApi.records(teamId, which) }), [teamId]);
+  const load = useCallback(async (which: BinderKind, settings: Binder) => ({ kind: which, data: await teamBinderApi.records(teamId, which, settings) }), [teamId]);
   useEffect(() => {
-    if (!kind) return undefined;
+    if (!kind || !binder) return undefined;
     let active = true;
-    load(kind).then((read) => { if (active) setRecords(read); })
+    load(kind, binder).then((read) => { if (active) setRecords(read); })
       .catch((err) => { if (active) setError(getErrorMessage(err, "Could not load the team's records.")); });
     return () => { active = false; };
-  }, [kind, load]);
+  }, [kind, binder, load]);
 
   const ready = records?.kind === kind ? records : undefined;
   const all = useMemo(() => (ready ? binderParts(ready.data) : []), [ready]);
   const parts = useMemo(() => (choice ? chosenParts(all, choice) : []), [all, choice]);
   const copy = binder?.copies.find((item) => item.kind === kind);
-  const changes = useMemo(() => (copy && ready ? changesSince(copy.parts, parts) : undefined), [copy, ready, parts]);
+  const fallbacks = useMemo(() => copy?.parts.flatMap((part) => part.pdf_fallbacks ?? []) ?? [], [copy]);
+  const changes = useMemo(() => (copy && ready && binder
+    ? changesSince(copy.parts, onPaper(withPdfFallbacks(parts, fallbacks), binder.paper_size)) : undefined), [copy, ready, binder, parts, fallbacks]);
+  const omittedPdfs = fallbacks.flatMap(({ key, digest, reason }) => {
+    const part = parts.find((part) => part.key === key && part.digest === digest);
+    return part ? [{ title: part.title, key, reason }] : [];
+  });
 
   // ---------- Choosing ----------
   const toggleSection = (id: BinderSection) => setChoice((now) => now && ({
@@ -123,18 +131,34 @@ function BinderPage({ teamId }: { teamId: number }) {
     setError('');
     try {
       // Read again, so a page left open all day doesn't print this morning's roster.
-      const fresh = await load(kind);
+      const settings = (await teamBinderApi.get(teamId)).data;
+      const fresh = await load(kind, settings);
       setRecords(fresh);
       const now = chosenParts(binderParts(fresh.data), choice);
       const { exportBinder } = await import('../../utils/teamBinderPdf');
-      await exportBinder({
-        team, parts: now, changes: onlyChanges && copy ? changesSince(copy.parts, now) : undefined,
-        leaderCopy: Boolean(binder?.leader) && kind === 'own', madeBy: user?.callsign || user?.name || 'a member', preferUtc: Boolean(user?.prefer_utc),
+      const result = await exportBinder({
+        team, parts: now, previous: onlyChanges ? settings.copies.find((item) => item.kind === kind)?.parts : undefined,
+        paperSize: settings.paper_size,
+        leaderCopy: settings.leader && kind === 'own', madeBy: user?.callsign || user?.name || 'a member', preferUtc: Boolean(user?.prefer_utc),
         body: async (itemId) => (await teamBinderApi.page(teamId, itemId, kind)).body ?? '',
+        readFile: (itemId, fileId, remaining) => teamBinderApi.file(teamId, itemId, fileId, kind, remaining),
         onPart: (done, of) => setBusy(`Making part ${done} of ${of}`),
       });
-      setBinder((await teamBinderApi.made(teamId, kind, copyParts(now))).data);
+      setBinder((await teamBinderApi.made(teamId, kind, copyParts(result.parts))).data);
     } catch (err) { setError(getErrorMessage(err, 'Could not make the binder.')); }
+    setBusy('');
+  };
+
+  const notebook = async () => {
+    if (!team || busy) return;
+    setBusy('Making the pocket notebook');
+    setError('');
+    try {
+      const [plans, { data }, { exportPocketNotebook }] = await Promise.all([
+        teamBinderApi.plans(teamId), teamBinderApi.get(teamId), import('../../utils/teamPocketNotebook'),
+      ]);
+      exportPocketNotebook(team, plans, data.paper_size);
+    } catch (err) { setError(getErrorMessage(err, 'Could not make the pocket notebook.')); }
     setBusy('');
   };
 
@@ -159,7 +183,7 @@ function BinderPage({ teamId }: { teamId: number }) {
             <FormControlLabel value="team" sx={{ alignItems: 'flex-start', mt: 1 }} control={<Radio />} label={<Box sx={{ pt: 1 }}>
               Anyone on the team<Typography variant="body2" color="text.secondary">Only what every teammate can see. Make this one to hand out, or for a kit or trailer.</Typography></Box>} />
             <FormControlLabel value="own" sx={{ alignItems: 'flex-start', mt: 1 }} control={<Radio />} label={<Box sx={{ pt: 1 }}>
-              You and the other leaders<Typography variant="body2" color="text.secondary">Also what only you can see, such as addresses and notes. Every page says Leader's copy.</Typography></Box>} />
+              Your own copy<Typography variant="body2" color="text.secondary">Can include your stations, your training, and details you can see as a leader. Keep it with your other private records.</Typography></Box>} />
           </RadioGroup>
         </FormControl>
       </Paper>}
@@ -176,12 +200,23 @@ function BinderPage({ teamId }: { teamId: number }) {
         </>}
       </Stack></Paper>}
 
+      {/* Shows the uploads that went on the separate sheet in the last copy. */}
+      {omittedPdfs.length > 0 && <Alert severity="warning">
+        These PDFs went on the Print these separately sheet.
+        <Box component="ul" sx={{ m: 0, pl: 2.5, overflowWrap: 'anywhere' }}>
+          {omittedPdfs.map(({ key, title, reason }) => <li key={key}>{title} ({PDF_FALLBACK_TEXT[reason]})</li>)}
+        </Box>
+      </Alert>}
+
       {/* ========== WHAT GOES IN IT ========== */}
       <Paper component="section" aria-labelledby="binder-contents" sx={panelPadding}>
         <Typography id="binder-contents" variant="h6" component="h2">What goes in it</Typography>
         {!ready && !error && <CircularProgress size={28} aria-label="Loading the team's records" sx={{ mt: 1 }} />}
         {ready && <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
           {BINDER_SECTIONS.map(({ id, label, empty }) => {
+            // These pages are offered only in your own copy, under each record's read rule.
+            if (id === 'my_pages' && (kind !== 'own' || !(binder.may_read_own_stations || binder.may_read_own_training))) return null;
+            if (id === 'for_leaders' && (kind !== 'own' || !(binder.may_read_antenna_systems || binder.may_read_training_status))) return null;
             const inside = all.filter((part) => part.section === id);
             const singles = inside.filter(separable);
             const on = choice.sections.includes(id);
@@ -212,9 +247,14 @@ function BinderPage({ teamId }: { teamId: number }) {
             disabled={!parts.length || Boolean(busy)} onClick={() => void make(false)} sx={{ minHeight: 44 }}>Make the PDF</Button>}
           {binder.may_change && changed && <Button variant="outlined" disabled={!choice.sections.length || Boolean(busy)} onClick={() => void save()} sx={{ minHeight: 44 }}>Save for the team</Button>}
         </Stack>
+        {binder.may_print && <Box sx={{ mt: 2 }}>
+          <Button variant="outlined" startIcon={<PictureAsPdfIcon />} disabled={!team || Boolean(busy)}
+            onClick={() => void notebook()} sx={{ minHeight: 44 }}>Pocket notebook</Button>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Print at actual size. Cut along the dashed lines and stack the numbered pages.</Typography>
+        </Box>}
         {busy && <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5 }}><CircularProgress size={20} aria-hidden /><Typography>{busy}</Typography></Box>}
       </Paper>
-      <Typography variant="body2" color="text.secondary">Files and links in the <Link component={RouterLink} to={`/teams/${teamId}/library`}>library</Link> are listed on a sheet of their own, to print and put behind it.</Typography>
+      <Typography variant="body2" color="text.secondary">Uploaded PDFs from the <Link component={RouterLink} to={`/teams/${teamId}/library`}>library</Link> can go in the binder. Other files and links are listed on the Print these separately sheet.</Typography>
     </>}
   </Stack>;
 }

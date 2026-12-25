@@ -10,7 +10,8 @@
 #
 #   1. Safety: stops if any net is active or in its lobby, or anyone other
 #      than KC1JMH did something in the last 15 minutes. No override: wait.
-#   2. Merges the branch into main (when given), runs check-all.sh, pushes.
+#   2. Merges the branch into main (when given), installs any frontend
+#      package this checkout is missing, runs check-all.sh, pushes.
 #   3. Pulls on production. If the update adds numbered migrations: backs
 #      up production's database, then runs only those, oldest first. If
 #      backend files changed: installs any package requirements.txt adds,
@@ -65,6 +66,12 @@ git pull -q --ff-only origin main
 if [[ -n "$BRANCH" && "$BRANCH" != "main" ]]; then
   step "Merging $BRANCH into main"
   git merge -q --no-ff "origin/$BRANCH" -m "Merge $BRANCH" || fail "merge conflict; resolve by hand"
+fi
+# The checks and the build both run here, so new packages are needed before either.
+if ! (cd frontend && npm ls >/dev/null 2>&1); then
+  step "Installing new frontend packages"
+  (cd frontend && npm install --no-audit --no-fund) || fail "npm install; main is merged locally but NOT pushed (git reset --hard origin/main to undo)"
+  git diff --quiet -- frontend/package-lock.json || fail "npm install changed frontend/package-lock.json; main is NOT pushed"
 fi
 if (( ! SKIP_CHECKS )); then
   step "Running every check on the merged code"

@@ -109,6 +109,13 @@ export function SettingField({ setting, input, busy, options, onChange }: {
       <MenuItem value="staff">Staff</MenuItem>
     </TextField>;
   }
+  if (setting.key === 'binder.paper_size') {
+    return <TextField select label={setting.label} value={input} disabled={busy || readOnly}
+      onChange={(event) => onChange(event.target.value)}>
+      <MenuItem value="letter">Letter</MenuItem>
+      <MenuItem value="a4">A4</MenuItem>
+    </TextField>;
+  }
   if (setting.key === 'timezone') {
     const zone = String(input);
     return <Autocomplete options={Array.from(new Set([zone, 'UTC', ...allTimeZones()]))} value={zone}

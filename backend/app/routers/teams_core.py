@@ -471,6 +471,8 @@ async def set_setting(team_id: int, key: str, data: S.TeamSettingUpdate, db: Db,
         if await db.scalar(too_deep) is not None:
             raise HTTPException(409, "Move or archive the units at those levels first.")
 
+    if key == "binder.paper_size" and value not in ("letter", "a4"):
+        raise HTTPException(422, "Choose Letter or A4.")
     if key == "timezone" and not valid_timezone(value):
         raise HTTPException(422, "Choose a valid time zone.")
 

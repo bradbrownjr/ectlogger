@@ -87,6 +87,7 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Renew after (months)"),
     PolicyEntry("needs_attention_days", 30, GRANT_TEAM_ADMIN, "5.1",
                 "Due soon (days ahead)"),
+    PolicyEntry("binder.paper_size", "letter", GRANT_TEAM_ADMIN, "5.21", "Paper size"),
     # The team's IANA time zone: the day every team date falls on (maintenance
     # due dates, app/teams/maintenance.py::team_day). A new team takes the
     # zone its creator's browser sends (service.py::create_team), and that is

@@ -23,6 +23,7 @@ from app.teams.members import (
 from app.teams.review import confirm_record, period_days, review_settings, soon_days, today_utc
 from app.teams.library import remove_files
 from app.teams.retention import clear_contact_details, delete_training
+from app.teams import training as T
 from app.teams.training import START_KEY as TRAINING_START, roster_counts as training_roster_counts, roster_levels
 from app.teams.units import get_team_unit
 
@@ -60,8 +61,8 @@ async def roster_rows(db, team, access, review=None):
 
 
 @router.get("/{team_id}/roster", response_model=S.TeamRosterResponse, response_model_exclude_unset=True)
-async def roster(team_id: int, db: Db, user: Viewer):
-    """Return visible records and per-record actions."""
+async def roster(team_id: int, db: Db, user: Viewer, training_needs: bool = False):
+    """Return visible records and actions. The binder can ask for course names on rows staff can read."""
     team, access = await _team_for(db, team_id, user)
     if not A.may_see_directory(access):
         raise HTTPException(404, "Roster not found.")
@@ -82,6 +83,18 @@ async def roster(team_id: int, db: Db, user: Viewer):
         for record, _ in staff_rows:
             record["training_missing"], record["training_due_soon"] = counts.get(record["id"], (None, None))
             record["training_level"] = levels.get(record["id"])
+        if training_needs and A.reads_more_than_a_teammate(access):
+            readable = [(record, target) for record, target in staff_rows
+                        if target.stage in TEAMMATE_STAGES and A.may_see_training_records(access, target)]
+            if readable:
+                reqs = await T.requirements(db, team.id)
+                infos = T.course_infos(await T.own_courses(db, team.id))
+                records = await T.records_for(db, [record["id"] for record, _ in readable])
+                for record, _ in readable:
+                    summary = T.member_summary(reqs, records.get(record["id"], []), infos,
+                                               today_utc(), soon_days(settings))
+                    record["training_needs"] = {key: [infos[ref].label for ref in summary[key] if ref in infos]
+                                                for key in ("missing", "due_soon")}
     # ---------- Background check (teams/background_check.py): staff only, once the team asks for one ----------
     # Each row staff manage says why the record still needs a check, or null; a team that does not
     # ask sends no such key at all, so its roster reads exactly as before.

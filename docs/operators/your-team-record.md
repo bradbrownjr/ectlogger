@@ -323,7 +323,7 @@ Your team's leads see your answer and your note. Other members don't. See [Deplo
 
 ## Print your team's binder
 
-On the team's page, **Reference**, then **Binder**, puts the team's contacts, radio plans, procedures and other records in one PDF, to print or keep for when there's no internet. It holds only what you can see in the app. See [Team binder](/docs/team-leads/binder/).
+On the team's page, **Reference**, then **Binder**, puts the team's contacts, radio plans, procedures and other records in one PDF, to print or keep for when there's no internet. Tick **My pages** in your own copy to include your stations and training. Use **Pocket notebook** for the radio plans, a signal report guide, the phonetic alphabet and log pages. See [Team binder](/docs/team-leads/binder/).
 
 ## Download my record
 

@@ -14,10 +14,11 @@ import json
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.models import TeamBinder, TeamBinderCopy, TeamLibraryItem, TeamRadioPlan, User
+from app.models import TeamBinder, TeamBinderCopy, TeamLibraryItem, TeamPolicySetting, TeamRadioPlan, User
 from app.teams import access as A
 from app.teams.history import record_team_history
-from app.teams.members import now
+from app.teams.members import load_member, now
+from app.teams.policy import REGISTER
 from app.teams.people import account_label
 
 LEFT_OUT = {"library": TeamLibraryItem, "radio_plan": TeamRadioPlan}
@@ -48,8 +49,18 @@ async def read(db, team, access):
                       updated_by=account_label(account) if account else None)
     copies = [] if access.membership_id is None else (await db.scalars(
         select(TeamBinderCopy).where(TeamBinderCopy.membership_id == access.membership_id).order_by(TeamBinderCopy.kind))).all()
-    return dict(result, may_change=A.may_change_binder(access), may_print=A.may_print_binder(access),
-                leader=A.reads_more_than_a_teammate(access),
+    key = "binder.paper_size"
+    size = await db.scalar(select(TeamPolicySetting.value).where(TeamPolicySetting.team_id == team.id, TeamPolicySetting.key == key))
+    leader = A.reads_more_than_a_teammate(access)
+    member_id = access.membership_id if A.may_print_binder(access) and (access.membership_id or 0) > 0 else None
+    target = (await load_member(db, team.id, member_id, access))[3] if member_id is not None else None
+    return dict(result, paper_size=json.loads(size) if size is not None else REGISTER[key].default, own_member_id=member_id,
+                may_read_own_stations=target is not None and A.may_see_stations(access, target),
+                may_read_own_training=target is not None and A.may_see_training_records(access, target),
+                may_read_antenna_systems=leader and A.may_see_equipment(access),
+                may_read_training_status=A.may_see_directory(access) and (access.is_roster_staff or access.is_support_admin),
+                may_change=A.may_change_binder(access), may_print=A.may_print_binder(access),
+                leader=leader,
                 copies=[dict(kind=copy.kind, made_at=copy.made_at, parts=json.loads(copy.parts)) for copy in copies])
 
 
@@ -76,7 +87,7 @@ async def made(db, team, access, user, data):
     if row is None:
         row = TeamBinderCopy(membership_id=access.membership_id, kind=data.kind)
         db.add(row)
-    row.made_at, row.parts = now(), json.dumps([part.model_dump() for part in data.parts])
+    row.made_at, row.parts = now(), json.dumps([part.model_dump(exclude_unset=True) for part in data.parts])
     leader = data.kind == "own" and A.reads_more_than_a_teammate(access)
     record_team_history(db, team.id, "binder.made", user, details={"leader_copy": leader, "parts": len(data.parts)})
     await db.flush()

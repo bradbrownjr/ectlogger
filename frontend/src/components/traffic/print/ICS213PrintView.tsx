@@ -24,6 +24,7 @@ interface Ics213FormLike {
 interface Ics213PrintViewProps {
   id: string;
   form: Ics213FormLike;
+  width?: number;
 }
 
 function formatDate(filedAt: string | null | undefined): string {
@@ -42,13 +43,13 @@ function formatTime(filedAt: string | null | undefined): string {
 
 const blockLabelStyle: React.CSSProperties = { ...cellStyle, fontWeight: 700, fontSize: 11 };
 
-const ICS213PrintView: React.FC<Ics213PrintViewProps> = ({ id, form }) => {
+const ICS213PrintView: React.FC<Ics213PrintViewProps> = ({ id, form, width = printPageStyle.width }) => {
   const v = form.field_values || {};
   const toDisplay = [v.to_name, v.to_position ? `(${v.to_position})` : ''].filter(Boolean).join(' ');
   const fromDisplay = [v.from_name, v.from_position ? `(${v.from_position})` : ''].filter(Boolean).join(' ');
 
   return (
-    <div id={id} style={printPageStyle}>
+    <div id={id} style={{ ...printPageStyle, width }}>
       {isExerciseForm(form) && <ExerciseMarking position="top" />}
       <div style={{ textAlign: 'center', fontSize: 15, fontWeight: 700, marginBottom: 4 }}>
         GENERAL MESSAGE (ICS 213)

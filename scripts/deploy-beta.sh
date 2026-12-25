@@ -13,8 +13,9 @@
 #      then asks scripts/upgrade_db.py whether the database is behind the
 #      code's Alembic revisions; if so, backs up (once) and upgrades
 #   4. restarts the backend if backend files or migrations changed
-#   5. rebuilds the frontend if frontend files changed, and checks that
-#      version.json names the commit that was deployed
+#   5. rebuilds the frontend if frontend files changed (installing any package
+#      the lockfile adds first), and checks that version.json names the commit
+#      that was deployed
 # The branch must be pushed first: beta pulls from GitHub.
 set -euo pipefail
 
@@ -88,6 +89,11 @@ fi
 
 # ---- Frontend ----
 if grep -q '^frontend/' <<<"$CHANGED"; then
+  if grep -qx 'frontend/package-lock.json' <<<"$CHANGED"; then
+    step "Installing new frontend packages"
+    (cd frontend && npm install --no-audit --no-fund) || fail "npm install"
+    git diff --quiet -- frontend/package-lock.json || fail "npm install changed frontend/package-lock.json; the committed one is out of step with package.json"
+  fi
   step "Building the frontend"
   (cd frontend && npm run build 2>&1 | tail -2)
   [[ -f frontend/dist/index.html ]] || fail "build left no dist/index.html"

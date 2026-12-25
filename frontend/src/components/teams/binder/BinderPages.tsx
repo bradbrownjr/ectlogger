@@ -20,7 +20,7 @@ import { printTaskListSx } from '../library/pageStyles';
 
 const cell = { p: '6px 8px 6px 0', verticalAlign: 'top', textAlign: 'left', borderBottom: 1, borderColor: 'divider', overflowWrap: 'anywhere', whiteSpace: 'pre-line' } as const;
 
-const Sheet = ({ children }: { children: ReactNode }) => <div style={{ width: PRINT_PAGE_WIDTH, backgroundColor: '#ffffff' }}>
+const Sheet = ({ children, width = PRINT_PAGE_WIDTH }: { children: ReactNode; width?: number }) => <div style={{ width, backgroundColor: '#ffffff' }}>
   <ReportPaper id="binder-page">{children}</ReportPaper>
 </div>;
 
@@ -50,22 +50,24 @@ function Contacts({ rows }: { rows: TableRow[] }) {
     rows={rows.map((row) => ({ cells: row.cells.filter((_, i) => used[i]) }))} />;
 }
 
-function LibraryPage({ item, body }: { item: TeamLibraryItem; body: string }) {
+function LibraryPage({ item, body, width }: { item: TeamLibraryItem; body?: string; width?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   useOrderedListStarts(ref);
   const details = [...adoptionFacts(item.adoption), ...printedDetails(item)];
-  return <div ref={ref}><Sheet>
+  return <div ref={ref} data-pdf-page={body === undefined ? true : undefined}><Sheet width={width}>
     <Heading section={sectionLabel('library')} title={item.title} />
     {details.length > 0 && <Box sx={{ fontSize: 14, color: 'text.secondary', mb: 2 }}>{details.join(' · ')}</Box>}
-    {body.trim() ? <DocBody content={body} sx={printTaskListSx} imagesAsText /> : <Box sx={{ fontSize: 16 }}>This page has nothing on it yet.</Box>}
+    {/* An uploaded PDF has its own title sheet and its pages follow. */}
+    {body !== undefined && (body.trim() ? <DocBody content={body} sx={printTaskListSx} imagesAsText />
+      : <Box sx={{ fontSize: 16 }}>This page has nothing on it yet.</Box>)}
   </Sheet></div>;
 }
 
 /** Any part but a radio plan or a form. */
-export function BinderPartView({ part, body = '' }: { part: BinderPart; body?: string }) {
+export function BinderPartView({ part, body = '', width }: { part: BinderPart; body?: string; width?: number }) {
   const { content } = part;
-  if (content.type === 'page') return <LibraryPage item={content.item} body={body} />;
-  return <Sheet>
+  if (content.type === 'page' || content.type === 'pdf') return <LibraryPage item={content.item} body={content.type === 'page' ? body : undefined} width={width} />;
+  return <Sheet width={width}>
     <Heading section={sectionLabel(part.section)} title={part.title} />
     {content.type === 'table' && <PrintTable columns={content.columns} rows={content.rows} />}
     {content.type === 'separate' && <>
@@ -98,10 +100,10 @@ const FORM_214 = {
   lines: Array.from({ length: 17 }, (_, i) => ({ key: `l${i}`, at: null, text: '' })) as Ics214Form['lines'],
 };
 
-export function BlankFormView({ form, onReady }: { form: BlankForm; onReady: () => void }) {
-  if (form === '309') return <ICS309PrintView id="binder-309" data={LOG_309} rowHeight={WRITING_ROW_PX} onReady={onReady} />;
-  if (form === '214') return <ICS214PrintView id="binder-214" preferUtc={false} preparedAt="" form={FORM_214} rowHeight={WRITING_ROW_PX} onReady={onReady} />;
-  return <div data-pdf-page ref={(node) => { if (node) onReady(); }}><ICS213PrintView id="binder-213" form={{ filed_at: '', test_category: null, field_values: {} }} /></div>;
+export function BlankFormView({ form, onReady, width, pageHeight }: { form: BlankForm; onReady: () => void; width?: number; pageHeight?: number }) {
+  if (form === '309') return <ICS309PrintView id="binder-309" data={LOG_309} width={width} pageHeight={pageHeight} rowHeight={WRITING_ROW_PX} onReady={onReady} />;
+  if (form === '214') return <ICS214PrintView id="binder-214" width={width} pageHeight={pageHeight} preferUtc={false} preparedAt="" form={FORM_214} rowHeight={WRITING_ROW_PX} onReady={onReady} />;
+  return <div data-pdf-page ref={(node) => { if (node) onReady(); }}><ICS213PrintView id="binder-213" width={width} form={{ filed_at: '', test_category: null, field_values: {} }} /></div>;
 }
 
 // ========== COVER AND CONTENTS ==========
@@ -118,20 +120,26 @@ export interface BinderCoverProps {
   pageCounts: Record<string, number>;
   /** Set when only what changed was printed. */
   changes?: BinderChanges;
+  width?: number;
 }
 
 export const LEADER_COPY = "Leader's copy";
 
-export function BinderCover({ teamName, madeAt, madeBy, leaderCopy, address, parts, pageCounts, changes }: BinderCoverProps) {
+export function BinderCover({ teamName, madeAt, madeBy, leaderCopy, address, parts, pageCounts, changes, width }: BinderCoverProps) {
   const doing = (key: string) => {
     if (!changes) return undefined;
     if (changes.replace.some((part) => part.key === key)) return 'Replace';
     return changes.add.some((part) => part.key === key) ? 'Add' : 'Keep yours';
   };
-  return <Sheet>
+  const personal = parts.some((part) => part.section === 'my_pages');
+  return <Sheet width={width}>
     <ReportMasthead eyebrow={changes ? 'Team binder, changed pages' : 'Team binder'} title={teamName} when={madeAt} whenDetail={`by ${madeBy}`} />
-    {leaderCopy && <Box data-testid="leader-copy" sx={{ border: 2, borderColor: 'text.primary', p: 1.5, mb: 2, fontSize: 16 }}>
-      <strong>{LEADER_COPY}.</strong> It has details only the team's leaders see, such as addresses and notes. Keep it where only they can read it.
+    {/* A reader who prints their personal record keeps the copy with their private records. */}
+    {(leaderCopy || personal) && <Box data-testid={leaderCopy ? 'leader-copy' : undefined} sx={{ border: 2, borderColor: 'text.primary', p: 1.5, mb: 2, fontSize: 16 }}>
+      <strong>{leaderCopy ? LEADER_COPY : 'Your own copy'}.</strong>{' '}
+      {!leaderCopy ? 'It has your own stations or training. Keep it with your private records.'
+        : personal ? "It has your own records, and details only the team's leaders see. Keep it with your private records."
+          : "It has details only the team's leaders see, such as addresses and notes. Keep it where only they can read it."}
     </Box>}
     <Box sx={{ fontSize: 16, mb: 1 }}>This is how the team's records read when it was made. The current copy, and what has changed since, is at <strong>{address}</strong>.</Box>
     {changes && <Box sx={{ fontSize: 16, mb: 1 }}>Put this sheet in place of the old cover, then do what the list says for each part.</Box>}

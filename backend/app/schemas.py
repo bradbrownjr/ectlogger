@@ -5831,6 +5831,7 @@ class TeamMemberResponse(BaseModel):
     # Training (5.9): roster staff over the record only, and only once the
     # team chose its training; null for every other row then, absent before.
     training_missing: int | None = None
+    training_needs: Optional[dict[Literal["missing", "due_soon"], list[str]]] = None
     training_due_soon: int | None = None
     # The member's Task Book level (the highest level signed "recommended"),
     # beside the counts and with the same visibility.
@@ -10102,15 +10103,23 @@ class SectionDirectory(BaseModel):
 
 # ========== TEAM BINDER (app/teams/binder.py) ==========
 
-BinderSection = Literal["roster", "radio_plans", "library", "agencies", "locations", "equipment", "forms"]
+BinderSection = Literal["roster", "radio_plans", "library", "agencies", "locations", "equipment", "forms", "my_pages", "for_leaders"]
+BinderPaperSize = Literal["letter", "a4"]
+BINDER_OWN_PARTS = frozenset({"my_stations", "my_training", "antenna_systems", "training_status"})
 BinderKind = Literal["own", "team"]
 
 
 class TeamBinderUpdate(BaseModel):
     """version is 0 for a binder nobody has saved yet."""
     version: int = Field(ge=0, strict=True)
-    sections: list[BinderSection] = Field(min_length=1, max_length=7)
+    sections: list[BinderSection] = Field(min_length=1, max_length=9)
     left_out: list[Annotated[str, StringConstraints(pattern=r"^(library|radio_plan):[1-9][0-9]{0,17}$")]] = Field(max_length=1000)
+
+
+class TeamBinderPdfFallback(BaseModel):
+    key: Annotated[str, StringConstraints(pattern=r"^library:[1-9][0-9]{0,17}$")]
+    digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{1,32}$")]
+    reason: Literal["unavailable", "encrypted", "damaged", "filled_in", "page_limit", "size_limit"]
 
 
 class TeamBinderPart(BaseModel):
@@ -10118,11 +10127,18 @@ class TeamBinderPart(BaseModel):
     key: Annotated[str, StringConstraints(pattern=r"^[a-z_]+(:[1-9][0-9]{0,17})?$", max_length=40)]
     title: Annotated[str, StringConstraints(min_length=1, max_length=250)]
     digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{1,32}$")]
+    pdf_fallbacks: list[TeamBinderPdfFallback] = Field(default_factory=list, max_length=1000)
 
 
 class TeamBinderCopyInput(BaseModel):
     kind: BinderKind
     parts: list[TeamBinderPart] = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def handout_parts(self):
+        if self.kind == "team" and any(part.key.split(":")[0] in BINDER_OWN_PARTS for part in self.parts):
+            raise ValueError("Personal and leader pages belong in your own copy.")
+        return self
 
 
 class TeamBinderCopyResponse(TeamBinderCopyInput):
@@ -10141,3 +10157,9 @@ class TeamBinderResponse(BaseModel):
     may_print: bool
     leader: bool
     copies: list[TeamBinderCopyResponse]
+    paper_size: BinderPaperSize
+    own_member_id: int | None
+    may_read_own_stations: bool
+    may_read_own_training: bool
+    may_read_antenna_systems: bool
+    may_read_training_status: bool

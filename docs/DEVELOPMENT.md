@@ -2060,6 +2060,31 @@ A release deletes the old files, so a tab open from before it can ask for one
 that is gone. `utils/reloadOnMissingFile.ts` reloads the page when Vite reports
 that (`vite:preloadError`), at most once a minute.
 
+## Team binder PDFs
+
+The binder reads adopted library files through the same download route as
+the library. Handout reads carry `seen_by=teammate`. `teamBinderUploads.ts`
+and `@cantoo/pdf-lib` load on demand when an export has selected PDF files.
+The browser inserts the uploaded page drawings after their title sheet,
+with a separate footer band inside each page's original crop and rotation.
+The binder allows up to 200 uploaded pages and 50 MB of source PDF data.
+
+The PDF import uses only the rendering content and resources of each page.
+In the installed library, `PDFDocument.embedPages` passes a page leaf to
+`PDFPageEmbedder.embedIntoContext`, which builds a Form XObject from its
+content streams and rendering resources. The binder supplies a leaf without
+annotations or actions and excludes active references from those resources.
+The original document catalog and its attachments, scripts and interactive
+form are outside that copy path. Tests use generated PDFs to check this path
+and the fallbacks.
+
+Library list responses identify each upload by its file ID and upload time.
+The binder uses those and the adoption details for change tracking. Failed
+PDFs go on the separate sheet, and the copy records the versions that fell
+back. Existing Letter parts keep their digests. The `binder.paper_size`
+policy defaults to Letter when a team has no setting row, and applies only
+to the binder and pocket notebook.
+
 ## Reopening a closed net
 
 `services/net_reopen.py`, `POST /nets/{id}/reopen` (`may_close_net`, revisions

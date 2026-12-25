@@ -21,6 +21,7 @@ export interface RadioPlanCardProps {
   version: RadioPlanVersion;
   /** When the card was made, an ISO time. */
   printedAt: string;
+  width?: number;
 }
 
 const cell = { p: '5px 8px 5px 0', verticalAlign: 'top', textAlign: 'left', borderBottom: 1, borderColor: 'divider', overflowWrap: 'anywhere' } as const;
@@ -31,7 +32,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => <Bo
   <Box component="td" sx={{ ...cell, whiteSpace: 'pre-wrap' }}>{children}</Box>
 </Box>;
 
-export default function RadioPlanCardView({ id, teamName, version, printedAt }: RadioPlanCardProps) {
+export default function RadioPlanCardView({ id, teamName, version, printedAt, width = PRINT_PAGE_WIDTH }: RadioPlanCardProps) {
   const zone = version.timezone;
   const adopted = version.state === 'adopted';
   const notes = sharedNotes(version.entries);
@@ -39,7 +40,7 @@ export default function RadioPlanCardView({ id, teamName, version, printedAt }: 
   const printed = `${new Date(printedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })} ${zoneCode(zone)}`;
   const table = { width: '100%', borderCollapse: 'collapse', fontSize: 13, lineHeight: 1.35 } as const;
 
-  return <div id={id} style={{ width: PRINT_PAGE_WIDTH, backgroundColor: '#ffffff' }}>
+  return <div id={id} style={{ width, backgroundColor: '#ffffff' }}>
     <div data-pdf-page>
       <ReportPaper id={`${id}-page`}>
         {/* ---------- Across the header of anything not in force ---------- */}

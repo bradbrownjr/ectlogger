@@ -30,13 +30,15 @@ interface Props {
   /** px; a blank form's rows are this tall, to write in. */
   rowHeight?: number;
   onReady?: () => void;
+  width?: number;
+  pageHeight?: number;
 }
 
 const label: React.CSSProperties = { ...cellStyle, fontWeight: 700, fontSize: 10 };
 // Slack for rounding between the measuring pass and the pages
 const SAFETY_PX = 6;
 
-const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, revision, rowHeight, onReady }) => {
+const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, revision, rowHeight, onReady, width = printPageStyle.width, pageHeight = PRINT_PAGE_HEIGHT }) => {
   const small: React.CSSProperties = { ...cellStyle, fontSize: 10, height: rowHeight };
   const resources = useMemo(() => form.resources.filter((r) => !r.hidden), [form.resources]);
   const lines = useMemo(() => form.lines.filter((l) => !l.hidden), [form.lines]);
@@ -166,10 +168,10 @@ const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, rev
       ...rows('resources').map((rowHeight) => ({ section: 'resources' as const, height: rowHeight })),
       ...rows('lines').map((rowHeight) => ({ section: 'lines' as const, height: rowHeight })),
     ];
-    setPages(splitPages(items, (p) => PRINT_PAGE_HEIGHT - fixed - (p === 0 ? block345 : 0), {
+    setPages(splitPages(items, (p) => pageHeight - fixed - (p === 0 ? block345 : 0), {
       resources: height('resourceHeading'), lines: height('lineHeading'),
     }));
-  }, [pages]);
+  }, [pages, pageHeight]);
 
   useLayoutEffect(() => {
     if (pages) onReady?.();
@@ -179,7 +181,7 @@ const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, rev
   if (!pages) {
     // ========== MEASURING PASS (never exported) ==========
     return (
-      <div ref={measure} style={printPageStyle}>
+      <div ref={measure} style={{ ...printPageStyle, width }}>
         <div data-measure="title">{title}</div>
         <div data-measure="block12">{block12}</div>
         <div data-measure="block345">{block345}</div>
@@ -205,7 +207,7 @@ const ICS214PrintView: React.FC<Props> = ({ id, form, preferUtc, preparedAt, rev
           <div
             key={p}
             data-pdf-page
-            style={{ ...printPageStyle, height: PRINT_PAGE_HEIGHT, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+            style={{ ...printPageStyle, width, height: pageHeight, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
           >
             {title}
             {block12}

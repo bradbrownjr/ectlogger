@@ -1728,6 +1728,7 @@ export interface TeamMemberResponse {
   // soon, for staff over the record (null for other rows).
   training_missing?: number | null;
   training_due_soon?: number | null;
+  training_needs?: { missing: string[]; due_soon: string[] };
   /** Staff rows: the member's Task Book level (highest signed "recommended"). */
   training_level?: string | null;
 }

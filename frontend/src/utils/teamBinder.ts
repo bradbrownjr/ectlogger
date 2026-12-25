@@ -1,5 +1,5 @@
-import type { TeamAgency, TeamLibraryItem } from '../services/api';
-import type { BinderCopyPart, BinderRecords, BinderSection, TeamBinder } from '../services/teamBinder';
+import type { TeamAgency, TeamLibraryItem, TeamLibraryFileSummary, TeamTrainingCourse } from '../services/api';
+import type { BinderCopyPart, BinderPaperSize, BinderRecords, BinderSection, PdfFallback, PdfFallbackReason, TeamBinder } from '../services/teamBinder';
 import type { RadioPlanVersion } from '../services/teamRadioPlans';
 import { agencyKindLabel, agreementLine, CONTACT_ROLE_LABELS, contactHeading } from './teamAgencies';
 import { buildEquipmentTree, CONDITION_LABELS, flattenEquipment, makeModelLine, personLabel, placeText, STATUS_LABELS as ASSET_STATUS_LABELS } from './teamEquipment';
@@ -7,6 +7,9 @@ import { STATUS_LABELS as COVERAGE_LABELS } from './teamCoverage';
 import { adoptionFacts, groupByCategory, printedDetails } from './teamLibrary';
 import { siteLineTested, siteLineText } from './siteRadio';
 import { locationTypeLabel, radioFacts } from './teamLocations';
+import { backupText, changedText, combinationText, kindLabel, listOrNotStated, powerSourceLabel, readinessChip, wattsText } from './teamStations';
+import { results as sweepResults } from '../services/teamMaintenance';
+import { needsRepairText, sharedTexts } from './teamMemberEquipment';
 
 // ========== WHAT A BINDER HOLDS ==========
 // The team's records turned into the parts of a printed binder. A part is what gets replaced when it changes: a library page, a
@@ -20,6 +23,8 @@ export const BINDER_SECTIONS: { id: BinderSection; label: string; empty: string 
   { id: 'agencies', label: 'Agencies', empty: 'None yet' },
   { id: 'locations', label: 'Locations and coverage', empty: 'None yet' },
   { id: 'equipment', label: 'Equipment', empty: 'None yet' },
+  { id: 'my_pages', label: 'My pages', empty: 'None yet' },
+  { id: 'for_leaders', label: 'For leaders', empty: 'None yet' },
   { id: 'forms', label: 'Blank forms', empty: '' },
 ];
 export const sectionLabel = (id: BinderSection) => BINDER_SECTIONS.find((section) => section.id === id)?.label ?? id;
@@ -31,8 +36,9 @@ export type PartContent =
   | { type: 'table'; columns: { label: string; width: string }[]; rows: TableRow[] }
   | { type: 'plan'; version: RadioPlanVersion }
   | { type: 'page'; item: TeamLibraryItem }
+  | { type: 'pdf'; item: TeamLibraryItem; file: TeamLibraryFileSummary }
   | { type: 'agencies'; agencies: AgencyBlock[] }
-  | { type: 'separate'; items: { title: string; what: string }[] }
+  | { type: 'separate'; items: { title: string; what: string }[]; fallbacks?: PdfFallback[] }
   | { type: 'form'; form: BlankForm };
 export interface BinderPart { key: string; section: BinderSection; title: string; digest: string; content: PartContent }
 
@@ -53,6 +59,7 @@ export function digestOf(value: unknown): string {
 }
 
 const lines = (...values: (string | null | undefined | false)[]) => values.filter(Boolean).join('\n');
+const courseTitle = (course?: TeamTrainingCourse | null) => [course?.code, course?.title].filter(Boolean).join(' ');
 
 // ---------- One function per list ----------
 const STAGES_ON_TEAM = ['trainee', 'active', 'reserve'];
@@ -95,16 +102,90 @@ function equipmentRows({ equipment }: BinderRecords): TableRow[] {
     lines(asset.status !== 'in_service' && ASSET_STATUS_LABELS[asset.status], CONDITION_LABELS[asset.condition])] }));
 }
 
-// ---------- The library: its pages are printed, and everything else is listed to print by hand ----------
-const inForce = (item: TeamLibraryItem) => item.status === 'adopted';
+// ---------- Personal records and staff lists ----------
+function stationRows({ stations }: BinderRecords): TableRow[] {
+  return (stations ?? []).map((station) => ({ cells: [
+    lines(station.name, kindLabel(station.kind)),
+    lines(`Bands: ${listOrNotStated(station.bands)}`, `Modes: ${listOrNotStated(station.modes)}`, `Most power: ${wattsText(station.max_power_watts)}`,
+      `Power sources: ${listOrNotStated(station.power_sources.map(powerSourceLabel))}`, backupText(station.backup_hours),
+      station.antenna && `Antenna: ${station.antenna}`, station.equipment?.length ? `Equipment: ${station.equipment.map((item) => item.make_model).join(', ')}` : '',
+      station.notes, needsRepairText(station), ...sharedTexts(station).map(({ text }) => text)),
+    (station.combinations ?? []).map(({ readiness, ...combination }) => [
+      combinationText(combination), readinessChip(readiness, (day) => day).label,
+      readiness.reviewed && readiness.state !== 'not_tested' && 'Reviewed',
+      readiness.state === 'retest' && changedText(readiness.changed),
+    ].filter(Boolean).join(' · ')).join('\n') || 'No combinations listed',
+  ] }));
+}
 
-function separateItems(items: TeamLibraryItem[]): { title: string; what: string }[] {
-  return items.filter((item) => item.kind !== 'page').map((item) => ({
+function ownTrainingRows({ training }: BinderRecords): TableRow[] {
+  if (!training) return [];
+  const courses = new Map(training.courses.map((course) => [course.key ?? course.id, course]));
+  const records = training.records.map((record) => ({ cells: [
+    courseTitle(courses.get(record.course_key ?? record.course_id ?? '')) || 'Training record',
+    record.completed_on ?? '', record.expires_on ?? '',
+    lines(record.status === 'checked' ? 'Checked' : 'Reported', record.expired && 'Expired', record.due_soon && 'Due soon'),
+  ] }));
+  return [...records, ...training.missing.map(({ course }) => ({ cells: [courseTitle(course), '', '', 'Missing'] })),
+    ...training.due_soon.map(({ course }) => ({ cells: [courseTitle(course), '', '', 'Due soon on the team list'] }))];
+}
+
+// ---------- Library adoption and separate printing ----------
+const inForce = (item: TeamLibraryItem) => item.status === 'adopted';
+const pdfFile = (item: TeamLibraryItem) => item.kind === 'file' && item.file?.content_type === 'application/pdf' ? item.file : null;
+
+function separateItem(item: TeamLibraryItem): { title: string; what: string } {
+  return {
     title: item.title,
     what: [...(item.kind === 'file' ? ['File', item.file?.file_name] : [item.kind === 'link' ? 'Link' : 'Shared reference', item.reference?.url ?? item.url]),
       item.adoption && item.kind === 'file' && `version ${item.adoption.number}`, ...printedDetails(item)].filter(Boolean).join(', '),
-  }));
+  };
 }
+
+const SEPARATE_TITLE = 'Print these separately';
+export const PDF_FALLBACK_TEXT: Record<PdfFallbackReason, string> = {
+  unavailable: 'Could not read the file',
+  encrypted: 'Encrypted PDF',
+  damaged: 'Damaged or unreadable PDF',
+  filled_in: 'Has filled-in fields, a signature or comments',
+  page_limit: '200-page limit',
+  size_limit: '50 MB limit',
+};
+
+function separatePart(items: { title: string; what: string }[], fallbacks?: PdfFallback[]): BinderPart {
+  const content: PartContent = { type: 'separate', items, ...(fallbacks?.length ? { fallbacks } : {}) };
+  return { section: 'library', key: 'library', title: SEPARATE_TITLE, content, digest: digestOf([SEPARATE_TITLE, content]) };
+}
+
+/** Move failed uploads onto the shared sheet, in library order. A saved copy remembers the source versions that failed. */
+export function withPdfFallbacks(parts: BinderPart[], fallbacks: PdfFallback[]): BinderPart[] {
+  const reasons = new Map(fallbacks.map((fallback) => [fallback.key, fallback]));
+  const failed: PdfFallback[] = [];
+  const extra: { title: string; what: string }[] = [];
+  const kept = parts.filter(({ key, digest, content }) => {
+    const fallback = reasons.get(key);
+    if (content.type !== 'pdf' || !fallback || fallback.digest !== digest) return true;
+    const item = separateItem(content.item);
+    failed.push(fallback);
+    extra.push({ ...item, what: `${item.what}. ${PDF_FALLBACK_TEXT[fallback.reason]}` });
+    return false;
+  });
+  if (!extra.length) return parts;
+  const at = kept.findIndex(({ key }) => key === 'library');
+  const existing = kept[at]?.content;
+  if (existing?.type === 'separate') {
+    kept[at] = separatePart([...existing.items, ...extra], failed);
+  } else {
+    const firstAfter = parts.findIndex((part, i) => part.section !== 'library' && parts[i - 1]?.section === 'library');
+    const before = firstAfter < 0 ? kept.length : kept.findIndex(({ key }) => key === parts[firstAfter].key);
+    kept.splice(before, 0, separatePart(extra, failed));
+  }
+  return kept;
+}
+
+/** Changing paper replaces the old layout. Letter keeps its original part digests. */
+export const onPaper = (parts: BinderPart[], size: BinderPaperSize) =>
+  size === 'letter' ? parts : parts.map((part) => ({ ...part, digest: digestOf([part.digest, size]) }));
 
 export const BLANK_FORMS: { form: BlankForm; title: string }[] = [
   { form: '213', title: 'ICS-213 General Message' }, { form: '214', title: 'ICS-214 Activity Log' }, { form: '309', title: 'ICS-309 Communications Log' },
@@ -126,22 +207,37 @@ function table(columns: string[][], rows: TableRow[]): PartContent {
 export function binderParts(records: BinderRecords): BinderPart[] {
   const part = (section: BinderSection, key: string, title: string, content: PartContent, printed: unknown = content): BinderPart =>
     ({ section, key, title, content, digest: digestOf([title, printed]) });
-  const list = (section: BinderSection, title: string, columns: string[][], rows: TableRow[]) =>
-    (rows.length ? [part(section, section, title, table(columns, rows), rows)] : []);
+  const list = (section: BinderSection, title: string, columns: string[][], rows: TableRow[], key: string = section) =>
+    (rows.length ? [part(section, key, title, table(columns, rows), rows)] : []);
   const library = records.library.items.filter(inForce);
-  const separate = separateItems(library);
+  const separate = library.filter((item) => item.kind !== 'page' && !pdfFile(item)).map(separateItem);
   const agencies = records.agencies.agencies.filter((agency) => !agency.archived).map(agencyBlock);
   return [
     ...list('roster', 'Roster and contacts', ROSTER_COLUMNS, rosterRows(records)),
     ...records.plans.plans.flatMap(({ id, archived, adopted }) => (adopted && !archived
       // An adopted version is never written again.
       ? [part('radio_plans', `radio_plan:${id}`, adopted.name, { type: 'plan', version: adopted }, [adopted.id, adopted.number])] : [])),
-    ...groupByCategory(library).flatMap((group) => group.items).filter((item) => item.kind === 'page').map((item) =>
-      part('library', `library:${item.id}`, item.title, { type: 'page', item }, [item.updated_at ?? item.created_at, ...adoptionFacts(item.adoption, true), ...printedDetails(item)])),
-    ...(separate.length ? [part('library', 'library', 'Print these separately', { type: 'separate', items: separate })] : []),
+    ...groupByCategory(library).flatMap((group) => group.items).flatMap((item) => {
+      const facts = [item.updated_at ?? item.created_at, ...adoptionFacts(item.adoption, true), ...printedDetails(item)];
+      const key = `library:${item.id}`;
+      if (item.kind === 'page') return [part('library', key, item.title, { type: 'page', item }, facts)];
+      const file = pdfFile(item);
+      // Each upload gets its own file id. An older item's id can be used again after deletion.
+      return file ? [part('library', key, item.title, { type: 'pdf', item, file },
+        [file.id, file.uploaded_at, file.file_name, item.adoption?.number, ...facts])] : [];
+    }),
+    ...(separate.length ? [separatePart(separate)] : []),
     ...(agencies.length ? [part('agencies', 'agencies', 'Agencies', { type: 'agencies', agencies })] : []),
     ...list('locations', 'Locations and coverage', LOCATION_COLUMNS, locationRows(records)),
     ...list('equipment', 'Equipment', EQUIPMENT_COLUMNS, equipmentRows(records)),
+    ...list('my_pages', 'Your stations', [['Station', '24%'], ['Setup', '41%'], ['What works here', '35%']], stationRows(records), 'my_stations'),
+    ...list('my_pages', 'Your training', [['Course or task', '48%'], ['Completed', '16%'], ['Expires', '16%'], ['Status', '20%']], ownTrainingRows(records), 'my_training'),
+    ...list('for_leaders', 'Antenna systems', [['System', '50%'], ['Last sweep', '25%'], ['Result', '25%']],
+      (records.antennas ?? []).map((item) => ({ cells: [item.name, item.latest_sweep_date ?? 'No sweep yet', item.latest_result ? sweepResults[item.latest_result] : ''] })), 'antenna_systems'),
+    ...list('for_leaders', 'Training status by member', [['Member', '28%'], ['Missing', '36%'], ['Due soon', '36%']],
+      records.roster.members.flatMap((member) => member.training_needs ? [{ cells: [
+        lines(member.name, member.callsign), member.training_needs.missing.join('\n') || 'None', member.training_needs.due_soon.join('\n') || 'None',
+      ] }] : []), 'training_status'),
     ...BLANK_FORMS.map(({ form, title }) => part('forms', `form:${form}`, title, { type: 'form', form })),
   ];
 }
@@ -151,7 +247,7 @@ export interface BinderChoice { sections: BinderSection[]; leftOut: string[] }
 
 /** The team's saved choice, or everything until one is saved. */
 export const choiceOf = (binder: Pick<TeamBinder, 'sections' | 'left_out'>): BinderChoice =>
-  ({ sections: binder.sections ?? BINDER_SECTIONS.map(({ id }) => id), leftOut: binder.left_out });
+  ({ sections: binder.sections ?? BINDER_SECTIONS.flatMap(({ id }) => id === 'my_pages' || id === 'for_leaders' ? [] : [id]), leftOut: binder.left_out });
 
 export const chosenParts = (parts: BinderPart[], choice: BinderChoice): BinderPart[] =>
   parts.filter((part) => choice.sections.includes(part.section) && !choice.leftOut.includes(part.key));
@@ -179,4 +275,7 @@ export function changesSince(copy: BinderCopyPart[], now: BinderPart[]): BinderC
 export const anyChange = (changes: BinderChanges) => changes.replace.length + changes.add.length + changes.remove.length > 0;
 
 /** What a copy is remembered by. */
-export const copyParts = (parts: BinderPart[]): BinderCopyPart[] => parts.map(({ key, title, digest }) => ({ key, title: title.slice(0, 250), digest }));
+export const copyParts = (parts: BinderPart[]): BinderCopyPart[] => parts.map(({ key, title, digest, content }) => ({
+  key, title: title.slice(0, 250), digest,
+  ...(content.type === 'separate' && content.fallbacks ? { pdf_fallbacks: content.fallbacks } : {}),
+}));
