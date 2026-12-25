@@ -15,6 +15,8 @@ describe('exercise words', () => {
     expect(messagesText({ messages_passed: null, message_goal: null })).toBe('');
     expect(progressText(3, null)).toBe('3');
     expect(progressText(0, 4)).toBe('0 of 4');
+    expect(progressText(4, 4)).toBe('4 of 4');
+    expect(progressText(5, 4)).toBe('5 (goal 4)');
   });
 
   it('puts one exercise on a line and leaves out what nobody entered', () => {

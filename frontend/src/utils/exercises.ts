@@ -32,8 +32,9 @@ export function messagesLine(line: Pick<ExerciseLine, 'messages_passed' | 'messa
 
 export const reportText = (written: boolean | null) => written === null ? '' : written ? 'Written' : 'Not yet';
 
-/** "3 of 4", or "3" with no goal. */
-export const progressText = (count: number, goal: number | null) => goal === null ? String(count) : `${count} of ${goal}`;
+/** "3 of 4", "5 (goal 4)" once past it, or "3" with no goal. */
+export const progressText = (count: number, goal: number | null) =>
+  goal === null ? String(count) : count > goal ? `${count} (goal ${goal})` : `${count} of ${goal}`;
 
 export const countyStatus: Record<ExerciseCounty['status'], string> = { shared: 'Shared', not_shared: 'Not shared', no_team: 'No team' };
 
