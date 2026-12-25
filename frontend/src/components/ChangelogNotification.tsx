@@ -68,8 +68,16 @@ const sparkleAnimation = keyframes`
 // Where the documentation site lives; item.docs paths are relative to it.
 const DOCS_SITE = DOCS_ORIGIN;
 
+// One part of a large item: a short heading and its points.
+interface ChangelogTheme {
+  title: string;
+  points: string[];
+}
+
 interface ChangelogItem {
   text: string;
+  // For an item too big to read as one paragraph, such as Teams. Most items have none.
+  themes?: ChangelogTheme[];
   userImpact?: boolean;
   // Docs site permalink for the feature, e.g. "/docs/net-control/closing-the-net/".
   // Rendered as "Learn more" here and in the What's New email (email/digest.py).
@@ -523,7 +531,16 @@ const ChangelogNotification: React.FC = () => {
           const emojiWidthPt = 10;
           const lineHeightPt = 13;
           const wrappedLines = wrapEmojiAwareLine(pdf, '\u2022 ' + item.text, contentWidth - 24, emojiWidthPt);
-          const itemH = wrappedLines.length * lineHeightPt + 6;
+          // An item's themes: a heading in gray, then its points set in from it.
+          const themeLines = (item.themes ?? []).flatMap((itemTheme) => [
+            ...wrapEmojiAwareLine(pdf, itemTheme.title, contentWidth - 36, emojiWidthPt)
+              .map((line, index) => ({ line, indent: 8, heading: true, gap: index === 0 ? 4 : 0 })),
+            ...itemTheme.points.flatMap((point) =>
+              wrapEmojiAwareLine(pdf, '\u2022 ' + point, contentWidth - 48, emojiWidthPt)
+                .map((line) => ({ line, indent: 18, heading: false, gap: 0 }))),
+          ]);
+          const itemH = (wrappedLines.length + themeLines.length) * lineHeightPt + 6
+            + themeLines.reduce((sum, { gap }) => sum + gap, 0);
           ensureRoom(itemH + 4);
 
           // Subtle tinted background per item (matches in-app dialog)
@@ -532,6 +549,13 @@ const ChangelogNotification: React.FC = () => {
 
           for (const line of wrappedLines) {
             await renderEmojiAwareLine(pdf, line, margin + 14, y, emojiWidthPt);
+            y += lineHeightPt;
+          }
+          for (const { line, indent, heading, gap } of themeLines) {
+            y += gap;
+            if (heading) pdf.setTextColor(110, 110, 110);
+            await renderEmojiAwareLine(pdf, line, margin + 14 + indent, y, emojiWidthPt);
+            pdf.setTextColor(40, 40, 40);
             y += lineHeightPt;
           }
           y += 6;
@@ -739,6 +763,17 @@ const ChangelogNotification: React.FC = () => {
                             />
                           )}
                         </Typography>
+                        {/* Shows for an item split into themes: same text size and weight, headings in gray */}
+                        {item.themes?.map((itemTheme) => (
+                          <Box key={itemTheme.title} sx={{ mt: 0.75 }}>
+                            <Typography variant="body2" color="text.secondary">{itemTheme.title}</Typography>
+                            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                              {itemTheme.points.map((point) => (
+                                <Typography key={point} component="li" variant="body2">{point}</Typography>
+                              ))}
+                            </Box>
+                          </Box>
+                        ))}
                       </Box>
                     ))}
                   </Box>

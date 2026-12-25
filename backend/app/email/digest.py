@@ -199,7 +199,7 @@ async def send_whats_new_email(to_email: str, unsubscribe_token: Optional[str],
         style = type_styles.get(section.get('type', 'improvement'),
                                 type_styles['improvement'])
         items_html = ''.join(
-            f'<li style="margin-bottom: 8px;">{item.get("text", "")}{_docs_link_html(item)}</li>'
+            f'<li style="margin-bottom: 8px;">{item.get("text", "")}{_docs_link_html(item)}{_themes_html(item)}</li>'
             for item in section.get('items', [])
         )
         sections_html_parts.append(f'''
@@ -262,6 +262,16 @@ async def send_whats_new_email(to_email: str, unsubscribe_token: Optional[str],
         unsubscribe_token=unsubscribe_token,
         unsubscribe_list="whats_new",
     )
+
+def _themes_html(item: dict) -> str:
+    """The parts of an item split into themes, each a heading and its points.
+    An item without themes adds nothing."""
+    return "".join(
+        f'<div style="margin-top: 8px; color: #666;">{theme["title"]}</div>'
+        '<ul style="margin: 0; padding-left: 20px;">'
+        + "".join(f"<li>{point}</li>" for point in theme["points"]) + "</ul>"
+        for theme in item.get("themes") or [])
+
 
 # Where the documentation site lives; a changelog item's optional "docs" field
 # is a permalink on it ("/docs/net-control/closing-the-net/"). Same base as

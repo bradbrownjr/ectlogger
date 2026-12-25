@@ -12,11 +12,11 @@ permalink: /docs/team-leads/section-meetings/
 
 # Meeting attendance
 
-Open your section team and choose **Meeting attendance** in the team bar. The page shows 12 months ending with the month you choose, with the newest meeting first. A meeting that is still open says **In progress**. Select a meeting's name to open it. On a phone, open a county's card to see its meetings.
+Open your section team and choose **Meeting attendance** in the team bar. The page shows 12 months ending with the month you choose, with the newest meeting first. Each column is one meeting, headed by its date. A meeting that is still open says **In progress**. Select the date to open the meeting. On a phone, open a county's card to see its meetings.
 
 To start a meeting, go to **Activities** on the section team. An Emergency Coordinator (EC) or alternate who signs in counts for their county. The page uses the titles they held on the meeting date, including **Backup leader**. For a county with no linked team, it looks for the callsigns in the EC, alternate and contact fields on the [county sheet](/docs/team-leads/county-sheets/).
 
-Select a county's cell to see who came. Section administrators and roster managers for the whole section can type a name or callsign in **Entered by the section** and save it. **Remove entry** clears what the section typed. A sign-in takes precedence if both are available. Entries made here do not add to anyone's hours.
+Select a county's cell to see who came, or what the section entered. Section administrators and roster managers for the whole section can type a name or callsign in **Entered by the section** and save it. **Remove entry** clears what the section typed. A sign-in takes precedence if both are available. Entries made here do not add to anyone's hours.
 
 | Status | What it means |
 |---|---|
@@ -24,7 +24,7 @@ Select a county's cell to see who came. Section administrators and roster manage
 | Not recorded | There is no matching sign-in or entry |
 | Not shared | The linked team has turned off meeting attendance sharing |
 | No EC | The county is marked vacant and has no attendance for this meeting |
-| Not linked yet | The team is still outside the section's county list, and the meeting took place before the link was accepted |
+| Not linked | The team is still outside the section's county list, and the meeting took place before the link was accepted |
 
 **Attended** counts the meetings marked **Present** out of those marked **Present** or **Not recorded**. Use the controls next to the page title to save a PDF or download the grid as a CSV.
 

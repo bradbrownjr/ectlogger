@@ -12,11 +12,19 @@ permalink: /docs/team-leads/section-capabilities/
 
 # Section capabilities
 
-Open your section team and choose **Capabilities** in the team bar. The table shows what each county's members and emergency operations centers (EOCs) reported. Open a cell for the details. On a phone, open a county's card. **Bands and modes in this table** lists what each column covers.
+Open your section team and choose **Capabilities** in the team bar. The table shows what each county's members and emergency operations centers (EOCs) reported. Each cell has one word, and opening it gives the details. On a phone, open a county's card. **Bands and modes in this table** lists what each column covers.
 
-A cell with **3, 1 tested** means three active members reported that capability, including one with a worked test on the station's current setup. Each member counts once. **Not sure** and **Not stated** in the details tell you how many member records need confirmation or have no station record. **None reported** means the selected view has no matching report. With **Tested only** on it reads **None tested**.
+| Cell | What it means |
+|---|---|
+| Tested | A member's station or an EOC has a worked test for it |
+| Reported | A member or an EOC lists it, without a worked test |
+| Not sure | A record may match but needs confirming |
+| None | The county's team shares its counts, and there is no matching report |
+| - | The county has no team on ECTLogger, or its team has turned off its counts |
 
-EOCs are listed by name alongside the member counts. The last test may have worked, partly worked, or failed. A worked test counts as tested. A county with **No team on ECTLogger**, or whose team has turned off its counts, says so under its name, and its cells show a dash or its EOC only. For a county with no team, the section can enter what its EOC can work on the [county sheet](/docs/team-leads/county-sheets/).
+The details give the number of active members who reported it and how many have a worked test on the station's current setup. Each member counts once. **Not sure** and **Not stated** are the member records that need confirmation or have no station record. EOCs are listed by name, with the date and result of the last test. With **Tested only** on, the table shows only what has a worked test.
+
+A county with **No team** or **Not shared** under its name can still show what its EOC reported. For a county with no team, the section can enter what its EOC can work on the [county sheet](/docs/team-leads/county-sheets/).
 
 ## Find a capability
 

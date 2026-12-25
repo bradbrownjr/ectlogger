@@ -18,7 +18,7 @@ export const attendanceLabels = {
   not_recorded: 'Not recorded',
   not_shared: 'Not shared',
   no_ec: 'No EC',
-  not_linked: 'Not linked yet',
+  not_linked: 'Not linked',
 };
 
 export interface AttendanceCell {

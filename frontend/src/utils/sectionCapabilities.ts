@@ -1,4 +1,4 @@
-import type { CapabilityCounts, CapabilityCounty, CapabilityEoc, CapabilitySearch } from '../services/sectionCapabilities';
+import type { CapabilityCell, CapabilityCounts, CapabilityCounty, CapabilityEoc, CapabilitySearch } from '../services/sectionCapabilities';
 import { STATION_BANDS, STATION_FUNCTIONS, STATION_MODES, STATION_PATHS } from './teamStations';
 
 export const ALL_HF = 'all_hf';
@@ -38,16 +38,26 @@ export function capabilityCountyKey(county: CapabilityCounty) {
   return county.county_id === null ? `team-${county.team_id}` : `county-${county.county_id}`;
 }
 
-export function memberSummary(counts: CapabilityCounts | null, status: CapabilityCounty['member_status'], testedOnly: boolean) {
-  if (status !== 'shared') return MEMBER_LABELS[status];
-  if (!counts || !(testedOnly ? counts.tested : counts.reported)) return noneText(testedOnly);
-  return testedOnly ? `${counts.tested} tested` : `${counts.reported}, ${counts.tested} tested`;
+/** One word for a table cell: the best answer from the county's members or its EOCs. Its details say which, and how many. */
+export function cellWord(cell: CapabilityCell, status: CapabilityCounty['member_status'], testedOnly: boolean) {
+  const { members } = cell;
+  const eocs = cell.eocs?.map((eoc) => eoc.status) ?? [];
+  if (members?.tested || eocs.includes('tested')) return 'Tested';
+  if (!testedOnly && (members?.reported || eocs.includes('reported'))) return 'Reported';
+  if (!testedOnly && (members?.needs_confirmation || eocs.includes('not_sure'))) return 'Not sure';
+  // A county that shares nothing, and has no team here, says so under its name.
+  return status === 'shared' ? 'None' : '-';
 }
 
 export function memberDetail(counts: CapabilityCounts | null, status: CapabilityCounty['member_status']) {
-  if (!counts || status !== 'shared') return memberSummary(counts, status, false);
-  const reported = counts.reported ? `${counts.reported} reported, ${counts.tested} tested` : 'None reported';
-  return `${reported}. ${counts.needs_confirmation} not sure. ${counts.not_stated} not stated.`;
+  if (status !== 'shared') return MEMBER_LABELS[status];
+  if (!counts) return noneText(false);
+  return [
+    counts.reported ? `${counts.reported} reported` : 'None reported',
+    counts.tested && `${counts.tested} tested`,
+    counts.needs_confirmation && `${counts.needs_confirmation} not sure`,
+    counts.not_stated && `${counts.not_stated} not stated`,
+  ].filter(Boolean).join(', ');
 }
 
 export function eocPower(power: CapabilityEoc['backup_power']) {

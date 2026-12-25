@@ -936,6 +936,14 @@ Spread `frozenTableSx(theme)` and `frozenTableProps` on the `TableContainer`.
   and the sticky cells in the export copy.
 - Not in the net report: that is a page, and its tables already print whole.
 
+**A cell says one or two words.** (Brad, 2026-12-25, on the section's Meeting
+attendance and Radio capabilities.) A grid is read across, so its cells hold the
+answer ("Present", "Tested", "Not recorded") on one line, and opening the cell gives
+the names, counts and dates. A heading is short too: the date without the year, or
+"RMS gateway". What is the same for every column goes once above the table. Color the
+answer someone is looking for and leave the rest gray, and list what each word means
+on the user guide page.
+
 ---
 
 ## Docked Pane Width Gating
@@ -1438,6 +1446,13 @@ Item text is always `variant="body2"` at the default weight — never bold, neve
 a heavier `fontWeight`, and never conditional on `userImpact`. The single
 permitted difference between items is the "User Impact" chip appended to the
 text of flagged items.
+
+**An item too big for one paragraph is split into themes.** Give it `themes`, a
+list of `title` and `points`. The text stays one or two sentences, and each theme
+is a short gray heading over bullet points at the same size and weight, inside the
+item's own box. The PDF, the What's New email and the RSS feed draw the same
+themes. Use it only for a release-sized item such as Teams; an ordinary item is
+one sentence and has none. A point has no period at the end.
 
 `userImpact` therefore controls exactly one visual thing: whether that chip is
 rendered. It also controls sort order (flagged items sort first), which is
