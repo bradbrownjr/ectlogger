@@ -154,6 +154,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'admin.sign_in_provider_added': 'Sign-in option added',
   'admin.sign_in_provider_changed': 'Sign-in option changed',
   'admin.sign_in_provider_removed': 'Sign-in option removed',
+  'admin.texting_changed': 'Texting settings changed',
+  'admin.team_texting_changed': 'Texting turned on or off for a team',
   'frequency.deleted': 'Frequency deleted',
   'frequency.merged': 'Frequencies merged',
   'contact.deleted': 'Contact deleted',

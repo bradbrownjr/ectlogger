@@ -12,7 +12,7 @@ const contact = (email_mode: 'own' | 'account', use_account_email?: boolean) => 
     member, busy: false, requestNeeded: false, asked: false, setAsked: () => {}, set: () => {}, setCustom: () => {}, customValue: () => null,
     value: (key: keyof TeamMemberResponse) => member[key], canEdit: () => true,
   } as unknown as ProfileForm;
-  return renderToStaticMarkup(<ContactTab form={form} teamId={1} onBackgroundSent={() => {}} />);
+  return renderToStaticMarkup(<ContactTab form={form} teamId={1} own={false} onBackgroundSent={() => {}} />);
 };
 
 describe('the team email field', () => {

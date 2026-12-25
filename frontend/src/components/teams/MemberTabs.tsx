@@ -11,6 +11,7 @@ import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import type { SensitiveKind } from '../../utils/sensitiveFields';
 import { FieldGrid, Full, MemberDateField, MemberFieldValue, MemberSelect, recordDate } from './MemberFields';
 import MemberBackgroundCheck from './MemberBackgroundCheck';
+import MemberTexts from './MemberTexts';
 
 // ========== THE PROFILE FORM ==========
 // The page owns the unsaved changes. value() reads a field with its unsaved change applied,
@@ -204,9 +205,11 @@ function EmailField({ form }: { form: ProfileForm }) {
   </>;
 }
 
-export function ContactTab({ form, teamId, onBackgroundSent }: {
+export function ContactTab({ form, teamId, own, onBackgroundSent }: {
   form: ProfileForm;
   teamId: number;
+  /** The viewer's own record. */
+  own: boolean;
   /** The record after the member's "I sent the form" saved. */
   onBackgroundSent: (member: TeamMemberResponse) => void;
 }) {
@@ -223,6 +226,9 @@ export function ContactTab({ form, teamId, onBackgroundSent }: {
     <TextValue form={form} field="address" label="Street address" multiline maxLength={4000} sensitive="address" />
     <TextValue form={form} field="town" label="Town" maxLength={100} />
     <TextValue form={form} field="county" label="County" maxLength={100} />
+    {/* ========== TEXTS FROM ECTLOGGER ========== */}
+    {/* The member's own sign-up, saved at once and apart from the page's Save. Nobody else sees it. */}
+    {own && <MemberTexts teamId={teamId} />}
     {/* ========== SHARING ========== */}
     {sharingShown && <Full><Stack spacing={1}>
       <Typography variant="subtitle1" component="h2">Sharing</Typography>

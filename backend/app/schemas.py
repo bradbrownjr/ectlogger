@@ -10242,3 +10242,94 @@ class TeamBinderResponse(BaseModel):
     may_read_own_training: bool
     may_read_antenna_systems: bool
     may_read_training_status: bool
+
+
+# ========== TEXT MESSAGES (services/texting.py, teams/texting.py) ==========
+
+class OwnTexting(BaseModel):
+    """The viewer's own sign-up for one team's texts. offered: they may sign up
+    now. can_confirm: the site can send the code. confirmed is about the number,
+    which is one for the whole account. other_teams: whose texts stop if the
+    number changes."""
+    offered: bool
+    can_confirm: bool
+    notice_version: str | None
+    notice_text: str | None
+    agreed_at: datetime | None
+    number: str | None
+    suggested_number: str | None
+    confirmed: bool
+    code_sent: bool
+    other_teams: list[str]
+
+
+class AgreeToTexts(BaseModel):
+    """Sent only when the person ticks the box. There is no "agree: false"."""
+    model_config = ConfigDict(extra="forbid")
+    agree: Literal[True]
+    number: str = Field(..., max_length=40)
+    notice_version: str = Field(..., max_length=20)
+
+
+class ConfirmTextCode(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(..., pattern=r"^\d{6}$")
+
+
+class TextingPublic(BaseModel):
+    """For the public pages about texts. Everything is null while texting is off."""
+    open: bool
+    operator_name: str | None = None
+    support_email: str | None = None
+    from_number: str | None = None
+    notice_text: str | None = None
+    code_sample: str | None = None
+    welcome_sample: str | None = None
+
+
+class TextingTeam(BaseModel):
+    id: int
+    name: str
+    enabled: bool
+    signed_up: int  # with a confirmed number
+
+
+class TextingAdmin(BaseModel):
+    """Admin > Texting. Never the secret or the token, only whether each is
+    saved and readable. outgoing_off: EMAIL_ENABLED is off, so nothing is sent."""
+    mode: Literal["off", "signup", "on"]
+    account_sid: str | None
+    api_key_sid: str | None
+    has_api_key_secret: bool
+    has_auth_token: bool
+    from_number: str | None
+    operator_name: str | None
+    support_email: str | None
+    monthly_limit: int
+    missing: list[str]
+    outgoing_off: bool
+    sent_this_month: int
+    teams: list[TextingTeam]
+
+
+class TextingSettingsUpdate(BaseModel):
+    """A field left out keeps its value; so does a blank secret or token."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    mode: Literal["off", "signup", "on"] | None = None
+    account_sid: str | None = Field(None, pattern=r"^(AC[0-9a-fA-F]{32})?$")
+    api_key_sid: str | None = Field(None, pattern=r"^(SK[0-9a-fA-F]{32})?$")
+    api_key_secret: str | None = Field(None, max_length=200)
+    auth_token: str | None = Field(None, max_length=200)
+    from_number: str | None = Field(None, max_length=40)
+    operator_name: str | None = Field(None, max_length=120)
+    support_email: str | None = Field(None, max_length=255, pattern=r"^([^@\s]+@[^@\s]+\.[^@\s]+)?$")
+    monthly_limit: int | None = Field(None, ge=0, le=100_000)
+
+
+class TextingTeamUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
+class TextingCheck(BaseModel):
+    problems: list[str]

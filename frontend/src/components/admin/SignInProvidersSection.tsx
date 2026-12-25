@@ -21,8 +21,6 @@ import {
   DialogContentText,
   DialogTitle,
   FormControlLabel,
-  IconButton,
-  InputAdornment,
   Link,
   Menu,
   MenuItem,
@@ -30,12 +28,9 @@ import {
   RadioGroup,
   Switch,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import CheckIcon from '@mui/icons-material/Check';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LoginIcon from '@mui/icons-material/Login';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import {
@@ -47,6 +42,7 @@ import {
 import { getErrorMessage } from '../../utils/apiErrors';
 import { providerIcon } from '../SignInProviderButtons';
 import { docsLink } from '../../utils/docsLinks';
+import CopyField from '../shared/CopyField';
 
 const DOCS_URL = docsLink('https://ectlogger.us/docs/admins/sign-in-providers/');
 type Kind = SignInProviderPublic['kind'];
@@ -123,40 +119,6 @@ const payloadFrom = (form: FormState, editing: boolean): SignInProviderPayload =
   allow_signup: form.allow_signup,
   allowed_domains: form.allowed_domains.split(/[\s,]+/).map((d) => d.trim()).filter(Boolean),
 });
-
-// ---------- Copyable address ----------
-const CopyField: React.FC<{ label: string; value: string; helperText?: string }> = ({ label, value, helperText }) => {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard blocked: the field can still be selected and copied by hand.
-    }
-  };
-  return (
-    <TextField
-      fullWidth
-      label={label}
-      value={value}
-      helperText={helperText}
-      InputProps={{
-        readOnly: true,
-        endAdornment: (
-          <InputAdornment position="end">
-            <Tooltip title={copied ? 'Copied' : 'Copy'}>
-              <IconButton aria-label="Copy" onClick={copy} edge="end">
-                {copied ? <CheckIcon color="success" /> : <ContentCopyIcon />}
-              </IconButton>
-            </Tooltip>
-          </InputAdornment>
-        ),
-      }}
-    />
-  );
-};
 
 const SignInProvidersSection: React.FC = () => {
   const [providers, setProviders] = useState<SignInProviderAdmin[] | null>(null);

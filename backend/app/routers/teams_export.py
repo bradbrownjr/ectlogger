@@ -25,6 +25,7 @@ from app.teams.custom_fields import column_key, display, load_fields, load_team_
 from app.teams.fields import FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.issued_items import ISSUED_KINDS, KIND_LABELS as ISSUED_LABELS, export_text, is_current
+from app.teams import texting
 from app.teams import training as T
 from app.teams.members import load_member, member_response, now, request_response
 from app.teams.review import today_utc
@@ -339,6 +340,10 @@ async def export_own_record(team_id: int, db: Db, user: SignedIn):
     if own_time:
         result["time_logged"] = [{name: getattr(e, name) for name in (
             "what", "purpose", "day", "started_at", "ended_at", "minutes", "travel_minutes")} for e in own_time]
+    # What they agreed to about texts, when they ever have.
+    own_texts = await texting.own_download(db, user.id, team.id)
+    if own_texts:
+        result["texts"] = own_texts
     record_team_history(db, team.id, "member.self_exported", user, member)
     await db.commit()
     return JSONResponse(jsonable_encoder(result), headers=download_headers(team, "my-record-{day}.json"))

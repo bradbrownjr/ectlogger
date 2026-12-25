@@ -101,8 +101,10 @@ def _reset_rate_limiters():
     from app.routers.sign_in_providers import _limiter as sign_in_limiter
     from app.routers.teams_claims import _limiter as team_invites_limiter
     from app.routers.tablet import _limiter as tablet_limiter
+    from app.routers.teams_texting import _limiter as texting_limiter
     auth_limiter.reset()
     tablet_limiter.reset()
+    texting_limiter.reset()
     team_invites_limiter.reset()
     sign_in_limiter.reset()
     feedback_limiter.reset()

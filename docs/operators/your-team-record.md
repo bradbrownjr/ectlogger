@@ -1,6 +1,6 @@
 ---
 title: Your team record
-summary: Opening your record on a team, what you can change yourself, your background check, adding your stations, the equipment they use and their tests, your training, what the team issued you, team equipment you hold, what waits for the team's review, who sees your contact details, your hours, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
+summary: Opening your record on a team, what you can change yourself, your background check, adding your stations, the equipment they use and their tests, your training, what the team issued you, team equipment you hold, what waits for the team's review, who sees your contact details, getting texts, your hours, your team email, linking your account from an invite, finding the team's library, and downloading a copy.
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
@@ -194,6 +194,22 @@ Neither switch affects the team's own leads. Its administrators, and roster mana
 A team lead may also open your record while helping you. A site administrator can read it in admin mode only, and each of those reads goes in the site's activity log; see [Supporting a team in admin mode](/docs/admins/teams-support/).
 
 If you turned on [public mode](/docs/operators/account-and-profile/#public-mode), your email, phone numbers and address show as grey bars on your record, as they do elsewhere.
+
+## Get texts from ECTLogger
+
+When your team can use texts, the **Contact and sharing** tab has a section called **Texts from ECTLogger**. Signing up is optional, and saying no changes nothing else on the team. Only you can sign up; a team lead can't do it for you.
+
+1. Check the number under **Cell phone for texts**. It has to be a US or Canadian cell phone that is yours.
+2. Read the words beside the box, tick it, and click **Sign up for texts**.
+3. Click **Text me a code**, type the code from the text, and click **Confirm**. A code works for 10 minutes.
+
+If the section says ECTLogger can't send texts yet, you are done for now. Your sign-up is saved, and you can confirm your number once texts are turned on.
+
+The number is separate from the **Cell phone** on your record, and your team isn't shown it. It is the same for every team you are on, so you confirm it once. **Change number** stops texts from your other teams too, and the page names them, so sign up again on your record there.
+
+**Stop texts** ends this team's texts. Replying **STOP** to a text ends them from every team on ECTLogger. To undo a STOP, text **START** from the same phone. Leaving the team ends its texts for good, and coming back takes a new sign-up.
+
+**Okay to text**, in the same tab, is a different thing: it tells teammates they may text you from their own phones.
 
 ## Your team email
 

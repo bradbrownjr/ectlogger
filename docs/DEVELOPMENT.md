@@ -1310,6 +1310,18 @@ was asked; `TeamCalloutRecipient` who that revision named;
 Tests: `tests/test_teams_callouts.py`, `callout_gate_cases.py`,
 `utils/callouts.test.ts`, `components/teams/callouts/CallListPrint.test.tsx`.
 
+## Teams: text messages
+
+`services/texting.py` is the site's one Twilio account: settings (`TextingSettings`, one row, secrets encrypted), numbers, sending. `teams/texting.py` is who agreed. `routers/teams_texting.py` is the member's own sign-up and `routers/texting.py` the admin settings and the public read. So far members can sign up and confirm a number; sending deployments, replies and STOP callbacks come next (TEAM-ACTIVATION-CALLOUTS.md 5.15).
+
+- **`TX.agreed(team_ids)` is the only test of who may be texted.** Ask it again when a text goes out. Never use `ok_to_text`, a phone on the roster, or an older answer.
+- Only the member agrees. No route takes a member id. `TextConsent` keeps the exact words and is withdrawn, never deleted; it counts only while `number_key` still matches the account's `TextNumber`, so a merged or changed number carries nothing over. `change_stage` withdraws on leaving.
+- The code is itself a text, and an unapproved toll-free number can send none (error 30032), so agreeing comes before confirming.
+- Changing any word of `notice()` changes its version by itself. Move `NOTICE_DATE` too. Existing agreements stand on the words they were given.
+- Count a text (`_reserve`) and commit before sending it, and hold no lock while Twilio answers. No answer is stored as `unknown` and never sent again.
+- Lock order: the team, then the settings row (`load_settings(lock=True)`), which also makes the monthly limit exact.
+- `EMAIL_ENABLED=false` stops texts too. Tests replace `X._post`; none reaches the network.
+
 ## Teams: issued items
 
 What a team issued to a member (TEAM-ROSTER-DATA-POINTS.md sections 2 to 4), built in so a team administrator never makes team fields for it: revision `0012`, `app/teams/issued_items.py` (kinds, field rules, writes), `routers/teams_issued_items.py` (add, change, return, remove). `team_issued_items` holds one row per item: `kind` (`id_badge`, `uniform_shirt`, `vest`, `helmet`, `door_access`, `kit`, `other`), `name` (required only for `other`), `size` (shirt, vest, helmet), `number` (ID badge, door access; never a door code), `issued_on` (null is unknown and **nothing ever fills it in**), `returned_on` (set means returned; the row stays), `note`, created and updated by and at, and a version. `number` and `note` are `EncryptedText`. `issued_items.item_problem` is the one rule check, for the routes and the import.

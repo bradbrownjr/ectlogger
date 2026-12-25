@@ -32,6 +32,7 @@ import Ics309Page from './pages/Ics309';
 import Ics205Page from './pages/Ics205';
 import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
+import { TextingPrivacy, TextingSignUp, TextingTerms } from './pages/Texting';
 import ScheduleHome from './pages/ScheduleHome';
 import Tablet from './pages/Tablet';
 import { LIGHT_INFO, LIGHT_WARNING } from './theme/themes';
@@ -275,6 +276,10 @@ const AppRoutes: React.FC = () => {
           <Route path="/auth/provider" element={<ProviderSignIn />} />
           <Route path="/auth/confirm-email" element={<ConfirmEmailChange />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
+          {/* Public: what the texts are, their terms and their privacy policy (Twilio and phone companies read these) */}
+          <Route path="/texting" element={<TextingSignUp />} />
+          <Route path="/texting/terms" element={<TextingTerms />} />
+          <Route path="/texting/privacy" element={<TextingPrivacy />} />
           {/* A schedule's shared subscribe link. Public: opens the schedule home page. */}
           <Route path="/subscribe/:scheduleId" element={<SubscribeRedirect />} />
           <Route path="/dashboard" element={<Dashboard />} />

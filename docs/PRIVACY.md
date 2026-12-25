@@ -4,7 +4,7 @@ summary: What ECTLogger stores about you, who can see it, what leaves the instan
 kind: Explanation
 audience: Everyone
 owner: KC1JMH
-revised: 2026-10-23
+revised: 2026-12-25
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/PRIVACY/
@@ -15,8 +15,8 @@ permalink: /docs/PRIVACY/
 ECTLogger is free, open-source net logging software built for Emergency Communications
 Teams and SKYWARN spotter nets. This page explains, in plain terms, what data an ECTLogger
 instance collects and why. It does not sell data, run ads, or share data with third parties
-beyond what's needed to run the service (email delivery, and optionally Gravatar for avatars
-— see below).
+beyond what's needed to run the service (email delivery, text messages you sign up for, and
+optionally Gravatar for avatars — see below).
 
 This policy describes the software's behavior. The operator of the specific ECTLogger
 instance you use (your ECT, ARES group, or SKYWARN coordinator) is the one who
@@ -61,6 +61,14 @@ preferences. Every notification email includes a one-click unsubscribe link. Tur
 itself and this session's own password-changed confirmation, which exist to protect your
 account.
 
+## Text messages
+
+If your instance offers text messages and you sign up on your team record, ECTLogger keeps the
+number you gave, encrypted, with the words you agreed to and when. Texts are sent through
+[Twilio](https://www.twilio.com/en-us/legal/privacy), so Twilio and your phone company handle
+your number and the words of each text. Your number and your agreement aren't shared with
+anyone else. The instance's own policy is at `/texting/privacy` on its site.
+
 ## Activity log and IP addresses
 
 ECTLogger keeps an activity log of actions that matter for security and moderation: signing in (and failed attempts), changes to your profile, password, two-factor settings, or email address, and actions that delete or change nets, schedules, roles, and accounts. Each entry records who did it, when, what changed, and the internet (IP) address and browser it came from.
@@ -83,8 +91,8 @@ Gravatar, stops this.
 ## What we don't do
 
 ECTLogger has no advertising, no analytics or tracking scripts, and doesn't sell or share
-your data with third parties beyond the email delivery and optional Gravatar lookups
-described above.
+your data with third parties beyond the email delivery, the text messages you sign up for,
+and the optional Gravatar lookups described above.
 
 ## Your data, your control
 

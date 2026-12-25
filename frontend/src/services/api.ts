@@ -1015,6 +1015,72 @@ export const signInProvidersApi = {
   adminTest: (id: number) =>
     api.post<{ ok: boolean; problems: string[]; issuer: string | null }>(`/admin/sign-in-providers/${id}/test`),
 };
+// ========== TEXT MESSAGES ==========
+// Backend routers/teams_texting.py (a member's own sign-up) and routers/texting.py (the site's account).
+export interface OwnTexting {
+  /** They may sign up now: the site takes sign-ups and the team has texting on. */
+  offered: boolean;
+  /** The site can send the code. False while the phone number is being approved. */
+  can_confirm: boolean;
+  notice_version: string | null;
+  notice_text: string | null;
+  agreed_at: string | null;
+  number: string | null;
+  suggested_number: string | null;
+  confirmed: boolean;
+  code_sent: boolean;
+  /** Teams whose texts stop too if the number changes. */
+  other_teams: string[];
+}
+
+export interface TextingPublic {
+  open: boolean;
+  operator_name: string | null;
+  support_email: string | null;
+  from_number: string | null;
+  notice_text: string | null;
+  code_sample: string | null;
+  welcome_sample: string | null;
+}
+
+export type TextingMode = 'off' | 'signup' | 'on';
+
+export interface TextingAdmin {
+  mode: TextingMode;
+  account_sid: string | null;
+  api_key_sid: string | null;
+  has_api_key_secret: boolean;
+  has_auth_token: boolean;
+  from_number: string | null;
+  operator_name: string | null;
+  support_email: string | null;
+  monthly_limit: number;
+  missing: string[];
+  /** EMAIL_ENABLED is off on this server, so no text is sent either. */
+  outgoing_off: boolean;
+  sent_this_month: number;
+  teams: { id: number; name: string; enabled: boolean; signed_up: number }[];
+}
+
+export type TextingSettingsUpdate = Partial<Pick<TextingAdmin,
+  'mode' | 'account_sid' | 'api_key_sid' | 'from_number' | 'operator_name' | 'support_email' | 'monthly_limit'>>
+  & { api_key_secret?: string; auth_token?: string };
+
+export const textingApi = {
+  about: () => api.get<TextingPublic>('/texting'),
+  mine: (teamId: number) => api.get<OwnTexting>(`/teams/${teamId}/texting/mine`),
+  agree: (teamId: number, number: string, noticeVersion: string) =>
+    api.put<OwnTexting>(`/teams/${teamId}/texting/mine`, { agree: true, number, notice_version: noticeVersion }),
+  stop: (teamId: number) => api.delete<OwnTexting>(`/teams/${teamId}/texting/mine`),
+  sendCode: (teamId: number) => api.post<OwnTexting>(`/teams/${teamId}/texting/mine/code`),
+  confirm: (teamId: number, code: string) => api.post<OwnTexting>(`/teams/${teamId}/texting/mine/confirm`, { code }),
+
+  adminGet: () => api.get<TextingAdmin>('/admin/texting'),
+  adminSave: (changes: TextingSettingsUpdate) => api.put<TextingAdmin>('/admin/texting', changes),
+  adminSetTeam: (teamId: number, enabled: boolean) => api.put<TextingAdmin>(`/admin/texting/teams/${teamId}`, { enabled }),
+  adminCheck: () => api.post<{ problems: string[] }>('/admin/texting/check'),
+};
+
 // ========== TEAMS ==========
 export interface TeamActions {
   see_tag_boards?: boolean;

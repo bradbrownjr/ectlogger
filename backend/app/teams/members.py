@@ -18,6 +18,7 @@ from app.teams.custom_fields import load_fields, load_values, record_values
 from app.teams.fields import APPOINTMENT_FIELDS, ASSIGNMENT_FIELDS, RESPONSE_FIELD_GROUPS
 from app.teams.history import record_team_history
 from app.teams.invites import invite_summary
+from app.teams.texting import left_team
 from app.teams.issued_items import item_response
 from app.teams.people import account_label, display_callsign, display_name
 from app.teams.policy import settings_dict
@@ -462,6 +463,7 @@ async def change_stage(db, membership, values, actor, access):
         ).limit(1))
         if has_admin is not None:
             await require_administrator(db, membership.team_id, excluding_member=membership.id)
+        await left_team(db, membership)
     if stage != membership.stage:
         record_event(db, "team.membership_stage_changed", actor, target_type="team", target_id=membership.team_id,
                      subject_user_id=membership.user_id,

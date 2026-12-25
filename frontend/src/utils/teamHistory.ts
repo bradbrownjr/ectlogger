@@ -98,6 +98,8 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'member.import_reversed': 'Undid an import on a record',
   'member.imported': 'Added a roster record by import',
   'member.self_exported': 'Downloaded their own record',
+  'member.texts_on': 'Signed up for texts',
+  'member.texts_off': 'Stopped getting texts',
   'member.updated': "Changed a member's details by import",
   'membership.account_deleted': "Unlinked a member's deleted account",
   'membership.appointment_approved': 'Approved an imported title',

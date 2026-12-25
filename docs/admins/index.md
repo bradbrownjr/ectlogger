@@ -4,7 +4,7 @@ summary: The admin panel of a running instance: who gets in, what the check-in f
 kind: Explanation
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-09
+revised: 2026-12-25
 review_by: 2027-09-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/
@@ -67,6 +67,8 @@ This path is for whoever holds the **Admin** role on an ECTLogger instance. Ever
 **[Training sessions](/docs/admins/training-sessions/)** — Posting a live training session so it shows in everyone's Help menu, and who can see its online meeting link.
 
 **[Supporting a team in admin mode](/docs/admins/teams-support/)** — What an admin can read of a team's roster in admin mode, what is written to the activity log, and what an admin can never do.
+
+**[Text messages](/docs/admins/texting/)** — Connecting a Twilio account, applying for a toll-free number, and choosing which teams can text their members.
 
 ## Not here
 
