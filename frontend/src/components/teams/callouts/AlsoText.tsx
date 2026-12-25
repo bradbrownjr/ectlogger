@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Checkbox, FormControlLabel, LinearProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Checkbox, FormControlLabel, LinearProgress, Link, Stack, Typography } from '@mui/material';
 import { teamCalloutApi, type TextPreview, type TextPreviewInput } from '../../../services/teamCallouts';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { textCost, WITHOUT_TEXT } from '../../../utils/callouts';
+import { SUPPORT_PAGE } from '../../../utils/support';
 import { personLabel } from '../../../utils/tagBoard';
 
 const TYPING_MS = 500;
@@ -48,7 +49,11 @@ export default function AlsoText({ teamId, ask, label = 'Also text people', chec
           </Box>
         </Box>}
         {short ? <Alert severity="warning">This needs {shown.count} texts, and {shown.left} are left this month. Clear {label}, and call them.</Alert>
-          : shown.count > 0 && <Alert severity="info">{textCost(shown.cost)}</Alert>}
+          : shown.count > 0 && <Alert severity="info">
+            {textCost(shown.cost)}
+            {/* A new tab, so what is typed here isn't lost. */}
+            {shown.support_open && <> If ECTLogger helps your team, please consider a <Link href={SUPPORT_PAGE} target="_blank" rel="noopener">donation</Link> toward its costs.</>}
+          </Alert>}
       </>}
     </Stack>}
   </Box>;

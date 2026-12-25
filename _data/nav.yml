@@ -208,6 +208,8 @@
       url: /docs/admins/teams-support/
     - title: Text messages
       url: /docs/admins/texting/
+    - title: The Support page
+      url: /docs/admins/support-page/
 
 - title: Self-hosting
   url: /docs/self-hosting/

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -17,6 +17,8 @@ import AppWordmark from './AppWordmark';
 import changelogData from '../changelog.json';
 import creditsData from '../credits.json';
 import { docsLink } from '../utils/docsLinks';
+import { SUPPORT_PAGE } from '../utils/support';
+import { supportApi } from '../services/api';
 
 interface AboutModalProps {
   open: boolean;
@@ -26,6 +28,15 @@ interface AboutModalProps {
 const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
   const version = changelogData.version;
   const honorableMentions = creditsData.honorable_mentions;
+
+  // The Support page is linked only where the site takes donations. If this can't be read, there is no link.
+  const [supportOpen, setSupportOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    let active = true;
+    supportApi.about().then(({ data }) => { if (active) setSupportOpen(data.open); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [open]);
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
@@ -69,6 +80,18 @@ const AboutModal: React.FC<AboutModalProps> = ({ open, onClose }) => {
               Privacy Policy
               <OpenInNewIcon sx={{ fontSize: 14 }} />
             </Link>
+            {supportOpen && (
+              <Link
+                href={SUPPORT_PAGE}
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                underline="hover"
+              >
+                Support ECTLogger
+                <OpenInNewIcon sx={{ fontSize: 14 }} />
+              </Link>
+            )}
           </Box>
 
           {/* ========== HONORABLE MENTIONS ========== */}

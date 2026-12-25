@@ -4819,3 +4819,40 @@ class TextReply(Base):
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), index=True)
     note = Column(EncryptedText(TEXTING_PURPOSE))
     received_at = Column(UTCDateTime, nullable=False)
+
+
+# ========== SUPPORT PAGE ==========
+# What the site costs to run and what came in, for the public page /support (routers/support.py). Nothing to do
+# with equipment given to a team, which is teams_ownership. Money is whole cents of SupportSettings.currency.
+
+class SupportSettings(Base):
+    """Admin > Support. One row, id 1. The page is open once kofi_name is set."""
+    __tablename__ = "support_settings"
+
+    id = Column(Integer, primary_key=True, default=1)
+    kofi_name = Column(String(50))
+    message = Column(Text, nullable=False, default="")  # plain text
+    currency = Column(String(3), nullable=False, default="USD")
+    updated_at = Column(UTCDateTime)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class SupportCost(Base):
+    """One thing the site pays for, by the month or the year."""
+    __tablename__ = "support_costs"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(80), nullable=False)
+    note = Column(String(200))
+    amount_cents = Column(BigInteger, nullable=False)
+    per = Column(String(5), nullable=False)  # month or year
+    position = Column(Integer, nullable=False)
+
+
+class SupportDonation(Base):
+    """What came in during one month, as a total. Never who gave it."""
+    __tablename__ = "support_donations"
+
+    id = Column(Integer, primary_key=True)
+    month = Column(String(7), nullable=False, unique=True)  # "2026-12"
+    amount_cents = Column(BigInteger, nullable=False)

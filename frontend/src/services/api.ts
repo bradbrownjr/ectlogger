@@ -1090,6 +1090,36 @@ export const textingApi = {
   adminCheck: () => api.post<{ problems: string[] }>('/admin/texting/check'),
 };
 
+// ========== SUPPORT PAGE ==========
+export type SupportCurrency = 'USD' | 'CAD' | 'GBP' | 'EUR' | 'AUD';
+export interface SupportCost { name: string; note?: string | null; amount_cents: number; per: 'month' | 'year' }
+/** month: "2026-12". */
+export interface SupportMonth { month: string; amount_cents: number }
+
+export type SupportPublic = { open: false } | {
+  open: true;
+  kofi_name: string;
+  message: string;
+  currency: SupportCurrency;
+  costs: SupportCost[];
+  /** The last twelve entered, newest first. */
+  donations: SupportMonth[];
+};
+
+export interface SupportForm { kofi_name: string; message: string; currency: SupportCurrency; costs: SupportCost[] }
+/** message is null until the first save. */
+export type SupportAdmin = Omit<SupportForm, 'kofi_name' | 'message'>
+  & { kofi_name: string | null; message: string | null; donations: SupportMonth[] };
+
+export const supportApi = {
+  about: () => api.get<SupportPublic>('/support'),
+  adminGet: () => api.get<SupportAdmin>('/admin/support'),
+  adminSave: (form: SupportForm) => api.put<SupportAdmin>('/admin/support', form),
+  adminSaveMonth: (month: string, amountCents: number) =>
+    api.put<SupportAdmin>(`/admin/support/donations/${month}`, { amount_cents: amountCents }),
+  adminRemoveMonth: (month: string) => api.delete<SupportAdmin>(`/admin/support/donations/${month}`),
+};
+
 // ========== TEAMS ==========
 export interface TeamActions {
   see_tag_boards?: boolean;

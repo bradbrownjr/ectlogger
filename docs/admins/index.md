@@ -70,6 +70,8 @@ This path is for whoever holds the **Admin** role on an ECTLogger instance. Ever
 
 **[Text messages](/docs/admins/texting/)** — Connecting a Twilio account, registering a phone number, and choosing which teams can text their members.
 
+**[The Support page](/docs/admins/support-page/)** — Opening a public page that says what the site costs to run and links to your Ko-fi page.
+
 ## Not here
 
 Everything about a specific net or schedule belongs to whoever manages it, not to you, and lives in [net managers](/docs/net-managers/). Server installation, restoring a backup, and TLS are in [self-hosting](/docs/self-hosting/).

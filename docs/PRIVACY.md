@@ -70,6 +70,12 @@ your number and the words of each text. When you text back about a deployment, y
 recorded, and your team's leaders can read a reply that isn't a plain answer. Your number and your agreement aren't shared with
 anyone else. The instance's own policy is at `/texting/privacy` on its site.
 
+## Donations
+
+If your instance has a Support page, it links to [Ko-fi](https://ko-fi.com/). Giving happens on Ko-fi, under
+Ko-fi's own privacy policy. ECTLogger sends Ko-fi nothing about you, and keeps only each month's
+total, typed in by an administrator, never who gave.
+
 ## Activity log and IP addresses
 
 ECTLogger keeps an activity log of actions that matter for security and moderation: signing in (and failed attempts), changes to your profile, password, two-factor settings, or email address, and actions that delete or change nets, schedules, roles, and accounts. Each entry records who did it, when, what changed, and the internet (IP) address and browser it came from.

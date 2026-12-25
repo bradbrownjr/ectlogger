@@ -90,7 +90,7 @@ The email has the title, the stage and what it asks, the **Answer by** time and 
 
 **Also text people** shows only when an administrator of the site has turned on [text messages](/docs/admins/texting/) for your team. It is off each time you save, so a text goes out only when you ask for one. Texts cost the site money, so keep them for emergencies and important events.
 
-Tick it and the page shows the exact text, how many people will get it, and about what it costs. Open **No text for** to see who won't get one and why. Only members who [signed up for texts](/docs/operators/your-team-record/#get-texts-from-ectlogger) get them, and you can't sign someone up. Call everyone else.
+Tick it and the page shows the exact text, how many people will get it, and about what it costs. If your site has a [Support page](/docs/admins/support-page/), there is a link to donate toward that. Open **No text for** to see who won't get one and why. Only members who [signed up for texts](/docs/operators/your-team-record/#get-texts-from-ectlogger) get them, and you can't sign someone up. Call everyone else.
 
 The text names your team and gives the stage, the title, the **Answer by** time and a link. An exercise says **EXERCISE**. It leaves out your instructions.
 

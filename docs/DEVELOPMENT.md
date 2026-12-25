@@ -1319,6 +1319,17 @@ was asked; `TeamCalloutRecipient` who that revision named;
 Tests: `tests/test_teams_callouts.py`, `callout_gate_cases.py`,
 `utils/callouts.test.ts`, `components/teams/callouts/CallListPrint.test.tsx`.
 
+## Support page
+
+`routers/support.py` serves the public `GET /support` and `/admin/support`; tables `support_settings` (one row), `support_costs`, `support_donations` (revision 0065). Call it `support` in code: "donations" already means equipment given to a team (`teams_ownership`).
+
+- **Closed until a Ko-fi name is saved**, and then the public answer is only `{"open": false}`. The project is open source, so no name, amount or cost is in the code or docs as a default.
+- `services/support.py::takes_donations` is the one test of whether to link to it. A link appears only in About and beside a deployment text's cost (`support_open` in the text preview). No banner, pop-up or goal bar.
+- The app never contacts Ko-fi: the page builds `https://ko-fi.com/<name>` from a name the server has checked. Months are typed in as totals; never store a donor's name, email or message.
+- Money is whole cents. Add up `yearCents` and divide only when showing a month (`utils/support.ts`).
+
+Tests: `tests/test_support_page.py`, `utils/support.test.ts`.
+
 ## Teams: text messages
 
 `services/texting.py` is the site's one Twilio account: settings (`TextingSettings`, one row, secrets encrypted), numbers, sending. `teams/texting.py` is who agreed. `routers/teams_texting.py` is the member's own sign-up and `routers/texting.py` the admin settings and the public read. `teams/callout_texts.py` sends deployments and reads replies; the two webhooks are in `routers/texting.py` (TEAM-ACTIVATION-CALLOUTS.md 5.15).

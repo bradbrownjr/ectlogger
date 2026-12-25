@@ -199,6 +199,8 @@ export interface TextPreview {
   /** Dollars, about. */
   cost: number;
   left: number;
+  /** The site has a Support page to mention. */
+  support_open: boolean;
   without: (CalloutPerson & { reason: 'no_account' | 'not_signed_up' | 'same_phone' })[];
 }
 

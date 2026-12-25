@@ -20,7 +20,7 @@ from sqlalchemy import func, select, update
 
 from app.config import settings
 from app.models import (
-    Team, TeamCalloutAnswer, TeamHistory, TextConsent, TextMessage, TextNumber, TextReply,
+    SupportSettings, Team, TeamCalloutAnswer, TeamHistory, TextConsent, TextMessage, TextNumber, TextReply,
 )
 from app.services import texting as X
 from app.teams import callout_texts as T
@@ -135,6 +135,14 @@ async def test_the_words(t):
     assert ASK not in body and "Reply 1 if available, 2 if not, 3 for a call." in body
     assert X.segments(body) == 2  # plain letters, not 70 to a segment
     assert sent["StatusCallback"].startswith(f"{HERE}{X.STATUS_PATH}?m=") and sent["ValidityPeriod"] == "3600"
+
+
+async def test_the_preview_says_whether_the_site_takes_donations(t, db):
+    ask = {"title": "Storm standby", "stage": "standby", "audience": {"kind": "team"}}
+    assert (await t.call("POST", "/text-preview", ask))["support_open"] is False
+    db.add(SupportSettings(id=1, kofi_name="example_ect"))
+    await db.commit()
+    assert (await t.call("POST", "/text-preview", ask))["support_open"] is True
 
 
 async def test_the_preview_is_what_goes(t):

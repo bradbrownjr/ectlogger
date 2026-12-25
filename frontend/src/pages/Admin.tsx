@@ -19,6 +19,7 @@ import MailIcon from '@mui/icons-material/Mail';
 import BackupIcon from '@mui/icons-material/Backup';
 import HistoryIcon from '@mui/icons-material/History';
 import SmsIcon from '@mui/icons-material/Sms';
+import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism';
 import { useAuth } from '../contexts/AuthContext';
 import AdminUsersTab from '../components/admin/AdminUsersTab';
 import AdminContactsTab from '../components/admin/AdminContactsTab';
@@ -30,6 +31,7 @@ import AdminBrandingTab from '../components/admin/AdminBrandingTab';
 import AdminTrafficTab from '../components/admin/AdminTrafficTab';
 import AdminBackupsTab from '../components/admin/AdminBackupsTab';
 import AdminTextingTab from '../components/admin/AdminTextingTab';
+import AdminSupportTab from '../components/admin/AdminSupportTab';
 import AdminActivityTab, { ActivityPerson } from '../components/admin/AdminActivityTab';
 
 interface TabPanelProps {
@@ -55,7 +57,7 @@ function TabPanel(props: TabPanelProps) {
 
 // Tab order. `?tab=<key>` opens a tab directly (the backup alert emails link
 // to /admin/users?tab=backups); the index is the position in this list.
-const TAB_KEYS = ['users', 'contacts', 'fields', 'frequencies', 'security', 'maintenance', 'branding', 'traffic', 'backups', 'activity', 'texting'];
+const TAB_KEYS = ['users', 'contacts', 'fields', 'frequencies', 'security', 'maintenance', 'branding', 'traffic', 'backups', 'activity', 'texting', 'support'];
 
 const Admin: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -167,6 +169,7 @@ const Admin: React.FC = () => {
           <Tab label="Backups" id="admin-tab-8" aria-controls="admin-tabpanel-8" icon={<BackupIcon />} iconPosition="start" />
           <Tab label="Activity" id="admin-tab-9" aria-controls="admin-tabpanel-9" icon={<HistoryIcon />} iconPosition="start" />
           <Tab label="Texting" id="admin-tab-10" aria-controls="admin-tabpanel-10" icon={<SmsIcon />} iconPosition="start" />
+          <Tab label="Support" id="admin-tab-11" aria-controls="admin-tabpanel-11" icon={<VolunteerActivismIcon />} iconPosition="start" />
         </ScrollableTabs>
 
         {/* ========== TAB 0: USERS ========== */}
@@ -233,6 +236,11 @@ const Admin: React.FC = () => {
         {/* ========== TAB 10: TEXTING ========== */}
         <TabPanel value={tabValue} index={10}>
           <AdminTextingTab showSnackbar={showSnackbar} />
+        </TabPanel>
+
+        {/* ========== TAB 11: SUPPORT ========== */}
+        <TabPanel value={tabValue} index={11}>
+          <AdminSupportTab showSnackbar={showSnackbar} />
         </TabPanel>
       </Paper>
 

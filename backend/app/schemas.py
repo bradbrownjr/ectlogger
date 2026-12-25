@@ -7892,6 +7892,7 @@ class CalloutTextPreview(BaseModel):
     count: int
     cost: float  # dollars, about
     left: int  # deployment texts left this month
+    support_open: bool  # whether the site has a Support page to mention
     without: list[CalloutTextWithout]
 
 
@@ -10495,3 +10496,56 @@ class TextingTeamUpdate(BaseModel):
 
 class TextingCheck(BaseModel):
     problems: list[str]
+
+
+# ========== SUPPORT PAGE (routers/support.py) ==========
+
+SupportCurrency = Literal["USD", "CAD", "GBP", "EUR", "AUD"]
+
+
+class SupportCostFields(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, from_attributes=True)
+    name: str = Field(min_length=1, max_length=80)
+    note: str | None = Field(None, max_length=200)
+    amount_cents: Cents
+    per: Literal["month", "year"]
+
+
+class SupportMonth(BaseModel):
+    """What came in during one month, as a total."""
+    model_config = ConfigDict(from_attributes=True)
+    month: str  # "2026-12"
+    amount_cents: int
+
+
+class SupportPublic(BaseModel):
+    """For anyone. Nothing but "open: false" where the site takes no donations."""
+    open: bool
+    kofi_name: str | None = None
+    message: str | None = None
+    currency: SupportCurrency | None = None
+    costs: list[SupportCostFields] | None = None
+    donations: list[SupportMonth] | None = None  # the last twelve entered, newest first
+
+
+class SupportAdmin(BaseModel):
+    """Admin > Support. message is null until the first save."""
+    kofi_name: str | None
+    message: str | None
+    currency: SupportCurrency
+    costs: list[SupportCostFields]
+    donations: list[SupportMonth]
+
+
+class SupportUpdate(BaseModel):
+    """The whole form: the costs replace the saved ones, in this order."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    kofi_name: str = Field(max_length=200)  # a page name or its address; "" closes the page
+    message: str = Field(max_length=1000)
+    currency: SupportCurrency
+    costs: list[SupportCostFields] = Field(max_length=50)
+
+
+class SupportMonthUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount_cents: Cents

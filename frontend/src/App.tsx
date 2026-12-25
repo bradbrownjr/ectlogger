@@ -33,6 +33,7 @@ import Ics205Page from './pages/Ics205';
 import ScheduleStatistics from './pages/ScheduleStatistics';
 import Unsubscribe from './pages/Unsubscribe';
 import { TextingPrivacy, TextingSignUp, TextingTerms } from './pages/Texting';
+import Support from './pages/Support';
 import ScheduleHome from './pages/ScheduleHome';
 import Tablet from './pages/Tablet';
 import { LIGHT_INFO, LIGHT_WARNING } from './theme/themes';
@@ -281,6 +282,8 @@ const AppRoutes: React.FC = () => {
           <Route path="/texting" element={<TextingSignUp />} />
           <Route path="/texting/terms" element={<TextingTerms />} />
           <Route path="/texting/privacy" element={<TextingPrivacy />} />
+          {/* Public: what the site costs to run, and a link to donate */}
+          <Route path="/support" element={<Support />} />
           {/* A schedule's shared subscribe link. Public: opens the schedule home page. */}
           <Route path="/subscribe/:scheduleId" element={<SubscribeRedirect />} />
           <Route path="/dashboard" element={<Dashboard />} />

@@ -32,6 +32,7 @@ from app.models import (
     TextMessage, TextNumber, TextReply, User,
 )
 from app.services import texting as X
+from app.services.support import takes_donations
 from app.teams import access as A
 from app.teams import texting as TX
 from app.teams.constants import TEAMMATE_STAGES
@@ -131,6 +132,7 @@ async def preview(db, team, zone, people, *, exercise, stage, title, answer_by, 
     return dict(
         body=body if callout_id else words(team, "...", **say), segments=each, count=len(texts),
         cost=round(len(texts) * each * X.SEGMENT_COST, 2), left=await X.left_for(db, site, team) if site else 0,
+        support_open=await takes_donations(db),
         without=[dict(**by_id[member.id].identity, reason=why) for member, why in without])
 
 

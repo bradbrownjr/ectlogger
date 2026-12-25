@@ -89,7 +89,7 @@ export const WITHOUT_TEXT: Record<TextPreview['without'][number]['reason'], stri
 };
 /** Said beside the cost, to whoever is about to send (wording: Brad, 2026-12-25). */
 export const textCost = (dollars: number) => 'Texts cost money to send, so please keep them for emergencies and important events. '
-  + `This one costs about $${Math.max(dollars, 0.01).toFixed(2)}. If ECTLogger helps your team, please consider a donation toward its costs.`;
+  + `This one costs about $${Math.max(dollars, 0.01).toFixed(2)}.`;
 
 /** Why somebody is on the call list. */
 export function toCallReason(person: Pick<CalloutListedPerson, 'to_call' | 'answers'>): string {

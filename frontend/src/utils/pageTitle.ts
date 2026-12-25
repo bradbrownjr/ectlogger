@@ -20,6 +20,7 @@ export const PAGE_TITLES: readonly PageTitle[] = [
   { path: '/texting', title: 'Text messages' },
   { path: '/texting/terms', title: 'Text message terms' },
   { path: '/texting/privacy', title: 'Text message privacy' },
+  { path: '/support', title: 'Support ECTLogger' },
   { path: '/subscribe/:scheduleId', title: 'Subscribe' },
   { path: '/nets/create', title: 'Create a net' },
   { path: '/nets/:netId', title: 'Net', named: true },
