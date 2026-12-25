@@ -36,8 +36,11 @@ async def _fldigi_net(db, owner) -> Net:
     voice = Frequency(frequency="146.520", mode="FM")
     data = Frequency(frequency="145.090", mode="Packet")
     net = Net(name="Manchester ARES", owner_id=owner.id, status=NetStatus.CLOSED,
-              field_config=json.dumps(FIELD_CONFIG), frequencies=[voice, data])
+              field_config=json.dumps(FIELD_CONFIG), frequencies=[voice])
     db.add(net)
+    await db.flush()
+    # One at a time: links saved together go in in no set order
+    net.frequencies.append(data)
     await db.flush()
     db.add_all([
         CheckIn(net_id=net.id, callsign="W1PINE", name="Alex", location="Bedford, NH", feedback="Good copy",
