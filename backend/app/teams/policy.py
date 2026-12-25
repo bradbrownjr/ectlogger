@@ -170,8 +170,14 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     PolicyEntry("section_share.deputy_named", True, GRANT_TEAM_ADMIN, "5.22", "Share whether a deputy is named"),
     PolicyEntry("section_share.county_sheet", True, GRANT_TEAM_ADMIN, "5.23", "Share the county information sheet"),
     PolicyEntry("section_share.eoc_radio", True, GRANT_TEAM_ADMIN, "5.23", "Share what your EOC can work by radio"),
+    PolicyEntry("section_share.exercises", True, GRANT_TEAM_ADMIN, "5.22", "Share exercise results"),
+    PolicyEntry("exercises.team_goal", None, GRANT_TEAM_ADMIN, "5.16", "Exercises each year for the team"),
+    PolicyEntry("exercises.member_goal", None, GRANT_TEAM_ADMIN, "5.16", "Exercises each year for each member"),
     PolicyEntry("section_share.capabilities", True, GRANT_TEAM_ADMIN, "5.22", "Share capability counts"),
 )}
+
+
+EXERCISE_GOAL_KEYS = ("exercises.team_goal", "exercises.member_goal")
 
 
 # Changed by choosing a starting point on Manage > Training, never by the

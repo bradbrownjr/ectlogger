@@ -439,6 +439,23 @@ def may_see_section_capabilities(a: TeamAccess) -> bool:
     return may_see_counties(a)
 
 
+def may_see_section_exercises(a: TeamAccess) -> bool:
+    """Read or download one year of exercises shared by the counties."""
+    return may_see_counties(a)
+
+
+def may_see_team_exercises(a: TeamAccess) -> bool:
+    return may_see_tag_boards(a) or may_see_section_exercises(a)
+
+
+def may_see_exercise_member_counts(a: TeamAccess) -> bool:
+    return may_see_tag_boards(a) and a.is_roster_staff
+
+
+def may_see_own_exercise_count(a: TeamAccess) -> bool:
+    return may_see_tag_boards(a)
+
+
 def may_manage_section_meeting_attendance(a: TeamAccess) -> bool:
     return may_manage_counties(a)
 

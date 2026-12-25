@@ -4510,6 +4510,7 @@ class TeamOwnSectionLink(BaseModel):
 class TeamDetailActions(TeamActions):
     see_section_calendar: bool
     see_section_meeting_attendance: bool = False
+    see_team_exercises: bool
     see_section_capabilities: bool = False
 
 
@@ -4777,6 +4778,88 @@ class CapabilityShare(BaseModel):
     counts: list[CapabilityCounts]
 
 
+ExerciseType = Literal["seminar", "workshop", "tabletop", "game", "drill", "functional", "full-scale"]
+ExerciseMode = Literal["at_table", "from_home", "deployed"]
+ExerciseNumber = Annotated[int, Field(strict=True, ge=0, le=2_147_483_647)]
+
+
+class ExerciseSettings(BaseModel):
+    exercise_type: ExerciseType | None = None
+    modes: list[ExerciseMode] = Field(default_factory=list, max_length=3)
+    message_goal: ExerciseNumber | None = None
+    messages_passed: ExerciseNumber | None = None
+    counts_as_exercise: bool = False
+
+
+class ExerciseChange(ExerciseSettings):
+    version: int = Field(ge=0)
+
+
+class ExerciseEditor(ExerciseChange):
+    may_mark: bool
+    filed_messages: int | None
+
+
+class ExerciseLine(BaseModel):
+    name: str
+    date: date
+    status: Literal["planned", "started", "finished"]
+    exercise_type: ExerciseType | None
+    modes: list[ExerciseMode]
+    took_part: int
+    message_goal: int | None
+    messages_passed: int | None
+    report_written: bool | None
+    to_fix: int
+
+
+class ExerciseCounty(BaseModel):
+    name: str
+    finished: int
+    planned: int
+    took_part: int
+    message_goal: int | None
+    messages_passed: int | None
+    exercises: list[ExerciseLine]
+
+
+class ExerciseProgress(BaseModel):
+    year: int
+    count: int
+    goal: int | None
+
+
+class ExercisePerson(BaseModel):
+    membership_id: int
+    name: str
+    callsign: str | None
+
+
+class ExerciseMemberCount(ExercisePerson):
+    count: int
+
+
+class TeamExerciseLine(ExerciseLine):
+    kind: Literal["planned", "board", "net"]
+    id: int
+    url: str | None
+    people: list[ExercisePerson] | None
+    may_edit: bool
+
+
+class ExerciseYear(BaseModel):
+    year: int
+    current_year: int
+    team_name: str
+    goal: int | None
+    finished: int
+    own: ExerciseProgress | None
+    member_goal: int | None
+    members: list[ExerciseMemberCount] | None
+    exercises: list[TeamExerciseLine]
+    counties: list[ExerciseCounty] | None
+
+
 class TeamSectionShare(BaseModel):
     leadership: list[TeamSectionPerson] | None = None
     member_list: list[TeamSectionPerson] | None = None
@@ -4785,6 +4868,7 @@ class TeamSectionShare(BaseModel):
     net_participation: int | None = None
     meeting_attendance: list[SectionMeetingLine] | None = None
     capabilities: CapabilityShare | None = None
+    exercises: ExerciseCounty | None = None
 
 
 class TeamMemberCreate(BaseModel):
@@ -5760,6 +5844,7 @@ class TeamBackgroundCheckInfo(BaseModel):
 
 
 class TeamMemberResponse(BaseModel):
+    exercise_progress: ExerciseProgress | None = None
     invite: TeamMemberInviteSummary | None = None
     id: int
     actions: TeamMemberActions
