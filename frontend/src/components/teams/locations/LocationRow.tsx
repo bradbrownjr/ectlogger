@@ -33,7 +33,7 @@ function LocationFacts({ location, staff, onOpen }: { location: TeamLocation; st
       {location.archived && <Chip size="small" variant="outlined" label="Archived" />}
     </Box>
     {/* Everybody who sees the location: they may be sent there. Nothing shows when nothing is stated. */}
-    {location.radio_capabilities.length > 0 && <SiteRadioLines lines={location.radio_capabilities} />}
+    {location.radio_capabilities.length > 0 && <Box sx={{ typography: 'body2' }}><SiteRadioLines lines={location.radio_capabilities} /></Box>}
     {location.shares_station && <Typography variant="body2" color="text.secondary">Takes part in SHARES</Typography>}
     {/* Staff only: the server sends these to team staff alone. */}
     {location.address && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}><Sensitive kind="address" value={location.address} /></Typography>}
