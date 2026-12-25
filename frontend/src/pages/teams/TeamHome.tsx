@@ -81,20 +81,21 @@ export default function TeamHome() {
   const [starting, setStarting] = useState<Planned>();
   const [reload, setReload] = useState(0);
 
+  // Section leadership reads the share here. The team's roster staff have the roster instead.
+  const readsShare = team?.kind === 'team' && team.actions.see_section_share && !team.actions.see_full_roster;
+  const readsLinks = team?.kind === 'section' && team.actions.see_members_view;
+  const readsRequest = isAuthenticated && team?.actions.see_members_view;
+  const loaded = team?.id;
   useEffect(() => {
-    if (!team) return;
+    if (!loaded) return;
     let active = true;
-    const id = team.id;
+    setExtraError('');
     const fail = () => { if (active) setExtraError('Could not load all team information.'); };
-    // Section leadership reads the share here. The team's roster staff have the roster instead.
-    if (team.kind === 'team' && team.actions.see_section_share && !team.actions.see_full_roster)
-      void teamApi.sectionShare(id).then(({ data }) => { if (active) setShare(data); }).catch(fail);
-    if (team.kind === 'section' && team.actions.see_members_view)
-      void teamApi.sectionLinks(id).then(({ data }) => { if (active) setLinks(data); }).catch(fail);
-    if (isAuthenticated && team.actions.see_members_view)
-      void teamAdminRequestApi.get(id).then(({ data }) => { if (active) setAdminRequest(data); }).catch(() => undefined);
+    if (readsShare) void teamApi.sectionShare(loaded).then(({ data }) => { if (active) setShare(data); }).catch(fail);
+    if (readsLinks) void teamApi.sectionLinks(loaded).then(({ data }) => { if (active) setLinks(data); }).catch(fail);
+    if (readsRequest) void teamAdminRequestApi.get(loaded).then(({ data }) => { if (active) setAdminRequest(data); }).catch(() => undefined);
     return () => { active = false; };
-  }, [team, isAuthenticated, reload]);
+  }, [loaded, readsShare, readsLinks, readsRequest, reload]);
 
   const requestChanged = () => {
     setReload((value) => value + 1);
@@ -138,8 +139,8 @@ export default function TeamHome() {
       {/* Only team administrators of an open team may work through setup. */}
       {isAuthenticated && team.actions.manage_grants && <GettingStarted teamId={team.id} userId={user?.id}
         setupUnfinished={Boolean(team.setup_unfinished)} />}
-      {share && team.actions.see_section_share && !team.actions.see_full_roster && <SectionSummary share={share} />}
-      {links && team.actions.see_members_view && <SectionLinks links={links} />}
+      {share && readsShare && <SectionSummary share={share} />}
+      {links && readsLinks && <SectionLinks links={links} />}
       {starting && <StartPlanned team={team.id} plan={starting} dismiss={() => setStarting(undefined)} go={(started) => {
         reloadActivities(); navigate(activityPath(team.id, started));
       }} />}

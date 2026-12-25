@@ -4,7 +4,7 @@ summary: Writing down or importing the channels a team uses in an emergency, wha
 kind: How-to
 audience: Team administrators and library editors
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-25
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/radio-plan/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/radio-plan/
 
 A radio plan says where your team meets on the air when something happens: the primary channel, what to try next when it fails, when to listen, and who may move everyone. A team can have several, such as "Storm activation" and "SKYWARN".
 
-Open them from the team's page: the **Radio plans** tile, which also says how many plans and drafts there are.
+Open them from the team's page: **Radio**, then **Radio plans**. The menu also says how many plans and drafts there are.
 
 ## Write a plan
 

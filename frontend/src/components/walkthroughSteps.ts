@@ -107,7 +107,7 @@ export const OPERATOR_STEPS: WalkthroughStep[] = [
     title: 'Your team',
     body:
       'Teams lists the teams you are on. Open yours to see what is happening now: Tag me in when you arrive at a meeting. ' +
-      'My record holds your own details, and the cards lead to everything else.',
+      'My record holds your own details, and the bar under the team\'s name leads to everything else.',
     learnMore: '/docs/operators/your-team-record/',
   },
   {
@@ -194,7 +194,7 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
     title: 'Run a team',
     body:
       'Press the + button on the Teams page to start one. Getting started on its page walks you through adding members and setting it up. ' +
-      'Activities is where you start or plan a meeting, drill or activation.',
+      'Under Activities, choose Open now to start or plan a meeting, drill or activation.',
     learnMore: '/docs/team-leads/setting-up-a-team/',
   },
   {

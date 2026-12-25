@@ -4,7 +4,7 @@ summary: Listing the shelters, EOCs, points of distribution and other places a t
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-18
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/locations/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/locations/
 
 A team supports places: the county EOC, the shelters and points of distribution (PODs) the EMA may ask it to staff, a hospital, a fire station. The **Locations** page keeps each one by name and type, with an address, coordinates and notes for the team's staff.
 
-Open it from the team's page: the **Locations** tile, which also says how many locations the team has and how many it supports. Team administrators add, change, archive and import. Everyone else on the team reads.
+Open it from the team's page: **Radio**, then **Locations**. The menu also says how many locations the team has and how many it supports. Team administrators add, change, archive and import. Everyone else on the team reads.
 
 ## Add a location
 

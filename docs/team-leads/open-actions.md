@@ -4,7 +4,7 @@ summary: One list of what a team still has to do, who has it and by when, how ea
 kind: How-to
 audience: Team administrators, roster managers and library editors
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-25
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/open-actions/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/open-actions/
 
 A drill shows that the shelter radio has a bad battery. Open actions is where the team writes that down, says who will fix it and by when, and records how it was fixed.
 
-Open the list from the team's page: the **Open actions** tile, which also says how many are open and how many are overdue. Every teammate can read it.
+Open the list from the team's page: **Activities**, then **Open actions**. The menu also says how many are open and how many are overdue. Every teammate can read it.
 
 ## Add an action
 

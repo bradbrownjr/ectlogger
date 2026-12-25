@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { countySheetApi, teamAgencyApi, teamApi, teamAssetApi, teamCoverageApi, teamLibraryApi, teamLocationApi, type TeamDetail, type TeamIdentity } from '../../services/api';
 import { teamCalloutApi } from '../../services/teamCallouts';
 import { teamOpenActionApi } from '../../services/teamOpenActions';
@@ -12,8 +12,12 @@ import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText
 import { openTeamSocket } from '../../utils/teamSocket';
 import type { AreaSummaries } from './teamAreas';
 
-// Use the same reads as the old cards, in the route layout so an area change does not repeat them.
-export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boolean, adminModeOpen: boolean) {
+// ========== WHAT THE BAR SAYS ABOUT EACH AREA ==========
+// Read once in the route layout, then again as people move: leaving an area reads that area's own line, since it
+// may have changed there, and arriving at the overview reads them all. What is shown stays up until the answer comes.
+// `segment` is the first part of the address under the team ('' on the overview); `live` is off on deeper pages,
+// which have their own sockets and no bar to keep current.
+export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boolean, adminModeOpen: boolean, segment: string, live: boolean) {
   const id = team?.id;
   const members = team?.actions.see_members_view;
   const counties = team?.actions.see_counties;
@@ -28,32 +32,27 @@ export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boo
   const [revision, setRevision] = useState(0);
   const reloadActivities = useCallback(() => setRevision((value) => value + 1), []);
 
-  useEffect(() => {
+  const readAreas = useCallback((only?: string) => {
     if (!id) return;
-    let active = true;
-    setSummaries({});
-    setLocations([]);
-    const keep = (part: AreaSummaries) => { if (active) setSummaries((current) => ({ ...current, ...part })); };
-    // An unavailable summary falls back to the area's plain description.
-    const ignore = () => undefined;
-    void teamLibraryApi.list(id).then(({ data }) => keep({ library: libraryTileText(data.items) })).catch(ignore);
-    if (counties) void countySheetApi.counties(id).then(({ data }) => keep({ counties: countiesTileText(data.counties) })).catch(ignore);
-    if (members) {
-      void teamAssetApi.list(id).then(({ data }) => keep({ equipment: equipmentTileText(data.items) })).catch(ignore);
-      void teamAgencyApi.list(id).then(({ data }) => keep({ agencies: agenciesTileText(data.agencies) })).catch(ignore);
-      void teamOpenActionApi.list(id).then(({ data }) => keep({ openActions: openActionsTileText(data.open) })).catch(ignore);
-      void teamRadioPlanApi.list(id).then(({ data }) => keep({ radioPlans: radioPlansTileText(data.plans) })).catch(ignore);
-      void teamLocationApi.list(id).then(({ data }) => {
-        if (active) setLocations(data.locations);
+    const keep = (part: AreaSummaries) => setSummaries((current) => ({ ...current, ...part }));
+    const reads: Record<string, false | undefined | (() => Promise<void>)> = {
+      library: () => teamLibraryApi.list(id).then(({ data }) => keep({ library: libraryTileText(data.items) })),
+      counties: counties && (() => countySheetApi.counties(id).then(({ data }) => keep({ counties: countiesTileText(data.counties) }))),
+      equipment: members && (() => teamAssetApi.list(id).then(({ data }) => keep({ equipment: equipmentTileText(data.items) }))),
+      agencies: members && (() => teamAgencyApi.list(id).then(({ data }) => keep({ agencies: agenciesTileText(data.agencies) }))),
+      'open-actions': members && (() => teamOpenActionApi.list(id).then(({ data }) => keep({ openActions: openActionsTileText(data.open) }))),
+      'radio-plans': members && (() => teamRadioPlanApi.list(id).then(({ data }) => keep({ radioPlans: radioPlansTileText(data.plans) }))),
+      locations: members && (() => teamLocationApi.list(id).then(({ data }) => {
+        setLocations(data.locations);
         keep({ locations: locationsTileText(data) });
-      }).catch(ignore);
-      void teamCoverageApi.get(id).then(({ data }) => keep({ coverage: coverageTileText(data) })).catch(ignore);
+      })),
+      coverage: members && (() => teamCoverageApi.get(id).then(({ data }) => keep({ coverage: coverageTileText(data) }))),
       // Support mode has no record of its own.
-      if (authenticated && !adminModeOpen) void teamApi.me(id).then(({ data }) => keep({ myRecord: data.membership_id ?? undefined })).catch(ignore);
-    }
-    return () => { active = false; };
+      members: members && authenticated && !adminModeOpen && (() => teamApi.me(id).then(({ data }) => keep({ myRecord: data.membership_id ?? undefined }))),
+    };
+    // An unavailable summary falls back to the area's plain description.
+    for (const [area, read] of Object.entries(reads)) if (read && (only === undefined || only === area)) void read().catch(() => undefined);
   }, [id, members, counties, authenticated, adminModeOpen]);
-
   useEffect(() => {
     if (!id || !members) return;
     let active = true;
@@ -72,7 +71,7 @@ export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boo
   }, [id, allowed, revision]);
 
   useEffect(() => {
-    if (!id || !allowed) return;
+    if (!id || !allowed || !live) return;
     let timer = 0;
     const soon = () => { timer ||= window.setTimeout(() => { timer = 0; reloadActivities(); }, 1000); };
     const close = openTeamSocket(`tag-boards/team/${id}`, {
@@ -81,7 +80,20 @@ export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boo
       dropped: () => undefined,
     });
     return () => { window.clearTimeout(timer); close(); };
-  }, [id, allowed, reloadActivities]);
+  }, [id, allowed, live, reloadActivities]);
+
+  // After the reads above, so what is open and coming up isn't kept waiting by the bar's own lines.
+  useEffect(() => readAreas(), [readAreas]);
+
+  // ---------- Moving between areas ----------
+  const last = useRef(segment);
+  useEffect(() => {
+    const left = last.current;
+    last.current = segment;
+    if (left === segment) return;
+    readAreas(segment ? left : undefined);
+    if (!segment || left === 'deployments') reloadCallouts();
+  }, [segment, readAreas, reloadCallouts]);
 
   return { summaries: { ...summaries, callouts: members ? callouts : undefined }, reloadCallouts, locations: members ? locations : [], boards: allowed ? boards : undefined, plans: allowed ? plans : undefined, reloadActivities };
 }

@@ -107,7 +107,7 @@ Added 2026-12-23 with the Teams review. Many people running a team are retired v
 
 The team bar is the way into a team's areas. It stays below the team title on the dashboard and the first page of each area. It marks the current area and shows the same links to each viewer throughout the team. Use tabs for views of one thing, such as a member's record.
 
-On the dashboard, deployment alerts that need an answer come first. Open activities come first among the panels. A row can link to the activity, record, or task it names. See `components/teams/TeamWorkspace.tsx` and `pages/teams/TeamHome.tsx`.
+On the dashboard, deployment alerts that need an answer come first. Open activities come first among the panels. Each shows up to eight of the people in, starting with anyone overdue, and links to the activity for the rest. A row can link to the activity, record, or task it names. See `components/teams/TeamWorkspace.tsx` and `pages/teams/TeamHome.tsx`.
 
 ### Few Buttons, Then More
 
@@ -703,7 +703,7 @@ const handleTouchEnd = (e: React.TouchEvent) => {
 - 36 px high with a mouse, 44 px on a phone or any touch screen. The icon carries the primary color and the words the text color.
 - Its background and border are theme tokens, so it needs no dark-mode case.
 
-The team bar uses the same measured row for navigation. Overview and the section links come first, with the viewer's own record and staff links at the right. Each menu lists the areas with their short status. The current link has `aria-current="page"`, and its menu button takes the same highlight. Narrow screens put the links that do not fit into **All areas**, with two columns and touch rows of at least 44 px. Hide the bar in print. The sign-in tablet has its own route outside the app layout.
+The team bar uses the same measured row for navigation. Overview and the section links come first, with the viewer's own record and staff links at the right. Each menu lists the areas with their short status. The current link has `aria-current="page"`, and its menu button takes the same highlight. Narrow screens put the links that do not fit into **All areas**, with two columns and touch rows of at least 44 px. Hide the bar in print. The sign-in tablet has its own route outside the app layout. The description shows on the overview only, so an area's own title stays near the top. The title and bar stay on screen while the team is read again, and each area's status is read again when somebody leaves that area (`components/teams/useTeamAreaData.ts`).
 
 ## Page Width
 

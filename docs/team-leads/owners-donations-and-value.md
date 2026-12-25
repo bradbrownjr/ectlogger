@@ -4,7 +4,7 @@ summary: Recording who owns each piece of team equipment, how it came in and wha
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-25
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/owners-donations-and-value/
@@ -16,7 +16,7 @@ A team's gear often belongs to someone else. The county emergency management age
 
 ECTLogger prepares documents and reminders. It files nothing with the IRS or a grant agency. **Have the club's accountant confirm anything about taxes.** This page repeats what the sources below say and does not add to them.
 
-Team administrators and equipment managers see and change everything here, except an owner's name, which every teammate reads with the equipment list. Open the list from the team's **Equipment** tile; **Owners** is the button beside its title.
+Team administrators and equipment managers see and change everything here, except an owner's name, which every teammate reads with the equipment list. Open the list with **Equipment** on the team's page; **Owners** is the button beside its title.
 
 ## Owners
 

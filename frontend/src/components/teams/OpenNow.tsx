@@ -17,6 +17,7 @@ import { dashboardHeading } from './dashboardHeading';
 
 const desktop = { display: { xs: 'none', lg: 'table-cell' } };
 const phone = { display: { xs: 'table-cell', lg: 'none' } };
+const SHOWN = 8;
 const rowActions = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5 };
 
 // ========== OPEN NOW ==========
@@ -44,7 +45,11 @@ function OpenActivity({ teamId, initial, locations, reload }: {
   const [failure, setFailure] = useState('');
   const api = tagBoards(teamId);
   const board = view.actions.see_people && !view.closed_at ? ('tags' in view ? view : undefined) : undefined;
-  const people = board?.tags.filter((row) => isOpen(row) && row.state === 'in') ?? [];
+  // A big drill can have dozens in. Whoever is overdue or hasn't been heard from comes first, then the viewer's own row, and the
+  // activity's page has everyone.
+  const everyone = board?.tags.filter((row) => isOpen(row) && row.state === 'in') ?? [];
+  const rank = (row: Visit) => (row.overdue || row.not_heard ? 0 : row.actions.tag_out ? 1 : 2);
+  const people = [...everyone].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
   const link = activityPath(teamId, view.id);
   // The list can supply a newer count for a viewer whose detail is still loading.
   const counts = board ?? initial;
@@ -121,7 +126,7 @@ function OpenActivity({ teamId, initial, locations, reload }: {
       {view.actions.tag_in && <Button variant="contained" busy={acting} onClick={tagIn}>Tag me in</Button>}
       {board?.actions.start_roll_call && <Button variant="outlined" busy={acting}
         onClick={() => void act(async () => changed((await api.startRollCall(view.id)).data))}>Roll call</Button>}
-      <LinkButton component={RouterLink} to={link} variant="outlined" sx={{ minHeight: { xs: 44, sm: 36 }, '@media (pointer: coarse)': { minHeight: 44 } }}>Open activity</LinkButton>
+      <LinkButton component={RouterLink} to={link} variant="outlined" sx={{ minHeight: 44 }}>{everyone.length > SHOWN ? `Open activity, all ${everyone.length} in` : 'Open activity'}</LinkButton>
     </Box>
     {move.prompt}
     {command && <BoardDialog key={command.kind} team={teamId} board={view} locations={locations} command={command}

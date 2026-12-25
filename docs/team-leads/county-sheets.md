@@ -4,7 +4,7 @@ summary: One page per county for your section, with its EC, alternates, agencies
 kind: How-to
 audience: Team administrators and section leaders
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/county-sheets/
@@ -40,7 +40,7 @@ To stop sharing it, turn off **Share the county information sheet** on the same 
 
 ## Read every county's sheet
 
-Section leaders see a **Counties** tile on the section team's page. A linked team is on the list as soon as its link is accepted.
+Section leaders see **Counties** in the bar on the section team's page. A linked team is on the list as soon as its link is accepted.
 
 - Each county shows its EC, what isn't stated yet, and when it was last confirmed.
 - **Sheet** opens the whole sheet. **Download PDF** makes a page to print.

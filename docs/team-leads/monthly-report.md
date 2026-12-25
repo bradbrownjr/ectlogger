@@ -4,7 +4,7 @@ summary: The ARRL ARES Form 2 monthly EC report. Where each item comes from, cha
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/monthly-report/
@@ -19,7 +19,7 @@ Team administrators and roster managers can read the report. Team administrators
 ## Open the report
 
 1. Click **Teams** in the top bar and open your team.
-2. Open the **Hours** tile.
+2. Click **Activities**, then **Hours**.
 3. Click **Monthly report**.
 
 The page opens on last month. Choose another with **Month** and **Year**. Dates are in the team's time zone, and an activity belongs to the month it started in. You can read the current month, but you can't mark it as submitted until it is over.

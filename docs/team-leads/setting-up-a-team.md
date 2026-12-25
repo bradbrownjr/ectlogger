@@ -4,7 +4,7 @@ summary: Starting a team, the Setup steps and the decision log, the Getting star
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/setting-up-a-team/
@@ -222,11 +222,11 @@ On the section team's side, a section team's administrators open **Manage**, the
 
 ## Nets on the team page
 
-Anyone who can open your team page can see **Nets**. **Schedules** lists the schedules that count toward the team. **Recent nets** shows the latest 20 nets. People outside the team don't see drafts, and see a cancelled net, marked **Cancelled**, only until its date has passed. Select a name to open it.
+Anyone who can open your team page can see **Team nets**. **Schedules** lists the schedules that count toward the team. **Recent nets** shows the latest 20 nets. People outside the team don't see drafts, and see a cancelled net, marked **Cancelled**, only until its date has passed. Select a name to open it.
 
 To stop counting an item while your team is active:
 
-1. On the team page, find the schedule or net under **Nets**.
+1. On the team page, find the schedule or net under **Team nets**.
 2. Click **Unlink** beside its name, then **Unlink** to confirm.
 
 You need the team administrator permission. You can unlink a net owned by someone else. Unlinking a schedule clears the team for future nets. Nets it already created keep their own links.

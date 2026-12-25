@@ -4,7 +4,7 @@ summary: See the section's and its counties' nets and planned activities in one 
 kind: How-to
 audience: Section teams
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/section-calendar/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/section-calendar/
 
 The section calendar puts the section's nets and activities and those of its linked teams on one page, a month at a time. Members and leaders of the section team can read it.
 
-Open it from the section team's page: the **Section calendar** tile. Times are in your device's time zone. Cancelled entries are crossed out.
+Open it from the section team's page: **Calendar** in the bar. Times are in your device's time zone. Cancelled entries are crossed out.
 
 ## What is on it
 

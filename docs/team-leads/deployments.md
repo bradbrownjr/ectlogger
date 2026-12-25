@@ -4,7 +4,7 @@ summary: Opening a deployment, working through the list of who to call by phone 
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/deployments/
@@ -16,7 +16,7 @@ A deployment says what you need from your team, and gives you a list of who to c
 
 **An email goes out, and you still need to call.** Members on the deployment who have a linked account are emailed when it opens. Someone may not see it for hours, may have turned these emails off, or may have no account. Work the call list until everyone has answered. ECTLogger sends no texts.
 
-Open them from the team's page: the **Deployments** tile, which also says how many are open.
+Open them from the team's page: **Activities**, then **Deployments**. The menu also says how many are open.
 
 ## What each answer means
 

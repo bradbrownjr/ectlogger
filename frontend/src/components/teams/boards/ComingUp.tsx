@@ -30,7 +30,7 @@ export default function ComingUp({ team, plans, empty, start, record, answered, 
       <Typography id={activitySections.coming} component="h2" variant="subtitle1">Coming up</Typography>
     </Box> : <Typography id={activitySections.coming} tabIndex={-1} component="h2" variant="h6" gutterBottom>Coming up</Typography>}
     {!plans.length && <Typography color="text.secondary">{empty}</Typography>}
-    <Stack component="ul" spacing={0.5} sx={dashboard ? { ...stripedRows, p: 1 } : stripedRows}>
+    <Stack component="ul" spacing={0.5} sx={[stripedRows, Boolean(dashboard) && { p: 1 }]}>
       {plans.map(plan => <Box component="li" key={plan.id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
         <Box sx={{ minWidth: 0, flex: '1 1 220px', overflowWrap: 'anywhere' }}>
           <Typography component="h3" sx={{ textDecoration: plan.cancelled ? 'line-through' : undefined }}><TitleLink to={plannedPath(team, plan.id)}>{plan.name}</TitleLink></Typography>

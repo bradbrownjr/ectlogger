@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -17,11 +17,11 @@ When you're on a team's roster, the team holds a record about you: your name and
 ## Open your record
 
 1. Click **Teams** in the top bar and open the team under **Your teams**.
-2. Click **Roster**, and click your own name in the list.
+2. Click **My record** in the bar under the team's name. On a phone it's under **All areas**, which holds everything the bar has no room for.
 
-That is the only way in, and it depends on the team: **Roster** shows only to trainees, active members and reserves. If you're Interested, a former member or an External guest, the app has no link to your record, so ask a team lead if you need something changed.
+**My record** shows to trainees, active members and reserves. If you're Interested, a former member or an External guest, the app has no link to your record, so ask a team lead if you need something changed.
 
-Open your team and choose **My record**. Your name is at the top, with a download button beside it (see [Download my record](#download-my-record)). The line under it shows your callsign, your status, when you joined, your unit number, your titles, and when the record was last confirmed, with **Confirm record** at the end.
+Your name is at the top, with a download button beside it (see [Download my record](#download-my-record)). The line under it shows your callsign, your status, when you joined, your unit number, your titles, and when the record was last confirmed, with **Confirm record** at the end.
 
 Below that are four tabs: **About**, **Contact and sharing**, **Participation** and **Stations**. **Save changes** at the bottom saves whatever you changed on any of the first three, and **Discard** drops it. The **Stations** tab saves each station on its own. A team that is archived can't be edited by anyone, you included.
 
@@ -248,7 +248,7 @@ While you're tagged in, you can tap **Tag out** on another attendee's row if the
 
 ### See what's coming up, and what you missed
 
-On the team's page, **Coming up** shows the next activity the team has planned. The **Activities** card lists the rest. Open one for the time, place and agenda, and choose **Calendar** to add it to yours.
+On the team's page, **Coming up** shows the next two activities the team has planned. **Activities**, then **Coming up**, lists the rest. Open one for the time, place and agenda, and choose **Calendar** to add it to yours.
 
 Choose **Going**, **Maybe** or **Can't make it** so your team can plan. You can change it until the activity starts, and your teammates see it. If the time changes, answer again. You still tag in when you get there.
 
@@ -258,7 +258,7 @@ Past activities are on the same page. One marked **Notes** or **After-action rep
 
 ### If your tag-in wasn't recorded
 
-1. On the team's page, choose **Activities**. Choose it under **Past activities**, then choose **I was there**.
+1. On the team's page, choose **Activities**, then **Past activities**. Choose the activity, then choose **I was there**.
 2. Enter your times and round trip travel, then click **Send**.
 
 It counts once whoever ran the activity or a team lead confirms it. The page shows you if it's waiting or was declined. If it was declined, you can send it again.
@@ -267,7 +267,7 @@ Tagging out does not return equipment. A net check-in is separate. See [Activiti
 
 ## Your hours
 
-On the team's page, open the **Hours** tile to see the team's totals and your own time on its nets and tag boards. Click **Log time** to add time you put in on your own. See [Log your own time](/docs/team-leads/hours/#log-your-own-time). See [Team hours](/docs/team-leads/hours/#what-counts) for what counts.
+On the team's page, choose **Activities**, then **Hours** to see the team's totals and your own time on its nets and tag boards. Click **Log time** to add time you put in on your own. See [Log your own time](/docs/team-leads/hours/#log-your-own-time). See [Team hours](/docs/team-leads/hours/#what-counts) for what counts.
 
 ## If your team's administrators can't act
 
@@ -278,7 +278,7 @@ If nobody can reach the people who run the team, any member can ask for a new ad
 A team keeps its documents in a library: plans, procedures, checklists, forms and links. It is not part of your record, and you don't need to be on the roster to read the public items.
 
 1. Click **Teams** in the top bar and open the team.
-2. Click the **Library** tile.
+2. Click **Reference**, then **Library**.
 
 **Our materials** are the team's own documents, under a heading for each kind that has any. Each is two lines: the title, with any tags at the end, and below it the edition. Click a title to download a file, open a link in a new tab, or read a page. Click the row or its arrow to see the description and who looks after it. A page has a **Download PDF** button. A **Review due** tag means the team meant to check the document again by a date that has passed. A tag such as "Replaced by" names the newer one.
 
@@ -297,19 +297,19 @@ What you see depends on who you are. Each item is for **Public** (anyone who can
 
 ## Agencies your team works for
 
-The **Agencies** tile on the team's page opens the agencies your team serves, such as the county EMA or a hospital, and the people there: the director, the EOC duty officer, a shelter manager. Each card lists them with a Primary or Alternate tag where the team set one. Tap a phone number to call it, or an email address to write to it. Every teammate sees this list. Only team leads change it. See [Served agencies](/docs/team-leads/served-agencies/).
+On the team's page, **Reference**, then **Agencies**, opens the agencies your team serves, such as the county EMA or a hospital, and the people there: the director, the EOC duty officer, a shelter manager. Each card lists them with a Primary or Alternate tag where the team set one. Tap a phone number to call it, or an email address to write to it. Every teammate sees this list. Only team leads change it. See [Served agencies](/docs/team-leads/served-agencies/).
 
 ## Your team's radio plan
 
-The **Radio plans** tile on the team's page opens the plans your team has adopted: the channel to try first, what to try when it fails, and when to listen. Click a plan's name to read it, then **Print card** for a one-page copy to keep with your radio. It needs no internet. See [Radio plans](/docs/team-leads/radio-plan/).
+On the team's page, **Radio**, then **Radio plans**, opens the plans your team has adopted: the channel to try first, what to try when it fails, and when to listen. Click a plan's name to read it, then **Print card** for a one-page copy to keep with your radio. It needs no internet. See [Radio plans](/docs/team-leads/radio-plan/).
 
 ## Your team's open actions
 
-The **Open actions** tile on the team's page lists what the team still has to do. One tagged **Yours** is yours to finish. When it's done, click **Close**, say how, and click **Close action**. The whole team can read what you write. One past its due date also shows under **Needs attention**. See [Open actions](/docs/team-leads/open-actions/).
+On the team's page, **Activities**, then **Open actions**, lists what the team still has to do. One tagged **Yours** is yours to finish. When it's done, click **Close**, say how, and click **Close action**. The whole team can read what you write. One past its due date also shows under **Needs attention**. See [Open actions](/docs/team-leads/open-actions/).
 
 ## When your team asks for help
 
-If a deployment includes you, the team's page says so at the top, with an **Answer** button. The **Deployments** tile lists the deployments that have included you. You also get an email when one opens, when it changes and needs a new answer, and when it closes. Your team may phone you or call on the radio as well.
+If a deployment includes you, the team's page says so at the top, with an **Answer** button. **Activities**, then **Deployments**, lists the ones that have included you. You also get an email when one opens, when it changes and needs a new answer, and when it closes. Your team may phone you or call on the radio as well.
 
 1. Read what is asked, and what the stage asks of you. A deployment for practice says **EXERCISE** at the top.
 2. Choose **I'm available**, **I'm not available**, **I've read it** or **Call me**. If you're available, you can say from when until when.
@@ -323,7 +323,7 @@ Your team's leads see your answer and your note. Other members don't. See [Deplo
 
 ## Print your team's binder
 
-The **Binder** button on the team's page puts the team's contacts, radio plans, procedures and other records in one PDF, to print or keep for when there's no internet. It holds only what you can see in the app. See [Team binder](/docs/team-leads/binder/).
+On the team's page, **Reference**, then **Binder**, puts the team's contacts, radio plans, procedures and other records in one PDF, to print or keep for when there's no internet. It holds only what you can see in the app. See [Team binder](/docs/team-leads/binder/).
 
 ## Download my record
 

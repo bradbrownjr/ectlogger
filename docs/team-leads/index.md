@@ -4,7 +4,7 @@ summary: Keeping a team's roster and library. Records, statuses, units, who may 
 kind: Explanation
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/
@@ -15,6 +15,18 @@ permalink: /docs/team-leads/
 This path is for whoever keeps a team's roster: the emergency coordinator, the assistant coordinators, and anyone they have given part of the job to. It covers **Teams** in the top bar. It does not cover running a net, which is [net control](/docs/net-control/), or owning a net or a schedule, which is [net managers](/docs/net-managers/).
 
 A word about "team". On this path a team is a group of people on a roster, such as an ARES, RACES, CERT or SKYWARN team. It is separate from the staff and rotation on a schedule, which other pages sometimes call the schedule's team. A person can be on both, and neither list changes the other.
+
+## Finding your way around a team
+
+A team's page opens on its **Overview**: what's open now, what's coming up, its nets, and what needs your attention. The bar under the team's name goes to everything else, and stays there as you move from one area to the next:
+
+- **Activities**: what's open, coming up and past, deployments, open actions and hours.
+- **Roster** and **Equipment**.
+- **Radio**: radio plans, coverage and locations.
+- **Reference**: the library, agencies and the binder.
+- **My record** and **Manage**, at the right end.
+
+A section team also has **Calendar**, **Counties** and **Section report**. You see only the areas you can open. Where the screen is too narrow for all of them, the rest are under **All areas**.
 
 ## What a team is made of
 

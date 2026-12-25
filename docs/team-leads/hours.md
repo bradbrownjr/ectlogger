@@ -4,7 +4,7 @@ summary: Reading the team's hours for a month, quarter, year or two dates, what 
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/hours/
@@ -17,7 +17,7 @@ The **Hours** page adds up the time people gave the team on its nets and tag boa
 ## Open the report
 
 1. Click **Teams** in the top bar and open your team.
-2. Open the **Hours** tile, or click **Hours this month** or **Hours this year**.
+2. Click **Activities**, then **Hours**.
 3. Choose the **Period**: **This month**, **Last month**, **Month**, **Quarter**, **Year** or **Two dates**. For two dates, fill in **From** and **To** and click **Show**.
 
 Dates are in the team's time zone. The period is part of the page's address, so you can bookmark it or send it to another lead.

@@ -4,7 +4,7 @@ summary: Registering a team's radios, kits and other gear, choosing who owns eac
 kind: How-to
 audience: Team administrators and equipment managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-25
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/equipment/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/equipment/
 
 A team's equipment list records the gear it is responsible for: radios, antennas, power, computers, cables, and the kits and cases they travel in. It answers where the go-kit is, who has it, what is inside it, when it is due back, and whether it works. Team administrators and equipment managers add and change it. Every teammate can read it.
 
-Open it from the team's page: the **Equipment** tile, which also says how many items there are and how many are missing or need repair.
+Open it from the team's page: **Equipment** in the bar under the team's name.
 
 On a wide screen the list is a table: name, category, condition and status, **Assignment** (where it is now, such as "With N1PAT" or "In Go-kit 2, with N1PAT"), and where it is usually kept. A **Due** column shows once any item has a due or review date. **Details** at the right opens the owner, serial number and notes, with **Edit**, **Retire** and, on a kit, **Add inside**. **Owners** beside the page title opens the team's [list of owners](/docs/team-leads/owners-donations-and-value/#owners). On a phone each item is a short card with the same **Details** button.
 

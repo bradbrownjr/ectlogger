@@ -4,7 +4,7 @@ summary: Start or plan a meeting, work session, drill or activation, record arri
 kind: How-to
 audience: Whoever runs an activity, team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/activities/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/activities/
 
 An activity is a meeting, a work session, a drill or an activation. Each has a **tag board**, the live list of who's on the way, who's at each place and who's left. The person running it is shown after **Run by**.
 
-On the team's page, **Open now** lists what's running, with **Tag me in** beside a meeting. **Coming up** there shows the next one [planned](#plan-an-activity). The **Activities** card opens the list of what's open, what's coming up and what's past. Once there are more than five past ones, **Last of each kind** shows the newest meeting, drill, activation and work session, so people can catch up on what they missed. Choose one to open it. The arrow before its name goes back to the list, and the links above it go to the list or straight to the team's page.
+On the team's page, **Open now** shows each activity that's running and who is in, with **Tag me in** and the same buttons for each person as on the activity's own page. With more than eight in, it shows eight, starting with anyone overdue; **Open activity** has everyone. **Coming up** shows the next two [planned](#plan-an-activity), and **What you missed** the last three with notes or an after-action report. The **Activities** menu goes to the list of what's open, what's coming up and what's past. Once there are more than five past ones, **Last of each kind** shows the newest meeting, drill, activation and work session, so people can catch up on what they missed. Choose one to open it. The arrow before its name goes back to the list, and the links above it go to the list or straight to the team's page.
 
 At the top of an activity's page is where you stand: **Tag me in**, or since when you've been in, with **Tag me out** beside it. Under that is what it is, where it is and who runs it, then a toolbar, then **People**.
 
@@ -24,7 +24,7 @@ While an activity is open, every trainee, active member and reserve on the team 
 
 ## Start an activity
 
-1. Open **Teams**, choose your team and choose **Activities**.
+1. Open **Teams** and choose your team. Choose **Activities**, then **Open now**.
 2. Click **Start an activity**. If something is already open, you see it first. Go to it, or choose **Start another**. A team can have several open at once.
 3. Choose the kind.
 4. Enter a name such as “Saturday shelter drill”, and the details for that kind.

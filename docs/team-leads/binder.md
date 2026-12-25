@@ -4,7 +4,7 @@ summary: Make one PDF of the team's contacts, radio plans, procedures and other 
 kind: How-to
 audience: Everyone on a team; team administrators and library editors choose what goes in it
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/binder/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/binder/
 
 The **Binder** page puts the team's records in one PDF. Print it for a three-ring binder, or save it on a computer you can use when the internet is out.
 
-Open it from the team's page: the **Binder** button. Each member makes their own copy, and it holds only what that member can see in the app.
+Open it from the team's page: **Reference**, then **Binder**. Each member makes their own copy, and it holds only what that member can see in the app.
 
 ## Make a binder
 

@@ -117,7 +117,8 @@ export function ActivitiesList({ team, locations }: Props) {
     // The list may have loaded after navigation to a section.
     const heading = document.getElementById(hash.slice(1));
     heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: 'nearest' });
+    // The first section is already in view under the page's title.
+    heading?.scrollIntoView({ block: hash.slice(1) === activitySections.open ? 'nearest' : 'start' });
   }, [ready, hash, key]);
 
   if (!list || !plans) return error ? <Alert severity="error" action={<Button color="inherit" onClick={() => { setError(''); void load(); }}>Retry</Button>}>{error}</Alert>

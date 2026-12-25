@@ -4,7 +4,7 @@ summary: Which of the team's shelters, offices and other locations can reach eac
 kind: How-to
 audience: Team administrators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/coverage/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/coverage/
 
 A drill shows which shelters can reach the EOC by radio. The **Coverage** page keeps those results for the team, so the next person to staff a shelter can see what worked there, on which channel, and with what radio.
 
-Open it from the team's page: the **Coverage** tile. Everyone on the team can read it. Team administrators match nets and type in older results.
+Open it from the team's page: **Radio**, then **Coverage**. Everyone on the team can read it. Team administrators match nets and type in older results.
 
 ## Before you start
 

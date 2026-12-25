@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import axios from 'axios';
 import { Box, Button, Chip, CircularProgress, Link, Stack, Typography } from '@mui/material';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import { useAuth } from '../../contexts/AuthContext';
@@ -22,27 +23,34 @@ export default function TeamWorkspace() {
   if (moved) return <Navigate replace to={moved} />;
   // A new user or support session gets a fresh cache before anything is painted.
   return <Workspace key={`${teamId}:${user?.id}:${isAuthenticated}:${adminModeOpen}`} id={Number(teamId)}
-    current={current} authenticated={isAuthenticated} adminModeOpen={adminModeOpen} />;
+    current={current} segment={pathname.split('/')[3] ?? ''} authenticated={isAuthenticated} adminModeOpen={adminModeOpen} />;
 }
 
-function Workspace({ id, current, authenticated, adminModeOpen }: {
-  id: number; current?: string; authenticated: boolean; adminModeOpen: boolean;
+function Workspace({ id, current, segment, authenticated, adminModeOpen }: {
+  id: number; current?: string; segment: string; authenticated: boolean; adminModeOpen: boolean;
 }) {
   const [team, setTeam] = useState<TeamDetail>();
   const [error, setError] = useState<unknown>();
   const pending = useRef<Promise<{ data: TeamDetail }>>();
+  const shown = useRef(false);
   const updateTeam = useCallback((detail: TeamDetail) => {
+    shown.current = true;
     pending.current = Promise.resolve({ data: detail });
     setTeam(detail);
   }, []);
-  // The first page and the route layout share one read, including in flight. Explicit changes can refresh it.
+  // The first page and the route layout share one read, including in flight. A refresh keeps the title and bar up
+  // unless the answer says this viewer can no longer open the team: a dropped connection doesn't.
   const readTeam = useCallback((refresh = false) => {
     if (!refresh && pending.current) return pending.current;
     const request = teamApi.get(id).then(({ data }) => {
       if (pending.current === request) { updateTeam(data); setError(undefined); }
       return { data };
     }).catch((failure: unknown) => {
-      if (pending.current === request) { setTeam(undefined); setError(failure); pending.current = undefined; }
+      if (pending.current === request) {
+        pending.current = undefined;
+        const refused = axios.isAxiosError(failure) && [401, 403, 404].includes(failure.response?.status ?? 0);
+        if (refused || !shown.current) { setTeam(undefined); shown.current = false; setError(failure); }
+      }
       throw failure;
     });
     pending.current = request;
@@ -54,10 +62,18 @@ function Workspace({ id, current, authenticated, adminModeOpen }: {
     if (primary && Number.isSafeInteger(id) && id > 0) void readTeam().catch(() => undefined);
   }, [primary, id, readTeam]);
 
+  // Counts and permissions can change on any page, so the team is read again on the way to the next one.
+  const last = useRef(segment);
+  useEffect(() => {
+    if (last.current === segment) return;
+    last.current = segment;
+    if (shown.current) void readTeam(true).catch(() => undefined);
+  }, [segment, readTeam]);
+
   // After entering a team's areas, keep their summaries while visiting a deeper page.
   const [visitedAreas, setVisitedAreas] = useState(primary);
   if (primary && !visitedAreas) setVisitedAreas(true);
-  const { summaries, locations, boards, plans, reloadActivities, reloadCallouts } = useTeamAreaData(visitedAreas ? team : undefined, authenticated, adminModeOpen);
+  const { summaries, locations, boards, plans, reloadActivities, reloadCallouts } = useTeamAreaData(visitedAreas ? team : undefined, authenticated, adminModeOpen, segment, primary);
   const open = boards?.filter((board) => !board.closed_at);
   const past = boards?.filter((board) => board.closed_at);
   const upcoming = plans?.filter((plan) => !plan.past && !plan.cancelled);
@@ -77,15 +93,16 @@ function Workspace({ id, current, authenticated, adminModeOpen }: {
     {hasBar && team && <Box component="header" sx={{ displayPrint: 'none' }}>
       <Box sx={{ px: { xs: 1.5, sm: 2 }, py: overview ? 1.5 : 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
         <Typography component={overview ? 'h1' : 'p'} variant={overview ? 'h5' : 'h6'} sx={{ overflowWrap: 'anywhere' }}>{team.name}</Typography>
-        {(team.description || region || team.section) && <Typography variant="body2" color="text.secondary"
-          sx={{ flex: '1 1 180px', minWidth: 0, overflowWrap: 'anywhere', order: { xs: 2, sm: 0 }, flexBasis: { xs: '100%', sm: 180 } }}>
+        {/* An area page has the name alone, so its own title and contents stay near the top. */}
+        {overview && (team.description || region || team.section) && <Typography variant="body2" color="text.secondary"
+          sx={{ flex: '1 1 180px', minWidth: 0, overflowWrap: 'anywhere', order: { xs: 2, md: 0 }, flexBasis: { xs: '100%', md: 180 } }}>
           {team.description}
           {team.description && (region || team.section) && ' '}
           {region}
           {region && team.section && ' · '}
           {team.section && <>Reports to <Link component={RouterLink} to={`/teams/${team.section.id}`}>{team.section.name}</Link>.</>}
         </Typography>}
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.75} sx={{ ml: { sm: 'auto' }, minWidth: 0 }}>
+        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.75} sx={{ ml: { sm: 'auto' }, minWidth: 0, display: { xs: overview ? 'flex' : 'none', sm: 'flex' } }}>
           <ProgramChips programs={team.programs} />
           {team.stats && <Chip label={`${team.stats.member_count} ${team.stats.member_count === 1 ? 'member' : 'members'}`} size="small" variant="outlined" />}
           {!!open?.length && <Chip label={`${open.reduce((count, board) => count + board.in_count, 0)} in now`} size="small" color="success" variant="outlined" />}

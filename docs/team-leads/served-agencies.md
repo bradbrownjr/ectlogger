@@ -4,7 +4,7 @@ summary: Recording the agencies a team works for, such as the county EMA, a hosp
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-25
 review_by: 2027-12-15
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/served-agencies/
@@ -14,7 +14,7 @@ permalink: /docs/team-leads/served-agencies/
 
 A team works for someone: the county emergency management agency (EMA), a hospital, the Red Cross chapter running a shelter. The **Agencies** page keeps each one with the people there a member may need to reach: the EMA director, the EOC duty officer, a shelter manager.
 
-Open it from the team's page: the **Agencies** tile, which also says how many agencies and contacts there are, such as "2 agencies, 5 contacts".
+Open it from the team's page: **Reference**, then **Agencies**. The menu also says how many agencies and contacts there are, such as "2 agencies, 5 contacts".
 
 People at an agency are not team members. They have their own list on this page and are never on the roster. They are not counted as members, get no team email, and are not in roster exports.
 

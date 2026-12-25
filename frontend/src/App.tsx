@@ -36,7 +36,6 @@ import ScheduleHome from './pages/ScheduleHome';
 import Tablet from './pages/Tablet';
 import { LIGHT_INFO, LIGHT_WARNING } from './theme/themes';
 import { PageTitles } from './utils/pageTitle';
-import TeamWorkspace from './components/teams/TeamWorkspace';
 import TeamsTextSize from './components/teams/TeamsTextSize';
 import ScheduleLiveRedirect from './pages/ScheduleLiveRedirect';
 import { signInPath } from './utils/redirectPath';
@@ -60,6 +59,7 @@ import { isTabletPath } from './utils/tablet';
 const teamsPage = (name: keyof typeof import('./pages/teams')) =>
   lazy(() => import('./pages/teams').then((pages) => ({ default: pages[name] })));
 const TeamsList = teamsPage('TeamsList');
+const TeamWorkspace = teamsPage('TeamWorkspace');
 const TeamHome = teamsPage('TeamHome');
 const TeamActivities = teamsPage('TeamActivities');
 const TeamManage = teamsPage('TeamManage');

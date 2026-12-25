@@ -4,7 +4,7 @@ summary: ARRL's ARES Form 4 for a section, added up from the counties' monthly r
 kind: How-to
 audience: Section leaders
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-24
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/section-report/
@@ -19,7 +19,7 @@ The section's team administrators and its roster managers over the whole team ca
 ## Open the report
 
 1. Click **Teams** in the top bar and open your section team.
-2. Open the **Section report** tile.
+2. Click **Section report** in the bar.
 
 The page opens on last month. Choose another with **Month** and **Year**.
 

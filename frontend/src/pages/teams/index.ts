@@ -35,3 +35,5 @@ export { default as TeamRadioPlans } from './TeamRadioPlans';
 export { default as TeamRoster } from './TeamRoster';
 export { default as TeamSetup } from './TeamSetup';
 export { default as TeamsList } from './TeamsList';
+// The title and bar around them.
+export { default as TeamWorkspace } from '../../components/teams/TeamWorkspace';
