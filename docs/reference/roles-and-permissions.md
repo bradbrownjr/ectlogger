@@ -215,6 +215,8 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Edit or confirm a team's county sheet | Team administrators, while the team isn't archived |
 | Read a section's counties, or download them | The section's administrators, its roster managers over the whole team, and admins in admin mode |
 | Add, change or remove a county on a section's list | The section's administrators and roster managers over the whole team, while the section isn't archived |
+| Read, search, print or download [section capabilities](/docs/team-leads/section-capabilities/) | Section administrators, roster managers over the whole section, and admins in admin mode. Member counts and EOCs each follow their own county sharing switch and active link |
+| Preview a county team's shared capability counts | The team's administrators, its linked section's leaders and admins in admin mode, while the link and capability sharing are active |
 | Read, print or download [section meeting attendance](/docs/team-leads/section-meetings/) | Section administrators, roster managers over the whole section, and admins in admin mode |
 | Enter or remove a county's representative at a section meeting | Section administrators and roster managers over the whole section, while the section isn't archived |
 | Preview a county team's shared meeting attendance | The team's administrators, its linked section's leaders and admins in admin mode. Attendance appears while the link and the team's share are active |

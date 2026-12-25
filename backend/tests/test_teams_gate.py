@@ -1120,6 +1120,11 @@ COVERAGE_CASES = coverage_gate_cases.cases(Case, const)
 BINDER_CASES = binder_gate_cases.cases(Case, const)
 COUNTY_CASES = county_gate_cases.cases(Case, const)
 MEETING_ATTENDANCE_CASES = meeting_attendance_gate_cases.cases(Case)
+SECTION_CAPABILITIES = "/api/teams/{section_id}/capabilities"
+CAPABILITY_CASES = {
+    ("GET", SECTION_CAPABILITIES): Case("s_admin", lambda w: {"section_id": w.S}, whole_team=True),
+    ("GET", SECTION_CAPABILITIES + ".csv"): Case("s_admin", lambda w: {"section_id": w.S}, whole_team=True),
+}
 SECTION_CALENDAR = "/api/teams/{section_id}/calendar"
 CALENDAR_DATES = "?start=2026-12-01T00:00:00Z&end=2027-01-01T00:00:00Z"
 CALENDAR_CASES = {
@@ -1145,6 +1150,7 @@ CASES: Dict[tuple, Case] = {
     **BINDER_CASES,
     **COUNTY_CASES,
     **MEETING_ATTENDANCE_CASES,
+    **CAPABILITY_CASES,
     **CALENDAR_CASES,
     **RADIO_PLAN_CASES,
     **CALLOUT_CASES,

@@ -13,7 +13,8 @@ const noGrants: TeamActions = {
 
 const member: Partial<TeamActions> = { see_members_view: true, see_directory: true, see_tag_boards: true, see_hours: true };
 const administrator: Partial<TeamActions> = { ...member, manage_grants: true, see_setup: true, see_history: true };
-const sectionAdmin: Partial<TeamActions> = { ...administrator, see_section_calendar: true, see_counties: true, see_section_meeting_attendance: true };
+const sectionAdmin: Partial<TeamActions> = { ...administrator, see_section_calendar: true, see_counties: true,
+  see_section_meeting_attendance: true, see_section_capabilities: true };
 const team = (actions: Partial<TeamActions>, kind = 'team'): TeamDetail => ({
   id: 3, name: 'Example County ARES', kind, region: null, country: null, discoverable: true,
   programs: ['ares'], archived: false, description: null, actions: { ...noGrants, ...actions },
@@ -34,9 +35,15 @@ describe('team area offers', () => {
     { viewer: 'administrator', detail: team(administrator), data: { myRecord: 7, callouts: deployments },
       expected: [...teammateAreas, 'deployments', 'manage', 'members/7'] },
     { viewer: 'section administrator', detail: team(sectionAdmin, 'section'), data: { myRecord: 7, callouts: deployments },
-      expected: [...teammateAreas, 'calendar', 'counties', 'section-report', 'meeting-attendance', 'deployments', 'manage', 'members/7'] },
-  ])('offers exactly the old destinations for a $viewer', ({ detail, data, expected }) => {
+      expected: [...teammateAreas, 'calendar', 'counties', 'section-report', 'meeting-attendance', 'capabilities', 'deployments', 'manage', 'members/7'] },
+  ])('offers exactly the permitted destinations for a $viewer', ({ detail, data, expected }) => {
     expect(paths(detail, data)).toEqual(['', ...expected].sort());
+  });
+
+  it('uses the dedicated section capabilities permission', () => {
+    expect(paths(team({ see_counties: true }, 'section'))).not.toContain('capabilities');
+    expect(paths(team({ see_section_capabilities: true }, 'section'))).toContain('capabilities');
+    expect(paths(team({ see_section_capabilities: true }))).not.toContain('capabilities');
   });
 
   it('uses the directory grant even without member access and offers Decisions only where it was available', () => {

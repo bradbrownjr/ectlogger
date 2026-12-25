@@ -113,6 +113,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 
 **[Section calendar](/docs/team-leads/section-calendar/)** covers the section's public nets and shared plans, the download, and the calendar link.
 
+**[Section capabilities](/docs/team-leads/section-capabilities/)** shows what each county can do by radio, with member counts and EOC reports.
+
 **[Meeting attendance](/docs/team-leads/section-meetings/)** shows which counties were represented at the section's meetings.
 
 **[Section report](/docs/team-leads/section-report/)** covers ARRL's Form 4 for section leaders: which counties have reported, typing in the ones that report elsewhere, and marking a month as submitted.

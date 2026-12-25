@@ -130,6 +130,7 @@ async def _detail(db, team, access, user):
     fields["actions"]["see_section_calendar"] = A.may_see_section_calendar(access)
     if access.is_section_team:
         fields["actions"]["see_section_meeting_attendance"] = A.may_see_section_meeting_attendance(access)
+        fields["actions"]["see_section_capabilities"] = A.may_see_section_capabilities(access)
     fields["description"] = team.description
     # Import choices belong only on a manager's team page.
     if A.may_import_any(access):
@@ -881,7 +882,8 @@ async def _share_people(db, team, access, settings, fields):
 
 
 @router.get("/{team_id}/section-share", response_model=S.TeamSectionShare, response_model_exclude_unset=True)
-async def get_section_share(team_id: int, db: Db, user: Viewer, include_meeting_attendance: bool = True):
+async def get_section_share(team_id: int, db: Db, user: Viewer, response: Response, include_meeting_attendance: bool = True,
+                            include_capabilities: bool = True):
     """Return the share allowed by team policy and each person's consent."""
     team, access = await _team_for(db, team_id, user, A.may_see_section_share)
     settings = settings_dict(await _policy_rows(db, team.id))
@@ -896,12 +898,15 @@ async def get_section_share(team_id: int, db: Db, user: Viewer, include_meeting_
     # teams/setup.py::backup_leader is what it will read.
     # Submitted reports are read on the section's own page (teams/section_report.py).
     # M4: Read section net participation.
-    # M3: Read aggregate capability counts.
-    for key in ("deputy_named", "monthly_report", "net_participation", "capabilities"):
+    for key in ("deputy_named", "monthly_report", "net_participation"):
         if settings[f"section_share.{key}"]:
             fields[key] = None
     if include_meeting_attendance and settings["section_share.meeting_attendance"] and not access.is_section_team:
         from app.teams.section_meetings import share_preview
         fields["meeting_attendance"] = await share_preview(db, team, datetime.now(timezone.utc))
+    if include_capabilities and settings["section_share.capabilities"] and not access.is_section_team:
+        from app.teams.section_capabilities import share_preview
+        fields["capabilities"] = await share_preview(db, team)
+        response.headers["Cache-Control"] = "no-store"
     await _support_read(db, access, user, team, "section share", A.may_see_section_share)
     return S.TeamSectionShare(**fields)

@@ -1183,6 +1183,15 @@ Tests: `backend/tests/test_teams_section_report.py`, with a month worked by hand
 
 Revision `0058` adds `team_section_meeting_counties` for entries made by the section. Writes take the section's team lock and check the entry version. The typed text uses the same encrypted field type as county sheet text. County removal and activity-import reversal explicitly remove these rows. Team purge follows their foreign keys. `test_teams_section_meetings.py` checks the query count as the grid grows, and `meeting_attendance_gate_cases.py` covers its routes.
 
+## Teams: section capabilities
+
+`app/teams/section_capabilities.py` defines the common capabilities and builds the grid and search over `county_sheets.county_teams`. `may_see_section_capabilities` follows `may_see_counties`. The JSON and CSV routes take an optional `q` JSON search. Without it, the backup power and tested switches apply to the common columns.
+
+- `section_share.capabilities` and `section_share.eoc_radio` are read independently for active links to unarchived teams. A support read records one audit event per team whose share was read, plus the section.
+- Membership, stations, tests and equipment are loaded in batches. Station readiness is prepared once per active member, then `stations.search_member` classifies each set of requirements. The result carries only reported, tested, needs confirmation, not stated, and the active member count.
+- EOC lines use the same capability definitions. Only fixed backup power satisfies the backup power switch. The report keeps the EOC lines and their test dates separate from the member counts.
+- The county's Manage > Section preview uses the common member counts from the same builder. The section grid and search share their CSV builder, and the PDF prints a table per county. `test_teams_section_capabilities.py` pins the response fields and query count. `test_teams_gate.py` probes both routes.
+
 ## Teams: radio plans
 
 A team's radio plan (`teams/radio_plans.py`, `routers/teams_radio_plans.py`,

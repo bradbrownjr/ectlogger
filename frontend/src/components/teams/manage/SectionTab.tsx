@@ -3,6 +3,7 @@ import { Alert, Autocomplete, Box, Divider, Stack, TextField, Typography } from 
 import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSettingResponse } from '../../../services/api';
 import { representativeLabel } from '../../../services/sectionMeetings';
 import { recordDate } from '../../../utils/dateUtils';
+import { memberDetail } from '../../../utils/sectionCapabilities';
 import { settingsForTab, sortTeams } from '../../../utils/teams';
 import MemberDialog from '../MemberDialog';
 import TitleLink from '../../shared/TitleLink';
@@ -37,6 +38,18 @@ function SharePreview({ teamId }: { teamId: number }) {
             <Typography variant="body2">{meeting.who.map(representativeLabel).join(' · ')}</Typography>
           </Box>)}
         </Stack>}
+    </Box>}
+    {/* Omitted when switched off, null while the team has no active share. */}
+    {data?.capabilities !== undefined && <Box component="section">
+      <Typography variant="subtitle2" component="h4">Capability counts</Typography>
+      {data.capabilities ? <>
+        <Typography variant="body2">{data.capabilities.active_members} active members</Typography>
+        <Stack component="ul" spacing={0.5} sx={{ pl: 2.5 }}>
+          {data.capabilities.headings.map(({ label, definition }, index) => <Typography component="li" variant="body2" key={label} title={definition}>
+            <strong>{label}</strong> · {memberDetail(data.capabilities?.counts[index] ?? null, 'shared')}
+          </Typography>)}
+        </Stack>
+      </> : <Typography color="text.secondary">Not shared</Typography>}
     </Box>}
   </Stack>;
 }

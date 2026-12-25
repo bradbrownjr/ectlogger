@@ -4510,6 +4510,7 @@ class TeamOwnSectionLink(BaseModel):
 class TeamDetailActions(TeamActions):
     see_section_calendar: bool
     see_section_meeting_attendance: bool = False
+    see_section_capabilities: bool = False
 
 
 class TeamDetail(TeamOverview):
@@ -4758,6 +4759,24 @@ class SectionMeetingEntry(BaseModel):
     version: int = Field(ge=0, strict=True)
 
 
+class CapabilityCounts(BaseModel):
+    reported: int
+    tested: int
+    needs_confirmation: int
+    not_stated: int
+
+
+class CapabilityHeading(BaseModel):
+    label: str
+    definition: str
+
+
+class CapabilityShare(BaseModel):
+    active_members: int
+    headings: list[CapabilityHeading]
+    counts: list[CapabilityCounts]
+
+
 class TeamSectionShare(BaseModel):
     leadership: list[TeamSectionPerson] | None = None
     member_list: list[TeamSectionPerson] | None = None
@@ -4765,7 +4784,7 @@ class TeamSectionShare(BaseModel):
     monthly_report: dict | None = None
     net_participation: int | None = None
     meeting_attendance: list[SectionMeetingLine] | None = None
-    capabilities: dict[str, int] | None = None
+    capabilities: CapabilityShare | None = None
 
 
 class TeamMemberCreate(BaseModel):
@@ -5081,6 +5100,23 @@ class TeamStationSearch(BaseModel):
             raise ValueError("Add a requirement to search for.")
         if self.reviewed:
             self.tested = True
+        return self
+
+
+class SectionCapabilitySearch(BaseModel):
+    """Alternatives within bands and modes, with all other parts required on one line."""
+    model_config = {"extra": "forbid"}
+    bands: list[Literal["all_hf"] | StationBand] = Field(default_factory=list, max_length=18)
+    modes: list[StationMode] = Field(default_factory=list, max_length=15)
+    function: StationFunction | None = None
+    path: StationPath | None = None
+    backup_power: bool = Field(False, strict=True)
+    tested: bool = Field(False, strict=True)
+
+    @model_validator(mode="after")
+    def _asked(self):
+        if not (self.bands or self.modes or self.function or self.path or self.backup_power or self.tested):
+            raise ValueError("Choose a capability to search for.")
         return self
 
 
@@ -9949,6 +9985,44 @@ class SectionEocRadio(BaseModel):
 
 class CountyEoc(SectionEocRadio):
     name: str
+
+
+class CapabilityEocLine(BaseModel):
+    band: StationBand
+    mode: StationMode
+    function: StationFunction | None
+    path: StationPath | None
+    tested_on: date | None
+    result: Literal["worked", "partial", "failed"] | None
+    status: Literal["reported", "tested", "not_sure"]
+
+
+class CapabilityEoc(BaseModel):
+    name: str
+    backup_power: BackupPower | None
+    status: Literal["reported", "tested", "not_sure", "not_stated", "none_reported"]
+    lines: list[CapabilityEocLine]
+
+
+class CountyCapabilityCell(BaseModel):
+    members: CapabilityCounts | None
+    eocs: list[CapabilityEoc] | None
+
+
+class CountyCapabilities(BaseModel):
+    name: str
+    county_id: int | None
+    team_id: int | None
+    member_status: Literal["shared", "not_shared", "no_team"]
+    active_members: int | None
+    cells: list[CountyCapabilityCell]
+
+
+class SectionCapabilities(BaseModel):
+    section_name: str
+    made_on: date
+    headings: list[CapabilityHeading]
+    counties: list[CountyCapabilities]
 
 
 class SectionCountyFields(CountySheetFields):

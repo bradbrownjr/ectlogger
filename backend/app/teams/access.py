@@ -434,6 +434,11 @@ def may_see_section_meeting_attendance(a: TeamAccess) -> bool:
     return may_see_counties(a)
 
 
+def may_see_section_capabilities(a: TeamAccess) -> bool:
+    """Read or download the section's summary of county radio capabilities."""
+    return may_see_counties(a)
+
+
 def may_manage_section_meeting_attendance(a: TeamAccess) -> bool:
     return may_manage_counties(a)
 

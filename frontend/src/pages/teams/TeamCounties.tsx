@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, Chip, CircularProgress, Collapse, Container, Fab, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -27,10 +27,16 @@ const PRINT_ID = 'county-sheet-print';
 type Dialog = { row?: SectionCountyRow };
 
 // ---------- One county: a line, and its sheet when opened ----------
-function County({ row, onEdit, onPrint, printing }: { row: SectionCountyRow; onEdit?: () => void; onPrint: () => void; printing: boolean }) {
-  const [open, setOpen] = useState(false);
+function County({ row, onEdit, onPrint, printing, linked }: {
+  row: SectionCountyRow; onEdit?: () => void; onPrint: () => void; printing: boolean; linked: boolean;
+}) {
+  const [open, setOpen] = useState(linked);
+  const element = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (linked) element.current?.scrollIntoView({ block: 'start' });
+  }, [linked]);
   const missing = missingText(row);
-  return <Box component="li" sx={{ py: 0.75 }}>
+  return <Box component="li" ref={element} sx={{ py: 0.75, scrollMarginTop: 120 }}>
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
       <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
@@ -65,6 +71,8 @@ function County({ row, onEdit, onPrint, printing }: { row: SectionCountyRow; onE
 // (backend app/teams/county_sheets.py). Section leadership only.
 function CountiesPage({ sectionId }: { sectionId: number }) {
   const { hasBar, readTeam } = useTeamWorkspace();
+  const [params] = useSearchParams();
+  const target = params.get('county');
   const [section, setSection] = useState<TeamDetail>();
   usePageName(section?.name);
   const [data, setData] = useState<SectionDirectory>();
@@ -129,8 +137,12 @@ function CountiesPage({ sectionId }: { sectionId: number }) {
         <AdminFilterBar value={query} onChange={setQuery} placeholder="Search counties, people and nets…" />
         {shown.length === 0 ? <Typography color="text.secondary">Nothing matches.</Typography>
           : <Stack component="ul" spacing={0.5} sx={stripedRows}>
-            {shown.map((row) => <County key={row.id ?? `team-${row.team_id}`} row={row} printing={Boolean(printing)} onPrint={() => void print(row)}
-              onEdit={data.may_edit ? () => setDialog({ row }) : undefined} />)}
+            {shown.map((row) => {
+              const key = row.id === null ? `team-${row.team_id}` : `county-${row.id}`;
+              const linked = target === key;
+              return <County key={`${key}:${linked}`} row={row} linked={linked} printing={Boolean(printing)} onPrint={() => void print(row)}
+                onEdit={data.may_edit ? () => setDialog({ row }) : undefined} />;
+            })}
           </Stack>}
       </>}
     </Paper>}

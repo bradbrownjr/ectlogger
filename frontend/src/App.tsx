@@ -93,6 +93,7 @@ const TeamCounties = teamsPage('TeamCounties');
 const SectionCalendar = teamsPage('SectionCalendar');
 const SectionReport = teamsPage('SectionReport');
 const MeetingAttendance = teamsPage('MeetingAttendance');
+const SectionCapabilities = teamsPage('SectionCapabilities');
 const TeamBinder = teamsPage('TeamBinder');
 const TeamCoverage = teamsPage('TeamCoverage');
 const TeamLocations = teamsPage('TeamLocations');
@@ -409,6 +410,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/teams/:teamId/counties" element={<TeamCounties />} />
             <Route path="/teams/:teamId/calendar" element={<SectionCalendar />} />
             <Route path="/teams/:teamId/meeting-attendance" element={<MeetingAttendance />} />
+            <Route path="/teams/:teamId/capabilities" element={<SectionCapabilities />} />
             <Route path="/teams/:teamId/section-report" element={<SectionReport />} />
             <Route path="/teams/:teamId/binder" element={<TeamBinder />} />
             <Route path="/teams/:teamId/coverage" element={<TeamCoverage />} />
