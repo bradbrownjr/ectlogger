@@ -487,9 +487,10 @@ def as_teammate(a: TeamAccess) -> TeamAccess:
 
 
 def may_see_section_share(a: TeamAccess) -> bool:
-    """What linked section leadership read (5.22). The team's own
+    """What linked section leadership read (5.22), until the team is archived:
+    the section's own pages leave an archived team out too. The team's own
     administrator may preview it."""
-    return a.is_section_leader or a.is_team_admin or a.is_support_admin
+    return (a.is_section_leader and not a.archived) or a.is_team_admin or a.is_support_admin
 
 
 def may_apply(a: TeamAccess, existing_stage: Optional[str]) -> bool:
