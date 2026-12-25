@@ -109,7 +109,7 @@ function Grid({ data, sectionId, tested }: { data: CapabilityData; sectionId: nu
       : statuses.includes('reported') ? 'EOC reported' : statuses.includes('not_sure') ? 'EOC not sure' : '';
     return <Button onClick={() => setSelection({ county, index })} aria-label={[county.name, label(index), summary, eocMark].filter(Boolean).join(', ')}
       sx={{ minHeight: 44, px: 0, display: 'block', textAlign: 'left', textTransform: 'none',
-        color: summary === noneText(tested) && !eocMark ? 'text.secondary' : undefined }}>
+        color: !eocMark && (county.member_status !== 'shared' || summary === noneText(tested)) ? 'text.secondary' : undefined }}>
       {county.member_status === 'shared' ? summary : !eocMark && '-'}
       {eocMark && <Typography component="span" variant="caption" display="block">{eocMark}</Typography>}
     </Button>;
