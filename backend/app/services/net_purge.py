@@ -42,6 +42,7 @@ from app.audit import record_net_event, record_schedule_event
 from app.database import Base
 from app.logger import logger
 from app.models import ChatImage, Net, NetTemplate, User
+from app.services.net_claim import claim_net
 
 # SET NULL keys that a demo net's purge deletes instead. See the module
 # docstring. A net deleted by hand keeps them (set to null).
@@ -225,13 +226,19 @@ async def delete_net_rows(db: AsyncSession, net_id: int, force_delete: bool = Fa
     return deleted
 
 
-async def purge_net(db: AsyncSession, net: Net, actor: Optional[User], reason: str) -> None:
+async def purge_net(db: AsyncSession, net: Net, actor: Optional[User], reason: str) -> bool:
     """Delete *net* and everything that belongs to it, commit, remove its
     files, and tell anyone viewing it (WebSocket net_deleted).
 
     reason: "manual" (DELETE /nets/{id}), "closed" (Close and delete on a
     demo net), "expired" or "abandoned" (the scheduler's expiry job, which
-    passes no actor). Logged as net.deleted with the net's status."""
+    passes no actor). Logged as net.deleted with the net's status.
+
+    False, with nothing deleted, when the net was closed, reopened or
+    otherwise moved on since *net* was read (services/net_claim.py)."""
+    if not await claim_net(db, net):
+        await db.commit()  # nothing changed; lets go of the database
+        return False
     net_id, template_id = net.id, net.template_id
     details = {"status": net.status.value if net.status else None, "reason": reason}
     if net.is_demo:
@@ -242,6 +249,7 @@ async def purge_net(db: AsyncSession, net: Net, actor: Optional[User], reason: s
     await db.commit()
     await _clean_up_files(db, leftovers)
     await _broadcast_deleted(net_id, template_id)
+    return True
 
 
 async def purge_template(db: AsyncSession, template: NetTemplate, actor: Optional[User], reason: str) -> None:

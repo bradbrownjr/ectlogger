@@ -222,7 +222,7 @@ async def test_a_log_still_on_its_way_waits(client, db, owner, mail, monkeypatch
     await do(client, owner, net_id, "close")
     await do(client, owner, net_id, "reopen")
     bind, a, k = held[0]
-    await net_closure._send_net_log_by_id(bind, *a, **k)
+    await net_closure.email_net_log(bind, *a, **k)
     assert mail == []
 
 
@@ -246,7 +246,7 @@ def waiting(monkeypatch):
 
     async def go(n):
         bind, a, k = jobs[n]
-        await net_closure._send_net_log_by_id(bind, *a, **k)
+        await net_closure.email_net_log(bind, *a, **k)
     go.jobs = jobs
     return go
 

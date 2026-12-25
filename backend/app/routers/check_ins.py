@@ -102,7 +102,9 @@ async def _sync_contact_location(
     hand-typed location must not overwrite their tracked history.
 
     Best-effort by design — a Contact failure must never fail the check-in
-    itself, so the exception is logged and the Contact changes rolled back.
+    itself, so the exception is logged and the Contact changes rolled back,
+    to a savepoint: a full rollback would expire the check-in the caller goes
+    on to answer with (two nets logging a new callsign at the same moment).
     The caller is expected to have already committed the check-in.
     """
     if matching_user and matching_user.location_awareness:
@@ -114,29 +116,27 @@ async def _sync_contact_location(
         )
         contact = contact_result.scalar_one_or_none()
 
-        if contact:
-            # Update contact with latest info (only if new values are non-empty)
-            if name and name != contact.name:
-                contact.name = name
-            if location and location != contact.location:
-                contact.location = location
-            if skywarn_number and skywarn_number != contact.skywarn_number:
-                contact.skywarn_number = skywarn_number
-        else:
-            # Create new contact from check-in data
-            contact = Contact(
-                callsign=callsign,
-                name=name or None,
-                location=location or None,
-                skywarn_number=skywarn_number or None,
-            )
-            db.add(contact)
-
-        await db.commit()
+        async with db.begin_nested():
+            if contact:
+                # Update contact with latest info (only if new values are non-empty)
+                if name and name != contact.name:
+                    contact.name = name
+                if location and location != contact.location:
+                    contact.location = location
+                if skywarn_number and skywarn_number != contact.skywarn_number:
+                    contact.skywarn_number = skywarn_number
+            else:
+                # Create new contact from check-in data
+                db.add(Contact(
+                    callsign=callsign,
+                    name=name or None,
+                    location=location or None,
+                    skywarn_number=skywarn_number or None,
+                ))
     except Exception:
         # Contact sync is best-effort — don't fail the check-in
         logger.exception("Failed to sync Contact record for callsign %s", callsign)
-        await db.rollback()
+    await db.commit()
 
 
 async def coverage_site_for_net(db: AsyncSession, net_id: int, site_id: int, user: User) -> CoverageSite:

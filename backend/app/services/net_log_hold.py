@@ -137,18 +137,12 @@ async def send_due_held_logs(db: AsyncSession, now: Optional[datetime] = None) -
     """Send each auto-close hold whose grace period is over, as it stands:
     with whoever has been recorded as NCS by then, or "Not recorded".
     Returns the number of logs sent."""
-    from sqlalchemy.orm import selectinload
-
     from app.audit import record_net_event
-    from app.models import CheckIn
-    from app.services.net_closure import release_held_log, send_net_log
+    from app.services.net_closure import email_net_log, release_held_log
 
     now = now or datetime.now(timezone.utc)
     nets = (await db.execute(
-        select(Net).options(
-            selectinload(Net.frequencies),
-            selectinload(Net.check_ins).selectinload(CheckIn.frequency),
-        ).where(Net.status == NetStatus.CLOSED, Net.log_held_since.isnot(None), Net.log_hold_send_at.isnot(None))
+        select(Net).where(Net.status == NetStatus.CLOSED, Net.log_held_since.isnot(None), Net.log_hold_send_at.isnot(None))
     )).scalars().all()
     sent = 0
     for net in nets:
@@ -160,9 +154,6 @@ async def send_due_held_logs(db: AsyncSession, now: Optional[datetime] = None) -
             continue
         record_net_event(db, "net.log_sent", None, net, details={"automatic": True})
         await db.commit()
-        try:
-            await send_net_log(db, net)
-        except Exception as e:
-            logger.error("NCS_REMINDER", f"Sending the held log for net {net.id} failed: {e}")
+        await email_net_log(db.bind, net.id, closing=net.close_recorded_at)
         sent += 1
     return sent

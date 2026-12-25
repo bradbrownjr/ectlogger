@@ -338,9 +338,11 @@ class Net(Base):
     # close_recorded_at is when it was closed, which closed_at (the net's end,
     # and editable) may not be. It names that one closing: an email waiting to
     # go out for an earlier one is dropped, and reopening clears it.
-    # log_emailed_at is when that closing's log started going out.
+    # log_emailed_at is when that closing's log started going out, and
+    # log_emailed_digest is a fingerprint of what it said.
     close_recorded_at = Column(DateTime(timezone=True), nullable=True)
     log_emailed_at = Column(DateTime(timezone=True), nullable=True)
+    log_emailed_digest = Column(String(64), nullable=True)
     reopened_at = Column(DateTime(timezone=True), nullable=True)
     log_replaces_sent_at = Column(DateTime(timezone=True), nullable=True)
     reopen_state = Column(Text, nullable=True)

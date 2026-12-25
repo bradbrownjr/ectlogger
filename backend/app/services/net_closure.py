@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import BackgroundTasks
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -36,7 +36,8 @@ from app.services.check_in_columns import (
 )
 from app.services.ics309_log import build_ics309_rows, get_accepted_off_net_entries
 from app.services.net_figures import net_figures
-from app.services.net_reopen import settle_reclose
+from app.services.net_claim import claim_net, reload_net
+from app.services.net_reopen import log_digest, settle_reclose
 from app.services.report_sections import is_legacy, sections_for_recipient
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
 from app.traffic.log import compute_net_traffic_counts
@@ -90,14 +91,16 @@ async def close_net_and_notify(
     ended_at: Optional[datetime] = None,
     started_at: Optional[datetime] = None,
     post_chat_message: bool = True,
+    chat_message: Optional[str] = None,
     hold_log: bool = False,
     send_log: bool = True,
     background_tasks: Optional[BackgroundTasks] = None,
 ) -> None:
     """Close *net*, commit, then broadcast and mail the log.
 
-    Callers must have already checked permission and confirmed the net is not
-    already closed. Anything else pending on the session (for example freshly
+    Callers must have already checked permission, taken the net with
+    net_claim.claim_net (so only one of two closes at once does it) and read
+    it again with reload_net. Anything else pending on the session (for example freshly
     imported check-ins) is committed together with the closure, so a backfill
     that fails to close does not leave half its rows behind.
 
@@ -119,6 +122,8 @@ async def close_net_and_notify(
         backfill suppresses it: the message would be stamped after closed_at
         and so render as an out-of-order trailing row in the CSV, ICS-309 and
         emailed log, and its wording is false for a net nobody closed live.
+    chat_message
+        What that system message says instead, for a net that closed itself.
     hold_log
         Close without emailing the log. Net control finishes it (offline
         logs, off-net entries, corrections) and sends it later with
@@ -143,7 +148,7 @@ async def close_net_and_notify(
     # The moment of closing. A backfill's is the end it was given: it isn't a
     # net closed by mistake just now (net_reopen.py).
     net.close_recorded_at = closed_at or datetime.now(timezone.utc)
-    net.log_emailed_at = None
+    net.log_emailed_at = net.log_emailed_digest = None
     if net.is_demo:
         net.delete_after = delete_after_from(closed_on)
     if hold_log:
@@ -202,16 +207,16 @@ async def close_net_and_notify(
 
     # Post system message for net close
     if post_chat_message:
-        await post_system_message(net_id, f"Net has been closed by {display_callsign(actor)}", db)
+        await post_system_message(net_id, chat_message or f"Net has been closed by {display_callsign(actor)}", db)
 
     # as_sent: reopened, and closed again with nothing in its log changed
     if hold_log or not send_log or as_sent:
         return
+    user_id = actor.id if actor else None
     if background_tasks is not None:
-        schedule_net_log(background_tasks, db, net_id, user_id=actor.id if actor else None,
-                         closing=net.close_recorded_at)
+        schedule_net_log(background_tasks, db, net_id, user_id=user_id, closing=net.close_recorded_at)
     else:
-        await send_net_log(db, net, closer=actor)
+        await email_net_log(db.bind, net_id, user_id=user_id, closing=net.close_recorded_at)
 
 
 def schedule_net_log(background_tasks: BackgroundTasks, db: AsyncSession, net_id: int,
@@ -235,19 +240,17 @@ def schedule_net_log(background_tasks: BackgroundTasks, db: AsyncSession, net_id
     Now. The request's own session is closed by the time background tasks
     run, so this opens a new one on the same engine.
     """
-    background_tasks.add_task(_send_net_log_by_id, db.bind, net_id, audience, user_id, closing=closing)
+    background_tasks.add_task(email_net_log, db.bind, net_id, audience, user_id, closing=closing)
 
 
-async def _send_net_log_by_id(bind, net_id: int, audience: str = "close", user_id: Optional[int] = None,
-                              *, closing: Optional[datetime]) -> None:
+async def email_net_log(bind, net_id: int, audience: str = "close", user_id: Optional[int] = None,
+                        *, closing: Optional[datetime]) -> None:
+    """schedule_net_log's work, for a caller with no request to answer (the
+    scheduler, a CSV import) to run at once. In its own session, so a failure
+    leaves the caller's alone; it is logged, never raised."""
     try:
         async with AsyncSession(bind, expire_on_commit=False) as db:
-            net = (await db.execute(
-                select(Net).options(
-                    selectinload(Net.frequencies),
-                    selectinload(Net.check_ins).selectinload(CheckIn.frequency),
-                ).where(Net.id == net_id)
-            )).scalar_one_or_none()
+            net = await reload_net(db, net_id)
             # Reopened between the close and now: its log goes out at the next
             # close, and that close's own email sends it.
             if (net is None or net.status in (NetStatus.ACTIVE, NetStatus.LOBBY) or net.log_held_since is not None
@@ -274,34 +277,45 @@ def _utc(value: Optional[datetime]) -> Optional[datetime]:
     return value.replace(tzinfo=timezone.utc) if value is not None and value.tzinfo is None else value
 
 
-async def _claim_closing_log(db: AsyncSession, net: Net) -> bool:
-    """Whether this call is the one that emails *net*'s closing log. False
-    when it has gone out already, or the net was reopened, closed again, or
-    held since *net* was read. Recorded before the first email, so reopening
-    knows whether anybody has the log."""
-    now = datetime.now(timezone.utc)
-    same_closing = (Net.close_recorded_at.is_(None) if net.close_recorded_at is None
-                    else Net.close_recorded_at == net.close_recorded_at)
-    claimed = await db.execute(update(Net).where(
-        Net.id == net.id, Net.status.notin_((NetStatus.ACTIVE, NetStatus.LOBBY)), same_closing,
-        Net.log_held_since.is_(None), Net.log_emailed_at.is_(None),
-    ).values(log_emailed_at=now).execution_options(synchronize_session=False))
-    await db.commit()
-    return claimed.rowcount == 1
+async def _take_net_log(db: AsyncSession, net: Net, *, first: bool) -> Optional["NetLog"]:
+    """Read *net*'s log to email it, holding the net still meanwhile so
+    nothing from a later closing gets in. None when the net was reopened,
+    closed again or held since *net* was read, or, with *first* (the copy that
+    goes out for the close), when that one has gone already.
+
+    first also records when it went and what it said, for reopening
+    (net_reopen.py). The caller commits before the first email, or rolls
+    back, so a log that couldn't be read doesn't count as sent."""
+    still = [Net.status.notin_((NetStatus.ACTIVE, NetStatus.LOBBY)), Net.log_held_since.is_(None)]
+    values = {}
+    if first:
+        still.append(Net.log_emailed_at.is_(None))
+        values["log_emailed_at"] = datetime.now(timezone.utc)
+    if not await claim_net(db, net, *still, **values):
+        return None
+    net = await reload_net(db, net.id)
+    log = await load_net_log(db, net)
+    if first:
+        net.log_emailed_digest = log_digest(log)
+    # Direct callers that send a held log also establish the first revision.
+    # The normal close and held-log endpoints stamp this before scheduling.
+    if net.status == NetStatus.CLOSED and net.log_sent_at is None:
+        net.log_sent_at = datetime.now(timezone.utc)
+        net.log_revision = 0
+    return log
 
 
 async def release_held_log(db: AsyncSession, net: Net) -> bool:
     """End *net*'s hold as its log is sent. Leaves the commit to the caller.
-    False when it is no longer closed with a held log: somebody else sent it
-    or reopened the net since *net* was read."""
-    released = await db.execute(update(Net).where(
-        Net.id == net.id, Net.status == NetStatus.CLOSED, Net.log_held_since.isnot(None),
-    ).values(
+    False when that hold is over: somebody else sent the log or reopened the
+    net since *net* was read, even if it has closed and been held again."""
+    if not await claim_net(
+        db, net, Net.status == NetStatus.CLOSED,
+        Net.log_held_since.isnot(None), Net.log_held_since == net.log_held_since,
         log_held_since=None, log_held_by_user_id=None, log_hold_reminded_at=None, log_hold_send_at=None,
         log_sent_at=func.coalesce(Net.log_sent_at, datetime.now(timezone.utc)),
         log_revision=func.coalesce(Net.log_revision, 0),
-    ).execution_options(synchronize_session=False))
-    if released.rowcount != 1:
+    ):
         return False
     await db.refresh(net, ["log_held_since", "log_held_by_user_id", "log_hold_reminded_at", "log_hold_send_at",
                            "log_sent_at", "log_revision"])
@@ -319,7 +333,6 @@ async def send_net_log(db: AsyncSession, net: Net, *, people: Optional[list] = N
     net). to_list: also send the copy for the net's distribution list, when
     it has one; a demo net's never is.
 
-    The caller loads net.frequencies and net.check_ins with CheckIn.frequency.
     A failed send to one address is logged and skipped, never raised.
 
     Which sections each copy carries, and whether it is the ICS-309, comes
@@ -327,16 +340,17 @@ async def send_net_log(db: AsyncSession, net: Net, *, people: Optional[list] = N
     itself is built by email/net_logs.py from NetLog.email_kwargs, the same
     path as the Reports tab's preview (routers/closing_email_preview.py).
     """
-    if people is None and to_list and not await _claim_closing_log(db, net):
-        return
-    # Direct callers that send a held log also establish the first revision.
-    # The normal close and held-log endpoints stamp this before scheduling.
-    if net.status == NetStatus.CLOSED and net.log_sent_at is None:
-        net.log_sent_at = datetime.now(timezone.utc)
-        net.log_revision = 0
+    try:
+        log = await _take_net_log(db, net, first=people is None and to_list)
+        if log is not None:
+            net = log.net
+            recipients_to_notify = await closing_log_recipients(db, net, closer) if people is None else people
         await db.commit()
-    log = await load_net_log(db, net)
-    recipients_to_notify = await closing_log_recipients(db, net, closer) if people is None else people
+    except Exception:
+        await db.rollback()
+        raise
+    if log is None:
+        return
 
     for email, recipient in recipients_to_notify:
         try:
@@ -741,7 +755,7 @@ async def load_net_log(db: AsyncSession, net: Net, source=None) -> NetLog:
         select(ChatMessage)
         .options(selectinload(ChatMessage.user))
         .where(ChatMessage.net_id == net_id)
-        .order_by(ChatMessage.created_at.asc())
+        .order_by(ChatMessage.created_at.asc(), ChatMessage.id)
     )
     chat_messages = result.scalars().all()
 
@@ -759,7 +773,7 @@ async def load_net_log(db: AsyncSession, net: Net, source=None) -> NetLog:
     # resolve_display_tz), so NetLog.payload builds them lazily per unique tz
     # rather than once here — two recipients can have different display
     # preferences.
-    sorted_check_ins = sorted(net.check_ins, key=lambda x: x.checked_in_at)
+    sorted_check_ins = sorted(net.check_ins, key=lambda x: (x.checked_in_at, x.id))
 
     # Coverage ("can hear") reports for this net, if the feature is enabled.
     # Queried once (the edge list itself doesn't depend on recipient

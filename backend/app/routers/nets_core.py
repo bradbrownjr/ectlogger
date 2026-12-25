@@ -59,6 +59,7 @@ from app.services.log_corrections import lock_sent_log, record_check_in_changes
 from app.services.long_stays import (
     ENDED, RowChanges, as_utc, ask_about_long_stays, load_rows, move_check_outs_to_end, settle_at_close,
 )
+from app.services.net_claim import claim_net, reload_net
 from app.services.net_closure import close_net_and_notify, compute_auto_close_at, release_held_log, schedule_net_log
 from app.services.net_purge import purge_net
 from app.teams.activity import change_activity_team, visible_activity_team
@@ -547,8 +548,19 @@ async def update_net(
     # Update fields
     import json
     update_data = net_update.dict(exclude_unset=True, exclude={'frequency_ids', 'channel_plan', 'team_id'})
-    # A net that ended earlier than recorded: no check-out stays later than it
+    # Starting, closing and reopening each have an endpoint with its own rules
+    if update_data.pop('status', None) not in (None, net.status):
+        raise HTTPException(status_code=400, detail="Editing a net doesn't change its status. Start, close or reopen it instead.")
     new_end = update_data.get('closed_at')
+    if new_end is not None and net.status in (NetStatus.ACTIVE, NetStatus.LOBBY):
+        # From a page opened before the net was reopened
+        raise HTTPException(status_code=409, detail="This net is running, so it has no end time yet. Refresh the page.")
+    if 'closed_at' in update_data and net.status in ENDED:
+        if new_end is None:
+            raise HTTPException(status_code=400, detail="A net that has ended needs an end time.")
+        if not await claim_net(db, net):
+            raise HTTPException(status_code=409, detail=NET_CHANGED)
+    # A net that ended earlier than recorded: no check-out stays later than it
     if new_end is not None and net.status in ENDED and net.closed_at and as_utc(new_end) < as_utc(net.closed_at):
         await lock_sent_log(db, net)
         moved = RowChanges()
@@ -603,6 +615,9 @@ async def update_net(
 
     return NetResponse.from_orm(net, signed_in=True, team=await visible_activity_team(db, net, current_user))
 
+
+# 409: somebody else closed, reopened or deleted it first (services/net_claim.py)
+NET_CHANGED = "This net changed a moment ago. Refresh the page and try again."
 
 # A second Subscribers or Distribution list resend this soon after the last
 # is refused, so a double click doesn't email a whole club twice.
@@ -1158,13 +1173,19 @@ async def close_net(
             detail="Only a net that is running can be closed.",
         )
 
+    # Two people closing it at once: the first one's close stands
+    if not await claim_net(db, net):
+        raise HTTPException(status_code=409, detail=NET_CHANGED)
+    net = await reload_net(db, net_id)
+
     if delete_demo:
         if not net.is_demo:
             raise HTTPException(status_code=400, detail=DELETE_DEMO_ONLY)
         # Nobody is credited and nobody is emailed: the net is gone next.
         record_net_event(db, "net.closed", current_user, net, details={"delete_demo": True})
         await close_net_and_notify(db, net, current_user, post_chat_message=False, send_log=False)
-        await purge_net(db, net, current_user, "closed")
+        if not await purge_net(db, net, current_user, "closed"):
+            raise HTTPException(status_code=409, detail=NET_CHANGED)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     await _settle_ncs(db, net, body.ncs_check_in_id if body else None, current_user)
@@ -1224,13 +1245,15 @@ async def reopen_net(
 
     net = await claim_reopen(db, net)
     if net is None:
-        raise HTTPException(status_code=409, detail="This net changed a moment ago. Refresh the page and try again.")
+        raise HTTPException(status_code=409, detail=NET_CHANGED)
     await reopen(db, net)
+    # Its NCS may have checked out by now, which pauses a running net
+    from app.net_pause import broadcast_pause, ncs_is_away, set_paused
+    pause_changed = set_paused(net, await ncs_is_away(db, net_id))
     record_net_event(db, "net.reopened", current_user, net)
     await db.commit()
-    # Its NCS may have checked out by now, which pauses a running net
-    from app.net_pause import sync_net_pause_state
-    await sync_net_pause_state(db, net_id)
+    if pause_changed:
+        await broadcast_pause(net)
 
     from app.main import manager, post_system_message
     await post_system_message(net_id, f"Net reopened by {display_callsign(current_user)}", db)

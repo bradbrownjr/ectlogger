@@ -2041,23 +2041,34 @@ again never counts its edits as corrections. Never reopen through `start_net`.
 - `Net.log_replaces_sent_at` holds when the earlier log went out. The email
   (`net_logs.py` `replaces`), the ICS-309 and the report footer
   (`logRevision.ts::revisionFooter`) read it.
-- `Net.reopen_state` is JSON kept until the next close: a digest of the log,
-  and its close and send times. `close_net_and_notify` calls `settle_reclose`,
-  which works the digest out again. The same digest sends nothing and puts those
-  times back. A log corrected after it was sent has no digest, so it always goes.
+- `Net.log_emailed_digest` is a fingerprint of the closing log as it was emailed.
+  `Net.reopen_state` is JSON that keeps it until the next close, with that log's
+  close and send times. `close_net_and_notify` calls `settle_reclose`, which works
+  the digest out again. The same digest sends nothing and puts those times back.
+  A log corrected after it was sent has no digest, so it always goes. So does one
+  whose digest failed: comparing logs never stops an email.
 - The digest covers what the log emails say (`NetLog.email_kwargs`, plain and
   ICS-309) and the check-in rows, so a new section is compared without being
-  listed. Anything put in `email_kwargs` must read the same twice: `_plain`
-  sorts sets and spells out dataclasses.
+  listed. Anything put in `email_kwargs` must read the same twice: `_settled`
+  sorts lists and sets, so the order rows come back in is never a change.
 - `Net.close_recorded_at` is the moment of closing. `closed_at` is the net's
   end, which can be edited, so the 24 hours count from `close_recorded_at`
-  (`reopen_until` in the API). It also names that one closing. `claim_reopen`
-  clears it in one conditional UPDATE, so only one of two people reopening a net
-  does; the other gets a 409. `schedule_net_log(closing=...)` carries it, and an
-  email waiting for an earlier closing is dropped.
-- `Net.log_emailed_at` is when the closing's log started going out, claimed by
-  `_claim_closing_log`. `log_sent_at` is stamped earlier, as the net closes. A
+  (`reopen_until` in the API). It also names that one closing:
+  `schedule_net_log(closing=...)` carries it, and an email waiting for an earlier
+  closing is dropped.
+- `services/net_claim.py::claim_net` is the first write of close, auto-close,
+  reopen, delete, send log, an edited end time and a CSV import that ends a net.
+  It is one conditional UPDATE on the status and `close_recorded_at` that were
+  read. The first of two requests goes on, and holds the others off until it
+  commits; the second gets a 409. Read what the change depends on after it, with
+  `reload_net`. A new action that changes a net's status starts the same way.
+- `Net.log_emailed_at` is when the closing's log started going out. `_take_net_log`
+  sets it and reads the whole log in one transaction, committed before the first
+  email, so nothing from a later closing gets in and a log that couldn't be read
+  doesn't count as sent. `log_sent_at` is stamped earlier, as the net closes. A
   net reopened between the two reached nobody, so its next close always sends.
+- `PUT /nets/{id}` refuses a changed `status`, an empty end on a net that has
+  ended, and an end on one that is running.
 - `release_held_log` ends a hold for both the Send log button and the scheduler,
   and says when the net was reopened or its log sent meanwhile.
 - `DELETE /nets/{id}?expected_status=` answers 409 when the net no longer has the
@@ -2067,7 +2078,7 @@ again never counts its edits as corrections. Never reopen through `start_net`.
   Every read of that table for a log filters `revision > 0`.
 - The system chat message counts as activity, which restarts auto-close.
 
-Tests: `backend/tests/test_net_reopen.py`, `frontend/src/utils/netLog.test.ts`.
+Tests: `backend/tests/test_net_reopen.py`, `test_net_overlap.py` (two requests at once, on separate sessions), `frontend/src/utils/netLog.test.ts`.
 
 ## Corrections after the log is sent
 

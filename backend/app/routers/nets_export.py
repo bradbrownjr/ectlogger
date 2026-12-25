@@ -51,6 +51,7 @@ from app.services.ics309_log import (
 from app.services.demo_nets import delete_after_from
 from app.services.log_corrections import lock_sent_log, record_check_in_changes
 from app.services.long_stays import RowChanges, load_rows, move_check_outs_to_end
+from app.services.net_claim import claim_net
 from app.services.net_closure import close_net_and_notify
 from app.services.net_purge import purge_net
 from app.traffic.formatters import format_form
@@ -358,6 +359,11 @@ async def import_net_csv(
     # Leave it scheduled, report the errors, let the operator fix the file.
     should_close = bool(close_net_on_import and is_backfill and imported_rows)
 
+    # Its end is about to be written, by closing it or correcting its times
+    corrects_end = not is_backfill and prompted_end is not None and net.closed_at is not None
+    if (should_close or corrects_end) and not await claim_net(db, net):
+        raise HTTPException(status_code=409, detail="This net changed a moment ago, so nothing was imported. Refresh the page and try again.")
+
     if imported_rows:
         db.add_all(imported_rows)
 
@@ -389,7 +395,7 @@ async def import_net_csv(
             # re-close: the net's lifecycle is unchanged, only its timestamps.
             if prompted_start is not None:
                 net.started_at = prompted_start
-            if prompted_end is not None and net.closed_at is not None:
+            if corrects_end:
                 # As Edit Net does: no check-out stays later than the net's end
                 await lock_sent_log(db, net)
                 moved = RowChanges()
@@ -681,7 +687,8 @@ async def delete_net(
     # Every row that belongs to the net goes with it (services/net_purge.py);
     # until 2026-12-03 this was db.delete(net), which left rows behind in
     # every table without an ORM cascade.
-    await purge_net(db, net, current_user, "manual")
+    if not await purge_net(db, net, current_user, "manual"):
+        raise HTTPException(status_code=409, detail="This net has changed, so it wasn't deleted. Refresh the page and try again.")
 
     return None
 

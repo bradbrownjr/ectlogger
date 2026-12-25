@@ -13,13 +13,14 @@ export const safeRedirectPath = (value: string | null | undefined): string | nul
 // redirect to sign-in is built here: a bare '/login' forgets where the person
 // was going (a scanned QR code on a phone with an expired session, 2026-12-24).
 export const signInPath = (from: string): string => {
-  const [pathname] = from.split(/[?#]/);
+  // The router matches a page in any case and with a slash after it.
+  const page = from.split(/[?#]/)[0].toLowerCase().replace(/\/+$/, '') || '/';
   // Already there: keep the destination it holds.
-  if (pathname === '/login') return from;
+  if (page === '/login') return from;
   const back = safeRedirectPath(from);
   // Nowhere worth coming back to: the front page, a used-up emailed link, or
   // Unsubscribe, which would unsubscribe someone again after they undid it.
-  if (!back || pathname === '/' || pathname === '/unsubscribe' || pathname.startsWith('/auth/')) return '/login';
+  if (!back || page === '/' || page === '/unsubscribe' || page.startsWith('/auth/')) return '/login';
   return `/login?redirect=${encodeURIComponent(back)}`;
 };
 

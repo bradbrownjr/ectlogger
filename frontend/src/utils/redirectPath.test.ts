@@ -29,7 +29,7 @@ describe('signInPath', () => {
   });
 
   it('is the plain page when there is nowhere to come back to', () => {
-    for (const from of ['/', '/auth/verify?token=abc', '/unsubscribe?token=abc', '//evil.example/', `/${'a'.repeat(400)}`]) {
+    for (const from of ['/', '/auth/verify?token=abc', '/unsubscribe?token=abc', '/unsubscribe/?token=abc', '/Unsubscribe?token=abc', '//evil.example/', `/${'a'.repeat(400)}`]) {
       expect(signInPath(from)).toBe('/login');
     }
   });

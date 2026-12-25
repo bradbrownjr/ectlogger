@@ -12,16 +12,22 @@ and the net gets its earlier close time back (settle_reclose).
 """
 import hashlib
 import json
+import logging
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
-from app.models import AuditEvent, CheckIn, CheckInRevision, Net, NetStatus
+from app.models import AuditEvent, CheckInRevision, Net, NetStatus
 from app.services.log_corrections import DOCUMENT_CHECK_IN_FIELDS, snapshot_check_in
+from app.services.net_claim import claim_net, reload_net
+
+if TYPE_CHECKING:
+    from app.services.net_closure import NetLog
+
+logger = logging.getLogger(__name__)
 
 # After this it is a finished net from another day, not one closed by mistake.
 REOPEN_WINDOW = timedelta(hours=24)
@@ -35,7 +41,7 @@ def _aware(value: Optional[datetime]) -> Optional[datetime]:
 
 def reopen_until(net: Net) -> Optional[datetime]:
     """When a closed net stops being reopenable; None when it never was."""
-    if net.status != NetStatus.CLOSED or net.close_recorded_at is None:
+    if net.status != NetStatus.CLOSED or net.close_recorded_at is None or net.closed_at is None:
         return None
     return _aware(net.close_recorded_at) + REOPEN_WINDOW
 
@@ -52,23 +58,34 @@ async def reopened_too_often(db: AsyncSession, net: Net) -> bool:
         AuditEvent.action == "net.reopened", AuditEvent.net_id == net.id, AuditEvent.created_at >= since))) >= REOPENS_PER_DAY
 
 
-def _plain(value):
-    """What json can't write, in a form that reads the same every time."""
-    if isinstance(value, (set, frozenset)):
-        return sorted(value, key=str)
+def _settled(value):
+    """*value* in a form that json writes the same way every time. Lists are
+    sorted too: several come from the database in no set order."""
     if is_dataclass(value):
-        return asdict(value)
-    return str(value)
+        value = asdict(value)
+    if isinstance(value, dict):
+        return {str(k): _settled(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return sorted((_settled(v) for v in value), key=lambda v: json.dumps(v, sort_keys=True))
+    return value if value is None or isinstance(value, (str, int, float)) else str(value)
 
 
-async def _log_digest(db: AsyncSession, net: Net) -> str:
+def log_digest(log: "NetLog") -> Optional[str]:
     """A fingerprint of what the net's log emails say, plain and ICS-309, and
     of its check-ins, apart from the app's own chat lines ("Net has been
-    closed by ..."). Read while the net is closed in the database, with
-    closed_at holding the first close, so both are worked out the same way."""
-    from app.services.net_closure import load_net_log
+    closed by ..."). *log* is loaded while the net is closed in the database.
+    None when it can't be worked out, which counts as a changed log: it must
+    never stop one going out."""
+    try:
+        return _digest(log)
+    except Exception:
+        logger.exception("Comparing the log of net %s failed", log.net.id)
+        return None
+
+
+def _digest(log: "NetLog") -> str:
     from app.services.report_sections import sections_for_recipient
-    log = await load_net_log(db, net)
+    net = log.net
     system = {m.message for m in log.chat_messages if m.is_system}
     emails = []
     for prefers_ics309 in (False, True):
@@ -81,7 +98,7 @@ async def _log_digest(db: AsyncSession, net: Net) -> str:
     rows = [{k: v for k, v in snapshot_check_in(c).items() if k in DOCUMENT_CHECK_IN_FIELDS or k == "id"}
             for c in log.sorted_check_ins]
     shown = [emails, rows, net.announcements, log.ncs_callsign]
-    return hashlib.sha256(json.dumps(shown, sort_keys=True, default=_plain).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(_settled(shown), sort_keys=True).encode()).hexdigest()
 
 
 async def claim_reopen(db: AsyncSession, net: Net) -> Optional[Net]:
@@ -89,18 +106,11 @@ async def claim_reopen(db: AsyncSession, net: Net) -> Optional[Net]:
     does, and read the net again as it stands now. None when somebody else
     got there first, or the net was archived or closed again meanwhile. The
     database holds other writers off until the caller commits."""
-    claimed = await db.execute(update(Net).where(
-        Net.id == net.id, Net.status == NetStatus.CLOSED, Net.close_recorded_at == net.close_recorded_at,
-    ).values(close_recorded_at=None).execution_options(synchronize_session=False))
-    if claimed.rowcount != 1:
+    net_id = net.id
+    if not await claim_net(db, net, close_recorded_at=None):
         await db.rollback()
         return None
-    return (await db.execute(
-        select(Net).options(
-            selectinload(Net.frequencies),
-            selectinload(Net.check_ins).selectinload(CheckIn.frequency),
-        ).where(Net.id == net.id).execution_options(populate_existing=True)
-    )).scalar_one()
+    return await reload_net(db, net_id)
 
 
 async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> None:
@@ -110,9 +120,10 @@ async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> 
     # log_sent_at is stamped as the net closes, before any email goes. One
     # reopened that quickly reached nobody, so there is nothing to replace.
     if sent_at is not None and net.log_emailed_at is not None:
-        # A log corrected after it went out isn't the one people have, so the
-        # next one always goes.
-        digest = None if net.log_revision else await _log_digest(db, net)
+        # What the email said, not what the log says now: it may have been
+        # edited since. One with recorded corrections isn't the one people
+        # have, so the next always goes.
+        digest = None if net.log_revision else net.log_emailed_digest
         net.reopen_state = json.dumps({
             "digest": digest, "closed_at": _aware(net.closed_at).isoformat(), "log_sent_at": _aware(sent_at).isoformat(),
             "log_emailed_at": _aware(net.log_emailed_at).isoformat(), "paused_seconds": net.total_paused_seconds or 0,
@@ -133,7 +144,7 @@ async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> 
         net.status = NetStatus.ACTIVE
     net.closed_at = None
     net.delete_after = None  # a demo net's clock starts again when it closes
-    net.log_sent_at = net.log_revision = net.log_emailed_at = None
+    net.log_sent_at = net.log_revision = net.log_emailed_at = net.log_emailed_digest = None
     net.log_held_since = net.log_held_by_user_id = net.log_hold_reminded_at = net.log_hold_send_at = None
     net.reopened_at = now
 
@@ -157,11 +168,13 @@ async def settle_reclose(db: AsyncSession, net: Net, *, keep_as_sent: bool) -> b
     # Who is credited as NCS is worked out from the net's status in the
     # database, and sessions here never flush by themselves.
     await db.flush()
-    if await _log_digest(db, net) != state["digest"]:
+    from app.services.net_closure import load_net_log
+    if log_digest(await load_net_log(db, net)) != state["digest"]:
         net.closed_at, net.total_paused_seconds, net.paused_at = now_closed
         return False
     net.log_sent_at = datetime.fromisoformat(state["log_sent_at"])
     net.log_emailed_at = datetime.fromisoformat(state["log_emailed_at"])
+    net.log_emailed_digest = state["digest"]
     net.log_revision = 0
     net.log_replaces_sent_at = datetime.fromisoformat(state["replaces"]) if state["replaces"] else None
     return True

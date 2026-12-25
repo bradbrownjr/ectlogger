@@ -37,12 +37,13 @@ def snapshot_check_in(check_in):
 
 
 async def lock_sent_log(db, net):
-    """Serialize writers before they read the values they may change."""
-    if net and net.log_sent_at is not None:
+    """Serialize writers before they read the values they may change, and
+    settle whether the log has been sent: the net may have closed, or been
+    reopened, since *net* was read."""
+    if net:
         await db.execute(update(Net).where(Net.id == net.id)
                          .values(log_revision=Net.log_revision)
                          .execution_options(synchronize_session=False))
-        # Reopened while this waited: an ordinary edit, not a correction
         await db.refresh(net, ["log_sent_at", "log_revision"])
 
 

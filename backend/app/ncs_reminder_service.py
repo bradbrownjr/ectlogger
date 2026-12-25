@@ -18,6 +18,7 @@ from app.utils import display_callsign, format_net_date
 from app.audit import record_net_event
 from app.models import CheckIn, ChatMessage, NetTemplate, NCSRotationMember, NCSReminderLog, NCSScheduleOverride, User, NetTemplateSubscription, Net, NetStatus, TemplateStaff
 from app.email_service import EmailService
+from app.services.net_claim import claim_net, reload_net
 from app.services.net_closure import close_net_and_notify, get_last_activity_at
 from app.services.demo_nets import DEMO_LIFETIME, DEMO_SCHEDULE_TYPE, is_manual_start
 from app.services.skip_dates import is_skipped_occurrence, load_skip_set
@@ -1057,11 +1058,6 @@ class NCSReminderService:
         """
         logger.debug("NCS_REMINDER", "Checking for inactive nets to auto-close...")
 
-        # Imported here, not at module scope: app.main imports the routers,
-        # which (transitively) import this module, so a top-level import
-        # would be circular -- same reasoning as net_start.py.
-        from app.main import post_system_message
-
         async with AsyncSessionLocal() as db:
             candidates = await self._find_auto_close_candidates(db)
             if not candidates:
@@ -1069,8 +1065,13 @@ class NCSReminderService:
 
             now = datetime.now(timezone.utc)
             closed = 0
-            for net in candidates:
+            # Ids first: a failed close rolls back, which expires every object
+            # the session holds, so each net is loaded on its turn.
+            for net_id in [net.id for net in candidates]:
                 try:
+                    net = await db.get(Net, net_id)
+                    if net is None:
+                        continue
                     last_activity = await self._last_activity_at(db, net.id, net.started_at)
                     if last_activity is None:
                         continue
@@ -1081,27 +1082,17 @@ class NCSReminderService:
                     if elapsed_minutes < net.auto_close_after_minutes:
                         continue
 
-                    # Re-fetch with the eager loads close_net_and_notify needs
-                    # (frequencies, check-ins) -- the candidate query above is
-                    # deliberately unadorned since most ticks close nothing.
-                    result = await db.execute(
-                        select(Net).options(
-                            selectinload(Net.frequencies),
-                            selectinload(Net.check_ins).selectinload(CheckIn.frequency),
-                        ).where(Net.id == net.id)
-                    )
-                    full_net = result.scalar_one_or_none()
-                    if not full_net or full_net.status != NetStatus.ACTIVE:
+                    # Closed by hand since the query above? Then leave it be.
+                    # Read again with what close_net_and_notify needs: that
+                    # query is deliberately unadorned since most ticks close
+                    # nothing.
+                    if not await claim_net(db, net):
+                        await db.commit()  # nothing changed; lets go of the database
                         continue
+                    full_net = await reload_net(db, net.id)
 
                     hours = net.auto_close_after_minutes / 60
                     hours_label = f"{hours:g} hour" + ("s" if hours != 1 else "")
-                    await post_system_message(
-                        full_net.id,
-                        f"Net automatically closed after {hours_label} of inactivity.",
-                        db,
-                    )
-
                     owner_result = await db.execute(select(User).where(User.id == full_net.owner_id))
                     owner = owner_result.scalar_one_or_none()
                     # Nobody would be credited as NCS (the rotation's pick
@@ -1118,7 +1109,8 @@ class NCSReminderService:
                     record_net_event(db, "net.auto_closed", None, full_net,
                                      details={"idle_minutes": round(elapsed_minutes), "log_held": hold} if hold
                                      else {"idle_minutes": round(elapsed_minutes)})
-                    await close_net_and_notify(db, full_net, owner, post_chat_message=False, hold_log=hold)
+                    await close_net_and_notify(db, full_net, owner, hold_log=hold, chat_message=(
+                        f"Net automatically closed after {hours_label} of inactivity."))
                     if hold:
                         await ask_who_ran(db, full_net)
                     from app.services.long_stays import ask_about_long_stays
@@ -1131,7 +1123,8 @@ class NCSReminderService:
                         f"after {elapsed_minutes:.0f} min with no check-in/chat activity",
                     )
                 except Exception as e:
-                    logger.error("NCS_REMINDER", f"Error auto-closing net {net.id}: {str(e)}")
+                    logger.error("NCS_REMINDER", f"Error auto-closing net {net_id}: {str(e)}")
+                    await db.rollback()
 
             if closed:
                 logger.info("NCS_REMINDER", f"Auto-closed {closed} inactive net(s)")
@@ -1202,7 +1195,8 @@ class NCSReminderService:
                     net = await db.get(Net, net_id)
                     if net is None:
                         continue
-                    await purge_net(db, net, None, reason)
+                    if not await purge_net(db, net, None, reason):
+                        continue  # reopened a moment ago; looked at again next time
                     purged += 1
                     logger.info("NCS_REMINDER", f"Deleted demo net {net_id} ({reason})")
                 except Exception as e:

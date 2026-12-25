@@ -100,10 +100,6 @@ async def answer_long_stays(
     An answer for a station somebody else already answered for is skipped and
     named in already_answered. The log is never emailed again."""
     net, access = await _load(db, net_id, current_user)
-    if net.status not in ENDED or net.closed_at is None:
-        raise HTTPException(status_code=400, detail="Check-out times are fixed once the net is closed")
-    if body.ended_at is not None and not _may_change_end(access, net):
-        raise HTTPException(status_code=403, detail="Not authorized to change when this net ended")
 
     # Two people can have the list open. This write makes the second wait for
     # the first to commit, and what follows then reads what the first saved
@@ -111,6 +107,11 @@ async def answer_long_stays(
     await db.execute(update(Net).where(Net.id == net_id).values(closed_at=Net.closed_at)
                      .execution_options(synchronize_session=False))
     await db.refresh(net)
+    # After the wait, since the net may have been reopened during it
+    if net.status not in ENDED or net.closed_at is None:
+        raise HTTPException(status_code=400, detail="Check-out times are fixed once the net is closed")
+    if body.ended_at is not None and not _may_change_end(access, net):
+        raise HTTPException(status_code=403, detail="Not authorized to change when this net ended")
     rows = await load_rows(db, net_id)
 
     now = datetime.now(timezone.utc)
