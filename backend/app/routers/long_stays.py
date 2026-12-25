@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import record_net_event
@@ -19,6 +19,7 @@ from app.models import Net, NetStatus, User
 from app.permissions import NetAccess, may_close_net, may_confirm_stays, may_edit_net, net_access
 from app.schemas import LongStay, LongStayPerson, LongStaysRequest, LongStaysResponse
 from app.services.log_corrections import record_check_in_changes
+from app.services.net_claim import claim_or_409
 from app.services.long_stays import (
     ENDED, LONG_STAY, RowChanges, as_utc, apply_answers, check_end, last_check_in, load_chats, load_people_to_ask,
     load_rows, move_check_outs_to_end, net_start,
@@ -101,13 +102,11 @@ async def answer_long_stays(
     named in already_answered. The log is never emailed again."""
     net, access = await _load(db, net_id, current_user)
 
-    # Two people can have the list open. This write makes the second wait for
-    # the first to commit, and what follows then reads what the first saved
-    # (log_corrections.lock_sent_log, which covers sent logs only).
-    await db.execute(update(Net).where(Net.id == net_id).values(closed_at=Net.closed_at)
-                     .execution_options(synchronize_session=False))
+    # Two people can have the list open. This makes the second wait for the
+    # first to commit, and what follows then reads what the first saved. The
+    # answers are for the closing they were read in, not a later one.
+    await claim_or_409(db, net)
     await db.refresh(net)
-    # After the wait, since the net may have been reopened during it
     if net.status not in ENDED or net.closed_at is None:
         raise HTTPException(status_code=400, detail="Check-out times are fixed once the net is closed")
     if body.ended_at is not None and not _may_change_end(access, net):

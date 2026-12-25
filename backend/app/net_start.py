@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.email_service import EmailService
 from app.logger import logger
 from app.models import Net, NetStatus, User, net_frequencies
+from app.services.net_claim import claim_net
 
 
 async def send_net_start_notifications(db: AsyncSession, net: Net) -> None:
@@ -125,7 +126,7 @@ def lobby_open_due(net: Net, now: datetime = None) -> bool:
     return open_at <= now < scheduled
 
 
-async def auto_open_lobby(db: AsyncSession, net: Net) -> None:
+async def auto_open_lobby(db: AsyncSession, net: Net) -> bool:
     """Move `net` into LOBBY on the scheduler's behalf.
 
     Mirrors `routers/nets_core.py::open_lobby()` minus the
@@ -134,8 +135,12 @@ async def auto_open_lobby(db: AsyncSession, net: Net) -> None:
 
     Callers are responsible for the guards (still SCHEDULED, not cancelled, an
     NCS is assigned, start time still in the future) - see
-    `ncs_reminder_service._check_and_auto_open_lobbies`.
+    `ncs_reminder_service._check_and_auto_open_lobbies`. False when somebody
+    started or cancelled the net at this moment, which stands.
     """
+    if not await claim_net(db, net):
+        await db.commit()  # nothing changed; lets go of the database
+        return False
     # Auto-select single frequency as active if not already set. Loaded with an
     # explicit query rather than net.frequencies: a lazy load on an async session
     # raises MissingGreenlet, and this helper must not depend on how the caller

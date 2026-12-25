@@ -29,7 +29,7 @@ from app.permissions import may_record_coverage, net_access
 from app.band_utils import band_from_frequency_string
 from app.services.station_place import station_place_key
 from app.services.station_rows import station_row_ids
-from app.services.log_corrections import lock_sent_log, record_check_in_changes, snapshot_check_in
+from app.services.log_corrections import lock_sent_log, record_check_in_changes, reread_check_in, snapshot_check_in
 from app.services.site_coverage import CheckInIn, ReportIn, parse_excluded_frequency_ids, station_reach
 
 router = APIRouter(prefix="/nets", tags=["can-hear"])
@@ -185,8 +185,7 @@ async def save_can_hear_report(
         raise HTTPException(status_code=400, detail="Check-in does not belong to this net")
 
     await lock_sent_log(db, net)
-    if net.log_sent_at is not None:
-        await db.refresh(reporter_check_in)
+    await reread_check_in(db, reporter_check_in)
 
     # A station can report what it itself can hear, unless self-reporting is
     # turned off for this net; staff can always report on behalf of any station.

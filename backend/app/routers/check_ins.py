@@ -25,7 +25,7 @@ from app.services.team_nets import (
     TEAM_ONLY_CHANGE_REFUSED, TEAM_ONLY_CHECK_IN_REFUSED, keeps_to_team, may_take_part,
 )
 from app.services.station_place import TRAVELING, is_home_position, keeps_saved_location, place_key, place_label
-from app.services.log_corrections import check_ins_at_revision, lock_sent_log, record_check_in_changes, snapshot_check_in
+from app.services.log_corrections import check_ins_at_revision, lock_sent_log, record_check_in_changes, reread_check_in, snapshot_check_in
 
 logger = logging.getLogger(__name__)
 
@@ -842,18 +842,16 @@ async def update_check_in(
     if not check_in:
         raise HTTPException(status_code=404, detail="Check-in not found")
     
-    # Store old values for comparison
-    old_topic_response = check_in.topic_response
-    old_poll_response = check_in.poll_response
-    
     # Get the net to check if poll/topic is enabled
     result = await db.execute(select(Net).where(Net.id == check_in.net_id))
     net = result.scalar_one_or_none()
 
     await lock_sent_log(db, net)
-    if net and net.log_sent_at is not None:
-        await db.refresh(check_in)
-        await db.refresh(check_in, ['user'])
+    await reread_check_in(db, check_in)
+
+    # Store old values for comparison
+    old_topic_response = check_in.topic_response
+    old_poll_response = check_in.poll_response
 
     # Permission check: the check-in's own user may edit it (self check-out,
     # own topic/poll response), otherwise NCS/Logger/owner/admin only. This
@@ -1070,8 +1068,7 @@ async def delete_check_in(
     check_in_id = check_in.id
 
     await lock_sent_log(db, net)
-    if net and net.log_sent_at is not None:
-        await db.refresh(check_in)
+    await reread_check_in(db, check_in)
     record_net_event(db, "check_in.deleted", current_user, net, subject_user_id=check_in.user_id,
                      details={"station": check_in.callsign, "checked_in_at": check_in.checked_in_at})
     await record_check_in_changes(db, net, current_user, [(check_in, snapshot_check_in(check_in), "delete")])

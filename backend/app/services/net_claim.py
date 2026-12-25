@@ -9,6 +9,7 @@ reload_net, since the copy in the session is from before.
 """
 from typing import Optional
 
+from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -16,15 +17,27 @@ from sqlalchemy.orm import selectinload
 from app.models import CheckIn, Net
 
 
+NET_CHANGED = "This net changed a moment ago. Refresh the page and try again."
+
+
 async def claim_net(db: AsyncSession, net: Net, *conditions, **values) -> bool:
-    """Whether *net* is still in the closing it was read in, and in the same
+    """Whether *net* is still in the run and the closing it was read in (it may
+    have closed and been reopened since), and in the same
     status (or, when given, meeting *conditions* instead). Sets *values* on
     it. After False the caller must end the transaction before going on."""
     claimed = await db.execute(update(Net).where(
         Net.id == net.id, Net.close_recorded_at == net.close_recorded_at,
+        Net.reopened_at == net.reopened_at,
         *(conditions or (Net.status == net.status,)),
     ).values(values or {"status": Net.status}).execution_options(synchronize_session=False))
     return claimed.rowcount == 1
+
+
+async def claim_or_409(db: AsyncSession, net: Net) -> None:
+    """claim_net for a request that changes *net*'s status: 409 when somebody
+    else changed it first."""
+    if not await claim_net(db, net):
+        raise HTTPException(status_code=409, detail=NET_CHANGED)
 
 
 async def reload_net(db: AsyncSession, net_id: int) -> Optional[Net]:

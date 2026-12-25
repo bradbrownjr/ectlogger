@@ -51,7 +51,7 @@ from app.services.ics309_log import (
 from app.services.demo_nets import delete_after_from
 from app.services.log_corrections import lock_sent_log, record_check_in_changes
 from app.services.long_stays import RowChanges, load_rows, move_check_outs_to_end
-from app.services.net_claim import claim_net
+from app.services.net_claim import claim_net, claim_or_409
 from app.services.net_closure import close_net_and_notify
 from app.services.net_purge import purge_net
 from app.traffic.formatters import format_form
@@ -721,6 +721,7 @@ async def cancel_net(
     if net.status not in (NetStatus.DRAFT, NetStatus.SCHEDULED):
         raise HTTPException(status_code=400, detail="Only draft or scheduled nets can be cancelled")
 
+    await claim_or_409(db, net)
     net.status = NetStatus.CANCELLED
     net.cancelled_at = datetime.utcnow()
     net.cancel_reason = request.reason
@@ -767,6 +768,7 @@ async def restore_net(
     if net.status != NetStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Only cancelled nets can be restored")
 
+    await claim_or_409(db, net)
     net.status = NetStatus.SCHEDULED if net.scheduled_start_time is not None else NetStatus.DRAFT
     net.cancelled_at = None
     net.cancel_reason = None
@@ -811,6 +813,7 @@ async def archive_net(
     if net.log_held_since is not None:
         raise HTTPException(status_code=400, detail="Send this net's log before archiving it")
     
+    await claim_or_409(db, net)
     net.status = NetStatus.ARCHIVED
     record_net_event(db, "net.archived", current_user, net)
     await db.commit()
@@ -852,6 +855,7 @@ async def unarchive_net(
     if net.status != NetStatus.ARCHIVED:
         raise HTTPException(status_code=400, detail="Only archived nets can be unarchived")
     
+    await claim_or_409(db, net)
     net.status = NetStatus.CLOSED
     record_net_event(db, "net.unarchived", current_user, net)
     await db.commit()

@@ -30,6 +30,7 @@ from app.schemas import (
 
 from app.routers.templates_core import may_administer_schedule
 from app.services.demo_nets import DEMO_SUBSCRIBE_REFUSED, is_demo_schedule
+from app.services.net_closure import archive_earlier_nets
 
 router = APIRouter()
 
@@ -306,19 +307,9 @@ async def create_net_from_template(
     # Auto-archive all previously closed nets from the same schedule so the
     # dashboard stays clean without requiring manual archiving after each net.
     try:
-        closed_result = await db.execute(
-            select(Net).where(
-                Net.template_id == template_id,
-                Net.status == NetStatus.CLOSED,
-                Net.id != net.id
-            )
-        )
-        closed_nets = closed_result.scalars().all()
-        if closed_nets:
-            for closed_net in closed_nets:
-                closed_net.status = NetStatus.ARCHIVED
-            await db.commit()
-            logger.info("NET_CREATE", f"Auto-archived {len(closed_nets)} closed net(s) from template {template_id} on manual net creation")
+        archived = await archive_earlier_nets(db, net)
+        if archived:
+            logger.info("NET_CREATE", f"Auto-archived {archived} closed net(s) from template {template_id} on manual net creation")
     except Exception as e:
         logger.error("NET_CREATE", f"Failed to auto-archive closed nets for template {template_id}: {e}")
 

@@ -43,8 +43,9 @@ async def sync_net_pause_state(db: AsyncSession, net_id: int) -> None:
         return
     # Closed since it was read: a net that has ended isn't paused
     if await claim_net(db, net):
+        # Its NCS may have come back, and another request seen to it
         await db.refresh(net, ["paused_at", "total_paused_seconds"])
-        changed = set_paused(net, away)
+        changed = set_paused(net, await ncs_is_away(db, net_id))
     else:
         changed = False
     await db.commit()
@@ -54,23 +55,23 @@ async def sync_net_pause_state(db: AsyncSession, net_id: int) -> None:
 
 
 async def ncs_is_away(db: AsyncSession, net_id: int) -> bool:
-    """Whether the net has an NCS and none of them is there."""
+    """Whether the net has an NCS and none of them is there. Reads columns, not
+    objects, so it never answers from the session's older copies."""
     ncs_result = await db.execute(
-        select(NetRole).where(
+        select(NetRole.user_id).where(
             NetRole.net_id == net_id,
             NetRole.role == "NCS",
             NetRole.is_active != False,  # noqa: E712
         )
     )
-    ncs_roles = ncs_result.scalars().all()
+    ncs_user_ids = set(ncs_result.scalars().all())
 
-    if not ncs_roles:
+    if not ncs_user_ids:
         return False
-    ncs_user_ids = {r.user_id for r in ncs_roles}
     checkins_result = await db.execute(
-        select(CheckIn).where(CheckIn.net_id == net_id, CheckIn.user_id.in_(ncs_user_ids))
+        select(CheckIn.status).where(CheckIn.net_id == net_id, CheckIn.user_id.in_(ncs_user_ids))
     )
-    return not any(ci.status in PRESENT_STATUSES for ci in checkins_result.scalars().all())
+    return not any(status in PRESENT_STATUSES for status in checkins_result.scalars().all())
 
 
 def set_paused(net: Net, away: bool) -> bool:

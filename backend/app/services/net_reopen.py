@@ -121,11 +121,10 @@ async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> 
     # reopened that quickly reached nobody, so there is nothing to replace.
     if sent_at is not None and net.log_emailed_at is not None:
         # What the email said, not what the log says now: it may have been
-        # edited since. One with recorded corrections isn't the one people
-        # have, so the next always goes.
-        digest = None if net.log_revision else net.log_emailed_digest
+        # edited since. A correction to a check-in clears it
+        # (record_check_in_changes), so then the next always goes.
         net.reopen_state = json.dumps({
-            "digest": digest, "closed_at": _aware(net.closed_at).isoformat(), "log_sent_at": _aware(sent_at).isoformat(),
+            "digest": net.log_emailed_digest, "closed_at": _aware(net.closed_at).isoformat(), "log_sent_at": _aware(sent_at).isoformat(),
             "log_emailed_at": _aware(net.log_emailed_at).isoformat(), "paused_seconds": net.total_paused_seconds or 0,
             "replaces": _aware(net.log_replaces_sent_at).isoformat() if net.log_replaces_sent_at else None,
         })
@@ -169,7 +168,12 @@ async def settle_reclose(db: AsyncSession, net: Net, *, keep_as_sent: bool) -> b
     # database, and sessions here never flush by themselves.
     await db.flush()
     from app.services.net_closure import load_net_log
-    if log_digest(await load_net_log(db, net)) != state["digest"]:
+    try:
+        digest = log_digest(await load_net_log(db, net))
+    except Exception:  # as in log_digest: it must never stop a net closing
+        logger.exception("Reading the log of net %s to compare it failed", net.id)
+        digest = None
+    if digest != state["digest"]:
         net.closed_at, net.total_paused_seconds, net.paused_at = now_closed
         return False
     net.log_sent_at = datetime.fromisoformat(state["log_sent_at"])

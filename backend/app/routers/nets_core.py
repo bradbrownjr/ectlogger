@@ -59,7 +59,7 @@ from app.services.log_corrections import lock_sent_log, record_check_in_changes
 from app.services.long_stays import (
     ENDED, RowChanges, as_utc, ask_about_long_stays, load_rows, move_check_outs_to_end, settle_at_close,
 )
-from app.services.net_claim import claim_net, reload_net
+from app.services.net_claim import NET_CHANGED, claim_or_409, reload_net
 from app.services.net_closure import close_net_and_notify, compute_auto_close_at, release_held_log, schedule_net_log
 from app.services.net_purge import purge_net
 from app.teams.activity import change_activity_team, visible_activity_team
@@ -558,8 +558,7 @@ async def update_net(
     if 'closed_at' in update_data and net.status in ENDED:
         if new_end is None:
             raise HTTPException(status_code=400, detail="A net that has ended needs an end time.")
-        if not await claim_net(db, net):
-            raise HTTPException(status_code=409, detail=NET_CHANGED)
+        await claim_or_409(db, net)
     # A net that ended earlier than recorded: no check-out stays later than it
     if new_end is not None and net.status in ENDED and net.closed_at and as_utc(new_end) < as_utc(net.closed_at):
         await lock_sent_log(db, net)
@@ -617,7 +616,6 @@ async def update_net(
 
 
 # 409: somebody else closed, reopened or deleted it first (services/net_claim.py)
-NET_CHANGED = "This net changed a moment ago. Refresh the page and try again."
 
 # A second Subscribers or Distribution list resend this soon after the last
 # is refused, so a double click doesn't email a whole club twice.
@@ -655,6 +653,8 @@ async def resend_log(
         raise HTTPException(status_code=400, detail="Your account has no email address")
 
     if body.to in ("subscribers", "list"):
+        # Two people asking at once: the second waits, then sees the first
+        await claim_or_409(db, net)
         from app.models import AuditEvent
         recent = (await db.execute(
             select(AuditEvent.details).where(
@@ -880,6 +880,8 @@ async def _begin_net(net_id: int, current_user: User, db: AsyncSession, *, to_lo
             detail="A net that has already been closed cannot be started again.",
         )
 
+    # Started, cancelled or imported by somebody else at this moment
+    await claim_or_409(db, net)
     if to_lobby:
         net.status = NetStatus.LOBBY
         # Don't set started_at yet - that's for when it goes ACTIVE
@@ -989,6 +991,8 @@ async def go_live(
     if net.status != NetStatus.LOBBY:
         raise HTTPException(status_code=400, detail="Net must be in lobby mode to go live")
     
+    # Closed or taken live by somebody else at this moment
+    await claim_or_409(db, net)
     net.status = NetStatus.ACTIVE
     net.started_at = datetime.utcnow()
     
@@ -1174,8 +1178,7 @@ async def close_net(
         )
 
     # Two people closing it at once: the first one's close stands
-    if not await claim_net(db, net):
-        raise HTTPException(status_code=409, detail=NET_CHANGED)
+    await claim_or_409(db, net)
     net = await reload_net(db, net_id)
 
     if delete_demo:

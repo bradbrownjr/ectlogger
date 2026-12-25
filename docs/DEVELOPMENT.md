@@ -2056,16 +2056,25 @@ again never counts its edits as corrections. Never reopen through `start_net`.
   (`reopen_until` in the API). It also names that one closing:
   `schedule_net_log(closing=...)` carries it, and an email waiting for an earlier
   closing is dropped.
-- `services/net_claim.py::claim_net` is the first write of close, auto-close,
-  reopen, delete, send log, an edited end time and a CSV import that ends a net.
-  It is one conditional UPDATE on the status and `close_recorded_at` that were
-  read. The first of two requests goes on, and holds the others off until it
-  commits; the second gets a 409. Read what the change depends on after it, with
+- `services/net_claim.py::claim_net` is the first write of every change to a net's
+  status (start, go live, close, reopen, delete, cancel, restore, archive, and the
+  scheduler's own), and of send log, a group resend, an edited end time, long-stay
+  answers and a CSV import that ends a net. It is one conditional UPDATE on the
+  status, `close_recorded_at` and `reopened_at` that were read. The first of two
+  requests goes on, and holds the others off until it commits; the second gets a
+  409 (`claim_or_409`). Read what the change depends on after it, with
   `reload_net`. A new action that changes a net's status starts the same way.
+- The scheduler decides again under the claim: auto-close and the demo sweep both
+  recheck the net's last activity, since somebody may have used it meanwhile.
+- A check-in edit takes the net with `lock_sent_log`, then reads the row again
+  with `reread_check_in`, so two edits to one station both stay.
+- `net_closure.py::archive_earlier_nets` files a schedule's closed nets when its
+  next one is made, by hand or by the scheduler. A held log keeps its net closed.
 - `Net.log_emailed_at` is when the closing's log started going out. `_take_net_log`
   sets it and reads the whole log in one transaction, committed before the first
   email, so nothing from a later closing gets in and a log that couldn't be read
-  doesn't count as sent. `log_sent_at` is stamped earlier, as the net closes. A
+  doesn't count as sent; it is tried again after 5 and 30 seconds. A check-in
+  correction clears `log_emailed_digest`. `log_sent_at` is stamped earlier, as the net closes. A
   net reopened between the two reached nobody, so its next close always sends.
 - `PUT /nets/{id}` refuses a changed `status`, an empty end on a net that has
   ended, and an end on one that is running.

@@ -5,6 +5,7 @@ net and not yet written to it. Sessions are separate and on a file, with
 production's settings: the shared in-memory connection the other tests use
 can't show one session working from an older copy than another.
 """
+import json
 import shutil
 from datetime import datetime, timedelta
 
@@ -57,6 +58,7 @@ async def client(factory):
 def mail(monkeypatch):
     """Each log email in full: subject, body and attachments."""
     from app.email import net_logs
+    monkeypatch.setattr(net_closure, "LOG_RETRY_AFTER", (0,))
     sent = []
 
     async def fake(email, rendered, unsubscribe_token=None):
@@ -134,7 +136,7 @@ async def test_two_people_closing_at_once(client, db, owner, mail, first):
 
     async def meanwhile():
         await do(client, owner, net_id, "close")
-    first(nets_core, "claim_net", meanwhile)
+    first(nets_core, "claim_or_409", meanwhile)
     await do(client, owner, net_id, "close", 409, {"hold_log": True})
     net = await row(db, net_id)
     assert net.log_held_since is None and net.log_emailed_at and len(mail) == 1
@@ -162,16 +164,44 @@ async def test_auto_close_leaves_a_net_just_closed_by_hand(client, db, owner, ma
 async def test_a_log_that_could_not_be_read_was_not_sent(client, db, owner, mail, monkeypatch):
     net_id = await ran(client, db, owner)
     real = net_closure.load_net_log
+    failed = []
 
     async def fail(*a, **k):
-        monkeypatch.setattr(net_closure, "load_net_log", real)
-        raise RuntimeError("temporary read failure")
+        failed.append(1)
+        raise RuntimeError("read failure")
     monkeypatch.setattr(net_closure, "load_net_log", fail)
     await do(client, owner, net_id, "close")
-    assert mail == [] and (await row(db, net_id)).log_emailed_at is None
+    assert len(failed) == 2 and mail == [] and (await row(db, net_id)).log_emailed_at is None
+    monkeypatch.setattr(net_closure, "load_net_log", real)
     await do(client, owner, net_id, "reopen")
     await do(client, owner, net_id, "close")
     assert len(mail) == 1
+
+
+async def test_a_log_is_read_again_after_a_failure(client, db, owner, mail, monkeypatch):
+    net_id = await ran(client, db, owner)
+    real = net_closure.load_net_log
+
+    async def fail_once(*a, **k):
+        monkeypatch.setattr(net_closure, "load_net_log", real)
+        raise RuntimeError("temporary read failure")
+    monkeypatch.setattr(net_closure, "load_net_log", fail_once)
+    await do(client, owner, net_id, "close")
+    assert len(mail) == 1 and (await row(db, net_id)).log_emailed_at
+
+
+async def test_a_net_closes_even_when_its_log_cannot_be_read(client, db, owner, mail, monkeypatch):
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+    await do(client, owner, net_id, "reopen")
+    real = net_closure.load_net_log
+
+    async def fail_once(*a, **k):
+        monkeypatch.setattr(net_closure, "load_net_log", real)
+        raise RuntimeError("temporary read failure")
+    monkeypatch.setattr(net_closure, "load_net_log", fail_once)
+    await do(client, owner, net_id, "close")
+    assert (await row(db, net_id)).status == NetStatus.CLOSED and len(mail) == 2
 
 
 async def test_a_log_goes_out_even_when_it_cannot_be_compared(client, db, owner, mail, monkeypatch):
@@ -306,7 +336,7 @@ async def test_an_end_time_never_lands_on_a_running_net(client, db, owner, mail,
 
     async def meanwhile():
         await do(client, owner, net_id, "reopen")
-    first(nets_core, "claim_net", meanwhile)
+    first(nets_core, "claim_or_409", meanwhile)
     await put(client, owner, net_id, 409, closed_at=end)
     await put(client, owner, net_id, 409, closed_at=end)  # and from a page still open on the closed net
     net = await row(db, net_id)
@@ -364,3 +394,224 @@ async def test_an_ncs_role_given_at_close_is_kept(client, db, owner, mail):
     assert (await row(db, net_id)).status == NetStatus.ACTIVE
     await do(client, owner, net_id, "close", body={"ncs_check_in_id": station.id})
     assert await db.scalar(select(NetRole.id).where(NetRole.net_id == net_id, NetRole.role == "NCS"))
+
+
+async def test_a_net_that_closed_and_reopened_as_it_is_deleted_stays(client, db, owner, mail, first):
+    """Running before and after, so its status alone doesn't show it."""
+    net_id = await ran(client, db, owner)
+
+    async def meanwhile():
+        await do(client, owner, net_id, "close")
+        await do(client, owner, net_id, "reopen")
+    first(nets_export, "purge_net", meanwhile)
+    r = await client.delete(f"/api/nets/{net_id}", headers=auth_headers(owner))
+    assert r.status_code == 409 and (await row(db, net_id)).status == NetStatus.ACTIVE
+
+
+async def quiet_since(db, hours):
+    """Every check-in, chat message and start, that many hours ago."""
+    old = (datetime.utcnow() - timedelta(hours=hours)).isoformat(" ")
+    await db.execute(text("update check_ins set checked_in_at=:t, updated_at=:t"), {"t": old})
+    await db.execute(text("update chat_messages set created_at=:t"), {"t": old})
+    await db.execute(text("update nets set started_at=:t"), {"t": old})
+    await db.commit()
+
+
+@pytest.mark.parametrize("does", ["close", "check_in"])
+async def test_a_demo_net_somebody_uses_is_not_swept(client, db, owner, mail, factory, monkeypatch, does):
+    from app import ncs_reminder_service as sweep
+    monkeypatch.setattr(sweep, "AsyncSessionLocal", factory)
+    net_id = await ran(client, db, owner, is_demo=True)
+    await quiet_since(db, 30)
+    service = sweep.NCSReminderService()
+    find = service._find_demo_nets_to_purge
+
+    async def found_then_used(*a):
+        found = [(net.id, reason) for net, reason in await find(*a)]
+        assert found == [(net_id, "abandoned")]
+        await (do(client, owner, net_id, "close") if does == "close" else check_in(client, owner, net_id, "N1NEW"))
+        return [(type("Found", (), {"id": i}), reason) for i, reason in found]
+    service._find_demo_nets_to_purge = found_then_used
+    await service._check_and_purge_demo_nets()
+    assert await row(db, net_id) is not None
+    service._find_demo_nets_to_purge = find
+    await quiet_since(db, 30)
+    await db.execute(text("update nets set delete_after=:t where delete_after is not null"),
+                     {"t": (datetime.utcnow() - timedelta(hours=1)).isoformat(" ")})
+    await db.commit()
+    await service._check_and_purge_demo_nets()
+    db.expunge_all()
+    assert await row(db, net_id) is None
+
+
+async def test_going_live_as_the_net_closes(client, db, owner, mail, first):
+    net_id = await ran(client, db, owner)
+    net = await row(db, net_id)
+    net.status, net.started_at = NetStatus.LOBBY, None
+    await db.commit()
+
+    async def meanwhile():
+        await do(client, owner, net_id, "close", body={"hold_log": True})
+    first(nets_core, "claim_or_409", meanwhile)
+    await do(client, owner, net_id, "go-live", 409)
+    net = await row(db, net_id)
+    assert net.status == NetStatus.CLOSED and net.log_held_since
+
+
+async def test_starting_a_net_just_cancelled(client, db, owner, mail, first):
+    created = await client.post("/api/nets/", json={"name": "Weekly Net"}, headers=auth_headers(owner))
+    net_id = created.json()["id"]
+
+    async def meanwhile():
+        await do(client, owner, net_id, "cancel", body={})
+    first(nets_core, "claim_or_409", meanwhile)
+    await do(client, owner, net_id, "start", 409)
+    assert (await row(db, net_id)).status == NetStatus.CANCELLED
+
+
+async def test_archiving_a_net_just_reopened(client, db, owner, mail, first):
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+
+    async def meanwhile():
+        await do(client, owner, net_id, "reopen")
+    first(nets_export, "claim_or_409", meanwhile)
+    await do(client, owner, net_id, "archive", 409)
+    assert (await row(db, net_id)).status == NetStatus.ACTIVE
+
+
+async def test_the_next_net_archives_only_finished_ones(client, db, owner, mail, first, factory):
+    from app.models import NetTemplate
+    template = NetTemplate(name="Weekly", owner_id=owner.id)
+    db.add(template)
+    await db.commit()
+    done, held, reopened, new = [await ran(client, db, owner, callsigns=(), template_id=template.id) for _ in range(4)]
+    await do(client, owner, done, "close")
+    await do(client, owner, held, "close", body={"hold_log": True})
+    await do(client, owner, reopened, "close")
+    tried = []
+    real = net_closure.claim_net
+
+    async def claim(session, net, *a, **k):
+        if not tried:
+            tried.append(1)
+            await do(client, owner, reopened, "reopen")
+        return await real(session, net, *a, **k)
+    async with factory() as session:
+        net = await session.get(Net, new)
+        net_closure.claim_net = claim
+        try:
+            assert await net_closure.archive_earlier_nets(session, net) == 1
+        finally:
+            net_closure.claim_net = real
+    assert [(await row(db, i)).status.value for i in (done, held, reopened, new)] == ["archived", "closed", "active", "active"]
+
+
+@pytest.mark.parametrize("held", [False, True])
+async def test_two_edits_to_one_station_both_stay(client, db, owner, mail, first, held):
+    net_id = await ran(client, db, owner)
+    if held:
+        await do(client, owner, net_id, "close", body={"hold_log": True})
+    station = await db.scalar(select(CheckIn).where(CheckIn.callsign == "W1AW"))
+
+    async def edit(**fields):
+        r = await client.put(f"/api/check-ins/check-ins/{station.id}", json={"custom_fields": fields}, headers=auth_headers(owner))
+        assert r.status_code == 200, r.text
+
+    async def meanwhile():
+        await edit(wx="Rain")
+    first(check_ins, "lock_sent_log", meanwhile)
+    await edit(rig="HT")
+    saved = await db.get(CheckIn, station.id, populate_existing=True)
+    assert json.loads(saved.custom_fields) == {"wx": "Rain", "rig": "HT"}
+
+
+async def test_editing_a_check_in_just_deleted(client, db, owner, mail, first):
+    await ran(client, db, owner)
+    station = await db.scalar(select(CheckIn).where(CheckIn.callsign == "W1AW"))
+    url = f"/api/check-ins/check-ins/{station.id}"
+
+    async def meanwhile():
+        assert (await client.delete(url, headers=auth_headers(owner))).status_code == 204
+    first(check_ins, "lock_sent_log", meanwhile)
+    assert (await client.put(url, json={"name": "Pat"}, headers=auth_headers(owner))).status_code == 404
+
+
+@pytest.mark.parametrize("does", ["check_in", "longer"])
+async def test_auto_close_leaves_a_net_in_use_again(client, db, owner, mail, first, factory, monkeypatch, does):
+    from app import ncs_reminder_service as auto
+    monkeypatch.setattr(auto, "AsyncSessionLocal", factory)
+    net_id = await ran(client, db, owner, auto_close_after_minutes=60)
+    await quiet_since(db, 3)
+
+    async def meanwhile():
+        if does == "check_in":
+            await check_in(client, owner, net_id, "N1NEW")
+        else:
+            await put(client, owner, net_id, auto_close_after_minutes=240)
+    first(auto, "claim_net", meanwhile)
+    await auto.NCSReminderService()._check_and_close_inactive_nets()
+    assert (await row(db, net_id)).status == NetStatus.ACTIVE and mail == []
+
+
+async def test_a_correction_the_first_email_had_is_not_sent_again(client, db, owner, mail, first):
+    net_id = await ran(client, db, owner)
+    station = await db.scalar(select(CheckIn).where(CheckIn.callsign == "W1AW"))
+
+    async def edit(name):
+        r = await client.put(f"/api/check-ins/check-ins/{station.id}", json={"name": name}, headers=auth_headers(owner))
+        assert r.status_code == 200
+
+    async def meanwhile():
+        await edit("Pat")
+    first(net_closure, "_email_net_log", meanwhile)
+    await do(client, owner, net_id, "close")
+    assert len(mail) == 1 and "Pat" in mail[0]
+    await do(client, owner, net_id, "reopen")
+    await do(client, owner, net_id, "close")
+    assert len(mail) == 1
+    # One made after the email went does send another
+    await edit("Sam")
+    await do(client, owner, net_id, "reopen")
+    await do(client, owner, net_id, "close")
+    assert len(mail) == 2 and "Sam" in mail[1]
+
+
+async def test_two_people_sending_the_log_again(client, db, owner, mail, first):
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+
+    async def meanwhile():
+        await do(client, owner, net_id, "resend-log", 202, {"to": "subscribers"})
+    first(nets_core, "claim_or_409", meanwhile)
+    await do(client, owner, net_id, "resend-log", 429, {"to": "subscribers"})
+    assert len(mail) == 2
+
+
+async def test_long_stay_answers_are_for_their_own_closing(client, db, owner, mail, first):
+    from app.routers import long_stays
+    net_id = await ran(client, db, owner)
+    await do(client, owner, net_id, "close")
+
+    async def meanwhile():
+        await do(client, owner, net_id, "reopen")
+        await do(client, owner, net_id, "close", body={"hold_log": True})
+    first(long_stays, "claim_or_409", meanwhile)
+    ended = (datetime.utcnow() + timedelta(seconds=1)).isoformat() + "Z"
+    await do(client, owner, net_id, "long-stays", 409, {"ended_at": ended, "answers": []})
+
+
+async def test_a_net_whose_ncs_came_back_is_not_paused(client, db, owner, mail, first, factory):
+    import app.net_pause as net_pause
+    net_id = await ran(client, db, owner)
+    mine = await db.scalar(select(CheckIn).where(CheckIn.user_id == owner.id))
+    mine.status = "AWAY"
+    await db.commit()
+
+    async def meanwhile():
+        await db.execute(text("update check_ins set status='CHECKED_IN' where id=:i"), {"i": mine.id})
+        await db.commit()
+    first(net_pause, "claim_net", meanwhile)
+    async with factory() as session:
+        await net_pause.sync_net_pause_state(session, net_id)
+    assert (await row(db, net_id)).paused_at is None

@@ -12,6 +12,7 @@ drifting copy of the email builder. The only behavioral knobs are the two
 timestamp overrides and post_chat_message; with all three left at their
 defaults this is byte-for-byte the original close.
 """
+import asyncio
 import logging
 from dataclasses import dataclass, field as dataclass_field
 from datetime import datetime, timedelta, timezone
@@ -22,6 +23,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.audit import record_net_event
 from app.config import settings as app_settings
 from app.email_service import EmailService
 from app.models import ChatMessage, CheckIn, Net, NetRole, NetStatus, User
@@ -44,6 +46,10 @@ from app.traffic.log import compute_net_traffic_counts
 from app.utils import chat_message_log_text, check_in_time_for_net, display_callsign, format_time_for_net, net_date_label, net_time_zone, redact_contact_info, resolve_display_tz, to_display_tz
 
 logger = logging.getLogger(__name__)
+
+# Seconds to wait before each new try at a log that couldn't be read, such as
+# when the database was busy for too long.
+LOG_RETRY_AFTER = (5, 30)
 
 
 async def get_last_activity_at(db: AsyncSession, net_id: int, started_at: Optional[datetime]) -> Optional[datetime]:
@@ -80,6 +86,31 @@ async def compute_auto_close_at(db: AsyncSession, net: Net) -> Optional[datetime
     if last_activity.tzinfo is None:
         last_activity = last_activity.replace(tzinfo=timezone.utc)
     return last_activity + timedelta(minutes=net.auto_close_after_minutes)
+
+
+async def archive_earlier_nets(db: AsyncSession, net: Net) -> int:
+    """Archive the closed nets of *net*'s schedule, now that *net* has been
+    made from it, and commit. One whose log is still being finished stays
+    closed until net control sends it, and one reopened at this moment stays
+    open. Returns how many were archived."""
+    earlier = (await db.execute(
+        select(Net).where(
+            Net.template_id == net.template_id,
+            Net.status == NetStatus.CLOSED,
+            Net.log_held_since.is_(None),
+            Net.id != net.id,
+        )
+    )).scalars().all()
+    archived = 0
+    for closed_net in earlier:
+        if not await claim_net(db, closed_net):
+            continue
+        closed_net.status = NetStatus.ARCHIVED
+        record_net_event(db, "net.auto_archived", None, closed_net,
+                         details={"reason": "the schedule's next net was created"})
+        archived += 1
+    await db.commit()
+    return archived
 
 
 async def close_net_and_notify(
@@ -247,30 +278,39 @@ async def email_net_log(bind, net_id: int, audience: str = "close", user_id: Opt
                         *, closing: Optional[datetime]) -> None:
     """schedule_net_log's work, for a caller with no request to answer (the
     scheduler, a CSV import) to run at once. In its own session, so a failure
-    leaves the caller's alone; it is logged, never raised."""
-    try:
-        async with AsyncSession(bind, expire_on_commit=False) as db:
-            net = await reload_net(db, net_id)
-            # Reopened between the close and now: its log goes out at the next
-            # close, and that close's own email sends it.
-            if (net is None or net.status in (NetStatus.ACTIVE, NetStatus.LOBBY) or net.log_held_since is not None
-                    or _utc(net.close_recorded_at) != _utc(closing)):
-                return
-            if audience == "me":
-                user = await db.get(User, user_id)
-                if user is not None and user.email:
-                    await send_net_log(db, net, people=[(user.email, user)], to_list=False)
-            elif audience == "subscribers":
-                # A demo net's copy goes to the person asking (closing_log_recipients).
-                closer = await db.get(User, user_id) if user_id is not None else None
-                await send_net_log(db, net, to_list=False, closer=closer)
-            elif audience == "list":
-                await send_net_log(db, net, people=[], to_list=True)
-            else:
-                closer = await db.get(User, user_id) if user_id is not None else None
-                await send_net_log(db, net, closer=closer)
-    except Exception:
-        logger.exception("Failed to send the log for net %s", net_id)
+    leaves the caller's alone; it is tried again (LOG_RETRY_AFTER), then
+    logged, never raised. Only reading the log can fail here, before the first
+    email, so trying again never sends a copy twice."""
+    for wait in (*LOG_RETRY_AFTER, None):
+        try:
+            return await _email_net_log(bind, net_id, audience, user_id, closing)
+        except Exception:
+            logger.exception("Failed to send the log for net %s%s", net_id, "" if wait is None else ", trying again")
+            if wait is not None:
+                await asyncio.sleep(wait)
+
+
+async def _email_net_log(bind, net_id: int, audience: str, user_id: Optional[int], closing: Optional[datetime]) -> None:
+    async with AsyncSession(bind, expire_on_commit=False) as db:
+        net = await reload_net(db, net_id)
+        # Reopened between the close and now: its log goes out at the next
+        # close, and that close's own email sends it.
+        if (net is None or net.status in (NetStatus.ACTIVE, NetStatus.LOBBY) or net.log_held_since is not None
+                or _utc(net.close_recorded_at) != _utc(closing)):
+            return
+        if audience == "me":
+            user = await db.get(User, user_id)
+            if user is not None and user.email:
+                await send_net_log(db, net, people=[(user.email, user)], to_list=False)
+        elif audience == "subscribers":
+            # A demo net's copy goes to the person asking (closing_log_recipients).
+            closer = await db.get(User, user_id) if user_id is not None else None
+            await send_net_log(db, net, to_list=False, closer=closer)
+        elif audience == "list":
+            await send_net_log(db, net, people=[], to_list=True)
+        else:
+            closer = await db.get(User, user_id) if user_id is not None else None
+            await send_net_log(db, net, closer=closer)
 
 
 def _utc(value: Optional[datetime]) -> Optional[datetime]:

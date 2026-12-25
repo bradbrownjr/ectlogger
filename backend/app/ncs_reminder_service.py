@@ -19,7 +19,7 @@ from app.audit import record_net_event
 from app.models import CheckIn, ChatMessage, NetTemplate, NCSRotationMember, NCSReminderLog, NCSScheduleOverride, User, NetTemplateSubscription, Net, NetStatus, TemplateStaff
 from app.email_service import EmailService
 from app.services.net_claim import claim_net, reload_net
-from app.services.net_closure import close_net_and_notify, get_last_activity_at
+from app.services.net_closure import archive_earlier_nets, close_net_and_notify, get_last_activity_at
 from app.services.demo_nets import DEMO_LIFETIME, DEMO_SCHEDULE_TYPE, is_manual_start
 from app.services.skip_dates import is_skipped_occurrence, load_skip_set
 from app.config import settings
@@ -193,24 +193,9 @@ class NCSReminderService:
 
             # Auto-archive all previously closed nets from the same schedule.
             try:
-                closed_result = await db.execute(
-                    select(Net).where(
-                        Net.template_id == template.id,
-                        Net.status == NetStatus.CLOSED,
-                        # A net whose log is still being finished stays
-                        # closed until net control sends it.
-                        Net.log_held_since.is_(None),
-                        Net.id != net.id
-                    )
-                )
-                closed_nets = closed_result.scalars().all()
-                if closed_nets:
-                    for closed_net in closed_nets:
-                        closed_net.status = NetStatus.ARCHIVED
-                        record_net_event(db, "net.auto_archived", None, closed_net,
-                                         details={"reason": "the schedule's next net was created"})
-                    await db.commit()
-                    logger.info("NCS_REMINDER", f"Auto-archived {len(closed_nets)} closed net(s) for template {template.id}")
+                archived = await archive_earlier_nets(db, net)
+                if archived:
+                    logger.info("NCS_REMINDER", f"Auto-archived {archived} closed net(s) for template {template.id}")
             except Exception as e:
                 logger.error("NCS_REMINDER", f"Failed to auto-archive closed nets for template {template.id}: {e}")
 
@@ -409,8 +394,8 @@ class NCSReminderService:
                         )
                         continue
 
-                    await auto_open_lobby(db, net)
-                    opened += 1
+                    if await auto_open_lobby(db, net):
+                        opened += 1
                 except Exception as e:
                     logger.error("NCS_REMINDER", f"Auto-lobby failed for net {net.id}: {e}\n{traceback.format_exc()}")
                     await db.rollback()
@@ -963,13 +948,17 @@ class NCSReminderService:
             if not stale:
                 return
 
+            archived = 0
             for net in stale:
+                if not await claim_net(db, net):
+                    continue  # somebody started or cancelled it a moment ago
                 reason = (
                     "auto-opened lobby, nobody attended"
                     if net.status == NetStatus.LOBBY
                     else "never opened"
                 )
                 net.status = NetStatus.ARCHIVED
+                archived += 1
                 record_net_event(db, "net.auto_archived", None, net, details={"reason": reason})
                 logger.info(
                     "NCS_REMINDER",
@@ -978,7 +967,7 @@ class NCSReminderService:
                 )
 
             await db.commit()
-            logger.info("NCS_REMINDER", f"Auto-archived {len(stale)} stale scheduled net(s)")
+            logger.info("NCS_REMINDER", f"Auto-archived {archived} stale scheduled net(s)")
 
     async def _find_auto_close_candidates(self, db):
         """ACTIVE nets that opted into auto-close-on-inactivity.
@@ -1012,6 +1001,17 @@ class NCSReminderService:
         never becoming eligible for auto-close at all.
         """
         return await get_last_activity_at(db, net_id, started_at)
+
+    async def _idle_minutes(self, db, net: Net, now: datetime):
+        """How long *net* has been quiet, once that is long enough for it to
+        close itself; None otherwise. now is aware UTC."""
+        last_activity = await self._last_activity_at(db, net.id, net.started_at)
+        if last_activity is None or net.auto_close_after_minutes is None:
+            return None
+        if last_activity.tzinfo is None:
+            last_activity = last_activity.replace(tzinfo=timezone.utc)
+        elapsed = (now - last_activity).total_seconds() / 60
+        return elapsed if elapsed >= net.auto_close_after_minutes else None
 
     async def _check_and_send_list_reminders(self):
         """The day-before reminder to each net's distribution list
@@ -1070,16 +1070,7 @@ class NCSReminderService:
             for net_id in [net.id for net in candidates]:
                 try:
                     net = await db.get(Net, net_id)
-                    if net is None:
-                        continue
-                    last_activity = await self._last_activity_at(db, net.id, net.started_at)
-                    if last_activity is None:
-                        continue
-                    if last_activity.tzinfo is None:
-                        last_activity = last_activity.replace(tzinfo=timezone.utc)
-
-                    elapsed_minutes = (now - last_activity).total_seconds() / 60
-                    if elapsed_minutes < net.auto_close_after_minutes:
+                    if net is None or await self._idle_minutes(db, net, now) is None:
                         continue
 
                     # Closed by hand since the query above? Then leave it be.
@@ -1090,8 +1081,13 @@ class NCSReminderService:
                         await db.commit()  # nothing changed; lets go of the database
                         continue
                     full_net = await reload_net(db, net.id)
+                    # Chat, a check-in or a longer time limit since then?
+                    elapsed_minutes = await self._idle_minutes(db, full_net, now)
+                    if elapsed_minutes is None:
+                        await db.commit()
+                        continue
 
-                    hours = net.auto_close_after_minutes / 60
+                    hours = full_net.auto_close_after_minutes / 60
                     hours_label = f"{hours:g} hour" + ("s" if hours != 1 else "")
                     owner_result = await db.execute(select(User).where(User.id == full_net.owner_id))
                     owner = owner_result.scalar_one_or_none()
@@ -1156,14 +1152,21 @@ class NCSReminderService:
             select(Net).where(Net.is_demo == True, Net.status.in_(running))  # noqa: E712
         )).scalars().all()
         for net in open_nets:
-            last = await get_last_activity_at(db, net.id, net.started_at) or net.created_at
-            if last is None:
-                continue
-            if last.tzinfo is not None:
-                last = last.astimezone(timezone.utc).replace(tzinfo=None)
-            if now - last >= DEMO_LIFETIME:
+            if await self._demo_net_is_due(db, net, now):
                 found.append((net, "abandoned"))
         return found
+
+    async def _demo_net_is_due(self, db, net: Net, now: datetime) -> bool:
+        """Whether demo net *net*'s time is up, as _find_demo_nets_to_purge says."""
+        if net.status in (NetStatus.ACTIVE, NetStatus.LOBBY):
+            last, allowed = await get_last_activity_at(db, net.id, net.started_at) or net.created_at, DEMO_LIFETIME
+        else:
+            last, allowed = net.delete_after, timedelta(0)
+        if last is None:
+            return False
+        if last.tzinfo is not None:
+            last = last.astimezone(timezone.utc).replace(tzinfo=None)
+        return now - last >= allowed
 
     async def _find_empty_demo_schedules(self, db, now: datetime):
         """Demo schedules more than 24 hours old with no nets left. now is
@@ -1195,8 +1198,16 @@ class NCSReminderService:
                     net = await db.get(Net, net_id)
                     if net is None:
                         continue
+                    # In use again, or closed, since the query above? Then it
+                    # has another 24 hours. Holding it, so that can't change.
+                    held = await claim_net(db, net)
+                    if held:
+                        await db.refresh(net)
+                    if not held or not await self._demo_net_is_due(db, net, now):
+                        await db.commit()  # nothing changed; lets go of the database
+                        continue
                     if not await purge_net(db, net, None, reason):
-                        continue  # reopened a moment ago; looked at again next time
+                        continue
                     purged += 1
                     logger.info("NCS_REMINDER", f"Deleted demo net {net_id} ({reason})")
                 except Exception as e:

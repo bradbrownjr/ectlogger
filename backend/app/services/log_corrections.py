@@ -3,7 +3,9 @@ import json
 from datetime import datetime, timezone
 from enum import Enum
 
+from fastapi import HTTPException
 from sqlalchemy import update
+from sqlalchemy.exc import InvalidRequestError
 
 from app.audit import record_net_event
 from app.models import CheckIn, CheckInRevision, Net
@@ -47,6 +49,17 @@ async def lock_sent_log(db, net):
         await db.refresh(net, ["log_sent_at", "log_revision"])
 
 
+async def reread_check_in(db, check_in):
+    """*check_in* as the database has it, after lock_sent_log: another request
+    may have changed it while this one waited, and an edit builds on what is
+    there (custom fields are one JSON value). 404 when it was deleted."""
+    try:
+        await db.refresh(check_in)
+        await db.refresh(check_in, ['user'])
+    except InvalidRequestError:
+        raise HTTPException(status_code=404, detail="Check-in not found")
+
+
 async def record_check_in_changes(db, net, user, changes):
     """Record one request's (row, before, action) changes in its transaction."""
     if not net or net.log_sent_at is None:
@@ -61,8 +74,10 @@ async def record_check_in_changes(db, net, user, changes):
 
     # The database serializes this increment, even when requests arrive at
     # once. Every row produced by this request uses the returned number.
+    # The log no longer says what was emailed, if it has been (net_reopen.py).
     revision = (await db.execute(
-        update(Net).where(Net.id == net.id).values(log_revision=Net.log_revision + 1)
+        update(Net).where(Net.id == net.id).values(
+            log_revision=Net.log_revision + 1, log_emailed_digest=None)
         .returning(Net.log_revision)
     )).scalar_one()
     changed_at = datetime.now(timezone.utc)
