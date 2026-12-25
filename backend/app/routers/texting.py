@@ -93,9 +93,8 @@ async def text_received(request: Request, background: BackgroundTasks, db: Async
 
 
 async def _send_back(bind, prepared):
-    message_id, account, number, words = prepared
     async with AsyncSession(bind, expire_on_commit=False) as db:
-        await X.finish(db, message_id, await X.send(account, number, words, message_id))
+        await TX.hand_over(db, prepared)
 
 
 @router.post("/webhook/status", include_in_schema=False)

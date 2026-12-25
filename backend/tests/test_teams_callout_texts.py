@@ -28,7 +28,7 @@ from app.teams import texting as TX
 from app.teams.retention import apply_retention
 from app.teams.service import create_team
 from tests.conftest import auth_headers
-from tests.test_teams_callouts import ASK, later, w  # noqa: F401 (w is a fixture)
+from tests.test_teams_callouts import ASK, content, later, w  # noqa: F401 (w is a fixture)
 from tests.test_teams_tag_boards import setting
 from tests.test_teams_texting import FULL, Twilio, site
 
@@ -246,9 +246,12 @@ async def test_a_text_that_never_went_is_not_counted(t):
 async def test_each_version_texts_a_phone_once(t):
     callout = await t.open("member", also_text=True)
     assert to(t) == ["member"]
-    # Saying the same again texts only whoever has not had it, and makes no new version.
-    same = await t.revise(callout, also_text=True)
-    assert to(t) == [] and same["revision"]["number"] == 1
+    # Saying the same again makes no version and texts nobody, so the sender isn't left thinking it did.
+    refused = await t.client.post(f"/api/teams/{t.team.id}/callouts/{callout['id']}/revisions", headers=auth_headers(
+        t.users["team_admin"]), json={**content(), "version": callout["version"], "also_text": True})
+    assert refused.status_code == 409 and "already texted this version" in refused.json()["detail"] and to(t) == []
+    same = await t.read(callout)
+    assert same["revision"]["number"] == 1
     added = await t.call("POST", f"/{callout['id']}/people", {"version": same["version"], "also_text": True,
                                                               "membership_ids": [t.ids["teammate"]]})
     assert to(t) == ["teammate"]
@@ -408,6 +411,14 @@ async def test_a_plain_reply_is_an_answer(t, said, answer):
     assert (await t.read(callout, "member"))["my_answers"][0]["channel"] == "text"
 
 
+async def test_yes_is_an_answer_even_when_twilio_marks_it_as_start(t):
+    callout = await t.open("member", also_text=True)
+    await reply(t, "member", "START", OptOutType="START")
+    assert t.person(await t.read(callout), "member")["answers"] == []
+    await reply(t, "member", "YES", OptOutType="START")
+    assert t.person(await t.read(callout), "member")["answers"][0]["answer"] == "available"
+
+
 async def test_the_same_reply_twice_counts_once(t):
     await t.open("member", also_text=True)
     for _ in range(2):
@@ -533,6 +544,18 @@ async def test_twilio_saying_the_phone_stopped_ends_them_too(t, when):
     text = t.person(await t.read(callout), "member")["text"]
     assert text["status"] == "failed" and text["stopped"]
     assert await t.db.scalar(select(TextConsent.withdrawn_how).where(TextConsent.user_id == t.users["member"].id)) == "stop"
+
+
+async def test_a_blocked_welcome_ends_the_sign_up(t):
+    """Their number was confirmed for another team, and our copy of their STOP never came."""
+    member = t.users["member"].id
+    await t.db.execute(update(TextConsent).where(TextConsent.user_id == member).values(withdrawn_at=X.now()))
+    await t.db.commit()
+    mine, who = f"/api/teams/{t.team.id}/texting/mine", auth_headers(t.users["member"])
+    t.twilio.answer = (400, {"code": X.OPTED_OUT})
+    version = (await t.client.get(mine, headers=who)).json()["notice_version"]
+    now = await t.client.put(mine, headers=who, json={"agree": True, "number": PHONES["member"], "notice_version": version})
+    assert now.status_code == 200 and now.json()["agreed_at"] is None and now.json()["confirmed"] is False
 
 
 async def test_a_blocked_code_says_to_text_start_and_keeps_the_agreement(t):

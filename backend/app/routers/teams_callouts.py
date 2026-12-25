@@ -31,6 +31,8 @@ router = APIRouter()
 
 NOT_FOUND = "Deployment not found."
 CLOSED = "This deployment is closed. Reopen it to change it."
+ALL_TEXTED = ("Nothing was sent. Everyone here who signed up for texts was already texted this version. "
+              "Call anyone who hasn't answered.")
 STALE = "Someone else changed this. Reload to see their change."
 
 
@@ -112,8 +114,9 @@ async def get_callout(team_id: int, callout_id: int, db: Db, user: Viewer):
 
 # Texts are scheduled before the emails, which can take a while.
 async def _also_text(db, background, team, access, callout_id, revision, member_ids):
-    await T.queue(db, team, access, callout_id, revision, member_ids)
+    count = await T.queue(db, team, access, callout_id, revision, member_ids)
     T.schedule_callout_texts(background, db, callout_id)
+    return count
 
 
 @router.post("/{team_id}/callouts/text-preview", response_model=S.CalloutTextPreview)
@@ -181,7 +184,9 @@ async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, d
         {r["membership_id"] for r in recipients} == {r.membership_id for r in callout.audience})
     if unchanged and C.same_content(current, data):
         if data.also_text:  # it said this already, and now goes by text to whoever hasn't had it
-            await _also_text(db, background, team, access, callout_id, current, {r["membership_id"] for r in recipients})
+            wanted = {r["membership_id"] for r in recipients}
+            if not await _also_text(db, background, team, access, callout_id, current, wanted):
+                raise HTTPException(409, ALL_TEXTED)
         return await _saved(db, access, callout_id)
     asks = C.asks_again(callout, data)
     revision = await C.add_revision(db, row, current.number + 1, data, user, kind=kind, units=units,

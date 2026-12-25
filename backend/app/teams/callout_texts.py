@@ -216,13 +216,7 @@ async def send_waiting_texts(db, callout_id=None):
         ready = await _claim(db, message_id)
         if ready is None:
             continue
-        account, number, body = ready
-        result = await X.send(account, number, body, message_id, useful_for=USEFUL)
-        await X.finish(db, message_id, result)
-        if result.error_code == X.OPTED_OUT:
-            await X.load_settings(db, lock=True)
-            await TX.phone_said_stop(db, X.number_key(number))
-            await db.commit()
+        result = await TX.hand_over(db, (message_id, *ready), useful_for=USEFUL)
         taken += result.status not in ("failed", "unknown")
     return taken
 
@@ -339,7 +333,9 @@ async def receive(db, sid, sender, body, opt_out):
         await TX.phone_said_stop(db, key)
         db.add(reply)
         return None
-    if opt_out or _said(body) in TWILIO_WORDS:
+    # Twilio may mark YES as its own word for coming back (OptOutType START). From
+    # someone whose agreement stands it is an answer; after STOP, nobody is found below.
+    if _said(body) in TWILIO_WORDS or (opt_out and _said(body) not in MEANINGS):
         return None
     # Only confirmed phones: anyone can type a number they don't have.
     owners = [owner for owner in owners if owner.confirmed_at is not None]

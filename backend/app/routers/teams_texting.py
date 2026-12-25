@@ -20,20 +20,13 @@ _limiter = Limiter(key_func=get_remote_address, key_style="endpoint")
 MINE = "/{team_id}/texting/mine"
 
 
-async def _send(db, prepared):
-    message_id, account, number, words = prepared
-    result = await X.send(account, number, words, message_id)
-    await X.finish(db, message_id, result)
-    return result
-
-
 async def _welcome(db, team_id, user):
     """Best effort: the sign-up already stands."""
     team, _ = await _team_for(db, team_id, user, A.may_read_own_texting, write=True)
     prepared = await TX.start_welcome(db, team, user)
     await db.commit()
     if prepared:
-        await _send(db, prepared)
+        await TX.hand_over(db, prepared)
 
 
 async def _answer(db, team_id, user):
@@ -77,7 +70,7 @@ async def send_code(request: Request, team_id: int, db: Db, user: SignedIn):
     team, access = await _team_for(db, team_id, user, A.may_read_own_texting, write=True)
     prepared = await TX.start_code(db, team, access, user)
     await db.commit()
-    result = await _send(db, prepared)
+    result = await TX.hand_over(db, prepared)
     if result.status == "failed":
         if result.error_code == X.OPTED_OUT:
             raise HTTPException(409, "This phone replied STOP to ECTLogger. Text START to "

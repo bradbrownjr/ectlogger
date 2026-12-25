@@ -94,7 +94,7 @@ Tick it and the page shows the exact text, how many people will get it, and abou
 
 The text names your team and gives the stage, the title, the **Answer by** time and a link. An exercise says **EXERCISE**. It leaves out your instructions.
 
-You can also text people when you change a deployment, add people, or close it. Each version goes to a phone once. A closing text goes only to those who were texted before.
+You can also text people when you change a deployment, add people, or close it. Each version goes to a phone once, so ticking the box again without changing anything sends nothing, and the page says so. A closing text goes only to those who were texted before.
 
 There is a limit on texts each month. If this one needs more than are left, nothing is sent or saved until you clear the box. Then call people instead.
 

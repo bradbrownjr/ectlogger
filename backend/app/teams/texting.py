@@ -199,6 +199,23 @@ async def phone_said_stop(db, key):
         number.confirmed_at = number.code_hash = number.code_expires_at = None
 
 
+async def hand_over(db, prepared, *, useful_for=None):
+    """Send one counted text, after the transaction that counted it, and write
+    down what became of it. prepared: (message id, account, number, words).
+    A phone that Twilio says replied STOP loses its agreements here, whatever
+    the text was, unless it was the code: that person has just agreed, and the
+    code's own page says to text START."""
+    message_id, account, number, words = prepared
+    result = await X.send(account, number, words, message_id, useful_for=useful_for)
+    await X.finish(db, message_id, result)
+    if result.error_code == X.OPTED_OUT:
+        await X.load_settings(db, lock=True)
+        if await db.scalar(select(TextMessage.purpose).where(TextMessage.id == message_id)) != "code":
+            await phone_said_stop(db, X.number_key(number))
+        await db.commit()
+    return result
+
+
 async def forget_account(db, user_id):
     """Before an account is deleted. SQLite enforces no cascade and reuses ids,
     so the next account given this one would inherit the number and the agreements."""
