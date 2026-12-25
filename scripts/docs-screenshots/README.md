@@ -20,6 +20,7 @@ and `pip`.
 # 1. Build the demo database (fictional roster, no real operator data)
 backend/venv/bin/python backend/scripts/seed_demo_data.py \
   --db backend/demo.db --out backend/demo-seed.json
+# run.sh keeps the database in /dev/shm instead, which seeds much faster
 
 # 2. Start the demo backend on port 8100. Port 8000 is beta's; leave it alone.
 (cd backend && DATABASE_URL="sqlite:///./demo.db" \
@@ -177,6 +178,20 @@ the same route, and holds the connection open for the length of the shot:
 
 They load before the shot's own page does, because a page reads the roster once
 on mount.
+
+### Net toolbar buttons
+
+Name a toolbar button by its key, `[data-toolbar-button="net"]` (keys are in
+`netToolbarItems.tsx` and `netToolbarLayout.ts`), and a menu entry by its text
+after opening the menu: `[role="menu"] li:has-text("Roles")`.
+
+### Capturing faster
+
+The Vite dev server is slow to load a page in the remote browser. For a long
+run, build the frontend with `VITE_API_URL=http://10.6.26.3:8100/api` and serve
+that build on port 3100 instead, passing `/api` on to port 8100 (the map looks
+places up there). Capture one run at a time: runs side by side overwrite each
+other's entries in `figures.json`, and sign-ins are limited to 10 a minute.
 
 ### Placeholders
 

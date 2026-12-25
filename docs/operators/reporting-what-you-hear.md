@@ -4,7 +4,7 @@ summary: Telling the net which other stations you can hear directly, why that ma
 kind: How-to
 audience: Anyone checking into a net
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-24
 review_by: 2027-10-21
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/reporting-what-you-hear/
@@ -25,7 +25,7 @@ Not every net uses this. If you don't see an **I hear** button after you check i
 
    <figure>
      <img src="/docs/img/operators/i-hear-button.png"
-          alt="The right-hand end of the net toolbar once you are checked in: Just listening, then I hear outlined in red, then Check out.">
+          alt="The right-hand end of the net toolbar once you are checked in: Raise hand, then I hear outlined in red, then You: Checked in.">
      <figcaption>I hear only appears on a net that has coverage logging turned on.</figcaption>
    </figure>
 

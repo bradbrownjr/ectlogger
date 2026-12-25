@@ -4,7 +4,7 @@ summary: What to set up before you leave the house, what's different on a small 
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/in-the-field/
@@ -23,7 +23,7 @@ ECTLogger is a website, not an installable app. There's no offline mode and noth
 
 ## What's different on a small screen
 
-The check-in list simplifies on a phone: other stations' rows are read-only (so an accidental tap while you're scrolling one-handed changes nothing), and the only per-row actions offered are staff-only: deleting a check-in, and on a net that logs coverage, recording what a station can hear. Your own status is still one tap away through the status dropdown, as described in [Status, rechecks, and checking out](/docs/operators/status-and-checking-out/); it isn't staff-only, because it's your row. **Step away**, **Just listening**, **Check out**, and **Edit check-in** (to fix anything you missed on your row) are quicker from the toolbar. On a phone the toolbar shrinks those buttons to icons, then tucks them into the **More** menu at its end; they work the same there. Chat, the map, and the check-in form itself all work as on a desktop, laid out for a narrower screen.
+The check-in list simplifies on a phone: other stations' rows are read-only (so an accidental tap while you're scrolling one-handed changes nothing), and the only per-row actions offered are staff-only: deleting a check-in, and on a net that logs coverage, recording what a station can hear. Your own status is still one tap away through the status dropdown, as described in [Status, rechecks, and checking out](/docs/operators/status-and-checking-out/); it isn't staff-only, because it's your row. **Step away**, **Just listening**, **Check out**, and **Edit my check-in** (to fix anything you missed on your row) are quicker from the **You** button on the toolbar. Buttons that don't fit on a phone are in the **More** menu, the three dots. Chat, the map, and the check-in form itself all work as on a desktop, laid out for a narrower screen.
 
 <figure>
   <img src="/docs/img/operators/mobile-checkin-list.png"
@@ -34,7 +34,7 @@ The check-in list simplifies on a phone: other stations' rows are read-only (so 
 
 ## Logging what you did off the net
 
-If you check in to another net, call on a statewide talkgroup, or send a Winlink message while you're out, log it with the **Off-net** button on the net toolbar, which is there on nets that keep an ICS-309, (on a narrow phone it may be in the **More** menu, the three dots). It goes on this net's ICS-309 once net control accepts it. Log that it happened and fill in the Winlink message ID, but not the message itself. If you can't reach the app, tell net control over the air and they'll log it for you. See [Logging off-net activity](/docs/net-control/off-net-log/).
+If you check in to another net, call on a statewide talkgroup, or send a Winlink message while you're out, click **Net** on the toolbar, then **Off-net**, and log it. It's there on nets that keep an ICS-309. If you don't see **Net** on your phone, open the **More** menu first. It goes on this net's ICS-309 once net control accepts it. Log that it happened and fill in the Winlink message ID, but not the message itself. If you can't reach the app, tell net control over the air and they'll log it for you. See [Logging off-net activity](/docs/net-control/off-net-log/).
 
 ## What degrades on a bad connection
 

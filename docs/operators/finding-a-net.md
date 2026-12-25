@@ -4,7 +4,7 @@ summary: The dashboard, what each net status means, a schedule's own page, the S
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-24
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/finding-a-net/
@@ -40,7 +40,7 @@ Open any Active or Lobby net and, if you're signed in and haven't checked in yet
 
 ## Learning about a net
 
-Click **Net info** on the net's toolbar for a card about the net: its logo and description, when it runs, its frequencies, its manager, NCS and staff, and links to its website, its schedule's page, its subscribe link, and, once it has closed, its report and statistics. Click a callsign on the card to see that operator's profile. Net info is there before, during and after the net, signed in or not.
+Click **Net** on the net's toolbar, then **Net info**, for a card about the net: its logo and description, when it runs, its frequencies, its manager, NCS and staff, and links to its website, its schedule's page, its subscribe link, and, once it has closed, its report and statistics. Click a callsign on the card to see that operator's profile. Net info is there before, during and after the net, signed in or not.
 
 ## Sharing a net with someone who has no account
 

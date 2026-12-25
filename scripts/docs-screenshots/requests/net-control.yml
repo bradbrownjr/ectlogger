@@ -27,14 +27,14 @@ shots:
     as: W1PINE
     wait_for: 'table:visible tbody tr'
     element:
-      - 'span[aria-label="Bulk add multiple check-ins"]'
-      - 'span[aria-label="Net statistics"]'
+      - '[data-toolbar-button="bulk"]'
+      - '[data-toolbar-button="reports"]'
     pad: 8
     alt: >
-      The information buttons of the net control command bar, left to right:
-      Bulk add, Search, Map, Traffic, Off-net, Announcements, Notes, Topics,
-      and Stats.
-    caption: The information group, as Net Control sees it on an active net.
+      The left side of the net control toolbar, left to right: Bulk add, Search,
+      Map, Traffic, then three menus, Panels, Net, and Reports.
+    caption: >
+      The left side of the bar, as Net Control sees it on an active net.
 
   - id: command-bar-manage
     section: net-control
@@ -42,15 +42,42 @@ shots:
     route: /nets/{{net:active}}
     as: W1PINE
     wait_for: 'table:visible tbody tr'
+    steps:
+      - click: '[data-toolbar-button="you"]'
+      - wait_for: '[role="menu"] li:has-text("Check out")'
     element:
-      - 'span[aria-label="Import check-ins from CSV"]'
-      - 'span[aria-label="Close net"]'
+      - '[data-toolbar-button="you"]'
+      - '[data-toolbar-button="close-net"]'
+      - '[role="menu"]'
     pad: 8
     alt: >
-      The management buttons of the net control command bar, left to right:
-      the Import icon (its label is dropped when the bar is full), Edit net,
-      Roles, Role: NCS, Step away, Just listening, Check out, and Close net.
-    caption: The management group. A Logger or Relay operator sees fewer of these.
+      The right side of the net control toolbar: a highlighted You: NCS button,
+      then Close net in red. The You menu is open, with Acting as NCS (ticked)
+      or Participant, then Edit my check-in, Step away, and Just listening, then
+      Check out in red.
+    caption: >
+      The right side of the bar, with the You menu open, as Net Control sees it.
+
+  - id: net-menu
+    section: net-control
+    page: /docs/net-control/the-net-control-desk/
+    route: /nets/{{net:active}}
+    as: W1PINE
+    wait_for: 'table:visible tbody tr'
+    steps:
+      - click: '[data-toolbar-button="net"]'
+      - wait_for: '[role="menu"] li:has-text("Net info")'
+    element:
+      - '[data-toolbar-button="net"]'
+      - '[role="menu"]'
+    pad: 8
+    alt: >
+      The Net menu open under its toolbar button: Net info, Stats, Topics, and
+      Off-net; below a line, Edit net, Roles, and Import; and below another,
+      Earlier toolbar.
+    caption: >
+      The Net menu, as Net Control sees it. Entries for changing the net are
+      below the first line.
 
   - id: toolbar-speed-entry
     section: net-control
@@ -58,20 +85,19 @@ shots:
     route: /nets/{{net:active}}
     as: W1PINE
     wait_for: 'table:visible tbody tr'
-    # The information group only, not the whole ~1400px row (see
-    # command-bar-info).
     element:
-      - 'span[aria-label="Bulk add multiple check-ins"]'
-      - 'span[aria-label="Net statistics"]'
-    pad: 8
+      - '[data-toolbar-button="bulk"]'
+      - '[data-toolbar-button="reports"]'
+    pad: 2
     annotate:
-      - selector: 'span[aria-label="Bulk add multiple check-ins"]'
+      - selector: '[data-toolbar-button="bulk"]'
         style: box
     alt: >
-      The left end of the net control toolbar, with the leftmost button,
-      labelled "Bulk add", outlined in red. Search, Map, Traffic, Off-net,
-      Announcements, Notes, Topics, and Stats follow.
-    caption: The Bulk add button, leftmost in the net control toolbar.
+      The left side of the net control toolbar, with the leftmost button,
+      labelled "Bulk add", outlined in red. Search, Map, Traffic, Panels, Net,
+      and Reports follow.
+    caption: >
+      The Bulk add button, leftmost in the net control toolbar.
 
   # ========== Logging check-ins ==========
   # The entry row under the list, after typing a callsign and pressing Tab:
@@ -180,7 +206,7 @@ shots:
     # bare Paper with a .drag-handle, so there is no .MuiDialog-paper to wait
     # for. Captured empty, because this page's point is the Format line.
     steps:
-      - click: 'span[aria-label="Bulk add multiple check-ins"]'
+      - click: '[data-toolbar-button="bulk"]'
       - wait_for: '.drag-handle'
     element: 'div:has(> .drag-handle)'
     pad: 16
@@ -221,7 +247,8 @@ shots:
     as: W1PINE
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="Manage NCS and logger roles"]'
+      - click: '[data-toolbar-button="net"]'
+      - click: '[role="menu"] li:has-text("Roles")'
       - wait_for: '.MuiDialog-paper:visible'
     element: '.MuiDialog-paper'
     pad: 12
@@ -241,15 +268,21 @@ shots:
     route: /nets/{{net:active}}
     as: W1PINE
     wait_for: 'table:visible tbody tr'
-    element: 'span[aria-label="Acting as NCS — click to step down to Standard"]'
-    pad: 10
+    steps:
+      - click: '[data-toolbar-button="you"]'
+      - wait_for: '[role="menu"] li:has-text("Participant")'
+    element:
+      - '[data-toolbar-button="you"]'
+      - '[role="menu"]'
+    pad: 8
     annotate:
-      - selector: 'span[aria-label="Acting as NCS — click to step down to Standard"]'
+      - selector: '[role="menu"] li:has-text("Participant")'
         style: box
     alt: >
-      The "Role: NCS" toolbar button, outlined in red, with the tooltip
-      "Acting as NCS -- click to step down to Standard".
-    caption: This toggles your own active/standard status on the NCS role you already hold. It never grants NCS.
+      The You menu open under the You: NCS button, with Participant outlined in
+      red under the heading Acting as. NCS, above it, is ticked.
+    caption: >
+      Acting as switches the NCS role you already hold off and on. It never grants NCS.
 
   # ========== Chat moderation ==========
   - id: chat-mute-hover
@@ -314,7 +347,7 @@ shots:
       height: 700
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View and file traffic for this net"]'
+      - click: '[data-toolbar-button="traffic"]'
       - wait_for: '[title="File traffic on this net"]:visible'
     # The button keeps its tooltip open after the click, over the check-in
     # list's Callsign header.
@@ -334,7 +367,7 @@ shots:
     as: W1PINE
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View and file traffic for this net"]'
+      - click: '[data-toolbar-button="traffic"]'
       - wait_for: '[title="File traffic on this net"]:visible'
       - click: '[title="File traffic on this net"]'
       - wait_for: '.MuiDialog-paper:visible'
@@ -355,18 +388,21 @@ shots:
     route: /nets/{{net:active}}
     as: W1PINE
     wait_for: 'table:visible tbody tr'
+    steps:
+      - click: '[data-toolbar-button="net"]'
+      - wait_for: '[role="menu"] li:has-text("Off-net")'
     element:
-      - 'span[aria-label="View and file traffic for this net"]'
-      - 'span[aria-label="Log activity on other nets, talkgroups and Winlink"]'
-      - 'span[aria-label="View schedule announcements"]'
-    pad: 10
+      - '[data-toolbar-button="net"]'
+      - '[role="menu"]'
+    pad: 8
     annotate:
-      - selector: 'span[aria-label="Log activity on other nets, talkgroups and Winlink"]'
+      - selector: '[role="menu"] li:has-text("Off-net")'
         style: box
     alt: >
-      The net toolbar with the Off-net button outlined in red, between
-      Traffic and Announcements.
-    caption: The Off-net button is with the other views of the net on the toolbar.
+      The Net menu open under its toolbar button, with Off-net outlined in red
+      below Net info, Stats, and Topics.
+    caption: >
+      Off-net is in the Net menu.
 
   - id: off-net-log-dialog
     section: net-control
@@ -375,7 +411,8 @@ shots:
     as: W1PINE
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="Log activity on other nets, talkgroups and Winlink"]'
+      - click: '[data-toolbar-button="net"]'
+      - click: '[role="menu"] li:has-text("Off-net")'
       - wait_for: '.MuiDialog-paper:visible'
       - wait_for: '.MuiDialog-paper .MuiChip-root'
     hide:
@@ -397,7 +434,8 @@ shots:
     as: K1CAMP
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="Log activity on other nets, talkgroups and Winlink"]'
+      - click: '[data-toolbar-button="net"]'
+      - click: '[role="menu"] li:has-text("Off-net")'
       - wait_for: '[data-testid="off-net-log-add"]:visible'
       - click: '[data-testid="off-net-log-add"]'
       - fill: { selector: '.MuiDialog-paper input[placeholder="State ARES net, a neighboring county EMA"]', value: 'Harbor County EMA' }
@@ -427,7 +465,7 @@ shots:
       height: 700
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View and file traffic for this net"]'
+      - click: '[data-toolbar-button="traffic"]'
       - wait_for: '[title="Detach panel"]:visible'
     # Scoped to one header's control box, and to the Traffic panel's, because
     # that is the only panel carrying all four: Chat and the Activity Log are
@@ -478,9 +516,11 @@ shots:
     scale: 1
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'button:has-text("Notes")'
+      - click: '[data-toolbar-button="panels"]'
+      - click: '[role="menu"] li:has-text("Notes")'
       - wait: 600
-      - click: 'button:has-text("Announcements")'
+      - click: '[data-toolbar-button="panels"]'
+      - click: '[role="menu"] li:has-text("Announcements")'
       - wait: 800
     alt: >
       The whole net view on an ultrawide monitor, in three columns: the
@@ -503,7 +543,7 @@ shots:
       height: 900
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View and file traffic for this net"]'
+      - click: '[data-toolbar-button="traffic"]'
       - wait_for: '[title="Detach panel"]:visible'
       - click: '[title="Detach panel"]'
       - wait: 800
@@ -569,7 +609,7 @@ shots:
     as: W1PINE
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="Close net"]'
+      - click: '[data-toolbar-button="close-net"]'
       - wait_for: '.MuiDialog-paper:visible'
       # The waiting-entries notice arrives with its own request
       - wait_for: '.MuiDialog-paper .MuiAlert-root'
@@ -686,7 +726,8 @@ shots:
       height: 1100
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View station-to-station coverage reports"]'
+      - click: '[data-toolbar-button="panels"]'
+      - click: '[role="menu"] li:has-text("Coverage")'
       - wait_for: 'text=Station Coverage'
       - hover: 'h1:visible'
       - wait: 500
@@ -709,7 +750,7 @@ shots:
       height: 900
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View check-in locations on map"]'
+      - click: '[data-toolbar-button="map"]'
       - wait_for: '.leaflet-container:visible'
       - click: 'button[aria-label="Show station coverage overlay"]'
       - hover: 'h1:visible'
@@ -768,7 +809,7 @@ shots:
       height: 900
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="See who is at each site"]'
+      - click: '[data-toolbar-button="sites"]'
       - wait_for: 'div.react-draggable:has(h3)'
       - wait: 400
     element:

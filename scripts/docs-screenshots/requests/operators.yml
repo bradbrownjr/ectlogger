@@ -143,7 +143,7 @@ shots:
     as: N1DUNE
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="Check into net"]'
+      - click: '[data-toolbar-button="check-in"]'
       - wait_for: '.MuiDialog-paper:visible'
     element: '.MuiDialog-paper'
     pad: 16
@@ -164,17 +164,22 @@ shots:
     route: /nets/{{net:active}}
     as: KC1HILL
     wait_for: 'table:visible tbody tr'
+    steps:
+      - click: '[data-toolbar-button="you"]'
+      - wait_for: '[role="menu"] li:has-text("Edit my check-in")'
     element:
-      - 'span[aria-label="Check out of net"]'
-      - 'span[aria-label="Edit your check-in"]'
-    pad: 6
+      - '[data-toolbar-button="raise-hand"]'
+      - '[data-toolbar-button="you"]'
+      - '[role="menu"]'
+    pad: 8
     annotate:
-      - selector: 'span[aria-label="Edit your check-in"]'
+      - selector: '[role="menu"] li:has-text("Edit my check-in")'
         style: box
     alt: >
-      The right-hand end of the net toolbar once you are checked in: Check
-      out, then Edit check-in outlined in red.
-    caption: Once you're on the list, Edit check-in takes the place of Check in.
+      The You menu open under the You: Checked in button, with Edit my check-in
+      outlined in red above Step away, Just listening, and Check out.
+    caption: >
+      Once you're on the list, the You button takes the place of Check in.
 
   # ========== Status, rechecks, and checking out ==========
   - id: check-in-legend
@@ -232,25 +237,26 @@ shots:
     # figure that shows what that button looks like once it is up: Lower hand.
     as: KC1HILL
     wait_for: 'table:visible tbody tr'
-    # The union of the four buttons, not the whole toolbar: a full-width
-    # toolbar strip is 1440px of content in a 330px phone column, which scales
-    # its labels down to about three pixels and makes the figure useless on
-    # exactly the device most likely to be reading it.
+    steps:
+      - click: '[data-toolbar-button="you"]'
+      - wait_for: '[role="menu"] li:has-text("Step away")'
     element:
-      - 'span[aria-label="Lower hand"]'
-      - 'span[aria-label="Check out of net"]'
-    pad: 6
+      - '[data-toolbar-button="raise-hand"]'
+      - '[data-toolbar-button="you"]'
+      - '[role="menu"]'
+    pad: 8
     annotate:
-      - selector: 'span[aria-label="Step away"]'
+      - selector: '[role="menu"] li:has-text("Step away")'
         style: box
-      - selector: 'span[aria-label="Mark yourself as just listening (not transmitting)"]'
+      - selector: '[role="menu"] li:has-text("Just listening")'
         style: box
     alt: >
       The right-hand end of the net toolbar once you are checked in: a
-      highlighted Lower hand button, then Step away and Just listening both
-      outlined in red, then Check out in red.
+      highlighted Lower hand button, then You: Checked in with its menu open.
+      Step away and Just listening are outlined in red, between Edit my check-in
+      and Check out.
     caption: >
-      The two statuses you use most mid-net have their own buttons.
+      The two statuses you use most mid-net are in the You menu.
 
   # ========== Chat, polls, and topics ==========
   - id: chat-mention-composer
@@ -293,7 +299,7 @@ shots:
     as: KC1HILL
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View check-in locations on map"]'
+      - click: '[data-toolbar-button="map"]'
       - wait_for: '.leaflet-container:visible'
       - wait: 800
     alt: >
@@ -557,16 +563,17 @@ shots:
     as: KC1HILL
     wait_for: 'table:visible tbody tr'
     element:
-      - 'span[aria-label="Mark yourself as just listening (not transmitting)"]'
-      - 'span[aria-label="Check out of net"]'
-    pad: 6
+      - '[data-toolbar-button="raise-hand"]'
+      - '[data-toolbar-button="you"]'
+    pad: 2
     annotate:
-      - selector: 'span[aria-label="Record which stations you can hear"]'
+      - selector: '[data-toolbar-button="can-hear"]'
         style: box
     alt: >
-      The right-hand end of the net toolbar once you are checked in: Just
-      listening, then I hear outlined in red, then Check out.
-    caption: I hear only appears on a net that has coverage logging turned on.
+      The right-hand end of the net toolbar once you are checked in: Raise hand,
+      then I hear outlined in red, then You: Checked in.
+    caption: >
+      I hear only appears on a net that has coverage logging turned on.
 
   - id: i-hear-select-all
     section: operators
@@ -575,7 +582,7 @@ shots:
     as: KC1HILL
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="Record which stations you can hear"]'
+      - click: '[data-toolbar-button="can-hear"]'
       - wait_for: '.MuiDialog-paper:visible'
       - click: '.MuiDialog-paper label:has-text("All stations")'
       - click: '.MuiDialog-paper label:has-text("W2FERN")'
@@ -657,7 +664,8 @@ shots:
     as: KC1HILL
     wait_for: 'table:visible tbody tr'
     steps:
-      - click: 'span[aria-label="View prior topics"] button'
+      - click: '[data-toolbar-button="net"]'
+      - click: '[role="menu"] li:has-text("Topics")'
       - wait_for: '.MuiDialog-paper:has-text("Prior Topics")'
       # The list loads after the dialog opens; wait for a seeded topic.
       - wait_for: '.MuiDialog-paper >> text=go-kit'

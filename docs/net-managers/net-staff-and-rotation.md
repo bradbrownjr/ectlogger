@@ -4,7 +4,7 @@ summary: Who is allowed to run your net, adding operators who haven't signed up 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-03
+revised: 2026-12-24
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/net-staff-and-rotation/
@@ -63,7 +63,7 @@ Which one fits depends on how your operators think of their turn. If they count 
 
 ## From a net
 
-A net's **Staff** button and the **Net Staff** tab of **Edit Net** show who runs that net, but staff are always changed on its schedule, so a change never looks like it applies to one night when it applies to them all. Click **Open the schedule's staff** there: the schedule's Staff dialog opens on top, and closing it brings you back to the net you were looking at. To change who runs one particular night, swap it on the schedule's **Schedule** tab. Once a net is running, NCS and Loggers assign roles from its **Roles** button and the check-in list, as described below.
+A net's **Staff** button and the **Net Staff** tab of **Edit Net** show who runs that net, but staff are always changed on its schedule, so a change never looks like it applies to one night when it applies to them all. Click **Open the schedule's staff** there: the schedule's Staff dialog opens on top, and closing it brings you back to the net you were looking at. To change who runs one particular night, swap it on the schedule's **Schedule** tab. Once a net is running, NCS and Loggers assign roles from **Roles** in its **Net** menu and from the check-in list, as described below.
 
 ## Why an auto-created net can start with nobody assigned
 
@@ -73,7 +73,7 @@ If a net somehow ends up active with nobody holding NCS at all (the assigned rot
 
 ## Assigning roles by hand
 
-Net Control, Logger, and Relay can also be assigned directly from a net's **Roles** button ("Manage Net Control Staff"), which lists current assignments and lets you add or remove them. This works regardless of net status, so a role assigned to the wrong person on a closed net can still be corrected after the fact. It's a separate action from the self-grant above: this is for staff assigning someone else (or logging a Relay station), not for claiming a role yourself.
+Net Control, Logger, and Relay can also be assigned directly on a net: click **Net** on its toolbar, then **Roles**. That opens **Manage Net Control Staff**, which lists current assignments and lets you add or remove them. This works regardless of net status, so a role assigned to the wrong person on a closed net can still be corrected after the fact. It's a separate action from the self-grant above: this is for staff assigning someone else (or logging a Relay station), not for claiming a role yourself.
 
 A net can have more than one active NCS at once: a multi-desk exercise with several people each running their own frequency, for example. The check-in list marks every NCS after the first as **2nd NCS** in its legend; it isn't a separate assignable role. See [Station statuses](/docs/reference/station-statuses/) for the full legend.
 

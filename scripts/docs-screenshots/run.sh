@@ -24,7 +24,11 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PORT_BACKEND=8100
 PORT_FRONTEND=3100
-DB="$REPO/backend/demo.db"
+# In memory where the system has it: seeding makes thousands of small synced
+# writes, which took minutes on a busy disk and take seconds here.
+if [[ -d /dev/shm && -w /dev/shm ]]; then DB_DIR=/dev/shm/ectlogger-demo; else DB_DIR="$REPO/backend"; fi
+mkdir -p "$DB_DIR"
+DB="$DB_DIR/demo.db"
 LOG="${TMPDIR:-/tmp}/ectlogger-demo-backend.log"
 
 RESEED=1
@@ -59,7 +63,7 @@ if [[ -z "$(backend_pid)" ]]; then
   echo "==> Starting the demo backend on :$PORT_BACKEND"
   (
     cd "$REPO/backend"
-    DATABASE_URL="sqlite:///./demo.db" \
+    DATABASE_URL="sqlite:///$DB" \
     FRONTEND_URL="http://10.6.26.3:$PORT_FRONTEND" \
     EMAIL_ENABLED=false SMTP_HOST=127.0.0.1 SMTP_USER=demo@example.com \
     SMTP_PASSWORD=demo SMTP_FROM_EMAIL=demo@example.com \

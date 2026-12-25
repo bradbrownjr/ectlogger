@@ -168,19 +168,22 @@ shots:
     route: /nets/{{net:active}}
     as: W1PINE
     wait_for: 'table:visible tbody tr'
+    steps:
+      - click: '[data-toolbar-button="panels"]'
+      - wait_for: '[role="menu"] li:has-text("Notes")'
     element:
-      - 'button:has-text("Announcements")'
-      - 'button:has-text("Notes")'
-    pad: 10
+      - '[data-toolbar-button="panels"]'
+      - '[role="menu"]'
+    pad: 8
     annotate:
-      - selector: 'button:has-text("Announcements")'
+      - selector: '[role="menu"] li:has-text("Notes")'
         style: box
-      - selector: 'button:has-text("Notes")'
+      - selector: '[role="menu"] li:has-text("Announcements")'
         style: box
     alt: >
-      Two adjacent toolbar buttons, both outlined in red: Announcements,
-      which opens the schedule's standing weekly announcements, and Notes,
-      which opens this one net's own notes.
+      The Panels menu open under its toolbar button, with both of its entries
+      outlined in red: Notes, which opens this one net's own notes, and
+      Announcements, which opens the schedule's standing weekly announcements.
     caption: >
       Announcements is the schedule's standing text; Notes is this occurrence
       only. They open two different panels with two different pieces of text.
@@ -216,23 +219,24 @@ shots:
     as: W1PORT
     # Tooltips (and so aria-labels) of the two pre-start buttons. The net is
     # scheduled for later, which is when Open lobby is offered.
-    wait_for: 'span[aria-label="Open the lobby so stations can check in and chat before the net starts"]'
+    wait_for: '[data-toolbar-button="open-lobby"]'
     # The buttons, not the whole toolbar row: the row is 1440px wide and the
     # buttons fill less than half of it, which rendered the figure at 0.29x.
     element:
-      - 'span[aria-label="Open the lobby so stations can check in and chat before the net starts"]'
-      - 'span[aria-label="Edit net settings"]'
+      - '[data-toolbar-button="open-lobby"]'
+      - '[data-toolbar-button="net"]'
     pad: 6
     annotate:
-      - selector: 'span[aria-label="Open the lobby so stations can check in and chat before the net starts"]'
+      - selector: '[data-toolbar-button="open-lobby"]'
         style: box
-      - selector: 'span[aria-label="Start the net now"]'
+      - selector: '[data-toolbar-button="start-net"]'
         style: box
     alt: >
       The toolbar of a net that has not started, with two buttons outlined in
-      red at its left: Open lobby, with an open-door icon, and Start net, with
-      a play icon. Net info, Import, and Edit net follow.
-    caption: Before the scheduled start, a net offers both Open lobby and Start net.
+      red at its left: Open lobby, with an open-door icon, and Start net, with a
+      play icon. The Net menu follows.
+    caption: >
+      Before the scheduled start, a net offers both Open lobby and Start net.
 
   # ========== Cancelling, archiving, and restoring ==========
   - id: cancel-net-dialog
@@ -306,9 +310,10 @@ shots:
     page: /docs/net-managers/importing-check-ins/
     route: /nets/{{net:scheduled}}
     as: W1PORT
-    wait_for: 'button:has-text("Import")'
+    wait_for: '[data-toolbar-button="net"]'
     steps:
-      - click: 'button:has-text("Import")'
+      - click: '[data-toolbar-button="net"]'
+      - click: '[role="menu"] li:has-text("Import")'
       - wait_for: '.MuiDialog-paper:visible'
     element: '.MuiDialog-paper'
     pad: 12

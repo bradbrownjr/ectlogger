@@ -4,7 +4,7 @@ summary: Setting up a drill that tests where you can reach, not who, such as an 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-11-14
+revised: 2026-12-24
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/coverage-drills/
@@ -69,7 +69,7 @@ Who can record these is the same as for any coverage report: net control, Logger
 
 ## Reading the results
 
-Open **Coverage** in the toolbar. On a net with sites it opens on **By site**; **Reports** switches back to the station-by-station table. It updates live as reports come in, and anyone viewing the net can open it.
+Click **Panels** on the toolbar, then **Coverage**. On a net with sites it opens on **By site**; **Reports** switches back to the station-by-station table. It updates live as reports come in, and anyone viewing the net can open it.
 
 **Reaching the primary sites** checks every site against each starred office:
 

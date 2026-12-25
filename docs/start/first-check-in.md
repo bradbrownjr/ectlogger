@@ -4,7 +4,7 @@ summary: Get an account, find the net your club is running, and put your callsig
 kind: Tutorial
 audience: Anyone new to ECTLogger
 owner: KC1JMH
-revised: 2026-12-02
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/start/first-check-in/
@@ -70,7 +70,7 @@ The net has a toolbar across the top. Click **Check in**, over on the right of i
 
 <figure>
   <img src="/docs/img/start/checkin-toolbar-button.png"
-       alt="The net toolbar, with the Check in button outlined in red among the Search, Map, Announcements, Notes, Topics, and Stats buttons.">
+       alt="The net toolbar, with the Check in button outlined in red at its right-hand end. Search, Map, Panels, Net, and Reports are on the left.">
   <figcaption>The net toolbar. What is on it depends on whether you are checked in yet.</figcaption>
 </figure>
 
@@ -101,14 +101,14 @@ That is it. You are logged, Net Control can see you, and the net's record will s
 Before you close the tab:
 
 - **Keep your status current.** The dropdown on your own row is yours. If you step away from the radio, set **Away**; if you are only monitoring, set **Listening only**. Net Control works the list from top to bottom and calls people who say they are there.
-- **Or use the toolbar.** Now that you are checked in, it has <span class="btn-icon btn-icon-step-away" aria-hidden="true"></span> **Step away** and <span class="btn-icon btn-icon-just-listening" aria-hidden="true"></span> **Just listening** buttons, which set those same two statuses without you finding your row. Each one toggles: click it again to come back. There is a <span class="btn-icon btn-icon-raise-hand" aria-hidden="true"></span> **Raise hand** button there too, for when you want Net Control to notice you without changing your status.
-- **Missed something?** Click <span class="btn-icon btn-icon-edit-check-in" aria-hidden="true"></span> **Edit check-in** in the toolbar, or the pencil on your row, to fix it. See [Fixing your check-in](/docs/operators/checking-in/#fixing-your-check-in).
-- **Check out when you leave.** Click <span class="btn-icon btn-icon-check-out" aria-hidden="true"></span> **Check out** in the toolbar. It does not remove you from the log or the map; it tells Net Control not to wait for you.
+- **Or use the toolbar.** Now that you are checked in, it has a <span class="btn-icon btn-icon-you" aria-hidden="true"></span> **You** button. Click it and choose <span class="btn-icon btn-icon-step-away" aria-hidden="true"></span> **Step away** or <span class="btn-icon btn-icon-just-listening" aria-hidden="true"></span> **Just listening** to set those same two statuses without finding your row. Click **Return** on the toolbar to come back from a break, and choose **Just listening** again to turn it off. <span class="btn-icon btn-icon-raise-hand" aria-hidden="true"></span> **Raise hand** is on the toolbar too, for when you want Net Control to notice you without changing your status.
+- **Missed something?** Click **You**, then <span class="btn-icon btn-icon-edit-check-in" aria-hidden="true"></span> **Edit my check-in**, or the pencil on your row, to fix it. See [Fixing your check-in](/docs/operators/checking-in/#fixing-your-check-in).
+- **Check out when you leave.** Click **You**, then <span class="btn-icon btn-icon-check-out" aria-hidden="true"></span> **Check out**. It does not remove you from the log or the map; it tells Net Control not to wait for you.
 
 <figure>
   <img src="/docs/img/operators/self-status-toolbar.png"
-       alt="The right-hand end of the net toolbar once you are checked in: a highlighted Lower hand button, then Step away and Just listening both outlined in red, then Check out in red.">
-  <figcaption>The right-hand end of the same toolbar, once you are on the list. Check in has been replaced by the buttons that act on your own row.</figcaption>
+       alt="The right-hand end of the net toolbar once you are checked in: a highlighted Lower hand button, then You: Checked in with its menu open. Step away and Just listening are outlined in red, between Edit my check-in and Check out.">
+  <figcaption>The right-hand end of the same toolbar, once you are on the list, with the You menu open.</figcaption>
 </figure>
 
 ## Where to go next

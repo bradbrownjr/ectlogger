@@ -4,7 +4,7 @@ summary: The net form field by field: frequencies and the ICS-205 channel plan, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-12-09
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/creating-a-net/
@@ -34,7 +34,7 @@ Only **Net Name** and **at least one frequency** are required. Everything else c
 
 Name, description, an optional info URL and audio stream URL, and a scheduled start time. Setting a start time turns on the countdown timer participants see before the net goes live, and it's also what [auto-open lobby](/docs/net-managers/lobby-and-auto-close/) counts backward from.
 
-The audio stream URL is a link where people can listen to the net live, such as a [Broadcastify](https://www.broadcastify.com/) feed for your repeater, an Icecast or Shoutcast stream, or a [WebSDR](http://websdr.org/) receiver that covers the net's band. When it's set, the net's **Audio** button opens it in a new tab, from the lobby on. Set it on the schedule instead and every net from that schedule gets it.
+The audio stream URL is a link where people can listen to the net live, such as a [Broadcastify](https://www.broadcastify.com/) feed for your repeater, an Icecast or Shoutcast stream, or a [WebSDR](http://websdr.org/) receiver that covers the net's band. When it's set, **Audio** in the net's **Net** menu opens it in a new tab, from the lobby on. Set it on the schedule instead and every net from that schedule gets it.
 
 Below that the switches come in four groups. Most are off by default; a net from a schedule starts with the schedule's settings. **General Net Features** is always shown. The other three fold away when nothing in them is on: a folded group shows how many options it holds and a small label for each one that is on. Click **Show options** to open one. A group with something on starts open, both when you create the net and when you edit it.
 
@@ -127,7 +127,7 @@ An FM channel that looks like a repeater but has no offset or tone shows a remin
 The **Net Script** tab is the formatted text Net Control reads from during the net. The **Announcements** tab holds two separate texts, each labelled:
 
 - **Announcements (every net from** *your schedule***)**: the schedule's standing announcements. Changes here are saved to the schedule when you save the net, so every net from it and the Schedule page show the same text. If you don't manage the schedule, you see them but can't change them.
-- **Notes for this net only**: anything specific to tonight. Everyone watching the net sees them under **Notes**.
+- **Notes for this net only**: anything specific to tonight. Everyone watching the net can open them from **Panels**, then **Notes**.
 
 Both are covered in full in [Scripts, notes, and announcements](/docs/net-managers/scripts-and-announcements/).
 

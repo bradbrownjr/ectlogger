@@ -4,7 +4,7 @@ summary: Talking alongside the net without talking over it: replying, editing, m
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-22
+revised: 2026-12-24
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/chat-and-polls/
@@ -42,13 +42,13 @@ Hovering anyone else's message shows a mute icon: **mute this station**, for you
 
 ## Topic of the Week and the poll
 
-If a net has a **Topic of the Week** or a **poll** running, you don't answer it in chat. You answer it in the [check-in form](/docs/operators/checking-in/), which shows the live question as context above a text field for your response. To change your answer later, click **Edit check-in** on the toolbar. Results (a tally for a poll, a list of responses for a topic) are shown as a summary once the net closes.
+If a net has a **Topic of the Week** or a **poll** running, you don't answer it in chat. You answer it in the [check-in form](/docs/operators/checking-in/), which shows the live question as context above a text field for your response. To change your answer later, click **You** on the toolbar, then **Edit my check-in**. Results (a tally for a poll, a list of responses for a topic) are shown as a summary once the net closes.
 
 Topics and polls are separate from chat; they're covered here because the same kind of net (a community or club net rather than a formal traffic net) uses both.
 
 ### Prior topics
 
-A net from a schedule keeps a history of its topics. Once the net has check-ins, **Topics** on the net toolbar opens **Prior Topics**. At the top is this net's own topic, and below it every topic the schedule has used, newest first, with the date on the left and a search box to find an old one. A topic asked on a net in ECTLogger links to that net, which opens in a new tab.
+A net from a schedule keeps a history of its topics. Once the net has check-ins, click **Net** on the toolbar, then **Topics**, to open **Prior Topics**. At the top is this net's own topic, and below it every topic the schedule has used, newest first, with the date on the left and a search box to find an old one. A topic asked on a net in ECTLogger links to that net, which opens in a new tab.
 
 The net manager and the NCS set this net's topic with **Set This Net's Topic** at the top of the dialog; they see **Topics** before anyone has checked in, too. A topic goes into the history as soon as it's set, not only when the net closes. They can also edit or delete an entry, and **Add Historical Topic** records one from before the club used ECTLogger. An entry added for a date that's still ahead becomes the topic of that date's net. On the net's Edit page, the topic field offers the prior topics as suggestions, to show whether a question has been asked before.
 

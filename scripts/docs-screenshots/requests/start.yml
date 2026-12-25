@@ -61,20 +61,23 @@ shots:
     # toolbar as a first-time reader sees it.
     as: N1DUNE
     wait_for: 'table:visible tbody tr'
-    # From the first button to the check-in button, not the whole 1440px
-    # toolbar row. The toolbar sits flush under the frequency chips, so any
-    # padding above it slices a row of chips into the figure.
+    # Check in is at the far right of the bar. A narrow window keeps the two
+    # ends close enough to read at the docs column's width.
+    viewport:
+      width: 700
+      height: 900
     element:
-      - 'span[aria-label="Search check-ins"]'
-      - 'span[aria-label="Check into net"]'
-    pad: 0
+      - '[data-toolbar-button="search"]'
+      - '[data-toolbar-button="check-in"]'
+    pad: 4
     annotate:
-      - selector: 'span[aria-label="Check into net"]'
+      - selector: '[data-toolbar-button="check-in"]'
         style: box
     alt: >
-      The net toolbar, with the check-in button outlined in red among the
-      Search, Map, Announcements, Notes, Topics, and Stats buttons.
-    caption: The net toolbar. What is on it depends on whether you are checked in yet.
+      The net toolbar, with the Check in button outlined in red at its right-
+      hand end. Search, Map, Panels, Net, and Reports are on the left.
+    caption: >
+      The net toolbar. What is on it depends on whether you are checked in yet.
 
   - id: checked-in-row
     section: start
@@ -89,7 +92,7 @@ shots:
     wait_for: 'table:visible tbody tr'
     # Actually checks N1DUNE in, which is why run.sh reseeds before a run.
     steps:
-      - click: 'span[aria-label="Check into net"]'
+      - click: '[data-toolbar-button="check-in"]'
         # The dialog opens with the callsign already filled from the account.
       - wait_for: '.MuiDialog-paper'
       - click: 'div.MuiDialogActions-root button:has-text("Check In")'
@@ -145,21 +148,20 @@ shots:
     # The label on the button is "Start net"; its tooltip, and so its
     # aria-label, is "Start the net now". This net is scheduled for later, so
     # Open lobby shows to its left.
-    wait_for: 'span[aria-label="Start the net now"]'
+    wait_for: '[data-toolbar-button="start-net"]'
     # The buttons, not the whole 1440px toolbar row (see open-lobby-and-start).
     element:
-      - 'span[aria-label="Open the lobby so stations can check in and chat before the net starts"]'
-      - 'span[aria-label="Edit net settings"]'
+      - '[data-toolbar-button="open-lobby"]'
+      - '[data-toolbar-button="net"]'
     pad: 6
     annotate:
-      - selector: 'span[aria-label="Start the net now"]'
+      - selector: '[data-toolbar-button="start-net"]'
         style: box
     alt: >
       The net toolbar on a net that has not started, with the Start net button
-      outlined in red, between Open lobby and Net info, Import, and Edit net.
+      outlined in red, between Open lobby and the Net menu.
     caption: >
-      Start net starts the net. A net scheduled for later also shows Open lobby
-      beside it.
+      Start net starts the net. A net scheduled for later also shows Open lobby beside it.
 
   - id: bulk-add-window
     section: start
@@ -169,9 +171,9 @@ shots:
     # it does not exist on a net nobody has checked into yet.
     route: /nets/{{net:active}}
     as: W1PINE
-    wait_for: 'span[aria-label="Bulk add multiple check-ins"]'
+    wait_for: '[data-toolbar-button="bulk"]'
     steps:
-      - click: 'span[aria-label="Bulk add multiple check-ins"]'
+      - click: '[data-toolbar-button="bulk"]'
       - wait_for: '.drag-handle'
       - fill:
           selector: 'div:has(> .drag-handle) textarea'

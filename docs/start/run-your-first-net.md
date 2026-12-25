@@ -4,7 +4,7 @@ summary: Create a net, start it, log a few stations, and close it out with the l
 kind: Tutorial
 audience: Anyone taking a turn at Net Control
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/start/run-your-first-net/
@@ -46,7 +46,7 @@ Click **Start net** on the toolbar.
 
 <figure>
   <img src="/docs/img/start/start-net-button.png"
-       alt="The net toolbar on a net that has not started, with the Start net button outlined in red, between Open lobby and Net info, Import, and Edit net.">
+       alt="The net toolbar on a net that has not started, with the Start net button outlined in red, between Open lobby and the Net menu.">
   <figcaption>Start net starts the net. A net scheduled for later also shows Open lobby beside it.</figcaption>
 </figure>
 
@@ -58,7 +58,7 @@ Whoever clicks **Start net** is Net Control, and ECTLogger checks them in at the
 
 The net's log is built from the check-in list, so Net Control would otherwise be missing from the record of a net they ran.
 
-The toolbar has grown too. You can now add and edit anyone's check-in, set the active frequency, moderate chat, and close the net, and **Role: NCS** on the toolbar shows which role you hold.
+The toolbar has grown too. You can now add and edit anyone's check-in, set the active frequency, moderate chat, and close the net, and the button at the right-hand end now reads **You: NCS**, the role you hold.
 
 On a net that comes from a recurring schedule, it usually works differently: the net is often created with nobody in charge, and whoever on the schedule's staff shows up takes Net Control by checking themselves in and choosing **Check in as NCS**. See [roles and stepping away](/docs/net-control/roles-and-stepping-away/).
 

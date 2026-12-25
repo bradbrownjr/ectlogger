@@ -4,7 +4,7 @@ summary: Taking NCS, handing it off, stepping down, and what the paused-net bann
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/roles-and-stepping-away/
@@ -24,7 +24,7 @@ If you aren't on the net staff or rotation of the net's schedule, self-grant isn
 
 ## Assigning a role to someone else
 
-Open **Roles** on the toolbar (see [The net control desk](/docs/net-control/the-net-control-desk/)). This opens **Manage Net Control Staff**: pick a user, pick NCS, Logger, or Relay Station, and click **Assign Role**. Every current assignment is listed below with its own remove control.
+Click **Net** on the toolbar, then **Roles** (see [The net control desk](/docs/net-control/the-net-control-desk/)). This opens **Manage Net Control Staff**: pick a user, pick NCS, Logger, or Relay Station, and click **Assign Role**. Every current assignment is listed below with its own remove control.
 
 <figure>
   <img src="/docs/img/net-control/manage-roles-dialog.png"
@@ -32,23 +32,23 @@ Open **Roles** on the toolbar (see [The net control desk](/docs/net-control/the-
   <figcaption>Assigning a role here works alongside self check-in; either path can put someone in NCS or Logger.</figcaption>
 </figure>
 
-This dialog is available to the net's manager, an admin, or (on a templated net) staff who already hold an active NCS or Logger role on this specific occurrence themselves. Being on the staff list or rotation isn't enough without one of those two roles here, and the **Roles** button doesn't appear unless you meet that bar. If a net has no NCS assigned at all, the net's manager or an admin can also use **Claim NCS**, a recovery button for an orphaned net, not for everyday handoffs.
+This dialog is available to the net's manager, an admin, or (on a templated net) staff who already hold an active NCS or Logger role on this specific occurrence themselves. Being on the staff list or rotation isn't enough without one of those two roles here, and **Roles** doesn't appear in the **Net** menu unless you meet that bar. If a net has no NCS assigned at all, the net's manager or an admin can also use **Claim NCS**, a recovery button for an orphaned net, not for everyday handoffs.
 
 ## Stepping down, and stepping away
 
 These are different things.
 
-**Stepping down** (the **Role: NCS** / **Role: Standard** toggle on the toolbar) toggles whether your existing NCS role is active. Step down and you lose NCS access to this net. You keep the role and can step back up later. If you're the *only* active NCS on a net that's currently active, this toggle is blocked; assign or wait for another NCS first.
+**Stepping down** changes whether your existing NCS role is active. Click **You** on the toolbar, and under **Acting as** choose **Participant**. You lose NCS access to this net, but you keep the role: choose **NCS** in the same menu to step back up. If you're the *only* active NCS on a net that's active, stepping down is blocked; assign or wait for another NCS first.
 
 Choosing **Check In as Participant** when you check yourself in steps you down the same way, from NCS or Logger, with the same rule for the only active NCS.
 
 <figure>
   <img src="/docs/img/net-control/ncs-role-toggle.png"
-       alt="The &quot;Role: NCS&quot; toolbar button, outlined in red, with the tooltip &quot;Acting as NCS — click to step down to Standard&quot;.">
-  <figcaption>This toggles your own active/standard status on the NCS role you already hold. It never grants NCS.</figcaption>
+       alt="The You menu open under the You: NCS button, with Participant outlined in red under the heading Acting as. NCS, above it, is ticked.">
+  <figcaption>Acting as switches the NCS role you already hold off and on. It never grants NCS.</figcaption>
 </figure>
 
-**Stepping away** (the **Step away** button) is a status change on your own check-in. It marks you Away, the same as anyone else's Away status. Unlike stepping down, this is allowed even if you're the only active NCS, but then it asks you to confirm first: "No one else is acting as NCS on this net. Stepping away leaves it without anyone actively running it until you return or hand the NCS role to someone else." Confirm and it goes ahead; it's a warning, not a lock.
+**Stepping away** (**You**, then **Step away**) is a status change on your own check-in. It marks you Away, the same as anyone else's Away status. Unlike stepping down, this is allowed even if you're the only active NCS, but then it asks you to confirm first: "No one else is acting as NCS on this net. Stepping away leaves it without anyone actively running it until you return or hand the NCS role to someone else." Confirm and it goes ahead; it's a warning, not a lock.
 
 ## The paused-net banner
 

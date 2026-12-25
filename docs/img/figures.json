@@ -109,7 +109,7 @@
   },
   "net-control/bulk-add-textarea": {
     "path": "/docs/img/net-control/bulk-add-textarea.png",
-    "alt": "The Bulk Check-In window: a single multi-line text box for entering several check-ins at once, with a live \"Format:\" line showing the exact field order this net expects.\n",
+    "alt": "The Bulk Check-In window: a single multi-line text box for entering several check-ins at once, with a live \"Format:\" line showing the field order this net expects.\n",
     "caption": "The box accepts one check-in per line-segment, separated by semicolons -- see Speed entry syntax for the exact grammar.",
     "page": "/docs/net-control/speed-entry/"
   },
@@ -157,26 +157,26 @@
   },
   "net-control/closed-net-exports": {
     "path": "/docs/img/net-control/closed-net-exports.png",
-    "alt": "The Reports menu open on a closed net, as seen by a station with no staff role: Net report, ICS-309 PDF, ICS-309 CSV, and Check-ins CSV.\n",
+    "alt": "The Reports menu open on a closed net, as seen by a station with no staff role: ICS-309 PDF and ICS-309 CSV, then Net report and Check-ins CSV.\n",
     "caption": "Once a net is closed, its report and logs are open to anyone who can see the net -- only Archive and Delete stay staff-only.",
     "page": "/docs/net-control/closing-the-net/"
   },
   "net-control/command-bar-info": {
     "path": "/docs/img/net-control/command-bar-info.png",
-    "alt": "The information buttons of the net control command bar, left to right: Bulk add, Search, Map, Traffic, Off-net, Announcements, Notes, Topics, and Stats.\n",
-    "caption": "The information group, as Net Control sees it on an active net.",
+    "alt": "The left side of the net control toolbar, left to right: Bulk add, Search, Map, Traffic, then three menus, Panels, Net, and Reports.\n",
+    "caption": "The left side of the bar, as Net Control sees it on an active net.\n",
     "page": "/docs/net-control/the-net-control-desk/"
   },
   "net-control/command-bar-manage": {
     "path": "/docs/img/net-control/command-bar-manage.png",
-    "alt": "The management buttons of the net control command bar, left to right: the Import icon (its label is dropped when the bar is full), Edit net, Roles, Role: NCS, Step away, Just listening, Check out, and Close net.\n",
-    "caption": "The management group. A Logger or Relay operator sees fewer of these.",
+    "alt": "The right side of the net control toolbar: a highlighted You: NCS button, then Close net in red. The You menu is open, with Acting as NCS (ticked) or Participant, then Edit my check-in, Step away, and Just listening, then Check out in red.\n",
+    "caption": "The right side of the bar, with the You menu open, as Net Control sees it.\n",
     "page": "/docs/net-control/the-net-control-desk/"
   },
   "net-control/coverage-map-overlay": {
     "path": "/docs/img/net-control/coverage-map-overlay.png",
     "alt": "The live check-in map of the simplex drill with the coverage overlay on, its ear button outlined in red at the top right. Solid amber lines join stations that heard each other; dashed grey lines show a station heard in one direction only.\n",
-    "caption": "The overlay draws every report as a line, so a gap in coverage shows up as a town with no lines to it.\n",
+    "caption": "The overlay draws every report as a line; a gap in coverage is a town with no lines to it.\n",
     "page": "/docs/net-control/station-coverage/"
   },
   "net-control/coverage-panel": {
@@ -247,9 +247,15 @@
   },
   "net-control/ncs-role-toggle": {
     "path": "/docs/img/net-control/ncs-role-toggle.png",
-    "alt": "The \"Role: NCS\" toolbar button, outlined in red, with the tooltip \"Acting as NCS -- click to step down to Standard\".\n",
-    "caption": "This toggles your own active/standard status on the NCS role you already hold -- it never grants NCS for the first time.",
+    "alt": "The You menu open under the You: NCS button, with Participant outlined in red under the heading Acting as. NCS, above it, is ticked.\n",
+    "caption": "Acting as switches the NCS role you already hold off and on. It never grants NCS.\n",
     "page": "/docs/net-control/roles-and-stepping-away/"
+  },
+  "net-control/net-menu": {
+    "path": "/docs/img/net-control/net-menu.png",
+    "alt": "The Net menu open under its toolbar button: Net info, Stats, Topics, and Off-net; below a line, Edit net, Roles, and Import; and below another, Earlier toolbar.\n",
+    "caption": "The Net menu, as Net Control sees it. Entries for changing the net are below the first line.\n",
+    "page": "/docs/net-control/the-net-control-desk/"
   },
   "net-control/off-net-add-entry": {
     "path": "/docs/img/net-control/off-net-add-entry.png",
@@ -265,8 +271,8 @@
   },
   "net-control/off-net-toolbar": {
     "path": "/docs/img/net-control/off-net-toolbar.png",
-    "alt": "The net toolbar with the Off-net button outlined in red, between Traffic and Announcements.\n",
-    "caption": "The Off-net button sits with the other views of the net on the toolbar.",
+    "alt": "The Net menu open under its toolbar button, with Off-net outlined in red below Net info, Stats, and Topics.\n",
+    "caption": "Off-net is in the Net menu.\n",
     "page": "/docs/net-control/off-net-log/"
   },
   "net-control/panel-window-controls": {
@@ -296,19 +302,19 @@
   "net-control/sites-board": {
     "path": "/docs/img/net-control/sites-board.png",
     "alt": "The Sites board, listing the stations checked in on the SET net under where each one is: the net's sites in order, each with its town and a count of stations, then the stations at home.\n",
-    "caption": "Who is where right now. A site nobody has reached says so.",
+    "caption": "Who is where. A site nobody has reached says so.",
     "page": "/docs/net-control/stations-at-sites/"
   },
   "net-control/toolbar-speed-entry": {
     "path": "/docs/img/net-control/toolbar-speed-entry.png",
-    "alt": "The left end of the net control toolbar, with the leftmost button, labelled \"Bulk add\", outlined in red. Search, Map, Traffic, Off-net, Announcements, Notes, Topics, and Stats follow.\n",
-    "caption": "The Bulk add button, leftmost in the net control toolbar.",
+    "alt": "The left side of the net control toolbar, with the leftmost button, labelled \"Bulk add\", outlined in red. Search, Map, Traffic, Panels, Net, and Reports follow.\n",
+    "caption": "The Bulk add button, leftmost in the net control toolbar.\n",
     "page": "/docs/net-control/speed-entry/"
   },
   "net-control/traffic-panel-docked": {
     "path": "/docs/img/net-control/traffic-panel-docked.png",
     "alt": "The Traffic panel docked below Chat beside the check-in list, showing a \"pending: 1\" summary chip above a table of one urgent ICS-213 addressed to EOC Logistics.\n",
-    "caption": "The Traffic panel opens beside the check-in list -- filing and viewing traffic never leaves the net view.",
+    "caption": "The Traffic panel opens beside the check-in list; you file and view traffic without leaving the net view.",
     "page": "/docs/net-control/handling-traffic/"
   },
   "net-control/ultrawide-desk": {
@@ -397,7 +403,7 @@
   },
   "net-managers/net-notes-and-schedule-announcements": {
     "path": "/docs/img/net-managers/net-notes-and-schedule-announcements.png",
-    "alt": "Two adjacent toolbar buttons, both outlined in red: Announcements, which opens the schedule's standing weekly announcements, and Notes, which opens this one net's own notes.\n",
+    "alt": "The Panels menu open under its toolbar button, with both of its entries outlined in red: Notes, which opens this one net's own notes, and Announcements, which opens the schedule's standing weekly announcements.\n",
     "caption": "Announcements is the schedule's standing text; Notes is this occurrence only. They open two different panels with two different pieces of text.\n",
     "page": "/docs/net-managers/scripts-and-announcements/"
   },
@@ -415,8 +421,8 @@
   },
   "net-managers/open-lobby-and-start": {
     "path": "/docs/img/net-managers/open-lobby-and-start.png",
-    "alt": "The toolbar of a net that has not started, with two buttons outlined in red at its left: Open lobby, with an open-door icon, and Start net, with a play icon. Net info, Import, and Edit net follow.\n",
-    "caption": "Before the scheduled start, a net offers both Open lobby and Start net.",
+    "alt": "The toolbar of a net that has not started, with two buttons outlined in red at its left: Open lobby, with an open-door icon, and Start net, with a play icon. The Net menu follows.\n",
+    "caption": "Before the scheduled start, a net offers both Open lobby and Start net.\n",
     "page": "/docs/net-managers/lobby-and-auto-close/"
   },
   "net-managers/schedule-page-links": {
@@ -493,14 +499,14 @@
   },
   "operators/edit-check-in-button": {
     "path": "/docs/img/operators/edit-check-in-button.png",
-    "alt": "The right-hand end of the net toolbar once you are checked in: Check out, then Edit check-in outlined in red.\n",
-    "caption": "Once you're on the list, Edit check-in takes the place of Check in.",
+    "alt": "The You menu open under the You: Checked in button, with Edit my check-in outlined in red above Step away, Just listening, and Check out.\n",
+    "caption": "Once you're on the list, the You button takes the place of Check in.\n",
     "page": "/docs/operators/checking-in/"
   },
   "operators/i-hear-button": {
     "path": "/docs/img/operators/i-hear-button.png",
-    "alt": "The right-hand end of the net toolbar once you are checked in: Just listening, then I hear outlined in red, then Check out.\n",
-    "caption": "I hear only appears on a net that has coverage logging turned on.",
+    "alt": "The right-hand end of the net toolbar once you are checked in: Raise hand, then I hear outlined in red, then You: Checked in.\n",
+    "caption": "I hear only appears on a net that has coverage logging turned on.\n",
     "page": "/docs/operators/reporting-what-you-hear/"
   },
   "operators/i-hear-select-all": {
@@ -595,8 +601,8 @@
   },
   "operators/self-status-toolbar": {
     "path": "/docs/img/operators/self-status-toolbar.png",
-    "alt": "The right-hand end of the net toolbar once you are checked in: a highlighted Lower hand button, then Step away and Just listening both outlined in red, then Check out in red.\n",
-    "caption": "The two statuses you actually reach for mid-net have their own buttons, so you never have to find your own row.\n",
+    "alt": "The right-hand end of the net toolbar once you are checked in: a highlighted Lower hand button, then You: Checked in with its menu open. Step away and Just listening are outlined in red, between Edit my check-in and Check out.\n",
+    "caption": "The two statuses you use most mid-net are in the You menu.\n",
     "page": "/docs/operators/status-and-checking-out/"
   },
   "operators/status-select-dropdown": {
@@ -643,8 +649,8 @@
   },
   "start/checkin-toolbar-button": {
     "path": "/docs/img/start/checkin-toolbar-button.png",
-    "alt": "The net toolbar, with the check-in button outlined in red among the Search, Map, Announcements, Notes, Topics, and Stats buttons.\n",
-    "caption": "The net toolbar. What is on it depends on whether you are checked in yet.",
+    "alt": "The net toolbar, with the Check in button outlined in red at its right- hand end. Search, Map, Panels, Net, and Reports are on the left.\n",
+    "caption": "The net toolbar. What is on it depends on whether you are checked in yet.\n",
     "page": "/docs/start/first-check-in/"
   },
   "start/create-net-name": {
@@ -679,7 +685,7 @@
   },
   "start/start-net-button": {
     "path": "/docs/img/start/start-net-button.png",
-    "alt": "The net toolbar on a net that has not started, with the Start net button outlined in red, between Open lobby and Net info, Import, and Edit net.\n",
+    "alt": "The net toolbar on a net that has not started, with the Start net button outlined in red, between Open lobby and the Net menu.\n",
     "caption": "Start net starts the net. A net scheduled for later also shows Open lobby beside it.\n",
     "page": "/docs/start/run-your-first-net/"
   }

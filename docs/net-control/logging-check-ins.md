@@ -4,7 +4,7 @@ summary: Adding a station, editing a row in place, fixing a misheard callsign or
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-01
+revised: 2026-12-24
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/logging-check-ins/
@@ -26,7 +26,7 @@ The quickest way to log a caller is the entry row under the check-in list. It wo
 
 When callers come in faster than one at a time, the **Bulk add** box [Speed entry](/docs/net-control/speed-entry/) covers takes a string of them at once.
 
-A third way in is the toolbar's **Check in** button (see [The net control desk](/docs/net-control/the-net-control-desk/)). It opens the same form [Checking in](/docs/operators/checking-in/) describes for participants, but it only appears while your own account has no active check-in on this net, and it pre-fills the callsign field with your own callsign. You can clear that field and type someone else's. Once you've checked yourself in it becomes **Edit check-in**, which reopens the form for your own row only (see [Fixing your check-in](/docs/operators/checking-in/#fixing-your-check-in)). It's most useful at the start of a net, before you've logged yourself in as NCS or Logger; after that, use the entry row to add a station.
+A third way in is the toolbar's **Check in** button (see [The net control desk](/docs/net-control/the-net-control-desk/)). It opens the same form [Checking in](/docs/operators/checking-in/) describes for participants, but it only appears while your own account has no active check-in on this net, and it pre-fills the callsign field with your own callsign. You can clear that field and type someone else's. Once you've checked yourself in, **You** takes its place, and **Edit my check-in** in that menu reopens the form for your own row only (see [Fixing your check-in](/docs/operators/checking-in/#fixing-your-check-in)). It's most useful at the start of a net, before you've logged yourself in as NCS or Logger; after that, use the entry row to add a station.
 
 On a phone or a narrow window, NCS and Logger also get a collapsible **New Check-in** panel above the check-in list, whatever your own check-in status.
 
@@ -126,7 +126,7 @@ ECTLogger then:
 
 You can still check the station in yourself if it turns out to belong. A block only covers this one net: the schedule's next net starts clean.
 
-To lift a block, open **Net info** on the toolbar. Net control sees a **Blocked from this net** list there; click **Unblock** beside the callsign. That also lifts the chat mute. The removed check-ins don't come back.
+To lift a block, click **Net** on the toolbar, then **Net info**. Net control sees a **Blocked from this net** list there; click **Unblock** beside the callsign. That also lifts the chat mute. The removed check-ins don't come back.
 
 Removing and blocking is for the net's NCS and Logger, its manager, and admins.
 
@@ -142,7 +142,7 @@ What a guest check-in can't have depends on an account: their profile popup has 
 
 If the same guest callsign later creates an account and checks in again, that new check-in links to the account the normal way. The earlier guest rows stay as logged, under the callsign. Editing a row's callsign is the one thing that links it to an account after the fact. A role given to the guest row is the exception: on a net from a schedule, the credit moves to their account once they take over their spot on that schedule's team (see [Net staff and the NCS rotation](/docs/net-managers/net-staff-and-rotation/)).
 
-If you fix a guest row's callsign, a role on it follows the correction. If the corrected callsign has an account, the role becomes a real one only when you're someone who can use the net's **Roles** button; otherwise it's dropped, and that station can be given a role the usual way.
+If you fix a guest row's callsign, a role on it follows the correction. If the corrected callsign has an account, the role becomes a real one only when you're someone who can use **Roles** in the **Net** menu; otherwise it's dropped, and that station can be given a role the usual way.
 
 ## Rechecks
 

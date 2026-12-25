@@ -4,7 +4,7 @@ summary: The traffic panel, filing and relaying formal messages, and what the ch
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/handling-traffic/
@@ -18,7 +18,7 @@ Some nets carry formal message traffic (ARRL radiograms, ICS-213 general message
 
 The toolbar's **Traffic** button only appears when a net has traffic handling enabled and you're the net's manager, an admin, or hold an active NCS or Logger role on it. A Standard participant doesn't see this button, even on a traffic-enabled net. Their own way to file traffic is the **Traffic** item in the top navigation bar instead, covered on the operators path.
 
-Stepping down to Standard from **Role: NCS** takes the panel away with it, like every other staff control. The figures on this page are from the net manager's seat; the panel looks the same from any of them.
+Stepping down from NCS to Participant (in the **You** menu) takes the panel away with it, like every other staff control. The figures on this page are from the net manager's seat; the panel looks the same from any of them.
 
 ## The traffic panel
 

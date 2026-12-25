@@ -4,7 +4,7 @@ summary: Bringing a net that ran on paper or in another program into ECTLogger, 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/importing-check-ins/
@@ -12,7 +12,7 @@ permalink: /docs/net-managers/importing-check-ins/
 
 # Importing check-ins
 
-If a net ran off-app, on paper or in a spreadsheet or in another logging program, you don't have to leave that history out of ECTLogger. The **Import** button, in the toolbar of any net you can manage, reads a CSV file and creates a check-in for every row.
+If a net ran off-app, on paper or in a spreadsheet or in another logging program, you don't have to leave that history out of ECTLogger. **Import**, in the **Net** menu on the toolbar of any net you can manage, reads a CSV file and creates a check-in for every row.
 
 ## Backfilling a net that never ran here
 
@@ -32,7 +32,7 @@ Importing into a net that's already **lobby**, **active**, **closed**, or **arch
 
 Check-in Time accepts a full date and time (`6/3/2026 2:24 PM`, `3/6/2026 14:24`, `6/3/26 2:24 PM`) or just a time of day (`2:24 PM`, `14:24`). A bare time is placed on whichever day fits inside the net's start/end window, so give a full date if the window spans more than 24 hours to avoid ambiguity. Choose an **Import Time Zone** for timestamps with no zone marker of their own; anything already tagged with `Z`, `UTC`, `GMT`, or an explicit offset uses that regardless of what you select. A **Status** column matching one of the [station statuses](/docs/reference/station-statuses/) is honored; leave it blank and the row checks in normally.
 
-The import doesn't assign NCS or Logger to anyone. Do that afterward from the net's **Roles** button, as described in [Net staff and the NCS rotation](/docs/net-managers/net-staff-and-rotation/).
+The import doesn't assign NCS or Logger to anyone. Do that afterward from **Roles** in the same menu, as described in [Net staff and the NCS rotation](/docs/net-managers/net-staff-and-rotation/).
 
 ## After importing
 

@@ -4,7 +4,7 @@ summary: The nine station statuses, what a recheck actually does, and why checki
 kind: Explanation
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-02
+revised: 2026-12-24
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/status-and-checking-out/
@@ -42,22 +42,23 @@ That's the complete list: nine statuses and no others. If you've seen an older g
 
 You can change your own status at any time while you're checked in, straight from the check-in list, with no NCS or Logger involved. The dropdown there is the only place all nine are offered.
 
-The net's toolbar, across the top of the page, has buttons for the ones you'll want mid-net:
+The net's toolbar, across the top of the page, has the ones you'll want mid-net. Click <span class="btn-icon btn-icon-you" aria-hidden="true"></span> **You**, which also shows your status, and choose:
 
-- <span class="btn-icon btn-icon-step-away" aria-hidden="true"></span> **Step away** puts you in Away, for a bathroom break or a quick errand without checking all the way out. While you're away the same button reads **Return**, and clicking it puts you back to Checked in.
-- <span class="btn-icon btn-icon-just-listening" aria-hidden="true"></span> **Just listening** puts you in Listening only, for when you're monitoring rather than transmitting. It toggles back the same way.
+- <span class="btn-icon btn-icon-step-away" aria-hidden="true"></span> **Step away** puts you in Away, for a bathroom break or a quick errand without checking all the way out. While you're away, a **Return** button beside **You** puts you back to Checked in.
+- <span class="btn-icon btn-icon-just-listening" aria-hidden="true"></span> **Just listening** puts you in Listening only, for when you're monitoring rather than transmitting. Choose it again to go back to Checked in.
 - <span class="btn-icon btn-icon-check-out" aria-hidden="true"></span> **Check out** sets Checked out, as the dropdown does.
-- <span class="btn-icon btn-icon-raise-hand" aria-hidden="true"></span> **Raise hand** (not a status at all) flags that you want to say something without changing your status. It suits a net where interrupting isn't the norm. It reads **Lower hand** once your hand is up, and it isn't offered to the acting NCS, who runs the queue rather than joining it.
+
+<span class="btn-icon btn-icon-raise-hand" aria-hidden="true"></span> **Raise hand** has its own button on the toolbar. It isn't a status: it flags that you want to say something without changing your status. It suits a net where interrupting isn't the norm. It reads **Lower hand** once your hand is up, and it isn't offered to the acting NCS, who runs the queue rather than joining it.
 
 <figure>
   <img src="/docs/img/operators/self-status-toolbar.png"
-       alt="The right-hand end of the net toolbar once you are checked in: a highlighted Lower hand button, then Step away and Just listening both outlined in red, then Check out in red.">
-  <figcaption>The two statuses you use most mid-net have their own buttons.</figcaption>
+       alt="The right-hand end of the net toolbar once you are checked in: a highlighted Lower hand button, then You: Checked in with its menu open. Step away and Just listening are outlined in red, between Edit my check-in and Check out.">
+  <figcaption>The two statuses you use most mid-net are in the You menu.</figcaption>
 </figure>
 
-On a narrow screen those buttons drop their labels to save room, and then move into the **More** menu at the end of the toolbar if there still isn't space. They do the same thing from there.
+On a narrow screen, a button that doesn't fit moves into the **More** menu and does the same thing from there. If your toolbar has **Step away** and **Check out** as buttons of their own, you're using the [earlier toolbar](/docs/net-control/the-net-control-desk/#the-earlier-toolbar).
 
-The other four statuses (Relay, Has traffic, Announcements, and Mobile) have no button of their own. The dropdown on your row is where you set those.
+The other four statuses (Relay, Has traffic, Announcements, and Mobile) aren't on the toolbar. The dropdown on your row is where you set those.
 
 ## The role badges you'll see but can't set
 

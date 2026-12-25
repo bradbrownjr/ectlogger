@@ -4,7 +4,7 @@ summary: Recording who can hear whom during a net, reading the coverage table an
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-02
+revised: 2026-12-24
 review_by: 2027-10-21
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/station-coverage/
@@ -14,7 +14,7 @@ permalink: /docs/net-control/station-coverage/
 
 Station-to-station coverage logging records which checked-in stations can hear each other directly. It answers a question every emergency communications plan has to answer: if the repeater goes down tonight, who can still reach whom on simplex, and where do you need a relay? A monthly simplex drill that logs coverage answers that from real reports instead of guesses, and the answers build up net after net.
 
-It's off unless the net's manager turned on **Enable Station-to-Station Coverage Logging** in the net's or schedule's settings (see [Creating a net](/docs/net-managers/creating-a-net/)). On a net that has it, you'll see an ear icon at the end of each check-in row and a **Coverage** button in the toolbar.
+It's off unless the net's manager turned on **Enable Station-to-Station Coverage Logging** in the net's or schedule's settings (see [Creating a net](/docs/net-managers/creating-a-net/)). On a net that has it, you'll see an ear icon at the end of each check-in row, and **Coverage** in the toolbar's **Panels** menu.
 
 ## Who can record a report
 
@@ -52,7 +52,7 @@ The dialog turns into a grid with one column per frequency, so a 2m and 80m comp
 
 ## Read the coverage table
 
-Click **Coverage** in the toolbar to open the **Station Coverage** panel. Anyone viewing the net can open it, and it updates live as reports are saved.
+Click **Panels** on the toolbar, then **Coverage**, to open the **Station Coverage** panel. If the net has no script, notes or announcements, **Coverage** is a button of its own. Anyone viewing the net can open it, and it updates live as reports are saved.
 
 <figure>
   <img src="/docs/img/net-control/coverage-panel.png"

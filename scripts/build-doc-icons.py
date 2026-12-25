@@ -16,8 +16,9 @@ BUTTONS below is the one list. Each slug names the button the way the app
 labels it. Icon and tone come from the app's own code, so change them here
 when the app changes:
 
-  - toolbar: frontend/src/components/netview/NetViewHeader.tsx (`Icon:` and `color:`)
-  - Reports menu: the same file, reportGroups
+  - toolbar: frontend/src/components/netview/netToolbarItems.tsx (`Icon:`, and
+    `groupedColor:` or `color:`) and netToolbarLayout.ts (Panels, Net, You)
+  - Reports menu: frontend/src/components/netview/NetViewHeader.tsx, reportGroups
   - Coverage panel: frontend/src/components/netview/CoveragePanel.tsx (panelActions)
 
 The icon shapes are Material Icons from @mui/icons-material (MIT license),
@@ -42,12 +43,11 @@ OUT = REPO / "assets" / "css" / "doc-icons.css"
 TONES = {
     #            light      dark
     "primary": ("#1976d2", "#90caf9"),  # theme primary
-    "neutral": ("#4a4f55", "#b0b7c0"),  # neutralIconColor
-    "purple":  ("#9c27b0", "#ce93d8"),  # Audio, Roles
+    "neutral": ("#4a4f55", "#b0b7c0"),  # menu and panel icons
+    "pink":    ("#dc004e", "#f48fb1"),  # theme secondary: Audio, Roles
     "orange":  ("#e65100", "#ffa726"),  # Stats, Claim NCS, Open lobby; app's #ed6c02 is 2.9:1 on the docs' alt surface
     "green":   ("#2e7d32", "#66bb6a"),  # Import, Start net, Go live
     "red":     ("#d32f2f", "#f28b82"),  # Check out, Close net
-    "teal":    ("#009688", "#4db6ac"),  # Reports
 }
 
 # slug -> (MUI icon, tone)
@@ -60,12 +60,12 @@ BUTTONS = {
     "traffic": ("Mail", "primary"),
     "off-net": ("CellTower", "primary"),
     "drill-plan": ("Assignment", "primary"),
-    "script": ("Article", "neutral"),
-    "announcements": ("Campaign", "neutral"),
-    "notes": ("SpeakerNotes", "neutral"),
+    "script": ("Article", "primary"),
+    "announcements": ("Campaign", "primary"),
+    "notes": ("SpeakerNotes", "primary"),
     "stats": ("BarChart", "orange"),
-    "topics": ("History", "neutral"),
-    "audio": ("VolumeUp", "purple"),
+    "topics": ("History", "primary"),
+    "audio": ("VolumeUp", "pink"),
     "website": ("Language", "primary"),
     "sites": ("Place", "primary"),
     "net-info": ("Info", "primary"),
@@ -73,22 +73,30 @@ BUTTONS = {
     "start-net": ("PlayArrow", "green"),
     # ---- toolbar, management group ----
     "import": ("UploadFile", "green"),
-    "edit-net": ("Edit", "neutral"),
-    "roles": ("Group", "purple"),
+    "edit-net": ("Edit", "primary"),
+    "roles": ("Group", "pink"),
     "role-ncs": ("WorkspacePremium", "primary"),
     "claim-ncs": ("WorkspacePremium", "orange"),
-    "raise-hand": ("PanTool", "neutral"),
-    "step-away": ("PauseCircleOutline", "neutral"),
-    "just-listening": ("Headphones", "neutral"),
-    "i-hear": ("Hearing", "neutral"),
+    "raise-hand": ("PanTool", "orange"),
+    "step-away": ("PauseCircleOutline", "primary"),
+    "just-listening": ("Headphones", "primary"),
+    "i-hear": ("Hearing", "primary"),
     "check-out": ("Logout", "red"),
     "check-in": ("Login", "primary"),
     "edit-check-in": ("EditNote", "primary"),
     "go-live": ("PlayArrow", "green"),
     "close-net": ("Close", "red"),
-    "archive": ("Archive", "neutral"),
+    "archive": ("Archive", "primary"),
     "delete": ("Delete", "red"),
-    "reports": ("Description", "teal"),
+    "reports": ("Description", "primary"),
+    "reopen": ("Replay", "primary"),
+    "unarchive": ("Unarchive", "primary"),
+    # ---- toolbar menus ----
+    "panels": ("DashboardOutlined", "primary"),
+    "net": ("SettingsOutlined", "primary"),
+    "you": ("Check", "primary"),
+    "participant": ("Group", "primary"),
+    "earlier-toolbar": ("SwapHoriz", "primary"),
     # ---- Reports menu (menu icons take the neutral color) ----
     "report-net-report": ("Assessment", "neutral"),
     "report-ics309-pdf": ("PictureAsPdf", "neutral"),

@@ -261,6 +261,12 @@ async def _build(db_path: Path, out_path: Path):
             field_config=_field_config(enable_skywarn=True, enable_weather=True),
             ics309_enabled=True,
             traffic_enabled=True,
+            # With notes below, gives the net's Panels and Reports menus something
+            # to list. No script: the net-script-editor figure shows the empty box.
+            announcements=(
+                "- License exam session on the second Saturday, 9 AM, Example County EMA.\n"
+                "- Bring your go-kit to next week's meeting for the battery check.\n"
+            ),
             frequencies=[f_repeater, f_simplex, f_dmr],
         )
         db.add(template_ares)
@@ -316,6 +322,7 @@ async def _build(db_path: Path, out_path: Path):
             field_config=_field_config(enable_skywarn=True, enable_weather=True, extra_enabled=["shelter_capacity"]),
             ics309_enabled=True,
             traffic_enabled=True,
+            announcements="Tonight: give your location and whether you're on battery power.\n",
             scheduled_start_time=started_at,
             started_at=started_at,
             frequencies=[f_repeater, f_simplex, f_dmr],

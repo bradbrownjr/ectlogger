@@ -4,7 +4,7 @@ summary: The script Net Control reads from, standing weekly announcements, one-n
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-11-15
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/scripts-and-announcements/
@@ -14,17 +14,17 @@ permalink: /docs/net-managers/scripts-and-announcements/
 
 Three pieces of text live around a net, and two of them share a name that means different things depending on where you're looking.
 
-| What it is | Where you edit it | What the toolbar button is called |
+| What it is | Where you edit it | What it's called in the toolbar's **Panels** menu |
 |---|---|---|
 | The net script | Edit Net's **Net Script** tab, or Edit Schedule's **Net Script** tab | **Script** |
 | Standing announcements that apply every week | Edit Schedule's **Announcements** tab, or the top half of Edit Net's **Announcements** tab | **Announcements** |
 | Notes for this one night only | The **Notes for this net only** half of Edit Net's **Announcements** tab | **Notes** |
 
-Edit Net's **Announcements** tab holds both, labelled apart: the schedule's standing announcements at the top (saved to the schedule, so every net from it shows the change) and this net's own notes below. During a live net they open from two different buttons, **Announcements** and **Notes**.
+Edit Net's **Announcements** tab holds both, labelled apart: the schedule's standing announcements at the top (saved to the schedule, so every net from it shows the change) and this net's own notes below. During a live net, **Announcements** and **Notes** are separate entries in the **Panels** menu. When a net has only one of the three, it is a button on the toolbar and there is no menu.
 
 <figure>
   <img src="/docs/img/net-managers/net-notes-and-schedule-announcements.png"
-       alt="Two adjacent toolbar buttons, both outlined in red: Announcements, which opens the schedule's standing weekly announcements, and Notes, which opens this one net's own notes.">
+       alt="The Panels menu open under its toolbar button, with both of its entries outlined in red: Notes, which opens this one net's own notes, and Announcements, which opens the schedule's standing weekly announcements.">
   <figcaption>Announcements is the schedule's standing text; Notes is this occurrence only. They open two different panels with two different pieces of text.</figcaption>
 </figure>
 
@@ -40,13 +40,13 @@ The script is the formatted text Net Control follows: an opening, how you want c
 
 Set it on the schedule and every net that schedule creates starts with the same script; set it on one net and only that occurrence gets the change (unless you [save it back to the schedule](/docs/net-managers/creating-a-net/)).
 
-During a live or lobby net, the **Script** button in the toolbar opens it for Net Control to read from, and only appears once a script is set.
+During a live or lobby net, click **Panels** on the toolbar, then **Script**, to open it for Net Control to read from. It only appears once a script is set.
 
 Net Control can also fix the script from that panel with its pencil. A change made there is saved to this net and to the schedule, so the next net starts with it too. The pencil is offered to the people who can edit the net itself: its manager, an admin, and an active NCS.
 
 ## Standing announcements
 
-The schedule's own **Announcements** tab holds text that should show up every week without you re-typing it: club news, DMR network updates, upcoming exam sessions, reminders. During a net, the **Announcements** toolbar button shows this text to everyone watching. It appears once the first station has checked in.
+The schedule's own **Announcements** tab holds text that should show up every week without you re-typing it: club news, DMR network updates, upcoming exam sessions, reminders. During a net, **Announcements** in the **Panels** menu shows this text to everyone watching. It appears once the first station has checked in.
 
 Between nets, anyone can read them from the **Announcements** line on the schedule's card on the Schedule page, or on the card of any net it created on the dashboard, without signing in. The line only appears when the announcements aren't empty. The window it opens has an **Export PDF** button for a printed copy.
 

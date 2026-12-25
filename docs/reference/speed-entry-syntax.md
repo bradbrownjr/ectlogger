@@ -4,7 +4,7 @@ summary: Exactly what the Bulk add box accepts, in the order it accepts it.
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-24
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/speed-entry-syntax/
@@ -16,7 +16,7 @@ The button that opens this box is labelled **Bulk add** (tooltip: "Bulk add mult
 
 <figure>
   <img src="/docs/img/net-control/toolbar-speed-entry.png"
-       alt="The left end of the net control toolbar, with the leftmost button, labelled &quot;Bulk add&quot;, outlined in red. Search, Map, Traffic, Off-net, Announcements, Notes, Topics, and Stats follow.">
+       alt="The left side of the net control toolbar, with the leftmost button, labelled &quot;Bulk add&quot;, outlined in red. Search, Map, Traffic, Panels, Net, and Reports follow.">
   <figcaption>The Bulk add button, leftmost in the net control toolbar.</figcaption>
 </figure>
 

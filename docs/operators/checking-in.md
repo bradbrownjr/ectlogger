@@ -4,7 +4,7 @@ summary: The check-in form, which fields are required, and what happens the mome
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-24
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/checking-in/
@@ -61,12 +61,12 @@ If your callsign is already checked into this net and you check in again, that's
 Missed a box, or need to correct something? You don't need to check in again. While the net is in its lobby or live, open the check-in form again for your own row in either of two ways:
 
 - Click the pencil in the right-hand column of your own row.
-- Click <span class="btn-icon btn-icon-edit-check-in" aria-hidden="true"></span> **Edit check-in** on the net's toolbar, where <span class="btn-icon btn-icon-check-in" aria-hidden="true"></span> **Check in** was before you checked in. On a narrow screen it may have moved into the **More** menu at the end of the toolbar.
+- Click <span class="btn-icon btn-icon-you" aria-hidden="true"></span> **You** on the net's toolbar, then <span class="btn-icon btn-icon-edit-check-in" aria-hidden="true"></span> **Edit my check-in**.
 
 <figure>
   <img src="/docs/img/operators/edit-check-in-button.png"
-       alt="The right-hand end of the net toolbar once you are checked in: Check out, then Edit check-in outlined in red.">
-  <figcaption>Once you're on the list, Edit check-in takes the place of Check in.</figcaption>
+       alt="The You menu open under the You: Checked in button, with Edit my check-in outlined in red above Step away, Just listening, and Check out.">
+  <figcaption>Once you're on the list, the You button takes the place of Check in.</figcaption>
 </figure>
 
 Everything in the form can be changed, including your callsign (useful if you've just been issued a new one and haven't updated your profile yet), your site, your topic or poll answer, and on a net with more than one frequency, which one you checked in on. Click **Save** and your row updates for everyone watching. Your status stays on the dropdown on your row.
