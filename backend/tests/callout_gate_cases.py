@@ -34,6 +34,9 @@ def cases(case, const):
         ("GET", CALLOUTS + "/options"): case("b_admin", callouts),
         ("POST", CALLOUTS): case("b_admin", callouts, const({**CONTENT, "exercise": True, "audience": {"kind": "team"}}),
                                  whole_team=True),
+        # Sends and saves nothing; it names who has and hasn't signed up for texts.
+        ("POST", CALLOUTS + "/text-preview"): case("b_admin", callouts, const(
+            {"title": "Storm standby", "stage": "standby", "audience": {"kind": "team"}}), whole_team=True),
         ("GET", CALLOUT): case("b_admin", callout),
         ("POST", CALLOUT + "/revisions"): case("b_admin", callout, everyone, whole_team=True),
         ("POST", CALLOUT + "/people"): case("b_admin", callout, someone_else),

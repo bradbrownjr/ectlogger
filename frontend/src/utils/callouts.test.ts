@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CalloutAnswer, CalloutAttempt, CalloutCounts, CalloutList, CalloutListedPerson, CalloutOptions } from '../services/teamCallouts';
 import {
-  ANSWERS, answered, answerInput, answerText, audienceText, callsFirst, calloutsTileText, chosenIds, countItems, EMPTY_REQUEST, leftOutText, leftTeam,
-  openCalloutsNote, OPEN_STAGES, reachedText, requestDraft, requestInput, requestIsBlank, requestLines, STAGES, timeLines, toCall, toCallReason, waitingForMe, wallTime,
+  ANSWERS, answered, answerInput, answerSource, answerText, audienceText, callsFirst, calloutsTileText, chosenIds, countItems, EMPTY_REQUEST, leftOutText, leftTeam,
+  openCalloutsNote, OPEN_STAGES, reachedText, requestDraft, requestInput, requestIsBlank, requestLines, STAGES, textCost, textedText, timeLines, toCall, toCallReason, waitingForMe, wallTime, wasTexted,
 } from './callouts';
 import { describeTeamHistory, historyCategory } from './teamHistory';
 
@@ -16,7 +16,7 @@ const attempt = (extra: Partial<CalloutAttempt> = {}): CalloutAttempt => ({
   id: 1, channel: 'phone', reached: true, at: '2026-12-23T22:10:00Z', note: null, recorded_at: '2026-12-23T22:10:00Z', recorded_by: 'Dana', ...extra,
 });
 const person = (id: number, extra: Partial<CalloutListedPerson> = {}): CalloutListedPerson => ({
-  membership_id: id, name: `Person ${id}`, callsign: null, left_team: false, added_at: null, added_by: null, emailed_at: null, phones: null, ok_to_call: null,
+  membership_id: id, name: `Person ${id}`, callsign: null, left_team: false, added_at: null, added_by: null, emailed_at: null, text: null, replies: [], phones: null, ok_to_call: null,
   attempts: [], answers: [], to_call: null, may_record: true, ...extra,
 });
 const counts: CalloutCounts = { people: 5, reached: 2, no_answer: 1, acknowledged: 1, available: 1, unavailable: 1, needs_call: 1, earlier: 0, left_team: 1 };
@@ -157,5 +157,32 @@ describe('deployment history', () => {
     expect(describeTeamHistory({ action: 'callout.emailed', details: { callout_id: 1, name: 'Storm', number: 2, exercise: false, people: 3 } })).toBe('Emailed people about a deployment: Storm, version 2, 3 emails');
     expect(describeTeamHistory({ action: 'callout.revised', details: { name: 'Storm', number: 2, exercise: false } })).toBe('Changed a deployment: Storm, version 2');
     expect(historyCategory('callout.list_printed')).toBe('callouts');
+  });
+});
+
+describe('texts about a deployment', () => {
+  const text = (extra: Partial<NonNullable<CalloutListedPerson['text']>> = {}) =>
+    person(1, { text: { status: 'delivered', at: '2026-12-23T22:02:00Z', revision: 1, stopped: false, ...extra } });
+
+  it('says what became of it, and never that they were reached', () => {
+    expect(textedText(person(1), ZONE, NOW)).toBe('');
+    expect(textedText(text(), ZONE, NOW)).toBe('Texted 5:02 PM, delivered');
+    expect(textedText(text({ status: 'unknown' }), ZONE, NOW)).toBe('Texted 5:02 PM, may not have gone');
+    expect(textedText(text({ status: 'not_sent' }), ZONE, NOW)).toBe('Text not sent');
+    expect(textedText(text({ status: 'failed', stopped: true }), ZONE, NOW)).toBe('No longer takes texts');
+    expect(reachedText(text(), ZONE, NOW)).toBe('Not called yet');
+  });
+
+  it('offers a closing text only for someone who got one', () => {
+    expect([person(1), text(), text({ status: 'failed' }), text({ status: 'not_sent' }), text({ stopped: true })].map(wasTexted)).toEqual([false, true, false, false, false]);
+  });
+
+  it('names an answer by text as their own', () => {
+    expect(answerSource(answer({ channel: 'text' }), ZONE, NOW)).toBe('By text, 5:30 PM');
+  });
+
+  it('shows the cost in dollars, never as nothing', () => {
+    expect(textCost(1.35)).toContain('about $1.35.');
+    expect(textCost(0.001)).toContain('about $0.01.');
   });
 });

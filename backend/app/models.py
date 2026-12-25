@@ -2195,6 +2195,10 @@ class Team(Base):
     delete_after = Column(UTCDateTime, nullable=True)
     # The last email about a monthly report not yet submitted (teams/report_reminders.py).
     report_reminded_at = Column(UTCDateTime, nullable=True)
+    # A site administrator lets this team's members sign up for texts (services/texting.py).
+    texting_enabled = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # The most deployment texts this team may send in a calendar month (UTC).
+    texting_limit = Column(Integer, nullable=False, default=200, server_default=text("200"))
     version = Column(Integer, nullable=False, default=1)  # stale-edit check (6.1)
 
 
@@ -4519,7 +4523,7 @@ class TeamCalloutAnswer(Base):
     available_from = Column(UTCDateTime)
     available_until = Column(UTCDateTime)
     note = Column(EncryptedText(TEAM_CALLOUT_PURPOSE))
-    channel = Column(String(10), nullable=False)  # app when they answered themselves, else phone or radio
+    channel = Column(String(10), nullable=False)  # app or text when they answered themselves, else phone or radio
     at = Column(UTCDateTime, nullable=False)
     recorded_at = Column(UTCDateTime, nullable=False)
     recorded_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
@@ -4700,3 +4704,118 @@ class TeamMonthlySubmission(Base):
     reopened_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
     reopened_by_label = Column(String(255))
 
+
+# =============================================================================
+# TEXT MESSAGES (Twilio; TEAM-ACTIVATION-CALLOUTS.md 5.15, M3B-4)
+#
+# One texting account serves the whole site, so one opt-out (STOP) covers every
+# team. Numbers are encrypted; number_key is a keyed hash of the number, for
+# matching and counting without decrypting (services/texting.py::number_key).
+# =============================================================================
+
+TEXTING_PURPOSE = "ectlogger-texting-v1"
+
+
+class TextingSettings(Base):
+    """The site's texting account, set in Admin > Texting. One row, id 1.
+
+    mode: "off"; "signup" (members may agree to texts, and none is sent, while
+    the provider reviews the number); "on". The secret and the auth token are
+    never sent back to the app."""
+    __tablename__ = "texting_settings"
+
+    id = Column(Integer, primary_key=True, default=1)
+    mode = Column(String(10), nullable=False, default="off")
+    account_sid = Column(String(34))
+    api_key_sid = Column(String(34))
+    api_key_secret = Column(EncryptedText(TEXTING_PURPOSE))
+    auth_token = Column(EncryptedText(TEXTING_PURPOSE))  # checks the signature on Twilio's own requests
+    from_number = Column(String(16))
+    # Who runs the program and where to ask for help: public, on the terms and privacy pages.
+    operator_name = Column(String(120))
+    support_email = Column(String(255))
+    monthly_limit = Column(Integer, nullable=False, default=500)  # texts a calendar month (UTC), every kind
+    updated_at = Column(UTCDateTime)
+    updated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class TextNumber(Base):
+    """The one number an account gets texts at, whatever teams it is on.
+    Confirmed once by a code sent to it; a new number starts unconfirmed."""
+    __tablename__ = "text_numbers"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    number = Column(EncryptedText(TEXTING_PURPOSE), nullable=False)
+    number_key = Column(String(64), nullable=False, index=True)
+    confirmed_at = Column(UTCDateTime)
+    code_hash = Column(String(64))
+    code_expires_at = Column(UTCDateTime)
+    code_tries = Column(Integer, nullable=False, default=0)
+    created_at = Column(UTCDateTime, nullable=False)
+
+
+class TextConsent(Base):
+    """One agreement by a member to get one team's texts at one number. Kept
+    after it is withdrawn, as the record of what they agreed to and when; a
+    new agreement is a new row. It counts only while withdrawn_at is null and
+    number_key is still the account's number (teams/texting.py)."""
+    __tablename__ = "text_consents"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    number_key = Column(String(64), nullable=False, index=True)
+    notice_version = Column(String(20), nullable=False)
+    notice_text = Column(Text, nullable=False)  # the words shown beside the box they ticked
+    agreed_at = Column(UTCDateTime, nullable=False)
+    withdrawn_at = Column(UTCDateTime)
+    withdrawn_how = Column(String(20))  # member, number_changed, left_team, stop
+
+
+class TextMessage(Base):
+    """One text the site sent or tried to send, for the monthly limit and the
+    bill. Never the words or the number.
+
+    status: "waiting" (a deployment's, not handed over yet), "sending" until the
+    provider answers, then its own status, "failed", "skipped" (not sent, with
+    the reason), or "unknown" when no answer came (never sent again on its own).
+
+    A deployment's text names the callout, its version and the person. The
+    unique rule is what keeps one version from texting a phone twice."""
+    __tablename__ = "text_messages"
+    __table_args__ = (UniqueConstraint("callout_id", "revision_number", "number_key", name="uq_text_message_callout"),)
+
+    id = Column(Integer, primary_key=True)
+    purpose = Column(String(20), nullable=False)  # code, welcome, deployment, reply
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="SET NULL"), index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    number_key = Column(String(64), nullable=False, index=True)
+    status = Column(String(20), nullable=False)
+    provider_sid = Column(String(34), index=True)
+    error_code = Column(Integer)
+    segments = Column(Integer)
+    created_at = Column(UTCDateTime, nullable=False, index=True)
+    # Named, so the migration that added them can find them again.
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="SET NULL", name="fk_text_messages_callout"),
+                        index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL",
+                                               name="fk_text_messages_membership"), index=True)
+    revision_number = Column(Integer)
+    reason = Column(String(20))  # why it was skipped: off, signed_off, replaced or late
+
+
+class TextReply(Base):
+    """One text a member sent back. Kept so the same one, delivered twice, counts
+    once. note holds the words only when they weren't an answer, for the team's
+    staff to read; it is cleared with the deployment's other notes."""
+    __tablename__ = "text_replies"
+
+    id = Column(Integer, primary_key=True)
+    provider_sid = Column(String(34), nullable=False, unique=True)
+    meaning = Column(String(20), nullable=False)  # stop, answer or unclear
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"), index=True)
+    membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), index=True)
+    note = Column(EncryptedText(TEXTING_PURPOSE))
+    received_at = Column(UTCDateTime, nullable=False)

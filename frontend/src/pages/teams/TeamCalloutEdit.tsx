@@ -6,6 +6,7 @@ import BackArrow from '../../components/teams/BackArrow';
 import TeamTrail from '../../components/teams/TeamTrail';
 import FoldingFormSection from '../../components/forms/FoldingFormSection';
 import TeamError from '../../components/teams/TeamError';
+import AlsoText from '../../components/teams/callouts/AlsoText';
 import { LinkFields } from '../../components/teams/callouts/CalloutDialogs';
 import { ExerciseBanner } from '../../components/teams/callouts/CalloutNotice';
 import PeoplePicker from '../../components/teams/callouts/PeoplePicker';
@@ -45,6 +46,7 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
   const [draft, setDraft] = useState<Draft>(NEW);
   const [request, setRequest] = useState<RequestDraft>(EMPTY_REQUEST);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [alsoText, setAlsoText] = useState(false);
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false);
   const [changed, setChanged] = useState(false);
@@ -95,6 +97,8 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
     : !draft.instructions.trim() ? 'Say what people are asked to do.' : !draft.audience ? 'Choose who this goes to.'
       : chosen && !chosen.length ? 'Nobody is in that choice yet.' : '';
 
+  const audienceInput = (kind: AudienceKind | 'same') =>
+    kind === 'same' ? null : { kind, unit_ids: kind === 'units' ? draft.units : [], membership_ids: kind === 'people' ? draft.people : [] };
   const save = () => {
     setTried(true);
     const { audience: kind } = draft;
@@ -107,9 +111,9 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         answer_by: instant(draft.answer_by, zone), valid_until: instant(draft.valid_until, zone), next_update_at: instant(draft.next_update_at, zone),
         radio_plan_version_id: Number(draft.plan) || null,
       };
-      const audience = kind === 'same' ? null : { kind, unit_ids: kind === 'units' ? draft.units : [], membership_ids: kind === 'people' ? draft.people : [] };
-      const { data } = callout ? await api.revise(callout.id, { ...content, version: callout.version, audience })
-        : await api.open({ ...content, exercise: draft.exercise === 'exercise', audience: audience!, activity_id: Number(draft.activity) || null, net_id: Number(draft.net) || null,
+      const audience = audienceInput(kind);
+      const { data } = callout ? await api.revise(callout.id, { ...content, version: callout.version, audience, also_text: alsoText })
+        : await api.open({ ...content, exercise: draft.exercise === 'exercise', audience: audience!, activity_id: Number(draft.activity) || null, net_id: Number(draft.net) || null, also_text: alsoText,
           request: requestIsBlank(request) ? null : { version: null, ...requestInput(request, zone) } });
       setChanged(false);
       reloadCallouts();
@@ -198,6 +202,12 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
           <Stack spacing={2}><RequestFields teamId={teamId} draft={request} onChange={(next) => { setRequest(next); setChanged(true); }} zone={options.timezone} /></Stack>
         </FoldingFormSection>}
       </Stack></Paper>
+
+      {/* ========== ALSO TEXT PEOPLE: only while the team can use texts ========== */}
+      {options.may_text && <Paper sx={card}><AlsoText teamId={teamId} checked={alsoText} onChange={(checked) => { setAlsoText(checked); setChanged(true); }}
+        ask={draft.title.trim() && draft.audience && (!chosen || chosen.length > 0) ? {
+          callout_id: calloutId ?? null, exercise: draft.exercise === 'exercise', title: draft.title.trim(), stage: draft.stage,
+          answer_by: instant(draft.answer_by, options.timezone), audience: audienceInput(draft.audience) } : null} /></Paper>}
 
       {/* ========== SAVE ========== */}
       {tried && problem && <Alert severity="error">{problem}</Alert>}

@@ -302,7 +302,7 @@ function MemberProfilePage() {
           <MemberRequests teamId={tid} member={member} onChanged={reload} />
         </AboutTab>}
         {/* ========== CONTACT AND SHARING ========== */}
-        {tabId === 'contact' && <ContactTab form={form} teamId={tid} onBackgroundSent={(data) => { setMember(data); setSaved(true); }} />}
+        {tabId === 'contact' && <ContactTab form={form} teamId={tid} own={own} onBackgroundSent={(data) => { setMember(data); setSaved(true); }} />}
         {/* ========== PARTICIPATION ========== */}
         {tabId === 'participation' && <ParticipationTab form={form} />}
         {/* ========== STATIONS ========== */}

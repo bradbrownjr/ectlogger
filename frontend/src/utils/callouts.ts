@@ -1,6 +1,6 @@
 import type {
   AnswerInput, Callout, CalloutAnswer, CalloutAnswerKind, CalloutCounts, CalloutList, CalloutListedPerson, CalloutOptions,
-  CalloutRevision, CalloutStage, CalloutVoice, AudienceKind, RequestMethod, ServiceRequest, ServiceRequestFields,
+  CalloutRevision, CalloutStage, CalloutVoice, AudienceKind, RequestMethod, ServiceRequest, ServiceRequestFields, TextPreview, TextPreviewInput,
 } from '../services/teamCallouts';
 import { instant, teamTime, zoneName } from './tagBoard';
 
@@ -54,7 +54,7 @@ export function answerText(answer: Pick<CalloutAnswer, 'answer' | 'available_fro
 
 /** "In the app, 6:04 PM" or "By phone, 6:04 PM, recorded by Dana". */
 export function answerSource(answer: CalloutAnswer, zone: string, now = new Date()): string {
-  const how = answer.channel === 'app' ? 'In the app' : `By ${VOICES[answer.channel].toLowerCase()}`;
+  const how = answer.channel === 'app' ? 'In the app' : answer.channel === 'text' ? 'By text' : `By ${VOICES[answer.channel].toLowerCase()}`;
   return [how, teamTime(answer.at, zone, now), answer.recorded_by && `recorded by ${answer.recorded_by}`].filter(Boolean).join(', ');
 }
 
@@ -68,6 +68,28 @@ export function reachedText(person: Pick<CalloutListedPerson, 'attempts'>, zone:
   return reached ? `Reached by ${VOICES[reached.channel].toLowerCase()}, ${teamTime(reached.at, zone, now)} · ${calls}`
     : `Not reached · ${calls}, last ${teamTime(attempts[0].at, zone, now)}`;
 }
+
+// ---------- Texts ----------
+const TEXT_STATUS = { sending: 'sending', sent: 'sent', delivered: 'delivered', failed: "didn't go through", unknown: 'may not have gone' } as const;
+/** "Texted 6:02 PM, delivered". Delivered is about the phone; it is not being reached, or an answer. */
+export function textedText({ text }: Pick<CalloutListedPerson, 'text'>, zone: string, now = new Date()): string {
+  if (!text) return '';
+  if (text.stopped) return 'No longer takes texts';
+  if (text.status === 'not_sent') return 'Text not sent';
+  return `Texted ${teamTime(text.at, zone, now)}, ${TEXT_STATUS[text.status]}`;
+}
+/** A text about it went to this person, so one saying it is closed makes sense. */
+export const wasTexted = ({ text }: Pick<CalloutListedPerson, 'text'>) => text !== null && !text.stopped && !['not_sent', 'failed'].includes(text.status);
+/** What the version in force says, to preview its text. Everyone on it, until an audience is named. */
+export const textAsk = ({ id, exercise, revision }: Pick<Callout, 'id' | 'exercise' | 'revision'>): TextPreviewInput => ({
+  callout_id: id, exercise, title: revision.title, stage: revision.stage, answer_by: revision.answer_by, audience: null,
+});
+export const WITHOUT_TEXT: Record<TextPreview['without'][number]['reason'], string> = {
+  no_account: 'no ECTLogger account', not_signed_up: 'not signed up for texts', same_phone: 'shares a phone with someone here',
+};
+/** Said beside the cost, to whoever is about to send (wording: Brad, 2026-12-25). */
+export const textCost = (dollars: number) => 'Texts cost money to send, so please keep them for emergencies and important events. '
+  + `This one costs about $${Math.max(dollars, 0.01).toFixed(2)}. If ECTLogger helps your team, please consider a donation toward its costs.`;
 
 /** Why somebody is on the call list. */
 export function toCallReason(person: Pick<CalloutListedPerson, 'to_call' | 'answers'>): string {

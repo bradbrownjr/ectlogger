@@ -832,6 +832,12 @@ def may_change_callout(a: TeamAccess, audience: Iterable["MemberTarget"]) -> boo
     return may_open_callouts(a) and all(in_roster_scope(a, t) for t in audience)
 
 
+def may_text_callouts(a: TeamAccess, texting_enabled: bool) -> bool:
+    """Also text the people on a callout: whoever may open one, while a site
+    administrator has texting on for the team (teams/callout_texts.py)."""
+    return texting_enabled and may_open_callouts(a)
+
+
 def may_record_for_callout(a: TeamAccess, t: "MemberTarget") -> bool:
     return may_open_callouts(a) and may_manage_member(a, t) and t.stage in TEAMMATE_STAGES
 
@@ -1365,6 +1371,18 @@ def may_mark_background_submitted(a: TeamAccess, t: MemberTarget, current: str, 
     background_check.required."""
     return (required and is_self(a, t) and not a.archived and t.stage in TEAMMATE_STAGES
             and (current in MEMBER_SUBMIT_FROM or (current == "approved" and renewal_due)))
+
+
+def may_read_own_texting(a: TeamAccess) -> bool:
+    """A member's own sign-up for texts, and stopping it. No other viewer has
+    it, a site administrator in admin mode included."""
+    return a.membership_id is not None
+
+
+def may_sign_up_for_texts(a: TeamAccess, texting_enabled: bool) -> bool:
+    """Agree to texts and confirm the number: a teammate, for themselves, while
+    a site administrator has texting on for the team (teams/texting.py)."""
+    return texting_enabled and may_read_own_texting(a) and a.is_teammate and not a.archived
 
 
 def attention_own_background(a: TeamAccess, t: MemberTarget) -> bool:

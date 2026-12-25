@@ -43,6 +43,7 @@ from app.routers.teams_hours import router as teams_hours_router
 from app.routers.teams_admin_requests import router as teams_admin_requests_router
 from app.routers.teams_monthly_report import router as teams_monthly_report_router
 from app.routers.teams_setup import router as teams_setup_router
+from app.routers.teams_texting import router as teams_texting_router
 
 router = APIRouter(tags=["teams"], dependencies=[Depends(seen_by_teammate)])
 router.include_router(teams_claims_router, prefix="/teams")
@@ -88,5 +89,6 @@ router.include_router(teams_planned_router, prefix="/teams")
 router.include_router(teams_tag_devices_router, prefix="/teams")
 router.include_router(teams_coverage_router, prefix="/teams")
 router.include_router(teams_hours_router, prefix="/teams")
+router.include_router(teams_texting_router, prefix="/teams")
 router.include_router(teams_monthly_report_router, prefix="/teams")
 router.include_router(teams_setup_router, prefix="/teams")

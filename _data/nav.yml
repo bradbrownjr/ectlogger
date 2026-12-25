@@ -206,6 +206,8 @@
       url: /docs/admins/training-sessions/
     - title: Supporting a team in admin mode
       url: /docs/admins/teams-support/
+    - title: Text messages
+      url: /docs/admins/texting/
 
 - title: Self-hosting
   url: /docs/self-hosting/

@@ -219,12 +219,15 @@ class PlannedEmailService:
         from app.database import AsyncSessionLocal
         from app.logger import logger
         from app.teams.callout_emails import send_waiting
+        from app.teams.callout_texts import send_waiting_texts
 
         while True:
             await asyncio.sleep(self.INTERVAL_SECONDS)
             try:
                 async with AsyncSessionLocal() as db:
-                    await send_waiting(db)  # deployments first: they are the urgent ones
+                    # Deployments first: they are the urgent ones.
+                    await send_waiting_texts(db)
+                    await send_waiting(db)
                     await send_planned_emails(db)
             except Exception as exc:
                 logger.error("TEAMS", f"Planned activity emails failed ({type(exc).__name__})")

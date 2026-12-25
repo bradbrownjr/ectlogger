@@ -1,7 +1,8 @@
 """Team callouts by phone and radio (TEAM-ACTIVATION-CALLOUTS.md 5.14, 5.15).
 
 A call list and a record. People with an account are also emailed
-(callout_emails.py), which is never counted as reaching them.
+(callout_emails.py), and texted when whoever saves it says so
+(callout_texts.py). Neither is ever counted as reaching them.
 
 "Reaching someone is not the same as them answering, answering is not the same
 as being available, being available is not the same as being assigned, and none
@@ -44,6 +45,7 @@ from app.models import (
     TeamUnitAssignment, User,
 )
 from app.teams import access as A
+from app.teams import callout_texts
 from app.teams.agencies import now
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.maintenance import local_day
@@ -267,10 +269,13 @@ def counts(callout: Callout, people: Dict[int, Person]) -> dict:
     }
 
 
+OWN_CHANNELS = ("app", "text")  # they answered for themselves
+
+
 def _answer(row, *, note: bool) -> dict:
     return dict(id=row.id, revision=row.revision_number, answer=row.answer, available_from=row.available_from,
                 available_until=row.available_until, note=row.note if note else None, channel=row.channel, at=row.at,
-                recorded_at=row.recorded_at, recorded_by=None if row.channel == "app" else row.recorded_by_label)
+                recorded_at=row.recorded_at, recorded_by=None if row.channel in OWN_CHANNELS else row.recorded_by_label)
 
 
 def own_answers(callout, membership_id) -> List[dict]:
@@ -279,7 +284,7 @@ def own_answers(callout, membership_id) -> List[dict]:
     return [_answer(row, note=row.channel == "app") for row in callout.answers.get(membership_id, [])]
 
 
-def _person(access, callout, recipient, person: Person) -> dict:
+def _person(access, callout, recipient, person: Person, texts, replies) -> dict:
     mid, profile = person.member.id, person.profile
     notes = A.may_see_callout_notes(access, person.target)
     phones = ok_to_call = None
@@ -296,6 +301,9 @@ def _person(access, callout, recipient, person: Person) -> dict:
                   for row in callout.attempts.get(mid, [])],
         answers=[_answer(row, note=notes or (row.channel == "app" and mid == access.membership_id))
                  for row in callout.answers.get(mid, [])],
+        text=texts.get(mid),
+        # Words that weren't an answer: the time is for every reader, the words for those who read notes.
+        replies=[{**reply, "note": reply["note"] if notes else None} for reply in replies.get(mid, [])],
         to_call=_to_call(callout, mid) if person.on_team else None,
         may_record=callout.row.closed_at is None and A.may_record_for_callout(access, person.target),
     )
@@ -385,9 +393,10 @@ async def callout_response(db, access, callout: Callout, request) -> S.CalloutRe
         earlier=[revision(r) for r in reversed(readable) if r is not shown], included=callout.includes(mine),
         my_answers=own_answers(callout, mine), request=request, activity=activity, net=net)
     if staff:
-        fields["actions"] = _actions(access, callout, people)
+        fields["actions"] = {**_actions(access, callout, people), "text": await callout_texts.offered(db, access)}
+        texts, replies = await callout_texts.for_call_list(db, row.id)
         fields["counts"] = counts(callout, people)
-        fields["people"] = [_person(access, callout, r, people[r.membership_id]) for r in sorted(
+        fields["people"] = [_person(access, callout, r, people[r.membership_id], texts, replies) for r in sorted(
             callout.audience, key=lambda r: people[r.membership_id].order)]
     else:
         # A member no longer on it isn't told what happened to it afterward.
@@ -460,7 +469,7 @@ async def options_response(db, access) -> S.CalloutOptions:
         radio_plans=[S.CalloutOptionPlan(version_id=i, name=name, number=number) for i, name, number in plans],
         activities=[S.CalloutLinkedActivity(id=i, name=name, closed=closed is not None) for i, name, closed in activities],
         nets=[S.CalloutLinkedNet(id=i, name=name) for i, name in nets],
-        programs=list(PROGRAMS), timezone=access.team_timezone)
+        programs=list(PROGRAMS), timezone=access.team_timezone, may_text=await callout_texts.offered(db, access))
 
 
 # ========== WRITES (the caller holds the team's write lock) ==========

@@ -1,7 +1,7 @@
 import api, { BACKGROUND_REQUEST_CONFIG, type TeamIdentity } from './api';
 
 // ========== TEAM CALLOUTS (backend app/teams/callouts.py) ==========
-// A call list and a record. People with an account are also emailed (app/teams/callout_emails.py). Each fact has its own field. Being reached,
+// A call list and a record. People with an account are also emailed (app/teams/callout_emails.py), and texted when asked. Each fact has its own field. Being reached,
 // answering, being available, being assigned, being there and the response being authorized never
 // stand in for one another.
 export type CalloutStage = 'normal' | 'advisory' | 'standby' | 'activated' | 'demobilizing' | 'closed';
@@ -82,7 +82,8 @@ export interface CalloutAnswer {
   available_from: string | null;
   available_until: string | null;
   note: string | null;
-  channel: 'app' | CalloutVoice;
+  /** app and text: they answered for themselves. */
+  channel: 'app' | 'text' | CalloutVoice;
   at: string;
   recorded_at: string;
   /** null when they answered for themselves. */
@@ -94,6 +95,10 @@ export interface CalloutListedPerson extends CalloutPerson {
   added_by: string | null;
   /** When an email about it last went out. It isn't being reached, or an answer. */
   emailed_at: string | null;
+  /** The latest text about it. delivered: the phone got it, whether or not it was read. stopped: they no longer take texts. */
+  text: { status: 'sending' | 'sent' | 'delivered' | 'failed' | 'unknown' | 'not_sent'; at: string; revision: number; stopped: boolean } | null;
+  /** Texts they sent back that weren't an answer. note is null when this viewer may not read it. */
+  replies: { id: number; at: string; note: string | null }[];
   /** null when this viewer may not see their contact details. */
   phones: { kind: 'cell' | 'home'; number: string }[] | null;
   ok_to_call: boolean | null;
@@ -155,7 +160,7 @@ export interface Callout {
   request: ServiceRequest | null;
   activity: LinkedActivity | null;
   net: TeamIdentity | null;
-  actions: { change: boolean; reopen: boolean; answer: boolean; print: boolean };
+  actions: { change: boolean; reopen: boolean; answer: boolean; print: boolean; text: boolean };
   /** Staff only, as is people. */
   counts: CalloutCounts | null;
   people: CalloutListedPerson[] | null;
@@ -173,6 +178,28 @@ export interface CalloutOptions {
   nets: TeamIdentity[];
   programs: string[];
   timezone: string;
+  /** This person may also text the people on it, now. */
+  may_text: boolean;
+}
+
+// ---------- Also text people (backend app/teams/callout_texts.py) ----------
+export interface TextPreviewInput {
+  callout_id: number | null;
+  exercise: boolean;
+  title: string;
+  stage: CalloutStage;
+  answer_by: string | null;
+  /** null: the people already on it. */
+  audience: AudienceInput | null;
+}
+export interface TextPreview {
+  body: string;
+  segments: number;
+  count: number;
+  /** Dollars, about. */
+  cost: number;
+  left: number;
+  without: (CalloutPerson & { reason: 'no_account' | 'not_signed_up' | 'same_phone' })[];
 }
 
 export interface AudienceInput { kind: AudienceKind; unit_ids: number[]; membership_ids: number[] }
@@ -193,12 +220,14 @@ export const teamCalloutApi = (teamId: number) => {
     options: () => api.get<CalloutOptions>(`${base}/options`),
     /** background: a repeat read while the page is open, which is not the person doing something. */
     get: (id: number, background = false) => api.get<Callout>(`${base}/${id}`, background ? BACKGROUND_REQUEST_CONFIG : undefined),
-    open: (data: ContentInput & LinksInput & { exercise: boolean; audience: AudienceInput; request: ServiceRequestInput | null }) =>
+    open: (data: ContentInput & LinksInput & { exercise: boolean; audience: AudienceInput; request: ServiceRequestInput | null; also_text: boolean }) =>
       api.post<Callout>(base, data),
     /** audience null keeps the people already on it. */
-    revise: (id: number, data: ContentInput & { version: number; audience: AudienceInput | null }) =>
+    revise: (id: number, data: ContentInput & { version: number; audience: AudienceInput | null; also_text: boolean }) =>
       api.post<Callout>(`${base}/${id}/revisions`, data),
-    addPeople: (id: number, version: number, ids: number[]) => api.post<Callout>(`${base}/${id}/people`, { version, membership_ids: ids }),
+    addPeople: (id: number, version: number, ids: number[], alsoText: boolean) =>
+      api.post<Callout>(`${base}/${id}/people`, { version, membership_ids: ids, also_text: alsoText }),
+    previewText: (data: TextPreviewInput) => api.post<TextPreview>(`${base}/text-preview`, data),
     link: (id: number, version: number, links: LinksInput) => api.put<Callout>(`${base}/${id}/links`, { version, ...links }),
     request: (id: number, data: ServiceRequestInput) => api.put<Callout>(`${base}/${id}/request`, data),
     printed: (id: number) => api.post(`${base}/${id}/printed`),
