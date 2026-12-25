@@ -41,9 +41,10 @@ export default function SiteRadioEditor({ title = 'What works by radio from here
           <Typography variant="body2" sx={{ gridColumn: '1 / 3', overflowWrap: 'anywhere' }}>{name}</Typography>
           <Tooltip title="Remove this line"><span><IconButton aria-label={`Remove ${name}`} color="error" disabled={disabled} sx={{ minWidth: 44, minHeight: 44 }}
             onClick={() => onChange({ adding, lines: lines.filter((_, at) => at !== index) })}><DeleteOutlineIcon /></IconButton></span></Tooltip>
-          <TextField type="date" size="small" label="Last tested" value={line.tested_on ?? ''} disabled={disabled} InputLabelProps={{ shrink: true }}
+          {/* On a phone the date and the result each take the full width, or both are cut off. */}
+          <TextField type="date" size="small" label="Last tested" sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} value={line.tested_on ?? ''} disabled={disabled} InputLabelProps={{ shrink: true }}
             inputProps={{ max: todayInput(), 'aria-label': `Last tested: ${name}` }} onChange={(event) => change(index, { tested_on: event.target.value || null })} />
-          <TextField select size="small" label="Result" value={line.result ?? ''} disabled={disabled} InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}
+          <TextField select size="small" label="Result" sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} value={line.result ?? ''} disabled={disabled} InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}
             onChange={(event) => change(index, { result: (event.target.value || null) as TeamStationTestResult | null })}>
             <MenuItem value=""><em>Not tested</em></MenuItem>
             {TEST_RESULTS.map((result) => <MenuItem key={result.id} value={result.id}>{result.label}</MenuItem>)}
