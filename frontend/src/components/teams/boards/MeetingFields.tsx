@@ -4,6 +4,7 @@ import MemberDialog from '../MemberDialog';
 import type { TeamIdentity } from '../../../services/api';
 import { tagBoards, type Header, type Purpose } from '../../../services/teamTagBoards';
 import { getErrorMessage } from '../../../utils/apiErrors';
+import { emptySession, SessionFields, sessionInput } from './SessionFields';
 import { purposeLabels, purposes, type PlaceFields } from '../../../utils/meeting';
 
 // ========== PURPOSES ==========
@@ -41,13 +42,14 @@ export default function MeetingDetailsDialog({ team, board, dismiss, done }: {
   team: number; board: Header; dismiss: () => void; done: (result: Header) => void;
 }) {
   const [chosen, setChosen] = useState<Purpose[]>(board.purposes ?? []);
+  const [session, setSession] = useState(board.training_session ?? emptySession);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async () => {
     setBusy(true);
     setError('');
     try {
-      done((await tagBoards(team).editMeeting(board.id, { purposes: chosen })).data);
+      done((await tagBoards(team).editMeeting(board.id, { purposes: chosen, training_session: sessionInput(chosen, session) })).data);
     } catch (err) {
       setError(getErrorMessage(err, 'Could not save the change.'));
       setBusy(false);
@@ -55,5 +57,6 @@ export default function MeetingDetailsDialog({ team, board, dismiss, done }: {
   };
   return <MemberDialog title="Change purpose" action="Save" maxWidth="sm" busy={busy} error={error} onClose={dismiss} onSubmit={submit}>
     <PurposeChoices value={chosen} onChange={setChosen} />
+    <SessionFields team={team} purposes={chosen} initial={board.training_session} value={session} onChange={setSession} />
   </MemberDialog>;
 }

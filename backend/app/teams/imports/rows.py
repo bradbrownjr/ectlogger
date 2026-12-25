@@ -389,6 +389,15 @@ def read_row(cells, headers, mapping: Mapping, state: TeamState, *, keep_unknown
                     read.values[key] = value
             continue
         if target.kind == "training_date":
+            from app.teams import training as T
+            session = T.imported_session(cell)
+            if session is not None:
+                completed = session["completed_on"]
+                if completed is not None and completed > state.today + timedelta(days=1):
+                    _error(read, header, "The date can't be in the future.")
+                else:
+                    read.values[key] = session
+                continue
             # A date (completed then), or yes (completed, date unknown). No adds
             # nothing, like a blank cell: an import never removes a record.
             answer = cell.casefold()
@@ -672,7 +681,9 @@ ALREADY_RECORDED = "Already recorded."
 
 def _training(read: ReadRow, state: TeamState, membership_id, result: RowResult) -> dict:
     """The preview lines for the row's training columns, and the plan commit
-    applies: {target name: completed_on (a date, or None for unknown)}."""
+    applies: each target has a completion date, unknown date, or session data."""
+    from app.teams import training as T
+
     records = state.training.get(membership_id, []) if membership_id is not None else []
     plan = {}
     for name, value in read.values.items():
@@ -680,17 +691,24 @@ def _training(read: ReadRow, state: TeamState, membership_id, result: RowResult)
             continue
         course = training_course_key(name)
         held = [r for r in records if r.course_key == course]
-        dates = sorted((r.completed_on for r in held if r.completed_on is not None), reverse=True)
-        current = dates[0] if dates else (True if held else None)
+        newest = T.newest(held)
+        current = (newest.completed_on or True) if newest is not None else None
+        shown_new = plain(value)
         completed = None if value is True else value
-        exists = bool(held) if value is True else any(r.completed_on == completed for r in held)
-        entry = {"field": name, "label": state.targets[name].label, "current": plain(current), "new": plain(value),
+        if isinstance(value, dict):
+            shown_new = T.session_export_text(**value)
+            exists = any(all(getattr(record, field) == item for field, item in value.items()) for record in held)
+        else:
+            exists = bool(held) if value is True else any(r.completed_on == completed for r in held)
+        if newest is not None and newest.session_name is not None:
+            current = T.export_text(newest, None, state.today)
+        entry = {"field": name, "label": state.targets[name].label, "current": plain(current), "new": shown_new,
                  "action": "same" if exists else "set", "applied": not exists}
         if exists:
             entry["note"] = ALREADY_RECORDED
         result.items.append(entry)
         if not exists:
-            plan[name] = completed
+            plan[name] = value if isinstance(value, dict) else completed
     return plan
 
 

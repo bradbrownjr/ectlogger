@@ -12,7 +12,7 @@ from app.teams import access as A
 from app.teams import activity_records as records
 from app.teams import library as L
 from app.teams import meetings
-from app.teams import service_requests
+from app.teams import service_requests, training_sessions
 from app.teams import tag_boards as boards
 from app.teams.history import record_team_history
 
@@ -69,6 +69,29 @@ async def meeting_options(team_id: int, db: Db, user: Viewer, name: str | None =
     _, access = await _team_for(db, team_id, user, A.may_see_tag_boards)
     board = await boards.get_board(db, team_id, board_id) if board_id is not None else None
     return await meetings.options(db, access, name, kind, board)
+
+
+@router.get("/training-options", response_model=S.ActivityTrainingChoices)
+async def training_options(team_id: int, db: Db, user: Viewer):
+    """Courses and member trainers for the activity form."""
+    _, access = await _team_for(db, team_id, user, A.may_see_tag_boards)
+    return await training_sessions.choices(db, access)
+
+
+@router.get("/{board_id}/training-credit", response_model=S.ActivityCreditOptions)
+async def training_credit_options(team_id: int, board_id: int, db: Db, user: Viewer):
+    """List attendance and courses for staff awarding credit."""
+    access, board = await _board_for(db, team_id, board_id, user)
+    return await training_sessions.options(db, access, board)
+
+
+@router.post("/{board_id}/training-credit", response_model=S.ActivityCreditSummary)
+async def give_training_credit(team_id: int, board_id: int, data: S.ActivityCreditInput, db: Db, user: Viewer):
+    """Give checked credit for the selected people and courses."""
+    access, board = await _board_for(db, team_id, board_id, user, write=True)
+    result = await training_sessions.give_credit(db, access, board, user, data)
+    await _commit_and_broadcast(db, board)
+    return result
 
 
 @router.get("/{board_id}/code", response_model=S.TeamTagBoardCode)
@@ -360,8 +383,9 @@ async def void_tag(team_id: int, board_id: int, member_tag_id: int, data: S.Team
     """Strike an incorrect visit with a reason and return the retained row. One
     that began as a move puts the person back where they were (after_void)."""
     access, board = await _board_for(db, team_id, board_id, user, write=True)
-    result, back = await boards.void_tag(db, access, board, user, member_tag_id, data)
+    result, back, files = await boards.void_tag(db, access, board, user, member_tag_id, data)
     await _commit_and_broadcast(db, board, row=result, left=back)
+    L.remove_files(files)
     return result
 
 

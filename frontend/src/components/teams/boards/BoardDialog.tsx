@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import {
-  Alert, Autocomplete, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography,
+  Alert, Autocomplete, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, TextField, Typography,
 } from '@mui/material';
 import MemberDialog from '../MemberDialog';
 import { ManagementButton as Button } from '../manage/ManagementControls';
@@ -53,6 +53,8 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
   const [member, setMember] = useState<Person | null>(command.person ?? null);
   const [checked, setChecked] = useState<number[]>([]);
   const [afterVoid, setAfterVoid] = useState<AfterVoid>();
+  const [creditChoice, setCreditChoice] = useState<boolean>();
+  const credit = afterVoid?.training_credit;
   const [known, setKnown] = useState<Person[]>();
   const move = useTagMove();
   const [values, setValues] = useState<Record<string, string>>({
@@ -100,7 +102,8 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
   // Hearing from someone doesn't depend on the visit's other details.
   const stale = row && kind !== 'heard' && detail?.tags.find(item => item.id === row.id)?.version !== row.version;
   const disabled = stale || (picker && !options.some(person => person.membership_id === selected)) ||
-    (kind === 'close' && pending.some(person => !checked.includes(person.id)));
+    (kind === 'close' && pending.some(person => !checked.includes(person.id))) ||
+    (kind === 'void' && credit?.may_remove && creditChoice === undefined);
 
   // ========== BOARD AND VISIT WRITES ==========
   const submit = async (notOnRoster = false) => {
@@ -128,7 +131,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
         done?.((await api.claim(id, { in_at: instant(values.in_at, zone)!, out_at: instant(values.out_at, zone)!,
           travel_minutes: text('travel') ? Number(values.travel) : null, note: text('note') })).data);
       } else if (kind === 'void') {
-        done?.((await api.void(id, row!.id, { version: row!.version, reason: values.note, channel })).data);
+        done?.((await api.void(id, row!.id, { version: row!.version, reason: values.note, channel, remove_training_credit: creditChoice })).data);
       } else {
         const fields: Fields = { channel, note: text('note') };
         // Preserve seconds on existing times and leave an archived place alone unless changed.
@@ -167,6 +170,14 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
       if (conflict?.open_tags) {
         reload?.();
         return;
+      }
+      if (kind === 'void' && conflict?.code === 'training_credit_choice') {
+        const preview = await api.afterVoid(id, row!.id).catch(() => undefined);
+        if (preview) {
+          setAfterVoid(preview.data);
+          setCreditChoice(undefined);
+          return;
+        }
       }
       const members = onRosterIn(err);
       if (members?.length) {
@@ -210,6 +221,16 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     </>}
     {kind === 'void' && afterVoid && afterVoidText(afterVoid, personLabel(row!)) &&
       <Alert severity={afterVoid.nowhere ? 'warning' : 'info'}>{afterVoidText(afterVoid, personLabel(row!))}</Alert>}
+    {/* Voiding the last confirmed visit may also remove its training records. */}
+    {kind === 'void' && credit && <Alert severity="info">
+      {credit.count} {credit.count === 1 ? 'training record came' : 'training records came'} from this activity.
+      {credit.courses.length > 0 && <Typography variant="body2">{credit.courses.join(', ')}</Typography>}
+      {credit.may_remove ? <RadioGroup aria-label="Training credit" value={creditChoice === undefined ? '' : String(creditChoice)}
+        onChange={(_, value) => setCreditChoice(value === 'true')}>
+        <FormControlLabel value="false" control={<Radio />} label="Keep training credit" />
+        <FormControlLabel value="true" control={<Radio />} label="Remove training credit" />
+      </RadioGroup> : <Typography variant="body2">Training credit stays. Team staff who manage this member’s training records can remove it.</Typography>}
+    </Alert>}
     {/* ========== KEEPER AND ASSISTED PICKERS ========== */}
     {picker && <Autocomplete options={options} value={member} onChange={(_, value) => setMember(value)}
       getOptionLabel={personLabel} getOptionKey={person => person.membership_id}

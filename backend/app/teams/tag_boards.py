@@ -27,7 +27,7 @@ from app.models import (
     TeamTagBoard, TeamTagDevice, TeamUnitAssignment, User,
 )
 from app.teams import access as A
-from app.teams import accountability, activity_records, custody, service_requests
+from app.teams import accountability, activity_records, custody, service_requests, training_sessions
 from app.teams.history import record_team_history
 from app.teams.maintenance import local_day
 from app.teams.members import check_version, member_target, new_member_record, now
@@ -254,7 +254,7 @@ def _tablets(access, board, meetings):
     return "choose" if shown is None else "here" if shown.id == board.id else "elsewhere"
 
 
-async def headers(db, access, boards, *, full=False):
+async def headers(db, access, boards, *, full=False, credit=True):
     """List and poll share one projection. Even a long list never loads
     places, event notes or the team's roster. full adds the text and files of
     the notes and the after-action report, for one activity's own page."""
@@ -282,6 +282,7 @@ async def headers(db, access, boards, *, full=False):
     claims = await _claims(db, boards, [access.membership_id], zone)
     places = await _places(db, access.team_id) if any(board.location_id for board in boards) else {}
     meetings = await _tablet_meetings(db, boards)
+    sessions = await training_sessions.sessions(db, access, boards) if full else {}
     results = []
     for board in boards:
         inside, travelling, late, participated, active, here, listed, pending, attended, visits = by_board.get(
@@ -303,6 +304,12 @@ async def headers(db, access, boards, *, full=False):
         )
         if full:
             result.update(await activity_records.full(db, access, board, _labels))
+            result["training_session"] = sessions.get(board.id)
+            actions["give_training_credit"] = A.may_give_activity_training_credit(access, board)
+            if credit:
+                summary = await training_sessions.summary(db, access, board)
+                if summary["count"]:
+                    result["training_credit"] = summary
         # A teammate without a tag receives no operational details, even in the past list.
         if people:
             unanswered = 0
@@ -486,7 +493,8 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
     if not viewers:
         return {}
     first, _ = next(iter(viewers.values()))
-    common = await header(db, first, board)
+    common = (await headers(db, first, [board], full=True, credit=False))[0]
+    credit_people = await training_sessions.credit_people(db, first, board)
     claims = await _claims(db, [board], [viewer.membership_id for viewer, _ in viewers.values()],
                            ZoneInfo(first.team_timezone))
     pending, visits = (await db.execute(select(
@@ -511,6 +519,8 @@ async def live_updates(db, board, user_ids, *, row=None, handover=None, reload=F
                        actions=_board_actions(viewer, board, True, own, bool(visits)),
                        tablets=_tablets(viewer, board, meetings), my_claim=_own_claim(claims, board, viewer, own),
                        pending_count=_pending_count(viewer, board, pending))
+        current["actions"]["give_training_credit"] = A.may_give_activity_training_credit(viewer, board)
+        current["training_credit"] = training_sessions.visible_credit(viewer, credit_people) if credit_people else None
         current = S.TeamTagBoardHeader(**current).model_dump(mode="json")
         if row is not None and A.may_see_tag_visit(viewer, board, target, visit):
             data = dict(row, actions=_tag_actions(viewer, board, target, visit, row["unanswered"], own),
@@ -549,7 +559,7 @@ async def open_board(db, access, user, data, *, plan=None):
         linked = await db.scalar(select(Net.id).where(Net.id == data.net_id, Net.team_id == access.team_id))
         if linked is None:
             raise HTTPException(422, "Choose a net linked to this team.")
-    fields = data.model_dump(exclude={"place", "purposes", "notes", "seen_open_ids"})
+    fields = data.model_dump(exclude={"place", "purposes", "notes", "seen_open_ids", "training_session"})
     if data.check_minutes is None:
         # People sitting in a room are never overdue.
         fields["check_minutes"] = 0 if data.is_meeting else access.tag_board_check_minutes
@@ -561,6 +571,8 @@ async def open_board(db, access, user, data, *, plan=None):
         fields.update(await meeting_fields(db, access, data))
     elif data.kind is not None:
         fields["purposes"] = data.purposes or STARTING_PURPOSES[data.kind]
+    fields["training_session"] = (plan.training_session if plan is not None else
+                                  await training_sessions.fields(db, access, fields.get("purposes") or [], data))
     board = TeamTagBoard(team_id=access.team_id, opened_at=now(), opened_by_id=user.id, keeper_id=user.id,
                          **fields)
     db.add(board)
@@ -597,6 +609,8 @@ async def change_kind(db, access, board, user, data):
     # Purposes somebody chose stay. The ones it merely started with do not.
     if crossing or (board.purposes or []) == STARTING_PURPOSES.get(board.kind, []):
         board.purposes = STARTING_PURPOSES.get(data.kind, [])
+    if "training" not in (board.purposes or []):
+        board.training_session = None
     was, board.kind = board.kind, data.kind
     if was != data.kind:
         record_team_history(db, board.team_id, "team.activity_kind_changed", user, details={
@@ -1110,7 +1124,9 @@ async def after_void(db, access, board, member_tag_id):
     person = await _person(db, access, visit.membership_id)
     if not A.may_transition_tag(access, board, person[1], visit, "radio", "voided"):
         raise HTTPException(403, DENIED)
-    return await _after_void(db, access, visit, *await _back_after_void(db, board, visit))
+    result = await _after_void(db, access, visit, *await _back_after_void(db, board, visit))
+    result["training_credit"] = await training_sessions.after_void(db, access, board, visit, person[1])
+    return result
 
 
 async def void_tag(db, access, board, user, member_tag_id, data):
@@ -1122,8 +1138,12 @@ async def void_tag(db, access, board, user, member_tag_id, data):
     visit = await _existing(db, board, member_tag_id)
     moved, back = await _back_after_void(db, board, visit)
     row["after_void"] = await _after_void(db, access, visit, moved, back)
+    person = await _person(db, access, visit.membership_id)
+    effect, files = await training_sessions.correct_credit(db, access, board, user, visit, person,
+                                                           data.remove_training_credit)
+    row["after_void"]["training_credit"] = effect
     if back is None:
-        return row, None
+        return row, None, files
     left, other = back
     # From the visit itself: the answer above may be hiding it from the viewer.
     left.state, left.out_at = _state_before_leaving(left), None
@@ -1131,7 +1151,7 @@ async def void_tag(db, access, board, user, member_tag_id, data):
     recorded = now()
     person = await _person(db, access, left.membership_id)
     return row, (other, await _record(db, access, other, person, left, user, SimpleNamespace(channel=data.channel),
-                                      "restored", recorded, recorded, None))
+                                      "restored", recorded, recorded, None)), files
 
 
 async def mark_heard(db, access, board, user, member_tag_id, data):

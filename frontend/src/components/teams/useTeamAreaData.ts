@@ -26,6 +26,7 @@ export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boo
   const [boards, setBoards] = useState<Header[]>();
   const [locations, setLocations] = useState<TeamIdentity[]>([]);
   const [plans, setPlans] = useState<Planned[]>();
+  const [plansError, setPlansError] = useState<unknown>();
   const [callouts, setCallouts] = useState<AreaSummaries['callouts']>();
   const [calloutRevision, setCalloutRevision] = useState(0);
   const reloadCallouts = useCallback(() => setCalloutRevision((value) => value + 1), []);
@@ -66,7 +67,9 @@ export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boo
     if (!id || !allowed) return;
     let active = true;
     void tagBoards(id).list(revision > 0).then(({ data }) => { if (active) setBoards(data.boards); }).catch(() => undefined);
-    void plannedApi(id).list(revision > 0).then(({ data }) => { if (active) setPlans(data.planned); }).catch(() => undefined);
+    void plannedApi(id).list(revision > 0).then(({ data }) => {
+      if (active) { setPlans(data.planned); setPlansError(undefined); }
+    }).catch((error: unknown) => { if (active) setPlansError(error); });
     return () => { active = false; };
   }, [id, allowed, revision]);
 
@@ -95,5 +98,5 @@ export function useTeamAreaData(team: TeamDetail | undefined, authenticated: boo
     if (!segment || left === 'deployments') reloadCallouts();
   }, [segment, readAreas, reloadCallouts]);
 
-  return { summaries: { ...summaries, callouts: members ? callouts : undefined }, reloadCallouts, locations: members ? locations : [], boards: allowed ? boards : undefined, plans: allowed ? plans : undefined, reloadActivities };
+  return { summaries: { ...summaries, callouts: members ? callouts : undefined }, reloadCallouts, locations: members ? locations : [], boards: allowed ? boards : undefined, plans: allowed ? plans : undefined, plansError: allowed ? plansError : undefined, reloadActivities };
 }

@@ -347,12 +347,45 @@ def own_certificate(record, info: Optional[CourseInfo]) -> dict:
             "size": record.certificate_size, "uploaded_at": record.certificate_uploaded_at}
 
 
+def session_source(record, *, link=False):
+    if record.session_name is None:
+        return None
+    result = dict(name=record.session_name, date=record.session_date, taught=bool(record.session_taught))
+    if link and record.session_board_id is not None:
+        result["board_id"] = record.session_board_id
+    return result
+
+
+def session_export_text(completed_on, session_name, session_date, session_taught):
+    """A roster cell that can carry the record and its session into an import."""
+    completed = completed_on.isoformat() if completed_on else "date unknown"
+    prefix = "Taught at" if session_taught else "From"
+    return f"{completed} ({prefix} {session_name}, {session_date.isoformat()})"
+
+
+def imported_session(text):
+    """Read the provenance suffix of a roster export. It carries no board ID."""
+    import re
+    match = re.fullmatch(r"(\d{4}-\d{2}-\d{2}|date unknown) \((From|Taught at) (.{1,200}), (\d{4}-\d{2}-\d{2})\)",
+                         text, flags=re.DOTALL)
+    if match is None:
+        return None
+    completed, how, name, day = match.groups()
+    try:
+        return dict(completed_on=None if completed == "date unknown" else date.fromisoformat(completed),
+                    session_name=name, session_date=date.fromisoformat(day), session_taught=how == "Taught at")
+    except ValueError:
+        return None
+
+
 def export_text(record, renewal_months: Optional[int], today: date) -> str:
     """The newest record in a roster export cell: "2026-03-04", "date
     unknown", or "expired 2026-01-02" (the expiry date)."""
+    ends = expires_on(record, renewal_months)
+    if record.session_name is not None:
+        return session_export_text(record.completed_on, record.session_name, record.session_date, record.session_taught)
     if record.completed_on is None:
         return "date unknown"
-    ends = expires_on(record, renewal_months)
     if ends is not None and ends < today:
         return f"expired {ends.isoformat()}"
     return record.completed_on.isoformat()
@@ -365,6 +398,7 @@ def own_download(record, info: Optional[CourseInfo]) -> dict:
         "course": info.label if info else None, "completed_on": record.completed_on,
         "expires_on": expires_on(record, info.renewal_months if info else None),
         "certificate_number": record.certificate_number, "status": record.status, "checked_at": record.checked_at,
+        **({"session": session_source(record)} if record.session_name is not None else {}),
     }
 
 

@@ -378,6 +378,8 @@ def _record_response(record, records, infos, access, target, today, soon, labels
                                  soon_days=soon, counts=T.newest(same) is record,
                                  checked_by=labels.get(record.checked_by_id))
     response["may_change"] = A.may_change_training_record(access, target, record)
+    if record.session_name is not None:
+        response["session"] = T.session_source(record, link=A.may_see_tag_boards(access))
     return response
 
 

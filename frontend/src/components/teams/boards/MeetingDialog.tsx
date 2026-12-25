@@ -6,16 +6,17 @@ import MemberDialog from '../MemberDialog';
 import { ManagementButton as Button, stripedRows } from '../manage/ManagementControls';
 import { teamApi, type TeamIdentity } from '../../../services/api';
 import type { Planned } from '../../../services/teamPlanned';
-import { tagBoards, type Board, type ActivityKind, type Header, type MeetingOpening, type MeetingOptions, type Person, type Purpose } from '../../../services/teamTagBoards';
+import { tagBoards, type Board, type ActivityKind, type Header, type MeetingOpening, type MeetingOptions, type Person, type Purpose, type TrainingSession } from '../../../services/teamTagBoards';
 import { activityKinds, kindLabels, runsAsMeeting } from '../../../utils/activities';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { meetingWindow, notOver, optionalPlace, personTime, placeFields, placeValue, type PlaceFields } from '../../../utils/meeting';
 import { sheetDate } from '../../../utils/signInSheet';
 import { instant, personLabel, zoneName } from '../../../utils/tagBoard';
+import { emptySession, SessionFields, sessionInput } from './SessionFields';
 import { PlaceChoice, PurposeChoices } from './MeetingFields';
 
 /** What was typed in one of these windows, carried to the other. */
-export interface MeetingDraft { kind: ActivityKind; name: string; place: PlaceFields; purposes: Purpose[] }
+export interface MeetingDraft { kind: ActivityKind; name: string; place: PlaceFields; purposes: Purpose[]; training_session?: TrainingSession }
 interface Props {
   team: number;
   /** live: start a meeting or work session now. log: type in any activity that is over. add: people left out of a logged one. */
@@ -54,6 +55,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
   const meeting = runsAsMeeting(kind);
   const [name, setName] = useState(draft?.name ?? planned?.name ?? '');
   const [place, setPlace] = useState<PlaceFields>(draft?.place ?? (planned ? placeFields(planned, locations) : { site: 'text', text: '' }));
+  const [session, setSession] = useState(draft?.training_session ?? planned?.training_session ?? emptySession);
   const [chosen, setChosen] = useState<Purpose[]>(draft?.purposes ?? planned?.purposes ?? []);
   // What was typed here is never replaced by the last meeting's.
   const touched = useRef({ name: Boolean(draft ?? planned), place: Boolean(draft ?? planned), purposes: Boolean(draft ?? planned) });
@@ -126,7 +128,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
     try {
       const api = tagBoards(team);
       if (mode === 'live') {
-        await start?.({ kind, name, place: placeValue(place), purposes: chosen,
+        await start?.({ kind, name, place: placeValue(place), purposes: chosen, training_session: sessionInput(chosen, session),
           net_id: Number(net) || null, check_minutes: Number(check) || 0 });
         return;
       }
@@ -141,7 +143,7 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
           phone: guest.phone.trim() || null, email: guest.email.trim() || null, ...own(guest) })),
       };
       done?.(mode === 'add' ? (await api.addAttendees(board!.id, attendance)).data
-        : (await api.logMeeting({ ...attendance, kind, planned_id: planned?.id, name, place: meeting ? placeValue(place) : optionalPlace(place), purposes: chosen, notes: notes.trim() || null,
+        : (await api.logMeeting({ ...attendance, kind, planned_id: planned?.id, name, place: meeting ? placeValue(place) : optionalPlace(place), purposes: chosen, training_session: sessionInput(chosen, session), notes: notes.trim() || null,
           starts_at: instant(window!.start, zone)!, ends_at: instant(window!.end, zone)! })).data);
     } catch (err) {
       setError(getErrorMessage(err, err instanceof Error && !axios.isAxiosError(err) ? err.message : 'Could not save it.'));
@@ -175,12 +177,13 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
         <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>
         {/* Shows as soon as the end typed is later than now, before anyone fills in the rest. */}
         {notOver(window, zone) && <Alert severity="warning" action={startInstead && <Button color="inherit"
-          onClick={() => startInstead({ kind, name, place, purposes: chosen })}>Start it now</Button>}>
+          onClick={() => startInstead({ kind, name, place, purposes: chosen, training_session: session })}>Start it now</Button>}>
           This isn't over yet. To take attendance while it's going on, start it instead.
         </Alert>}
       </>}
       <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
       <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
+    <SessionFields team={team} purposes={chosen} initial={planned?.training_session ?? draft?.training_session} value={session} onChange={setSession} />
     </>}
     {/* ========== A MEETING RUN LIVE ========== */}
     {mode === 'live' && <>

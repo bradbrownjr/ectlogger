@@ -62,6 +62,7 @@ const TeamsList = teamsPage('TeamsList');
 const TeamWorkspace = teamsPage('TeamWorkspace');
 const TeamHome = teamsPage('TeamHome');
 const TeamActivities = teamsPage('TeamActivities');
+const TeamTraining = teamsPage('TeamTraining');
 const TeamManage = teamsPage('TeamManage');
 const TeamSetup = teamsPage('TeamSetup');
 const TeamRoster = teamsPage('TeamRoster');
@@ -370,6 +371,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/teams/library" element={<LibraryReferences />} />
           <Route path="/teams/:teamId" element={<TeamWorkspace />}>
             <Route path="/teams/:teamId" element={<TeamHome />} />
+            <Route path="/teams/:teamId/training" element={<PrivateRoute><TeamTraining /></PrivateRoute>} />
             <Route path="/teams/:teamId/activities" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
             <Route path="/teams/:teamId/activities/:activityId" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />
             <Route path="/teams/:teamId/activities/planned/:plannedId" element={<PrivateRoute><TeamActivities /></PrivateRoute>} />

@@ -7,6 +7,7 @@ import { getErrorMessage } from '../../../utils/apiErrors';
 import AlreadyOpen from './AlreadyOpen';
 import BoardDialog from './BoardDialog';
 import MeetingDialog, { type MeetingDraft } from './MeetingDialog';
+import { sessionInput } from './SessionFields';
 
 interface Props {
   team: number;
@@ -71,7 +72,8 @@ export default function StartActivity({ team, open, checkMinutes, locations, nam
   return <>
     {form && (runsAsMeeting(kind)
       ? <MeetingDialog key={kind} team={team} mode="live" kind={kind} start={start} draft={draft} locations={locations} names={names} dismiss={dismiss}>{kindChoice}</MeetingDialog>
-      : <BoardDialog team={team} checkMinutes={checkMinutes} command={{ kind: 'open' }} name={draft?.name} start={data => start({ ...data, kind })} dismiss={dismiss}>{kindChoice}</BoardDialog>)}
+      : <BoardDialog team={team} checkMinutes={checkMinutes} command={{ kind: 'open' }} name={draft?.name} start={data => start({ ...data, kind, ...(draft?.training_session && draft.purposes.includes('training')
+        ? { purposes: draft.purposes, training_session: sessionInput(draft.purposes, draft.training_session) } : {}) })} dismiss={dismiss}>{kindChoice}</BoardDialog>)}
     {question && <AlreadyOpen open={question.open} busy={busy} error={error} dismiss={dismiss} another={() => void another()} go={go} />}
   </>;
 }

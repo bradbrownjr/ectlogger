@@ -199,6 +199,11 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | See what's planned, and its QR code | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
 | Say whether you're coming to a planned activity | Teammates, each for themselves, until it starts, while the team isn't archived. Everyone who reads the activity sees the answers |
 | Change, cancel or put back a planned activity | Whoever planned it, team administrators and roster managers over the whole team, while the team isn't archived |
+| See coming training sessions, or the courses and trainers on one activity | Whoever can see that activity |
+| Change courses or trainers | Whoever may change the plan or the activity's purposes |
+| Give training credit | Team administrators and roster managers over each participant's record, while the team is active |
+| See who has training credit from an activity | Whoever can open the activity and read each person's training records. Other activity readers see the total |
+| Remove training credit while voiding a visit | Whoever may void the visit and change that person's training records |
 | Read an activity's notes, after-action report and their files | Teammates, team administrators and roster managers. Nobody else, section leaders and admins in admin mode included |
 | Write an activity's notes or after-action report, and attach or remove files | Whoever is running the activity, team administrators and roster managers over the whole team, while the team isn't archived |
 | Add a past activity | Team administrators and roster managers over the whole team, while the team isn't archived |

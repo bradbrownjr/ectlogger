@@ -390,7 +390,8 @@ async def test_reversal_covers_all_board_and_visit_foreign_keys():
                 for fk in table.foreign_keys if fk.column.table.name == target}
 
     assert incoming("team_tag_boards") == {
-        (model.__tablename__, "board_id") for model in (*P.BOARD_REFERENCES, TeamMemberTag, TeamMemberTagEvent, TeamSectionMeetingCounty)}
+        (model.__tablename__, "board_id") for model in (*P.BOARD_REFERENCES, TeamMemberTag, TeamMemberTagEvent, TeamSectionMeetingCounty)
+    } | {("team_training_records", "session_board_id")}
     assert incoming("team_member_tags") == {("team_member_tag_events", "member_tag_id")}
 
 

@@ -67,7 +67,7 @@ export const nextPlanned = (plans: readonly Planned[] | undefined) => plans?.fin
 export function planEvent(team: number, plan: Planned, origin: string): CalendarEvent {
   return {
     uid: `planned-activity-${plan.id}@${new URL(origin).host}`, title: plan.name, start: plan.starts_at, end: plan.ends_at,
-    description: plan.details ?? '', location: plan.place ?? '', url: `${origin}${plannedPath(team, plan.id)}`,
+    description: [plan.details, plan.training_session?.courses.map(course => course.name).join(', ')].filter(Boolean).join('\n'), location: plan.place ?? '', url: `${origin}${plannedPath(team, plan.id)}`,
   };
 }
 

@@ -10,6 +10,7 @@ import { getErrorMessage } from '../../../utils/apiErrors';
 import { meetingWindow, optionalPlace, placeFields, type PlaceFields } from '../../../utils/meeting';
 import { repeatChoice, repeatChoices } from '../../../utils/planned';
 import { instant, zoneName } from '../../../utils/tagBoard';
+import { emptySession, SessionFields, sessionInput } from './SessionFields';
 import { PlaceChoice, PurposeChoices } from './MeetingFields';
 
 interface Props {
@@ -32,6 +33,7 @@ export default function PlanDialog({ team, plan, mayShare, locations, names = []
   const [when, setWhen] = useState({ date: plan?.starts_at.slice(0, 10) ?? '', start: plan?.starts_at.slice(11, 16) ?? '', end: plan?.ends_at.slice(11, 16) ?? '' });
   const [place, setPlace] = useState<PlaceFields>(plan ? placeFields(plan, locations) : { site: 'text', text: '' });
   const [chosen, setChosen] = useState<Purpose[]>(plan?.purposes ?? []);
+  const [session, setSession] = useState(plan?.training_session ?? emptySession);
   const [details, setDetails] = useState(plan?.details ?? '');
   const [repeat, setRepeat] = useState(plan?.repeat ? `${plan.repeat}${plan.repeat_last ? '-last' : ''}` : '');
   const [ask, setAsk] = useState(plan?.ask_answers ?? false);
@@ -75,7 +77,7 @@ export default function PlanDialog({ team, plan, mayShare, locations, names = []
     setError('');
     try {
       const data = { kind, name, starts_at: instant(window!.start, zone!)!, ends_at: instant(window!.end, zone!)!, place: optionalPlace(place),
-        purposes: chosen, details: details.trim() || null, repeat: picked?.repeat ?? null, repeat_last: picked?.last ?? false, ask_answers: ask,
+        purposes: chosen, training_session: sessionInput(chosen, session), details: details.trim() || null, repeat: picked?.repeat ?? null, repeat_last: picked?.last ?? false, ask_answers: ask,
         ...(mayShare ? { on_section_calendar: share ?? kind === 'meeting' } : {}) };
       done((plan ? await plannedApi(team).change(plan.id, { ...data, version: plan.version, scope }) : await plannedApi(team).add(data)).data);
     } catch (err) {
@@ -129,6 +131,7 @@ export default function PlanDialog({ team, plan, mayShare, locations, names = []
     {/* ---------- Where and what for ---------- */}
     <PlaceChoice value={place} optional={!meeting} onChange={value => { touched.current.place = true; setPlace(value); }} locations={locations} />
     <PurposeChoices value={chosen} onChange={value => { touched.current.purposes = true; setChosen(value); }} />
+    <SessionFields team={team} purposes={chosen} initial={plan?.training_session} value={session} onChange={setSession} />
     <TextField multiline minRows={3} label="Agenda or details" inputProps={{ maxLength: 5000 }} value={details}
       helperText="What it's about, or what to bring. Everyone on the team can read it." onChange={event => setDetails(event.target.value)} />
   </MemberDialog>;

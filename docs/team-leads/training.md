@@ -4,7 +4,7 @@ summary: Choosing the courses and tasks your team asks for from a starting point
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-25
 review_by: 2027-12-10
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/training/
@@ -13,6 +13,20 @@ permalink: /docs/team-leads/training/
 # Training
 
 Your team keeps a list of the courses it asks members to take and the tasks it asks them to do, and each member's record keeps what they have done. From the two, the app shows each member how far along they are, and shows you who is missing a required course or has one coming up for renewal.
+
+## Plan a training session
+
+Choose **Training** under **Purpose** when you plan or start an activity or write up a past activity. Add any courses it covers. The team's courses appear first, followed by the catalog. Choose member trainers, or enter an outside trainer's name or organization. You can enter both kinds of trainer.
+
+On the team's **Training** page, **Coming sessions** lists the dates, courses, trainers and places. Open a session to see the activity or download it to your calendar. For a repeating activity, use **This date and all later ones** to set the courses and trainers for the next date too.
+
+## Give training credit
+
+1. Open the activity after it starts and click **Give training credit**.
+2. Leave the courses and people that should receive credit ticked. A member trainer receives teaching credit. A self sign-in marked **Not confirmed yet** needs confirmation on the activity first.
+3. Click **Give credit**. The records are checked, dated by the team's clock, and linked to the activity. Open the dialog again to add any credit you missed.
+
+Team administrators and roster managers can give credit for the people whose training records they manage. Session credit records training. Task Book sign-offs, stations, capabilities and hours follow their own records.
 
 ## Choose a starting point
 
@@ -133,7 +147,7 @@ The team's [history](/docs/team-leads/exports-and-history/#history) records each
 
 ## Exports and imports
 
-The **Full roster** export offers a column for each course on your list, under **Training**. They start unticked. A cell holds the date of the newest record, such as "2026-03-04", or "date unknown", or "expired 2026-01-02" for a course past its renewal. On an ARES Task Book list there is also **Task Book level**, also unticked. Tasks have no columns. The **Directory** export never has any of them. A member's own download includes their records without the notes, their level sign-offs with the comments, and a list of their certificate files without the files themselves.
+The **Full roster** export offers a column for each course on your list, under **Training**. They start unticked. A cell holds the date of the newest record, such as "2026-03-04", or "date unknown", or "expired 2026-01-02" for a course past its renewal. On an ARES Task Book list there is also **Task Book level**, also unticked. Tasks have no columns. The **Directory** export never has any of them. Credit from an activity includes the session name and date. A member's own download includes their records without the notes, their level sign-offs with the comments, and a list of their certificate files without the files themselves.
 
 An [import](/docs/team-leads/importing-your-roster-spreadsheet/#training) can add the courses your spreadsheet records, one column for each course. Imported records start as Reported. Tasks are never imported.
 

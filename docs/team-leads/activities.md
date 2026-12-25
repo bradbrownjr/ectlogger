@@ -63,6 +63,8 @@ It's listed under **Coming up**, for the team only. **Calendar**, on its page, a
 
 If your team is a section or is linked to one, the form also has **Show on the section calendar**. Anyone with the section's calendar link then sees the plan's name, kind, date and time. The place and details stay with the team. It starts ticked for a meeting and unticked for a work session, drill or activation. See [Section calendar](/docs/team-leads/section-calendar/).
 
+For a training session, choose **Training** as a purpose. You can add courses and trainers. They carry over when you start the activity. If you remove the purpose and save, the activity drops its courses and trainers. See [Give training credit](/docs/team-leads/training/#give-training-credit).
+
 ### See who's coming
 
 Under **Coming up**, and on the activity's page, each member can choose **Going**, **Maybe** or **Can't make it**, and change it until the activity starts. Everyone on the team sees who chose what, and how many have no answer yet.
@@ -148,6 +150,8 @@ The app never tags anyone out for you. If they come back, use **Tag someone in**
 Open a row with its arrow for the rest: when they were last heard from, what they're holding, **Move**, **Heard from**, **Edit**, **Void** and **History**.
 
 To correct a detail, choose **Edit**. For a visit entered by mistake, choose **Void** and give the reason. The struck entry stays in the list. **History** shows who recorded each change and when.
+
+If voiding a person's last confirmed visit affects training credit, the dialog tells you what credit came from the activity. If you manage that person's training records, choose **Keep training credit** or **Remove training credit** before you save the void. Otherwise their credit stays, and the roster manager who covers their record or a team administrator can remove it.
 
 ## Find anyone overdue
 

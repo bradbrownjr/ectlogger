@@ -73,7 +73,7 @@ function Workspace({ id, current, segment, authenticated, adminModeOpen }: {
   // After entering a team's areas, keep their summaries while visiting a deeper page.
   const [visitedAreas, setVisitedAreas] = useState(primary);
   if (primary && !visitedAreas) setVisitedAreas(true);
-  const { summaries, locations, boards, plans, reloadActivities, reloadCallouts } = useTeamAreaData(visitedAreas ? team : undefined, authenticated, adminModeOpen, segment, primary);
+  const { summaries, locations, boards, plans, plansError, reloadActivities, reloadCallouts } = useTeamAreaData(visitedAreas ? team : undefined, authenticated, adminModeOpen, segment, primary);
   const open = boards?.filter((board) => !board.closed_at);
   const past = boards?.filter((board) => board.closed_at);
   const upcoming = plans?.filter((plan) => !plan.past && !plan.cancelled);
@@ -89,7 +89,7 @@ function Workspace({ id, current, segment, authenticated, adminModeOpen }: {
   const overview = current === '';
   const region = [team?.region, team?.country].filter(Boolean).join(', ');
 
-  return <TeamWorkspaceContext.Provider value={{ team, error, readTeam, updateTeam, boards, plans, locations, callouts: summaries.callouts, reloadCallouts, reloadActivities, hasBar }}>
+  return <TeamWorkspaceContext.Provider value={{ team, error, readTeam, updateTeam, boards, plans, plansError, locations, callouts: summaries.callouts, reloadCallouts, reloadActivities, hasBar }}>
     {hasBar && team && <Box component="header" sx={{ displayPrint: 'none' }}>
       <Box sx={{ px: { xs: 1.5, sm: 2 }, py: overview ? 1.5 : 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
         <Typography component={overview ? 'h1' : 'p'} variant={overview ? 'h5' : 'h6'} sx={{ overflowWrap: 'anywhere' }}>{team.name}</Typography>
