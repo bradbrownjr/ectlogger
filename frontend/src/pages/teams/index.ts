@@ -5,6 +5,7 @@ export { default as MemberProfile } from './MemberProfile';
 export { default as SectionCalendar } from './SectionCalendar';
 export { default as MeetingAttendance } from './MeetingAttendance';
 export { default as SectionCapabilities } from './SectionCapabilities';
+export { default as TeamExercises } from './TeamExercises';
 export { default as SectionReport } from './SectionReport';
 export { default as TeamActivities } from './TeamActivities';
 export { default as TeamTraining } from './TeamTraining';

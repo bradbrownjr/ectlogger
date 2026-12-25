@@ -11,7 +11,7 @@ const noGrants: TeamActions = {
   see_county_sheet: false, see_counties: false, apply: false,
 };
 
-const member: Partial<TeamActions> = { see_members_view: true, see_directory: true, see_tag_boards: true, see_hours: true };
+const member: Partial<TeamActions> = { see_members_view: true, see_directory: true, see_tag_boards: true, see_hours: true, see_exercises: true };
 const administrator: Partial<TeamActions> = { ...member, manage_grants: true, see_setup: true, see_history: true };
 const sectionAdmin: Partial<TeamActions> = { ...administrator, see_section_calendar: true, see_counties: true,
   see_section_meeting_attendance: true, see_section_capabilities: true };
@@ -21,7 +21,7 @@ const team = (actions: Partial<TeamActions>, kind = 'team'): TeamDetail => ({
 });
 const deployments: CalloutList = { sees_all: true, callouts: [], may_open: true, timezone: 'UTC' };
 
-const teammateAreas = ['activities', 'roster', 'training', 'hours', 'library', 'equipment', 'agencies', 'open-actions', 'radio-plans', 'locations', 'coverage', 'binder'];
+const teammateAreas = ['activities', 'exercises', 'roster', 'training', 'hours', 'library', 'equipment', 'agencies', 'open-actions', 'radio-plans', 'locations', 'coverage', 'binder'];
 const paths = (detail: TeamDetail, summaries: AreaSummaries = {}) => [...new Set(teamAreas(detail, summaries, '').flatMap((item) =>
   item.menu ? item.menu.flatMap((entry) => entry ? [entry.to] : []) : [item.to],
 ).map((path) => path?.split('#')[0].replace(/^\/teams\/3\/?/, '')))].sort();

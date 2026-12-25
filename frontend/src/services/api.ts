@@ -5,6 +5,7 @@ import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 import type { SkipDateInput } from '../utils/skipDates';
 import type { SectionMeetingLine } from './sectionMeetings';
+import type { ExerciseCounty, ExerciseProgress } from './teamExercises';
 import type { CapabilityShare } from './sectionCapabilities';
 import type { LongStayAnswer, LongStaysData } from '../utils/longStays';
 
@@ -1112,6 +1113,8 @@ export interface TeamActions {
   see_section_meeting_attendance?: boolean;
   see_section_capabilities?: boolean;
   see_section_calendar?: boolean;
+  // Sent on the team page: the year's exercises (services/teamExercises.ts).
+  see_exercises?: boolean;
   apply: boolean;
   // Sent on the team page (not the roster's actions): Manage > Training.
   manage_training?: boolean;
@@ -1285,6 +1288,7 @@ export interface TeamSectionShare {
   net_participation?: number | null;
   meeting_attendance?: SectionMeetingLine[];
   capabilities?: CapabilityShare | null;
+  exercises?: ExerciseCounty | null;
 }
 export type TeamStage = 'interested' | 'trainee' | 'active' | 'reserve' | 'historical' | 'external';
 export type TeamDisposition = 'left' | 'transferred' | 'silent_key' | 'other';
@@ -1722,6 +1726,8 @@ export interface TeamStationSearchResponse {
   not_searched: number;
 }
 export interface TeamMemberResponse {
+  /** Their own record only: exercises this year, and the team's goal. */
+  exercise_progress?: ExerciseProgress | null;
   id: number;
   actions: TeamMemberActions;
   invite?: TeamMemberInviteSummary | null;
@@ -2196,9 +2202,9 @@ export const teamApi = {
   declineSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/decline`, { version }),
   endSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/end`, { version }),
   endOwnSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-link/end`, { version, link_id: linkId }),
-  sectionShare: (id: number, includeMeetingAttendance = true, includeCapabilities = true) =>
+  sectionShare: (id: number, includeMeetingAttendance = true, includeCapabilities = true, includeExercises = true) =>
     api.get<TeamSectionShare>(`${teamPath(id)}/section-share`,
-      { params: { include_meeting_attendance: includeMeetingAttendance, include_capabilities: includeCapabilities } }),
+      { params: { include_meeting_attendance: includeMeetingAttendance, include_capabilities: includeCapabilities, include_exercises: includeExercises } }),
   roster: (id: number) => api.get<TeamRosterResponse>(`${teamPath(id)}/roster`),
   exportPreview: (id: number, kind: RosterExportKind) =>
     api.get<RosterExportPreview>(`${teamPath(id)}/roster/export/preview`, { params: { kind } }),

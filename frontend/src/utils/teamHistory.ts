@@ -235,6 +235,7 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'team.meeting_details_changed': "Changed an activity's purposes",
   'team.activity_notes_saved': "Changed an activity's notes",
   'team.after_action_saved': 'Changed an after-action report',
+  'team.exercise_saved': 'Changed exercise details',
   'team.activity_file_added': 'Attached a file to an activity',
   'team.activity_file_removed': 'Removed a file from an activity',
   'team.activity_planned': 'Planned an activity',
@@ -740,6 +741,9 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       break;
     case 'team.activity_planned':
       extra = [details.name, kindLabel(details.kind as ActivityKind), details.repeat ? 'repeats' : '', details.on_section_calendar === true && 'shown on the section calendar'].filter(Boolean).join(', ');
+      break;
+    case 'team.exercise_saved':
+      extra = String(details.name ?? '');
       break;
     case 'team.planned_activity_emailed':
       extra = [details.name, PLANNED_EMAILS[details.what as string], details.sent === 1 ? '1 email' : `${details.sent} emails`].filter(Boolean).join(', ');

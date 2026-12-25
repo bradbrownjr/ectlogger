@@ -553,6 +553,8 @@ export const RETENTION_DAYS_MAX = 3650;
 
 // Mirrors CHECK_MINUTES_MAX in backend/app/teams/policy.py.
 export const CHECK_MINUTES_MAX = 1440;
+// Mirrors EXERCISE_GOAL_MAX in backend/app/teams/policy.py.
+export const EXERCISE_GOAL_MAX = 365;
 
 export function settingsForTab<T extends Pick<TeamSettingResponse, 'key'>>(settings: readonly T[], tab: 'settings' | 'section'): T[] {
   return settings.filter(({ key }) => !HIDDEN_SETTINGS.has(key) && !key.startsWith(RETENTION_PREFIX)
@@ -566,7 +568,7 @@ export function retentionSettings<T extends Pick<TeamSettingResponse, 'key'>>(se
 // ========== SETTINGS TAB SECTIONS ==========
 // The Settings tab folds its rows into four sections (DESIGN.md "Folding Form Sections"). A key
 // listed nowhere stays outside every section, so a new setting is never hidden.
-export type SettingSectionId = 'calendar' | 'board' | 'units' | 'members' | 'reviews' | 'report' | 'background' | 'records' | 'binder';
+export type SettingSectionId = 'calendar' | 'board' | 'units' | 'members' | 'reviews' | 'report' | 'background' | 'records' | 'binder' | 'exercises';
 
 // The team's background check setting (backend teams/background_check.py): off by default.
 export const BACKGROUND_SETTING_KEYS = ['background_check.required', 'background_check.agency_id', 'background_check.form_id', 'background_check.renew_months'];
@@ -577,6 +579,7 @@ export const RENEW_MONTHS_MAX = 120;
 export const SETTING_SECTIONS: { id: SettingSectionId; title: string; caption: string; keys: string[] }[] = [
   { id: 'calendar', title: 'Team calendar', caption: 'The time zone for activities and maintenance dates.', keys: ['timezone'] },
   { id: 'board', title: 'Activities', caption: 'Who can start one, reporting en route, when someone is overdue, and the sign-in sheet.', keys: ['tag_board.who_may_open', 'tag_board.en_route', 'tag_board.check_minutes', 'tag_board.tablet_search', 'tag_board.roster_template'] },
+  { id: 'exercises', title: 'Exercises', caption: 'Goals for the year, shown on the Exercises page.', keys: ['exercises.team_goal', 'exercises.member_goal'] },
   { id: 'units', title: 'Units', caption: 'What your levels of organization are called.', keys: ['unit_level_names'] },
   { id: 'members', title: 'Members', caption: 'Where unit numbers start.', keys: ['unit_number_start'] },
   { id: 'reviews', title: 'Record reviews', caption: 'When a record is due for review, and the reminders.', keys: ['needs_attention_days', 'review_period_days', 'review_reminders'] },
@@ -616,6 +619,8 @@ const CHIP_TEXT: Record<string, (value: unknown) => string> = {
   'tag_board.check_minutes': v => v ? `Overdue after ${String(v)} min` : 'Check interval off',
   'tag_board.roster_template': () => 'Sheet layout chosen',
   unit_level_names: () => 'Custom unit levels',
+  'exercises.team_goal': (v) => `Team: ${String(v)} a year`,
+  'exercises.member_goal': (v) => `Each member: ${String(v)} a year`,
   'tag_board.tablet_search': (v) => (v ? 'Tablet name search on' : 'Tablet name search off'),
   unit_number_start: (v) => `Unit numbers start at ${String(v)}`,
   needs_attention_days: (v) => `Due soon: ${String(v)} days`,

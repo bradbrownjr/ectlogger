@@ -19,6 +19,7 @@ import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import GroupsIcon from '@mui/icons-material/Groups';
 import HistoryIcon from '@mui/icons-material/History';
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import type { TeamDetail } from '../../services/api';
 import type { CalloutList } from '../../services/teamCallouts';
 import { agenciesTileText, equipmentTileText, libraryTileText, locationsTileText, openActionsTileText, rosterTileText } from '../../utils/teamHome';
@@ -72,6 +73,7 @@ export function teamAreas(team: TeamDetail, summaries: AreaSummaries, current: s
       a.see_tag_boards && area(`activities#${activitySections.past}`, 'Past activities', <HistoryIcon />, summaries.past),
       summaries.callouts && (summaries.callouts.sees_all || summaries.callouts.callouts.length > 0) &&
         area('deployments', 'Deployments', <CampaignOutlinedIcon />, calloutsTileText(summaries.callouts)),
+      a.see_exercises && area('exercises', 'Exercises', <FlagOutlinedIcon />, 'Drills and other exercises, by year'),
       a.see_members_view && area('open-actions', 'Open actions', <AssignmentTurnedInOutlinedIcon />, summaries.openActions ?? openActionsTileText(undefined)),
       a.see_hours && area('hours', 'Hours', <ScheduleIcon />, hoursTileText(team.stats)),
     ] },

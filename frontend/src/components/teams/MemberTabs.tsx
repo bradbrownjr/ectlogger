@@ -7,6 +7,7 @@ import type { TeamMemberCustomValue, TeamMemberResponse } from '../../services/a
 import {
   DEPLOYMENT_LABELS, memberLabel, PARTICIPATION_LABELS, type ProfileKey,
 } from '../../utils/teams';
+import { progressText } from '../../utils/exercises';
 import Sensitive, { SensitiveTextField } from '../shared/Sensitive';
 import type { SensitiveKind } from '../../utils/sensitiveFields';
 import { FieldGrid, Full, MemberDateField, MemberFieldValue, MemberSelect, recordDate } from './MemberFields';
@@ -262,6 +263,9 @@ export function ParticipationTab({ form }: { form: ProfileForm }) {
           control={<Checkbox checked={places.includes(place)} disabled={form.busy} onChange={(event) => toggle(place, event.target.checked)} />} />)}
       </FormGroup>
       : <MemberFieldValue label="How the member takes part">{places.length ? places.map((place) => memberLabel(PARTICIPATION_LABELS, place)).join(', ') : 'None'}</MemberFieldValue>)}
-    {/* M3: hours this month and this year, and attendance, arrive with net and meeting records. */}
+    {/* Shows on the member's own record. */}
+    {member.exercise_progress && <MemberFieldValue label={`Exercises in ${member.exercise_progress.year}`}>
+      {progressText(member.exercise_progress.count, member.exercise_progress.goal)}
+    </MemberFieldValue>}
   </FieldGrid>;
 }
