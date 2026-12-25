@@ -308,8 +308,7 @@ async def headers(db, access, boards, *, full=False, credit=True):
             actions["give_training_credit"] = A.may_give_activity_training_credit(access, board)
             if credit:
                 summary = await training_sessions.summary(db, access, board)
-                if summary["count"]:
-                    result["training_credit"] = summary
+                result["training_credit"] = summary if summary["count"] else None
         # A teammate without a tag receives no operational details, even in the past list.
         if people:
             unanswered = 0
