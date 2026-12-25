@@ -24,7 +24,7 @@ from app.teams.section_report import callsigns_in
 
 SHARE = "section_share.meeting_attendance"
 LABELS = {"present": "Present", "not_recorded": "Not recorded", "not_shared": "Not shared",
-          "no_ec": "No EC", "not_linked": "Not linked yet"}
+          "no_ec": "No EC", "not_linked": "Not linked"}
 
 
 def _meeting_scope(team_id):

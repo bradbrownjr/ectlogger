@@ -45,21 +45,26 @@ def _mode(label, mode, bands=()):
                       _alternatives(bands, (mode,)))
 
 
+# Labels head a narrow column, so they are two words at most. The definition says the rest.
 COMMON = (
     _mode("HF voice", "SSB", HF),
     Capability("HF Winlink", f"Winlink client (any mode), Winlink mode or VARA on {', '.join(HF)}.",
                _alternatives(HF, function="winlink_client") + _alternatives(HF, ("Winlink", "VARA"))),
-    _mode("VHF/UHF FM voice", "FM voice", VHF_UHF),
-    *(_mode(mode, mode) for mode in ("DMR", "D-STAR", "System Fusion", "Packet", "APRS")),
+    _mode("VHF/UHF FM", "FM voice", VHF_UHF),
+    *(_mode(label, mode) for label, mode in (("DMR", "DMR"), ("D-STAR", "D-STAR"), ("Fusion", "System Fusion"),
+                                             ("Packet", "Packet"), ("APRS", "APRS"))),
     Capability("GMRS", "GMRS band, any mode.", _alternatives(("GMRS",))),
-    Capability("Winlink RMS gateway", "Winlink RMS gateway use, any listed band or mode.",
+    Capability("RMS gateway", "Winlink RMS gateway use, any listed band or mode.",
                _alternatives(function="winlink_rms")),
 )
 
 
 def search_capability(search):
     bands = tuple(dict.fromkeys(band for choice in search.bands for band in (HF if choice == "all_hf" else (choice,))))
-    parts = ([", ".join(bands)] if bands else []) + ([", ".join(search.modes)] if search.modes else [])
+    # "All HF" stays two words. The ten bands it covers would fill the line.
+    named = (["All HF"] if "all_hf" in search.bands else []) + [
+        band for band in bands if "all_hf" not in search.bands or band not in HF]
+    parts = ([", ".join(named)] if named else []) + ([", ".join(search.modes)] if search.modes else [])
     parts += [label for label in (site_radio.FUNCTION_LABELS.get(search.function),
                                   site_radio.PATH_LABELS.get(search.path)) if label]
     return Capability("Search results", " · ".join(parts) or "Any band and mode.",

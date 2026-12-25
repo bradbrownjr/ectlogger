@@ -89,3 +89,39 @@ def test_every_feed_day_has_a_heading_on_the_changelog_page():
         if f"{d.strftime('%B')} {d.day}, {d.year}" not in headings:
             missing.append(e["date"])
     assert not missing, f"changelog.json days with no '# Month D, YYYY' heading in docs/CHANGELOG.md: {missing}"
+
+
+# ---------- An item split into themes ----------
+THEMED = {"text": "Teams: A home for your team — Your team can now have its own page.",
+          "themes": [{"title": "People", "points": ["Keep a roster", "Track training"]},
+                     {"title": "Reports", "points": ["Fill in Form 2"]}]}
+
+
+def test_themes_follow_the_sentence_and_leave_the_identity_alone():
+    release = entry("2026.12.31", "2026-12-31", PUBLIC_MODE)
+    plain = next(iter_items([release]))
+    release["sections"][0]["items"] = [THEMED, {"text": PUBLIC_MODE}]
+    themed, unchanged = iter_items([release])
+    assert themed.body == ("Your team can now have its own page.\nPeople: Keep a roster; Track training.\n"
+                           "Reports: Fill in Form 2.")
+    assert themed.key == "2026-12-31:Teams: A home for your team"
+    assert unchanged == plain
+
+
+async def test_email_lists_an_items_themes(monkeypatch):
+    from app.email import digest
+    sent = []
+
+    async def send(**mail):
+        sent.append(mail["html_content"])
+
+    monkeypatch.setattr(digest, "send_email", send)
+    release = entry("2026.12.31", "2026-12-31", PUBLIC_MODE)
+    await digest.send_whats_new_email("a@example.com", "token", "December 31, 2026", [release])
+    release["sections"][0]["items"].append(THEMED)
+    await digest.send_whats_new_email("a@example.com", "token", "December 31, 2026", [release])
+    before, after = sent
+    assert "<li>Track training</li>" in after and "<li>Fill in Form 2</li>" in after
+    # An item without themes is drawn as it was.
+    row = f'<li style="margin-bottom: 8px;">{PUBLIC_MODE}</li>'
+    assert row in before and row in after

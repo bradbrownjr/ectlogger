@@ -21,7 +21,7 @@ import { sectionCapabilitiesApi, type CapabilityCell, type CapabilityCounty, typ
 import { recordDate } from '../../utils/dateUtils';
 import { frozenCellTint, frozenTableProps, frozenTableSx } from '../../utils/frozenTable';
 import {
-  capabilityCountyKey, eocPower, eocStatus, LINE_STATUS, memberDetail, memberSummary, noneText, readCapabilitySearch,
+  capabilityCountyKey, cellWord, eocPower, eocStatus, LINE_STATUS, memberDetail, noneText, readCapabilitySearch,
 } from '../../utils/sectionCapabilities';
 import { siteLineTested, siteLineText } from '../../utils/siteRadio';
 import { teamViewKey } from '../../utils/teams';
@@ -30,8 +30,14 @@ const PRINT_ID = 'section-capabilities-print';
 const REFUSED = "Only this section's leaders can see its capabilities.";
 const activeMembers = (county: CapabilityCounty) => county.active_members === null ? '' : `${county.active_members} active members`;
 const eocSummary = (eocs: CapabilityEoc[] | null, tested: boolean) => eocs === null ? 'Not shared' : !eocs.length ? noneText(tested) : '';
-const eocText = (eoc: CapabilityEoc, tested: boolean) => `${eoc.name} · ${eocStatus(eoc.status, tested)} · ${eocPower(eoc.backup_power)}`;
-const lineText = (line: CapabilityEoc['lines'][number]) => `${siteLineText(line)} · ${LINE_STATUS[line.status]} · ${siteLineTested(line)}`;
+// Each line gives its own result, so the EOC has a status of its own only when there are no lines.
+const eocText = (eoc: CapabilityEoc, tested: boolean) =>
+  [eoc.name, !eoc.lines.length && eocStatus(eoc.status, tested), eocPower(eoc.backup_power)].filter(Boolean).join(' · ');
+// "Worked Dec 5, 2026" already says it was tested. Only an unclear match needs a word more.
+const lineText = (line: CapabilityEoc['lines'][number]) =>
+  [siteLineText(line), line.status === 'not_sure' && LINE_STATUS.not_sure, siteLineTested(line)].filter(Boolean).join(' · ');
+// A tested capability stands out, and one with nothing to show steps back.
+const WORD_COLOR: Record<string, string> = { Tested: 'success.main', Reported: 'primary.main' };
 
 function AskTheEc({ sectionId, county }: { sectionId: number; county: CapabilityCounty }) {
   return <Link component={RouterLink} to={`/teams/${sectionId}/counties?county=${capabilityCountyKey(county)}`}
@@ -62,7 +68,7 @@ function Details({ cell, county, tested }: { cell: CapabilityCell; county: Capab
 // A county with nothing from its members says so once, under its name.
 function CountyName({ county }: { county: CapabilityCounty }) {
   return <Box>{county.name}{county.member_status !== 'shared' && <Typography variant="caption" color="text.secondary" display="block">
-    {memberSummary(null, county.member_status, false)}
+    {county.member_status === 'no_team' ? 'No team' : 'Not shared'}
   </Typography>}</Box>;
 }
 
@@ -74,7 +80,7 @@ function CapabilityPrint({ data, filters, searching, tested }: { data: Capabilit
       {data.counties.map((county) => <Box key={capabilityCountyKey(county)} data-pdf-avoid-break="true" sx={{ overflowWrap: 'anywhere' }}>
         <ReportSectionTitle>{[county.name, activeMembers(county)].filter(Boolean).join(' · ')}</ReportSectionTitle>
         <Box component="table" sx={{ ...table, tableLayout: 'fixed' }}>
-          <colgroup><col style={{ width: '26%' }} /><col style={{ width: '27%' }} /><col /></colgroup>
+          <colgroup><col style={{ width: '16%' }} /><col style={{ width: '29%' }} /><col /></colgroup>
           <thead><tr><th>Capability</th><th>Members</th><th>EOCs</th></tr></thead>
           <tbody>{data.headings.map((heading, index) => {
             const cell = county.cells[index];
@@ -103,16 +109,10 @@ function Grid({ data, sectionId, tested }: { data: CapabilityData; sectionId: nu
   const [selection, setSelection] = useState<{ county: CapabilityCounty; index: number }>();
   const label = (index: number) => data.headings[index].label;
   const openCell = (county: CapabilityCounty, cell: CapabilityCell, index: number) => {
-    const summary = memberSummary(cell.members, county.member_status, tested);
-    const statuses = cell.eocs?.map(({ status }) => status) ?? [];
-    const eocMark = statuses.includes('tested') ? 'EOC tested'
-      : statuses.includes('reported') ? 'EOC reported' : statuses.includes('not_sure') ? 'EOC not sure' : '';
-    return <Button onClick={() => setSelection({ county, index })} aria-label={[county.name, label(index), summary, eocMark].filter(Boolean).join(', ')}
-      sx={{ minHeight: 44, px: 0, display: 'block', textAlign: 'left', textTransform: 'none',
-        color: !eocMark && (county.member_status !== 'shared' || summary === noneText(tested)) ? 'text.secondary' : undefined }}>
-      {county.member_status === 'shared' ? summary : !eocMark && '-'}
-      {eocMark && <Typography component="span" variant="caption" display="block">{eocMark}</Typography>}
-    </Button>;
+    const word = cellWord(cell, county.member_status, tested);
+    return <Button onClick={() => setSelection({ county, index })} aria-label={`${county.name}, ${label(index)}, ${word === '-' ? 'nothing shared' : word}`}
+      sx={{ minHeight: 44, minWidth: 44, px: 0, justifyContent: 'flex-start', textTransform: 'none', whiteSpace: 'nowrap',
+        color: WORD_COLOR[word] ?? 'text.secondary' }}>{word}</Button>;
   };
 
   return <>
@@ -123,13 +123,13 @@ function Grid({ data, sectionId, tested }: { data: CapabilityData; sectionId: nu
         <TableHead><TableRow>
           <TableCell scope="col">County</TableCell>
           {data.headings.map((heading) => <TableCell key={heading.label} scope="col"
-            sx={{ minWidth: 104 }} title={heading.definition}>{heading.label}</TableCell>)}
+            sx={{ px: 1, whiteSpace: 'nowrap' }} title={heading.definition}>{heading.label}</TableCell>)}
         </TableRow></TableHead>
         <TableBody>{data.counties.map((county) => <TableRow key={capabilityCountyKey(county)} sx={(theme) => ({
           '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
         })}>
-          <TableCell scope="row" role="rowheader" sx={{ minWidth: 120, maxWidth: 180, overflowWrap: 'anywhere' }}><CountyName county={county} /></TableCell>
-          {county.cells.map((cell, index) => <TableCell key={label(index)}>{openCell(county, cell, index)}</TableCell>)}
+          <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, maxWidth: 240, overflowWrap: 'anywhere' }}><CountyName county={county} /></TableCell>
+          {county.cells.map((cell, index) => <TableCell key={label(index)} sx={{ px: 1 }}>{openCell(county, cell, index)}</TableCell>)}
         </TableRow>)}</TableBody>
       </Table>
     </TableContainer>
@@ -156,7 +156,7 @@ function Grid({ data, sectionId, tested }: { data: CapabilityData; sectionId: nu
       </Stack></AccordionDetails>
     </Accordion>
 
-    {/* Opening a cell shows what the counts cover and what the county's EOCs reported. */}
+    {/* Opening a cell shows how many members, and what each of the county's EOCs reported. */}
     {selection && <Dialog open fullWidth maxWidth="sm" aria-labelledby="capability-detail"
       onClose={() => setSelection(undefined)}>
       <DialogTitle id="capability-detail" sx={{ overflowWrap: 'anywhere' }}>{selection.county.name} · {label(selection.index)}</DialogTitle>
