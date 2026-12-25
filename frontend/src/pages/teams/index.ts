@@ -3,6 +3,7 @@ export { default as AntennaPage } from './AntennaPage';
 export { default as LibraryReferences } from './LibraryReferences';
 export { default as MemberProfile } from './MemberProfile';
 export { default as SectionCalendar } from './SectionCalendar';
+export { default as MeetingAttendance } from './MeetingAttendance';
 export { default as SectionReport } from './SectionReport';
 export { default as TeamActivities } from './TeamActivities';
 export { default as TeamAgencies } from './TeamAgencies';

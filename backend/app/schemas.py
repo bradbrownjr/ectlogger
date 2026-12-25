@@ -4508,6 +4508,7 @@ class TeamOwnSectionLink(BaseModel):
 
 class TeamDetailActions(TeamActions):
     see_section_calendar: bool
+    see_section_meeting_attendance: bool = False
 
 
 class TeamDetail(TeamOverview):
@@ -4702,13 +4703,67 @@ class TeamSectionPerson(BaseModel):
     contact: TeamSectionContact | None = None
 
 
+class MeetingRepresentative(BaseModel):
+    name: str | None
+    callsign: str | None
+    titles: list[str]
+
+
+class SectionMeetingLine(BaseModel):
+    date: date
+    name: str
+    who: list[MeetingRepresentative]
+    count: int
+
+
+class SectionMeetingCell(BaseModel):
+    status: Literal["present", "not_recorded", "not_shared", "no_ec", "not_linked"]
+    who: list[MeetingRepresentative]
+    count: int
+    represented_by: str | None
+    version: int
+
+
+class SectionMeetingCounty(BaseModel):
+    county_id: int | None
+    team_id: int | None
+    name: str
+    cells: list[SectionMeetingCell]
+    attended: int
+    counted: int
+
+
+class SectionMeetingHeading(BaseModel):
+    id: int
+    date: date
+    name: str
+    open: bool
+    may_open: bool
+
+
+class SectionMeetingAttendance(BaseModel):
+    section_name: str
+    month: str
+    timezone: str
+    actions: dict[str, bool]
+    meetings: list[SectionMeetingHeading]
+    counties: list[SectionMeetingCounty]
+
+
+class SectionMeetingEntry(BaseModel):
+    county_id: int | None = Field(default=None, gt=0)
+    team_id: int | None = Field(default=None, gt=0)
+    represented_by: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    version: int = Field(ge=0, strict=True)
+
+
 class TeamSectionShare(BaseModel):
     leadership: list[TeamSectionPerson] | None = None
     member_list: list[TeamSectionPerson] | None = None
     deputy_named: bool | None = None
     monthly_report: dict | None = None
     net_participation: int | None = None
-    meeting_attendance: int | None = None
+    meeting_attendance: list[SectionMeetingLine] | None = None
     capabilities: dict[str, int] | None = None
 
 

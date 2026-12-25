@@ -4,6 +4,7 @@ import { signInPathFromHere } from '../utils/redirectPath';
 import type { CoverageSitePayload } from '../utils/siteDrafts';
 import type { ReportSectionEntry } from '../utils/reportSections';
 import type { SkipDateInput } from '../utils/skipDates';
+import type { SectionMeetingLine } from './sectionMeetings';
 import type { LongStayAnswer, LongStaysData } from '../utils/longStays';
 
 // Default includes /api suffix for backend routes
@@ -1033,6 +1034,7 @@ export interface TeamActions {
   see_section_share: boolean;
   see_county_sheet: boolean;
   see_counties: boolean;
+  see_section_meeting_attendance?: boolean;
   see_section_calendar?: boolean;
   apply: boolean;
   // Sent on the team page (not the roster's actions): Manage > Training.
@@ -1205,7 +1207,7 @@ export interface TeamSectionShare {
   deputy_named?: boolean | null;
   monthly_report?: Record<string, unknown> | null;
   net_participation?: number | null;
-  meeting_attendance?: number | null;
+  meeting_attendance?: SectionMeetingLine[];
   capabilities?: Record<string, number> | null;
 }
 export type TeamStage = 'interested' | 'trainee' | 'active' | 'reserve' | 'historical' | 'external';
@@ -2116,7 +2118,8 @@ export const teamApi = {
   declineSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/decline`, { version }),
   endSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-links/${linkId}/end`, { version }),
   endOwnSectionLink: (id: number, linkId: number, version: number) => api.post<TeamSectionLinkResponse>(`${teamPath(id)}/section-link/end`, { version, link_id: linkId }),
-  sectionShare: (id: number) => api.get<TeamSectionShare>(`${teamPath(id)}/section-share`),
+  sectionShare: (id: number, includeMeetingAttendance = true) => api.get<TeamSectionShare>(`${teamPath(id)}/section-share`,
+    { params: { include_meeting_attendance: includeMeetingAttendance } }),
   roster: (id: number) => api.get<TeamRosterResponse>(`${teamPath(id)}/roster`),
   exportPreview: (id: number, kind: RosterExportKind) =>
     api.get<RosterExportPreview>(`${teamPath(id)}/roster/export/preview`, { params: { kind } }),

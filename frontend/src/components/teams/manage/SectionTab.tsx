@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Alert, Autocomplete, Box, Divider, Stack, TextField, Typography } from '@mui/material';
 import { teamApi, type TeamDetail, type TeamSectionLinkResponse, type TeamSettingResponse } from '../../../services/api';
+import { representativeLabel } from '../../../services/sectionMeetings';
 import { settingsForTab, sortTeams } from '../../../utils/teams';
 import MemberDialog from '../MemberDialog';
+import { recordDate } from '../MemberFields';
 import TitleLink from '../../shared/TitleLink';
 import TeamError from '../TeamError';
 import SectionSummary from '../SectionSummary';
@@ -21,10 +23,21 @@ function SharePreview({ teamId }: { teamId: number }) {
   return <Stack spacing={1.5} component="section" aria-label="Section preview">
     <Typography variant="subtitle1" component="h3">Preview</Typography>
     {!data && <ManagementFeedback error={error} label="Loading section preview" />}
-    {/* M1 returns people. The other enabled share fields are placeholders with null values. */}
+    {/* The preview shows the parts this team shares. */}
     {data && (data.leadership || data.member_list
       ? <SectionSummary share={data} />
       : <Typography color="text.secondary">No leadership or member list is shared.</Typography>)}
+    {data?.meeting_attendance && <Box component="section" sx={{ overflowWrap: 'anywhere' }}>
+      <Typography variant="subtitle2" component="h4">Meeting attendance</Typography>
+      {data.meeting_attendance.length === 0
+        ? <Typography color="text.secondary">No meeting attendance to share.</Typography>
+        : <Stack component="ul" spacing={1} sx={{ pl: 2.5 }}>
+          {data.meeting_attendance.map((meeting, index) => <Box component="li" key={index}>
+            <Typography>{recordDate(meeting.date)} · {meeting.name}</Typography>
+            <Typography variant="body2">{meeting.who.map(representativeLabel).join(' · ')}</Typography>
+          </Box>)}
+        </Stack>}
+    </Box>}
   </Stack>;
 }
 

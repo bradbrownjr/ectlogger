@@ -4,7 +4,7 @@ summary: Every role ECTLogger has, at every level, and a grid of who can do what
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/reference/roles-and-permissions/
@@ -215,6 +215,9 @@ A title such as EC or AEC grants nothing. Only a permission does. Permissions co
 | Edit or confirm a team's county sheet | Team administrators, while the team isn't archived |
 | Read a section's counties, or download them | The section's administrators, its roster managers over the whole team, and admins in admin mode |
 | Add, change or remove a county on a section's list | The section's administrators and roster managers over the whole team, while the section isn't archived |
+| Read, print or download [section meeting attendance](/docs/team-leads/section-meetings/) | Section administrators, roster managers over the whole section, and admins in admin mode |
+| Enter or remove a county's representative at a section meeting | Section administrators and roster managers over the whole section, while the section isn't archived |
+| Preview a county team's shared meeting attendance | The team's administrators, its linked section's leaders and admins in admin mode. Attendance appears while the link and the team's share are active |
 | Add the team's locations to a net's sites | Anyone who holds a permission on the net's team and may edit the net |
 | Add, change or retire a shared reference | Site administrators in admin mode |
 | Download the Directory | Anyone who may see it, except an admin in admin mode |

@@ -26,7 +26,7 @@ A team's page opens on its **Overview**: what's open now, what's coming up, its 
 - **Reference**: the library, agencies and the binder.
 - **My record** and **Manage**, at the right end.
 
-A section team also has **Calendar**, **Counties** and **Section report**. You see only the areas you can open. Where the screen is too narrow for all of them, the rest are under **All areas**.
+A section team also has **Calendar**, **Counties**, **Section report** and **Meeting attendance**. You see only the areas you can open. Where the screen is too narrow for all of them, the rest are under **All areas**.
 
 ## What a team is made of
 
@@ -112,6 +112,8 @@ Two things hold for everyone, leads included. A staff note is never shown to the
 **[County sheets](/docs/team-leads/county-sheets/)** covers the page your section reads about your county, confirming it, and for section leaders, every county's EC, nets and repeaters in one list.
 
 **[Section calendar](/docs/team-leads/section-calendar/)** covers the section's public nets and shared plans, the download, and the calendar link.
+
+**[Meeting attendance](/docs/team-leads/section-meetings/)** shows which counties were represented at the section's meetings.
 
 **[Section report](/docs/team-leads/section-report/)** covers ARRL's Form 4 for section leaders: which counties have reported, typing in the ones that report elsewhere, and marking a month as submitted.
 

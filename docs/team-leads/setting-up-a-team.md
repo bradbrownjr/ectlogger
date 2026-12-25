@@ -215,8 +215,9 @@ Under **What the section sees**, each switch saves as soon as you click it:
 - **Share the member list (names, callsigns, titles)** shows every teammate, with the same rule for contact details.
 - **Share the county information sheet** shows the section your [county sheet](/docs/team-leads/county-sheets/).
 - **Share the monthly report** shows the section each month of your [monthly report](/docs/team-leads/monthly-report/#what-your-section-sees) once you mark it as submitted.
+- **Share section meeting attendance** shows who represented your team at [section meetings](/docs/team-leads/section-meetings/).
 
-All four are on by default. Only teammates are ever shared; Interested, Former and External records are not. The tab shows a **Preview** of what the section sees.
+All five are on by default. Only teammates are ever shared; Interested, Former and External records are not. The tab shows a **Preview** of what the section sees.
 
 On the section team's side, a section team's administrators open **Manage**, then **Section**. **Requests** lists the teams waiting, each with **Accept** and **Decline**. **Linked teams** lists the active links, each with **End link**. The section's own page shows its linked teams under **Teams**.
 

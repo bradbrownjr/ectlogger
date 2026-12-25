@@ -15,7 +15,7 @@ from sqlalchemy import delete, func, insert, or_, select, union_all
 from app import schemas as S
 from app.models import (
     TeamActivityFile, TeamCallout, TeamExternalKey, TeamImportRow, TeamMemberTag, TeamMemberTagEvent,
-    TeamMonthlySubmission, TeamOpenAction, TeamPlannedActivity, TeamServiceRequest, TeamTagBoard,
+    TeamMonthlySubmission, TeamOpenAction, TeamPlannedActivity, TeamSectionMeetingCounty, TeamServiceRequest, TeamTagBoard,
     TeamTagBoardExport,
 )
 from app.teams import access as A, meetings as M, tag_boards as boards
@@ -593,6 +593,7 @@ async def reverse_grouped(db, team, batch, rows, state):
                          TeamExternalKey.kind == KEY_KIND, TeamExternalKey.record_id.in_(removed_boards)))
         await db.execute(delete(TeamMemberTagEvent).where(TeamMemberTagEvent.board_id.in_(removed_boards)))
         await db.execute(delete(TeamMemberTag).where(TeamMemberTag.board_id.in_(removed_boards)))
+        await db.execute(delete(TeamSectionMeetingCounty).where(TeamSectionMeetingCounty.board_id.in_(removed_boards)))
         await db.execute(delete(TeamTagBoard).where(TeamTagBoard.team_id == team.id,
                          TeamTagBoard.id.in_(removed_boards)))
 

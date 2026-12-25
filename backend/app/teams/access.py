@@ -430,6 +430,31 @@ def may_edit_section_report(a: TeamAccess) -> bool:
     return may_manage_counties(a)
 
 
+def may_see_section_meeting_attendance(a: TeamAccess) -> bool:
+    return may_see_counties(a)
+
+
+def may_manage_section_meeting_attendance(a: TeamAccess) -> bool:
+    return may_manage_counties(a)
+
+
+async def section_share_access(db, teams, user, *, support):
+    """Load the two grants behind may_see_section_share for a batch of teams."""
+    from app.models import TeamGrant, TeamMembership, TeamSectionLink
+
+    rows = await db.execute(select(TeamMembership.team_id).join(
+        TeamGrant, TeamGrant.membership_id == TeamMembership.id).where(
+        TeamMembership.team_id.in_(teams), TeamMembership.user_id == user.id,
+        TeamMembership.stage.in_(TEAMMATE_STAGES), TeamGrant.kind == GRANT_TEAM_ADMIN,
+        TeamGrant.unit_id.is_(None), TeamGrant.revoked_at.is_(None)))
+    admins = set(rows.scalars())
+    led = set(await db.scalars(_led_team_ids(user.id).where(TeamSectionLink.team_id.in_(teams))))
+    return {team.id: TeamAccess(team.id, team.discoverable, team.archived_at is not None,
+                               team.kind == "section", True, is_team_admin=team.id in admins,
+                               is_section_leader=team.id in led, is_support_admin=support)
+            for team in teams.values()}
+
+
 # ---------- The printed binder (app/teams/binder.py) ----------
 # A binder holds only what its reader may already read: every part comes from
 # that record's own endpoint under its own rule.

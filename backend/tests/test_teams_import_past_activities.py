@@ -11,7 +11,7 @@ from sqlalchemy import event, select
 from app.database import Base
 from app.models import (
     Net, TeamActivityFile, TeamExternalKey, TeamHistory, TeamMemberInvite, TeamMembership, TeamMemberTag,
-    TeamMemberTagEvent, TeamMonthlySubmission, TeamPolicySetting, TeamTagBoard,
+    TeamMemberTagEvent, TeamMonthlySubmission, TeamPolicySetting, TeamSectionCounty, TeamSectionMeetingCounty, TeamTagBoard,
 )
 from app.main import manager, tag_board_manager, tag_list_manager
 from app.teams.imports import past_activities as P
@@ -390,7 +390,7 @@ async def test_reversal_covers_all_board_and_visit_foreign_keys():
                 for fk in table.foreign_keys if fk.column.table.name == target}
 
     assert incoming("team_tag_boards") == {
-        (model.__tablename__, "board_id") for model in (*P.BOARD_REFERENCES, TeamMemberTag, TeamMemberTagEvent)}
+        (model.__tablename__, "board_id") for model in (*P.BOARD_REFERENCES, TeamMemberTag, TeamMemberTagEvent, TeamSectionMeetingCounty)}
     assert incoming("team_member_tags") == {("team_member_tag_events", "member_tag_id")}
 
 
@@ -458,3 +458,22 @@ async def test_2000_rows_use_bounded_queries_and_shared_limits(client, db, engin
     finally:
         event.remove(engine.sync_engine, "before_cursor_execute", capture)
     assert await count(db, TeamTagBoard) == accepted and await count(db, TeamMemberTagEvent) == 2 * accepted
+
+
+async def test_reversing_section_meeting_cleans_up_county_entry(client, db, world):
+    team, owner, *_ = world
+    team.kind = "section"
+    county = TeamSectionCounty(section_team_id=team.id, name="Pine County", fields="{}")
+    db.add(county)
+    await db.commit()
+    draft = await preview(client, team, owner, file({**BASE, "Kind": "Meeting"}))
+    batch = await commit(client, team, owner, draft)
+    board = await db.scalar(select(TeamTagBoard))
+    assert board and board.kind == "meeting"
+    entry = await call(client, "PUT", f"/{team.id}/meeting-attendance/{board.id}/counties?month=2025-04", owner,
+                       {"county_id": county.id, "represented_by": "Pat Example", "version": 0})
+    assert entry.status_code == 200, entry.text
+    undone = await reverse(client, team, owner, batch["id"], batch["version"])
+    assert undone["counts"]["reversal"] == {"reversed": 1, "kept": 0}
+    assert await count(db, TeamTagBoard) == 0
+    assert await count(db, TeamSectionMeetingCounty) == 0

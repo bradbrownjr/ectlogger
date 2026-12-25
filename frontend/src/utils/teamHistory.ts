@@ -181,6 +181,8 @@ export const TEAM_HISTORY_LABELS: Record<string, string> = {
   'report.monthly_reminded': 'Emailed the administrators about the monthly report',
   'report.monthly_reopened': 'Reopened a submitted monthly report',
   'report.monthly_submitted': 'Marked a monthly report as submitted',
+  'section_meeting.county_entered': 'Recorded a county representative at a meeting',
+  'section_meeting.county_removed': 'Removed a county representative entered for a meeting',
   'section_report.changed': 'Changed the section report',
   'section_report.county_entered': "Typed in a county's monthly report",
   'section_report.county_removed': "Removed a county's typed-in monthly report",
@@ -501,6 +503,10 @@ export function describeTeamHistory(entry: Pick<TeamHistoryEntry, 'action' | 'de
       extra = [month, changed && `(${changed})`].filter(Boolean).join(' ');
       break;
     }
+    case 'section_meeting.county_entered':
+    case 'section_meeting.county_removed':
+      extra = typeof details.name === 'string' ? details.name : '';
+      break;
     case 'section_report.county_entered':
     case 'section_report.county_removed':
       extra = [details.name, details.month].filter((part) => typeof part === 'string').join(', ');
@@ -845,7 +851,7 @@ export function historyCategory(action: string): Exclude<HistoryFilter, 'all'> |
   if (action.startsWith('team.view_') || action.startsWith('team.admin_request')) return 'members';
   if (/^(team|custom_field|retention|activity)\./.test(action)) return 'settings';
   // The monthly reports sit with the hours download (roster.hours_exported).
-  if (/^(membership|member|application|invite|roster|report|section_report|hours)\./.test(action)) return 'members';
+  if (/^(membership|member|application|invite|roster|report|section_report|section_meeting|hours)\./.test(action)) return 'members';
   return 'other';
 }
 
