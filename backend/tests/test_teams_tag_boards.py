@@ -76,7 +76,7 @@ async def test_scanning_the_code_tags_nobody_in(client, db, owner):
 
 async def test_policy_defaults_old_team_and_grants(client, db, owner):
     team, target, users, _ = await build(db, owner)
-    keys = {"tag_board.check_minutes": 60, "tag_board.en_route": True, "tag_board.who_may_open": "members", "retention.tag_whereabouts_days": 90}
+    keys = {"tag_board.check_minutes": 60, "tag_board.en_route": True, "tag_board.who_may_open": "members", "retention.tag_whereabouts_days": None}
     scope = (TeamPolicySetting.team_id == team.id, TeamPolicySetting.key.in_(keys))
     assert {r.key: json.loads(r.value) for r in await db.scalars(select(TeamPolicySetting).where(*scope))} == keys
     # Simulate a team made before these settings. An appointment grants nothing.

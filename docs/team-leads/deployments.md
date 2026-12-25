@@ -120,7 +120,7 @@ Their answers stay on the deployment under **Left the team since**. They come of
 - **Team administrators and roster managers** see every deployment, everyone on it, and the calls and answers.
 - **Team administrators and roster managers over the whole team** open and change deployments and record calls for anyone. **A roster manager over units** can do that when everyone on the deployment is in their units. On any other deployment they record calls for their own people only.
 - **Members** see the deployments that include them, what is asked, who asked for the team, and their own answers. They don't see who else is on it, any count, or the calls made to them.
-- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download. They are removed 90 days after the deployment closes, unless your team changes that under **Keeping records** in its settings.
+- **Notes** on a call or an answer are seen by staff who can read staff notes on that person's record. A member sees the notes they wrote, not the ones staff wrote. Notes aren't in the team's history, on the printed list or in a member's download. They are kept, unless your team sets a number of days under **Keeping records** in its settings.
 - **Nobody else** sees a deployment: not applicants, former members, section leaders, visitors, or an administrator of the site.
 
 The team's **History** page lists each change under the **Deployments** chip. It names the deployment and its version, never what it asked or what anyone answered.

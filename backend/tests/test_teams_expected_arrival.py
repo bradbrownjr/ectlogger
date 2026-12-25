@@ -15,7 +15,7 @@ from app.teams import tag_exports
 from app.teams.retention import apply_retention
 from tests.test_teams_custom_fields import _record, build
 from tests.test_teams_tag_board_accountability import at, clock, outbox, rows, world  # noqa: F401  (fixtures)
-from tests.test_teams_tag_boards import HALL, MOBILE, change, opened, request, start
+from tests.test_teams_tag_boards import HALL, MOBILE, change, opened, request, setting, start
 from tests.test_teams_tag_devices import one, paired, tap
 from tests.test_teams_tag_exports import exported
 
@@ -264,6 +264,8 @@ async def test_left_off_the_csv_and_cleared_with_the_place(client, db, world, cl
                   {"acknowledged_membership_ids": [w.pat.id, w.sam.id]})
     # Closed: no email, whatever was expected.
     assert await tag_digest.send_overdue_digests(db, at(600)) == 0 and outbox == []
+
+    await setting(client, w.team, w.owner, "retention.tag_whereabouts_days", 90)
 
     async def kept():
         db.expire_all()

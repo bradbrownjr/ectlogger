@@ -853,6 +853,7 @@ async def test_merged_member_is_found_once(client, db, room, owner):
 
 
 async def test_retention_keeps_the_recorder(client, db, room, owner):
+    await setting(db, room["team"], "retention.tag_whereabouts_days", 90)
     await tap(client, room["key"], await one(client, room["key"], "avery"))
     await request(client, "POST", room["path"] + "/close", owner, {"acknowledged_membership_ids": [room["avery"].id]})
     await apply_retention(db, now() + timedelta(days=120))

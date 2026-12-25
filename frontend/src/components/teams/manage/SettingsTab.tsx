@@ -28,7 +28,7 @@ function formatSetting(value: unknown): string {
 }
 
 function defaultText(setting: TeamSettingResponse, value: unknown) {
-  return JSON.stringify(value) === JSON.stringify(setting.default) ? undefined : `Default: ${formatSetting(setting.default)}`;
+  return JSON.stringify(value) === JSON.stringify(setting.default) ? undefined : `Default: ${setting.default == null && setting.key.startsWith('retention.') ? 'Kept' : formatSetting(setting.default)}`;
 }
 
 export function SettingSwitch({ setting, checked, disabled, pending, onChange }: {
@@ -179,7 +179,7 @@ export function SettingField({ setting, input, busy, options, onChange }: {
 
 // ========== KEEPING RECORDS ==========
 // Each retention setting is a number of days with a Keep box, which saves null. Turning Keep off
-// starts from the last saved number, or the default when the setting was on keep.
+// starts from the last saved number or the default, or three years when both are keep.
 export function RetentionField({ setting, input, busy, onChange }: {
   setting: TeamSettingResponse;
   input: unknown;
@@ -203,7 +203,7 @@ export function RetentionField({ setting, input, busy, onChange }: {
       onChange={(event) => onChange(event.target.value)} />
     <FormControlLabel label="Keep" sx={{ minHeight: 44, mr: 0 }}
       control={<Checkbox checked={keep} disabled={busy || readOnly}
-        onChange={(_, next) => onChange(next ? null : (setting.value ?? setting.default))} />} />
+        onChange={(_, next) => onChange(next ? null : (setting.value ?? setting.default ?? 1095))} />} />
   </Box>;
 }
 

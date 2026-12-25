@@ -16,8 +16,8 @@ What each rule covers, and nothing else:
   cells and applied changes (imports/service.py::purge_imports). Its counts
   and row outcomes stay. An import left as a draft is deleted after 14 days
   whatever the setting.
-- retention.tag_whereabouts_days: after a board closes, remove location
-  references, place text, tasks and all event notes. Keep participation.
+- retention.tag_whereabouts_days (kept unless the team sets a number): after
+  a board closes, remove location references, place text, tasks and all event notes. Keep participation.
   The same number of days after a callout closes, remove the notes on its
   calls and answers. Who was called, when, and what they answered stay.
 

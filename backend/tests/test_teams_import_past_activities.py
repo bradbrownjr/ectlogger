@@ -21,6 +21,7 @@ from tests.test_teams_import_assets import csv_rows
 from tests.test_teams_import_gate import NS, client, count, decide, keyed, no_mail, reverse  # noqa: F401
 from tests.test_teams_hours import use_zone
 from tests.test_teams_meetings import log
+from tests.test_teams_tag_boards import setting as set_policy
 from tests.test_teams_tag_exports import exported
 
 pytestmark = pytest.mark.asyncio
@@ -242,6 +243,7 @@ async def test_same_activity_under_another_source_name_is_held(client, db, world
 
 async def test_retention_clearing_places_is_not_a_change(client, db, world):
     team, owner, *_ = world
+    await set_policy(client, team, owner, "retention.tag_whereabouts_days", 90)
     batch = await commit(client, team, owner, await preview(client, team, owner, file(BASE)))
     draft = await preview(client, team, owner, file({**BASE, "Member key": "example-002"}))
     assert await db.scalar(select(TeamTagBoard.place_text)) == "Example hall"

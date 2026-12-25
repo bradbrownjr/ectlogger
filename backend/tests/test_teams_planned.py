@@ -356,6 +356,7 @@ async def test_places_are_cleared_with_the_activity(client, db, owner):
     """The plan's page must not keep the place the activity's own page has lost."""
     from app.teams.retention import apply_retention
     team, *_ = await county(client, db, owner)
+    await setting(client, team, owner, "retention.tag_whereabouts_days", 90)
     started = await plan(client, team, owner, repeat="weekly", details="Agenda")
     missed = await plan(client, team, owner, name="Work night")
     board = await begin(client, team, owner, started)

@@ -666,6 +666,7 @@ async def test_heard_note_clears_and_no_names_in_history(client, db, world, cloc
     history = " ".join(str(details) for details in await db.scalars(
         select(TeamHistory.details).where(TeamHistory.action.like("team.tag%"))))
     assert "Sam" not in history and "W1SAM" not in history and "barn" not in history and "Hall" not in history
+    await setting(client, w.team, w.owner, "retention.tag_whereabouts_days", 90)
     await apply_retention(db, at(60 * 24 * 91))
     db.expire_all()
     notes = (await db.scalars(select(TeamMemberTagEvent))).all()

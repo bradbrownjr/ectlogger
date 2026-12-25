@@ -324,7 +324,7 @@ def _board_matches(board, data, values):
 
 
 # The daily retention pass empties these on any activity closed long enough ago,
-# which most imported ones are. That is not somebody's change. Nobody can edit
+# when the team has set a number of days. That is not somebody's change. Nobody can edit
 # a closed activity's place, and an edited visit gets a new version and an event.
 CLEARED_BY_RETENTION = {"place_text", "location_id", "task_label", "expected_in_at"}
 

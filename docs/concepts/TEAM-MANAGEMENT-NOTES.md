@@ -796,7 +796,7 @@ The register's value is that these settings currently exist only as sentences sc
 | Team discoverability and roster visibility | Private; staff-only roster | 5.1, 8 |
 | Who may open a tag board | Any active member, one open board per team | 5.19 |
 | En-route tag state offered | Off | 5.19 |
-| Whereabouts retention versus participation retention | Short for whereabouts; hours retained on a period agreed with the served agency, never an automatic purge | 5.19, 8 |
+| Whereabouts retention versus participation retention | Both kept unless the team sets a number of days (Brad, 2026-12-24; was short for whereabouts); hours retained on a period agreed with the served agency, never an automatic purge | 5.19, 8 |
 | Named locations offered by default on a board | Team locations marked as activation sites | 5.6, 5.19 |
 | Served-agency roster template and master-sheet column mapping | None; no layout or column set assumed | 5.14, 5.19, 5.5 |
 | Local qualification and trainee supervision rules | Unset; no local rule asserted | 5.8, 5.16 |

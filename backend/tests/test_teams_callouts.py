@@ -28,6 +28,7 @@ from app.teams.retention import apply_retention
 from tests.conftest import auth_headers
 from tests.test_teams_agencies import _extra_user
 from tests.test_teams_custom_fields import NOW, _record, build, call
+from tests.test_teams_tag_boards import setting
 from tests.test_teams_radio_plans import frequency, plan_body, radio
 
 pytestmark = pytest.mark.asyncio
@@ -751,8 +752,11 @@ async def test_notes_stay_out_of_history_exports_and_the_activity_log(w):
 
 
 async def test_notes_go_after_the_teams_retention_days(w):
-    """90 days after a callout closes its notes go and everything else stays.
-    An open callout, however old, and one reopened keep theirs."""
+    """With 90 days set, a callout's notes go that long after it closes and
+    everything else stays. An open callout, however old, and one reopened keep
+    theirs."""
+    await setting(w.client, w.team, w.users["team_admin"], "retention.tag_whereabouts_days", 90)
+
     async def noted(**extra):
         callout = await w.open("member", "paper", **extra)
         await w.attempt(callout, "paper", note=CALL_NOTE)

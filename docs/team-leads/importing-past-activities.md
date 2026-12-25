@@ -60,7 +60,7 @@ The two rows below record two people at the same overnight drill. The second per
 
 Check the activity details and how many people from the file were at each activity. A row with a problem in the person's attendance can be left out while the rest of that activity goes through. An activity needs at least one accepted person.
 
-The import saves closed activities. You can see them under **Past activities**, export the attendance and find their time under **Hours**. The team's [record settings](/docs/team-leads/keeping-records/) remove an activity's place 90 days after it ended unless you change them, so the place of an older activity is removed within a day of the import. The import sends no emails, notifications or invites. The review lists any submitted months the file touches. Their submitted monthly report figures stay the same.
+The import saves closed activities. You can see them under **Past activities**, export the attendance and find their time under **Hours**. Places are kept, unless your team's [record settings](/docs/team-leads/keeping-records/) remove them after a number of days. Then an activity older than that loses its place within a day of the import. The import sends no emails, notifications or invites. The review lists any submitted months the file touches. Their submitted monthly report figures stay the same.
 
 ## Import again
 

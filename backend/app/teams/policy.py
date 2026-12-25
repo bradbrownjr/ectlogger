@@ -115,7 +115,9 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
                 "Sign-in sheet layout"),
     PolicyEntry("tag_board.tablet_search", True, GRANT_TEAM_ADMIN, "5.19",
                 "Find people by name on sign-in tablets"),
-    PolicyEntry("retention.tag_whereabouts_days", 90, GRANT_TEAM_ADMIN, "5.19, 8",
+    # Kept unless the team says otherwise: where people were and what they did is
+    # part of the record of an activity (Brad, 2026-12-24).
+    PolicyEntry("retention.tag_whereabouts_days", None, GRANT_TEAM_ADMIN, "5.19, 8",
                 "Remove places, tasks and notes this many days after an activity or deployment closes"),
     # Record review (5.11 Freshness; 5.20 "Confirmation-age threshold that
     # marks a record stale: Unset; staleness shown but unjudged"). Null: no

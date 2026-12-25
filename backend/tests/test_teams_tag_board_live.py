@@ -208,6 +208,7 @@ async def test_retention_cutoff_and_late_departure(client, db, owner, other):
     site = TeamLocation(team_id=team.id, name="Gym", location_type="shelter", created_at=NOW)
     db.add(site)
     await db.commit()
+    await setting(client, team, owner, "retention.tag_whereabouts_days", 90)
     path, board = await opened(client, team, owner)
     visit = await start(client, path, owner, helper.id, place={"location_id": site.id},
                         task_label="Desk", note="Blue door", travel_minutes=32)

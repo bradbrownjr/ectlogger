@@ -490,6 +490,11 @@ async def test_everyone_out_tells_watchers_to_read_again(client, db, owner, sock
 async def test_retention_clears_a_meetings_place_and_keeps_its_notes(client, db, owner):
     team, target, users, _ = await build(db, owner)
     path, board = await log(client, team, owner, notes="Voted on dues", attendees=[{"membership_id": target.id}])
+    before = await request(client, "GET", path, owner)
+    # Kept for good unless the team sets a number of days
+    await apply_retention(db, datetime(2047, 1, 1, tzinfo=timezone.utc))
+    assert await request(client, "GET", path, owner) == before and before["place"]
+    await setting(client, team, owner, "retention.tag_whereabouts_days", 90)
     await apply_retention(db, datetime(2027, 1, 1, tzinfo=timezone.utc))
     after = await request(client, "GET", path, owner)
     assert (after["place"], after["notes"], after["tags"][0]["place"]) == (None, "Voted on dues", None)

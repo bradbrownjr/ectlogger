@@ -105,7 +105,7 @@ async def test_a_team_with_no_program_sees_no_hints(client, db, owner, team):
 VALUES = {
     "unit_level_names": (["Zone", "Town"], []),
     "tag_board.who_may_open": ("staff", "nobody"),
-    "retention.tag_whereabouts_days": (None, 5),
+    "retention.tag_whereabouts_days": (365, 5),
 }
 
 
