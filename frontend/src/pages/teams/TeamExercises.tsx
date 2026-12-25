@@ -21,7 +21,7 @@ import {
   exercisesApi, type ExerciseCounty, type ExerciseLine, type ExerciseYear, type TeamExercise,
 } from '../../services/teamExercises';
 import { recordDate } from '../../utils/dateUtils';
-import { countyStatus, exerciseSummary, messagesText, progressText, reportText, typeLabel } from '../../utils/exercises';
+import { countyStatus, exerciseSummary, messagesLine, messagesText, progressText, reportText, typeLabel } from '../../utils/exercises';
 import { frozenCellTint, frozenTableProps, frozenTableSx } from '../../utils/frozenTable';
 import { personLabel } from '../../utils/tagBoard';
 import { yearChoices } from '../../utils/teamHours';
@@ -53,7 +53,7 @@ function EditButton({ line, edit }: { line: TeamExercise; edit: (line: TeamExerc
 function TookPart({ line, open, words }: { line: TeamExercise; open: (line: TeamExercise) => void; words?: boolean }) {
   const text = words ? `${line.took_part} took part` : String(line.took_part);
   return line.people?.length ? <Button size="small" aria-label={`${line.took_part} took part in ${line.name}`}
-    sx={{ minWidth: 44, minHeight: 44, ml: -1, textTransform: 'none' }} onClick={() => open(line)}>{text}</Button> : <>{text}</>;
+    sx={{ minWidth: 44, minHeight: 44, px: 1, ml: -1, my: -1, justifyContent: 'flex-start', font: 'inherit', textTransform: 'none' }} onClick={() => open(line)}>{text}</Button> : <>{text}</>;
 }
 
 type LineProps = { lines: TeamExercise[]; edit: (line: TeamExercise) => void; open: (line: TeamExercise) => void };
@@ -95,7 +95,7 @@ function Held({ lines, edit, open }: LineProps) {
 
 function Card({ line, edit, open }: { line: TeamExercise; edit: LineProps['edit']; open: LineProps['open'] }) {
   const rest = [
-    typeLabel(line.exercise_type), messagesText(line) && `Messages: ${messagesText(line)}`,
+    typeLabel(line.exercise_type), messagesLine(line),
     line.report_written !== null && `Report: ${reportText(line.report_written).toLowerCase()}`, line.to_fix > 0 && `${line.to_fix} to fix`,
   ].filter(Boolean).join(' · ');
   return <Paper sx={{ p: 2, display: 'flex', justifyContent: 'space-between', gap: 1, overflowWrap: 'anywhere' }}>

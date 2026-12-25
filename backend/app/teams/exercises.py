@@ -156,8 +156,8 @@ async def copy_to_next(db, plan):
 
 @dataclass
 class Exercise:
-    """One exercise, with who was there by membership id. counted: the ones who
-    were members on the day. A guest took part, and is on nobody's yearly count."""
+    """One exercise, with who was there by membership id. counted: the
+    members among them (_as_member). A guest took part, and has no yearly count."""
     row: Any
     kind: str
     status: str
@@ -213,8 +213,20 @@ def _is_exercise(row):
     return says_exercise(row) or (row.TeamExercise is not None and row.TeamExercise.counts_as_exercise)
 
 
+# hours.standing() answers where the record doesn't settle whether they were a
+# member that day. Hours leaves these out, because it is reported. Here somebody
+# on the list who is or was a member counts, or a team new to ECTLogger would
+# read "5 took part" beside a zero for each of the five.
+MEMBER_STANDINGS = ("teammate", "membership_unknown", "dates_conflict", "before_joining")
+
+
+def _as_member(roster, member_id, at):
+    return (roster.members[member_id].stage not in ("interested", "external")
+            and roster.standing(member_id, at) in MEMBER_STANDINGS)
+
+
 async def _attendance(db, rosters, boards, nets):
-    """({board or net key: people}, {key: people who were members that day}).
+    """({board or net key: people}, {key: those of them who are not guests}).
     boards, nets: {id: team id}."""
     people, counted = defaultdict(set), defaultdict(set)
     for board_id, member_id, arrived in await db.execute(
@@ -223,7 +235,7 @@ async def _attendance(db, rosters, boards, nets):
         roster = rosters[boards[board_id]]
         if member_id in roster.members:
             people["board", board_id].add(member_id)
-            if roster.standing(member_id, arrived) == "teammate":
+            if _as_member(roster, member_id, arrived):
                 counted["board", board_id].add(member_id)
     control = await hours.net_control(db, nets)
     for row in await db.execute(
@@ -231,7 +243,7 @@ async def _attendance(db, rosters, boards, nets):
             .where(CheckIn.net_id.in_(nets), CheckIn.checked_in_at.is_not(None))):
         roster = rosters[nets[row.net_id]]
         for member_id, problem in roster.match(row, control[row.net_id]):
-            if problem is None and roster.standing(member_id, hours._utc(row.checked_in_at)) == "teammate":
+            if problem is None and _as_member(roster, member_id, hours._utc(row.checked_in_at)):
                 people["net", row.net_id].add(member_id)
                 counted["net", row.net_id].add(member_id)
     return people, counted

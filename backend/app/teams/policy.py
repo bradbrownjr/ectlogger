@@ -175,8 +175,8 @@ REGISTER: Dict[str, PolicyEntry] = {e.key: e for e in (
     # Shown as progress on the Exercises page (app/teams/exercises.py). Nothing
     # else reads them. Null, the default, is no goal: the ARES Plan (July 2025)
     # names no number.
-    PolicyEntry("exercises.team_goal", None, GRANT_TEAM_ADMIN, "5.16", "Exercises a year for the team"),
-    PolicyEntry("exercises.member_goal", None, GRANT_TEAM_ADMIN, "5.16", "Exercises a year for each member"),
+    PolicyEntry("exercises.team_goal", None, GRANT_TEAM_ADMIN, "5.16", "Goal for the team"),
+    PolicyEntry("exercises.member_goal", None, GRANT_TEAM_ADMIN, "5.16", "Goal for each member"),
 )}
 
 

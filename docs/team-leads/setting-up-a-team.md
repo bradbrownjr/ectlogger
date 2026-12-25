@@ -171,7 +171,7 @@ This changes who runs the team in ECTLogger. An ARES appointment still comes fro
 
 ## Settings
 
-Open **Settings** on the **Manage** page, change what you need, and click **Save**. The folding sections include **Team calendar**, **[Activities](/docs/team-leads/activities/)**, **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
+Open **Settings** on the **Manage** page, change what you need, and click **Save**. The folding sections include **Team calendar**, **[Activities](/docs/team-leads/activities/)**, **[Exercises](/docs/team-leads/exercises/)**, **Units**, **Members**, **Record reviews**, **Background check** and **Keeping records**. A section starts open when something in it is not at its default, and a folded one lists what you changed. A box shows "Default:" under it when you have changed it from the team's own default.
 
 <div class="table-scroll" markdown="1">
 
@@ -182,6 +182,7 @@ Open **Settings** on the **Manage** page, change what you need, and click **Save
 | Overdue after (minutes) | 60 | The check interval a new drill or activation [starts with](/docs/team-leads/activities/#find-anyone-overdue), 0 to 1440. 0 turns it off. The person starting one can change it for that one. Meetings and work sessions start with it off. |
 | Sign-in sheet layout | Plain headings | The [agency layout](/docs/team-leads/activities/#use-an-agencys-layout) a printed sign-in sheet starts with. It lists published layouts. |
 | Remove places, tasks and notes this many days after an activity or deployment closes | 90 | Under **Keeping records**, choose 30 to 3650 days or tick **Keep**. Visits, travel minutes and deployment answers stay. |
+| Goal for the team, Goal for each member | Not set | Exercises to hold, and to take part in, each year, 1 to 365. Shown on the [Exercises](/docs/team-leads/exercises/#set-goals-for-the-year) page. |
 | Unit level names | Section team: District, County. Team: Group | Names the levels units sit at. Up to three. Level 1 is required. The box under it shows your own team's starting names. |
 | Find people by name on sign-in tablets | On | Lets anyone at a [sign-in tablet](/docs/team-leads/activities/#set-up-a-sign-in-tablet) find a member by typing part of their name or callsign. Turn it off for a door the public uses, and the tablet shows only the QR code. |
 | First unit number to issue | Not set | The number **Issue next** starts from when the team has issued none, up to 999999. Without it, **Issue next** says "Set the first unit number in the team's settings first." See [Unit numbers](/docs/team-leads/the-roster/#unit-numbers). |
@@ -218,6 +219,7 @@ Under **What the section sees**, each switch saves as soon as you click it:
 - **Share capability counts** adds counts from active members' station reports to Capabilities. This switch is separate from EOC sharing.
 - **Share the monthly report** shows the section each month of your [monthly report](/docs/team-leads/monthly-report/#what-your-section-sees) once you mark it as submitted.
 - **Share section meeting attendance** shows who represented your team at [section meetings](/docs/team-leads/section-meetings/).
+- **Share this year's exercises** shows the section your [exercises](/docs/team-leads/exercises/#for-section-leaders), without members' names or the text of a report.
 
 They are all on by default. Only teammates are ever shared; Interested, Former and External records are not. The tab shows a **Preview** of what the section sees.
 

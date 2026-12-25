@@ -1183,6 +1183,15 @@ Tests: `backend/tests/test_teams_section_report.py`, with a month worked by hand
 
 Revision `0058` adds `team_section_meeting_counties` for entries made by the section. Writes take the section's team lock and check the entry version. The typed text uses the same encrypted field type as county sheet text. County removal and activity-import reversal explicitly remove these rows. Team purge follows their foreign keys. `test_teams_section_meetings.py` checks the query count as the grid grows, and `meeting_attendance_gate_cases.py` covers its routes.
 
+## Teams: the exercise year
+
+`app/teams/exercises.py` builds a team's calendar year for `GET /teams/{id}/exercises`; `year_page` is the one builder for the page, a section's counties and the CSV. An exercise is a drill, an activity with the `exercise` purpose, one marked `TeamExercise.counts_as_exercise`, or a net with a drill plan. A net and the first exercise linked to it are one line.
+
+- `TeamExercise` (revision `0064_team_exercises`) belongs to exactly one planned date, activity or net. `planned.py` moves it to the activity on start (`move_to_board`) and copies it, without the messages passed, to a series' next date (`copy_to_next`). Null means not entered, never zero.
+- Who took part is a confirmed arrival (`tag_boards.COUNTED`), or a net check-in matched by `hours.py::Roster.match`. A yearly count uses `_as_member`, which is looser than hours: a record made after the exercise still counts, because a new team enters its past exercises after its roster.
+- A section reads `county_line` and `county_summary` only, under `section_share.exercises`. Never add a link, a person or a place to them. `test_teams_exercises.py` compares the response key by key and checks the query count, and `exercise_gate_cases.py` covers the routes.
+- The types are FEMA HSEEP's (January 2020, tables 2.3 to 2.9), with a line each in `frontend/src/utils/exercises.ts`.
+
 ## Teams: section capabilities
 
 `app/teams/section_capabilities.py` defines the common capabilities and builds the grid and search over `county_sheets.county_teams`. `may_see_section_capabilities` follows `may_see_counties`. The JSON and CSV routes take an optional `q` JSON search. Without it, the backup power and tested switches apply to the common columns.

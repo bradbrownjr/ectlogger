@@ -244,6 +244,8 @@ Whoever ran the activity, team administrators and whole-team roster managers can
 
 The report asks what went well, what to improve and what happens next. Those are the parts of FEMA's After-Action Report and Improvement Plan: strengths, areas for improvement and corrective actions. For a task with a person and a due date, add an [open action](/docs/team-leads/open-actions/).
 
+For a drill or another exercise, **Write up**, then **Exercise details** holds its type and the messages passed. They are listed with the year's other [exercises](/docs/team-leads/exercises/#add-the-details).
+
 The list of past activities marks the ones with notes or a report. If someone else saves while you're writing, your save is refused so theirs isn't lost. Copy your text, open it again and add to theirs.
 
 ## Set up a sign-in tablet

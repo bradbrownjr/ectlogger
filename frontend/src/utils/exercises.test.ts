@@ -22,5 +22,7 @@ describe('exercise words', () => {
       'Functional · Deployed, On the air from home · 6 took part · Messages: 18 of 20 · Report: not yet · 2 to fix');
     expect(exerciseSummary({ ...line, status: 'planned', exercise_type: null, modes: [], took_part: 0, message_goal: null,
       messages_passed: null, report_written: null, to_fix: 0 })).toBe('Planned');
+    expect(exerciseSummary({ ...line, status: 'planned', messages_passed: null, report_written: null, to_fix: 0 }))
+      .toBe('Planned · Functional · Deployed, On the air from home · Message goal: 20');
   });
 });

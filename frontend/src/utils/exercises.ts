@@ -24,6 +24,12 @@ export function messagesText({ messages_passed: passed, message_goal: goal }: Pi
   return goal === null ? String(passed) : `${passed} of ${goal}`;
 }
 
+/** The same with its label, for a line with no column headings: "Messages: 18 of 20", "Message goal: 20". */
+export function messagesLine(line: Pick<ExerciseLine, 'messages_passed' | 'message_goal'>) {
+  if (line.messages_passed === null) return line.message_goal === null ? '' : `Message goal: ${line.message_goal}`;
+  return `Messages: ${messagesText(line)}`;
+}
+
 export const reportText = (written: boolean | null) => written === null ? '' : written ? 'Written' : 'Not yet';
 
 /** "3 of 4", or "3" with no goal. */
@@ -33,13 +39,12 @@ export const countyStatus: Record<ExerciseCounty['status'], string> = { shared: 
 
 /** One exercise on one line, for a list with no columns. Blank parts are left out. */
 export function exerciseSummary(line: ExerciseLine) {
-  const messages = messagesText(line);
   const planned = line.status === 'planned';
   return [
     planned ? 'Planned' : line.status === 'started' && 'In progress',
     typeLabel(line.exercise_type), line.modes.map((mode) => exerciseModes[mode]).join(', '),
     !planned && `${line.took_part} took part`,
-    messages && `Messages: ${messages}`,
+    messagesLine(line),
     line.report_written !== null && `Report: ${reportText(line.report_written).toLowerCase()}`,
     line.to_fix > 0 && `${line.to_fix} to fix`,
   ].filter(Boolean).join(' · ');

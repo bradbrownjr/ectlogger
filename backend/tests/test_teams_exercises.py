@@ -193,6 +193,22 @@ async def test_only_confirmed_arrivals_and_members_own_check_ins_count(client, x
     assert not any(counts[sign] for sign in ("N1WAIT", "N1VOID", "N1ROAD", "N1TYPED"))
 
 
+async def test_a_record_made_later_still_counts_its_member_but_not_a_guest_or_prospect(client, x):
+    """A team new to ECTLogger adds this year's exercises after its roster."""
+    board, net = await drill(x, "Board"), await drill_net(x, "04-10 18:00", "04-10 20:00")
+    later = local("06-01 12:00")
+    people = {sign: await x.w.person(sign, created=later, **more) for sign, more in {
+        "N1NEW": {}, "N1JOIN": {"joined": later.date()}, "N1GUEST": {"stage": "external"}, "N1PROS": {"stage": "interested"}}.items()}
+    for person in people.values():
+        await x.w.visit(board, person, "03-10 18:00", "03-10 19:00")
+        await x.w.check_in(net, person, "04-10 18:00", by="self")
+    data = await page(client, x, "team_admin")
+    assert {line["name"]: line["took_part"] for line in data["exercises"]} == {"Net": 2, "Board": 4}
+    counts = {person["callsign"]: person["count"] for person in data["members"]}
+    assert (counts["N1NEW"], counts["N1JOIN"]) == (2, 2)
+    assert not {"N1GUEST", "N1PROS"} & set(counts)
+
+
 async def test_who_reads_the_names(client, x):
     board = await drill(x, "Finished")
     await drill(x, "Under way", closed=None, opened="03-11 18:00")
