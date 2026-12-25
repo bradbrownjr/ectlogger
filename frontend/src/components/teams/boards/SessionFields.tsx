@@ -74,7 +74,8 @@ export function SessionDetails({ session }: { session?: TrainingSession | null }
   if (!session) return null;
   const trainers = sessionTrainers(session);
   return <>
-    {session.courses.length > 0 && <Typography variant="body2">{session.courses.map(course => course.name).join(', ')}</Typography>}
-    {trainers && <Typography variant="body2">Trainer · {trainers}</Typography>}
+    {/* A line each: course titles have commas in them. */}
+    {session.courses.map(course => <Typography key={creditCourseKey(course)} variant="body2">{course.name}</Typography>)}
+    {trainers && <Typography variant="body2">Trainer: {trainers}</Typography>}
   </>;
 }

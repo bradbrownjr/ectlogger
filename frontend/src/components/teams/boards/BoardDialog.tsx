@@ -224,7 +224,7 @@ export default function BoardDialog({ team, board, locations, checkMinutes, comm
     {/* Voiding the last confirmed visit may also remove its training records. */}
     {kind === 'void' && credit && <Alert severity="info">
       {credit.count} {credit.count === 1 ? 'training record came' : 'training records came'} from this activity.
-      {credit.courses.length > 0 && <Typography variant="body2">{credit.courses.join(', ')}</Typography>}
+      {credit.courses.map(course => <Typography key={course} variant="body2">{course}</Typography>)}
       {credit.may_remove ? <RadioGroup aria-label="Training credit" value={creditChoice === undefined ? '' : String(creditChoice)}
         onChange={(_, value) => setCreditChoice(value === 'true')}>
         <FormControlLabel value="false" control={<Radio />} label="Keep training credit" />

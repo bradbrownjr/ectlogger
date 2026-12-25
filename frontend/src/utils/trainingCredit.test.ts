@@ -31,7 +31,7 @@ describe('activity training', () => {
     } as Planned;
     expect(comingTraining([plan, { ...plan, cancelled: true }, { ...plan, past: true },
       { ...plan, purposes: ['exercise'] }])).toEqual([plan]);
-    expect(planEvent(2, plan, 'https://example.test').description).toBe('Bring a radio\nIS-100, Winlink');
+    expect(planEvent(2, plan, 'https://example.test').description).toBe('Bring a radio\nIS-100\nWinlink');
     expect(planEvent(2, { ...plan, training_session: null }, 'https://example.test').description).toBe('Bring a radio');
   });
 });

@@ -312,7 +312,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
           <SessionDetails session={view.training_session} />
           {view.training_credit && <Typography variant="body2">
             {view.training_credit.count} {view.training_credit.count === 1 ? 'person has' : 'people have'} training credit
-            {view.training_credit.people.length > 0 && ` · ${view.training_credit.people.map(personLabel).join(', ')}`}
+            {view.training_credit.people.length > 0 && `: ${view.training_credit.people.map(personLabel).join(', ')}`}
           </Typography>}
           {actions.give_training_credit && <Box>
             <Button onClick={() => setCreditOpen(true)}>Give training credit</Button>
