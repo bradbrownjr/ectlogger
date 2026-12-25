@@ -95,11 +95,13 @@ async def load_ncs_rows(
         .where(NetRole.net_id.in_(net_ids))
         .where(NetRole.role == "NCS")
         .where(NetRole.is_active == True)  # noqa: E712
+        .order_by(NetRole.id)  # settles two given in the same second
     )
     callsign_rows = await db.execute(
         select(NetCallsignRole.net_id, NetCallsignRole.assigned_at, NetCallsignRole.callsign)
         .where(NetCallsignRole.net_id.in_(net_ids))
         .where(NetCallsignRole.role == "NCS")
+        .order_by(NetCallsignRole.id)
     )
     merged: list = [(net_id, assigned_at, NcsCredit(callsign, name, user_id))
                     for net_id, assigned_at, callsign, name, user_id in account_rows.all()]

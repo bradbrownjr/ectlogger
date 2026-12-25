@@ -265,8 +265,14 @@ async def test_a_pause_worked_out_as_the_net_closed(client, db, owner, mail, fir
     assert (await row(db, net_id)).paused_at is None
 
 
-async def test_the_order_rows_come_back_in_is_not_a_change(client, db, owner, mail, factory):
+async def test_the_order_rows_come_back_in_is_not_a_change(client, db, owner, other, mail, factory):
     net_id = await ran(client, db, owner, propagation_logging_enabled=True)
+    # Two NCS given in the same second, as on eight real nets
+    await check_in(client, other, net_id, other.callsign)
+    await db.execute(text("delete from net_roles"))
+    when = datetime.utcnow().replace(microsecond=0)
+    db.add_all([NetRole(net_id=net_id, user_id=u.id, role="NCS", assigned_at=when) for u in (owner, other)])
+    await db.commit()
     rows = (await db.scalars(select(CheckIn).order_by(CheckIn.id))).all()
     for heard in rows[1:]:
         db.add(CanHearReport(net_id=net_id, reporter_check_in_id=rows[0].id, heard_check_in_id=heard.id,
@@ -280,6 +286,7 @@ async def test_the_order_rows_come_back_in_is_not_a_change(client, db, owner, ma
             log = await net_closure.load_net_log(session, await reload_net(session, net_id))
             digests.add(log_digest(log))
             orders.append([r.heard_check_in_id for r in log.can_hear_reports])
+        assert log.ncs_callsign == f"{owner.callsign}, {other.callsign}"
     assert orders[0] == orders[1][::-1] and len(orders[0]) > 1
     assert digests == {(await row(db, net_id)).log_emailed_digest}
 
