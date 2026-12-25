@@ -45,6 +45,7 @@ MARKERS = {
     "eoc_radio": "Team B EOC",
     "monthly_report": "form2-details-marker",
     "meeting_attendance": "Rep Remy",
+    "capabilities": '"member_status":"shared"',
 }
 CALENDAR = "Shared plan marker"
 # Never in anything a section reads, whatever is shared.
@@ -125,6 +126,8 @@ async def section_reads(client, w, actor="s_admin", section=None):
         "counties": (s + "/counties", {}), "workbook": (s + "/counties/workbook", {}),
         "report": (s + "/section-report", {"month": MONTH}), "report csv": (s + "/section-report.csv", {"month": MONTH}),
         "attendance": (s + "/meeting-attendance", {}), "attendance csv": (s + "/meeting-attendance.csv", {}),
+        "capabilities": (s + "/capabilities", {}), "capabilities csv": (s + "/capabilities.csv", {}),
+        "search": (s + "/capabilities", {"q": '{"modes":["Packet"]}'}),
         "calendar": (s + "/calendar", DATES), "calendar file": (s + "/calendar/download.ics", DATES),
     }
     out = {}
@@ -204,17 +207,15 @@ async def test_each_share_can_be_turned_off_by_itself(client, db):
         reads = await section_reads(client, w)
         left = places(reads, marker)
         assert left <= STILL_THERE.get(key, set()), (key, left)
-        # Turning one off takes nothing else away, except what rides on it.
+        # Turning one off takes nothing else away.
         for other, other_marker in MARKERS.items():
-            if other != key and other not in RIDES_ON.get(key, ()):
+            if other != key:
                 assert places(reads, other_marker), (key, "also hid", other)
         await _set_share(db, w, key, True)
 
 
 # A leader is on the member list too, and a representative is a leader.
 STILL_THERE = {"leadership": {"share"}, "member_list": set(), "meeting_attendance": {"share", "sheet", "counties", "workbook"}}
-# The EOC lines are part of the county sheet.
-RIDES_ON = {"county_sheet": ("eoc_radio",)}
 
 
 @pytest.mark.parametrize("ending", ["ended", "pending", "archived"])
@@ -236,7 +237,7 @@ async def test_another_sections_leader_reads_nothing(client, db):
     for marker in (*MARKERS.values(), CALENDAR, "agreed@example.com", *NEVER):
         assert not places(reads, marker), (marker, places(reads, marker))
     for path in ("/counties", "/counties/workbook", "/section-report", "/section-report.csv", "/meeting-attendance",
-                 "/meeting-attendance.csv"):
+                 "/meeting-attendance.csv", "/capabilities", "/capabilities.csv"):
         response = await client.get(f"/api/teams/{w.S}{path}", headers=gate._headers(w.uid["t_admin"]))
         assert response.status_code in (403, 404), (path, response.status_code)
 
@@ -252,7 +253,7 @@ async def test_only_the_sections_leaders_hold_the_access(client, db):
     async def refused(actor):
         for path in (f"{w.B}/section-share", f"{w.B}/county-sheet", f"{w.S}/counties", f"{w.S}/counties/workbook",
                      f"{w.S}/section-report", f"{w.S}/section-report.csv", f"{w.S}/meeting-attendance",
-                     f"{w.S}/meeting-attendance.csv"):
+                     f"{w.S}/meeting-attendance.csv", f"{w.S}/capabilities", f"{w.S}/capabilities.csv"):
             response = await client.get(f"/api/teams/{path}", headers=gate._headers(w.uid[actor]))
             assert response.status_code in (403, 404), (actor, path, response.status_code)
 
