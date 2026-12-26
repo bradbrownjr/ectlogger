@@ -21,10 +21,9 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 
 | Feature | What it means for you | Stage | Design notes |
 |---|---|---|---|
-| [Team Management (Teams)](#team-management-module) | Roster, readiness, equipment custody, deployments, and incident planning for an ARES or SKYWARN team, with nets and activities counted toward the team's ARES reporting. A Section Emergency Coordinator sees every county's sheet, calendar and monthly report in one place. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [callouts](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md), [assets](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md), [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
-| [Team binder additions](#team-binder-additions) | Put your library's PDF files in the team binder, along with your own stations and training. | Planned | — |
+| [More for Teams](#team-management-module) | An opening status report for a section net, the yearly CERT report, a quick-start plan for each scenario, and incident planning with the ICS forms that go with it. | Planned | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) (hub; also [incident planner](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)) |
 | [Public Service Event Support](#public-service-event-support) | Run a parade, race, or other public event with posts, volunteer shifts, and tactical callsigns, all in one place. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/PUBLIC-SERVICE-EVENTS.md) |
-| [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
+| [Crediting supporters](#crediting-supporters) | Thank the people who help pay for a hosted instance, if they want to be named. | Designing | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
 | [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
 | [QRZ callsign lookup](#qrz-callsign-lookup) | Fill in a station's name and location from QRZ.com when it checks in, on nets that turn it on. | Designing | — |
@@ -33,7 +32,7 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Incident log and situational awareness feed](#incident-operations-log--situational-awareness-feed) | Log what you hear once, then get an ICS-214, a spreadsheet row, and a chat post from it. | Designing | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
 | [Agency liaison access](#agency-liaison-access) | Give a served agency's staff a limited account for one incident, with no view of your roster. | Designing | — |
 | [Account deletion and erasure](#account-deletion-anonymization--right-to-erasure) | Deleting an account keeps the net history intact, and a separate action erases personal data on request. | Designing | — |
-| [Offline-capable web app](#offline-capable-web-client-pwa) | Open the app and run a net with no connection at all, even after a reload. Check-ins through a dropped connection come first, as their own item above. | Long-term | — |
+| [Offline-capable web app](#offline-capable-web-client-pwa) | Open the app and run a net with no connection at all, even after a reload. Check-ins you enter while a connection is down already wait and send themselves. | Long-term | — |
 | [Desktop app](#native-desktop-client) | A standalone net control program for Windows, macOS, and Linux. Likely replaced by the offline web app. | Long-term | — |
 | [Terminal and packet client](#tui--packet-client) | Run a net from a text terminal, or over a slow packet radio link. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TUI-PACKET-CLIENT.md) |
 | [Terminal over SSH](#ssh-hosted-tui) | Run `ssh ectlogger.us` and use a text version of the app with nothing to install. | Long-term | [Design notes](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/SSH-HOSTED-TUI.md) |
@@ -54,187 +53,36 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 
 ### Team Management Module
 
-**✨ Teams — ARES/SKYWARN team roster, readiness, equipment custody, callouts, and ARRL Form 2 support** *(KC1JMH)*
-**Docs:** team-leads (new path), operators (joining a team, your team record), admins (support access in admin mode), reference (team stages and permissions, glossary, emails).
+**✨ What is left of Teams** *(KC1JMH)*
+**Docs:** team-leads, reference.
 
-Full spec and design notes, in four interlinked documents. The hub is the entry point; section numbers are global across all four:
+Teams itself has shipped. The guide for it is [Team leads](/docs/team-leads/), and how it is built is in [DEVELOPMENT.md](https://github.com/bradbrownjr/ectlogger/blob/main/docs/DEVELOPMENT.md) ("Teams" sections). The design is in four documents whose section numbers run across all of them:
 
-- [`TEAM-MANAGEMENT-NOTES.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) — hub. Problem, scope, personas, user stories, data model, permissions, privacy, guided setup and the policy register, phase overview, references. Phases M0, M1, M1B, M2, M3, M4.
-- [`TEAM-ACTIVATION-CALLOUTS.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md) — activation authority and PACE, the tag board, optional SMS, procedure library. Phases M1A, M3B.
-- [`TEAM-ASSETS-CUSTODY.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md) — asset register, kit manifests, custody, maintenance, SWR sweeps. Phase M3A.
-- [`TEAM-INCIDENT-PLANNER.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md) — plan context, requirements, staffing integration, ICS package. Phases M5, M6.
+- [`TEAM-MANAGEMENT-NOTES.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md), the hub, with the exit criteria in section 10
+- [`TEAM-ACTIVATION-CALLOUTS.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ACTIVATION-CALLOUTS.md)
+- [`TEAM-ASSETS-CUSTODY.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-ASSETS-CUSTODY.md)
+- [`TEAM-INCIDENT-PLANNER.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-INCIDENT-PLANNER.md)
 
-Summary: a new **Teams** section (menu between Schedule and Stats) to replace spreadsheet-based ARES/SKYWARN team tracking with a role-controlled, self-service platform. Members manage their own profiles; team managers handle roster, approvals, and reporting. Net participation rolls up to team records. Designed to facilitate ARES Form 2 and EMA hour reporting.
+Package IDs are stable and go in commit messages. A prompt for one carries the sections in its Reads column, the four standing rules from section 10, the one invariant it must not break, and its exit test.
 
-The concept has since grown well past a roster. It now also covers station capabilities and demonstrated readiness, team equipment inventory and custody, per-item maintenance and antenna sweep records, versioned procedures and PACE plans, radio and optional SMS callouts, a tag board for presence accountability, task books and training schedules, deployment packets and personnel accountability, and a communications-planning layer that shares the Events staffing workflow. It is the largest single feature proposed for this app.
-
-**The tag board (phase M1A) is the cheapest operationally useful piece and should ship right after the roster.** The app currently has no way to record who is physically where unless a net is running, and a net check-in records a station being on the air, not a person being in a place — a non-radio volunteer or an unlicensed helper has no reason to be in a net log at all but still has to be accounted for. A tag board answers "who is where" with no net, no event, no plan, and no radio. It depends on M1 alone. See `TEAM-ACTIVATION-CALLOUTS.md` section 5.19. Its one hard invariant: **a tag never creates a check-in and a check-in never creates a tag**, and nobody is ever automatically tagged out. M1A also feeds the served agency's attendance records from the board. Cumberland County EMA collects attendance on a custom local participant roster (not ICS-211, though EMPG's cost match is why it asks for name, date, times, and activity), and every sheet is then **transcribed into a master spreadsheet holding every team's attendance** — so the retyping is the real cost, and exporting the board's own rows in the agency's column mapping is the real deliverable; the rendered paper sheet is the secondary one. Three things make it non-trivial, all designed rather than deferred: round-trip travel time is carried alongside a presence duration and never added to it, re-exporting a board must read as a re-run rather than silently doubling rows in a spreadsheet this app cannot see, and the agency staff filling half the room are recorded as external participants without joining the roster.
-
-**Guided setup for the EC standing the team up (phase M1B).** This module silently defaults roughly two dozen per-team policy decisions the moment a team record is created — whether the en-route tag state exists, who may open a tag board, how long whereabouts detail is retained, what the organizational levels are called, which training rules apply. A default nobody was shown is not a policy. M1B adds a **policy register** listing every one of those settings with its value, its default, and the section that governs it, plus a catalog of **sourced ICS and ARES hints** attached to the decisions they bear on. Three rules make it safe: setup is always skippable and a team that never opens it works on safe defaults; a hint may never block a save, disable a field, or be consulted by a permission check; and each hint states whether its source *requires*, *recommends*, *delegates*, or merely *exemplifies* — never collapsing those four, because rendering a delegated question as a requirement invents a national standard that does not exist. The register itself is M1 schema (a setting added after teams exist is a migration plus a guess); M1B is the stepper, the catalog, and the decision log over it. See `TEAM-MANAGEMENT-NOTES.md` section 5.20.
-
-Also carries the Teams-dependent half of "can hear" station-to-station coverage logging (shipped 2026-08-02, see `CHANGELOG.md`) — named team locations (shelters, EOCs), location-to-location coverage, and Coverage Assessment reporting for team managers. See `TEAM-MANAGEMENT-NOTES.md` section 5.6; the per-net capture it builds on has already shipped and is not blocked by this module.
-
-**Phases and model assignment.** The concept's section 10 is authoritative and carries the exit criteria; this is the index. Phase labels are **M0-M6 (plus M1A, M1B, M1C, M3A, M3B), phases of this module** — not roadmap tiers. "Teams phase M3" is unambiguous; "Milestone 3" is not, since this whole module is one item on this page.
-
-One tier for a module this size is wrong in both directions: it overpays for the mechanical parts and underinvests in the six places where a silent bug is expensive. The split follows **Opus writes the schema and the invariants, Sonnet builds against them, Haiku fills in repeated instances of an established pattern.**
-
-| Phase | Delivers | Model |
-|---|---|---|
-| M0 | Discovery: data dictionary, permission matrix, sample import, pilot scenarios | Human conversation with **Opus**; not an implementation task |
-| M1 | Team/unit records, membership lifecycle, scoped grants, audited claims, the policy register and its defaults | **Opus** schema, permission helper, and register; **Sonnet** UI/CRUD; **Opus review gate** |
-| M1A | Tag board: presence occasions, tag in/out, places, live view, guarded close | **Opus** presence state model and its relation to the canonical hours sources; **Sonnet** board UI, tagging, live updates, exports; **Opus review gate on the presence model**. Depends on M1 alone |
-| M1B | Guided team setup, doctrine hint catalog, policy decisions, SOP-draft export | **Sonnet** throughout — a stepper over an existing settings table, a read-only catalog, and a decision log are established patterns here; **Haiku** for further hint entries once the four-strength shape is verified. Depends on M1 alone |
-| M1C | Section coordinator tools: EOC radio capabilities, the opening status report, and the exercise year | **Opus** for what crosses from a team to its section, EOC stations; **Sonnet** for the status board, and exercise year; **Opus review gate on the section's read access**. The first two packages depend on M1 alone; each later one names what it waits for |
-| M2 | Intake, assisted maintenance, CSV import catalog, freshness/reminders | **Opus** import/identity engine; **Sonnet** forms and batch UI; **Haiku** template and field-guide files; **Opus review gate on commit path** |
-| M3 | Training, task books, station configurations and capabilities, roster search | **Opus** capability model and match semantics; **Sonnet** catalogs, views, exports; **Haiku** additional saved views |
-| M3A | Asset register, kits, custody, maintenance schedules, SWR sweeps | **Opus** containment and the checkout transaction; **Sonnet** registration, manifests, queues; **Opus review gate on handoff** |
-| M3B | Procedures, PACE cards, alert stages, radio callouts; then optional Twilio SMS | **Sonnet** for everything except SMS; **Opus** for consent, check-at-send, and webhook validation; **Opus review gate on the webhook** |
-| M4 | Net/team association, participation attribution, report adapters, coverage | **Opus** attribution rule (time handling, now over **three** canonical actual-time sources: net check-in, Events shift, and M1A tag); **Sonnet** adapters, exports, coverage rollups |
-| M5 | Plan objectives, requirements, candidate matching, reservations, packets | **Opus** reservation conflict model (reuse M3A's answer); **Sonnet** wizard and Events wiring |
-| M6 | Reviewed ICS-202/204/205/205A package, versioning, after-action actions | **Sonnet** reusing Events builders; **Haiku** additional form mappings |
-
-**M1-M3 are the membership MVP** and independently replace the spreadsheet. **M1A is the shortest path from a roster to something a team can run an activation with**, and needs nothing but M1. **M1B is the cheapest useful thing for the person standing the team up**, and is almost entirely content and forms over a register M1 already had to build. M1A, M1B, M3A, and M3B are each independently shippable and depend on none of the others. Only M5 and M6 require Events.
-
-**Sequencing against the prerequisites above.** Teams tables are Alembic revisions (adopted 2026-12-06, see DEVELOPMENT.md "Database Migrations"). *UTC-Aware Datetime Hardening* should land first — Teams adds dozens of dated columns, and adding them naive means they join the sweep that item exists to end. It does not block M0, which is pure discovery and can start any time.
-
----
-
-#### Build Plan
-
-The phase table above says what each phase delivers and which tier should build it. This is the execution index: the same work broken into packages small enough to hand to one sub-agent in one sitting, each with its model, its thinking level, and the specific sections it needs to read. Section 10 of `TEAM-MANAGEMENT-NOTES.md` remains authoritative for exit criteria; nothing below replaces them, and where this index and a phase's exit criteria disagree, the criteria win.
-
-Package IDs are stable and are meant to appear in commit messages and branch names. `M1A-3` means the same thing a year from now, and a phase that gains a package appends rather than renumbering.
-
-**Before package one.** Three things are true before any of this starts, and none of them is negotiable by a sub-agent that does not know about them:
-
-1. *UTC-Aware Datetime Hardening* has landed, and every Teams table is an Alembic revision (`backend/alembic/versions/`). Teams adds dozens of dated columns; adding them naive means they join the sweep that item exists to end.
-2. M0 has exited. Its output is the specification every later package is measured against, and it is a conversation, not an implementation task.
-3. All of it lands on a long-running `feature/teams` branch per the Long-Running Feature Branches rules in `.github/copilot-instructions.md`: every phase is commits on that branch, beta tests from the branch, and the merge to `main` happens only once beta confirms. No changelog entry is written until that merge deploys to production, dated for the actual deploy day. Incidental bug fixes made to get a phase shippable are not separate changelog items.
-
-**What a package prompt contains, and what it must not.** The four concept documents run about 2,700 lines. Pasting the set into every sub-agent prompt is the largest avoidable cost in this module, and it also buries the two paragraphs that actually govern the work. The Reads column below names the sections a package needs; the prompt carries those sections, not the set. Section numbers are global across the four documents, so a bare section number resolves through any of their Document Maps. Alongside the named sections, every prompt regardless of tier carries:
-
-- **The four standing rules from section 10** — never invent a fact to fill a blank, never let one workflow grant another's authority, reuse before adding, stop at the phase boundary. They are short, and they are precisely the assumptions a model reading one section in isolation will otherwise make.
-- **The one invariant this package must not break**, written as a single sentence. If it takes a paragraph, the package is two packages.
-- **The exit test that proves it**, lifted from the phase's exit criteria.
-- **The codebase pattern it builds against, named rather than explained** — `DEVELOPMENT.md` "Backend router-split (facade) pattern", `permissions.py`, `ConnectionManager`, the migration template. Naming a pattern the agent can read costs a line; describing it costs a page and drifts from the code.
-
-A package that cannot be briefed this way is too large. Split it.
-
-**M0 — Discovery.**
+**Ready to build.**
 
 | # | Package | Model | Think | Reads |
 |---|---|---|---|---|
-| M0-1 | Data dictionary, permission matrix, sample import and mapping, pilot scenarios, prioritized report/form checklist | Opus, in conversation | ultrathink | 10 (M0), 11 |
-
-**M1 — Team and Membership Foundation.** The foundation every other phase builds on, and the one place where a quiet mistake is unrecoverable rather than expensive.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M1-1 | Schema: team, unit, membership, grant, claim, audit, and the policy register with every default it decides | Opus | ultrathink | 6.1, 6.2, 5.2, 5.8, 5.20 |
-| M1-2 | Team permission helper: scoped grants, unit delegation, field-level read/write, lifecycle suppression | Opus | ultrathink | 7, 8, 5.2 |
-| M1-3 | Additive migrations valid on both upgraded and fresh installations | Sonnet | think hard | 6.1, migration template |
-| M1-4 | Router facade plus membership and application lifecycle endpoints, written against the helper | Sonnet | think | 5.2, 5.3 |
-| M1-5 | Teams navigation, discovery and privacy settings, roster, member detail, manager-created records | Sonnet | think | 5.1, 5.7, 5.8 |
-| M1-6 | Audited record claims, concurrency checks, core export and retention controls | Sonnet | think hard | 5.3, 8 |
-| M1-G | **Gate:** the permission helper, probed directly through the API with revoked grants and altered team identifiers | Opus | ultrathink | 7, 8, release checklist |
-| M1-8 | Team creation follows the schedule creation limits (Brad, 2026-12-18; ships with v2): the same account-age and net-participation minimums and the same admin early access, from one shared check in `templates_core.py::check_schedule_creation_eligibility` generalized rather than copied; the daily limit counts teams separately from schedules; New team asks first and offers Request early access like New schedule; the walkthrough, early-access emails and the admin settings say nets and teams | Sonnet | think | 5.20 |
-
-**M1A — Tag Board and Presence Accountability.** Depends on M1 alone and is the shortest path from a roster to something usable on activation day.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M1A-1 | Presence state model and its relationship to `CheckIn` and the Events shift; the board and tag invariants | Opus | ultrathink | 5.19, 5.5, 6.1 |
-| M1A-2 | Named `TeamLocation` records pulled forward from M4, names only, no coverage | Sonnet | none | 5.6 (named locations) |
-| M1A-3 | Board open and guarded close with keeper handover; tag in and out; assisted tagging carrying recorder and channel | Sonnet | think | 5.19 |
-| M1A-4 | Live board over `ConnectionManager`, server-originated events only, broadcast by the route handler after the write | Sonnet | think | 5.19, WebSocket table |
-| M1A-5 | Raw row export with a stable board-plus-membership row identity and a recorded export receipt | Sonnet | think hard | 5.19, 6.1 |
-| M1A-6 | Rendered agency roster: populated from membership, printable blank with expected attendees, agency text verbatim | Sonnet | think | 5.19, 5.8 |
-| M1A-7 | Overdue surfacing with no automatic state change; external-participant stage | Sonnet | think | 5.19 |
-| M1A-8 | Team participation join on the incident record, and the cross-team record visibility setting, default off | Opus | ultrathink | 5.19, 7, 8, Incident Operations Log |
-| M1A-9 | Meeting boards (Brad, 2026-12-18): a board opened as a meeting, live, on the Team page only. Members tag themselves in on the web; any attendee tagged in may tag another attendee out (recorded as theirs, in person); the keeper may tag everyone out at once at the end. The board shows a QR code attendees scan to open it on their phone and tag themselves in or out after signing in; opening the link never tags anyone by itself. Attendee tag-out and tag-everyone-out are never offered on a field or incident board, where the guarded close stays. Feeds M4 hours like any board | Sonnet | think hard | 5.19 |
-| M1A-10 | Team sign-in tablet (Brad, 2026-12-18): a team admin pairs a device to the team with a one-time, short-lived code, typed or scanned as a QR code; it can only search the roster by name or callsign and tag people in and out of the open meeting board, never read anything else; shows the meeting's QR code for attendees' own phones; revocable; every change recorded as made at that device | Opus | ultrathink | 5.19, 7, 8 |
-| M1A-11 | Activities (Brad, 2026-12-22): the Tag Board tab becomes **Activities** and always opens to the list; several may be open at once, with a prompt before starting another; a person is tagged in to one at a time, and moving asks first; **Start an activity** offers Meeting, Drill, Activation or Work session; a tablet is set to one meeting; logging a past meeting is for team administrators and roster managers; old links and QR codes keep working | Opus | think hard | 5.19 |
-| M1A-12 | Planned activities (Brad, 2026-12-23): **Plan an activity** for any kind, repeating or not, with its QR code ready to print; **Coming up**, and the last of each kind; notes and an after-action report, typed or attached, that every teammate can read; **Add a past activity** for any kind | Opus | think hard | |
-| M1A-G | **Gate:** the presence model; tag and check-in independence tested in both directions; smoke test against "at most one open tag per person", across every open activity | Opus | ultrathink | ACT validation focus |
-
-**M1B — Guided Setup, Policy Register, and Doctrine Hints.** Depends on M1 alone. Almost entirely content and forms over a register M1 already had to build, which is why it carries no Opus package.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M1B-1 | Setup stepper over the register: skippable, resumable, every step re-enterable later, deputy or successor first | Sonnet | think | 5.20 |
-| M1B-2 | Hint catalog schema and the first hints, one of each strength, rendering visibly differently from one another | Sonnet | think hard | 5.20 (hint shape) |
-| M1B-3 | Decision log: value, responding hint, deciding member, date, rationale; a decision to differ is a complete outcome | Sonnet | think | 5.20 |
-| M1B-4 | Quick-Start scaffold against the 5.14 agency and PACE records, and the draft SOP export | Sonnet | think | 5.20, 5.14, 5.18 |
-| M1B-5 | Remaining hint entries and the 5.16 training catalog seed, with the IS-200/IS-800 edition conflict left visible | Haiku | none | 5.20 (catalog), 5.16 |
-| M1B-6 | **Adversarial check:** attempt to make a hint of each strength block a save, disable a field, or change a permission outcome, and report what was attempted | Sonnet | think hard | M1B exit criteria |
-
-**M1C — Section Coordinator Tools.** What Maine's Section Emergency Coordinator asked the county ECs for in December 2026, matched to what Teams has in hub section 5.23. Section links, the shares, the county sheets, the section's directory, its calendar and the Form 4 roll-up are built ([County sheets](/docs/team-leads/county-sheets/), [Section calendar](/docs/team-leads/section-calendar/), [Section report](/docs/team-leads/section-report/)); nothing below is.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M1C-4 | Capability summary for the section: counts per county and a search across counties ("HF Winlink on backup power"), showing reported and tested separately. No member names; the request for help goes to that county's EC | Sonnet | think hard | 5.10, 5.22, 5.23 |
 | M1C-6 | Opening status report: on a section net, a board with a line per county and a short plain-language check sheet for the operational period. Counties are called first. Net control fills it in by voice, or the county's own station does; earlier reports are kept; prints as a blank sheet. The questions are the section's to set. Settle the default list after the SEC publishes his | Opus | think hard | 5.14, 5.23, [incident planner](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-INCIDENT-PLANNER.md) |
-| M1C-7 | Exercise year: the section's and each team's planned exercises with type and scope (tabletop, on the air from home, deployed), who took part, messages passed against the goal, and what to fix. Field Day can count. Yearly goals per person and per team are shown as progress and block nothing. Built on drill plans. Waits for M1A and M4-1 | Sonnet | think hard | 5.5, 5.16, 5.23 |
-| M1C-8 | Section meetings: attendance by county from a meeting board, the EC or the named alternate counted as the county present. Waits for M1A-9 and the deputy record in M1B-1 | Sonnet | think | 5.19, 5.22 |
-| M1C-G | **Gate:** what a section leader can read, probed through the API: another section, an ended link, each share turned off, a member who did not agree, EMA site lists, and the workbook and calendar feed as well as the pages | Opus | ultrathink | 5.22, 7, 8 |
-
-**M2 — Onboarding, Import, and Freshness.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M2-1 | Import engine: identity matching, idempotent re-import, blank-means-unknown, reversal semantics | Opus | ultrathink | 5.11 |
-| M2-2 | Mapping, preview, and reconciliation flow with typed local fields and correction downloads | Sonnet | think | 5.11 |
-| M2-3 | Self-service intake, progressive profile editing, saved drafts, optional invites, assisted update | Sonnet | think | 5.7 |
-| M2-4 | Last-confirmed indicators, review queues, reminders on the existing email patterns | Sonnet | think | 5.11, email patterns |
-| M2-5 | Versioned blank and example CSV files and field guides, once the columns are settled | Haiku | none | 5.11 (import catalog) |
-| M2-G | **Gate:** the commit path, with a reversal after later edits, a partial batch, and a concurrent edit | Opus | ultrathink | 5.11, release checklist |
-
-**M3 — Training, Readiness, and Capability Search.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M3-1 | Capability and configuration model with AND/OR match semantics | Opus | ultrathink | 5.9, 5.10 |
-| M3-2 | Training catalog, records, reviewer workflow, task books, equivalencies, training calendar | Sonnet | think | 5.9, 5.16 |
-| M3-3 | Personal equipment and operating configurations: Home, Vehicles, Deployable, with shared physical-item references | Sonnet | think hard | 5.9 (equipment) |
-| M3-4 | Roster search, AND/OR filters, match explanations, scoped exports, indexes from representative queries | Sonnet | think | 5.10 |
-| M3-5 | Additional saved views and the training, equipment, and capability CSV templates | Haiku | none | 5.10, 5.11 |
-
-**M3A — Team Asset Register and Custody.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M3A-1 | Containment, custody state, and the checkout, transfer, and return transaction | Opus | ultrathink | 5.13 (custody) |
-| M3A-2 | Registration, ownership distinctions, manifests, condition, audit and history views | Sonnet | think | 5.13 (inventory) |
-| M3A-3 | Maintenance tasks, recurring and triggered schedules, due queue, deferrals, return-to-service rules | Sonnet | think hard | 5.13 (maintenance) |
-| M3A-4 | Antenna sweep metadata, structured summaries, private attachments, baselines; guides and printable quick tests | Sonnet | think | 5.13 (sweeps, guides) |
-| M3A-5 | Location, asset, kit-content, initial-assignment, and sweep CSV templates | Haiku | none | 5.13, 5.11 |
-| M3A-6 | Owner list, acquisition and value, ownership transfer and disposal events, donations with donor acknowledgment and the Form 8282 reminder, "Give to the team" | Sonnet | think hard | [assets: Owners, Acquisition, Donations and Disposal](https://github.com/bradbrownjr/ectlogger/blob/feature/teams/docs/concepts/TEAM-ASSETS-CUSTODY.md) |
-| M3A-G | **Gate:** the handoff transaction, with concurrent checkout, partial return, and a containment cycle | Opus | ultrathink | AST validation focus |
-
-**M3B — Procedures, Radio Callout, and Optional SMS.** The first six packages are the first release; the provider work is separable and optional.
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M3B-1 | Versioned procedures, owner and deputy handover, adoption workflow, review reminders, open-action dashboard | Sonnet | think | 5.18 |
-| M3B-2 | Agency records, alert stages, approved PACE and rendezvous cards, manual callout and response recording | Sonnet | think | 5.14 |
-| M3B-3 | PACE-aware frequency ordering in team-linked net creation and editing | Sonnet | think | 5.4 (PACE) |
-| M3B-4 | SMS consent model, the check at send time, suppression scope, delivery separated from acknowledgment | Opus | ultrathink | 5.15 (consent) |
-| M3B-5 | Queued individual sends, recipient previews, budget and expiry controls, simulated-provider pilot with synthetic recipients; the Tag Board overdue digest (M1A) as a second delivery channel, since internet is not a guarantee during an event | Sonnet | think hard | 5.15 (workflow) |
-| M3B-6 | Signed status and reply callbacks: signature validation, replays, out-of-order events, recycled numbers | Opus | ultrathink | 5.15 |
-| M3B-7 | Channel and PACE-entry CSV templates, imported plans staying drafts | Haiku | none | 5.11 |
-| M3B-G | **Gate:** the webhook handler and the consent check at the queue/send boundary | Opus | ultrathink | ACT validation focus |
-
-**M4 — Participation, Coordinator Reports, and Coverage.**
-
-| # | Package | Model | Think | Reads |
-|---|---|---|---|---|
-| M4-1 | Attribution rule across the three canonical actual-time sources, reporting periods, and timezone boundaries | Opus | ultrathink | 5.5, 5.19, Events reporting contract |
-| M4-2 | Net and schedule association to a team on **every** creation path, including the background scheduler | Sonnet | think hard | 5.4, Feature Registry creation paths |
-| M4-3 | Reporting periods, drill versus real-world distinction, source drill-downs, ARES and EMA preparation adapters | Sonnet | think | 5.5 |
-| M4-4 | NH timecard adapter with export-only rounding, and the agency attendance column mapping over M1A's raw rows | Sonnet | think | 5.5, 5.19 |
 | M4-7 | Maine annual CERT report: the July 31 report MEMA's CERT Guidebook (January 2025) asks of a county team (past 12 months' exercises and deployments, training completed and planned, roster with certifications, unit and duties), built from M4 activity, training records and the roster; the guidebook's definition covers CERT, ARES, RACES and CART teams. Date of birth is not kept, so the export leaves that column for the coordinator | Sonnet | think | 5.5; [MEMA CERT Guidebook](https://www.maine.gov/mema/sites/maine.gov.mema/files/inline-files/CERT%20Guidebook.doc) |
-| M4-8 | Team nets, "Participants only +" (Brad, 2026-12-18): a team-linked net or schedule that is left off the Nets page for anyone outside the team. Everywhere else, statistics included, stays as it is. The server refuses self check-in, chat messages, images and reactions from non-members (beside `blocked_on_net` and the chat endpoints); net control may still log any station heard on the air | Opus | think hard | 5.4, 7 |
-| M4-G | **Gate:** attribution reconciled against hand-calculated samples with overlaps, transfers, and missing hours | Opus | ultrathink | M4 exit criteria |
+| M1B-4 | A quick-start plan for each scenario, filled in from the team's agency and radio plan records, and a draft SOP to export. Filling it in is not adopting it | Sonnet | think | 5.20, 5.14, 5.18 |
+| M4-4 | NH timecard export, rounded only in the file, and columns matched to what an agency's own attendance sheet asks for | Sonnet | think | 5.5, 5.19 |
+
+M1C-6 waits for the Section Emergency Coordinator's own check sheet.
+
+**Waiting on the [incident log](#incident-operations-log--situational-awareness-feed).** That item owns the incident record: it has an open and closed state, holds identity and status, and owns no people. Don't assume there that an incident has a net, or only one team.
+
+| # | Package | Model | Think | Reads |
+|---|---|---|---|---|
+| M1A-8 | Team participation join on the incident record, and the cross-team record visibility setting, default off | Opus | ultrathink | 5.19, 7, 8, Incident Operations Log |
+
+M1A-8 is Opus because two organizations that didn't choose each other meet through a shared incident. A mistake would show one county's roster to another with nothing on screen to say so.
 
 **M5 — Incident and Drill Requirements with Staffing Integration.** Requires Events. M5-2 starts from the net-scoped drill plan; see "Built Ahead of Teams" in [`concepts/TEAM-MANAGEMENT-NOTES.md`](https://github.com/bradbrownjr/ectlogger/blob/main/docs/concepts/TEAM-MANAGEMENT-NOTES.md) before writing it.
 
@@ -256,40 +104,7 @@ A package that cannot be briefed this way is too large. Split it.
 | M6-4 | Plan distribution and disclosure policy | Opus | think hard | 8, 5.17 |
 | M6-5 | After-action observations and corrective actions that close only on evidence | Sonnet | think | 5.12 (after-action) |
 
-**The review gates are packages, not a reading pass.** Each `-G` package is its own sub-agent invocation with no feature code to write and one question to answer: does the phase's invariant survive an attempt to break it? A gate that only reads the diff will approve code that is wrong in exactly the way the gate exists to catch, because the diff looks like what the spec asked for. A gate runs the exit test, attempts the failure, and reports what it attempted rather than only what passed. Six gates come from the concept document (M1, M1A, M2, M3A, M3B, M4). M1B-6 is the same discipline at Sonnet tier, because what is being attacked there is a rendering and permission-consultation rule rather than a data invariant.
-
-**A package is done when** its exit test passes and is named in the commit; tests exist under `backend/tests/` following the existing naming; the docs that describe the shipped behavior are updated; and, where the package rests on a data-shape assumption, the real-data smoke test in `.github/copilot-instructions.md` has been run against beta's database and production's copy. This module is unusually full of those assumptions — at most one current membership per user per team, at most one open tag per person per board, at most one current parent container per item, exactly one current assignment per asset, a resolvable identity per import row — and every one of them passes hand-built fixtures by construction.
-
-**Three points where this is worth shipping, and little in between.**
-
-1. **M1 plus M1A.** A roster and a tag board: who is where on activation day, with no import, no capability model, no Events, and no radio. The smallest thing the team can actually use in the field.
-2. **M1 plus M2 plus M3.** The membership MVP. The spreadsheet can be retired.
-3. **M4.** The coordinator's monthly report stops being assembled by hand.
-
-M1B, M3A, and M3B attach to any of those and gate none of them. M5 and M6 wait on Events regardless of everything above.
-
-**One cross-tier dependency worth naming now.** The Milestone 1 *Incident Operations Log & Situational Awareness Feed* ships long before any of this and correctly does not wait for it. **It owns the incident record**: a first-class record with an open and closed state that holds identity and status and owns no people. Teams adopts that record rather than defining a second one, and M1A-8 adds only the team participation join and the cross-team visibility setting on top of it. Two things follow for whoever builds the Milestone 1 item first: do not assume an incident has a net, and **do not assume a single team**, because the join is coming and a schema that precludes it is a migration.
-
-M1A-8 is the one Opus package in this phase that is not the presence model, and it is Opus for a specific reason: cross-team visibility is a privacy boundary between two organizations that did not choose each other, reached through a shared incident. Getting it wrong exposes one county's roster to another with nothing in the UI to show it, which is the same failure mode as the M1 permission helper.
-
----
-
-**Next up (Brad, 2026-12-05).** Teams moves to the top of this page, and work starts on the `feature/teams` branch. The first target is M1, the framework everything else builds on. Then M4-2, linking nets and their activity to a team, so they count toward ARES Form 2 reporting. M4 depends on M1 only (hub section 10), so that link does not wait for M2 or M3. Docker packaging and self-hosting no longer gate the start; it was held behind them until this date.
-
-### Team Binder Additions
-
-**✨ More for the binder to hold** *(KC1JMH, 2026-12-23)*
-**Model:** Sonnet.
-**Think:** think. PDF files need a library that can join them, so check its license, size and upkeep first.
-**Docs:** team-leads (the binder page).
-
-The **Binder** page makes one PDF of the team's records and says which pages have changed. These were left for later:
-
-- [ ] PDF files from the library as pages of the binder, in place of a sheet listing what to print separately
-- [ ] A member's own pages: their stations, go-kit and training
-- [ ] Antenna systems and training status, for the team's leaders
-- [ ] A pocket notebook: the radio plan, signal reports, the phonetic alphabet and ruled log pages (hub section 5.21)
-- [ ] An A4 choice for teams outside the US and Canada
+**A package is done when** its exit test passes and is named in the commit, its tests exist under `backend/tests/`, the docs are updated, and any assumption about existing rows has been run against real data (`.github/copilot-instructions.md`). A phase that crosses a privacy boundary ends with a gate that tries to break it.
 
 ### Public Service Event Support
 
@@ -362,76 +177,26 @@ ECTLogger cannot serve those events today. A check-in typed as a tactical design
 
 **Trigger:** Phase 1 alone satisfies the original request and can ship independently; it is also the phase carrying the `CheckIn.callsign` semantics change, so it wants the Opus review gate before merge. Phases 2-3 are what make the feature usable for a real event. Phases 4-6 are what make it reusable year over year. Sequence Phase 4's multi-period materialization before any dog sled race pilot.
 
-### Supporter / Funding Integration
+### Crediting Supporters
 
-**✨ Optional Ko-fi supporter integration, admin-configured per deployment** *(sustainability)*
+**✨ Thank the people who give, if they want to be named** *(KC1JMH)*
+**Model:** Opus. A payment webhook is an attack surface (token check, replays, refunds), and this stores who gave.
+**Think:** think hard.
+**Docs:** admins, operators, privacy policy.
 
-**Model:** Phase 1 (config + support page) Sonnet; Phase 2 webhook handler Sonnet **with Opus review** (inbound payment webhooks are an attack surface — token verification, replay, refund handling); Phase 3 (progress bar/copy) Haiku; Phase 4 (About-modal credits) Sonnet.
+The [Support page](/docs/admins/support-page/) has shipped. An admin types each month's total, and ECTLogger keeps nothing about who gave. Crediting people changes that, so settle the first question before any code.
 
-> **Prerequisite:** *Help Menu and About modal* shipped in rev 22. The subtle "Support" entry point lives inside the About modal.
+**Design questions to resolve**
 
-A subtle, never-obtrusive, never-gated way for operators to help cover an instance's hosting and development costs. ECTLogger stays 100% free; support is a quiet opt-in side door, not a paywall, modal, or nag. Because ECTLogger is open source and self-hosted by others, this ships as a **generic integration any operator can point at their own Ko-fi account from the Admin panel** — never hardcoded to one account, and disabled by default so a fresh clone shows nothing until configured.
+- [ ] Is it worth keeping donor records at all? If so, only for people who ask to be named, and the privacy policy says what is kept
+- [ ] How a gift is matched to an account when the Ko-fi email is a different one
+- [ ] What a refund or a lapsed monthly gift does
 
-**Platform decision — Ko-fi, single platform.**  
-Ko-fi is the choice for US-based operators specifically: it lets a creator link **both Stripe and PayPal** side-by-side, while Buy Me a Coffee is Stripe-only and Stripe US cannot process PayPal — disqualifying it for the older, PayPal/Venmo-trusting ham audience. Ko-fi also takes **0% on one-time tips** (only the ~2.9% + $0.30 processor fee) and 5% on recurring memberships unless the operator pays Ko-fi Gold ($6/mo). Running two platforms at once was explicitly rejected: it creates donor choice-paralysis, double webhook maintenance, and fragmented goal tracking. (Source: design conversation, June 2026.)
+**If it goes ahead**
 
-**Deployment-configurable settings (open-source requirement).**  
-New columns on the `AppSettings` singleton (see DEVELOPMENT.md "AppSettings singleton pattern"), all editable from a new **Support / Funding** section in the Admin panel (gated by the existing `role != ADMIN → 403` check):
-
-| Setting | Type / default | Public read? | Purpose |
-|---|---|---|---|
-| `kofi_enabled` | bool, default `false` | yes | Master switch; gates the entire feature |
-| `kofi_username` | string, nullable | yes | Builds the Ko-fi page / widget URL |
-| `kofi_webhook_token` | string, nullable | **no — write-only** | Verifies inbound webhooks |
-| `kofi_hosting_goal_amount` | int, nullable | yes | Monthly progress-bar target (per deployment) |
-| `kofi_hosting_goal_currency` | string, default `USD` | yes | Goal display currency |
-| `kofi_support_message` | text, nullable (may be blank) | yes | Operator's own pitch; blank renders a sensible default |
-
-**Secret handling:** the public `GET /settings` response (readable before login) must **never** return `kofi_webhook_token`. Expose a boolean `kofi_webhook_configured` instead; the raw token is settable only via the admin `PUT`. The Admin panel also displays this deployment's fixed webhook URL (`https://<your-host>/api/webhooks/donations`) for the operator to paste into their own Ko-fi dashboard.
-
-**Phase 1 — Config + subtle surface** *(not started)*
-- [ ] Migration: add the six `kofi_*` columns to `AppSettings`
-- [ ] Extend `AppSettingsResponse` / `AppSettingsUpdate` schemas and the `PUT /settings` handler, enforcing the write-only rule for `kofi_webhook_token`
-- [ ] Admin panel "Support / Funding" section (set values; show the deployment webhook URL)
-- [ ] "Support" link added inside the **About modal** — the single quiet entry point (no nags, no buttons beside action controls)
-- [ ] `/support` view: renders `kofi_support_message` (or default copy) plus the Ko-fi widget; renders **only when `kofi_enabled`**
-- [ ] Add `.github/FUNDING.yml` here and across the other ham repos (`hamalert-notifier`, `skywarn-activation-alerts`, `pktnet`, `radiomail.info`, etc.) for the native GitHub Sponsor button
-
-**Phase 2 — Supporter recognition ("sparkle")** *(not started)*
-- [ ] Migration: add `users.is_supporter` (bool) and `users.supporter_expires_at` (nullable, tz-aware UTC)
-- [ ] `routers/donations.py`: `POST /api/webhooks/donations` — verify the configured `kofi_webhook_token`, match payload `email` to `User.email`, set the flag (one-off tip → expires in 30 days; subscription → persists until a cancel/expiry event)
-- [ ] Daily expiry sweep that clears lapsed one-off sparkles (follows the existing `*_service.py` background pattern)
-- [ ] Surface `is_supporter` in the WebSocket user payload (`online_users`) and relevant user serializers
-- [ ] `UserAvatar.tsx`: conditional supporter style — a subtle gold ring with a soft glow and a periodic shine sweep, kept lightweight for the real-time UI. One component change propagates to Chat, NetView, Navbar, Profile, and NCSStaffModal
-- [ ] Decide edge cases: donor email ≠ account email (offer a "link my donation" note on `/support`); refunds/chargebacks strip the sparkle; anonymous tips count toward the goal but earn no sparkle
-
-**Phase 3 — Transparency** *(not started)*
-- [ ] Monthly progress bar driven by `kofi_hosting_goal_amount` (use Ko-fi's native goal widget first; build custom only if styling demands it)
-- [ ] Honest cost framing in the default `/support` copy: real monthly hosting figure, "always free" reassurance, and the "independent dev lab funds a suite of ham tools" ecosystem framing (the HamStudy / SignalStuff model)
-- [ ] Open Collective deferred — revisit only if donation volume ever justifies a public ledger
-
-**Phase 4 — Recognition in the About modal** *(not started)*
-
-Top financial supporters and community contributors are acknowledged directly in the About modal — visible to every user, no login required. Two categories:
-
-- **Top Supporters** — operators who have contributed financially via Ko-fi, ordered by lifetime contribution amount. Shown as a short list (e.g., top 5) with callsign and a subtle supporter badge. A "View all supporters" link or secondary dialog lists the full roster.
-- **Honorable Mentions** — operators who have contributed invaluable feedback in the form of bug reports and feature requests. This group already exists in the "Feedback Attribution" table at the bottom of this roadmap and should be seeded from that list when the feature ships.
-
-**Data model notes:**
-- Top Supporters: derived from the `is_supporter` / donation webhook data added in Phase 2. Lifetime totals require accumulating amounts on the webhook handler (new `donor_lifetime_total` column, or a separate `donations` log table). Display requires explicit opt-in from the donor (a `show_in_credits` flag) to avoid surfacing anonymous tips.
-- Honorable Mentions: a lightweight `credits` table (or admin-managed JSON in `AppSettings`) with fields: `callsign`, `name`, `note` (optional), `category` (supporter | contributor). Admins add/remove entries from the Admin panel.
-
-**Implementation checklist** *(not started)*
-- [ ] Decide on data source for lifetime totals (accumulate on webhook vs. separate donations log)
-- [ ] Add `show_in_credits` opt-in flag to user/donor flow on `/support` page
-- [ ] Admin panel: "Credits" section to manage the Honorable Mentions list
-- [ ] `GET /api/credits` public endpoint returning top supporters + honorable mentions
-- [ ] About modal: "Top Supporters" section (short list) + "Honorable Mentions" section, both collapsed behind a "View contributors" expandable or secondary dialog
-- [ ] Seed Honorable Mentions from the Feedback Attribution table in this roadmap at launch
-
-**Trigger:** implement after Phase 2 (donor tracking) is in place. Honorable Mentions can ship independently of Phase 2 since they are admin-curated.
-
-**Trigger:** start after the Help Menu / About modal ships (done). Phase 1 alone satisfies the original goal (a subtle support link); Phases 2–4 are additive and carry no risk to core net logging.
+- [ ] A Ko-fi webhook that checks the token, ignores repeats and fills in the month's total. The token can be set but never read back, and never appears in the public `GET /settings`
+- [ ] An opt-in credit in **Help → About**, with a small mark on the person's avatar
+- [ ] **Honorable mentions**, a list the admin keeps of people who reported bugs and asked for features, started from [Feedback Attribution](#feedback-attribution) below. This part needs no donor records and can ship by itself
 
 ### Net Audio
 
@@ -1125,79 +890,6 @@ Code-splitting it (`manualChunks` / dynamic imports) would cut build memory *and
 first load for users. That's a real refactor with its own regression risk, so it belongs on
 its own rather than bundled into this.
 
-#### 0.9 — Second test instance on the dev host *(partly an operator task — needs root)*
-
-**🔧 A place for `feature/teams` to bake that does not cost us beta** *(KC1JMH)*
-**Model:** Sonnet for the one code change. **Think:** think. The rest is configuration and operator steps.
-
-The Teams module is a long-running feature branch measured in months. Under the current setup, testing it on beta means beta stops mirroring production, and every bug report that arrives in the meantime has nowhere to be reproduced. A second instance on this host solves it, and the host is nowhere near its limits: 96 GB of RAM and 12 cores, currently running one instance.
-
-**Which branch goes where, and it is the opposite of the obvious assignment.** Existing beta stays on `main` — it is the instance that must keep mirroring production so bug reports can be reproduced against what users are actually running. The **new** instance tracks `feature/teams`. The unstable work goes on the new box, not the established one.
-
-**Prerequisite code change, and it lands on `main` rather than the feature branch.** `BACKEND_PORT` is already read from `backend/.env`, so the backend side is free. The frontend port is hardcoded in three places — `--port 3000` in `start.sh`, and `port: 3000` in both the `server` and `preview` blocks of `frontend/vite.config.ts`. Add a `FRONTEND_PORT` env var following exactly the pattern `BACKEND_PORT` already uses, defaulting to 3000 so nothing existing changes. **Port 3001 is already in use** by something outside this container's process view, so the second instance takes 3002 and 8002.
-
-**Check disk before starting.** `/` is 3.7 TB at **100 % with about 7.2 GB free**. A second checkout is roughly 660 MB with `node_modules` and the venv, and a Vite build wants scratch on top of that. It fits, but not comfortably — clear space first rather than discovering this mid-build.
-
-**Steps that do not need root** (run directly on this host — it is the session's own host, never an SSH target):
-
-```bash
-# 1. Clone the feature branch into its own directory
-git clone "$(git -C /home/bradb/ectlogger remote get-url origin)" /home/bradb/ectlogger-teams
-cd /home/bradb/ectlogger-teams && git checkout feature/teams
-
-# 2. Backend environment
-python3 -m venv backend/venv
-backend/venv/bin/pip install -r backend/requirements.txt
-
-# 3. Frontend dependencies
-cd /home/bradb/ectlogger-teams/frontend && npm ci
-
-# 4. Config: its own ports, its own database, and its own SECRET_KEY.
-#    Write backend/.env with BACKEND_PORT=8002, a DATABASE_URL pointing at this
-#    instance's own SQLite file, EMAIL_ENABLED=false and SMTP_HOST=127.0.0.1.
-#    Write frontend/.env with FRONTEND_PORT=3002, VITE_SERVE_MODE=preview, and
-#    VITE_API_URL pointing at whatever hostname this instance ends up served on.
-
-# 5. Build the frontend (vite preview serves a static build; git pull alone is never enough)
-npm run build
-```
-
-**The email guards are the one step that must not be skipped or improvised.** A fresh `.env` on a new instance is a brand-new way to mail real operators from a test, and Teams introduces reminders, review requests, invitations, and callout notices — every one of them a new sender. `EMAIL_ENABLED=false` and `SMTP_HOST=127.0.0.1` go in before the service ever starts, not after the first send.
-
-**Start this instance on a fresh database with de-identified fixtures, not a copy of production.** The Teams concept documents already require de-identified fixtures for this module's testing, and a third copy of production's real member data is a privacy cost with no matching benefit. Teams migrations must never run against beta's database, which holds that copy. Where a real-data smoke test is needed, run it against beta's existing copy rather than making another one.
-
-**Steps that need root, so they are Brad's** (`! sudo ...` from the prompt runs them in-session). First `/etc/systemd/system/ectlogger-teams.service`, which is the existing unit with the paths changed:
-
-```ini
-[Unit]
-Description=ECTLogger Teams branch test instance
-After=network.target
-
-[Service]
-Type=simple
-User=bradb
-Group=bradb
-WorkingDirectory=/home/bradb/ectlogger-teams
-Environment="PATH=/home/bradb/ectlogger-teams/backend/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-Environment="NODE_PATH=/home/bradb/ectlogger-teams/frontend/node_modules"
-ExecStart=/bin/bash /home/bradb/ectlogger-teams/start.sh --service
-KillMode=mixed
-KillSignal=SIGTERM
-TimeoutStopSec=30
-Restart=on-failure
-RestartSec=10
-StandardOutput=journal
-StandardError=journal
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Then a `/etc/sudoers.d/ectlogger-teams` granting the same five verbs the existing file grants for `ectlogger` (start, stop, restart, is-active, status), so this instance can be managed without a password the way the first one is. Then `systemctl daemon-reload && systemctl enable --now ectlogger-teams`. Finally, nothing on this host proxies `ectbeta.lynwood.us`, so a hostname for the new instance is a change wherever that reverse proxy actually lives.
-
-**Verify** with `systemctl is-active ectlogger-teams`, a request to `:8002/docs`, and a request to `:3002/` — then confirm the original instance is still answering on 3000 and 8000 and still on `main`.
-
-**This does not change how production is built.** Building production's frontend here and shipping the artifact has been standard since 2026-09-15 because production's 1.8 GB VPS gets OOM-killed building its own. The one rule when Teams eventually ships: the production build comes from **`main` after the merge**, never from the teams instance's branch checkout, and still with `VITE_API_URL=https://app.ectlogger.us/api` passed explicitly on the build command.
 ---
 
 ## Feedback Attribution

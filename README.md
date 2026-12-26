@@ -23,6 +23,7 @@ A real-time net logger for amateur radio, built for emergency communications tea
 - Drill plans: an exercise's objectives, schedule of events, and prepared ICS-213s on the net, with a printed packet for each site, sent and received tracking through the traffic log, and objective results for the hot wash
 - Recurring schedules that create their own nets, remind their staff, and rotate Net Control, even among operators who have no account yet
 - A month calendar of every net: what was held, what's coming, and who is on NCS
+- Teams: a roster members help keep up to date, training and equipment records, planned meetings and drills with a view of who is on site, deployments, and the ARES monthly report filled in from the hours the team logs
 - Formal traffic: ARRL radiograms, ICS-213, and RRI weather strips, with a full chain of custody
 - Complete logs, ICS-309 Communications Logs, and multi-page PDF reports, generated on close
 - Statistics and leaderboards per operator and per schedule
