@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { composeStripText, splitStripText, StripSlot } from './rriStrip';
+import { composeStripText, hasSplittingSlash, splitStripText, StripSlot } from './rriStrip';
 
 // A three-field layout whose last field opens a new "/ /" section, the same
 // shape backend/app/traffic/rri_strip.py builds from _STRIP_SPECS.
@@ -63,5 +63,21 @@ describe('splitStripText', () => {
   it('warns about values beyond the layout instead of dropping them silently', () => {
     const { warnings } = splitStripText('WXOBS/W1AW/BANGOR/ /42/EXTRA//', 'WXOBS', slots);
     expect(warnings.join(' ')).toContain('extra value');
+  });
+});
+
+describe('a "/" inside a field', () => {
+  it('stays in the field when it is in parentheses', () => {
+    const { values, warnings } = splitStripText('WXOBS/W1AW/BANGOR (EAST/WEST (A/B))/ /42//', 'WXOBS', slots);
+    expect(values).toEqual(['W1AW', 'BANGOR (EAST/WEST (A/B))', '42']);
+    expect(warnings).toEqual([]);
+  });
+
+  it('splits after a parenthesis with no partner, as before', () => {
+    expect(splitStripText('WXOBS/W1AW)/BANGOR (EAST/ /42//', 'WXOBS', slots).values).toEqual(['W1AW)', 'BANGOR (EAST', '42']);
+  });
+
+  it('is refused in an answer only when it would split it', () => {
+    expect(['N/A', 'OAK/PINE)', '(OAK/PINE) DOWN', 'CALM'].map(hasSplittingSlash)).toEqual([true, true, false, false]);
   });
 });

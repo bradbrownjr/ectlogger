@@ -21,6 +21,7 @@
       "is_required": true,
       "choices": [
         "R - Routine",
+        "C - Certified",
         "W - Welfare",
         "P - Priority",
         "E - Emergency"
@@ -36,7 +37,7 @@
       "max_length": 50,
       "validator": "hx_code",
       "description": "Optional handling instructions (HXA, HXB, etc.) or ? for list",
-      "help_text": "HXA(n) Collect delivery authorized within n miles\nHXB(n) Cancel if not delivered within n hours; notify origin\nHXC    Report delivery date/time to originating station\nHXD    Report relay and delivery chain to originating station\nHXE    Get reply from addressee; originate reply message back\nHXF(n) Hold delivery until date n\nHXG    No toll delivery; cancel and notify origin if cost required",
+      "help_text": "HXA    Delivery by email or text message preferred\nHXB(n) Cancel if not delivered within n hours of filing; notify origin\nHXC    Report delivery date and time to originating station\nHXD    Every station report relay or delivery to originating station; avoid during disasters\nHXE    Get reply from addressee; originate message back\nHXF(n) Hold delivery until date n\nHXG    If postage or other expense is involved, may cancel and notify origin\nHXI    Deliver as a radiogram-ICS213 message\nHXR    Confirm the addressee read it and reply to originator; Emergency, Priority and Certified only\nHXT(n) Traffic test message, ID n",
       "sort_order": 30
     },
     {

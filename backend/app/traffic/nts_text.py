@@ -1,149 +1,164 @@
-"""ARRL NTS radiogram text normalization and word-count helpers.
+"""NTS radiogram text rules: punctuation, the check, and address lines.
 
-Ported from bpq-apps apps/forms.py (normalize_nts_text, count_nts_check, and
-the smaller encode/format/sanitize helpers), which was reviewed and approved
-by ARRL Digital Section Manager Jim KY2D. See
-docs/concepts/TRAFFIC-HANDLING-DESIGN.md section 5 for the now-resolved
-QUERY-vs-INT question (confirmed: QUERY) and section 5.1 for a bug in the
-reference's fallback path (counting raw text instead of normalized text)
-that this port deliberately does not reproduce — always call
-normalize_and_count, which normalizes first.
+Ported from bpq-apps apps/forms.py (c2f6ed5; see PROVENANCE.md), and checked
+against the documents themselves on 2026-12-25:
+
+- RRI 2026: "Guidelines for Origination, Relay and Delivery of
+  Radiogram-ICS213 Messages", approved 27 Feb 2026 (nts2.arrl.org/ics-213).
+  Followed wherever it says something.
+- MPG: ARRL NTS Methods and Practices Guidelines, chapter 1, v1.04
+  (arrl.org MPG104A.pdf), where RRI 2026 is silent.
+- ARL v3.0: "ARL Numbered Radiogram Texts", 7 Oct 2025.
+
+frontend/src/utils/ntsText.ts is the same rules for the live preview. Both
+run tests/fixtures/nts_text_vectors.json, so a change goes in both.
 """
 
 import re
+import unicodedata
 from typing import Tuple
 
-# The complete NTS punctuation / prosign substitution table, in application order.
-# Order matters: digit-separator handling must run before generic punctuation,
-# and word-hyphen handling must run before the catch-all hyphen-to-space rule.
-# Ported verbatim from bpq-apps apps/forms.py::normalize_nts_text.
-NTS_SUBSTITUTIONS: Tuple[Tuple[str, str, str], ...] = (
-    (r'(\d)[.:/](\d)', r'\1R\2', "decimal / fraction / time colon between digits -> R"),
-    (r"'", '', "apostrophe dropped"),
-    (r'&', ' AND ', "ampersand -> AND"),
-    (r'@', ' AT ', "at-sign -> AT"),
-    # Confirmed QUERY (not bpq-apps's INT) per docs/concepts/TRAFFIC-HANDLING-DESIGN.md section 5.
-    (r'\?', ' QUERY ', "question mark -> QUERY"),
-    (r'[()]', ' ', "parentheses dropped"),
-    (r'(\w)\s*-\s*(\w)', r'\1 X \2', "hyphen between words -> X"),
-    (r'-', ' ', "remaining hyphens -> space"),
-    (r'[.,!;:]', ' X ', "period, comma, exclamation, semicolon, colon -> X"),
+# Punctuation that is a group of its own. X is the period only, and other
+# punctuation is spelled out (MPG 1.3.1, RRI 2026: "COMMA").
+SPELLED_PUNCTUATION: Tuple[Tuple[str, str], ...] = (
+    ('.', 'X'), ('?', 'QUERY'), ('!', 'EXCLAMATION'), (',', 'COMMA'),
+    (':', 'COLON'), (';', 'SEMICOLON'), ('-', 'DASH'), ('&', 'AND'), ('@', 'AT'),
+    ('%', 'PERCENT'), ('+', 'PLUS'), ('=', 'EQUALS'), ('$', 'DOLLARSIGN'),
 )
+
+# Inside an email address (RRI 2026: "ATSIGN", "DOT", "DASH"; MPG 1.3.2).
+_SPELLED_EMAIL: Tuple[Tuple[str, str], ...] = (
+    ('@', 'ATSIGN'), ('.', 'DOT'), ('-', 'DASH'), ('_', 'UNDERSCORE'), ('+', 'PLUS'),
+)
+
+_EMAIL_RE = re.compile(r'[A-Z0-9_.+-]+@[A-Z0-9_-]+(?:\.[A-Z0-9_-]+)+')
+# 207-555-1212, (207) 555-1212, 207.555.1212, +1 207 555 1212
+_PHONE_RE = re.compile(r'(?:\+1[-. ]?)?(?<![0-9])\(?([0-9]{3})\)?[-. ] ?([0-9]{3})[-. ]([0-9]{4})(?![0-9])')
+_LOCAL_PHONE_RE = re.compile(r'(?<![0-9-])([0-9]{3})-([0-9]{4})(?![0-9-])')
+_EXTENSION_RE = re.compile(r'^(.*[0-9)])\s*(?:X|EXT\.?)\s*([0-9]+)$')
+
+_ONES = ('', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE',
+         'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN',
+         'SEVENTEEN', 'EIGHTEEN', 'NINETEEN')
+_TENS = ('', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY')
+
+_LOOKALIKES = str.maketrans({
+    '\u2018': "'", '\u2019': "'", '\u201c': '"', '\u201d': '"',
+    '\u2010': '-', '\u2011': '-', '\u2012': '-', '\u2013': '-', '\u2014': '-', '\u2212': '-',
+    '\u2044': '/',
+})
+
+
+def _plain_upper(text: str) -> str:
+    """Capitals with accents off and a phone keyboard's curly quotes and long
+    dashes made plain, so no letter is dropped as punctuation (JOSÉ -> JOSE)."""
+    text = re.sub('([0-9])(?=[\u00bc-\u00be\u2150-\u215e])', r'\1 ', text or '')  # 5½ is 5 1/2, not 51/2
+    decomposed = unicodedata.normalize('NFKD', text)
+    return ''.join(c for c in decomposed if not unicodedata.category(c).startswith('M')).translate(_LOOKALIKES).upper()
+
+
+def _number_words(n: int) -> str:
+    """46 -> FORTY SIX."""
+    return _ONES[n] if n < 20 else '{} {}'.format(_TENS[n // 10], _ONES[n % 10]).strip()
 
 
 def normalize_nts_text(text: str) -> str:
-    """Apply ARRL NTS prosign encoding to message text.
+    """The text as radiogram groups.
 
-    Matches Winlink fixpunct() behavior:
-      , ! ;     -> X    |  ? -> QUERY  |  & -> AND  |  ' -> dropped
-      d.d d/d d:d -> R  |  hyphen between words -> X
-    Trailing punctuation and prosigns are stripped.
+    A period is X (never the last group), a question mark QUERY, other
+    punctuation its name; a decimal point between digits is R; "..." is QUOTE
+    ... UNQUOTE and (...) PAREN ... UNPAREN; an apostrophe is dropped; #5 is
+    NR 5; a slash stays in its group; an email address is spelled with ATSIGN
+    and DOT; ARL 46 is ARL FORTY SIX (MPG 1.3.1-1.3.3, RRI 2026, ARL v3.0).
+    Text already in this form comes back unchanged.
     """
-    t = text.upper().strip()
-    # Strip trailing punctuation before any conversion
-    t = re.sub(r'[.,!?;:\s]+$', '', t).strip()
-    for pattern, replacement, _description in NTS_SUBSTITUTIONS:
-        t = re.sub(pattern, replacement, t)
-    # Collapse multiple spaces
-    t = re.sub(r' {2,}', ' ', t).strip()
-    # Strip trailing prosign words (no standalone meaning at end)
-    words = t.split()
-    while words and words[-1] in ('X', 'QUERY'):
-        words.pop()
-    return ' '.join(words)
+    t = _plain_upper(text)
+    t = _EMAIL_RE.sub(lambda m: ' {} '.format(encode_nts_email(m.group(0))), t)
+    # No hyphens in telephone numbers (MPG 1.2.4, 1.3.1)
+    t = _PHONE_RE.sub(r' \1 \2 \3 ', t)
+    t = _LOCAL_PHONE_RE.sub(r'\1 \2', t)
+    t = re.sub(r'(^|\s)\.(?=[0-9])', r'\g<1>0R', t)  # .5 -> 0R5, not X 5
+    t = re.sub(r'([0-9])\.(?=[0-9])', r'\1R', t)
+    t = re.sub(r'(^|[\s(])"', r'\1 QUOTE ', t).replace('"', ' UNQUOTE ')
+    t = t.replace('(', ' PAREN ').replace(')', ' UNPAREN ').replace("'", '')
+    t = re.sub(r'#\s*(?=[0-9])', ' NR ', t)
+    for mark, word in SPELLED_PUNCTUATION:
+        t = t.replace(mark, ' {} '.format(word))
+    words = re.sub(r'[^A-Z0-9/\s]', ' ', t).split()
+
+    groups = []
+    for i, word in enumerate(words):
+        if i and words[i - 1] == 'ARL' and re.fullmatch(r'[0-9]{1,2}', word) and int(word):
+            groups.extend(_number_words(int(word)).split())
+        elif not (word == 'X' and groups and groups[-1] == 'X'):
+            groups.append(word)
+    while groups and groups[-1] == 'X':
+        groups.pop()
+    return ' '.join(groups)
 
 
-def count_nts_check(text: str) -> int:
-    """Compute NTS check (word count) per ARRL/Winlink rules.
+def count_nts_check(normalized: str) -> int:
+    """The number of groups in normalized text, whatever their length
+    (MPG 1.3.4)."""
+    return len(normalized.split())
 
-    Strips punctuation without prosign substitution — matches Winlink
-    Strippunct+wordcount behavior. Pure-digit strings >5 chars count
-    as ceil(len/5) words each per ARRL NTS standard.
-    """
-    t = text.upper().strip()
-    # Treat decimal between digits as one number token (146.52 -> 1 word)
-    t = re.sub(r'(\d)\.(\d)', r'\1\2', t)
-    # Strip all remaining punctuation
-    t = re.sub(r'[^\w\s]', ' ', t)
-    t = re.sub(r' {2,}', ' ', t).strip()
-    count = 0
-    for w in t.split():
-        if re.match(r'^\d+$', w):
-            count += (len(w) + 4) // 5
-        else:
-            count += 1
-    return count
+
+def format_nts_check(count, normalized: str) -> str:
+    """The check as the preamble gives it: "9", or "ARL 9" when the text
+    holds an ARL numbered text (MPG 1.1.5, ARL v3.0)."""
+    return 'ARL {}'.format(count) if 'ARL' in (normalized or '').split() else str(count)
 
 
 def normalize_and_count(text: str) -> Tuple[str, int]:
-    """Normalize NTS text and compute its check, in the correct order.
-
-    Normalize first, then count the normalized text — this is what
-    bpq-apps's fill_form does, and what its comment says is correct
-    ("so X prowords are included"). bpq-apps's format_nts_radiogram has a
-    fallback path that counts the raw text instead; that is a bug in the
-    reference (see docs/concepts/TRAFFIC-HANDLING-DESIGN.md section 5.1)
-    and must not be reproduced. Callers should use this function rather
-    than calling normalize_nts_text and count_nts_check separately, so
-    that bug can't be reintroduced by accident.
-    """
+    """Normalize, then count, in that order: the check counts what is sent,
+    X and QUERY included."""
     normalized = normalize_nts_text(text)
-    check = count_nts_check(normalized)
-    return normalized, check
+    return normalized, count_nts_check(normalized)
 
 
 def encode_nts_email(addr: str) -> str:
-    """Encode email address for NTS radiogram output.
-
-    user@example.com -> USER AT EXAMPLE DOT COM
-    """
-    if not addr:
-        return ''
-    addr = addr.strip().upper()
-    addr = addr.replace('@', ' AT ')
-    addr = addr.replace('.', ' DOT ')
-    return re.sub(r' {2,}', ' ', addr).strip()
+    """user@example.com -> USER ATSIGN EXAMPLE DOT COM"""
+    t = _plain_upper(addr)
+    for mark, word in _SPELLED_EMAIL:
+        t = t.replace(mark, ' {} '.format(word))
+    return ' '.join(t.split())
 
 
 def format_nts_phone(ph: str) -> str:
-    """Normalize phone to NXX NXX XXXX for radiogram output (no dashes per NTS rules)."""
-    if not ph:
-        return ph
-    digits = re.sub(r'[^\d]', '', ph)
+    """(207) 555-1212 -> 207 555 1212 (MPG 1.2.4); an extension follows X, as
+    in RRI 2026's sample. Any other shape keeps its own grouping."""
+    t = _plain_upper(ph).strip()
+    extension = _EXTENSION_RE.match(t)
+    suffix = ''
+    if extension:
+        t, suffix = extension.group(1), ' X {}'.format(extension.group(2))
+    digits = re.sub(r'[^0-9]', '', t)
     if len(digits) == 11 and digits[0] == '1':
         digits = digits[1:]
     if len(digits) == 10:
-        return '{} {} {}'.format(digits[:3], digits[3:6], digits[6:])
+        return '{} {} {}{}'.format(digits[:3], digits[3:6], digits[6:], suffix)
     if len(digits) == 7:
-        return '{} {}'.format(digits[:3], digits[3:])
-    return ph
+        return '{} {}{}'.format(digits[:3], digits[3:], suffix)
+    return ' '.join(re.sub(r'[^A-Z0-9\s]', ' ', t).split()) + suffix
 
 
-def _sanitize_nts_address(text: str) -> str:
-    """Spell out punctuation in address fields per NTS rules.
-
-    # -> NR, hyphen -> DASH, colons/commas -> space.
-    """
-    t = text.upper().strip()
-    # Number sign -> NR
-    t = re.sub(r'#\s*', 'NR ', t)
-    # Hyphen between word characters -> DASH
-    t = re.sub(r'(\w)\s*-\s*(\w)', r'\1 DASH \2', t)
-    # Remaining hyphens -> space
-    t = re.sub(r'-', ' ', t)
-    # Colons -> space
-    t = re.sub(r':', ' ', t)
-    # Commas -> space
-    t = re.sub(r',', ' ', t)
-    # Collapse spaces
-    t = re.sub(r' {2,}', ' ', t).strip()
-    return t
+def format_nts_zip(code: str) -> str:
+    """21117-2345 -> 21117 DASH 2345. A postal code from another country is
+    written as posted, without punctuation (MPG 1.2.3)."""
+    t = _plain_upper(code)
+    nine = re.fullmatch(r'\s*([0-9]{5})\s*-?\s*([0-9]{4})\s*', t)
+    return '{} DASH {}'.format(*nine.groups()) if nine else ' '.join(re.sub(r'[^A-Z0-9\s]', ' ', t).split())
 
 
-def _format_text_5words(text: str) -> str:
-    """Format normalized NTS text in groups of 5 words per line."""
+def sanitize_nts_address(text: str) -> str:
+    """An address or signature line without punctuation (MPG 1.2.6): a needed
+    hyphen is DASH, # is NR, a slash may stay."""
+    t = re.sub(r'#\s*', ' NR ', _plain_upper(text)).replace("'", '').replace('&', ' AND ')
+    t = re.sub(r'([A-Z0-9])\s*-\s*(?=[A-Z0-9])', r'\1 DASH ', t)
+    return ' '.join(re.sub(r'[^A-Z0-9/\s]', ' ', t).split())
+
+
+def format_text_5words(text: str) -> str:
+    """Five groups to a line, for checking the count."""
     words = text.split()
-    chunks = []
-    for i in range(0, len(words), 5):
-        chunks.append(' '.join(words[i:i + 5]))
-    return '\n'.join(chunks)
+    return '\n'.join(' '.join(words[i:i + 5]) for i in range(0, len(words), 5))

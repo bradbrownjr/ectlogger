@@ -824,7 +824,7 @@ the router, the reminder service, and the ICS-309 exporter):
 ```
 backend/app/traffic/
 ├── __init__.py
-├── nts_text.py        # normalize_nts_text, count_nts_check, NTS_SUBSTITUTIONS (section 5)
+├── nts_text.py        # normalize_nts_text, count_nts_check (section 5)
 ├── radiogram.py       # format_nts_radiogram, parse_nts_radiogram, preamble build
 ├── ics213.py          # format/parse for the second form type
 ├── rri_strip.py       # format/parse for WXOBS, GYX-CAR-SKYWARN, RRI_STRIP_OTHER; make_nts_safe (2026-08-04)
@@ -1115,25 +1115,13 @@ QUERY is correct.** `backend/app/traffic/nts_text.py`'s `NTS_SUBSTITUTIONS` tabl
 `bpq-apps` reference itself is the outlier here and is not being changed (it isn't ours to
 change), only ECTLogger's port of it.
 
-**Why this was easy to fix once answered.** The substitution table was designed as one
-editable structure, not logic spread through a function, specifically so this answer would
-be a one-line change plus its test vector rather than a hunt through the codebase:
-
-```python
-NTS_SUBSTITUTIONS = (
-    (r'(\d)[.:/](\d)', r'\1R\2',  "decimal / fraction / time colon between digits -> R"),
-    (r"'",             '',        "apostrophe dropped"),
-    (r'&',             ' AND ',   "ampersand -> AND"),
-    (r'@',             ' AT ',    "at-sign -> AT"),
-    (r'\?',            ' QUERY ', "question mark -> QUERY"),
-    (r'[()]',          ' ',       "parentheses dropped"),
-    (r'(\w)\s*-\s*(\w)', r'\1 X \2', "hyphen between words -> X"),
-    (r'-',             ' ',       "remaining hyphens -> space"),
-    (r'[.,!;:]',       ' X ',     "period, comma, exclamation, semicolon, colon -> X"),
-)
-```
-
-No further gate on Stage B's production deploy for this item.
+**Superseded 2026-12-25 by RRI's guidelines of 27 Feb 2026**, which bpq-apps `c2f6ed5` ported
+first. QUERY stands. What changed: X is the period only and other punctuation is spelled out;
+email addresses use ATSIGN and DOT; the check counts groups of any length; the preamble has no
+NR, spells out EMERGENCY and puts Z on the time. `nts_text.py` names its sources, and
+`backend/tests/fixtures/nts_text_vectors.json` holds the cases both the server and the live
+preview run. The HX codes are ARRL and RRI's list of 16 Nov 2025 and the ARL texts v3.0 of
+7 Oct 2025, compared text by text with ARRL's PDF, which settles section 5.2.
 
 ### 5.1 Second, smaller discrepancy found in the reference itself — resolve during the port
 

@@ -61,6 +61,8 @@ def test_ladder_for_precedence_covers_radiogram_letters_and_ics213_words():
     assert _ladder_for_precedence("Emergency") == _EMERGENCY_LADDER
     assert _ladder_for_precedence("P") == _PRIORITY_LADDER
     assert _ladder_for_precedence("Urgent") == _PRIORITY_LADDER
+    # A Certified radiogram is due within 48 hours of its filing
+    assert _ladder_for_precedence("C")[-1] == 48
     assert _ladder_for_precedence("W") == _DEFAULT_LADDER
     assert _ladder_for_precedence("R") == _DEFAULT_LADDER
     assert _ladder_for_precedence("Routine") == _DEFAULT_LADDER

@@ -45,13 +45,16 @@ from app.logger import logger
 # ---------------------------------------------------------------------------
 # The precedence-scaled ladder (D4). Hours-since-held_since at which each
 # stage fires. Keyed on every string Form.precedence can hold: radiogram
-# single letters (R/W/P/E) and ICS-213 words (Routine/Urgent/Emergency).
+# single letters (R/W/P/E/C) and ICS-213 words (Routine/Urgent/Emergency).
 # Anything unrecognized (None included) falls back to the Welfare/Routine
 # default -- the least aggressive ladder, matching "gently" as the roadmap's
 # word for this feature.
 # ---------------------------------------------------------------------------
 _EMERGENCY_LADDER = (1, 4, 12)
 _PRIORITY_LADDER = (4, 12, 24)
+# A Certified radiogram is to be delivered within 48 hours of its filing
+# (nts2.arrl.org, "Introducing the Certified Precedence").
+_CERTIFIED_LADDER = (12, 24, 48)
 _DEFAULT_LADDER = (24, 72, 24 * 7)
 
 _PRECEDENCE_LADDERS = {
@@ -59,6 +62,7 @@ _PRECEDENCE_LADDERS = {
     "EMERGENCY": _EMERGENCY_LADDER,
     "P": _PRIORITY_LADDER,
     "URGENT": _PRIORITY_LADDER,
+    "C": _CERTIFIED_LADDER,
     "W": _DEFAULT_LADDER,
     "R": _DEFAULT_LADDER,
     "ROUTINE": _DEFAULT_LADDER,

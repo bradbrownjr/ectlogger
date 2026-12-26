@@ -85,7 +85,37 @@ def _split_strip_tokens(text: str) -> List[str]:
     defining a new strip's fields) -- both need the same raw split, they just
     do different things with the result."""
     flat = re.sub(r'\s*[\r\n]+\s*', '', text.strip())
-    return flat.rstrip('/').split('/')
+    return _split_outside_parentheses(flat.rstrip('/'))
+
+
+def _split_outside_parentheses(text: str) -> List[str]:
+    """Split on '/' except inside parentheses, so a prompt such as "NET
+    (Local/Regional)" stays one field. A parenthesis with no partner is only
+    a character: it must not swallow the rest of the strip. Mirrored by
+    utils/rriStrip.ts::splitOutsideParentheses."""
+    opened: List[int] = []
+    inside = [0] * (len(text) + 1)
+    for i, char in enumerate(text):
+        if char == '(':
+            opened.append(i)
+        elif char == ')' and opened:
+            inside[opened.pop()] += 1
+            inside[i] -= 1
+    parts, start, depth = [], 0, 0
+    for i, char in enumerate(text):
+        depth += inside[i]
+        if char == '/' and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    return parts + [text[start:]]
+
+
+def fields_with_a_slash(definition, field_values: Dict[str, Any]) -> List[str]:
+    """Labels of the answers whose "/" would split them in two on the strip."""
+    return [
+        field.label for field in definition.fields
+        if len(_split_outside_parentheses(str(field_values.get(field.name) or ''))) > 1
+    ]
 
 
 def _dynamic_sections(definition) -> List[List[str]]:
@@ -275,12 +305,9 @@ def tokenize_strip(text: str) -> Dict[str, Any]:
 
 def make_nts_safe(text: str) -> str:
     """RRI's documented substitution for embedding strip content inside a
-    Radiogram/ICS-213 body over voice/CW: minus sign -> M. Decimal points are
-    already handled correctly by normalize_nts_text's own digit-decimal rule
-    once this text is used as a radiogram body, so this only needs to close
-    the one gap RRI calls out -- without it, normalize_nts_text's "hyphen
-    between words -> X" rule would swallow a leading minus (e.g. a negative
-    temperature) and silently lose the sign.
+    Radiogram/ICS-213 body over voice/CW: minus sign -> M. Run it before
+    normalize_nts_text, whose own rules turn a decimal point into R and any
+    hyphen still there into DASH.
 
     Deliberately a pure text transform, not form-aware, so it applies
     identically to structured and general strips alike. Never called by

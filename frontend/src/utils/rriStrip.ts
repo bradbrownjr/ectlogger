@@ -52,8 +52,37 @@ export function composeStripText(
  *  by the layout, in splitStripText below). */
 function rawTokens(text: string): string[] {
   const flat = text.replace(/\s*[\r\n]+\s*/g, '').trim();
-  return flat.replace(/\/+$/, '').split('/');
+  return splitOutsideParentheses(flat.replace(/\/+$/, ''));
 }
+
+/** Split on "/" except inside parentheses, so a prompt like "NET
+ *  (Local/Regional)" stays one field. A parenthesis with no partner is only a
+ *  character. Mirrors rri_strip.py::_split_outside_parentheses. */
+function splitOutsideParentheses(text: string): string[] {
+  const opened: number[] = [];
+  const inside = new Array<number>(text.length).fill(0);
+  [...text].forEach((char, i) => {
+    if (char === '(') {
+      opened.push(i);
+    } else if (char === ')' && opened.length > 0) {
+      inside[opened.pop() as number] += 1;
+      inside[i] -= 1;
+    }
+  });
+  const parts = [''];
+  let depth = 0;
+  [...text].forEach((char, i) => {
+    depth += inside[i];
+    if (char === '/' && depth === 0) parts.push('');
+    else parts[parts.length - 1] += char;
+  });
+  return parts;
+}
+
+/** Whether a "/" in an answer would split it in two on the strip. */
+export const hasSplittingSlash = (answer: string): boolean => splitOutsideParentheses(answer).length > 1;
+
+export const SLASH_IN_ANSWER = "An answer can't contain a slash (/): it separates the answers.";
 
 export interface SplitStripResult {
   values: string[];

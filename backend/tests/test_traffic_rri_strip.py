@@ -213,7 +213,7 @@ async def test_export_net_traffic_covers_every_form_type(client, db, owner):
     text = resp.text
     assert "WXOBS/" in text
     # Every form type appears -- this is the generalization under test.
-    assert "NR 1 R" in text
+    assert "\n1 R W1ABC" in text
     # Strip lines are M-normalized (the WXOBS fixture carries a -5 temp).
     strip_line = next(line for line in text.split("\n") if line.startswith("WXOBS/"))
     assert "M5" in strip_line and "-5" not in strip_line
@@ -382,3 +382,41 @@ async def test_create_strip_template_can_define_type_without_filing_a_form(clien
     # ...and no traffic was filed as a side effect.
     forms = await client.get("/api/traffic/forms", headers=auth_headers(owner))
     assert forms.json()["items"] == []
+
+
+# ========== A "/" inside a field ==========
+
+def test_a_slash_in_parentheses_does_not_split_a_field():
+    result = tokenize_strip("RI/NET (LOCAL/REGIONAL (A/B))/NAME/ /STATUS//")
+    assert [t["value"] for t in result["tokens"]] == ["NET (LOCAL/REGIONAL (A/B))", "NAME", "STATUS"]
+    assert [t["starts_new_section"] for t in result["tokens"]] == [False, False, True]
+
+
+def test_a_parenthesis_with_no_partner_splits_as_before():
+    assert [t["value"] for t in tokenize_strip("RI/A (B/C)D)/E(F/G//")["tokens"]] == ["A (B/C)D)", "E(F", "G"]
+
+
+@pytest.mark.asyncio
+async def test_a_strip_answer_with_a_slash_is_refused(client, db, owner):
+    await upsert_form_definitions(db)
+
+    async def file(comments):
+        return await client.post(
+            "/api/traffic/forms",
+            json={"form_type": "WXOBS", "field_values": {**WXOBS_VALUES, "comments": comments}},
+            headers=auth_headers(owner),
+        )
+
+    refused = await file("trees down n/a")
+    assert refused.status_code == 400
+    assert refused.json()["detail"] == "An answer on a strip can't contain a slash (/). Change: Comments / Damage"
+    assert (await file("trees (oak/pine) down")).status_code == 201
+
+    # The general strip is kept exactly as it was pasted
+    general = await client.post(
+        "/api/traffic/forms",
+        json={"form_type": "RRI_STRIP_OTHER", "field_values": {
+            "subject": "Test", "call_sign": "W1ABC", "strip_text": "ETO/W1ABC/BATH//"}},
+        headers=auth_headers(owner),
+    )
+    assert general.status_code == 201, general.text

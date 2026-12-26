@@ -2,10 +2,11 @@ import React from 'react';
 import { Box, MenuItem, TextField, Typography } from '@mui/material';
 
 // ========== HxCodeField ==========
-// ARRL/NTS handling instructions are a fixed set of seven codes -- there is
-// no valid answer outside HXA-HXG, so this is a dropdown, never free text
-// (see docs/DESIGN.md "Form fields with a fixed set of valid answers").
-// Three codes (HXA/HXB/HXF) carry a numeric parameter; the rest don't.
+// NTS handling instructions are a fixed set of ten codes (ARRL and RRI, "NTS
+// Handling Instructions", revised 16 Nov 2025, nts2.arrl.org), so this is a
+// dropdown, never free text (see docs/DESIGN.md "Form fields with a fixed set
+// of valid answers"). HXB, HXF and HXT take a parameter; the rest don't. The
+// same wording is in definitions/radiogram.json's help text.
 //
 // Built on TextField's `select` mode (matching FormRenderer.tsx's choice/
 // yesno fields) rather than a raw <Select>+<InputLabel> -- TextField wires
@@ -22,20 +23,23 @@ interface HxCode {
 }
 
 const HX_CODES: HxCode[] = [
-  { code: 'HXA', label: 'HXA — Collect delivery authorized', description: 'Collect delivery authorized within n miles', hasParam: true, paramLabel: 'n miles' },
-  { code: 'HXB', label: 'HXB — Cancel if not delivered in time', description: 'Cancel if not delivered within n hours; notify origin', hasParam: true, paramLabel: 'n hours' },
-  { code: 'HXC', label: 'HXC — Report delivery date/time', description: 'Report delivery date/time to originating station', hasParam: false, paramLabel: '' },
-  { code: 'HXD', label: 'HXD — Report relay and delivery chain', description: 'Report relay and delivery chain to originating station', hasParam: false, paramLabel: '' },
-  { code: 'HXE', label: 'HXE — Get reply from addressee', description: 'Get reply from addressee; originate reply message back', hasParam: false, paramLabel: '' },
+  { code: 'HXA', label: 'HXA — Email or text preferred', description: 'Delivery by email or text message preferred', hasParam: false, paramLabel: '' },
+  { code: 'HXB', label: 'HXB — Cancel if not delivered in time', description: 'Cancel if not delivered within n hours of filing; notify origin', hasParam: true, paramLabel: 'n hours' },
+  { code: 'HXC', label: 'HXC — Report delivery date/time', description: 'Report delivery date and time to originating station', hasParam: false, paramLabel: '' },
+  { code: 'HXD', label: 'HXD — Report relay and delivery chain', description: 'Every station report relay or delivery to originating station; avoid during disasters', hasParam: false, paramLabel: '' },
+  { code: 'HXE', label: 'HXE — Get reply from addressee', description: 'Get reply from addressee; originate message back', hasParam: false, paramLabel: '' },
   { code: 'HXF', label: 'HXF — Hold delivery until date', description: 'Hold delivery until date n', hasParam: true, paramLabel: 'date n' },
-  { code: 'HXG', label: 'HXG — No toll delivery', description: 'No toll delivery; cancel and notify origin if cost required', hasParam: false, paramLabel: '' },
+  { code: 'HXG', label: 'HXG — May cancel if it costs', description: 'If postage or other expense is involved, may cancel and notify origin', hasParam: false, paramLabel: '' },
+  { code: 'HXI', label: 'HXI — Radiogram-ICS213', description: 'Deliver as a radiogram-ICS213 message', hasParam: false, paramLabel: '' },
+  { code: 'HXR', label: 'HXR — Confirm it was read', description: 'Confirm the addressee read it and reply to originator; Emergency, Priority and Certified only', hasParam: false, paramLabel: '' },
+  { code: 'HXT', label: 'HXT — Traffic test', description: 'Traffic test message, ID n', hasParam: true, paramLabel: 'test ID' },
 ];
 
 // Canonical stored form is bare "HXB48" (see models.py's Form.handling
 // comment) -- the reminder service's parser also accepts "HXB(48)"/"HXB 48",
 // but this control only ever writes the bare form.
 function parseValue(value: string): { code: string; param: string } {
-  const match = /^(HX[A-G])(\d*)$/i.exec((value ?? '').trim());
+  const match = /^(HX[A-GIRT])(\d*)$/i.exec((value ?? '').trim());
   if (!match) return { code: '', param: '' };
   return { code: match[1].toUpperCase(), param: match[2] || '' };
 }

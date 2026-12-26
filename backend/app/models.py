@@ -1222,7 +1222,7 @@ class Form(Base):
     subject = Column(String(255))                  # one-line list label, computed at write
     addressee_display = Column(String(255))        # "JIM KUTSCH KY2D" / "PORTLAND ME"
     message_number = Column(String(16), index=True)
-    precedence = Column(String(16), index=True)    # "R"|"W"|"P"|"E" for radiogram; ICS-213 word otherwise
+    precedence = Column(String(16), index=True)    # "R"|"W"|"P"|"E"|"C" for radiogram; ICS-213 word otherwise
     handling = Column(String(32))                  # HX codes, e.g. "HXD" or "HXB48"
     station_of_origin = Column(String(20), index=True)
     check_count = Column(Integer, nullable=True)   # computed by count_nts_check, authoritative

@@ -23,6 +23,7 @@ from app.schemas import (
 from app.services.team_nets import check_traffic_nets
 from app.traffic.log import append_entry, compute_net_traffic_counts, disposition_filter_clause
 from app.traffic.promote import compute_promoted_fields
+from app.traffic.rri_strip import fields_with_a_slash
 from app.traffic.visibility import form_visibility_clause
 
 router = APIRouter(tags=["traffic-forms"])
@@ -51,6 +52,17 @@ async def create_form(
     (default) or RECEIVED log entry, all in one transaction (append_entry
     commits; see app/traffic/log.py)."""
     return await file_form(db, data, current_user)
+
+
+def refuse_slash_in_strip(definition: FormDefinition, field_values: dict) -> None:
+    """A strip separates its answers with "/", so one inside an answer would
+    shift every answer after it (RRI strips)."""
+    labels = fields_with_a_slash(definition, field_values) if definition.output_format == "rri_strip" else []
+    if labels:
+        raise HTTPException(
+            status_code=400,
+            detail=f"An answer on a strip can't contain a slash (/). Change: {', '.join(labels)}",
+        )
 
 
 async def file_form(db: AsyncSession, data: FormCreate, current_user: User) -> FormDetailResponse:
@@ -82,6 +94,8 @@ async def file_form(db: AsyncSession, data: FormCreate, current_user: User) -> F
             status_code=400,
             detail=f"Missing required fields: {', '.join(missing)}",
         )
+
+    refuse_slash_in_strip(definition, data.field_values)
 
     initial = data.initial_log_entry
     action = initial.action if initial else TrafficAction.ORIGINATED
@@ -313,6 +327,7 @@ async def update_form(
     if data.field_values is not None:
         existing = json.loads(form.field_values) if form.field_values else {}
         existing.update(data.field_values)
+        refuse_slash_in_strip(form.definition, existing)
         promoted, existing = compute_promoted_fields(form.definition, existing)
         form.field_values = json.dumps(existing)
         for column, value in promoted.items():

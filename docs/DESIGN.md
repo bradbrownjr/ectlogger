@@ -72,10 +72,10 @@ produce output that reads as wrong (or fails silently) for every recipient, whic
 correctness bug wearing a UI costume.
 
 Example: the ARRL Radiogram's HX handling-instructions field (`HxCodeField.tsx`,
-`RadiogramAssist.tsx`) has exactly seven valid codes (HXA–HXG); it was originally a free
+`RadiogramAssist.tsx`) has ten valid codes (HXA to HXG, HXI, HXR and HXT); it was originally a free
 `TextField` with a `validator: "hx_code"` and a help popover listing the codes as
 reference text. That is exactly the pattern this rule forbids — it was replaced with a
-dropdown of the seven codes (plus an inline numeric field for the three that take a
+dropdown of those codes (plus an inline numeric field for the three that take a
 parameter). The general rule, not just this one field, is what to apply going forward.
 
 This does not apply to fields where free text is genuinely open-ended (a name, a note, a

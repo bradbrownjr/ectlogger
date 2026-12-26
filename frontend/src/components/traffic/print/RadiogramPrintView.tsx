@@ -1,7 +1,7 @@
 import React from 'react';
 import { printPageStyle, gridTableStyle, cellStyle, labelCaptionStyle, formatFiledDate } from './printStyles';
 import ExerciseMarking, { isExerciseForm } from './ExerciseMarking';
-import { formatText5Words } from '../../../utils/ntsText';
+import { formatNtsCheck, formatText5Words } from '../../../utils/ntsText';
 
 // ========== RadiogramPrintView ==========
 // A pixel-accurate replica of the ARRL Radiogram pad (the standard NTS
@@ -44,19 +44,21 @@ const RadiogramPrintView: React.FC<RadiogramPrintViewProps> = ({ id, form }) => 
 
   // Form.normalized_text is stored flat (no line breaks) -- the 5-word-per-line
   // grouping is applied only at format time, same as the backend's plaintext
-  // export (app/traffic/nts_text.py::_format_text_5words).
-  const bodyLines = formatText5Words(form.normalized_text || v.text || '').split('\n').filter(Boolean);
+  // export (app/traffic/nts_text.py::format_text_5words).
+  const body: string = form.normalized_text || v.text || '';
+  const bodyLines = formatText5Words(body).split('\n').filter(Boolean);
   const messageLines = [...bodyLines];
   while (messageLines.length < MIN_MESSAGE_LINES) messageLines.push('');
 
   const headerCells: Array<[string, string]> = [
     ['NUMBER', form.message_number || v.number || ''],
-    ['PRECEDENCE', form.precedence || ''],
+    // EMERGENCY is always spelled out (MPG 1.1.2)
+    ['PRECEDENCE', form.precedence === 'E' ? 'EMERGENCY' : form.precedence || ''],
     ['HX', form.handling || ''],
     ['STATION OF ORIGIN', form.station_of_origin || ''],
-    ['CHECK', form.check_count != null ? String(form.check_count) : ''],
+    ['CHECK', form.check_count != null ? formatNtsCheck(form.check_count, body) : ''],
     ['PLACE OF ORIGIN', v.place_of_origin || ''],
-    ['TIME FILED', v.filed_time || ''],
+    ['TIME FILED', /^\d{4}$/.test(v.filed_time || '') ? `${v.filed_time}Z` : v.filed_time || ''],
     ['DATE', formatFiledDate(form.filed_at)],
   ];
 

@@ -8,6 +8,7 @@ import HxCodeField from './HxCodeField';
 import { FormDefinition } from '../../hooks/useFormDefinitions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNtsAssist } from '../../hooks/useNtsAssist';
+import { formatNtsCheck } from '../../utils/ntsText';
 
 // ========== RadiogramAssist ==========
 // The radiogram-specific assist layer wrapping the generic FormRenderer --
@@ -113,7 +114,7 @@ const RadiogramAssist: React.FC<RadiogramAssistProps> = ({ definition, values, o
     <Box>
       <FormRenderer definition={genericDefinition} values={values} onChange={onChange} errors={errors} disabled={disabled} />
 
-      {/* ========== HANDLING (HX) FIELD -- fixed set of 7 codes, so a dropdown, never free text ========== */}
+      {/* ========== HANDLING (HX) FIELD -- fixed set of codes, so a dropdown, never free text ========== */}
       {handlingField && (
         <Box sx={{ mt: 2, display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
           <Box sx={{ flexGrow: 1 }}>
@@ -169,7 +170,7 @@ const RadiogramAssist: React.FC<RadiogramAssistProps> = ({ definition, values, o
           <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
             {/* The server always recomputes this on submit -- this chip is a
                 preview only, per TRAFFIC-HANDLING-DESIGN.md section 3.2. */}
-            <Chip label={`Check: ${check}`} />
+            <Chip label={`Check: ${formatNtsCheck(check, normalized)}`} />
             <Button
               variant="outlined"
               startIcon={<PlaylistAddIcon />}

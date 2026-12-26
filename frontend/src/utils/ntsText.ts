@@ -1,123 +1,95 @@
-/**
- * ARRL NTS radiogram text normalization and word-count helpers.
- *
- * Ported from backend/app/traffic/nts_text.py (which was itself ported from
- * bpq-apps apps/forms.py and reviewed/approved by ARRL Digital Section Manager Jim KY2D).
- * See docs/concepts/TRAFFIC-HANDLING-DESIGN.md section 5 for the confirmed QUERY-vs-INT
- * question and section 5.1 for a bug in the reference's fallback path (counting raw text
- * instead of normalized text) that this port deliberately does not reproduce — always call
- * normalizeAndCount, which normalizes first.
- */
+// ========== NTS RADIOGRAM TEXT RULES ==========
+// The live preview's copy of backend/app/traffic/nts_text.py, which names the
+// sources (RRI's guidelines of 27 Feb 2026, ARRL's MPG chapter 1, ARL v3.0).
+// The server's result is the one that is stored. Both run
+// backend/tests/fixtures/nts_text_vectors.json, so a change goes in both.
 
-/**
- * The complete NTS punctuation / prosign substitution table, in application order.
- * Order matters: digit-separator handling must run before generic punctuation,
- * and word-hyphen handling must run before the catch-all hyphen-to-space rule.
- */
-export const NTS_SUBSTITUTIONS: Array<[RegExp, string, string]> = [
-  [/(\d)[.:/](\d)/g, '$1R$2', 'decimal / fraction / time colon between digits -> R'],
-  [/'/g, '', 'apostrophe dropped'],
-  [/&/g, ' AND ', 'ampersand -> AND'],
-  [/@/g, ' AT ', 'at-sign -> AT'],
-  // Confirmed QUERY (not INT) per docs/concepts/TRAFFIC-HANDLING-DESIGN.md section 5.
-  [/\?/g, ' QUERY ', 'question mark -> QUERY'],
-  [/[()]/g, ' ', 'parentheses dropped'],
-  [/(\w)\s*-\s*(\w)/g, '$1 X $2', 'hyphen between words -> X'],
-  [/-/g, ' ', 'remaining hyphens -> space'],
-  [/[.,!;:]/g, ' X ', 'period, comma, exclamation, semicolon, colon -> X'],
+// Punctuation that is a group of its own. X is the period only.
+const SPELLED_PUNCTUATION: Array<[string, string]> = [
+  ['.', 'X'], ['?', 'QUERY'], ['!', 'EXCLAMATION'], [',', 'COMMA'],
+  [':', 'COLON'], [';', 'SEMICOLON'], ['-', 'DASH'], ['&', 'AND'], ['@', 'AT'],
+  ['%', 'PERCENT'], ['+', 'PLUS'], ['=', 'EQUALS'], ['$', 'DOLLARSIGN'],
 ];
 
-/**
- * Apply ARRL NTS prosign encoding to message text.
- *
- * Matches Winlink fixpunct() behavior:
- *   , ! ;     -> X    |  ? -> QUERY  |  & -> AND  |  ' -> dropped
- *   d.d d/d d:d -> R  |  hyphen between words -> X
- * Trailing punctuation and prosigns are stripped.
- */
+// Inside an email address.
+const SPELLED_EMAIL: Array<[string, string]> = [
+  ['@', 'ATSIGN'], ['.', 'DOT'], ['-', 'DASH'], ['_', 'UNDERSCORE'], ['+', 'PLUS'],
+];
+
+const EMAIL = /[A-Z0-9_.+-]+@[A-Z0-9_-]+(?:\.[A-Z0-9_-]+)+/g;
+// 207-555-1212, (207) 555-1212, 207.555.1212, +1 207 555 1212
+const PHONE = /(?:\+1[-. ]?)?(?<![0-9])\(?([0-9]{3})\)?[-. ] ?([0-9]{3})[-. ]([0-9]{4})(?![0-9])/g;
+const LOCAL_PHONE = /(?<![0-9-])([0-9]{3})-([0-9]{4})(?![0-9-])/g;
+
+const ONES = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE',
+  'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN',
+  'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+const TENS = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY'];
+
+// Capitals with accents off and a phone keyboard's curly quotes and long
+// dashes made plain, so no letter is dropped as punctuation.
+const plainUpper = (text: string): string => (text || '')
+  .replace(/([0-9])(?=[\u00bc-\u00be\u2150-\u215e])/g, '$1 ') // 5½ is 5 1/2, not 51/2
+  .normalize('NFKD')
+  .replace(/\p{M}/gu, '')
+  .replace(/[\u2018\u2019]/g, "'")
+  .replace(/[\u201c\u201d]/g, '"')
+  .replace(/[\u2010-\u2014\u2212]/g, '-')
+  .replace(/\u2044/g, '/')
+  .toUpperCase();
+
+const numberWords = (n: number): string => (n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]} ${ONES[n % 10]}`.trim());
+
+const spell = (text: string, words: Array<[string, string]>): string =>
+  words.reduce((t, [mark, word]) => t.split(mark).join(` ${word} `), text);
+
+const groupsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean);
+
+/** The text as radiogram groups. Text already in this form comes back unchanged. */
 export function normalizeNtsText(text: string): string {
-  let t = text.toUpperCase().trim();
+  let t = plainUpper(text)
+    .replace(EMAIL, (address) => ` ${groupsOf(spell(address, SPELLED_EMAIL)).join(' ')} `)
+    .replace(PHONE, ' $1 $2 $3 ')
+    .replace(LOCAL_PHONE, '$1 $2')
+    .replace(/(^|\s)\.(?=[0-9])/g, (_match, before) => `${before}0R`) // .5 -> 0R5, not X 5
+    .replace(/([0-9])\.(?=[0-9])/g, '$1R')
+    .replace(/(^|[\s(])"/g, '$1 QUOTE ')
+    .replace(/"/g, ' UNQUOTE ')
+    .replace(/\(/g, ' PAREN ')
+    .replace(/\)/g, ' UNPAREN ')
+    .replace(/'/g, '')
+    .replace(/#\s*(?=[0-9])/g, ' NR ');
+  t = spell(t, SPELLED_PUNCTUATION).replace(/[^A-Z0-9/\s]/g, ' ');
 
-  // Strip trailing punctuation before any conversion
-  t = t.replace(/[.,!?;:\s]+$/, '').trim();
-
-  // Apply substitutions in order
-  for (const [pattern, replacement] of NTS_SUBSTITUTIONS) {
-    t = t.replace(pattern, replacement);
-  }
-
-  // Collapse multiple spaces
-  t = t.replace(/ {2,}/g, ' ').trim();
-
-  // Strip trailing prosign words (no standalone meaning at end)
-  const words = t.split(' ');
-  while (words.length > 0 && (words[words.length - 1] === 'X' || words[words.length - 1] === 'QUERY')) {
-    words.pop();
-  }
-
-  return words.join(' ');
-}
-
-/**
- * Compute NTS check (word count) per ARRL/Winlink rules.
- *
- * Strips punctuation without prosign substitution — matches Winlink
- * Strippunct+wordcount behavior. Pure-digit strings >5 chars count
- * as ceil(len/5) words each per ARRL NTS standard.
- */
-export function countNtsCheck(text: string): number {
-  let t = text.toUpperCase().trim();
-
-  // Treat decimal between digits as one number token (146.52 -> 14652 -> 1 word)
-  t = t.replace(/(\d)\.(\d)/g, '$1$2');
-
-  // Strip all remaining punctuation
-  t = t.replace(/[^\w\s]/g, ' ');
-  t = t.replace(/ {2,}/g, ' ').trim();
-
-  let count = 0;
-  for (const w of t.split(' ')) {
-    if (/^\d+$/.test(w)) {
-      count += Math.ceil(w.length / 5);
-    } else {
-      count += 1;
+  const groups: string[] = [];
+  groupsOf(t).forEach((word, i, words) => {
+    if (words[i - 1] === 'ARL' && /^[0-9]{1,2}$/.test(word) && Number(word)) {
+      groups.push(...numberWords(Number(word)).split(' '));
+    } else if (!(word === 'X' && groups[groups.length - 1] === 'X')) {
+      groups.push(word);
     }
-  }
-
-  return count;
+  });
+  while (groups[groups.length - 1] === 'X') groups.pop();
+  return groups.join(' ');
 }
 
-/**
- * Normalize NTS text and compute its check, in the correct order.
- *
- * Normalize first, then count the normalized text — this is what
- * bpq-apps's fill_form does, and what its comment says is correct
- * ("so X prowords are included"). bpq-apps's format_nts_radiogram has a
- * fallback path that counts the raw text instead; that is a bug in the
- * reference (see docs/concepts/TRAFFIC-HANDLING-DESIGN.md section 5.1)
- * and must not be reproduced. Callers should use this function rather
- * than calling normalizeNtsText and countNtsCheck separately, so
- * that bug can't be reintroduced by accident.
- */
+/** The number of groups in normalized text, whatever their length. */
+export const countNtsCheck = (normalized: string): number => groupsOf(normalized).length;
+
+/** The check as the preamble gives it: "9", or "ARL 9" with an ARL numbered text. */
+export const formatNtsCheck = (count: number, normalized: string): string =>
+  (groupsOf(normalized).includes('ARL') ? `ARL ${count}` : String(count));
+
+/** Normalize, then count: the check counts what is sent, X and QUERY included. */
 export function normalizeAndCount(text: string): [string, number] {
   const normalized = normalizeNtsText(text);
-  const check = countNtsCheck(normalized);
-  return [normalized, check];
+  return [normalized, countNtsCheck(normalized)];
 }
 
-/**
- * Format already-normalized NTS text in groups of 5 words per line, matching
- * the plaintext radiogram's body layout. Ported from
- * backend/app/traffic/nts_text.py::_format_text_5words. Form.normalized_text
- * is stored flat (no line breaks) -- this grouping is applied only at format
- * time, by the backend's format_nts_radiogram and, here, by
- * RadiogramPrintView.tsx's PDF export.
- */
+/** Five groups to a line, as the plaintext radiogram has them. */
 export function formatText5Words(text: string): string {
-  const words = text.split(/\s+/).filter(Boolean);
-  const chunks: string[] = [];
-  for (let i = 0; i < words.length; i += 5) {
-    chunks.push(words.slice(i, i + 5).join(' '));
-  }
-  return chunks.join('\n');
+  const words = groupsOf(text);
+  const lines: string[] = [];
+  for (let i = 0; i < words.length; i += 5) lines.push(words.slice(i, i + 5).join(' '));
+  return lines.join('\n');
 }

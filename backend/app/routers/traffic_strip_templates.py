@@ -32,6 +32,7 @@ from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Form, FormDefinition, FormDefinitionField, Net, TrafficAction, User
+from app.routers.traffic_forms import refuse_slash_in_strip
 from app.schemas import (
     FormDefinitionResponse,
     FormDetailResponse,
@@ -159,6 +160,7 @@ async def create_strip_template(
             form=None,
         )
 
+    refuse_slash_in_strip(definition, field_values)
     promoted, values = compute_promoted_fields(definition, field_values)
 
     form = Form(

@@ -5,7 +5,7 @@
   },
   {
     "raw": "Wow! Great, right; okay: sure",
-    "expected_normalized": "WOW X GREAT X RIGHT X OKAY X SURE"
+    "expected_normalized": "WOW EXCLAMATION GREAT COMMA RIGHT SEMICOLON OKAY COLON SURE"
   },
   {
     "raw": "The freq is 146.52 tonight",
@@ -13,11 +13,11 @@
   },
   {
     "raw": "Meet at 14:30 hours",
-    "expected_normalized": "MEET AT 14R30 HOURS"
+    "expected_normalized": "MEET AT 14 COLON 30 HOURS"
   },
   {
     "raw": "Fractions like 1/2 cup",
-    "expected_normalized": "FRACTIONS LIKE 1R2 CUP"
+    "expected_normalized": "FRACTIONS LIKE 1/2 CUP"
   },
   {
     "raw": "Mom & Dad are fine",
@@ -25,19 +25,23 @@
   },
   {
     "raw": "Contact me at foo@example.com please",
-    "expected_normalized": "CONTACT ME AT FOO AT EXAMPLE X COM PLEASE"
+    "expected_normalized": "CONTACT ME AT FOO ATSIGN EXAMPLE DOT COM PLEASE"
+  },
+  {
+    "raw": "Email james.wades@radio-relay.org or a_b+c@x.net.",
+    "expected_normalized": "EMAIL JAMES DOT WADES ATSIGN RADIO DASH RELAY DOT ORG OR A UNDERSCORE B PLUS C ATSIGN X DOT NET"
   },
   {
     "raw": "Well (maybe) not",
-    "expected_normalized": "WELL MAYBE NOT"
+    "expected_normalized": "WELL PAREN MAYBE UNPAREN NOT"
   },
   {
     "raw": "Well-known station",
-    "expected_normalized": "WELL X KNOWN STATION"
+    "expected_normalized": "WELL DASH KNOWN STATION"
   },
   {
     "raw": "Free - standing pole",
-    "expected_normalized": "FREE X STANDING POLE"
+    "expected_normalized": "FREE DASH STANDING POLE"
   },
   {
     "raw": "Don't stop believing",
@@ -45,34 +49,74 @@
   },
   {
     "raw": "Rock-n-roll station #5, right?",
-    "expected_normalized": "ROCK X N ROLL STATION #5 X RIGHT"
-  },
-  {
-    "raw": "Ends with dash-",
-    "expected_normalized": "ENDS WITH DASH"
-  },
-  {
-    "raw": "Ends with question?",
-    "expected_normalized": "ENDS WITH QUESTION"
+    "expected_normalized": "ROCK DASH N DASH ROLL STATION NR 5 COMMA RIGHT QUERY"
   },
   {
     "raw": "Multiple   spaces   here",
     "expected_normalized": "MULTIPLE SPACES HERE"
   },
   {
-    "raw": "12345 units delivered",
-    "expected_normalized": "12345 UNITS DELIVERED"
-  },
-  {
-    "raw": "Is this a test?",
-    "expected_normalized": "IS THIS A TEST"
+    "raw": "123456 units delivered",
+    "expected_normalized": "123456 UNITS DELIVERED"
   },
   {
     "raw": "What time is it? Reply soon",
     "expected_normalized": "WHAT TIME IS IT QUERY REPLY SOON"
   },
   {
-    "raw": "Combo: cost is 12.5 & (extra) - stuff, right?",
-    "expected_normalized": "COMBO X COST IS 12R5 AND EXTRA X STUFF X RIGHT"
+    "raw": "Call (207) 555-1212 or 207.555.1212",
+    "expected_normalized": "CALL 207 555 1212 OR 207 555 1212"
+  },
+  {
+    "raw": "Call +1 207-555-1212, or 555-1212 locally.",
+    "expected_normalized": "CALL 207 555 1212 COMMA OR 555 1212 LOCALLY"
+  },
+  {
+    "raw": "Rain .5 inch, 1.25 total, 5½ of snow",
+    "expected_normalized": "RAIN 0R5 INCH COMMA 1R25 TOTAL COMMA 5 1/2 OF SNOW"
+  },
+  {
+    "raw": "He said \"go home\" twice.",
+    "expected_normalized": "HE SAID QUOTE GO HOME UNQUOTE TWICE"
+  },
+  {
+    "raw": "José said “stay” – it’s safe…",
+    "expected_normalized": "JOSE SAID QUOTE STAY UNQUOTE DASH ITS SAFE"
+  },
+  {
+    "raw": "50% full, $5 each, 2+2=4",
+    "expected_normalized": "50 PERCENT FULL COMMA DOLLARSIGN 5 EACH COMMA 2 PLUS 2 EQUALS 4"
+  },
+  {
+    "raw": "Yes... Done.",
+    "expected_normalized": "YES X DONE"
+  },
+  {
+    "raw": "ARL 46 love, Mom",
+    "expected_normalized": "ARL FORTY SIX LOVE COMMA MOM"
+  },
+  {
+    "raw": "ARL SIXTY TWO CHRISTMAS. ARL 9 5",
+    "expected_normalized": "ARL SIXTY TWO CHRISTMAS X ARL NINE 5"
+  },
+  {
+    "raw": "Unit 304/BA needs 7013.5",
+    "expected_normalized": "UNIT 304/BA NEEDS 7013R5"
+  },
+  {
+    "raw": "Temp -5 at 0600",
+    "expected_normalized": "TEMP DASH 5 AT 0600"
+  },
+  {
+    "raw": "THE NEW RRI 213 HAS NOW BEEN PUSHED TO ALL WINLINK EXPRESS USERS X 73",
+    "expected_normalized": "THE NEW RRI 213 HAS NOW BEEN PUSHED TO ALL WINLINK EXPRESS USERS X 73"
+  },
+  {
+    "raw": ".",
+    "expected_normalized": ""
+  },
+  {
+    "raw": "",
+    "expected_normalized": ""
   }
 ]

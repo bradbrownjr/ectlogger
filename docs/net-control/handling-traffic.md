@@ -4,7 +4,7 @@ summary: The traffic panel, filing and relaying formal messages, and what the ch
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/handling-traffic/
@@ -59,7 +59,7 @@ Any piece of traffic you hold (something you originated or received that hasn't 
 
 ## When something sits too long
 
-While a piece of traffic is still pending, ECTLogger emails whoever is holding it, escalating as it ages, and how fast that happens is set by the message's own precedence: an Emergency message is chased after an hour, a Priority one after four, a Routine or Welfare one after a day. Each level gets three reminders, spaced further apart each time. A message carrying an **HXB** handling instruction, which names its own expiry in hours, follows that deadline instead: one reminder at the halfway mark, and a final notice when the time is up. [Emails we send](/docs/reference/emails/) lists the exact intervals.
+While a piece of traffic is still pending, ECTLogger emails whoever is holding it, escalating as it ages, and how fast that happens is set by the message's own precedence: an Emergency message is chased after an hour, a Priority one after four, a Certified one after twelve, a Routine or Welfare one after a day. Each level gets three reminders, spaced further apart each time. A message carrying an **HXB** handling instruction, which names its own expiry in hours, follows that deadline instead: one reminder at the halfway mark, and a final notice when the time is up. [Emails we send](/docs/reference/emails/) lists the exact intervals.
 
 The clock starts when the message reaches you, and the reminders stop the moment you log the next hop. There is nothing to mark as done: relaying, delivering, or cancelling the message ends them, and until then it is still yours. Drill traffic is chased like the real thing; [demo traffic](/docs/reference/glossary/) never is.
 

@@ -4,7 +4,7 @@ summary: Radiograms, ICS-213s, and RRI weather strips filed from inside a net, a
 kind: How-to
 audience: Operators
 owner: KC1JMH
-revised: 2026-11-07
+revised: 2026-12-25
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted instance
 permalink: /docs/operators/filing-traffic/
@@ -43,7 +43,29 @@ From either one, filing a new message opens a picker of the message types the ne
   <figcaption>Only the types a net's manager enabled are offered here; for another type, use the standalone Traffic section below.</figcaption>
 </figure>
 
-Pick a type, fill in the fields it asks for, and file it. A radiogram or ICS-213 asks for the standard fields of that form. An RRI weather strip, if the net has one configured, asks for the fields that strip defines, so the labels won't look like a generic form.
+Pick a type, fill in the fields it asks for, and file it. A radiogram or ICS-213 asks for the standard fields of that form. An RRI weather strip, if the net has one configured, asks for the fields that strip defines, so the labels won't look like a generic form. A slash separates the answers on a strip, so an answer can't contain one: write `NA`, not `N/A`.
+
+### How a radiogram's text is written
+
+Type the message as you would write it. Below the text you see it as it goes on the air, following Radio Relay International's 2026 guidelines, with its **check** (the number of groups):
+
+| You type | It is sent as |
+|---|---|
+| A period | `X`, never as the last group |
+| A question mark | `QUERY` |
+| Other punctuation | Its name: `COMMA`, `COLON`, `DASH`, `EXCLAMATION` |
+| `146.52` | `146R52` |
+| `"on our way"` | `QUOTE ON OUR WAY UNQUOTE` |
+| `(north side)` | `PAREN NORTH SIDE UNPAREN` |
+| `jim@example.com` | `JIM ATSIGN EXAMPLE DOT COM` |
+| `207-555-1212` | `207 555 1212` |
+| `ARL 46` | `ARL FORTY SIX` |
+
+Every word in the right column counts toward the check, so short text with little punctuation is quicker to send. With an ARL numbered text in the message, the check reads `ARL 9` instead of `9`.
+
+The handling codes (**HXA** to **HXT**) are the list ARRL and Radio Relay International revised in November 2025. **HXA** now means delivery by email or text message is preferred. **Certified** is a precedence for a personal message to somebody you know, to be delivered within 48 hours.
+
+To log a radiogram you received, paste it into **Import**. Both this layout and the older one, with `NR` before the number and `TEL` before the phone, are read.
 
 ## Filing without a net
 

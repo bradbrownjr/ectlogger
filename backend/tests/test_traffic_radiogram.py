@@ -75,16 +75,17 @@ async def test_format_nts_radiogram_matches_expected_plaintext(client, db, owner
     output = format_nts_radiogram(form)
     lines = output.split("\n")
 
-    filed_date = form.filed_at.strftime("%b %d").upper()
-    expected_preamble = "NR 123 R HXG KC1JMH 6 PORTLAND ME 1432 {}".format(filed_date)
+    # No NR, the time with its zone, and no leading zero on the day
+    filed_date = "{} {}".format(form.filed_at.strftime("%b").upper(), form.filed_at.day)
+    expected_preamble = "123 R HXG KC1JMH 6 PORTLAND ME 1432Z {}".format(filed_date)
 
     expected_lines = [
         expected_preamble,
         "JIM KUTSCH KY2D",
         "123 MAIN ST",
         "NEWINGTON CT 06111",
-        "TEL 860 555 1234",
-        "EMAIL JIM AT EXAMPLE DOT COM",
+        "860 555 1234",
+        "JIM ATSIGN EXAMPLE DOT COM",
         "BT",
         "PLEASE ADVISE YOUR STATUS AND",
         "73",
@@ -308,3 +309,97 @@ async def test_formatters_registry_dispatches_by_output_format(client, db, owner
     ics213_form = result.scalar_one()
     dispatched_ics = parse_any(format_ics213(ics213_form))
     assert dispatched_ics["form_type"] == "ICS213"
+
+
+# ========== RRI's guidelines of 27 Feb 2026 ==========
+
+# The sample radiogram those guidelines print, both ways round: as Winlink's
+# template sends it (signature before the text) and resequenced for a net.
+RRI_SAMPLE_HEAD = """46 R HXI KB1TCE 15 OWLS HEAD ME 1214Z SEP 5
+[TO]
+JAMES WADES WB8SIW RRI EMERGENCY MGMT DIR
+810 SKYLINE DR
+MARION IL 62959
+833 377 0722 X 700 JAMES DOT WADES ATSIGN RADIO DASH RELAY DOT ORG
+"""
+RRI_SAMPLE_TEXT = """BT
+THE NEW RRI 213 HAS
+NOW BEEN PUSHED TO ALL
+WINLINK EXPRESS USERS X 73
+"""
+RRI_SAMPLE_SIGNATURE = """[FM]
+STEVE HANSEN KB1TCE RRI LIAISON
+NEW TEMPLATE PUSH 0916"""
+
+
+@pytest.mark.parametrize("message", [
+    RRI_SAMPLE_HEAD + RRI_SAMPLE_SIGNATURE + "\n" + RRI_SAMPLE_TEXT + "[AR",
+    RRI_SAMPLE_HEAD + RRI_SAMPLE_TEXT + "BT\n" + RRI_SAMPLE_SIGNATURE + " [AR]",
+], ids=["winlink order", "net order"])
+def test_imports_rris_sample(message):
+    parsed = parse_any(message)
+    assert parsed["form_type"] == "RADIOGRAM"
+    assert {name: field["value"] for name, field in parsed["fields"].items()} == {
+        "number": "46", "precedence": "R", "handling": "HXI", "station_of_origin": "KB1TCE",
+        "place_of_origin": "OWLS HEAD ME", "filed_time": "1214",
+        "to_name": "JAMES WADES WB8SIW RRI EMERGENCY MGMT DIR", "to_callsign": None,
+        "to_address": "810 SKYLINE DR", "to_city_state": "MARION IL", "to_zip": "62959",
+        "to_phone": "833 377 0722 X 700", "to_email": "james.wades@radio-relay.org",
+        "signature": "STEVE HANSEN KB1TCE RRI LIAISON",
+        "text": "THE NEW RRI 213 HAS NOW BEEN PUSHED TO ALL WINLINK EXPRESS USERS X 73", "check": 15,
+    }
+    assert parsed["check_stated"] == 15
+    assert parsed["warnings"] == []
+    # The subject line has no field of its own, so it is shown, not lost
+    assert parsed["unparsed_lines"] == ["NEW TEMPLATE PUSH 0916"]
+
+
+@pytest.mark.asyncio
+async def test_emergency_arl_and_zip_plus_four_round_trip(client, db, owner):
+    await upsert_form_definitions(db)
+    values = {
+        **RADIOGRAM_VALUES, "precedence": "E - Emergency", "handling": "HXI", "place_of_origin": "Portland, ME",
+        "to_zip": "06111-2345", "text": "ARL 46. Love, Mom", "signature": "Brad, KC1JMH",
+    }
+    form = await _fetch_form(db, await _create_form(client, owner, "RADIOGRAM", values))
+    assert (form.precedence, form.check_count) == ("E", 7)
+
+    text = format_nts_radiogram(form)
+    assert text.startswith("123 EMERGENCY HXI KC1JMH ARL 7 PORTLAND ME 1432Z ")
+    assert "NEWINGTON CT 06111 DASH 2345" in text
+    assert "ARL FORTY SIX X LOVE\nCOMMA MOM" in text
+    assert text.endswith("BRAD KC1JMH")
+
+    parsed = parse_nts_radiogram(text)
+    assert parsed["warnings"] == []
+    fields = {name: field["value"] for name, field in parsed["fields"].items()}
+    assert (fields["precedence"], fields["to_zip"], fields["to_city_state"]) == ("E", "06111-2345", "NEWINGTON CT")
+    assert parsed["check_stated"] == parsed["check_count"] == 7
+
+
+@pytest.mark.parametrize("preamble, expected", [
+    # The time filed is optional
+    ("7 W W1AW 1 BATH ME JUL 1", {"place_of_origin": "BATH ME", "filed_time": None, "check": 1}),
+    # An exercise message, two HX codes, and a check corrected on the way
+    ("7 TEST P HXC HXE W1AW 2/1 BATH ME 0215Z JUL 1", {"precedence": "P", "handling": "HXC HXE", "check": 1}),
+    # A local time is kept with its zone, never read as UTC
+    ("7 C W1AW 1 BATH ME 2215EDT JUL 12", {"precedence": "C", "filed_time": "2215EDT"}),
+])
+def test_preamble_shapes(preamble, expected):
+    parsed = parse_nts_radiogram(f"{preamble}\nJIM\n1 MAIN ST\nBATH ME 04530\nBT\nHELLO\nBT\nBRAD")
+    assert parsed["check_stated"] == 1
+    assert {name: parsed["fields"][name]["value"] for name in expected} == expected
+
+
+def test_an_extra_address_line_does_not_become_the_city():
+    parsed = parse_nts_radiogram(
+        "1 R W1AW 1 BATH ME JUL 1\nROBERT A JOHNSON\nPLEASANT VISTA NURSING HOME ROOM 26\n"
+        "101 HOWARD ST\nNEW YORK NY 00787\n212 555 6700\nBT\nHELLO\nBT\nDIANA")
+    assert parsed["fields"]["to_address"]["value"] == "PLEASANT VISTA NURSING HOME ROOM 26 101 HOWARD ST"
+    assert parsed["fields"]["to_city_state"]["value"] == "NEW YORK NY"
+    assert parsed["fields"]["to_phone"]["value"] == "212 555 6700"
+
+
+@pytest.mark.parametrize("line", ["3 tornado warnings", "12 R", "46 R HXI", "WXOBS/W1ABC/NA//", "1 RAIN GAUGE W1AW 5"])
+def test_other_text_is_not_a_radiogram(line):
+    assert parse_nts_radiogram(line)["form_type"] == "unknown"

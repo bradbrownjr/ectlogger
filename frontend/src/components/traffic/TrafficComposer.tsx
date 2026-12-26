@@ -15,7 +15,7 @@ import AddIcon from '@mui/icons-material/Add';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { trafficApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
-import { composeStripText, splitStripText, StripSlot } from '../../utils/rriStrip';
+import { composeStripText, hasSplittingSlash, SLASH_IN_ANSWER, splitStripText, StripSlot } from '../../utils/rriStrip';
 import { FormDefinition } from '../../hooks/useFormDefinitions';
 import FormRenderer from './FormRenderer';
 import RadiogramAssist from './RadiogramAssist';
@@ -251,6 +251,15 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
     ? composeStripText(stripLayout.keyword, stripLayout.slots, stripSlotValues, stripLayout.uppercase)
     : '';
   const stripText = stripOverride ?? composedStripText;
+  // Which fields hold a "/", by field name; a pasted strip is split at each one
+  // instead. The server refuses the same answers (traffic_forms.py).
+  const slashErrors: Record<string, string> = {};
+  if (stripLayout && stripOverride === null) {
+    stripLayout.slots.forEach((slot, index) => {
+      if (hasSplittingSlash(stripSlotValues[index])) slashErrors[slot.name] = SLASH_IN_ANSWER;
+    });
+  }
+  const hasSlashError = Object.keys(slashErrors).length > 0;
 
   // Editing a field puts the strip box back under the fields' control --
   // otherwise it would sit there showing a pasted strip that no longer
@@ -519,6 +528,8 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
             label={token.value}
             value={stripValues[index] ?? ''}
             onChange={(e) => handleStripValueChange(index, e.target.value)}
+            error={hasSplittingSlash(stripValues[index] ?? '')}
+            helperText={hasSplittingSlash(stripValues[index] ?? '') ? SLASH_IN_ANSWER : undefined}
           />
         ))}
 
@@ -531,7 +542,7 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
             onClick={handleSubmitStrip}
             // Either half of the composer can carry the content: the fields,
             // or a strip pasted straight into the box.
-            disabled={saving || !stripCallSign.trim() || (stripValues.every((v) => !v.trim()) && stripOverride === null)}
+            disabled={saving || hasSlashError || !stripCallSign.trim() || (stripValues.every((v) => !v.trim()) && stripOverride === null)}
             sx={{ minHeight: 44 }}
           >
             {saving ? 'Logging...' : 'Log strip'}
@@ -551,7 +562,7 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
       {selected.definition.form_type === 'RADIOGRAM' ? (
         <RadiogramAssist definition={selected.definition} values={values} onChange={handleChange} disabled={saving} />
       ) : (
-        <FormRenderer definition={selected.definition} values={values} onChange={handleChange} disabled={saving} />
+        <FormRenderer definition={selected.definition} values={values} onChange={handleChange} errors={slashErrors} disabled={saving} />
       )}
 
       {/* Strip types show their wire text alongside the fields, either of
@@ -564,7 +575,7 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
           color="primary"
           startIcon={<AddIcon />}
           onClick={handleSubmit}
-          disabled={saving}
+          disabled={saving || hasSlashError}
           sx={{ minHeight: 44 }}
         >
           {saving ? 'Saving...' : 'Create'}

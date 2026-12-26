@@ -14,10 +14,9 @@ from tests.conftest import auth_headers
 from app.models import Form
 from app.traffic.definitions import upsert_form_definitions
 
-# A clean, well-formed radiogram with both BT breaks present -- mirrors the
-# plaintext shape asserted in test_traffic_radiogram.py's
-# test_format_nts_radiogram_matches_expected_plaintext, so a round trip here
-# hits the same "high confidence, bt_block source" path.
+# A clean, well-formed radiogram with both BT breaks present, in the layout
+# ECTLogger wrote until December 2026 (NR, TEL, no Z). Saved copies and other
+# programs still have it, so it must keep importing with high confidence.
 CLEAN_RADIOGRAM_TEXT = "\n".join([
     "NR 123 R HXG KC1JMH 6 PORTLAND ME 1432 JAN 05",
     "JIM KUTSCH KY2D",
