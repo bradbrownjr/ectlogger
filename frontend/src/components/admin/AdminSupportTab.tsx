@@ -20,8 +20,8 @@ import { centsToInput, inputToCents } from '../../utils/teamOwnership';
 const DOCS_URL = docsLink('https://ectlogger.us/docs/admins/support-page/');
 // Filled in until the first save, and saved only then. Gifts to a person aren't deductible; gifts to a qualified
 // organization are (IRS Publication 526, "Contributions You Can't Deduct").
-const FIRST_MESSAGE = 'ECTLogger is free, and it will stay free. If it helps you or your team, a donation goes toward what it costs to run. '
-  + 'Donations are not tax-deductible.';
+const FIRST_MESSAGE = 'ECTLogger is free, and it will stay free. If it helps you or your team, please consider a donation toward what it costs to run. '
+  + 'Giving is optional, and donations are not tax-deductible.';
 const AMOUNT_PROBLEM = 'Enter an amount, such as 12.50.';
 const AMOUNT_WIDTH = { width: { xs: '100%', sm: 130 } };
 const MOVE_SX = { width: 44, height: 44 };

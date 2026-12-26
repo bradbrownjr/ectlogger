@@ -20,7 +20,7 @@ export default function Support() {
     return () => { active = false; };
   }, []);
 
-  return <Container maxWidth="md" sx={{ py: { xs: 2, sm: 4 } }}>
+  return <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
     <Paper sx={{ p: { xs: 2, sm: 4 } }}>
       <Stack spacing={3}>
         <Typography variant="h4" component="h1">Support ECTLogger</Typography>
@@ -33,7 +33,7 @@ export default function Support() {
   </Container>;
 }
 
-const CELLS = { '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } }, '& td, & th': { fontVariantNumeric: 'tabular-nums' } };
+const CELLS = { '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } }, '& td, & th': { fontVariantNumeric: 'tabular-nums' }, '& thead th': { whiteSpace: 'nowrap' } };
 
 function Figures({ about }: { about: Extract<SupportPublic, { open: true }> }) {
   const show = (cents: number) => money(cents, about.currency);
@@ -43,7 +43,7 @@ function Figures({ about }: { about: Extract<SupportPublic, { open: true }> }) {
     {about.message && <Typography sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{about.message}</Typography>}
     <Box>
       <Button variant="contained" href={kofiAddress(about.kofi_name)} target="_blank" rel="noopener noreferrer" sx={{ minHeight: 44 }}>Donate on Ko-fi</Button>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Give once or monthly.</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>You can give once or monthly, any amount you like.</Typography>
     </Box>
 
     {/* ---------- What it costs: a yearly cost shows its twelfth, and a monthly one its year ---------- */}
