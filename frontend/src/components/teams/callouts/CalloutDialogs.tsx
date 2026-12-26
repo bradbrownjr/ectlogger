@@ -43,7 +43,7 @@ export function AddPeopleDialog({ teamId, callout, onClose, onSaved, onReload }:
     {options ? <PeoplePicker label="Team members" people={options.people.filter((person) => !already.has(person.membership_id))} value={ids} onChange={setIds} />
       : !failed && <CircularProgress aria-label="Loading the team" />}
     {callout.actions.text && <AlsoText teamId={teamId} label="Also text them" checked={alsoText} onChange={setAlsoText} ask={ids.length ? {
-      ...textAsk(callout), audience: { kind: 'people', unit_ids: [], membership_ids: ids } } : null} />}
+      ...textAsk(callout), audience: { kind: 'people', unit_ids: [], membership_ids: ids }, adding: true } : null} />}
   </MemberDialog>;
 }
 

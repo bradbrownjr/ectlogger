@@ -41,7 +41,7 @@ export default function AlsoText({ teamId, ask, label = 'Also text people', chec
       {error && <Alert severity="error">{error}</Alert>}
       {shown && <>
         <Box component="blockquote" sx={{ m: 0, p: 1.5, borderLeft: 4, borderColor: 'primary.main', bgcolor: 'action.hover', overflowWrap: 'anywhere' }}>{shown.body}</Box>
-        <Typography variant="body2">{shown.count ? `${people(shown.count)} will get this text.` : 'Nobody here has signed up for texts.'}{shown.without.length > 0 && ' Call the others.'}</Typography>
+        <Typography variant="body2">{shown.count ? `${people(shown.count)} will get this text.` : 'Nobody here will get a text.'}{shown.without.length > 0 && ' Call the others.'}</Typography>
         {shown.without.length > 0 && <Box component="details">
           <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', py: 0.5 }}>No text for {people(shown.without.length)}</Typography>
           <Box component="ul" sx={{ m: 0, pl: 2.5 }}>

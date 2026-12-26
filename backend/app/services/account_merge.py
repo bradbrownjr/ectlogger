@@ -167,6 +167,8 @@ async def merge_accounts(db: AsyncSession, source: User, target: User,
     # loop below finds the membership still on source and deletes it as a
     # duplicate, and the later flush updates a row that is gone.
     await db.flush()
+    from app.teams.texting import before_merge
+    await before_merge(db, src, tgt)
 
     # A personal mute of each other would become a mute of oneself.
     await db.execute(delete(ChatMute).where(

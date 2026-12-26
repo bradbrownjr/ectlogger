@@ -4,7 +4,7 @@ summary: Connecting a Twilio account so teams can text their members, registerin
 kind: How-to
 audience: Users holding the Admin role
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-26
 review_by: 2027-12-25
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/admins/texting/
@@ -65,7 +65,7 @@ ECTLogger sends with the API key, so you can cancel that key without changing th
 
 **Check with Twilio** asks Twilio whether the settings work and the number can send texts. It sends no text. It can't tell whether the number has been approved, which Twilio shows on the number's own page.
 
-**Most texts a month** stops the bill from running away. When the count reaches it, no text goes out until the first of the next month (UTC). The last fifth is kept for deployments, so confirmation codes stop sooner.
+**Most texts a month** stops the bill from running away. When the count reaches it, no text goes out until the first of the next month (UTC). The last fifth is kept for deployments, so confirmation codes stop sooner. The count is of texts ECTLogger sends. Twilio also [charges for each text it receives](https://www.twilio.com/docs/messaging/api/message-resource), and ECTLogger can't limit those.
 
 A deployment is usually two segments a person. In December 2026 a segment cost about 1.3 cents from a US local number, [phone company fees](https://www.twilio.com/en-us/sms/pricing/us) included, and that is the figure the cost estimate uses.
 
@@ -77,6 +77,10 @@ Members answer a deployment by replying to the text, and stop texts by replying 
 2. In Twilio, open the number's page. Under Messaging, set **A message comes in** to **Webhook**, paste the address, and choose **HTTP POST**.
 3. If the number is in a Messaging Service, leave that service's incoming messages set to [Defer to sender's webhook](https://www.twilio.com/docs/messaging/services), which is how Twilio sets it up.
 4. Click **Check with Twilio**. It says so if the address is missing or different.
+
+The end of the address, after `#`, tells Twilio to [try again](https://www.twilio.com/docs/usage/webhooks/webhooks-connection-overrides) if your server is restarting when a reply comes in. Copy it too.
+
+If you change the phone number, leave this address on the old one in Twilio for as long as you own it. People may still reply **STOP** to an old text, and ECTLogger ends their texts from the new number too.
 
 ECTLogger checks Twilio's signature on each one with the **Auth token**, so replace the token here when you change it in Twilio.
 

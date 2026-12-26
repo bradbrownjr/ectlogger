@@ -31,7 +31,7 @@ router = APIRouter()
 
 NOT_FOUND = "Deployment not found."
 CLOSED = "This deployment is closed. Reopen it to change it."
-ALL_TEXTED = ("Nothing was sent. Everyone here who signed up for texts was already texted this version. "
+ALL_TEXTED = ("Nothing was sent. A version is texted to each person once, and this one was already tried. "
               "Call anyone who hasn't answered.")
 STALE = "Someone else changed this. Reload to see their change."
 
@@ -112,11 +112,13 @@ async def get_callout(team_id: int, callout_id: int, db: Db, user: Viewer):
 
 # ========== OPEN AND REVISE ==========
 
-# Texts are scheduled before the emails, which can take a while.
-async def _also_text(db, background, team, access, callout_id, revision, member_ids):
-    count = await T.queue(db, team, access, callout_id, revision, member_ids)
-    T.schedule_callout_texts(background, db, callout_id)
-    return count
+async def _tell(db, background, team, access, callout_id, revision, member_ids, *, also_text):
+    """Email people once the response has gone out, and text them too when asked."""
+    if also_text:
+        await T.queue(db, team, access, callout_id, revision, member_ids)
+        T.schedule_callout_texts(background, db, callout_id)
+    else:
+        schedule_callout_emails(background, db, callout_id)
 
 
 @router.post("/{team_id}/callouts/text-preview", response_model=S.CalloutTextPreview)
@@ -127,14 +129,16 @@ async def preview_callout_text(team_id: int, data: S.CalloutTextPreviewInput, db
     team, access = await _team_for(db, team_id, user, A.may_open_callouts)
     if not await T.offered(db, access):
         raise HTTPException(409, T.CANT)
-    exercise, people = data.exercise, []
+    exercise, people, adding_to = data.exercise, [], None
     if data.callout_id is not None:
         callout, on_it = await _theirs_to_change(db, access, data.callout_id)
         exercise, people = callout.row.exercise, [p for p in on_it if p.on_team]
+        adding_to = callout.current.number if data.adding else None
     if data.audience is not None:
         _, people = await C.resolve_audience(db, access, data.audience)
     return await T.preview(db, team, access.team_timezone, sorted(people, key=lambda p: p.order), exercise=exercise,
-                           stage=data.stage, title=data.title, answer_by=data.answer_by, callout_id=data.callout_id)
+                           stage=data.stage, title=data.title, answer_by=data.answer_by, callout_id=data.callout_id,
+                           adding_to=adding_to)
 
 
 @router.post("/{team_id}/callouts", response_model=S.CalloutResponse, status_code=201)
@@ -155,9 +159,7 @@ async def open_callout(team_id: int, data: S.CalloutOpen, db: Db, user: Viewer, 
                         details=_about(row, revision, stage=revision.stage, people=len(people)))
     if data.request is not None:
         await R.save_request(db, team.id, data.request, user, callout_id=row.id)
-    if data.also_text:
-        await _also_text(db, background, team, access, row.id, revision, {p.member.id for p in people})
-    schedule_callout_emails(background, db, row.id)
+    await _tell(db, background, team, access, row.id, revision, {p.member.id for p in people}, also_text=data.also_text)
     return await _saved(db, access, row.id)
 
 
@@ -185,8 +187,9 @@ async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, d
     if unchanged and C.same_content(current, data):
         if data.also_text:  # it said this already, and now goes by text to whoever hasn't had it
             wanted = {r["membership_id"] for r in recipients}
-            if not await _also_text(db, background, team, access, callout_id, current, wanted):
+            if not await T.queue(db, team, access, callout_id, current, wanted):
                 raise HTTPException(409, ALL_TEXTED)
+            T.schedule_callout_texts(background, db, callout_id, emails=False)
         return await _saved(db, access, callout_id)
     asks = C.asks_again(callout, data)
     revision = await C.add_revision(db, row, current.number + 1, data, user, kind=kind, units=units,
@@ -200,9 +203,8 @@ async def revise_callout(team_id: int, callout_id: int, data: S.CalloutRevise, d
         record_team_history(db, team.id, "callout.reopened", user, details=details)
     else:
         record_team_history(db, team.id, "callout.revised", user, details=details)
-    if data.also_text:
-        await _also_text(db, background, team, access, callout_id, revision, {r["membership_id"] for r in recipients})
-    schedule_callout_emails(background, db, callout_id)
+    await _tell(db, background, team, access, callout_id, revision, {r["membership_id"] for r in recipients},
+                also_text=data.also_text)
     return await _saved(db, access, callout_id)
 
 
@@ -224,9 +226,7 @@ async def add_callout_people(team_id: int, callout_id: int, data: S.CalloutAddPe
             record_team_history(db, team.id, "callout.person_added", user, people[mid].member,
                                 details=_about(callout.row, callout.current))
         callout.row.version += 1
-        if data.also_text:
-            await _also_text(db, background, team, access, callout_id, callout.current, wanted)
-        schedule_callout_emails(background, db, callout_id)
+        await _tell(db, background, team, access, callout_id, callout.current, wanted, also_text=data.also_text)
     return await _saved(db, access, callout_id)
 
 

@@ -8,6 +8,7 @@ import { getErrorMessage } from '../../utils/apiErrors';
 import { docsLink } from '../../utils/docsLinks';
 import { showNumber, TEXTING_PAGES } from '../../utils/textNumbers';
 import CopyField from '../shared/CopyField';
+import { SensitiveTextField } from '../shared/Sensitive';
 
 // ========== ADMIN > TEXTING ==========
 // The site's one Twilio account (backend routers/texting.py). The API key secret and auth token are never
@@ -66,6 +67,11 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
     <TextField label={label} value={form[name]} disabled={busy} autoComplete="off" fullWidth
       onChange={(event) => setForm({ ...form, [name]: event.target.value })} {...props} />
   );
+  // Hidden in Public mode, like every other address and number.
+  const contact = (name: 'support_email' | 'from_number', label: string, kind: 'email' | 'phone', helperText: string) => (
+    <SensitiveTextField kind={kind} type={kind === 'phone' ? 'tel' : 'email'} label={label} value={form[name]} disabled={busy} autoComplete="off" fullWidth
+      helperText={helperText} onChange={(event) => setForm({ ...form, [name]: event.target.value })} />
+  );
   const secret = (name: 'api_key_secret' | 'auth_token', label: string, has: boolean) =>
     field(name, label, { type: 'password', autoComplete: 'new-password', helperText: has ? 'Saved. Leave this empty to keep it.' : 'Not saved yet.' });
   const grid = { display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 };
@@ -89,12 +95,12 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
       </FormControl>
       <Box sx={grid}>
         {field('operator_name', 'Run by', { helperText: 'Your name, or your organization\u2019s. Shown to people before they agree.', inputProps: { maxLength: 120 } })}
-        {field('support_email', 'Help email', { type: 'email', helperText: 'Shown on the public pages about texts.' })}
+        {contact('support_email', 'Help email', 'email', 'Shown on the public pages about texts.')}
         {field('account_sid', 'Account SID', { helperText: 'Starts with AC.' })}
         {secret('auth_token', 'Auth token', saved.has_auth_token)}
         {field('api_key_sid', 'API key SID', { helperText: 'Starts with SK.' })}
         {secret('api_key_secret', 'API key secret', saved.has_api_key_secret)}
-        {field('from_number', 'Phone number', { type: 'tel', helperText: 'The Twilio number texts come from.' })}
+        {contact('from_number', 'Phone number', 'phone', 'The Twilio number texts come from.')}
         {field('monthly_limit', 'Most texts a month', { type: 'number', inputProps: { min: 0, max: 100000 }, helperText: `${saved.sent_this_month} sent this month, codes included.` })}
       </Box>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}

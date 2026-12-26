@@ -4,7 +4,7 @@ summary: Opening a deployment, texting the people on it, working through the lis
 kind: How-to
 audience: Team administrators and roster managers
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-26
 review_by: 2027-12-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/team-leads/deployments/
@@ -68,7 +68,7 @@ Once the **Answer by** time has passed, or if you didn't set one, **Still to cal
 
 You see a phone number here only if you see it on the person's record. "Asked not to be called" shows when their record says so.
 
-To correct an answer, or write down one you heard on a net, click **Record** and choose **No call: record or correct their answer**. The latest answer counts. The earlier ones stay under **Calls, texts and answers**.
+To correct an answer, or write down one you heard on a net, click **Record** and choose **No call: record or correct their answer**. The latest answer counts. The earlier ones stay under **Calls and answers**, or **Calls, texts and answers** for someone who was texted.
 
 This works the same for someone with no ECTLogger account.
 
@@ -118,7 +118,9 @@ A member can reply **1** for available, **2** for unavailable or **3** for a cal
 
 Any other reply isn't counted as an answer. You see what they wrote under their name, as **Texted back**, if you can read staff notes on their record. They stay on the call list, so call them.
 
-A reply isn't recorded when it could mean more than one thing: when the member has been texted about two open deployments, or shares a phone with another member. ECTLogger texts them a link to answer instead.
+A reply answers the newest version that reached their phone. If you have changed the deployment since, they stay on the call list.
+
+A reply isn't recorded when it could mean more than one thing: when the member has been texted about two open deployments, when the last text they got was about a different deployment, or when they share a phone with another member. You don't see those replies. ECTLogger texts them a link to answer instead, once a day at most, and they stay on the call list.
 
 ## Change a deployment
 

@@ -3,7 +3,7 @@ import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { textingApi, type OwnTexting } from '../../services/api';
 import { getErrorMessage } from '../../utils/apiErrors';
 import { showNumber } from '../../utils/textNumbers';
-import Sensitive from '../shared/Sensitive';
+import Sensitive, { SensitiveText } from '../shared/Sensitive';
 import { Full, recordDate } from './MemberFields';
 import TextsAgreement from './TextsAgreement';
 
@@ -74,7 +74,7 @@ export default function MemberTexts({ teamId }: { teamId: number }) {
         ECTLogger can&apos;t send texts yet. Come back to confirm your number once it can.
       </Alert>}
       {texts.text_start_to && <Alert severity="warning">
-        This phone replied STOP to ECTLogger. Text START to {showNumber(texts.text_start_to)} from it, then ask for another code.
+        This phone replied STOP to ECTLogger. Text START to <Sensitive kind="phone" value={showNumber(texts.text_start_to)} /> from it, then ask for another code.
       </Alert>}
       {texts.offered && !texts.confirmed && texts.can_confirm && <Stack component="form" direction="row" useFlexGap flexWrap="wrap" spacing={1} alignItems="center"
         onSubmit={(event) => { event.preventDefault(); void run(() => textingApi.confirm(teamId, code)); }}>
@@ -94,6 +94,6 @@ export default function MemberTexts({ teamId }: { teamId: number }) {
     {texts.texts_from && <Typography variant="body2" color="text.secondary">
       Texts come from <Sensitive kind="phone" value={showNumber(texts.texts_from)} />.
     </Typography>}
-    {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+    {error && <Alert severity="error" onClose={() => setError('')}><SensitiveText text={error} /></Alert>}
   </Stack></Full>;
 }

@@ -175,6 +175,13 @@ def segments(body):
 REPLY_PATH, STATUS_PATH = "/api/texting/webhook/reply", "/api/texting/webhook/status"
 
 
+# Twilio tries a reply again when this server is restarting or busy. By default it
+# does so only when it can't connect. It leaves the part after # out of the request
+# and of the signature, and the same reply twice counts once
+# (docs/usage/webhooks/webhooks-connection-overrides, read 2026-12-26).
+RETRY = "#rc=3&rp=5xx,ct,rt"
+
+
 def public_url(path):
     """Built from FRONTEND_URL, never from the request: behind the proxy the
     request's own address isn't the one Twilio signed."""
@@ -322,9 +329,10 @@ async def check(row):
                 problems.append("This Twilio account doesn't have that phone number.")
             elif not (numbers[0].get("capabilities") or {}).get("sms"):
                 problems.append("That phone number can't send texts.")
-            elif (numbers[0].get("sms_url"), numbers[0].get("sms_method", "POST")) != (public_url(REPLY_PATH), "POST"):
+            elif ((numbers[0].get("sms_url") or "").partition("#")[0], numbers[0].get("sms_method", "POST")) != (
+                    public_url(REPLY_PATH), "POST"):
                 problems.append("Replies won't reach ECTLogger. On the number's page in Twilio, set A message comes in "
-                                f"to Webhook, {public_url(REPLY_PATH)}, HTTP POST.")
+                                f"to Webhook, {public_url(REPLY_PATH)}{RETRY}, HTTP POST.")
         account = await _get(f"{API}/{row.account_sid}.json", (row.account_sid, row.auth_token))
         if account.status_code in (401, 403, 404):
             problems.append("Twilio didn't accept the auth token.")

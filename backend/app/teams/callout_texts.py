@@ -15,6 +15,7 @@ more way to be told: like an email, it is never recorded as reaching someone.
 - A reply is an answer only when it can mean one thing. Anything else is kept
   for the team's staff to read, and the person stays on the call list.
 """
+import asyncio
 import re
 from collections import defaultdict
 from datetime import timedelta
@@ -34,6 +35,7 @@ from app.models import (
 from app.services import texting as X
 from app.services.support import takes_donations
 from app.teams import access as A
+from app.teams import callout_emails
 from app.teams import texting as TX
 from app.teams.constants import TEAMMATE_STAGES
 from app.teams.history import record_team_history
@@ -55,7 +57,7 @@ def words(team, row_id, *, exercise, stage, title, answer_by, zone, told_at):
     title = X.plain(title)
     if len(title) > TITLE_LENGTH:
         title = title[:TITLE_LENGTH - 3].rstrip() + "..."
-    said = [f"ECTLogger, {X.plain(TX.short_name(team.name))}:"]
+    said = [f"ECTLogger, {TX.short_name(team.name)}:"]
     if exercise:
         said.append("EXERCISE.")
     said.append(f"{STAGES[stage][0]}: {title}" + ("" if title.endswith((".", "!", "?")) else "."))
@@ -97,10 +99,16 @@ async def texted_about(db, callout_id):
         TextMessage.status.not_in(("waiting", "skipped", "failed")))))
 
 
-async def sort_out(db, team_id, members):
+async def _had(db, callout_id, version):
+    """The phones one version was already texted to, or tried on."""
+    return set(await db.scalars(select(TextMessage.number_key).where(
+        TextMessage.callout_id == callout_id, TextMessage.revision_number == version)))
+
+
+async def sort_out(db, team_id, members, had=()):
     """(texts to send as [(member, number)], who gets none as [(member, why)]).
-    One text a phone, whoever shares it."""
-    numbers, texts, without, phones = await _signed_up(db, team_id), [], [], set()
+    One text a phone, whoever shares it. had: phones this version went to already."""
+    numbers, texts, without, phones = await _signed_up(db, team_id), [], [], set(had)
     for member in members:
         number = numbers.get(member.user_id) if member.user_id is not None else None
         if member.user_id is None:
@@ -115,15 +123,18 @@ async def sort_out(db, team_id, members):
     return texts, without
 
 
-async def preview(db, team, zone, people, *, exercise, stage, title, answer_by, callout_id=None):
+async def preview(db, team, zone, people, *, exercise, stage, title, answer_by, callout_id=None,
+                  adding_to=None):
     """What would go, to how many, who gets none and why, and about how much.
-    people: callouts.Person rows. A new callout has no address yet, so its link
+    people: callouts.Person rows. adding_to: the version in force, when they
+    are being added to it and nothing else changes. A new callout has no address yet, so its link
     is shown with an ellipsis and counted at a likely length."""
     told_at = X.now()
     if stage == "closed" and callout_id is not None:
         told = await texted_about(db, callout_id)
         people = [p for p in people if p.member.id in told]
-    texts, without = await sort_out(db, team.id, [p.member for p in people])
+    had = await _had(db, callout_id, adding_to) if adding_to is not None else ()
+    texts, without = await sort_out(db, team.id, [p.member for p in people], had)
     by_id = {p.member.id: p for p in people}
     say = dict(exercise=exercise, stage=stage, title=title, answer_by=answer_by, zone=zone, told_at=told_at)
     body = words(team, callout_id or 10_000, **say)
@@ -149,10 +160,7 @@ async def queue(db, team, access, callout_id, revision, member_ids):
         member_ids = set(member_ids) & await texted_about(db, callout_id)
     members = (await db.scalars(select(TeamMembership).where(TeamMembership.id.in_(member_ids))
                                 .order_by(TeamMembership.id))).all()
-    texts, _ = await sort_out(db, team.id, members)
-    had = set(await db.scalars(select(TextMessage.number_key).where(
-        TextMessage.callout_id == callout_id, TextMessage.revision_number == revision.number)))
-    texts = [(member, number) for member, number in texts if number.number_key not in had]
+    texts, _ = await sort_out(db, team.id, members, await _had(db, callout_id, revision.number))
     left = await X.left_for(db, site, team)
     if len(texts) > left:
         raise HTTPException(409, f"This needs {len(texts)} texts, and {left} are left this month. "
@@ -232,9 +240,20 @@ async def _send_later(bind, callout_id):
         logger.error("TEAMS", f"Texts about deployment {callout_id} failed ({type(exc).__name__})")
 
 
-def schedule_callout_texts(background_tasks: BackgroundTasks, db, callout_id):
-    """Send once the response has gone out, as callout_emails.py does."""
-    background_tasks.add_task(_send_later, db.bind, callout_id)
+async def _side_by_side(*senders):
+    await asyncio.gather(*senders)
+
+
+async def _send_both(bind, callout_id):
+    await _side_by_side(_send_later(bind, callout_id), callout_emails._send_later(bind, callout_id))
+
+
+def schedule_callout_texts(background_tasks: BackgroundTasks, db, callout_id, *, emails=True):
+    """Send once the response has gone out, and the emails beside them, each in
+    a session of its own. Never one after the other: background tasks run in
+    turn, and while Twilio hangs each text waits 15 seconds, long enough for the
+    emails to pass their own cutoff and never go."""
+    background_tasks.add_task(_send_both if emails else _send_later, db.bind, callout_id)
 
 
 # ========== WHAT THE CALL LIST SHOWS ==========
@@ -264,8 +283,9 @@ async def for_call_list(db, callout_id):
 # 2026-12-25). It blocks the number itself and passes the text on. A message
 # that starts by asking to stop counts too, though Twilio may not block that one.
 
-STOP_WORDS = frozenset("stop unsubscribe end quit stopall revoke optout cancel".split()) | {"stop all", "opt out"}
-STOP_FIRST = ("stop", "unsubscribe", "stopall", "optout", "opt out")
+STOP_WORDS = frozenset("stop unsubscribe end quit stopall revoke optout cancel".split()) | {
+    "stop all", "opt out", "please stop", "please stop texting", "no more texts", "quit texting me"}
+STOP_FIRST = ("stop", "please stop texting", "unsubscribe", "stopall", "optout", "opt out")
 TWILIO_WORDS = frozenset("start unstop help info".split())  # Twilio answers these
 MEANINGS = {
     "1": "available", "available": "available", "yes": "available", "y": "available",
@@ -283,8 +303,39 @@ def asks_to_stop(body):
     return said in STOP_WORDS or any(said.startswith(first + " ") for first in STOP_FIRST)
 
 
+# Whether a text got to the phone, as far as Twilio has said. One that has only
+# been handed over, or got no answer, may have.
+ARRIVED = ("sent", "delivered", "read")
+NEVER_ARRIVED = ("waiting", "skipped", "failed", "undelivered", "canceled")
+
+
+def _version_read(texts):
+    """The version a reply answers: the newest that got there. While Twilio
+    has confirmed none, the oldest that may have. Too old a version leaves the
+    person on the call list; too new a one would say they agreed to something
+    they never saw. texts: [(version, status)]."""
+    arrived = [version for version, status in texts if status in ARRIVED]
+    return max(arrived) if arrived else min(version for version, _ in texts)
+
+
+async def _could_be_about(db, key):
+    """The callouts the phone's last text was about, whatever became of them
+    since: a late "1" about a drill that has closed must not answer a
+    deployment that is still open. More than one when Twilio hasn't said which
+    of the last texts got there."""
+    about = set()
+    for callout_id, status in (await db.execute(
+            select(TextMessage.callout_id, TextMessage.status).where(
+                TextMessage.number_key == key, TextMessage.purpose == "deployment",
+                TextMessage.status.not_in(NEVER_ARRIVED)).order_by(TextMessage.id.desc()))).all():
+        about.add(callout_id)
+        if status in ARRIVED:
+            break
+    return about
+
+
 async def _open_ones(db, key):
-    """{callout id: (callout, membership id, version last texted)} for the open
+    """{callout id: (callout, membership id, person, version)} for the open
     callouts this phone was texted about, while the person is still on them and
     their agreement stands. Texting may have been turned off since: what comes
     back about a text that went is still an answer."""
@@ -300,10 +351,11 @@ async def _open_ones(db, key):
                    TextConsent.user_id == User.id, TextConsent.team_id == Team.id, TextConsent.number_key == key,
                    TextConsent.withdrawn_at.is_(None)).exists(),
                TextMessage.number_key == key, TextMessage.purpose == "deployment", TeamCallout.closed_at.is_(None),
-               TextMessage.status.not_in(("waiting", "skipped", "failed")), TeamMembership.stage.in_(TEAMMATE_STAGES))
+               TextMessage.status.not_in(NEVER_ARRIVED), TeamMembership.stage.in_(TEAMMATE_STAGES))
         .order_by(TextMessage.id))).all()
-    found = {}
+    found, texts = {}, defaultdict(list)
     for row, message, user in rows:
+        texts[row.id].append((message.revision_number, message.status))
         newest = select(func.max(TeamCalloutRevision.number)).where(
             TeamCalloutRevision.callout_id == row.id).scalar_subquery()
         on_it = await db.scalar(select(TeamCalloutRecipient.id).join(
@@ -311,8 +363,8 @@ async def _open_ones(db, key):
             TeamCalloutRevision.callout_id == row.id, TeamCalloutRevision.number == newest,
             TeamCalloutRecipient.membership_id == message.membership_id))
         if on_it is not None:
-            found[row.id] = (row, message.membership_id, user, message.revision_number)
-    return found
+            found[row.id] = (row, message.membership_id, user)
+    return {i: (*one, _version_read(texts[i])) for i, one in found.items()}
 
 
 async def receive(db, sid, sender, body, opt_out):
@@ -343,10 +395,14 @@ async def receive(db, sid, sender, body, opt_out):
     owners = [owner for owner in owners if owner.confirmed_at is not None]
     waiting = await _open_ones(db, key)
     if not waiting:
+        if owners:  # kept without its words, so the same one sent again later answers nothing
+            reply.meaning = "none"
+            db.add(reply)
         return None
     meaning = MEANINGS.get(_said(body))
     row, membership_id, user, version = next(iter(waiting.values()))
-    if meaning and len(waiting) == 1 and len(owners) == 1:
+    clear = len(waiting) == 1 and await _could_be_about(db, key) == {row.id}
+    if meaning and clear and len(owners) == 1:
         reply.meaning, reply.callout_id, reply.membership_id = "answer", row.id, membership_id
         db.add(TeamCalloutAnswer(
             callout_id=row.id, membership_id=membership_id, revision_number=version, answer=meaning, channel="text",
@@ -355,19 +411,23 @@ async def receive(db, sid, sender, body, opt_out):
         return None
     reply.meaning = "unclear"
     team = await db.get(Team, row.team_id)
+    # Which team it was meant for isn't always known, and then no team is shown the words.
     if len(waiting) > 1:
-        # Which team it was meant for isn't known, so no team is shown the words.
         back = (f"ECTLogger: More than one deployment is waiting for you, so your reply wasn't recorded. "
                 f"Answer each one here: {settings.frontend_url.rstrip('/')}/teams")
+    elif not clear:
+        back = (f"ECTLogger, {TX.short_name(team.name)}: Your reply may have been about another deployment, so it "
+                f"wasn't recorded. Answer this one here: {link(team.id, row.id)}")
     else:
         reply.callout_id = row.id
         if len(owners) == 1:
             reply.membership_id, reply.note = membership_id, (body or "").strip()[:NOTE_LENGTH] or None
-        lead = f"ECTLogger, {X.plain(TX.short_name(team.name))}:"
+        lead = f"ECTLogger, {TX.short_name(team.name)}:"
         back = (f"{lead} Your team can read your reply, but it wasn't recorded as an answer. Reply 1 if available, "
                 f"2 if not, 3 for a call. {link(team.id, row.id)}" if len(owners) == 1 else
                 f"{lead} More than one member uses this phone, so your reply wasn't recorded. "
                 f"Answer here: {link(team.id, row.id)}")
+    back += " Reply STOP to opt out."
     db.add(reply)
     if not X.sending_ready(site) or await db.scalar(select(TextMessage.id).where(
             TextMessage.purpose == "reply", TextMessage.number_key == key,

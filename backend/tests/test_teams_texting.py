@@ -437,6 +437,46 @@ async def test_a_merge_keeps_the_kept_accounts_number(client, db, world, twilio)
     assert await may_text(db, team, third) == {(team.id, pat.id)}
 
 
+@pytest.mark.parametrize("kept", ["stopped", "former", "never signed up"])
+async def test_a_merge_never_brings_back_texts_somebody_ended(client, db, world, twilio, kept):
+    _, pat, (team, _) = world
+    await site(db)
+    extra = await make_user(db, 9)
+    await join(db, team, extra)
+    if kept == "stopped":
+        await confirmed(client, twilio, team, pat)
+        await call(client, "DELETE", team, pat)
+    elif kept == "former":
+        await db.execute(update(TeamMembership).where(TeamMembership.user_id == pat.id).values(stage="former"))
+        await db.commit()
+    await confirmed(client, twilio, team, extra)  # the same phone
+    await merge_accounts(db, extra, pat)
+    await db.commit()
+    await db.execute(update(TeamMembership).where(TeamMembership.user_id == pat.id).values(stage="active"))
+    await db.commit()
+    # Someone who never said otherwise keeps their texts.
+    assert await may_text(db, team) == ({(team.id, pat.id)} if kept == "never signed up" else set())
+
+
+@pytest.mark.parametrize("since", ["stopped", "changed the number"])
+async def test_the_welcome_is_asked_again_as_it_leaves(client, db, world, twilio, since):
+    _, pat, (team, _) = world
+    await site(db)
+    await confirmed(client, twilio, team, pat)
+    await db.execute(delete(TextMessage))
+    if since == "stopped":
+        await db.execute(update(TextConsent).values(withdrawn_at=X.now()))
+    else:
+        await db.execute(update(TextNumber).values(confirmed_at=None))
+    await db.commit()
+    assert await TX.start_welcome(db, team, pat) is None
+
+
+def test_a_curly_quote_in_the_teams_name_costs_nothing_extra():
+    name = "Smith\u2019s Corner ARES"
+    assert X.segments(TX.code_text(name, "123456")) == 1 and "Smith's Corner" in TX.welcome_text(name)
+
+
 async def test_my_record_download_has_it_only_once_there_is_something(client, db, world):
     _, pat, (team, _) = world
     path = f"/api/teams/{team.id}/me/export.json"
@@ -445,7 +485,11 @@ async def test_my_record_download_has_it_only_once_there_is_something(client, db
     assert first.status_code == 200 and "texts" not in first.json()
     await agree(client, team, pat)
     texts = (await client.get(path, headers=auth_headers(pat))).json()["texts"]
-    assert texts["number"] == CELL and team.name in texts["agreements"][0]["agreed_to"]
+    assert texts["number"] == CELL and team.name in texts["agreements"][0]["agreed_to"] and texts["sent"] == []
+    db.add(TextMessage(purpose="welcome", team_id=team.id, user_id=pat.id, number_key="k", status="delivered", created_at=NOW))
+    await db.commit()
+    sent = (await client.get(path, headers=auth_headers(pat))).json()["texts"]["sent"]
+    assert [(row["kind"], row["status"]) for row in sent] == [("welcome", "delivered")]
 
 
 # ========== THE SITE'S SETTINGS ==========
@@ -517,7 +561,7 @@ async def test_the_check_names_what_is_wrong_and_sends_nothing(client, db, admin
         return (await client.post("/api/admin/texting/check", headers=auth_headers(admin))).json()["problems"]
 
     good = httpx.Response(200, json={"incoming_phone_numbers": [
-        {"capabilities": {"sms": True}, "sms_url": X.public_url(X.REPLY_PATH), "sms_method": "POST"}]})
+        {"capabilities": {"sms": True}, "sms_url": X.public_url(X.REPLY_PATH) + X.RETRY, "sms_method": "POST"}]})
     active = httpx.Response(200, json={"status": "active"})
     answers(good, active)
     assert await problems() == []

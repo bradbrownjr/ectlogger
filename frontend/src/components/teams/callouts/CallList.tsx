@@ -42,7 +42,7 @@ function PersonRow({ person, zone, asked, onRecord }: { person: CalloutListedPer
       </Box>
     </Box>
     {entries.length > 0 && <Box component="details">
-      <Typography component="summary" variant="body2" color="text.secondary" sx={{ cursor: 'pointer', py: 0.5 }}>Calls, texts and answers ({entries.length})</Typography>
+      <Typography component="summary" variant="body2" color="text.secondary" sx={{ cursor: 'pointer', py: 0.5 }}>{person.text || person.replies.length ? 'Calls, texts and answers' : 'Calls and answers'} ({entries.length})</Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {entries.map((entry) => <Typography component="li" variant="body2" key={entry.key} sx={{ overflowWrap: 'anywhere' }}>
           {entry.text}{entry.by && `, recorded by ${entry.by}`}{entry.note && <>. {entry.key.startsWith('reply') ? 'They wrote' : 'Note'}: <SensitiveText text={entry.note} /></>}

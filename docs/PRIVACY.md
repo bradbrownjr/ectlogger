@@ -67,7 +67,8 @@ If your instance offers text messages and you sign up on your team record, ECTLo
 number you gave, encrypted, with the words you agreed to and when. Texts are sent through
 [Twilio](https://www.twilio.com/en-us/legal/privacy), so Twilio and your phone company handle
 your number and the words of each text. When you text back about a deployment, your answer is
-recorded, and your team's leaders can read a reply that isn't a plain answer. Your number and your agreement aren't shared with
+recorded, and your team's leaders can read a reply that isn't a plain answer. The record of texts
+sent to you and of your replies stays with the team's deployments, also after your account is deleted. Your number and your agreement aren't shared with
 anyone else. The instance's own policy is at `/texting/privacy` on its site.
 
 ## Donations

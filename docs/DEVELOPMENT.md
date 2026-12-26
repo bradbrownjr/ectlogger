@@ -1359,7 +1359,8 @@ Tests: `tests/test_support_page.py`, `utils/support.test.ts`.
 - `settle` only moves a status forward, since Twilio's reports can come late or out of order. The report address carries our own id, so a text that got no answer is still matched.
 - **Webhooks are checked against `FRONTEND_URL`, never the request's own address**, which the proxy changes. A reply is stored by `MessageSid`, so one delivered twice counts once.
 - STOP goes through `phone_said_stop`: every team's agreement for that number ends and the number is unconfirmed. Error 21610 does the same, except on a code.
-- A reply is an answer only when one confirmed account has the phone, one open deployment was texted to it, and the whole message is a known word (`MEANINGS`). The text offers digits because YES is one of Twilio's own opt-in words.
+- A reply is an answer only when one confirmed account has the phone, one open deployment was texted to it, the last text that reached the phone was about that one (`_could_be_about`, whatever became of the others), and the whole message is a known word (`MEANINGS`). It answers the newest version Twilio says got there (`_version_read`). The text offers digits because YES is one of Twilio's own opt-in words.
+- Texts and emails about a deployment go side by side, in the request (`_send_both`) and in the five-minute job (`PlannedEmailService`). One after the other, a hanging Twilio held the emails past their 30-minute cutoff and they never went.
 - `EMAIL_ENABLED=false` stops texts too. Tests replace `X._post`; none reaches the network.
 
 ## Teams: issued items

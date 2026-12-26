@@ -7737,6 +7737,7 @@ class CalloutTextPreviewInput(BaseModel):
     stage: CalloutStage
     answer_by: AwareDatetime | None = None
     audience: CalloutAudience | None = None
+    adding: bool = False  # these people are being added to the version in force
 
     @model_validator(mode="after")
     def goes_to_somebody(self):

@@ -58,6 +58,7 @@ def notice(site, team_name):
 
 
 def short_name(team_name):
+    team_name = X.plain(team_name)
     return team_name if len(team_name) <= 60 else team_name[:57].rstrip() + "..."
 
 
@@ -140,7 +141,7 @@ async def status(db, team, access, user):
 
 
 async def own_download(db, user_id, team_id):
-    """For Download my record: what they agreed to, at which number now, and when."""
+    """For Download my record: what they agreed to, at which number now, and when, the texts sent and what they sent back."""
     rows = (await db.scalars(select(TextConsent).where(
         TextConsent.user_id == user_id, TextConsent.team_id == team_id).order_by(TextConsent.id))).all()
     if not rows:
@@ -150,8 +151,11 @@ async def own_download(db, user_id, team_id):
                                  .join(TeamCallout, TeamCallout.id == TextReply.callout_id)
                                  .where(TextReply.user_id == user_id, TeamCallout.team_id == team_id)
                                  .order_by(TextReply.id))
+    sent = await db.execute(select(TextMessage.created_at, TextMessage.purpose, TextMessage.status).where(
+        TextMessage.user_id == user_id, TextMessage.team_id == team_id).order_by(TextMessage.id))
     return {"number": number.number if number else None,
             "number_confirmed_at": number.confirmed_at if number else None,
+            "sent": [{"at": at, "kind": purpose, "status": status} for at, purpose, status in sent],
             "replies": [{"at": at, "meaning": meaning, "text": note} for at, meaning, note in sent_back],
             "agreements": [{"agreed_to": row.notice_text, "agreed_at": row.agreed_at,
                             "withdrawn_at": row.withdrawn_at, "withdrawn_how": row.withdrawn_how} for row in rows]}
@@ -181,6 +185,24 @@ async def left_team(db, membership):
     if membership.user_id is not None:
         await withdraw(db, "left_team", TextConsent.user_id == membership.user_id,
                        TextConsent.team_id == membership.team_id)
+
+
+async def before_merge(db, source_id, target_id):
+    """Two accounts are becoming one (services/account_merge.py), and the
+    source's agreements move with it. They stand only where the person can't
+    have said otherwise on the account that is kept: it never signed up for
+    texts, and the person is still on that team. Otherwise they sign up again.
+    Asked after unlink_duplicate_memberships, so one record a team is left."""
+    still_on = select(TeamMembership.team_id).where(
+        TeamMembership.user_id.in_((source_id, target_id)), TeamMembership.stage.in_(TEAMMATE_STAGES))
+    kept_signed_up = await own_number(db, target_id) is not None
+    for team_id in await withdraw(db, "account_merged", TextConsent.user_id == source_id,
+                                  *(() if kept_signed_up else (TextConsent.team_id.not_in(still_on),))):
+        own = await db.scalar(select(TeamMembership).where(
+            TeamMembership.team_id == team_id, TeamMembership.user_id.in_((source_id, target_id))).limit(1))
+        record_team_history(db, team_id, "member.texts_off", None, own, {"how": "account_merged"},
+                            actor_label="ECTLogger")
+    await db.flush()
 
 
 async def phone_said_stop(db, key):
@@ -333,6 +355,9 @@ async def start_welcome(db, team, user):
     site = await X.load_settings(db, lock=True)
     number = await own_number(db, user.id)
     if not X.sending_ready(site) or number is None or number.number is None:
+        return None
+    # Asked again: they may have stopped, or changed the number, since it was confirmed.
+    if number.confirmed_at is None or await own_consent(db, user.id, team.id) is None:
         return None
     if await db.scalar(select(TextMessage.id).where(
             TextMessage.purpose == "welcome", TextMessage.user_id == user.id, TextMessage.team_id == team.id,

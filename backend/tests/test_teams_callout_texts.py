@@ -6,6 +6,7 @@ sender is told; a text never holds the instructions; only Twilio can report or
 reply; STOP ends every team's texts; a reply is an answer only when it can mean
 one thing. Twilio is a fake here: no test sends anything.
 """
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -25,6 +26,7 @@ from app.models import (
 from app.services import texting as X
 from app.teams import callout_texts as T
 from app.teams import texting as TX
+from app.teams.planned_emails import PlannedEmailService
 from app.teams.retention import apply_retention
 from app.teams.service import create_team
 from tests.conftest import auth_headers
@@ -55,6 +57,11 @@ async def t(w, monkeypatch):  # noqa: F811
     monkeypatch.setattr(settings, "email_enabled", True)
     monkeypatch.setattr(settings, "frontend_url", HERE)
     monkeypatch.setattr("app.email.team_callout.send_email", no_mail)
+
+    async def in_turn(*senders):  # the tests' sessions share one connection, so theirs can't overlap
+        for sender in senders:
+            await sender
+    monkeypatch.setattr(T, "_side_by_side", in_turn)
     await site(w.db)
     await w.db.execute(update(Team).where(Team.id == w.team.id).values(texting_enabled=True))
     for who in PHONES:
@@ -257,7 +264,7 @@ async def test_each_version_texts_a_phone_once(t):
     # Saying the same again makes no version and texts nobody, so the sender isn't left thinking it did.
     refused = await t.client.post(f"/api/teams/{t.team.id}/callouts/{callout['id']}/revisions", headers=auth_headers(
         t.users["team_admin"]), json={**content(), "version": callout["version"], "also_text": True})
-    assert refused.status_code == 409 and "already texted this version" in refused.json()["detail"] and to(t) == []
+    assert refused.status_code == 409 and "already tried" in refused.json()["detail"] and to(t) == []
     same = await t.read(callout)
     assert same["revision"]["number"] == 1
     added = await t.call("POST", f"/{callout['id']}/people", {"version": same["version"], "also_text": True,
@@ -267,6 +274,19 @@ async def test_each_version_texts_a_phone_once(t):
     assert to(t) == ["member", "teammate"] and changed["revision"]["number"] == 2
     await t.revise(changed, stage="activated", title="Coastal storm")
     assert to(t) == []
+
+
+async def test_someone_added_who_shares_a_phone_already_texted(t):
+    callout = await t.open("member", also_text=True)
+    for model in (TextNumber, TextConsent):
+        await t.db.execute(update(model).where(model.user_id == t.users["teammate"].id).values(number_key=X.number_key(PHONES["member"])))
+    await t.db.commit()
+    ask = {"title": "Storm standby", "stage": "standby", "callout_id": callout["id"],
+           "audience": {"kind": "people", "membership_ids": [t.ids["teammate"]]}}
+    shown = await t.call("POST", "/text-preview", {**ask, "adding": True})
+    assert shown["count"] == 0 and [p["reason"] for p in shown["without"]] == ["same_phone"]
+    # A new version goes to that phone again.
+    assert (await t.call("POST", "/text-preview", ask))["count"] == 1
 
 
 async def test_ticking_the_box_later_texts_the_version_in_force(t):
@@ -287,12 +307,44 @@ async def test_closing_texts_only_those_who_were_texted(t):
     assert t.twilio.sent[0]["Body"] == shown["body"] and to(t) == ["member"]
 
 
+# ========== TEXTS NEVER HOLD UP THE EMAILS ==========
+
+async def test_emails_go_while_twilio_hangs(monkeypatch):
+    emailed = asyncio.Event()
+
+    async def texts(*_):
+        await asyncio.wait_for(emailed.wait(), 5)
+
+    async def emails(*_):
+        emailed.set()
+    monkeypatch.setattr(T, "_send_later", texts)
+    monkeypatch.setattr(T.callout_emails, "_send_later", emails)
+    await T._send_both(None, 1)
+
+
+async def test_the_five_minute_job_emails_while_twilio_hangs(monkeypatch):
+    emailed, service = asyncio.Event(), PlannedEmailService()
+
+    async def texts(_):
+        await asyncio.Event().wait()
+
+    async def emails(_):
+        emailed.set()
+    monkeypatch.setattr(service, "INTERVAL_SECONDS", 0)
+    monkeypatch.setattr(service, "_send_texts", texts)
+    monkeypatch.setattr(service, "_send_emails", emails)
+    await service.start()
+    await asyncio.wait_for(emailed.wait(), 5)
+    await service.stop()
+    assert service._tasks == []
+
+
 # ========== ASKED AGAIN AS IT LEAVES ==========
 
 @pytest_asyncio.fixture
 async def held(t, monkeypatch):
     """A callout whose texts are still waiting, as after a restart."""
-    monkeypatch.setattr("app.routers.teams_callouts.T.schedule_callout_texts", lambda *_: None)
+    monkeypatch.setattr("app.routers.teams_callouts.T.schedule_callout_texts", lambda *_, **__: None)
     t.callout = await t.open("member", also_text=True)
     assert await rows(t) == [("waiting", None)] and t.twilio.sent == []
     return t
@@ -451,7 +503,8 @@ async def test_anything_else_is_kept_for_the_team_and_is_no_answer(t, said):
     member = t.person(body, "member")
     assert member["answers"] == [] and member["to_call"] == "no_answer"
     assert [r["note"] for r in member["replies"]] == [said or None]
-    assert "wasn't recorded as an answer" in t.twilio.sent[0]["Body"] and to(t) == ["member"]
+    assert "wasn't recorded as an answer" in t.twilio.sent[0]["Body"]
+    assert t.twilio.sent[0]["Body"].endswith("Reply STOP to opt out.") and to(t) == ["member"]
     # Once a day, so two machines can't talk to each other all night.
     await reply(t, "member", "still not an answer")
     assert to(t) == []
@@ -470,6 +523,7 @@ async def test_two_open_ones_make_a_reply_ambiguous(t):
         assert member["answers"] == member["replies"] == []
     assert "More than one deployment" in t.twilio.sent[0]["Body"]
     await t.revise(first, stage="closed")
+    await settled(t, second, "delivered")
     await reply(t, "member", "1")
     assert t.person(await t.read(second), "member")["answers"][0]["answer"] == "available"
 
@@ -489,6 +543,60 @@ async def test_a_reply_about_nothing_open_changes_nothing(t, how):
     to(t)
     await reply(t, "+12075550188" if how == "stranger" else "member", "1")
     assert await t.db.scalar(select(func.count(TeamCalloutAnswer.id))) == 0 and to(t) == []
+
+
+async def test_a_reply_kept_from_before_answers_nothing_when_it_comes_again(t):
+    await reply(t, "member", "1", sid="MM" + "6" * 32)
+    callout = await t.open("member", also_text=True)
+    await reply(t, "member", "1", sid="MM" + "6" * 32)
+    assert t.person(await t.read(callout), "member")["answers"] == []
+    assert (await t.db.execute(select(TextReply.meaning, TextReply.note))).all() == [("none", None)]
+
+
+@pytest.mark.parametrize("how", ["closed", "closed by text", "taken off", "still on its way"])
+async def test_a_late_reply_about_one_deployment_never_answers_another(t, how):
+    """The drill was the last text on the phone. A "1" is about it, or may be."""
+    real = await t.open("member", also_text=True, title="Coastal flood")
+    drill = await t.open("member", "teammate", also_text=True, title="Drill", exercise=True)
+    if how == "still on its way":  # the real one's text got there; the drill's may have
+        await settled(t, real, "delivered")
+    if how == "taken off":
+        await t.revise(drill, title="Drill", audience={"kind": "people", "membership_ids": [t.ids["teammate"]]})
+    else:
+        await t.revise(drill, title="Drill", stage="closed", also_text=how == "closed by text")
+    to(t)
+    for said in ("1", "on my way"):
+        await reply(t, "member", said)
+    member = t.person(await t.read(real), "member")
+    assert member["answers"] == member["replies"] == [] and member["to_call"] == "no_answer"
+    body = t.twilio.sent[0]["Body"]
+    assert "may have been about another deployment" in body and body.count(f"/deployments/{real['id']} ") == 1
+    assert to(t) == ["member"]
+    # The next text is about the real one, so the next reply is too.
+    await t.revise(real, title="Coastal flood", stage="activated", also_text=True)
+    await settled(t, real, "delivered")
+    await reply(t, "member", "1")
+    assert [a["revision"] for a in t.person(await t.read(real), "member")["answers"]] == [2]
+
+
+async def settled(t, callout, status):
+    """Twilio's word on the last text about this one."""
+    last = await t.db.scalar(select(func.max(TextMessage.id)).where(TextMessage.callout_id == callout["id"]))
+    await t.db.execute(update(TextMessage).where(TextMessage.id == last).values(status=status))
+    await t.db.commit()
+
+
+@pytest.mark.parametrize("first,second,version", [
+    ("delivered", "undelivered", 1), ("delivered", "canceled", 1), ("delivered", "queued", 1), ("sent", "unknown", 1),
+    ("delivered", "sent", 2), ("queued", "delivered", 2), ("queued", "queued", 1), ("undelivered", "queued", 2)])
+async def test_a_reply_answers_the_newest_version_that_got_there(t, first, second, version):
+    callout = await t.open("member", also_text=True)
+    await settled(t, callout, first)
+    await t.revise(callout, stage="activated", instructions="Go to the EOC", also_text=True)
+    await settled(t, callout, second)
+    await reply(t, "member", "1")
+    member = t.person(await t.read(callout), "member")
+    assert member["answers"][0]["revision"] == version and member["to_call"] == ("earlier" if version == 1 else None)
 
 
 async def test_an_answer_counts_after_texting_is_turned_off(t):
@@ -512,7 +620,7 @@ async def test_someone_who_only_typed_your_number_changes_nothing(t):
 
 # ========== STOP ==========
 
-@pytest.mark.parametrize("said", ["STOP", "stop.", "Unsubscribe", "END", "cancel", "opt-out", "Stop texting me", "anything"])
+@pytest.mark.parametrize("said", ["STOP", "stop.", "Unsubscribe", "END", "cancel", "opt-out", "Stop texting me", "Please stop", "Please stop texting me", "No more texts!", "anything"])
 async def test_stop_ends_every_teams_texts(t, said):
     other = await create_team(t.db, name="Another team", creator=t.users["team_admin"])
     other.texting_enabled, other_id = True, other.id
@@ -534,11 +642,19 @@ async def test_stop_ends_every_teams_texts(t, said):
     assert to(t) == ["teammate"]
 
 
-@pytest.mark.parametrize("said", ["end of shift at 6", "cancel that, I can come", "START", "help"])
+@pytest.mark.parametrize("said", ["end of shift at 6", "cancel that, I can come", "please stop by my house first", "START", "help"])
 async def test_not_every_message_with_the_word_is_stop(t, said):
     await t.open("member", also_text=True)
     await reply(t, "member", said)
     assert await t.db.scalar(select(func.count(TextConsent.id)).where(TextConsent.withdrawn_at.is_not(None))) == 0
+
+
+async def test_stop_counts_on_a_number_the_site_used_before(t):
+    await t.open("member", also_text=True)
+    await site(t.db, from_number="+18335550111")
+    await reply(t, "member", "1", status=403)
+    await reply(t, "member", "STOP")
+    assert await t.db.scalar(select(TextConsent.withdrawn_how).where(TextConsent.user_id == t.users["member"].id)) == "stop"
 
 
 @pytest.mark.parametrize("when", ["at once", "in a report"])

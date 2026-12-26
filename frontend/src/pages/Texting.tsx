@@ -133,7 +133,8 @@ export function TextingPrivacy() {
     <Heading>How long</Heading>
     <Typography>
       Your number is kept until you change it or your account is deleted. The record of what you agreed to is kept after you stop, and is
-      deleted with your account or with the team. Backups hold copies until they expire.
+      deleted with your account or with the team. The record of texts sent to you and what you texted back stays with the team&apos;s
+      deployments, also after your account is deleted. Backups hold copies until they expire.
     </Typography>
     <Heading>Your choices</Heading>
     <Typography>

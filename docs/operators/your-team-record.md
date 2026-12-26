@@ -4,7 +4,7 @@ summary: Opening your record on a team, what you can change yourself, your backg
 kind: How-to
 audience: Operators who are on a team's roster
 owner: KC1JMH
-revised: 2026-12-25
+revised: 2026-12-26
 review_by: 2027-12-16
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/operators/your-team-record/
@@ -209,7 +209,7 @@ If the section says ECTLogger can't send texts yet, you are done for now. Your s
 
 The number you sign up with is separate from the **Cell phone** on your record, and your team isn't shown it. It is the same for every team you are on, so you confirm it once. **Change number** stops texts from your other teams too, and the page names them, so sign up again on your record there.
 
-When a text asks whether you can help, reply **1** if you are available, **2** if not, or **3** if you want a call. Send only the number. Your team's leaders can read anything else you write, but it isn't counted as an answer. You can also open the link and answer there, which lets you add times.
+When a text asks whether you can help, reply **1** if you are available, **2** if not, or **3** if you want a call. Send only the number. Your team's leaders can read anything else you write, but it isn't counted as an answer. If you were texted about more than one deployment, ECTLogger may text you a link to answer instead. You can also open the link and answer there, which lets you add times.
 
 **Stop texts** ends this team's texts. Replying **STOP** to a text ends them from every team on ECTLogger. To undo a STOP, text **START** from the same phone, then sign up again on your record. Leaving the team ends its texts for good, and coming back takes a new sign-up.
 

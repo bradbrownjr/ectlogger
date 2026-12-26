@@ -191,6 +191,8 @@ export interface TextPreviewInput {
   answer_by: string | null;
   /** null: the people already on it. */
   audience: AudienceInput | null;
+  /** They are being added to the version in force, so a phone it went to already gets nothing. */
+  adding?: boolean;
 }
 export interface TextPreview {
   body: string;

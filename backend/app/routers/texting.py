@@ -85,7 +85,11 @@ async def text_received(request: Request, background: BackgroundTasks, db: Async
     """A text somebody sent to the site's number."""
     site, found = await _from_twilio(request, db, X.REPLY_PATH)
     sid = found.get("MessageSid") or ""
-    if found.get("To") != site.from_number or not sid or len(sid) > 34:
+    if not sid or len(sid) > 34:
+        raise HTTPException(403, "Not allowed.")
+    # STOP is honored on any number of the account: one the site used before is
+    # still in people's phones. Anything else has to be to the number in use.
+    if found.get("To") != site.from_number and not T.asks_to_stop(found.get("Body")) and found.get("OptOutType") != "STOP":
         raise HTTPException(403, "Not allowed.")
     prepared = await T.receive(db, sid, found.get("From") or "", found.get("Body") or "", found.get("OptOutType"))
     await db.commit()
@@ -128,7 +132,7 @@ async def _view(db, row):
         **{name: getattr(row, name) if row else None for name in names},
         **{f"has_{name}": bool(row and getattr(row, name)) for name in SECRETS},
         missing=X.missing(row), outgoing_off=not settings.email_enabled, sent_this_month=await X.texts_this_month(db),
-        reply_url=X.public_url(X.REPLY_PATH),
+        reply_url=X.public_url(X.REPLY_PATH) + X.RETRY,
         teams=[S.TextingTeam(id=i, name=n, enabled=e, signed_up=counts.get(i, 0), limit=limit,
                              sent_this_month=sent.get(i, 0)) for i, n, e, limit in teams])
 

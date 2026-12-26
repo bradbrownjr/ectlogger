@@ -200,37 +200,42 @@ class PlannedEmailService:
     INTERVAL_SECONDS = 300
 
     def __init__(self):
-        self._task = None
+        self._tasks = []
 
     async def start(self):
-        if self._task is None:
-            self._task = asyncio.create_task(self._run_loop())
+        if not self._tasks:
+            # Texts apart from emails, so a slow Twilio never holds an email back.
+            self._tasks = [asyncio.create_task(self._run_loop(job, name)) for job, name in (
+                (self._send_texts, "Deployment texts"), (self._send_emails, "Planned activity emails"))]
 
     async def stop(self):
-        if self._task:
-            self._task.cancel()
-            try:
-                await self._task
-            except asyncio.CancelledError:
-                pass
-            self._task = None
+        for task in self._tasks:
+            task.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        self._tasks = []
 
-    async def _run_loop(self):
+    @staticmethod
+    async def _send_texts(db):
+        from app.teams.callout_texts import send_waiting_texts
+        await send_waiting_texts(db)
+
+    @staticmethod
+    async def _send_emails(db):
+        from app.teams.callout_emails import send_waiting
+        await send_waiting(db)  # deployments first: they are the urgent ones
+        await send_planned_emails(db)
+
+    async def _run_loop(self, job, name):
         from app.database import AsyncSessionLocal
         from app.logger import logger
-        from app.teams.callout_emails import send_waiting
-        from app.teams.callout_texts import send_waiting_texts
 
         while True:
             await asyncio.sleep(self.INTERVAL_SECONDS)
             try:
                 async with AsyncSessionLocal() as db:
-                    # Deployments first: they are the urgent ones.
-                    await send_waiting_texts(db)
-                    await send_waiting(db)
-                    await send_planned_emails(db)
+                    await job(db)
             except Exception as exc:
-                logger.error("TEAMS", f"Planned activity emails failed ({type(exc).__name__})")
+                logger.error("TEAMS", f"{name} failed ({type(exc).__name__})")
 
 
 planned_email_service = PlannedEmailService()

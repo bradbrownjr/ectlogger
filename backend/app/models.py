@@ -4778,7 +4778,7 @@ class TextConsent(Base):
     notice_text = Column(Text, nullable=False)  # the words shown beside the box they ticked
     agreed_at = Column(UTCDateTime, nullable=False)
     withdrawn_at = Column(UTCDateTime)
-    withdrawn_how = Column(String(20))  # member, number_changed, left_team, stop
+    withdrawn_how = Column(String(20))  # member, number_changed, left_team, stop, account_merged
 
 
 class TextMessage(Base):
@@ -4821,7 +4821,7 @@ class TextReply(Base):
 
     id = Column(Integer, primary_key=True)
     provider_sid = Column(String(34), nullable=False, unique=True)
-    meaning = Column(String(20), nullable=False)  # stop, answer or unclear
+    meaning = Column(String(20), nullable=False)  # stop, answer, unclear, or none when nothing was open
     user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), index=True)
     callout_id = Column(Integer, ForeignKey("team_callouts.id", ondelete="CASCADE"), index=True)
     membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="CASCADE"), index=True)
