@@ -622,7 +622,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         {/* Tighter horizontal padding on non-checkbox cells so this wide table (Name
             through Actions) fits more comfortably in view without shrinking the already-
             compact checkbox-padding columns (online dot, NCS, subscriber). */}
-        <Table size="small" sx={{ '& .MuiTableCell-root:not(.MuiTableCell-paddingCheckbox)': { px: 1 } }}>
+        <Table size="small" sx={{ '& .MuiTableCell-root:not(.MuiTableCell-paddingCheckbox)': { px: 0.75 } }}>
           <TableHead>
             <TableRow>
               {/* Online status indicator column - sortable */}
@@ -833,7 +833,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                       title="Edit User"
                       disabled={user.id === currentUser?.id}
                     >
-                      <EditIcon />
+                      <EditIcon fontSize="small" />
                     </IconButton>
                     {onShowActivity && (
                       <IconButton
@@ -842,7 +842,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                         title="Show Activity"
                         aria-label="Show activity"
                       >
-                        <HistoryIcon />
+                        <HistoryIcon fontSize="small" />
                       </IconButton>
                     )}
                     {/* Fold this account into another of the same operator's (MergeAccountDialog) */}
@@ -859,7 +859,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                       aria-label="Merge into another account"
                       disabled={user.id === currentUser?.id || !user.is_active}
                     >
-                      <CallMergeIcon />
+                      <CallMergeIcon fontSize="small" />
                     </IconButton>
                     {user.is_active ? (
                       <IconButton
@@ -869,7 +869,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                         title="Ban User"
                         disabled={user.id === currentUser?.id}
                       >
-                        <BlockIcon />
+                        <BlockIcon fontSize="small" />
                       </IconButton>
                     ) : (
                       <IconButton
@@ -878,7 +878,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                         color="success"
                         title="Unban User"
                       >
-                        <CheckCircleIcon />
+                        <CheckCircleIcon fontSize="small" />
                       </IconButton>
                     )}
                     {/* Early access toggle: offered whenever a schedule requirement is on,
@@ -943,7 +943,7 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                       title="Delete User"
                       disabled={user.id === currentUser?.id}
                     >
-                      <DeleteIcon />
+                      <DeleteIcon fontSize="small" />
                     </IconButton>
                   </TableCell>
                 </TableRow>
