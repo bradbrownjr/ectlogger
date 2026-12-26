@@ -378,7 +378,13 @@ const ScheduleStatistics: React.FC = () => {
         <Skeleton variant="text" width={300} height={40} />
         <Grid container spacing={3} sx={{ mt: 2 }}>
           {[1, 2, 3, 4].map((i) => (
-            <Grid item xs={12} sm={6} md={3} key={i}>
+            <Grid
+              key={i}
+              size={{
+                xs: 12,
+                sm: 6,
+                md: 3
+              }}>
               <Skeleton variant="rectangular" height={100} sx={{ borderRadius: 1 }} />
             </Grid>
           ))}
@@ -512,7 +518,7 @@ const ScheduleStatistics: React.FC = () => {
       <Grid container spacing={3}>
         {/* Check-ins Over Time */}
         {instancesChartData.length > 1 && (
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Paper variant="outlined" sx={{ p: 3 }}>
               <ReportSectionTitle sx={{ mt: 0 }}>Check-ins Over Time</ReportSectionTitle>
               <ResponsiveContainer width="100%" height={300}>
@@ -557,7 +563,11 @@ const ScheduleStatistics: React.FC = () => {
         {/* Two layouts share the same data: a compact tabbed view for the
             screen, and a stacked view (all four leaderboards visible) used
             during PDF export so every leaderboard ends up in the report. */}
-        <Grid item xs={12} md={exporting ? 12 : 6}>
+        <Grid
+          size={{
+            xs: 12,
+            md: exporting ? 12 : 6
+          }}>
           <Paper variant="outlined" sx={{ p: 3, height: '100%' }}>
             <ReportSectionTitle sx={{ mt: 0 }}>Leaderboards</ReportSectionTitle>
 
@@ -643,7 +653,11 @@ const ScheduleStatistics: React.FC = () => {
         </Grid>
 
         {/* ========== HISTORY LOG (Recent Net Instances) ========== */}
-        <Grid item xs={12} md={exporting ? 12 : 6}>
+        <Grid
+          size={{
+            xs: 12,
+            md: exporting ? 12 : 6
+          }}>
           <Paper variant="outlined" sx={{ p: 3, height: '100%' }}>
             <ReportSectionTitle sx={{ mt: 0 }}>Net History</ReportSectionTitle>
             {/* Scrolls on screen; unbounded while exporting, or the PDF would

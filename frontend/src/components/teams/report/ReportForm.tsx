@@ -127,22 +127,24 @@ export default function ReportForm({ teamId, data, busy, save }: Shared) {
   const shared = { teamId, data, busy, save };
   const text = (name: ReportTextKey, label: string) => <TextBlock label={label} entry={data.texts[name]} edit={data.actions.edit}
     busy={busy} maxLength={8000} save={(value) => save({ texts: { [name]: value } })} />;
-  return <Paper component="section" aria-label="Form 2" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
-    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Form 2</Typography>
-    <HeaderRow name="section" item="1" label="Section" {...shared} />
-    <TextRow item="2" label="Month and year" value={monthLabel(data.month)} />
-    <HeaderRow name="jurisdiction" item="3" label="Jurisdiction" {...shared} />
-    <HeaderRow name="ec_name" item="" label="Emergency Coordinator" {...shared} />
-    {NET_ITEMS.map(({ key, item, label }) => <FigureRow key={key} item={item} label={label} keys={[key]} {...shared} />)}
-    {text('activity_details', 'Activity details')}
-    <Box sx={{ ...columns, ...rowSx, py: 1 }}>
-      <Box />
-      <Typography component="h3" variant="subtitle2">Events this month</Typography>
-      <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px' }}>Events</Typography>
-      <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px', whiteSpace: 'nowrap' }}>Hours</Typography>
-    </Box>
-    {categoryRows(data.categories).map((row) => <FigureRow key={row} item={row} {...shared}
-      label={data.categories[row].replace(/ events$/, '')} keys={[`count_${row}`, `hours_${row}`]} />)}
-    {text('comments', 'Administrative and other comments')}
-  </Paper>;
+  return (
+    <Paper component="section" aria-label="Form 2" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Form 2</Typography>
+      <HeaderRow name="section" item="1" label="Section" {...shared} />
+      <TextRow item="2" label="Month and year" value={monthLabel(data.month)} />
+      <HeaderRow name="jurisdiction" item="3" label="Jurisdiction" {...shared} />
+      <HeaderRow name="ec_name" item="" label="Emergency Coordinator" {...shared} />
+      {NET_ITEMS.map(({ key, item, label }) => <FigureRow key={key} item={item} label={label} keys={[key]} {...shared} />)}
+      {text('activity_details', 'Activity details')}
+      <Box sx={{ ...columns, ...rowSx, py: 1 }}>
+        <Box />
+        <Typography component="h3" variant="subtitle2">Events this month</Typography>
+        <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px' }}>Events</Typography>
+        <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px', whiteSpace: 'nowrap' }}>Hours</Typography>
+      </Box>
+      {categoryRows(data.categories).map((row) => <FigureRow key={row} item={row} {...shared}
+        label={data.categories[row].replace(/ events$/, '')} keys={[`count_${row}`, `hours_${row}`]} />)}
+      {text('comments', 'Administrative and other comments')}
+    </Paper>
+  );
 }

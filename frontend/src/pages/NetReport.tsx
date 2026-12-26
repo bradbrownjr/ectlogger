@@ -997,7 +997,11 @@ const NetReport: React.FC = () => {
         <Grid container spacing={3} sx={{ flex: 1, minWidth: 0 }}>
           {/* Status Breakdown Pie Chart */}
           {statusData.length > 0 && (
-            <Grid item xs={12} md={chartMd}>
+            <Grid
+              size={{
+                xs: 12,
+                md: chartMd
+              }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                   <Typography variant="subtitle1" fontWeight="medium">Check-in Status</Typography>
@@ -1038,7 +1042,11 @@ const NetReport: React.FC = () => {
           {/* ========== CHECK-IN ACTIVITY CHART ========== */}
           {/* Binned area chart showing check-in flow over time */}
           {timelineData.length >= 2 && (
-            <Grid item xs={12} md={chartMd}>
+            <Grid
+              size={{
+                xs: 12,
+                md: chartMd
+              }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
                   <Typography variant="subtitle1" fontWeight="medium">Check-in Activity</Typography>
@@ -1092,7 +1100,11 @@ const NetReport: React.FC = () => {
 
           {/* Frequency Bar Chart — only shown when net has multiple frequencies */}
           {showFrequency && (
-            <Grid item xs={12} md={chartMd}>
+            <Grid
+              size={{
+                xs: 12,
+                md: chartMd
+              }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                   <Typography variant="subtitle1" fontWeight="medium">Check-ins by Frequency</Typography>
@@ -1206,7 +1218,11 @@ const NetReport: React.FC = () => {
               // ---- DUAL MAP: cluster detail + full overview side-by-side ----
               <Grid container spacing={2} sx={{ mb: 3, ...(isMapPngExport && { mb: 0 }) }}>
                 {/* Left: cluster zoom (stacked on top during a PNG export) */}
-                <Grid item xs={12} md={isMapPngExport ? 12 : 6}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: isMapPngExport ? 12 : 6
+                  }}>
                   <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                     <Box sx={{ p: 1, borderBottom: `1px solid ${theme.palette.divider}` }}>
                       <Typography variant="caption" fontWeight="medium">
@@ -1254,7 +1270,11 @@ const NetReport: React.FC = () => {
                 </Grid>
 
                 {/* Right: full overview (stacked underneath during a PNG export) */}
-                <Grid item xs={12} md={isMapPngExport ? 12 : 6}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: isMapPngExport ? 12 : 6
+                  }}>
                   <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                     <Box sx={{ p: 1, borderBottom: `1px solid ${theme.palette.divider}` }}>
                       <Typography variant="caption" fontWeight="medium">
@@ -1304,7 +1324,7 @@ const NetReport: React.FC = () => {
                 {/* Shared legend below both maps -- built from the same palette
                     the markers draw from, so it lists exactly the colors on
                     this net's map and nothing else */}
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                     {mapLegend.map((item) => (
                       <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -1479,7 +1499,12 @@ const NetReport: React.FC = () => {
                       : [];
 
                     return (
-                      <Grid item xs={12} md={6} key={station.reporterCheckInId}>
+                      <Grid
+                        key={station.reporterCheckInId}
+                        size={{
+                          xs: 12,
+                          md: 6
+                        }}>
                         {/* data-pdf-avoid-break: utils/pdfExport.ts keeps a page
                             cut from ever landing inside this card, which would
                             otherwise print as two useless half-map images. */}
@@ -1976,7 +2001,11 @@ const NetReport: React.FC = () => {
           {expandedCard === 'map' && mappedCheckIns.length > 0 && (
             dualMapData ? (
               <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 6
+                  }}>
                   <Box sx={{ height: 'calc(100vh - 130px)', borderRadius: 1, overflow: 'hidden' }}>
                     <MapContainer key="rep-exp-cluster" center={[39.8283, -98.5795]} zoom={4}
                       style={{ height: '100%', width: '100%' }} scrollWheelZoom>
@@ -1999,7 +2028,11 @@ const NetReport: React.FC = () => {
                     </MapContainer>
                   </Box>
                 </Grid>
-                <Grid item xs={12} md={6}>
+                <Grid
+                  size={{
+                    xs: 12,
+                    md: 6
+                  }}>
                   <Box sx={{ height: 'calc(100vh - 130px)', borderRadius: 1, overflow: 'hidden' }}>
                     <MapContainer key="rep-exp-overview" center={[39.8283, -98.5795]} zoom={4}
                       style={{ height: '100%', width: '100%' }} scrollWheelZoom>

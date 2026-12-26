@@ -235,23 +235,43 @@ const Ics214Page: React.FC = () => {
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
             <Grid container spacing={2}>
               {HEADER_FIELDS.slice(0, 1).map(({ key, label }) => (
-                <Grid item xs={12} md={6} key={key}>
+                <Grid
+                  key={key}
+                  size={{
+                    xs: 12,
+                    md: 6
+                  }}>
                   <TextField fullWidth size="small" label={label} value={header[key] ?? ''}
                     onChange={(e) => setHeaderField(key, e.target.value)} inputProps={{ maxLength: 200 }} />
                 </Grid>
               ))}
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid
+                size={{
+                  xs: 12,
+                  sm: 6,
+                  md: 3
+                }}>
                 <TextField fullWidth size="small" type="datetime-local" label={`2. From${timeZoneNote}`}
                   InputLabelProps={{ shrink: true }} value={isoToInput(header.period_from, preferUtc)}
                   onChange={(e) => setHeaderField('period_from', inputToIso(e.target.value, preferUtc))} />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid
+                size={{
+                  xs: 12,
+                  sm: 6,
+                  md: 3
+                }}>
                 <TextField fullWidth size="small" type="datetime-local" label={`2. To${timeZoneNote}`}
                   InputLabelProps={{ shrink: true }} value={isoToInput(header.period_to, preferUtc)}
                   onChange={(e) => setHeaderField('period_to', inputToIso(e.target.value, preferUtc))} />
               </Grid>
               {HEADER_FIELDS.slice(1).map(({ key, label, helper }) => (
-                <Grid item xs={12} md={key.startsWith('prepared') ? 6 : 4} key={key}>
+                <Grid
+                  key={key}
+                  size={{
+                    xs: 12,
+                    md: key.startsWith('prepared') ? 6 : 4
+                  }}>
                   <TextField fullWidth size="small" label={label} helperText={helper} value={header[key] ?? ''}
                     onChange={(e) => setHeaderField(key, e.target.value)} inputProps={{ maxLength: 200 }} />
                 </Grid>

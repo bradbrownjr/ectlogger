@@ -46,7 +46,11 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
         sx={{ mb: 1.5 }}
       />
       <Grid container spacing={1.5}>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <TextField
             select
             size="small"
@@ -61,7 +65,11 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
             ))}
           </TextField>
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <TextField
             select
             size="small"
@@ -76,7 +84,11 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
             ))}
           </TextField>
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <FormControlLabel
             control={
               <Checkbox
@@ -87,7 +99,11 @@ const TrafficFilters: React.FC<TrafficFiltersProps> = ({ filters, setFilters, de
             label="Mine"
           />
         </Grid>
-        <Grid item xs={6} sm={3}>
+        <Grid
+          size={{
+            xs: 6,
+            sm: 3
+          }}>
           <FormControlLabel
             control={
               <Checkbox

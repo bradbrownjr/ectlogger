@@ -124,7 +124,10 @@ describe('the editor', () => {
 
 describe('the team page and history', () => {
   it('counts plans in force and drafts', () => {
-    const plan = (adopted: boolean, draft: boolean) => ({ adopted: adopted ? {} : null, draft: draft ? {} : null }) as RadioPlan;
+    const plan = (adopted: boolean, draft: boolean) => (({
+      adopted: adopted ? {} : null,
+      draft: draft ? {} : null
+    }) as RadioPlan);
     expect(radioPlansTileText(undefined)).toBe('Channels and backups');
     expect(radioPlansTileText([])).toBe('None yet');
     expect(radioPlansTileText([plan(true, true), plan(true, false)])).toBe('2 plans, 1 draft');

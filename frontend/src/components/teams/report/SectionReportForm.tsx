@@ -55,7 +55,7 @@ function PositionsRow({ data, busy, save }: Shared) {
   const value = typedPositions(text);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (value !== undefined && await save({ positions: value })) setOpen(false);
+    if (value !== undefined && (await save({ positions: value }))) setOpen(false);
   };
   const label = <>
     <Typography component="span">DECs and ECs appointed</Typography>

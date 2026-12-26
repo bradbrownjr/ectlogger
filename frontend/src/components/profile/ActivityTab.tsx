@@ -210,7 +210,12 @@ const ActivityTab: React.FC = () => {
               ? [{ key: 'traffic_pending' as const, value: pendingItems.length, label: 'Traffic Pending' }]
               : []),
           ] as const).map(({ key, value, label }) => (
-            <Grid item xs={6} sm={3} key={key}>
+            <Grid
+              key={key}
+              size={{
+                xs: 6,
+                sm: 3
+              }}>
               <Card
                 variant="outlined"
                 onClick={() => handleStatCardClick(key)}

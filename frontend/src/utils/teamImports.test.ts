@@ -332,7 +332,14 @@ describe('import kinds', () => {
   it('names the activity and the person on a past-activity row', () => {
     const headers = ['Activity name', 'Callsign'];
     const columns = { 'Activity name': 'name', Callsign: 'callsign' };
-    const item = (field: string, value: string) => ({ field, label: field, current: null, new: value, action: 'set', applied: true }) as never;
+    const item = (field: string, value: string) => (({
+      field,
+      label: field,
+      current: null,
+      new: value,
+      action: 'set',
+      applied: true
+    }) as never);
     expect(importRowName('past_activities', { cells: ['', 'N0AAAA'], items: [item('name', 'Fall drill'), item('person', 'Alex Example · N0AAAA')] }, headers, columns))
       .toBe('Fall drill · Alex Example · N0AAAA');
     expect(importRowName('past_activities', { cells: ['', 'N0AAAA'], applied: { name: [null, 'Fall drill'], person: [null, 'Alex Example'] } }, headers, columns))

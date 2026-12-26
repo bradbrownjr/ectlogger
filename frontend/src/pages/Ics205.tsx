@@ -143,9 +143,23 @@ const Ics205Page: React.FC = () => {
           {/* ========== BLOCKS 1-3 ========== */}
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
             <Grid container spacing={2}>
-              <Grid item xs={12} md={5}><Block label="1. Incident name">{header.incidentName}</Block></Grid>
-              <Grid item xs={12} sm={6} md={3}><Block label="2. Date/time prepared">When you download it</Block></Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid
+                size={{
+                  xs: 12,
+                  md: 5
+                }}><Block label="1. Incident name">{header.incidentName}</Block></Grid>
+              <Grid
+                size={{
+                  xs: 12,
+                  sm: 6,
+                  md: 3
+                }}><Block label="2. Date/time prepared">When you download it</Block></Grid>
+              <Grid
+                size={{
+                  xs: 12,
+                  sm: 6,
+                  md: 4
+                }}>
                 <Block label="3. Operational period">
                   {when(header.periodFrom) || 'Not set'}
                   {header.periodTo ? ` to ${when(header.periodTo)}` : ''}
@@ -189,10 +203,10 @@ const Ics205Page: React.FC = () => {
           {/* ========== BLOCKS 5 AND 6 ========== */}
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
             <Grid container spacing={2}>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <Block label="5. Special instructions">{header.specialInstructions || 'None'}</Block>
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <Block label="6. Prepared by (Communications Unit Leader)">{header.preparedBy || 'No NCS yet. Left blank to write in.'}</Block>
               </Grid>
             </Grid>

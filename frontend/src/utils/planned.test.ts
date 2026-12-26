@@ -54,7 +54,11 @@ describe('when a planned activity is', () => {
 });
 
 describe('what was missed', () => {
-  const board = (id: number, kind: string | null, opened_at: string) => ({ id, kind, opened_at }) as Header;
+  const board = (id: number, kind: string | null, opened_at: string) => (({
+    id,
+    kind,
+    opened_at
+  }) as Header);
   const closed = [board(1, 'drill', '2026-10-01T00:00Z'), board(4, 'meeting', '2026-11-01T00:00Z'),
     // Typed in later, so its number is higher and its date is not.
     board(9, 'meeting', '2019-01-01T00:00Z'), board(5, null, '2026-12-01T00:00Z')];

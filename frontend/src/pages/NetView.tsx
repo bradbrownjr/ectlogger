@@ -2047,7 +2047,14 @@ const NetView: React.FC = () => {
             )}
             {/* Check-in list - hide Grid if detached or popped to a real window */}
             {!checkInListDetached && !checkInsPopout.isOpen && (
-            <Grid item xs={12} md={columnWidths.center} data-pane-key="center" style={centerColumnStyle} sx={{ pr: { md: 0.25 }, display: 'flex', flexDirection: 'column', minHeight: { xs: 'auto', md: 0 }, height: { xs: 'auto', md: '100%' }, mb: { xs: 2, md: 0 } }}>
+            <Grid
+              data-pane-key="center"
+              style={centerColumnStyle}
+              sx={{ pr: { md: 0.25 }, display: 'flex', flexDirection: 'column', minHeight: { xs: 'auto', md: 0 }, height: { xs: 'auto', md: '100%' }, mb: { xs: 2, md: 0 } }}
+              size={{
+                xs: 12,
+                md: columnWidths.center
+              }}>
               <FloatingWindow
                 title="Check-in List"
                 isDetached={false}
@@ -2172,7 +2179,11 @@ const NetView: React.FC = () => {
                 <Grid container spacing={2}>
                   {/* Poll Results */}
                   {net.poll_enabled && pollResults.question && pollResults.results.length > 0 && (
-                    <Grid item xs={12} md={net.topic_of_week_enabled ? 6 : 12}>
+                    <Grid
+                      size={{
+                        xs: 12,
+                        md: net.topic_of_week_enabled ? 6 : 12
+                      }}>
                       <Typography variant="subtitle2" gutterBottom>📊 Poll Results: {pollResults.question}</Typography>
                       <Box sx={{ mt: 1 }}>
                         {pollResults.results.map((result, idx) => {
@@ -2196,7 +2207,11 @@ const NetView: React.FC = () => {
                   
                   {/* Topic Responses */}
                   {net.topic_of_week_enabled && topicResponses.prompt && topicResponses.responses.length > 0 && (
-                    <Grid item xs={12} md={net.poll_enabled ? 6 : 12}>
+                    <Grid
+                      size={{
+                        xs: 12,
+                        md: net.poll_enabled ? 6 : 12
+                      }}>
                       <Typography variant="subtitle2" gutterBottom>💬 Topic of the Week: {topicResponses.prompt}</Typography>
                       <List dense sx={{ maxHeight: 200, overflow: 'auto' }}>
                         {topicResponses.responses.map((resp, idx) => (
@@ -3050,7 +3065,6 @@ const NetView: React.FC = () => {
         onShowProfile={setProfileUserId}
       />
 
-
       {/* Check-In Dialog for Regular Users */}
       <CheckInFormDialog
         customFields={getEnabledCustomFields()}
@@ -3210,7 +3224,6 @@ const NetView: React.FC = () => {
           onNetTopicSaved={fetchNet}
         />
       )}
-
 
       {/* ========== DELETE CHECK-IN PROMPT (with Remove and block) ========== */}
       {deletePrompt.dialog}

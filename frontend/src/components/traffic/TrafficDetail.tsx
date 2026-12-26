@@ -274,7 +274,12 @@ const TrafficDetail: React.FC<TrafficDetailProps> = ({ formId, onDeleted }) => {
 
       <Grid container spacing={2} sx={{ mb: 2 }}>
         {form.definition.fields.map((field) => (
-          <Grid item xs={12} sm={field.field_type === 'textarea' ? 12 : 6} key={field.name}>
+          <Grid
+            key={field.name}
+            size={{
+              xs: 12,
+              sm: field.field_type === 'textarea' ? 12 : 6
+            }}>
             <Typography variant="caption" color="text.secondary">{field.label}</Typography>
             <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
               {form.field_values[field.name] || '—'}

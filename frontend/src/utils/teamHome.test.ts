@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { activitiesTileText, agenciesTileText, equipmentTileText, libraryTileText, rosterTileText } from './teamHome';
 
-const asset = (status: string, condition = 'good', retired = false) => ({ status, condition, retired }) as never;
+const asset = (status: string, condition = 'good', retired = false) => (({
+  status,
+  condition,
+  retired
+}) as never);
 
 describe('team home tiles', () => {
   it('counts members', () => {
@@ -30,7 +34,10 @@ describe('team home tiles', () => {
   });
 
   it('counts agencies not archived and their contacts', () => {
-    const agency = (contacts: number, archived = false) => ({ archived, contacts: Array.from({ length: contacts }) }) as never;
+    const agency = (contacts: number, archived = false) => (({
+      archived,
+      contacts: Array.from({ length: contacts })
+    }) as never);
     expect(agenciesTileText([agency(2), agency(3), agency(4, true)])).toBe('2 agencies, 5 contacts');
     expect(agenciesTileText([agency(1)])).toBe('1 agency, 1 contact');
     expect(agenciesTileText([agency(0)])).toBe('1 agency');

@@ -60,7 +60,12 @@ const FormRenderer: React.FC<FormRendererProps> = ({ definition, values, onChang
     }
 
     return (
-      <Grid item xs={12} sm={field.field_type === 'textarea' ? 12 : 6} key={field.name}>
+      <Grid
+        key={field.name}
+        size={{
+          xs: 12,
+          sm: field.field_type === 'textarea' ? 12 : 6
+        }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
           <Box sx={{ flexGrow: 1 }}>{control}</Box>
           {field.help_text && (

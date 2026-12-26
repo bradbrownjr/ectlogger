@@ -286,7 +286,14 @@ const Statistics: React.FC = () => {
         </Typography>
         <Grid container spacing={3}>
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Grid item xs={12} sm={6} md={4} lg={2} key={i}>
+            <Grid
+              key={i}
+              size={{
+                xs: 12,
+                sm: 6,
+                md: 4,
+                lg: 2
+              }}>
               <Skeleton variant="rectangular" height={120} sx={{ borderRadius: 1 }} />
             </Grid>
           ))}
@@ -551,7 +558,11 @@ const Statistics: React.FC = () => {
 
         {/* ===== Scoreboards (side by side on desktop; stacked on mobile) ===== */}
         <Grid container spacing={2} sx={{ mb: 4 }}>
-          <Grid item xs={12} md={6}>
+          <Grid
+            size={{
+              xs: 12,
+              md: 6
+            }}>
             {/* Most-attended nets: one row per schedule */}
             <Paper sx={{ p: 2, height: '100%' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
@@ -589,7 +600,11 @@ const Statistics: React.FC = () => {
             </Paper>
           </Grid>
 
-          <Grid item xs={12} md={6}>
+          <Grid
+            size={{
+              xs: 12,
+              md: 6
+            }}>
             {/* Most-active operators: distinct nets attended per callsign.
                 The callsign opens the operator's profile popup. */}
             <Paper sx={{ p: 2, height: '100%' }}>

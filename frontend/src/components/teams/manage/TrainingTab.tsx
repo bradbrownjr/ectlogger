@@ -442,67 +442,71 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
       </Stack>
   </>;
 
-  return <Stack spacing={2}>
-    {/* ========== STARTING POINT AND ACTIONS ========== */}
-    <Box sx={{ overflowWrap: 'anywhere' }}>
-      <Typography>Started from {point?.name ?? 'a starting point'}.</Typography>
-      {data.task_book_edition && <Typography variant="body2" color="text.secondary">{data.task_book_edition}</Typography>}
-      {point?.note && <Typography variant="body2" color="text.secondary">{point.note}</Typography>}
-    </Box>
-    {!dialog && error && <TeamError message={error} onReload={() => { clearError(); reload(); }} />}
-    {/* Shows once, for a list from the Task Book made before it had tasks. */}
-    {data.task_book_tasks_offered && <Box sx={{ overflowWrap: 'anywhere' }}>
-      <Typography>The Task Book also lists tasks at each level, such as Serve as Net Control. Add them to your list?</Typography>
-      <ManagementButton variant="outlined" busy={busy === 'tasks'} disabled={Boolean(busy)} onClick={addTasks} sx={{ mt: 1 }}>
-        Add the Task Book&apos;s tasks</ManagementButton>
-    </Box>}
-    <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-      <ManagementButton variant="contained" disabled={Boolean(busy)} onClick={() => { clearError(); setDialog({ kind: 'add' }); }}>Add course or task</ManagementButton>
-      <ManagementButton variant="text" disabled={Boolean(busy)} onClick={() => { clearError(); setDialog({ kind: 'startOver' }); }}>Start over</ManagementButton>
+  return (
+    <Stack spacing={2}>
+      {/* ========== STARTING POINT AND ACTIONS ========== */}
+      <Box sx={{ overflowWrap: 'anywhere' }}>
+        <Typography>Started from {point?.name ?? 'a starting point'}.</Typography>
+        {data.task_book_edition && <Typography variant="body2" color="text.secondary">{data.task_book_edition}</Typography>}
+        {point?.note && <Typography variant="body2" color="text.secondary">{point.note}</Typography>}
+      </Box>
+      {!dialog && error && <TeamError message={error} onReload={() => { clearError(); reload(); }} />}
+      {/* Shows once, for a list from the Task Book made before it had tasks. */}
+      {data.task_book_tasks_offered && <Box sx={{ overflowWrap: 'anywhere' }}>
+        <Typography>The Task Book also lists tasks at each level, such as Serve as Net Control. Add them to your list?</Typography>
+        <ManagementButton variant="outlined" busy={busy === 'tasks'} disabled={Boolean(busy)} onClick={addTasks} sx={{ mt: 1 }}>
+          Add the Task Book&apos;s tasks</ManagementButton>
+      </Box>}
+      <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+        <ManagementButton variant="contained" disabled={Boolean(busy)} onClick={() => { clearError(); setDialog({ kind: 'add' }); }}>Add course or task</ManagementButton>
+        <ManagementButton variant="text" disabled={Boolean(busy)} onClick={() => { clearError(); setDialog({ kind: 'startOver' }); }}>Start over</ManagementButton>
+      </Stack>
+
+      {/* ========== THE LIST, BY LEVEL ========== */}
+      {data.requirements.length === 0 && <Typography color="text.secondary">Nothing on the list yet. Add what your team asks for.</Typography>}
+      {/* Each level folds (DESIGN.md "Folding Form Sections"); a list with no levels shows its rows as they are. */}
+      {groups.map((group) => {
+        const rows = <LevelRows rows={group.rows} />;
+        if (!group.level) return <Stack key="-" component="section" aria-label="Courses">{rows}</Stack>;
+        const level = group.level;
+        return (
+          <FoldingFormSection captionVariant="body2" key={level} id={`training-level-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
+            summary={levelSummaryText(group.rows)} showLabel="Show" optionCount={group.rows.length} chips={[]}
+            expanded={opened.has(level)} onExpandedChange={(open) => setLevelOpen(level, open)}>{rows}</FoldingFormSection>
+        );
+      })}
+
+      <OwnItems data={data} busy={Boolean(busy)}
+        onEdit={(course) => { clearError(); setDialog({ kind: 'editOwn', course, draft: ownDraftFor(course) }); }}
+        onArchive={(course) => { clearError(); setDialog({ kind: 'archiveOwn', course }); }} />
+
+      {/* ========== DIALOGS ========== */}
+      {dialog?.kind === 'add' && <AddCourseDialog teamId={teamId} data={data} onClose={close}
+        onAdded={(level) => { if (level) setLevelOpen(level, true); reload(); }} />}
+      {dialog?.kind === 'accepts' && <AcceptsDialog teamId={teamId} data={data} row={dialog.row} onClose={close}
+        onSaved={() => { close(); reload(); }} />}
+      {dialog?.kind === 'editOwn' && <MemberDialog title={`Edit ${dialog.course.name}`} action="Save" busy={Boolean(busy)} error={error}
+        maxWidth="sm" onReload={() => { close(); reload(); }} onClose={close}
+        disabled={!dialog.draft.name.trim() || ownProblems(dialog.draft).renewalBad || ownProblems(dialog.draft).urlBad}
+        onSubmit={() => saveOwn(dialog.course, dialog.draft)}>
+        <OwnItemFields draft={dialog.draft} busy={Boolean(busy)} onChange={(draft) => setDialog({ ...dialog, draft })} />
+        <Typography variant="body2" color="text.secondary">Members&apos; records of it stay as they are.</Typography>
+      </MemberDialog>}
+      {dialog?.kind === 'archiveOwn' && <MemberDialog title={`Archive ${dialog.course.name}?`} action="Archive" color="warning"
+        busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close}
+        onSubmit={() => archiveOwn(dialog.course)}>
+        <Typography>It leaves the Add window. Members&apos; records of it stay.</Typography>
+      </MemberDialog>}
+      {dialog?.kind === 'remove' && <MemberDialog title="Remove from the list" action="Remove" color="error" busy={Boolean(busy)}
+        error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={() => remove(dialog.row)}>
+        <Typography>Remove {courseName(dialog.row.course)}{dialog.row.level ? ` from ${dialog.row.level}` : ''}? Members&apos;
+          records of it stay.</Typography>
+      </MemberDialog>}
+      {dialog?.kind === 'startOver' && <MemberDialog title="Start over" action="Choose a starting point" color="warning"
+        busy={Boolean(busy)} onClose={close} onSubmit={() => { close(); setChoosing(true); }}>
+        <Typography>The starting point you choose next replaces this list, including anything you added or ticked.
+          Members&apos; training records stay.</Typography>
+      </MemberDialog>}
     </Stack>
-
-    {/* ========== THE LIST, BY LEVEL ========== */}
-    {data.requirements.length === 0 && <Typography color="text.secondary">Nothing on the list yet. Add what your team asks for.</Typography>}
-    {/* Each level folds (DESIGN.md "Folding Form Sections"); a list with no levels shows its rows as they are. */}
-    {groups.map((group) => {
-      const rows = <LevelRows rows={group.rows} />;
-      if (!group.level) return <Stack key="-" component="section" aria-label="Courses">{rows}</Stack>;
-      const level = group.level;
-      return <FoldingFormSection captionVariant="body2" key={level} id={`training-level-${level.replace(/\W+/g, '-').toLowerCase()}`} title={level}
-        summary={levelSummaryText(group.rows)} showLabel="Show" optionCount={group.rows.length} chips={[]}
-        expanded={opened.has(level)} onExpandedChange={(open) => setLevelOpen(level, open)}>{rows}</FoldingFormSection>;
-    })}
-
-    <OwnItems data={data} busy={Boolean(busy)}
-      onEdit={(course) => { clearError(); setDialog({ kind: 'editOwn', course, draft: ownDraftFor(course) }); }}
-      onArchive={(course) => { clearError(); setDialog({ kind: 'archiveOwn', course }); }} />
-
-    {/* ========== DIALOGS ========== */}
-    {dialog?.kind === 'add' && <AddCourseDialog teamId={teamId} data={data} onClose={close}
-      onAdded={(level) => { if (level) setLevelOpen(level, true); reload(); }} />}
-    {dialog?.kind === 'accepts' && <AcceptsDialog teamId={teamId} data={data} row={dialog.row} onClose={close}
-      onSaved={() => { close(); reload(); }} />}
-    {dialog?.kind === 'editOwn' && <MemberDialog title={`Edit ${dialog.course.name}`} action="Save" busy={Boolean(busy)} error={error}
-      maxWidth="sm" onReload={() => { close(); reload(); }} onClose={close}
-      disabled={!dialog.draft.name.trim() || ownProblems(dialog.draft).renewalBad || ownProblems(dialog.draft).urlBad}
-      onSubmit={() => saveOwn(dialog.course, dialog.draft)}>
-      <OwnItemFields draft={dialog.draft} busy={Boolean(busy)} onChange={(draft) => setDialog({ ...dialog, draft })} />
-      <Typography variant="body2" color="text.secondary">Members&apos; records of it stay as they are.</Typography>
-    </MemberDialog>}
-    {dialog?.kind === 'archiveOwn' && <MemberDialog title={`Archive ${dialog.course.name}?`} action="Archive" color="warning"
-      busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close}
-      onSubmit={() => archiveOwn(dialog.course)}>
-      <Typography>It leaves the Add window. Members&apos; records of it stay.</Typography>
-    </MemberDialog>}
-    {dialog?.kind === 'remove' && <MemberDialog title="Remove from the list" action="Remove" color="error" busy={Boolean(busy)}
-      error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={() => remove(dialog.row)}>
-      <Typography>Remove {courseName(dialog.row.course)}{dialog.row.level ? ` from ${dialog.row.level}` : ''}? Members&apos;
-        records of it stay.</Typography>
-    </MemberDialog>}
-    {dialog?.kind === 'startOver' && <MemberDialog title="Start over" action="Choose a starting point" color="warning"
-      busy={Boolean(busy)} onClose={close} onSubmit={() => { close(); setChoosing(true); }}>
-      <Typography>The starting point you choose next replaces this list, including anything you added or ticked.
-        Members&apos; training records stay.</Typography>
-    </MemberDialog>}
-  </Stack>;
+  );
 }

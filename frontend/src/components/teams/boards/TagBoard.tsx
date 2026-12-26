@@ -193,7 +193,7 @@ export default function TagBoard({ team, locations, initial }: Props) {
     running && { label: `Close ${closeNoun}`, icon: <StopCircleOutlinedIcon />, danger: true, keep: 2, onClick: () => setCommand({ kind: 'close' }) },
   ];
   // Sent oldest first.
-  const [newestHandover, ...earlierHandovers] = [...detail?.handovers ?? []].reverse();
+  const [newestHandover, ...earlierHandovers] = [...(detail?.handovers ?? [])].reverse();
   const handover = (item: Entry) => <Alert severity="info" key={item.id}>
     Handed over by {item.recorded_by} · {when(item.at)}<Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>
   </Alert>;
