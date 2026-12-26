@@ -4,7 +4,7 @@ summary: Every user-facing change, newest first, in the format the in-app What's
 kind: Reference
 audience: Everyone
 owner: KC1JMH
-revised: 2026-12-23
+revised: 2026-12-31
 review_by: 2027-09-22
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/CHANGELOG/
@@ -13,6 +13,59 @@ permalink: /docs/CHANGELOG/
 # Changelog
 
 All notable changes to ECTLogger are documented here.
+
+---
+
+# December 31, 2026
+
+**ECTLogger Version 2**
+
+## New Features
+
+* **Teams: A home for your emergency communications team** — Your ARES, RACES, CERT or other team can now have its own page and roster, started from the spreadsheet you use today. The user guide's new Team leads section shows how to get started. [Learn more](/docs/team-leads/)
+  * **People**
+    * Keep a roster, and let members update their own records
+    * Track training, plan sessions, and credit everyone who signs in
+    * Plan for continuity, so your roster, records and schedule of work carry on when leadership changes
+  * **Meetings, drills and activations**
+    * Plan ahead, see who is on site, and catch up on the notes afterward
+    * Email people when you need them, and see who is available
+    * Texting is coming, once our phone number is approved
+    * See the year's exercises, who took part and what to fix
+  * **Equipment and radio**
+    * Keep track of equipment, procedures and radio plans
+    * See which shelters and other locations can reach each other by radio
+  * **Reports and printing**
+    * Link your nets, and fill in the ARES monthly report (Form 2) from the hours your team logs
+    * Print a team binder with your own stations and training, or a pocket notebook
+  * **Section coordinators**
+    * See your counties' sheets, radio capabilities, meeting attendance, calendars and monthly report figures in one place
+* **Net View: Reopen a net closed by mistake** — If you close a net too soon, or it closes itself while it's still running, click Reopen within 24 hours. It carries on with the same start time, check-ins and chat. When you close it again, the new log says it replaces the one already sent, and if nothing changed, no second log goes out. [Learn more](/docs/net-control/closing-the-net/#after-the-log-has-gone-out)
+* **Net View: Undo a close** — For 5 minutes after you close a net, click Undo to put it back on the air before anyone is emailed. The log goes out after that, or as soon as you click Send now or archive the net. [Learn more](/docs/net-control/closing-the-net/#in-the-first-5-minutes)
+* **Net View: Sort the check-in list** — Click a column heading to find a station by callsign, name or location. Only your own view changes. [Learn more](/docs/net-control/logging-check-ins/#sorting-the-list)
+* **Check-in: Keep logging when the connection drops** — Check-ins you enter wait on your device and send themselves when the connection returns, with the time you entered them. [Learn more](/docs/net-control/logging-check-ins/#when-the-connection-drops)
+* **Support: See what it costs to run ECTLogger** — A new page lists the hosting, email and development costs and the donations that have come in. If you'd like to help, you can give once or monthly.
+
+## Improvements
+
+* **Net View: A shorter toolbar** — Buttons you use all through a net stay in view, and the rest are grouped into Panels, Net and Reports menus. Your own actions, such as Step away, Edit check-in and Check out, are together under a You button that shows your role or status. If you prefer the earlier toolbar, choose Earlier toolbar in the Net menu. You can switch back at any time. [Learn more](/docs/net-control/the-net-control-desk/)
+* **Net View: The check-in list keeps up** — When you're at the end of the check-in list, it scrolls by itself as stations check in. Scroll up and it stays where you put it. [Learn more](/docs/net-control/logging-check-ins/#sorting-the-list)
+* **Traffic: Radiograms follow the 2026 rules** — Punctuation, email addresses, the word count and the handling codes now match RRI's current guidelines, and the ARL texts match ARRL's latest list. [Learn more](/docs/operators/filing-traffic/#how-a-radiograms-text-is-written)
+* **Accessibility: Easier to read and find** — Each browser tab now shows the name of its page, so you can tell several apart, and orange and blue labels have stronger contrast.
+* **Admin: Supporting a team** — In admin mode you can open a team's roster to help its leaders. You can read it but not change it, and each time you do is written to the activity log. The one change you can make is to answer a member's request for a new team administrator. [Learn more](/docs/admins/teams-support/)
+* **Admin: Net toolbar choices** — The Users tab shows how many people use the new net toolbar and how many went back to the earlier one, so you can tell how the change is going over.
+
+## Bug Fixes
+
+* **Sign-in: Back to where you were going** — If you open a link or scan a code after your session has expired, signing in now takes you to that page instead of the Nets page.
+* **Schedule: Unfinished logs stay open** — Creating a schedule's next net no longer archives a net whose log you still have to send.
+* **Net View: Typing stays quick on a big net** — Entering a check-in no longer slows down as the list grows.
+* **Net View: Headings stay readable** — Scrolling the check-in list no longer draws the action buttons over the headings.
+* **Maps: Stations no longer go missing** — When the map service was too busy to look up a place, that station could stay off the map for days. It is now looked up again the next time you open the map.
+* **Check-in map: Coverage lines in the PDF** — Lines between stations now meet their markers in the PDF you save, so it matches the map on your screen.
+* **ICS-214: Headings line up** — On the printed ICS-214, the headings in Resources Assigned and the Activity Log now sit over their own columns.
+* **Dark mode: Date and time buttons you can see** — The calendar and clock icons in date and time boxes now stand out against the dark background.
+* **Admin: Users table fits the page** — The buttons at the end of each row are smaller, so Delete is no longer cut off at the right.
 
 ---
 
