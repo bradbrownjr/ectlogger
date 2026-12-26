@@ -85,7 +85,13 @@ const StationName: React.FC<{ station: any; sitesById: Map<number, CoverageSite>
   return (
     <>
       <span>{station.callsign}{station.status === 'checked_out' ? ' (checked out)' : ''}</span>
-      {site && <Typography component="span" variant="caption" color="text.secondary" display="block">{site}</Typography>}
+      {site && <Typography
+        component="span"
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block"
+        }}>{site}</Typography>}
     </>
   );
 };
@@ -499,7 +505,12 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
     }}>
       <DialogTitle>Who can {reporterCheckIn.callsign} hear?</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           {gridMode
             ? `Check every station ${reporterCheckIn.callsign} can hear, on every frequency it hears them on. Saving replaces the current report for each frequency.`
             : `Check every station ${reporterCheckIn.callsign} can hear on the selected frequency. Saving replaces the current report for this station and frequency.`}
@@ -569,7 +580,12 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
         )}
 
         {otherStations.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             No other stations are checked in yet.
           </Typography>
         ) : gridMode ? (
@@ -694,7 +710,12 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
         {targets.length > 0 && (
           <Box sx={{ mt: 2 }}>
             <Typography variant="subtitle2">Repeaters and nodes</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 1
+              }}>
               Could {reporterCheckIn.callsign} get into each one? Leave it at Didn't try if they didn't.
             </Typography>
             {targets.map((target) => {
@@ -704,7 +725,9 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
                   key={target.id}
                   sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.2fr 1fr 1.6fr' }, gap: 1, alignItems: 'center', mb: 1 }}
                 >
-                  <Typography variant="body2" fontWeight="medium">{target.name}</Typography>
+                  <Typography variant="body2" sx={{
+                    fontWeight: "medium"
+                  }}>{target.name}</Typography>
                   <FormControl size="small">
                     <Select
                       value={entry?.result || ''}
@@ -738,7 +761,12 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
             county's EOC. They feed the Counties reached list. */}
         <Box sx={{ mt: 2 }}>
           <Typography variant="subtitle2">Outside the net</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             Stations {reporterCheckIn.callsign} reached that aren't checked in, such as another county's EOC.
           </Typography>
           {contacts.map((contact, index) => (

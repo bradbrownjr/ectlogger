@@ -45,16 +45,20 @@ const ownAsCourses = (data: TeamTrainingList): TeamTrainingCourse[] => data.own_
 // ========== AN ITEM'S NAME AND KIND ==========
 // The code in bold and the title, or the title in bold; a task gets a small "Task" chip and its category.
 function ItemTitle({ course, fallback, onOpen }: { course?: TeamTrainingCourse | null; fallback?: string; onOpen?: () => void }) {
-  return <>
-    <Typography>
-      {/* The team's own item opens for editing; otherwise the name goes to the course's page. */}
-      <TitleLink onClick={onOpen} href={onOpen ? undefined : course?.url ?? undefined}>
-        {course?.code ? <><strong>{course.code}</strong> {course.title}</> : <strong>{course?.title ?? fallback}</strong>}
-      </TitleLink>
-      {isTask(course) && <Chip size="small" label="Task" sx={{ ml: 1 }} />}
-    </Typography>
-    {course?.category && <Typography variant="body2" color="text.secondary">{categoryLabel(course.category)}</Typography>}
-  </>;
+  return (
+    <>
+      <Typography>
+        {/* The team's own item opens for editing; otherwise the name goes to the course's page. */}
+        <TitleLink onClick={onOpen} href={onOpen ? undefined : course?.url ?? undefined}>
+          {course?.code ? <><strong>{course.code}</strong> {course.title}</> : <strong>{course?.title ?? fallback}</strong>}
+        </TitleLink>
+        {isTask(course) && <Chip size="small" label="Task" sx={{ ml: 1 }} />}
+      </Typography>
+      {course?.category && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{categoryLabel(course.category)}</Typography>}
+    </>
+  );
 }
 
 // ========== OWN ITEM FIELDS ==========
@@ -144,32 +148,43 @@ function StartingPoints({ data, busy, onChoose, onCancel, hint }: {
   hint?: TeamHint;
 }) {
   const [reason, setReason] = useState('');
-  return <Stack spacing={2}>
-    <Typography color="text.secondary">
-      Choose where your list starts. You can tick or untick Required on any course or task, add others, and remove
-      any your team does not ask for.
-    </Typography>
-    {data.start && <Typography color="text.secondary">Choosing a starting point replaces the current list. Members&apos;
-      training records stay.</Typography>}
-    {hint && <><HintNote hint={hint} folded /><ReasonField value={reason} disabled={busy} onChange={setReason} /></>}
-    <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 },
-      gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(300px, calc(100% / 6 - 20px)), 1fr))' } }}>
-      {data.starting_points.map((point) => <Box key={point.key} sx={{ display: 'flex' }}>
-        <Card variant="outlined" sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-          <CardContent sx={{ flexGrow: 1, overflowWrap: 'anywhere' }}>
-            <Typography variant="h6" component="h3">{point.name}</Typography>
-            <Typography sx={{ mt: 1 }}>{point.description}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{point.source}</Typography>
-          </CardContent>
-          <CardActions disableSpacing sx={{ justifyContent: 'flex-end' }}>
-            <CardActionButton icon={<PlaylistAddCheckIcon />} label="Choose" color="primary" disabled={busy}
-              tooltip={`Start from ${point.name}`} onClick={() => onChoose(point.key, reason)} />
-          </CardActions>
-        </Card>
-      </Box>)}
-    </Box>
-    {onCancel && <Box><Button variant="text" onClick={onCancel} disabled={busy} sx={{ minHeight: 44 }}>Keep the current list</Button></Box>}
-  </Stack>;
+  return (
+    <Stack spacing={2}>
+      <Typography sx={{
+        color: "text.secondary"
+      }}>
+        Choose where your list starts. You can tick or untick Required on any course or task, add others, and remove
+        any your team does not ask for.
+      </Typography>
+      {data.start && <Typography sx={{
+        color: "text.secondary"
+      }}>Choosing a starting point replaces the current list. Members&apos;
+        training records stay.</Typography>}
+      {hint && <><HintNote hint={hint} folded /><ReasonField value={reason} disabled={busy} onChange={setReason} /></>}
+      <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 },
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(300px, calc(100% / 6 - 20px)), 1fr))' } }}>
+        {data.starting_points.map((point) => <Box key={point.key} sx={{ display: 'flex' }}>
+          <Card variant="outlined" sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+            <CardContent sx={{ flexGrow: 1, overflowWrap: 'anywhere' }}>
+              <Typography variant="h6" component="h3">{point.name}</Typography>
+              <Typography sx={{ mt: 1 }}>{point.description}</Typography>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mt: 1
+                }}>{point.source}</Typography>
+            </CardContent>
+            <CardActions disableSpacing sx={{ justifyContent: 'flex-end' }}>
+              <CardActionButton icon={<PlaylistAddCheckIcon />} label="Choose" color="primary" disabled={busy}
+                tooltip={`Start from ${point.name}`} onClick={() => onChoose(point.key, reason)} />
+            </CardActions>
+          </Card>
+        </Box>)}
+      </Box>
+      {onCancel && <Box><Button variant="text" onClick={onCancel} disabled={busy} sx={{ minHeight: 44 }}>Keep the current list</Button></Box>}
+    </Stack>
+  );
 }
 
 // ========== ADD DIALOG ==========
@@ -208,60 +223,76 @@ function AddCourseDialog({ teamId, data, onClose, onAdded }: {
   });
   const close = () => { if (!busy) { if (added.length) onAdded(level || undefined); onClose(); } };
 
-  return <Dialog open fullWidth maxWidth="md" onClose={close} aria-labelledby="add-course-title">
-    <DialogTitle id="add-course-title">Add a course or task</DialogTitle>
-    <DialogContent>
-      <Stack spacing={2} sx={{ pt: 1 }}>
-        {error && <TeamError message={error} />}
-        {levels.length > 0 && <TextField select size="small" label="Add to level" value={level} disabled={Boolean(busy)}
-          onChange={(event) => setLevel(event.target.value)} sx={{ maxWidth: 260 }}>
-          {levels.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
-        </TextField>}
-        <Box>
-          <AdminFilterBar value={query} onChange={setQuery} placeholder="Search courses and tasks…" />
-          {/* Quick filters: one row of small chips that scrolls sideways on a phone. */}
-          <Stack direction="row" spacing={1} aria-label="Course filters" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5 }}>
-            {PICKER_FILTERS.map((item) => <Chip key={item.id} size="small" clickable label={item.label} sx={{ flexShrink: 0 }}
-              color={filter === item.id ? 'primary' : 'default'} variant={filter === item.id ? 'filled' : 'outlined'}
-              onClick={() => setFilter(item.id)} />)}
-          </Stack>
-        </Box>
-        {shown.length ? <Stack component="ul" spacing={0.5} sx={stripedRows}>
-          {shown.map((course) => {
-            const ref = courseRef(course);
-            const onList = listed.has(ref) || added.includes(`${chosenLevel}|${ref}`);
-            return <Box component="li" key={ref} sx={managementRow}>
-              <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
-                <ItemTitle course={course} />
-                {course.retired && <Chip size="small" label="Retired" />}
-                {course.issuer && <Typography variant="body2" color="text.secondary">{course.issuer}</Typography>}
-                {course.description && <Typography variant="body2" color="text.secondary">{course.description}</Typography>}
-              </Box>
-              <Stack direction="row" alignItems="center" spacing={1} flexShrink={0}>
-                <CourseLink course={course} />
-                <ManagementButton variant="outlined" busy={busy === ref} disabled={Boolean(busy) || onList}
-                  aria-label={onList ? `${courseName(course)} is on the list` : `Add ${courseName(course)}`}
-                  onClick={() => add(course)}>{onList ? 'On the list' : 'Add'}</ManagementButton>
-              </Stack>
-            </Box>;
-          })}
-        </Stack> : <Typography color="text.secondary">Nothing matches.</Typography>}
+  return (
+    <Dialog open fullWidth maxWidth="md" onClose={close} aria-labelledby="add-course-title">
+      <DialogTitle id="add-course-title">Add a course or task</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          {error && <TeamError message={error} />}
+          {levels.length > 0 && <TextField select size="small" label="Add to level" value={level} disabled={Boolean(busy)}
+            onChange={(event) => setLevel(event.target.value)} sx={{ maxWidth: 260 }}>
+            {levels.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+          </TextField>}
+          <Box>
+            <AdminFilterBar value={query} onChange={setQuery} placeholder="Search courses and tasks…" />
+            {/* Quick filters: one row of small chips that scrolls sideways on a phone. */}
+            <Stack direction="row" spacing={1} aria-label="Course filters" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5 }}>
+              {PICKER_FILTERS.map((item) => <Chip key={item.id} size="small" clickable label={item.label} sx={{ flexShrink: 0 }}
+                color={filter === item.id ? 'primary' : 'default'} variant={filter === item.id ? 'filled' : 'outlined'}
+                onClick={() => setFilter(item.id)} />)}
+            </Stack>
+          </Box>
+          {shown.length ? <Stack component="ul" spacing={0.5} sx={stripedRows}>
+            {shown.map((course) => {
+              const ref = courseRef(course);
+              const onList = listed.has(ref) || added.includes(`${chosenLevel}|${ref}`);
+              return (
+                <Box component="li" key={ref} sx={managementRow}>
+                  <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
+                    <ItemTitle course={course} />
+                    {course.retired && <Chip size="small" label="Retired" />}
+                    {course.issuer && <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>{course.issuer}</Typography>}
+                    {course.description && <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>{course.description}</Typography>}
+                  </Box>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{
+                      alignItems: "center",
+                      flexShrink: 0
+                    }}>
+                    <CourseLink course={course} />
+                    <ManagementButton variant="outlined" busy={busy === ref} disabled={Boolean(busy) || onList}
+                      aria-label={onList ? `${courseName(course)} is on the list` : `Add ${courseName(course)}`}
+                      onClick={() => add(course)}>{onList ? 'On the list' : 'Add'}</ManagementButton>
+                  </Stack>
+                </Box>
+              );
+            })}
+          </Stack> : <Typography sx={{
+            color: "text.secondary"
+          }}>Nothing matches.</Typography>}
 
-        {/* ========== THE TEAM'S OWN COURSE OR TASK ========== */}
-        <FoldingFormSection captionVariant="body2" id="own-course" title="Add your own" caption="A course or task that is not in the list above."
-          optionCount={5} chips={[]} expanded={ownOpen} onExpandedChange={setOwnOpen}>
-          <Stack spacing={2}>
-            <OwnItemFields draft={own} busy={Boolean(busy)} onChange={setOwn} />
-            <Box><ManagementButton variant="contained" busy={busy === 'own'}
-              disabled={Boolean(busy) || !own.name.trim() || renewalBad || urlBad} onClick={addOwn}>Add your {own.kind}</ManagementButton></Box>
-          </Stack>
-        </FoldingFormSection>
-      </Stack>
-    </DialogContent>
-    <DialogActions>
-      <Button variant="contained" onClick={close} disabled={Boolean(busy)} sx={{ minHeight: 44 }}>Done</Button>
-    </DialogActions>
-  </Dialog>;
+          {/* ========== THE TEAM'S OWN COURSE OR TASK ========== */}
+          <FoldingFormSection captionVariant="body2" id="own-course" title="Add your own" caption="A course or task that is not in the list above."
+            optionCount={5} chips={[]} expanded={ownOpen} onExpandedChange={setOwnOpen}>
+            <Stack spacing={2}>
+              <OwnItemFields draft={own} busy={Boolean(busy)} onChange={setOwn} />
+              <Box><ManagementButton variant="contained" busy={busy === 'own'}
+                disabled={Boolean(busy) || !own.name.trim() || renewalBad || urlBad} onClick={addOwn}>Add your {own.kind}</ManagementButton></Box>
+            </Stack>
+          </FoldingFormSection>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button variant="contained" onClick={close} disabled={Boolean(busy)} sx={{ minHeight: 44 }}>Done</Button>
+      </DialogActions>
+    </Dialog>
+  );
 }
 
 // ========== ALSO ACCEPTED DIALOG ==========
@@ -315,25 +346,33 @@ function OwnItems({ data, busy, onEdit, onArchive }: {
     }
     return '';
   };
-  return <Stack spacing={1} component="section" aria-label="Your own courses and tasks">
-    <Typography variant="subtitle1" component="h3">Your own courses and tasks</Typography>
-    <Stack component="ul" spacing={0.5} sx={stripedRows}>
-      {open.map((course) => {
-        const reason = usedOn(course);
-        return <Box component="li" key={course.id} sx={managementRow}>
-          <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
-            <ItemTitle course={ownAsCourses({ ...data, own_courses: [course] })[0]} onOpen={busy ? undefined : () => onEdit(course)} />
-            {reason && <Typography variant="body2" color="text.secondary">{reason}</Typography>}
-          </Box>
-          <Stack direction="row" spacing={1} flexShrink={0}>
-            <ManagementButton variant="outlined" disabled={busy} aria-label={`Edit ${course.name}`} onClick={() => onEdit(course)}>Edit</ManagementButton>
-            <ManagementButton variant="outlined" disabled={busy || Boolean(reason)} aria-label={`Archive ${course.name}`}
-              onClick={() => onArchive(course)}>Archive</ManagementButton>
-          </Stack>
-        </Box>;
-      })}
+  return (
+    <Stack spacing={1} component="section" aria-label="Your own courses and tasks">
+      <Typography variant="subtitle1" component="h3">Your own courses and tasks</Typography>
+      <Stack component="ul" spacing={0.5} sx={stripedRows}>
+        {open.map((course) => {
+          const reason = usedOn(course);
+          return (
+            <Box component="li" key={course.id} sx={managementRow}>
+              <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
+                <ItemTitle course={ownAsCourses({ ...data, own_courses: [course] })[0]} onOpen={busy ? undefined : () => onEdit(course)} />
+                {reason && <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>{reason}</Typography>}
+              </Box>
+              <Stack direction="row" spacing={1} sx={{
+                flexShrink: 0
+              }}>
+                <ManagementButton variant="outlined" disabled={busy} aria-label={`Edit ${course.name}`} onClick={() => onEdit(course)}>Edit</ManagementButton>
+                <ManagementButton variant="outlined" disabled={busy || Boolean(reason)} aria-label={`Archive ${course.name}`}
+                  onClick={() => onArchive(course)}>Archive</ManagementButton>
+              </Stack>
+            </Box>
+          );
+        })}
+      </Stack>
     </Stack>
-  </Stack>;
+  );
 }
 
 // ========== MANAGE > TRAINING ==========
@@ -421,16 +460,35 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
                     {row.course?.code ? <><strong>{row.course.code}</strong> {row.course.title}</> : <strong>{row.course?.title ?? name}</strong>}
                   </TitleLink>
                 </Typography>
-                {accepted && <Typography variant="body2" color="text.secondary">{accepted}</Typography>}
+                {accepted && <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>{accepted}</Typography>}
                 {/* One line of chips: Task, what the Task Book calls it, Retired, then a task's category. */}
-                <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 0.5 }}>
+                <Stack
+                  direction="row"
+                  spacing={0.5}
+                  useFlexGap
+                  sx={{
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    mt: 0.5
+                  }}>
                   {isTask(row.course) && <Chip size="small" label="Task" />}
                   {sourceChipLabel(data.start, row.source_designation) && <Chip size="small" variant="outlined" label={sourceChipLabel(data.start, row.source_designation)} />}
                   {row.course?.retired && <Chip size="small" label="Retired" />}
-                  {row.course?.category && <Typography variant="body2" color="text.secondary">{categoryLabel(row.course.category)}</Typography>}
+                  {row.course?.category && <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>{categoryLabel(row.course.category)}</Typography>}
                 </Stack>
               </Box>
-              <Stack direction="row" alignItems="center" spacing={0.5} useFlexGap flexWrap="wrap">
+              <Stack
+                direction="row"
+                spacing={0.5}
+                useFlexGap
+                sx={{
+                  alignItems: "center",
+                  flexWrap: "wrap"
+                }}>
                 <FormControlLabel label="Required" sx={{ mr: 0.5, minHeight: 44 }} control={<Checkbox checked={row.required}
                   disabled={Boolean(busy)} onChange={(event) => setRequired(row, event.target.checked)}
                   slotProps={{
@@ -461,8 +519,12 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
       {/* ========== STARTING POINT AND ACTIONS ========== */}
       <Box sx={{ overflowWrap: 'anywhere' }}>
         <Typography>Started from {point?.name ?? 'a starting point'}.</Typography>
-        {data.task_book_edition && <Typography variant="body2" color="text.secondary">{data.task_book_edition}</Typography>}
-        {point?.note && <Typography variant="body2" color="text.secondary">{point.note}</Typography>}
+        {data.task_book_edition && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{data.task_book_edition}</Typography>}
+        {point?.note && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{point.note}</Typography>}
       </Box>
       {!dialog && error && <TeamError message={error} onReload={() => { clearError(); reload(); }} />}
       {/* Shows once, for a list from the Task Book made before it had tasks. */}
@@ -471,13 +533,17 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
         <ManagementButton variant="outlined" busy={busy === 'tasks'} disabled={Boolean(busy)} onClick={addTasks} sx={{ mt: 1 }}>
           Add the Task Book&apos;s tasks</ManagementButton>
       </Box>}
-      <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+      <Stack direction="row" spacing={1} useFlexGap sx={{
+        flexWrap: "wrap"
+      }}>
         <ManagementButton variant="contained" disabled={Boolean(busy)} onClick={() => { clearError(); setDialog({ kind: 'add' }); }}>Add course or task</ManagementButton>
         <ManagementButton variant="text" disabled={Boolean(busy)} onClick={() => { clearError(); setDialog({ kind: 'startOver' }); }}>Start over</ManagementButton>
       </Stack>
 
       {/* ========== THE LIST, BY LEVEL ========== */}
-      {data.requirements.length === 0 && <Typography color="text.secondary">Nothing on the list yet. Add what your team asks for.</Typography>}
+      {data.requirements.length === 0 && <Typography sx={{
+        color: "text.secondary"
+      }}>Nothing on the list yet. Add what your team asks for.</Typography>}
       {/* Each level folds (DESIGN.md "Folding Form Sections"); a list with no levels shows its rows as they are. */}
       {groups.map((group) => {
         const rows = <LevelRows rows={group.rows} />;
@@ -504,7 +570,9 @@ export default function TrainingTab({ teamId }: { teamId: number }) {
         disabled={!dialog.draft.name.trim() || ownProblems(dialog.draft).renewalBad || ownProblems(dialog.draft).urlBad}
         onSubmit={() => saveOwn(dialog.course, dialog.draft)}>
         <OwnItemFields draft={dialog.draft} busy={Boolean(busy)} onChange={(draft) => setDialog({ ...dialog, draft })} />
-        <Typography variant="body2" color="text.secondary">Members&apos; records of it stay as they are.</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Members&apos; records of it stay as they are.</Typography>
       </MemberDialog>}
       {dialog?.kind === 'archiveOwn' && <MemberDialog title={`Archive ${dialog.course.name}?`} action="Archive" color="warning"
         busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close}

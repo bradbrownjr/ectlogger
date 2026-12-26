@@ -181,7 +181,12 @@ const BackupTargetsCard: React.FC<Props> = ({ targets, onChanged, showSnackbar }
           </Typography>
           <Button variant="outlined" startIcon={<AddIcon />} onClick={openCreate}>Add target</Button>
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Every backup is also copied, already encrypted, to each target below.
         </Typography>
 
@@ -212,7 +217,13 @@ const BackupTargetsCard: React.FC<Props> = ({ targets, onChanged, showSnackbar }
                       <Chip label="Host key not trusted yet" size="small" color="warning" />
                     )}
                   </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      fontFamily: 'monospace',
+                      wordBreak: 'break-all'
+                    }}>
                     {describeDestination(t)}
                   </Typography>
                 </Box>
@@ -272,7 +283,12 @@ const BackupTargetsCard: React.FC<Props> = ({ targets, onChanged, showSnackbar }
               <TextField label="Folder" value={form.path} onChange={(e) => set({ path: e.target.value })}
                 fullWidth margin="normal" helperText="On the server, for example upload or /backups/ectlogger" />
               {!editing && (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mt: 1
+                  }}>
                   A key pair is created for this target when you save. You then add its public key to the
                   SFTP user on that server.
                 </Typography>
@@ -312,7 +328,13 @@ const BackupTargetsCard: React.FC<Props> = ({ targets, onChanged, showSnackbar }
           <FormControlLabel sx={{ display: 'flex' }}
             control={<Switch checked={form.prune_enabled} onChange={(e) => set({ prune_enabled: e.target.checked })} />}
             label="Delete old backups here by the same rule as this server" />
-          <Typography variant="caption" color="text.secondary" component="div" sx={{ ml: 6 }}>
+          <Typography
+            variant="caption"
+            component="div"
+            sx={{
+              color: "text.secondary",
+              ml: 6
+            }}>
             Leave off when the target removes old files itself, or when it should keep everything.
           </Typography>
 
@@ -356,7 +378,13 @@ const BackupTargetsCard: React.FC<Props> = ({ targets, onChanged, showSnackbar }
           <Typography sx={{ fontFamily: 'monospace', wordBreak: 'break-all', p: 1, bgcolor: 'action.hover', borderRadius: 1 }}>
             {hostKeyPrompt?.result.host_key_fingerprint}
           </Typography>
-          <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
+          <Typography
+            variant="caption"
+            component="div"
+            sx={{
+              color: "text.secondary",
+              mt: 1
+            }}>
             On the server: <code>ssh-keygen -lf</code> followed by the path to its host key file.
           </Typography>
         </DialogContent>

@@ -9,7 +9,9 @@ export function TeamAvatar({ name }: { name: string }) {
 export function ProgramChips({ programs }: { programs: readonly string[] }) {
   if (!programs.length) return null;
   return (
-    <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.75}>
+    <Stack direction="row" useFlexGap spacing={0.75} sx={{
+      flexWrap: "wrap"
+    }}>
       {programs.map((program) => <Chip key={program} label={PROGRAMS[program] ?? program} size="small" variant="outlined" />)}
     </Stack>
   );

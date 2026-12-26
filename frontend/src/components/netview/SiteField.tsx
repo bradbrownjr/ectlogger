@@ -70,7 +70,9 @@ function SiteField<T extends { coverage_site_id?: number | null; operating_posit
         return (
           <Box component="li" {...props} key={choice} sx={{ flexDirection: 'column', alignItems: 'flex-start !important' }}>
             <Typography variant="body2">{placeChoiceLabel(choice, sites)}</Typography>
-            {site?.location && <Typography variant="caption" color="text.secondary">{site.location}</Typography>}
+            {site?.location && <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>{site.location}</Typography>}
           </Box>
         );
       }}

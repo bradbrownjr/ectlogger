@@ -107,55 +107,70 @@ export default function MemberEquipment({ teamId, member, items, editable, mayGi
     }
   };
 
-  return <Stack spacing={1} component="section" aria-label="Equipment">
-    <Typography variant="subtitle1" component="h2">Equipment</Typography>
-    <Typography variant="body2" color="text.secondary">
-      What you own and use: radios, antennas, batteries and the rest. A station lists the items it uses, and one item can be in
-      several stations.
-    </Typography>
-    {error && !removing && <TeamError message={error} onReload={() => { setError(''); onChanged(); }} />}
-    {!items.length && <Typography color="text.secondary">No equipment listed.</Typography>}
-    {items.length > 0 && <Stack component="ul" spacing={0.5} sx={stripedRows}>
-      {items.map((item) => <Box component="li" key={item.id} sx={managementRow}>
-        <Box sx={{ minWidth: 0, flex: '1 1 14rem' }}>
-          <Typography variant="body2">
-            <TitleLink onClick={editable ? () => setEditing(item) : undefined}>{itemLine(item)}</TitleLink>
-          </Typography>
-          {item.note && <Typography variant="body2" color="text.secondary">{item.note}</Typography>}
-          {isOutOfService(item) && <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-            <Chip size="small" color="warning" label="Out of service" />
-            {item.out_of_service_reason && <Typography variant="body2" color="text.secondary">{item.out_of_service_reason}</Typography>}
-          </Box>}
-        </Box>
-        {/* Shows for the member and roster staff over the record. */}
-        {editable && <Stack direction="row" alignItems="center" flexShrink={0}>
-          <Tooltip title="Edit"><span><IconButton aria-label={`Edit: ${itemLine(item)}`} disabled={busy}
-            onClick={() => setEditing(item)} sx={{ minWidth: 44, minHeight: 44 }}><EditOutlinedIcon /></IconButton></span></Tooltip>
-          {/* Shows for a teammate on their own record and for equipment staff. */}
-          {mayGive && <Tooltip title="Give to the team"><span><IconButton aria-label={`Give to the team: ${itemLine(item)}`} disabled={busy}
-            onClick={() => setGiving(item)} sx={{ minWidth: 44, minHeight: 44 }}><CardGiftcardOutlinedIcon /></IconButton></span></Tooltip>}
-          <Tooltip title="Remove"><span><IconButton aria-label={`Remove: ${itemLine(item)}`} color="error" disabled={busy}
-            onClick={() => { setError(''); setRemoving(item); }} sx={{ minWidth: 44, minHeight: 44 }}><DeleteOutlineIcon /></IconButton></span></Tooltip>
-        </Stack>}
-      </Box>)}
-    </Stack>}
-    {/* Shows for the member and roster staff over the record. */}
-    {editable && <Box><Button variant="outlined" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={() => setEditing('new')}>Add an item</Button></Box>}
-    {editing && <ItemDialog teamId={teamId} memberId={member.id} item={editing === 'new' ? null : editing}
-      onClose={() => setEditing(null)} onReload={() => { setEditing(null); onChanged(); }}
-      onSaved={() => { setEditing(null); onChanged(); }} />}
-    {giving && <GiveToTeamDialog teamId={teamId} memberId={member.id} item={giving} onClose={() => setGiving(null)}
-      onReload={() => { setGiving(null); onChanged(); }} onGiven={() => { setGiving(null); onChanged(); }} />}
-    {removing && <Dialog open onClose={busy ? undefined : () => setRemoving(null)}>
-      <DialogTitle>Remove {removing.make_model}?</DialogTitle>
-      <DialogContent>
-        {error && <TeamError message={error} onReload={() => { setError(''); setRemoving(null); onChanged(); }} />}
-        <Typography variant="body2">{removeItemMessage(removing)}</Typography>
-      </DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={() => setRemoving(null)} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
-        <Button color="error" variant="contained" onClick={remove} disabled={busy} sx={{ minHeight: 44 }}>Remove</Button>
-      </DialogActions>
-    </Dialog>}
-  </Stack>;
+  return (
+    <Stack spacing={1} component="section" aria-label="Equipment">
+      <Typography variant="subtitle1" component="h2">Equipment</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        What you own and use: radios, antennas, batteries and the rest. A station lists the items it uses, and one item can be in
+        several stations.
+      </Typography>
+      {error && !removing && <TeamError message={error} onReload={() => { setError(''); onChanged(); }} />}
+      {!items.length && <Typography sx={{
+        color: "text.secondary"
+      }}>No equipment listed.</Typography>}
+      {items.length > 0 && <Stack component="ul" spacing={0.5} sx={stripedRows}>
+        {items.map((item) => <Box component="li" key={item.id} sx={managementRow}>
+          <Box sx={{ minWidth: 0, flex: '1 1 14rem' }}>
+            <Typography variant="body2">
+              <TitleLink onClick={editable ? () => setEditing(item) : undefined}>{itemLine(item)}</TitleLink>
+            </Typography>
+            {item.note && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{item.note}</Typography>}
+            {isOutOfService(item) && <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
+              <Chip size="small" color="warning" label="Out of service" />
+              {item.out_of_service_reason && <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{item.out_of_service_reason}</Typography>}
+            </Box>}
+          </Box>
+          {/* Shows for the member and roster staff over the record. */}
+          {editable && <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              flexShrink: 0
+            }}>
+            <Tooltip title="Edit"><span><IconButton aria-label={`Edit: ${itemLine(item)}`} disabled={busy}
+              onClick={() => setEditing(item)} sx={{ minWidth: 44, minHeight: 44 }}><EditOutlinedIcon /></IconButton></span></Tooltip>
+            {/* Shows for a teammate on their own record and for equipment staff. */}
+            {mayGive && <Tooltip title="Give to the team"><span><IconButton aria-label={`Give to the team: ${itemLine(item)}`} disabled={busy}
+              onClick={() => setGiving(item)} sx={{ minWidth: 44, minHeight: 44 }}><CardGiftcardOutlinedIcon /></IconButton></span></Tooltip>}
+            <Tooltip title="Remove"><span><IconButton aria-label={`Remove: ${itemLine(item)}`} color="error" disabled={busy}
+              onClick={() => { setError(''); setRemoving(item); }} sx={{ minWidth: 44, minHeight: 44 }}><DeleteOutlineIcon /></IconButton></span></Tooltip>
+          </Stack>}
+        </Box>)}
+      </Stack>}
+      {/* Shows for the member and roster staff over the record. */}
+      {editable && <Box><Button variant="outlined" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={() => setEditing('new')}>Add an item</Button></Box>}
+      {editing && <ItemDialog teamId={teamId} memberId={member.id} item={editing === 'new' ? null : editing}
+        onClose={() => setEditing(null)} onReload={() => { setEditing(null); onChanged(); }}
+        onSaved={() => { setEditing(null); onChanged(); }} />}
+      {giving && <GiveToTeamDialog teamId={teamId} memberId={member.id} item={giving} onClose={() => setGiving(null)}
+        onReload={() => { setGiving(null); onChanged(); }} onGiven={() => { setGiving(null); onChanged(); }} />}
+      {removing && <Dialog open onClose={busy ? undefined : () => setRemoving(null)}>
+        <DialogTitle>Remove {removing.make_model}?</DialogTitle>
+        <DialogContent>
+          {error && <TeamError message={error} onReload={() => { setError(''); setRemoving(null); onChanged(); }} />}
+          <Typography variant="body2">{removeItemMessage(removing)}</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button color="inherit" onClick={() => setRemoving(null)} disabled={busy} sx={{ minHeight: 44 }}>Cancel</Button>
+          <Button color="error" variant="contained" onClick={remove} disabled={busy} sx={{ minHeight: 44 }}>Remove</Button>
+        </DialogActions>
+      </Dialog>}
+    </Stack>
+  );
 }

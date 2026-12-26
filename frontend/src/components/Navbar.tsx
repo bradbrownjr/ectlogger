@@ -624,7 +624,13 @@ const Navbar: React.FC = () => {
                     <Box sx={{ px: 2, py: 1, pointerEvents: 'none' }}>
                       <Typography variant="subtitle2">{displayCallsign(user, false)}</Typography>
                       {/* Auto pointer events so a hidden address can be revealed */}
-                      <Typography variant="caption" color="text.secondary" component="div" sx={{ pointerEvents: 'auto' }}>
+                      <Typography
+                        variant="caption"
+                        component="div"
+                        sx={{
+                          color: "text.secondary",
+                          pointerEvents: 'auto'
+                        }}>
                         <Sensitive kind="email" value={user?.email} />
                       </Typography>
                     </Box>

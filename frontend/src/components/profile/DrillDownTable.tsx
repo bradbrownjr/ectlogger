@@ -58,7 +58,12 @@ const DrillDownTable: React.FC<DrillDownTableProps> = ({
 }) => {
   if (rows.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary" sx={{ pl: 1 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          pl: 1
+        }}>
         {emptyMessage}
       </Typography>
     );
@@ -106,7 +111,9 @@ const DrillDownTable: React.FC<DrillDownTableProps> = ({
       {rows.length > pageSize && (
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1, px: 0.5 }}>
           <Button size="small" disabled={page === 0} onClick={() => onPageChange(p => p - 1)}>Previous</Button>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             {page * pageSize + 1}–{Math.min((page + 1) * pageSize, rows.length)} of {rows.length}
           </Typography>
           <Button size="small" disabled={(page + 1) * pageSize >= rows.length} onClick={() => onPageChange(p => p + 1)}>Next</Button>

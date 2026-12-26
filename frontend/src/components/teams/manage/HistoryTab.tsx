@@ -36,31 +36,52 @@ function HistoryRow({ teamId, group, when }: { teamId: number; group: HistoryGro
   // Entries about no member (equipment, library, settings) aren't counted.
   const ids = new Set(group.entries.filter((e) => e.member).map((e) => e.member?.id ?? `${e.member?.name}${e.member?.callsign}`));
   const sharedMember = !many || (ids.size === 1 && first.member) ? first.member : null;
-  return <Box component="li" sx={{ listStyle: 'none', py: 0.75, overflowWrap: 'anywhere' }}>
-    <Box sx={rowGrid}>
-      <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{when(first)}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0 }}>{who(first)}</Typography>
-      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, minWidth: 0 }}>
-        <Typography component="span" sx={{ minWidth: 0 }}>
-          {describeHistoryGroup(group)}
-          {sharedMember && <> · <MemberLink teamId={teamId} member={sharedMember} /></>}
-          {many && !sharedMember && ids.size > 1 && <Typography component="span" color="text.secondary"> · {ids.size} members</Typography>}
-        </Typography>
-        {/* Shows when several entries were folded into this row. */}
-        {many && <Tooltip title={open ? 'Hide the entries' : 'Show the entries'}>
-          <IconButton size="small" aria-expanded={open} aria-label={open ? 'Hide the entries' : `Show the ${group.entries.length} entries`}
-            onClick={() => setOpen(!open)} sx={{ alignSelf: 'center', transform: open ? 'rotate(180deg)' : undefined }}>
-            <ExpandMoreIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>}
+  return (
+    <Box component="li" sx={{ listStyle: 'none', py: 0.75, overflowWrap: 'anywhere' }}>
+      <Box sx={rowGrid}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            whiteSpace: 'nowrap'
+          }}>{when(first)}</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            minWidth: 0
+          }}>{who(first)}</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, minWidth: 0 }}>
+          <Typography component="span" sx={{ minWidth: 0 }}>
+            {describeHistoryGroup(group)}
+            {sharedMember && <> · <MemberLink teamId={teamId} member={sharedMember} /></>}
+            {many && !sharedMember && ids.size > 1 && <Typography component="span" sx={{
+              color: "text.secondary"
+            }}> · {ids.size} members</Typography>}
+          </Typography>
+          {/* Shows when several entries were folded into this row. */}
+          {many && <Tooltip title={open ? 'Hide the entries' : 'Show the entries'}>
+            <IconButton size="small" aria-expanded={open} aria-label={open ? 'Hide the entries' : `Show the ${group.entries.length} entries`}
+              onClick={() => setOpen(!open)} sx={{ alignSelf: 'center', transform: open ? 'rotate(180deg)' : undefined }}>
+              <ExpandMoreIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>}
+        </Box>
       </Box>
+      {many && open && <Box component="ul" sx={{ m: 0, mt: 0.5, p: 0, pl: { xs: 2, md: '306px' } }}>
+        {group.entries.map((entry) => <Typography
+          key={entry.id}
+          component="li"
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            listStyle: 'none'
+          }}>
+          {describeTeamHistory(entry)}{entry.member && <> · <MemberLink teamId={teamId} member={entry.member} /></>}
+        </Typography>)}
+      </Box>}
     </Box>
-    {many && open && <Box component="ul" sx={{ m: 0, mt: 0.5, p: 0, pl: { xs: 2, md: '306px' } }}>
-      {group.entries.map((entry) => <Typography key={entry.id} component="li" variant="body2" color="text.secondary" sx={{ listStyle: 'none' }}>
-        {describeTeamHistory(entry)}{entry.member && <> · <MemberLink teamId={teamId} member={entry.member} /></>}
-      </Typography>)}
-    </Box>}
-  </Box>;
+  );
 }
 
 // ========== TEAM HISTORY ==========
@@ -96,29 +117,35 @@ export default function HistoryTab({ teamId }: { teamId: number }) {
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const groups = useMemo(() => groupHistory(entries.filter((entry) => matchesHistoryFilter(entry.action, filter))), [entries, filter]);
 
-  return <Stack spacing={1.5}>
-    {error && <TeamError message={error} />}
-    {/* Empty states always have a message. */}
-    {!loading && !error && entries.length === 0 && <Typography color="text.secondary">Nothing has been recorded yet.</Typography>}
+  return (
+    <Stack spacing={1.5}>
+      {error && <TeamError message={error} />}
+      {/* Empty states always have a message. */}
+      {!loading && !error && entries.length === 0 && <Typography sx={{
+        color: "text.secondary"
+      }}>Nothing has been recorded yet.</Typography>}
 
-    {/* ========== FILTER CHIPS: one row of small chips (DESIGN.md "Filter Rows") ========== */}
-    {entries.length > 0 && <Stack direction="row" spacing={1} role="group" aria-label="Filter the history" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
-      {HISTORY_FILTERS.map((item) => <Chip key={item.id} size="small" clickable sx={{ flexShrink: 0 }} label={item.label}
-        color={filter === item.id ? 'primary' : 'default'} variant={filter === item.id ? 'filled' : 'outlined'}
-        aria-pressed={filter === item.id} onClick={() => setFilter(item.id)} />)}
-    </Stack>}
+      {/* ========== FILTER CHIPS: one row of small chips (DESIGN.md "Filter Rows") ========== */}
+      {entries.length > 0 && <Stack direction="row" spacing={1} role="group" aria-label="Filter the history" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, scrollbarWidth: 'thin' }}>
+        {HISTORY_FILTERS.map((item) => <Chip key={item.id} size="small" clickable sx={{ flexShrink: 0 }} label={item.label}
+          color={filter === item.id ? 'primary' : 'default'} variant={filter === item.id ? 'filled' : 'outlined'}
+          aria-pressed={filter === item.id} onClick={() => setFilter(item.id)} />)}
+      </Stack>}
 
-    {/* ========== HISTORY LIST: date, who, what, with a run of like entries folded into one row ========== */}
-    {entries.length > 0 && groups.length === 0 && <Typography color="text.secondary">Nothing of this kind in the entries loaded so far.</Typography>}
-    {groups.length > 0 && <Box component="ul" aria-label="Team history" sx={{ m: 0, p: 0 }}>
-      {groups.map((group, index) => <Box key={group.key}>
-        <HistoryRow teamId={teamId} group={group} when={when} />
-        {index < groups.length - 1 && <Divider component="li" sx={{ listStyle: 'none' }} />}
-      </Box>)}
-    </Box>}
+      {/* ========== HISTORY LIST: date, who, what, with a run of like entries folded into one row ========== */}
+      {entries.length > 0 && groups.length === 0 && <Typography sx={{
+        color: "text.secondary"
+      }}>Nothing of this kind in the entries loaded so far.</Typography>}
+      {groups.length > 0 && <Box component="ul" aria-label="Team history" sx={{ m: 0, p: 0 }}>
+        {groups.map((group, index) => <Box key={group.key}>
+          <HistoryRow teamId={teamId} group={group} when={when} />
+          {index < groups.length - 1 && <Divider component="li" sx={{ listStyle: 'none' }} />}
+        </Box>)}
+      </Box>}
 
-    {loading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress aria-label="Loading history" /></Box>}
-    {/* Shows while an older page exists. */}
-    {next != null && !loading && <Box><Button variant="outlined" color="inherit" sx={{ minHeight: 44 }} onClick={() => load(next)}>Load more</Button></Box>}
-  </Stack>;
+      {loading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress aria-label="Loading history" /></Box>}
+      {/* Shows while an older page exists. */}
+      {next != null && !loading && <Box><Button variant="outlined" color="inherit" sx={{ minHeight: 44 }} onClick={() => load(next)}>Load more</Button></Box>}
+    </Stack>
+  );
 }

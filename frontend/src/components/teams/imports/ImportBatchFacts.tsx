@@ -23,24 +23,43 @@ export default function ImportBatchFacts({ batch, preferUtc, showFile = false, t
   const reconciled = reconciledLabel(batch);
   const reversal = importReversalSentence(batch.counts);
   const conflicts = importCountParts(batch.counts).conflicts;
-  return <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
-    <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-      {showFile && <Typography component="span" variant="subtitle1"><TitleLink to={to}>{batch.source_name}</TitleLink></Typography>}
-      <Typography component="span" variant="body2">{importKindLabel(batch.kind)}</Typography>
-      <Chip size="small" color={STATUS_COLORS[batch.status] ?? 'default'} label={importStatusLabel(batch.status)} />
+  return (
+    <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        useFlexGap
+        sx={{
+          alignItems: "center",
+          flexWrap: "wrap"
+        }}>
+        {showFile && <Typography component="span" variant="subtitle1"><TitleLink to={to}>{batch.source_name}</TitleLink></Typography>}
+        <Typography component="span" variant="body2">{importKindLabel(batch.kind)}</Typography>
+        <Chip size="small" color={STATUS_COLORS[batch.status] ?? 'default'} label={importStatusLabel(batch.status)} />
+      </Stack>
+      {showFile && importHasSource(batch.kind) && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Source: {batch.namespace}</Typography>}
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        Uploaded {batch.created_by ? `by ${batch.created_by} ` : ''}{formatShortDateTime(batch.created_at, preferUtc)}
+        {batch.committed_at && `. Imported ${batch.committed_by ? `by ${batch.committed_by} ` : ''}${formatShortDateTime(batch.committed_at, preferUtc)}`}
+        {batch.reversed_at && `. Reversed ${batch.reversed_by ? `by ${batch.reversed_by} ` : ''}${formatShortDateTime(batch.reversed_at, preferUtc)}`}
+      </Typography>
+      <Typography>{importCountsSentence(batch.counts)}{reversal ? `. ${reversal}` : ''}</Typography>
+      {reconciled && <Typography variant="body2" color={batch.reconciled ? 'success.main' : 'error.main'}>{reconciled}</Typography>}
+      {conflicts > 0 && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{CONFLICT_NOTE}.</Typography>}
+      {batch.source_purge_after && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
+        Original cells are removed on {formatDate(batch.source_purge_after, preferUtc)}.
+      </Typography>}
+      {batch.purged && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>The original cells have been removed.</Typography>}
     </Stack>
-    {showFile && importHasSource(batch.kind) && <Typography variant="body2" color="text.secondary">Source: {batch.namespace}</Typography>}
-    <Typography variant="body2" color="text.secondary">
-      Uploaded {batch.created_by ? `by ${batch.created_by} ` : ''}{formatShortDateTime(batch.created_at, preferUtc)}
-      {batch.committed_at && `. Imported ${batch.committed_by ? `by ${batch.committed_by} ` : ''}${formatShortDateTime(batch.committed_at, preferUtc)}`}
-      {batch.reversed_at && `. Reversed ${batch.reversed_by ? `by ${batch.reversed_by} ` : ''}${formatShortDateTime(batch.reversed_at, preferUtc)}`}
-    </Typography>
-    <Typography>{importCountsSentence(batch.counts)}{reversal ? `. ${reversal}` : ''}</Typography>
-    {reconciled && <Typography variant="body2" color={batch.reconciled ? 'success.main' : 'error.main'}>{reconciled}</Typography>}
-    {conflicts > 0 && <Typography variant="body2" color="text.secondary">{CONFLICT_NOTE}.</Typography>}
-    {batch.source_purge_after && <Typography variant="body2" color="text.secondary">
-      Original cells are removed on {formatDate(batch.source_purge_after, preferUtc)}.
-    </Typography>}
-    {batch.purged && <Typography variant="body2" color="text.secondary">The original cells have been removed.</Typography>}
-  </Stack>;
+  );
 }

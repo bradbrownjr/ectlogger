@@ -183,7 +183,9 @@ const MergeFrequencyDialog: React.FC<MergeFrequencyDialogProps> = ({ source, ini
   const sectionTitle = (title: string, hint?: string) => (
     <>
       <Typography variant="subtitle2">{title}</Typography>
-      {hint && <Typography variant="body2" color="text.secondary">{hint}</Typography>}
+      {hint && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{hint}</Typography>}
     </>
   );
 
@@ -221,8 +223,12 @@ const MergeFrequencyDialog: React.FC<MergeFrequencyDialogProps> = ({ source, ini
               <>
                 <TableRow>
                   <TableCell component="th" scope="row">Entry</TableCell>
-                  <TableCell><Typography variant="body2" color="primary.main">Kept</Typography></TableCell>
-                  <TableCell><Typography variant="body2" color="text.secondary">Deleted after the merge</Typography></TableCell>
+                  <TableCell><Typography variant="body2" sx={{
+                    color: "primary.main"
+                  }}>Kept</Typography></TableCell>
+                  <TableCell><Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>Deleted after the merge</Typography></TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell component="th" scope="row">Added by</TableCell>
@@ -251,7 +257,12 @@ const MergeFrequencyDialog: React.FC<MergeFrequencyDialogProps> = ({ source, ini
                 )))}
               </>
             ) : (
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mb: 2
+                }}>
                 The two entries have the same details.
               </Typography>
             )}
@@ -267,7 +278,12 @@ const MergeFrequencyDialog: React.FC<MergeFrequencyDialogProps> = ({ source, ini
                 </TableRow>
               )))
             ) : (
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mb: 2
+                }}>
                 Neither entry is used yet.
               </Typography>
             )}

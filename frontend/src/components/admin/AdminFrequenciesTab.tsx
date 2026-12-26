@@ -264,7 +264,9 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
         onChange={setFrequencyFilter}
         placeholder="Filter by frequency, mode, network, talkgroup, or description..."
       >
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {filteredFrequencies.length} of {frequencies.length} frequencies
         </Typography>
         {/* Shows when two or more entries share a frequency and mode */}
@@ -351,7 +353,9 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
               {sortedFrequencies.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
-                    <Typography color="text.secondary">
+                    <Typography sx={{
+                      color: "text.secondary"
+                    }}>
                       {frequencies.length === 0
                         ? 'No frequencies defined. Click the + button to add one.'
                         : 'No frequencies match your filter.'}
@@ -365,7 +369,12 @@ const AdminFrequenciesTab: React.FC<Props> = ({ showSnackbar, initialSearch = ''
                       {freq.frequency || '-'}
                       {/* A repeater's offset, tones and N/W */}
                       {frequencyDetails(freq) && (
-                        <Typography variant="caption" color="text.secondary" display="block">
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            display: "block"
+                          }}>
                           {frequencyDetails(freq)}
                         </Typography>
                       )}

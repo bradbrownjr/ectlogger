@@ -22,7 +22,9 @@ export default function AnswerFields({ draft, onChange, zone, own, none }: {
           {none && <FormControlLabel value="" control={<Radio />} label="No answer given" sx={{ minHeight: 44 }} />}
           {ANSWER_ORDER.map((value) => <FormControlLabel key={value} value={value} control={<Radio />} label={own ? ANSWERS[value].own : ANSWERS[value].label} sx={{ minHeight: 44 }} />)}
         </RadioGroup>
-        {own && kind && ANSWERS[kind].means && <Typography variant="body2" color="text.secondary">{ANSWERS[kind].means}</Typography>}
+        {own && kind && ANSWERS[kind].means && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{ANSWERS[kind].means}</Typography>}
       </FormControl>
       {kind === 'available' && <>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -33,7 +35,9 @@ export default function AnswerFields({ draft, onChange, zone, own, none }: {
             inputLabel: { shrink: true }
           }} />
         </Stack>
-        <Typography variant="body2" color="text.secondary">{zoneNote(zone)}</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{zoneNote(zone)}</Typography>
       </>}
       {kind && <TextField label={own ? 'Note (optional)' : 'Note on their answer (optional)'} value={draft.note} fullWidth multiline helperText={own ? "Only you and your team's staff see it." : 'Staff only. They are not shown it.'}
         onChange={(e) => onChange({ ...draft, note: e.target.value })} slotProps={{

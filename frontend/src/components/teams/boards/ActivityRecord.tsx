@@ -63,42 +63,50 @@ export function RecordSectionCard({ team, board, section, edit, saved }: {
     }
   };
 
-  return <Paper component="section" aria-label={headings[section]} sx={{ p: { xs: 2, sm: 3 } }}>
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
-      <Typography component="h2" variant="h6">{headings[section]}</Typography>
-      {may && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        <Button variant="outlined" onClick={edit}>{written ? 'Edit' : 'Write'}</Button>
-        <Button variant="outlined" startIcon={<AttachFileIcon />} busy={busy} onClick={() => input.current?.click()}>
-          {progress === undefined ? 'Attach a file' : progress < 100 ? `Uploading ${progress}%` : 'Saving'}
-        </Button>
-        <input ref={input} type="file" hidden accept={FILE_ACCEPT} aria-label={`Attach a file to ${headings[section].toLowerCase()}`} onChange={pick} />
-      </Box>}
-    </Box>
-    <Stack spacing={1.5} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
-      {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-      {!written && !files.length && <Typography color="text.secondary">{section === 'notes' ? 'No notes yet.' : 'No report yet.'}</Typography>}
-      {section === 'notes' && board.notes && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{board.notes}</Typography>}
-      {section === 'after_action' && filled.map(([key, label]) => <Box key={key}>
-        <Typography component="h3" variant="subtitle1" fontWeight="bold">{label}</Typography>
-        <Typography sx={{ whiteSpace: 'pre-wrap' }}>{board[key]}</Typography>
-      </Box>)}
-      {!!files.length && <Stack component="ul" sx={stripedRows}>
-        {files.map(file => <Box component="li" key={file.id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box sx={{ minWidth: 0, flex: '1 1 200px' }}>
-            <Typography><TitleLink onClick={() => void download(file)}>{file.file_name}</TitleLink></Typography>
-            <Typography variant="body2" color="text.secondary">
-              {[formatFileSize(file.size), file.added_by && `Added by ${file.added_by}`, teamTime(file.added_at, board.timezone)].filter(Boolean).join(' · ')}
-            </Typography>
-          </Box>
-          {may && <Button aria-label={`Remove ${file.file_name}`} disabled={busy} onClick={() => setRemoving(file)}>Remove</Button>}
+  return (
+    <Paper component="section" aria-label={headings[section]} sx={{ p: { xs: 2, sm: 3 } }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography component="h2" variant="h6">{headings[section]}</Typography>
+        {may && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Button variant="outlined" onClick={edit}>{written ? 'Edit' : 'Write'}</Button>
+          <Button variant="outlined" startIcon={<AttachFileIcon />} busy={busy} onClick={() => input.current?.click()}>
+            {progress === undefined ? 'Attach a file' : progress < 100 ? `Uploading ${progress}%` : 'Saving'}
+          </Button>
+          <input ref={input} type="file" hidden accept={FILE_ACCEPT} aria-label={`Attach a file to ${headings[section].toLowerCase()}`} onChange={pick} />
+        </Box>}
+      </Box>
+      <Stack spacing={1.5} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
+        {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+        {!written && !files.length && <Typography sx={{
+          color: "text.secondary"
+        }}>{section === 'notes' ? 'No notes yet.' : 'No report yet.'}</Typography>}
+        {section === 'notes' && board.notes && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{board.notes}</Typography>}
+        {section === 'after_action' && filled.map(([key, label]) => <Box key={key}>
+          <Typography component="h3" variant="subtitle1" sx={{
+            fontWeight: "bold"
+          }}>{label}</Typography>
+          <Typography sx={{ whiteSpace: 'pre-wrap' }}>{board[key]}</Typography>
         </Box>)}
-      </Stack>}
-    </Stack>
-    {removing && <MemberDialog title="Remove this file?" action="Remove" color="error" busy={busy} error={error} onClose={() => setRemoving(undefined)}
-      onSubmit={() => void act(() => api.removeFile(board.id, removing.id), 'Could not remove the file.').then(() => setRemoving(undefined))}>
-      <Typography>{removing.file_name} is deleted for everyone and can't be brought back.</Typography>
-    </MemberDialog>}
-  </Paper>;
+        {!!files.length && <Stack component="ul" sx={stripedRows}>
+          {files.map(file => <Box component="li" key={file.id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ minWidth: 0, flex: '1 1 200px' }}>
+              <Typography><TitleLink onClick={() => void download(file)}>{file.file_name}</TitleLink></Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
+                {[formatFileSize(file.size), file.added_by && `Added by ${file.added_by}`, teamTime(file.added_at, board.timezone)].filter(Boolean).join(' · ')}
+              </Typography>
+            </Box>
+            {may && <Button aria-label={`Remove ${file.file_name}`} disabled={busy} onClick={() => setRemoving(file)}>Remove</Button>}
+          </Box>)}
+        </Stack>}
+      </Stack>
+      {removing && <MemberDialog title="Remove this file?" action="Remove" color="error" busy={busy} error={error} onClose={() => setRemoving(undefined)}
+        onSubmit={() => void act(() => api.removeFile(board.id, removing.id), 'Could not remove the file.').then(() => setRemoving(undefined))}>
+        <Typography>{removing.file_name} is deleted for everyone and can't be brought back.</Typography>
+      </MemberDialog>}
+    </Paper>
+  );
 }
 
 // ========== WRITING EITHER ONE ==========
@@ -127,13 +135,19 @@ export function RecordDialog({ team, board, section, dismiss, done }: {
     value={text[key]} onChange={event => setText({ ...text, [key]: event.target.value })} slotProps={{
     htmlInput: { maxLength: 10000 }
   }} />;
-  return <MemberDialog title={headings[section]} action="Save" maxWidth="sm" busy={busy} error={error} onClose={dismiss} onSubmit={submit}>
-    <Typography variant="body2" color="text.secondary">{readers}</Typography>
-    {section === 'notes' ? field('notes', 'Notes', 10) : <>
-      {parts.map(([key, label]) => field(key, label, 4))}
-      <Typography variant="body2" color="text.secondary">
-        To give somebody a task with a due date, add it to <Link component={RouterLink} to={`/teams/${team}/open-actions`} target="_blank" rel="noopener">Open actions</Link> (opens in a new tab).
-      </Typography>
-    </>}
-  </MemberDialog>;
+  return (
+    <MemberDialog title={headings[section]} action="Save" maxWidth="sm" busy={busy} error={error} onClose={dismiss} onSubmit={submit}>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{readers}</Typography>
+      {section === 'notes' ? field('notes', 'Notes', 10) : <>
+        {parts.map(([key, label]) => field(key, label, 4))}
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          To give somebody a task with a due date, add it to <Link component={RouterLink} to={`/teams/${team}/open-actions`} target="_blank" rel="noopener">Open actions</Link> (opens in a new tab).
+        </Typography>
+      </>}
+    </MemberDialog>
+  );
 }

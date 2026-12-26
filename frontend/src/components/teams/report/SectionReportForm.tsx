@@ -20,29 +20,40 @@ function SumRow({ line, data }: { line: FigureLine; data: SectionReportData }) {
   const body = useId();
   const pair = line.keys.length === 2;
   const names = pair ? ['events', 'person-hours'] : [''];
-  return <Box sx={{ ...columns, ...rowSx }}>
-    <Typography {...number}>{line.item}</Typography>
-    <Box sx={{ minWidth: 0, gridColumn: pair ? 'auto' : '2 / 4' }}>
-      <Label open={open} controls={body} onToggle={() => setOpen(!open)}>
-        <Typography component="span" sx={{ overflowWrap: 'anywhere' }}>{line.label}</Typography>
-        {/* Shows when a county reported and left this figure out, so the sum lacks it. */}
-        {notGiven(line, data.totals).map((text) => <Typography key={text} variant="body2" color="warning.main" component="span" sx={{ display: 'block' }}>{text}</Typography>)}
-      </Label>
-    </Box>
-    {line.keys.map((key, index) => <Value key={key} shown={formatValue(key, data.totals[key].value)} label={`item ${line.item} ${names[index]}`.trim()} />)}
-    <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
-      <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, py: 1 }}>
-        {data.counties.map((county) => <Box component="li" key={`${county.county_id}-${county.team_id}`}
-          sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.25 }}>
-          <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{county.name}</Typography>
-          <Typography variant="body2" color={isCounted(county) ? 'text.primary' : 'text.secondary'} sx={{ textAlign: 'right' }}>
-            {countyPart(county, line)}
-          </Typography>
-        </Box>)}
-        {!data.counties.length && <Typography variant="body2" color="text.secondary" component="li">No counties listed.</Typography>}
+  return (
+    <Box sx={{ ...columns, ...rowSx }}>
+      <Typography {...number}>{line.item}</Typography>
+      <Box sx={{ minWidth: 0, gridColumn: pair ? 'auto' : '2 / 4' }}>
+        <Label open={open} controls={body} onToggle={() => setOpen(!open)}>
+          <Typography component="span" sx={{ overflowWrap: 'anywhere' }}>{line.label}</Typography>
+          {/* Shows when a county reported and left this figure out, so the sum lacks it. */}
+          {notGiven(line, data.totals).map((text) => <Typography
+            key={text}
+            variant="body2"
+            component="span"
+            sx={{
+              color: "warning.main",
+              display: 'block'
+            }}>{text}</Typography>)}
+        </Label>
       </Box>
-    </Collapse>
-  </Box>;
+      {line.keys.map((key, index) => <Value key={key} shown={formatValue(key, data.totals[key].value)} label={`item ${line.item} ${names[index]}`.trim()} />)}
+      <Collapse in={open} id={body} unmountOnExit sx={{ gridColumn: '2 / -1' }}>
+        <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, py: 1 }}>
+          {data.counties.map((county) => <Box component="li" key={`${county.county_id}-${county.team_id}`}
+            sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.25 }}>
+            <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{county.name}</Typography>
+            <Typography variant="body2" color={isCounted(county) ? 'text.primary' : 'text.secondary'} sx={{ textAlign: 'right' }}>
+              {countyPart(county, line)}
+            </Typography>
+          </Box>)}
+          {!data.counties.length && <Typography variant="body2" component="li" sx={{
+            color: "text.secondary"
+          }}>No counties listed.</Typography>}
+        </Box>
+      </Collapse>
+    </Box>
+  );
 }
 
 // ========== ITEM 3: POSITIONS FILLED ==========
@@ -95,7 +106,13 @@ function ReportersRows({ data, busy, save }: Shared) {
   };
   const label = <>
     <Typography component="span">DECs and ECs reporting</Typography>
-    {data.no_callsign.length > 0 && <Typography variant="body2" color="warning.main" component="span" sx={{ display: 'block' }}>
+    {data.no_callsign.length > 0 && <Typography
+      variant="body2"
+      component="span"
+      sx={{
+        color: "warning.main",
+        display: 'block'
+      }}>
       Counted with no callsign: {nameList(data.no_callsign)}
     </Typography>}
   </>;
@@ -127,21 +144,36 @@ export default function SectionReportForm(shared: Shared) {
   const { data, busy, save } = shared;
   const text = (name: ReportTextKey, label: string) => <TextBlock label={label} entry={data.texts[name]} edit={data.actions.edit}
     busy={busy} maxLength={60_000} save={(value) => save({ [name]: value })} />;
-  return <Paper component="section" aria-label="Form 4" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
-    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Form 4</Typography>
-    <TextRow item="1" label="Section" value={data.section_name} />
-    <TextRow item="2" label="Month and year" value={monthLabel(data.month)} />
-    <PositionsRow {...shared} />
-    {netLines.map((line) => <SumRow key={line.item} line={line} data={data} />)}
-    <Box sx={{ ...columns, ...rowSx, py: 1 }}>
-      <Box />
-      <Typography component="h3" variant="subtitle2">Events this month</Typography>
-      <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px' }}>Events</Typography>
-      <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px', whiteSpace: 'nowrap' }}>Hours</Typography>
-    </Box>
-    {eventLines(data.categories).map((line) => <SumRow key={line.item} line={line} data={data} />)}
-    <ReportersRows {...shared} />
-    {text('activity_details', 'Activity details')}
-    {text('comments', 'Administrative and other comments')}
-  </Paper>;
+  return (
+    <Paper component="section" aria-label="Form 4" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Form 4</Typography>
+      <TextRow item="1" label="Section" value={data.section_name} />
+      <TextRow item="2" label="Month and year" value={monthLabel(data.month)} />
+      <PositionsRow {...shared} />
+      {netLines.map((line) => <SumRow key={line.item} line={line} data={data} />)}
+      <Box sx={{ ...columns, ...rowSx, py: 1 }}>
+        <Box />
+        <Typography component="h3" variant="subtitle2">Events this month</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            textAlign: "right",
+            pr: '44px'
+          }}>Events</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            textAlign: "right",
+            pr: '44px',
+            whiteSpace: 'nowrap'
+          }}>Hours</Typography>
+      </Box>
+      {eventLines(data.categories).map((line) => <SumRow key={line.item} line={line} data={data} />)}
+      <ReportersRows {...shared} />
+      {text('activity_details', 'Activity details')}
+      {text('comments', 'Administrative and other comments')}
+    </Paper>
+  );
 }

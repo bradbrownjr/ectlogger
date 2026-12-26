@@ -102,7 +102,9 @@ const SearchCheckIns: React.FC<SearchCheckInsProps> = ({
             flexShrink: 0,
           }}
         >
-          <Typography variant="subtitle1" fontWeight="bold">
+          <Typography variant="subtitle1" sx={{
+            fontWeight: "bold"
+          }}>
             🔍 Search
           </Typography>
           <Box>
@@ -162,7 +164,9 @@ const SearchCheckIns: React.FC<SearchCheckInsProps> = ({
                   variant="outlined"
                 />
               ) : (
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>
                   Filters check-ins, chat, and map
                 </Typography>
               )}

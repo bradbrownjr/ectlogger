@@ -89,7 +89,9 @@ const AdminSupportTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
     <Stack spacing={3} sx={{ p: { xs: 2, sm: 3 } }}>
       <Box>
         <Typography variant="h6" component="h2">Support page</Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           A public page that says what the site costs to run and links to your Ko-fi page. <Link href={DOCS_URL} target="_blank" rel="noopener noreferrer">How it works</Link>
           {saved.kofi_name && <> · <Link href={SUPPORT_PAGE} target="_blank" rel="noopener">Open the page</Link></>}
         </Typography>
@@ -159,7 +161,12 @@ const AdminSupportTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
       {/* ========== WHAT CAME IN ========== */}
       <Box>
         <Typography variant="subtitle1" component="h3">Donations</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Type each month&apos;s total from Ko-fi. Nothing about who gave is kept here.</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>Type each month&apos;s total from Ko-fi. Nothing about who gave is kept here.</Typography>
         <Box component="form" noValidate sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}
           onSubmit={(event: React.FormEvent) => { event.preventDefault(); if (!badAmount(received)) void saveMonth(); }}>
           <TextField select size="small" label="Month" value={month} disabled={busy} sx={{ width: { xs: '100%', sm: 200 } }} onChange={(event) => setMonth(event.target.value)}

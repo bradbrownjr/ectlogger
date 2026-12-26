@@ -567,7 +567,9 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         onChange={(value) => { setUserFilter(value); setUsersPage(0); }}
         placeholder="Filter by email, name, callsign, or role..."
       >
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {filteredUsers.length} of {users.length} users
           {onlineUserCount > 0 && (
             <Chip
@@ -595,7 +597,12 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
             is for when an admin wants an answer right now. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
           {lastRefreshed && (
-            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                whiteSpace: 'nowrap'
+              }}>
               Updated {lastRefreshed.toLocaleTimeString()}
             </Typography>
           )}
@@ -608,9 +615,14 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
       </AdminFilterBar>
 
       {toolbarCounts && (
-        <Typography variant="body2" color="text.secondary" noWrap title={toolbarSummary}
-          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-        >
+        <Typography
+          variant="body2"
+          noWrap
+          title={toolbarSummary}
+          sx={{
+            color: "text.secondary",
+            fontSize: { xs: '0.75rem', sm: '0.875rem' }
+          }}>
           <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{toolbarSummary}</Box>
           <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
             Net toolbar, 90 days: {toolbarCounts.earlier} earlier, {toolbarCounts.grouped} back, {toolbarCounts.never_switched} never switched.
@@ -757,7 +769,9 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                     ) : user.banned_callsign ? (
                       // Shows when a ban freed this account's callsign
                       <Tooltip title="Freed by the ban so the real operator can use it. Unbanning puts it back if nobody has taken it.">
-                        <Typography variant="body2" color="text.secondary" component="span">
+                        <Typography variant="body2" component="span" sx={{
+                          color: "text.secondary"
+                        }}>
                           was {user.banned_callsign}
                         </Typography>
                       </Tooltip>
@@ -769,8 +783,13 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
                     {showDuplicates && duplicatesOf(user.id).map((pair) => {
                       const otherId = pair.user_ids.find((id) => id !== user.id)!;
                       return (
-                        <Typography key={otherId} variant="caption" color="text.secondary" display="block">
-                          Matches <SensitiveText text={describeUser(otherId)} />: <SensitiveText text={pair.reasons.join(', ')} />
+                        <Typography
+                          key={otherId}
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            display: "block"
+                          }}>Matches <SensitiveText text={describeUser(otherId)} />: <SensitiveText text={pair.reasons.join(', ')} />
                         </Typography>
                       );
                     })}
@@ -1014,7 +1033,9 @@ const AdminUsersTab: React.FC<Props> = ({ showSnackbar, refreshTrigger, onShowAc
         <DialogTitle>Edit User</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               Editing: {displayCallsign(selectedUser, false) || <Sensitive kind="email" value={selectedUser?.email} />}
             </Typography>
             <TextField

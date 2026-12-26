@@ -85,7 +85,9 @@ export default function StartTeamDialog({ onClose }: { onClose: () => void }) {
               <TextField label="Description" multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} slotProps={{
                 htmlInput: { maxLength: 4000 }
               }} />
-              <Typography variant="body2" color="text.secondary">A new team is not listed until its team administrator chooses to list it.</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>A new team is not listed until its team administrator chooses to list it.</Typography>
             </Stack>
           </DialogContent>
           <DialogActions sx={{ flexWrap: 'wrap' }}>

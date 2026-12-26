@@ -159,11 +159,15 @@ function LevelDialog({ level, record, progress, own, busy, error, onSubmit, onCl
       busy={busy} error={error} onReload={onReload} disabled={!draft.signed_on || future} maxWidth="sm"
       onClose={onClose} onSubmit={() => onSubmit(draft)}>
       {progress && <Typography>{level}: {progress}.</Typography>}
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         The Task Book: &ldquo;the approving EC should meet/exceed the qualifications for each level they are signing off on.&rdquo;
       </Typography>
       {/* A hint only, on the signer's own record: it never blocks the sign-off (5.20). */}
-      {own && <Typography variant="body2" color="text.secondary">
+      {own && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         The ARES Plan (p. 7) says an EC&rsquo;s own training is verified by the SEC or the SEC&rsquo;s designee.
       </Typography>}
       <MemberDateField label="Date" required value={draft.signed_on} disabled={busy} error={future}
@@ -321,8 +325,14 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
   const strayLevelRecords = levelRecords.filter((record) => !named.includes(record.level));
 
   // ---------- One course record ----------
-  const recordRow = (record: TeamTrainingRecord, key: string) => <Stack key={key} direction="row" alignItems="center"
-    justifyContent="space-between" spacing={1}>
+  const recordRow = (record: TeamTrainingRecord, key: string) => <Stack
+    key={key}
+    direction="row"
+    spacing={1}
+    sx={{
+      alignItems: "center",
+      justifyContent: "space-between"
+    }}>
     <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
       <Typography color={record.current ? undefined : 'text.secondary'}>
         <CourseName course={courseFor(record)} /> · {recordDetail(record, recordDate, courseFor(record)?.kind)}
@@ -330,15 +340,23 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
         {record.current && record.due_soon && <Chip size="small" color="warning" variant="outlined" label="Due soon" sx={{ ml: 1 }} />}
       </Typography>
       {/* Session credit carries its own date, even if staff edit the completion date later. */}
-      {record.session && <Typography variant="body2" color="text.secondary">
+      {record.session && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         <TitleLink to={record.session.board_id ? activityPath(teamId, record.session.board_id) : undefined}>
           {record.session.taught ? 'Taught at' : 'From'} {record.session.name}, {recordDate(record.session.date)}
         </TitleLink>
       </Typography>}
-      {record.certificate_number && <Typography variant="body2" color="text.secondary">Certificate {record.certificate_number}</Typography>}
-      {record.note && <Typography variant="body2" color="text.secondary">{record.note}</Typography>}
+      {record.certificate_number && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Certificate {record.certificate_number}</Typography>}
+      {record.note && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{record.note}</Typography>}
     </Box>
-    <Stack direction="row" flexShrink={0}>
+    <Stack direction="row" sx={{
+      flexShrink: 0
+    }}>
       {certificateAction(record)}
       {staff && record.status === 'reported' && iconAction(record, 'Mark checked', <CheckCircleOutlineIcon />,
         () => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version), 'Could not mark it checked.'), 'success')}
@@ -350,7 +368,9 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
   // ---------- A course on the list with no record ----------
   const notRecordedRow = (row: TeamTrainingRequirement) => <Box key={`row-${row.id}`} sx={{ overflowWrap: 'anywhere' }}>
     <Typography><CourseName course={row.course} /> · Not recorded{row.required ? ' (required)' : ''}</Typography>
-    {row.required && row.course?.description && <Typography variant="body2" color="text.secondary">{row.course.description}</Typography>}
+    {row.required && row.course?.description && <Typography variant="body2" sx={{
+      color: "text.secondary"
+    }}>{row.course.description}</Typography>}
   </Box>;
 
   // ---------- One task: signed off, reported, or not done ----------
@@ -358,46 +378,76 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
     const record = rowRecord(row);
     const title = row.course?.title ?? courseName(row.course);
     // The text shrinks and wraps; the button stays beside it, so a phone row is two or three lines, not four.
-    return <Stack key={row.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-      <Box sx={{ overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 auto' }}>
-        <Typography>
-          <TitleLink href={row.course?.url ?? undefined}>{title}</TitleLink>
-          {record?.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {/* Status only: the category is on Manage > Training, and leaving it off keeps a phone row short. */}
-          {record ? [record.completed_on ? recordDate(record.completed_on) : 'date unknown', checkedText(record, recordDate, 'task')]
-            .filter(Boolean).join(' · ') : row.required ? 'Not done yet (required)' : 'Not done yet'}
-        </Typography>
-        {record?.note && <Typography variant="body2" color="text.secondary">{record.note}</Typography>}
-      </Box>
-      <Stack direction="row" alignItems="center" flexShrink={0}>
-        {record && certificateAction(record)}
-        {staff && record?.status === 'reported' && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
-          aria-label={`Sign off ${title}`}
-          onClick={() => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version),
-            'Could not sign it off.')}>Sign off</Button>}
-        {!record && staff && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} aria-label={`Sign off ${title}`}
-          onClick={() => open({ kind: 'task', row })}>Sign off</Button>}
-        {!record && !staff && data.may_add && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
-          aria-label={`I’ve done this: ${title}`} onClick={() => open({ kind: 'task', row })}>I&rsquo;ve done this</Button>}
-        {record?.may_change && iconAction(record, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', record }))}
-        {record?.may_change && iconAction(record, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', record }), 'error')}
+    return (
+      <Stack
+        key={row.id}
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between"
+        }}>
+        <Box sx={{ overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 auto' }}>
+          <Typography>
+            <TitleLink href={row.course?.url ?? undefined}>{title}</TitleLink>
+            {record?.status === 'reported' && <Chip size="small" variant="outlined" label="Reported" sx={{ ml: 1 }} />}
+          </Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
+            {/* Status only: the category is on Manage > Training, and leaving it off keeps a phone row short. */}
+            {record ? [record.completed_on ? recordDate(record.completed_on) : 'date unknown', checkedText(record, recordDate, 'task')]
+              .filter(Boolean).join(' · ') : row.required ? 'Not done yet (required)' : 'Not done yet'}
+          </Typography>
+          {record?.note && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{record.note}</Typography>}
+        </Box>
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            flexShrink: 0
+          }}>
+          {record && certificateAction(record)}
+          {staff && record?.status === 'reported' && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
+            aria-label={`Sign off ${title}`}
+            onClick={() => void submit(() => teamApi.checkTrainingRecord(teamId, memberId, record.id, data.version),
+              'Could not sign it off.')}>Sign off</Button>}
+          {!record && staff && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} aria-label={`Sign off ${title}`}
+            onClick={() => open({ kind: 'task', row })}>Sign off</Button>}
+          {!record && !staff && data.may_add && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
+            aria-label={`I’ve done this: ${title}`} onClick={() => open({ kind: 'task', row })}>I&rsquo;ve done this</Button>}
+          {record?.may_change && iconAction(record, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', record }))}
+          {record?.may_change && iconAction(record, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', record }), 'error')}
+        </Stack>
       </Stack>
-    </Stack>;
+    );
   };
 
   // ---------- A level's sign-off line ----------
-  const levelLine = (record: TeamTrainingLevelRecord) => <Stack key={`level-${record.id}`} direction="row" alignItems="center"
-    justifyContent="space-between" spacing={1}>
+  const levelLine = (record: TeamTrainingLevelRecord) => <Stack
+    key={`level-${record.id}`}
+    direction="row"
+    spacing={1}
+    sx={{
+      alignItems: "center",
+      justifyContent: "space-between"
+    }}>
     <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
       <Typography><strong>{record.level}:</strong> {LEVEL_OUTCOME_LABELS[record.outcome]}</Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         Signed{record.signed_by ? ` by ${record.signed_by}` : ''}{record.signed_by ? ',' : ''} {recordDate(record.signed_on)}
       </Typography>
-      {record.comments && <Typography variant="body2" color="text.secondary">{record.comments}</Typography>}
+      {record.comments && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{record.comments}</Typography>}
     </Box>
-    {record.may_change && <Stack direction="row" flexShrink={0}>
+    {record.may_change && <Stack direction="row" sx={{
+      flexShrink: 0
+    }}>
       {levelIcon(record, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'level', level: record.level, record }))}
       {levelIcon(record, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'removeLevel', record }), 'error')}
     </Stack>}
@@ -425,7 +475,14 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
 
   return (
     <Stack spacing={1} component="section" aria-label="Training" sx={{ minWidth: 0 }}>
-      <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
+      <Stack
+        direction="row"
+        spacing={1}
+        useFlexGap
+        sx={{
+          alignItems: "center",
+          flexWrap: "wrap"
+        }}>
         <Typography variant="subtitle1" component={heading}>Training</Typography>
         {/* The member's Task Book level: the highest level signed "recommended". */}
         {data.task_book_level && <Chip size="small" color="primary" variant="outlined" label={`Task Book level: ${data.task_book_level}`} />}
@@ -467,11 +524,15 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
         {named.length > 0 && <Typography variant="subtitle2" component="h4">Other training</Typography>}
         <Box sx={stripedRows}>{otherRecords.map((record) => recordRow(record, `other-${record.id}`))}</Box>
       </Stack>}
-      {!data.records.length && !levels.length && <Typography color="text.secondary">No courses recorded.</Typography>}
+      {!data.records.length && !levels.length && <Typography sx={{
+        color: "text.secondary"
+      }}>No courses recorded.</Typography>}
 
       {/* ========== ACTIONS ========== */}
       {/* Sign off <level>: staff on a list from the ARES Task Book, for each level not yet signed. */}
-      {(data.may_add || (staff && reported) || unsigned.length > 0) && <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+      {(data.may_add || (staff && reported) || unsigned.length > 0) && <Stack direction="row" spacing={1} useFlexGap sx={{
+        flexWrap: "wrap"
+      }}>
         {data.may_add && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }} onClick={() => open({ kind: 'add' })}>Add training</Button>}
         {staff && reported && <Button variant="outlined" disabled={busy} sx={{ minHeight: 44 }}
           onClick={() => void submit(() => teamApi.checkAllTraining(teamId, memberId, data.version), 'Could not mark them checked.')}>Mark all checked</Button>}
@@ -515,7 +576,9 @@ export default function MemberTraining({ teamId, memberId, own = false, heading 
       {dialog?.kind === 'remove' && <MemberDialog title="Remove this record?" action="Remove" color="error" {...dialogProps}
         onSubmit={() => void submit(() => teamApi.removeTrainingRecord(teamId, memberId, dialog.record.id, data.version), 'Could not remove the record.')}>
         <Typography>{courseName(courseFor(dialog.record))} · {recordDetail(dialog.record, recordDate, courseFor(dialog.record)?.kind)}</Typography>
-        <Typography variant="body2" color="text.secondary">Remove a record entered by mistake. A course taken again gets a new record.</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Remove a record entered by mistake. A course taken again gets a new record.</Typography>
       </MemberDialog>}
     </Stack>
   );

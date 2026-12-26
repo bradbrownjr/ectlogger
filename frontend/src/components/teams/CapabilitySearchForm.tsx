@@ -12,10 +12,14 @@ const fieldWidth = { minWidth: 0, maxWidth: '100%', flex: { xs: '1 1 45%', sm: '
 export function CapabilitySwitches({ backupPower, tested, onBackup, onTested }: {
   backupPower: boolean; tested: boolean; onBackup: (value: boolean) => void; onTested: (value: boolean) => void;
 }) {
-  return <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-    <FormControlLabel control={<Switch checked={backupPower} onChange={(_, next) => onBackup(next)} />} label="On backup power" />
-    <FormControlLabel control={<Switch checked={tested} onChange={(_, next) => onTested(next)} />} label="Tested only" />
-  </Stack>;
+  return (
+    <Stack direction="row" spacing={1} useFlexGap sx={{
+      flexWrap: "wrap"
+    }}>
+      <FormControlLabel control={<Switch checked={backupPower} onChange={(_, next) => onBackup(next)} />} label="On backup power" />
+      <FormControlLabel control={<Switch checked={tested} onChange={(_, next) => onTested(next)} />} label="Tested only" />
+    </Stack>
+  );
 }
 
 function Choices({ label, options, selected, onChange, display = (value) => value }: {
@@ -81,7 +85,14 @@ export default function CapabilitySearchForm({ q, onSearch }: { q: string | null
         </TextField>
       </Box>
       {draft.bands.length > 18 && <Box role="alert" sx={{ color: 'error.main' }}>Choose up to 18 bands.</Box>}
-      <Stack direction="row" alignItems="center" spacing={1} useFlexGap flexWrap="wrap">
+      <Stack
+        direction="row"
+        spacing={1}
+        useFlexGap
+        sx={{
+          alignItems: "center",
+          flexWrap: "wrap"
+        }}>
         <CapabilitySwitches backupPower={draft.backup_power} tested={draft.tested}
           onBackup={(backup_power) => change({ backup_power })} onTested={(tested) => change({ tested })} />
         <Button type="submit" variant="contained" disabled={!ready} startIcon={<SearchIcon />} sx={{ minHeight: 44 }}>Search</Button>

@@ -66,7 +66,11 @@ interface TrafficLogTimelineProps {
 
 const TrafficLogTimeline: React.FC<TrafficLogTimelineProps> = ({ entries, formCreatedById }) => {
   if (entries.length === 0) {
-    return <Typography variant="body2" color="text.secondary">No log entries yet.</Typography>;
+    return (
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>No log entries yet.</Typography>
+    );
   }
 
   const sorted = [...entries].sort((a, b) => a.sequence - b.sequence);
@@ -105,7 +109,9 @@ const TrafficLogTimeline: React.FC<TrafficLogTimelineProps> = ({ entries, formCr
                   color={ACTION_COLORS[entry.action] || 'default'}
                 />
                 {entry.method && (
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     via {METHOD_LABELS[entry.method] || entry.method}
                     {entry.method_note ? ` (${entry.method_note})` : ''}
                   </Typography>
@@ -116,7 +122,12 @@ const TrafficLogTimeline: React.FC<TrafficLogTimelineProps> = ({ entries, formCr
                   </Tooltip>
                 )}
               </Box>
-              <Typography variant="caption" color="text.secondary" display="block">
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block"
+                }}>
                 {formatDateTime(entry.occurred_at)}
               </Typography>
               {(entry.handled_by || entry.handed_to || entry.path_name) && (
@@ -129,7 +140,12 @@ const TrafficLogTimeline: React.FC<TrafficLogTimelineProps> = ({ entries, formCr
                 </Typography>
               )}
               {entry.note && (
-                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-line' }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    whiteSpace: 'pre-line'
+                  }}>
                   {entry.note}
                 </Typography>
               )}

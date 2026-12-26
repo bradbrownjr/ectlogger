@@ -219,7 +219,12 @@ const SecurityTab: React.FC = () => {
       <Typography variant="h6" gutterBottom>
         Sign-in email
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         You sign in with <strong><Sensitive kind="email" value={user?.email} /></strong>. To change it, enter the new address and open the
         link we send there. Your old address is told about the change.
       </Typography>
@@ -276,7 +281,12 @@ const SecurityTab: React.FC = () => {
       <Typography variant="h6" gutterBottom>
         Password
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         {user?.has_password
           ? 'A password is set on your account as a fallback if magic-link email is ever unavailable.'
           : "You don't have a password set. Magic link is all you need day to day, but a password lets you sign in even if email delivery is down."}
@@ -349,7 +359,12 @@ const SecurityTab: React.FC = () => {
         </Alert>
       )}
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         {isAdmin
           ? 'Required for admin accounts. Adds a 6-digit code from an authenticator app on top of your password or magic link.'
           : 'Optional. Adds a 6-digit code from an authenticator app (like Google Authenticator or Authy) on top of your password or magic link.'}
@@ -387,7 +402,9 @@ const SecurityTab: React.FC = () => {
       )}
 
       {mfaStep === 'idle' && user?.mfa_enabled && isAdmin && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           Admin accounts can't disable or replace their own two-factor authentication.
           Ask another admin to reset it from the Admin panel if you lose your device.
         </Typography>
@@ -403,7 +420,13 @@ const SecurityTab: React.FC = () => {
               <img src={qrDataUri} alt="Two-factor authentication QR code" width={200} height={200} />
             </Box>
           )}
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 0.5
+            }}>
             Can't scan it? Enter this key manually:
           </Typography>
           <Box

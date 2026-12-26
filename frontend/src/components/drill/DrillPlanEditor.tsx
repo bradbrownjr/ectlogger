@@ -99,7 +99,9 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
         <Typography variant="h6" gutterBottom>Overview</Typography>
         {text('exercise_name', 'Exercise name', { placeholder: '2026 Cumberland County SET' })}
-        <Typography variant="caption" color="text.secondary">Also the incident name on every ICS-213 for this drill.</Typography>
+        <Typography variant="caption" sx={{
+          color: "text.secondary"
+        }}>Also the incident name on every ICS-213 for this drill.</Typography>
         {text('exercise_when', 'Date and time', { placeholder: 'Saturday, October 24, 2026, 0800 to 1200' })}
         {text('location', 'Location', { placeholder: 'Cumberland County shelters, EOC and NWS Gray' })}
         {text('purpose', 'Purpose', { multiline: true, max: 8000 })}
@@ -110,7 +112,12 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
       {/* ========== OBJECTIVES ========== */}
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
         <Typography variant="h6">Objectives</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Group objectives under a heading, such as your county, and they're numbered within it. Rate each one at the hot wash.
         </Typography>
         {draft.objectives.map((o, i) => (
@@ -186,7 +193,12 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
       {/* ========== SCHEDULE OF EVENTS ========== */}
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
         <Typography variant="h6">Schedule of events</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Give a row a site to put it in that site's packet; leave it on every site for rows that apply to all.
           A row with a prepared ICS-213 is sent by its site.
         </Typography>

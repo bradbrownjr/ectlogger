@@ -43,7 +43,12 @@ export default function SiteRadioEditor({ title = 'What works by radio from here
   return (
     <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
       <Typography component="legend" variant="subtitle2">{title}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>What you can do from there, not the equipment.</Typography>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 1
+        }}>What you can do from there, not the equipment.</Typography>
       {/* ---------- One row per band and mode, with its last test ---------- */}
       {lines.length > 0 && <Stack component="ul" spacing={0.5} sx={[stripedRows, { mb: 1.5 }]}>
         {lines.map((line, index) => {

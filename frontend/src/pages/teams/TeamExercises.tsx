@@ -61,36 +61,40 @@ type LineProps = { lines: TeamExercise[]; edit: (line: TeamExercise) => void; op
 // ========== EXERCISES HELD ==========
 function Held({ lines, edit, open }: LineProps) {
   const editable = lines.some((line) => line.may_edit);
-  return <>
-    {/* ---------- Wide screens: a table ---------- */}
-    <TableContainer component={Paper} {...frozenTableProps} sx={(theme) => ({ ...frozenTableSx(theme), ...wide })}>
-      <Table size="small" aria-label="Exercises held">
-        <TableHead><TableRow>
-          <TableCell>Exercise</TableCell><TableCell>Type</TableCell><TableCell>Took part</TableCell><TableCell>Messages</TableCell>
-          <TableCell>Report</TableCell><TableCell>To fix</TableCell>{editable && <TableCell aria-label="Change" />}
-        </TableRow></TableHead>
-        <TableBody>{lines.map((line) => <TableRow key={`${line.kind}-${line.id}`} sx={(theme) => ({
-          '& td': { whiteSpace: 'nowrap' },
-          '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
-        })}>
-          <TableCell scope="row" role="rowheader" sx={{ '&&': { whiteSpace: 'normal' }, minWidth: 220, overflowWrap: 'anywhere' }}>
-            <TitleLink to={line.url ?? undefined}>{line.name}</TitleLink>
-            <Typography variant="body2" color="text.secondary">{recordDate(line.date)}{line.status === 'started' && ' · In progress'}</Typography>
-          </TableCell>
-          <TableCell>{typeLabel(line.exercise_type)}</TableCell>
-          <TableCell><TookPart line={line} open={open} /></TableCell>
-          <TableCell>{messagesText(line)}</TableCell>
-          <TableCell>{reportText(line.report_written)}</TableCell>
-          <TableCell>{line.to_fix || ''}</TableCell>
-          {editable && <TableCell padding="none"><EditButton line={line} edit={edit} /></TableCell>}
-        </TableRow>)}</TableBody>
-      </Table>
-    </TableContainer>
-    {/* ---------- Phones: a card each ---------- */}
-    <Stack spacing={1} sx={{ '&&': phone, '& > * + *': { mt: 1 } }}>
-      {lines.map((line) => <Card key={`${line.kind}-${line.id}`} line={line} edit={edit} open={open} />)}
-    </Stack>
-  </>;
+  return (
+    <>
+      {/* ---------- Wide screens: a table ---------- */}
+      <TableContainer component={Paper} {...frozenTableProps} sx={(theme) => ({ ...frozenTableSx(theme), ...wide })}>
+        <Table size="small" aria-label="Exercises held">
+          <TableHead><TableRow>
+            <TableCell>Exercise</TableCell><TableCell>Type</TableCell><TableCell>Took part</TableCell><TableCell>Messages</TableCell>
+            <TableCell>Report</TableCell><TableCell>To fix</TableCell>{editable && <TableCell aria-label="Change" />}
+          </TableRow></TableHead>
+          <TableBody>{lines.map((line) => <TableRow key={`${line.kind}-${line.id}`} sx={(theme) => ({
+            '& td': { whiteSpace: 'nowrap' },
+            '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
+          })}>
+            <TableCell scope="row" role="rowheader" sx={{ '&&': { whiteSpace: 'normal' }, minWidth: 220, overflowWrap: 'anywhere' }}>
+              <TitleLink to={line.url ?? undefined}>{line.name}</TitleLink>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{recordDate(line.date)}{line.status === 'started' && ' · In progress'}</Typography>
+            </TableCell>
+            <TableCell>{typeLabel(line.exercise_type)}</TableCell>
+            <TableCell><TookPart line={line} open={open} /></TableCell>
+            <TableCell>{messagesText(line)}</TableCell>
+            <TableCell>{reportText(line.report_written)}</TableCell>
+            <TableCell>{line.to_fix || ''}</TableCell>
+            {editable && <TableCell padding="none"><EditButton line={line} edit={edit} /></TableCell>}
+          </TableRow>)}</TableBody>
+        </Table>
+      </TableContainer>
+      {/* ---------- Phones: a card each ---------- */}
+      <Stack spacing={1} sx={{ '&&': phone, '& > * + *': { mt: 1 } }}>
+        {lines.map((line) => <Card key={`${line.kind}-${line.id}`} line={line} edit={edit} open={open} />)}
+      </Stack>
+    </>
+  );
 }
 
 function Card({ line, edit, open }: { line: TeamExercise; edit: LineProps['edit']; open: LineProps['open'] }) {
@@ -98,15 +102,19 @@ function Card({ line, edit, open }: { line: TeamExercise; edit: LineProps['edit'
     typeLabel(line.exercise_type), messagesLine(line),
     line.report_written !== null && `Report: ${reportText(line.report_written).toLowerCase()}`, line.to_fix > 0 && `${line.to_fix} to fix`,
   ].filter(Boolean).join(' · ');
-  return <Paper sx={{ p: 2, display: 'flex', justifyContent: 'space-between', gap: 1, overflowWrap: 'anywhere' }}>
-    <Box sx={{ minWidth: 0 }}>
-      <TitleLink to={line.url ?? undefined}>{line.name}</TitleLink>
-      <Typography variant="body2" color="text.secondary">{recordDate(line.date)}{line.status === 'started' && ' · In progress'}</Typography>
-      {rest && <Typography variant="body2">{rest}</Typography>}
-      {line.status !== 'planned' && <Typography variant="body2" component="div"><TookPart line={line} open={open} words /></Typography>}
-    </Box>
-    <EditButton line={line} edit={edit} />
-  </Paper>;
+  return (
+    <Paper sx={{ p: 2, display: 'flex', justifyContent: 'space-between', gap: 1, overflowWrap: 'anywhere' }}>
+      <Box sx={{ minWidth: 0 }}>
+        <TitleLink to={line.url ?? undefined}>{line.name}</TitleLink>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{recordDate(line.date)}{line.status === 'started' && ' · In progress'}</Typography>
+        {rest && <Typography variant="body2">{rest}</Typography>}
+        {line.status !== 'planned' && <Typography variant="body2" component="div"><TookPart line={line} open={open} words /></Typography>}
+      </Box>
+      <EditButton line={line} edit={edit} />
+    </Paper>
+  );
 }
 
 // ========== THE SECTION'S COUNTIES ==========
@@ -117,35 +125,44 @@ function Counties({ counties, open }: { counties: ExerciseCounty[]; open: (count
   const name = (county: ExerciseCounty) => county.exercises.length
     ? <Link component="button" type="button" sx={{ textAlign: 'left', minHeight: 44, font: 'inherit' }} onClick={() => open(county)}>{county.name}</Link>
     : county.name;
-  return <Box component="section" aria-labelledby="exercise-counties">
-    <Typography id="exercise-counties" variant="h6" component="h2" sx={{ mb: 1 }}>Counties</Typography>
-    {!counties.length && <Alert severity="info">Add counties from Counties.</Alert>}
-    {/* ---------- Wide screens ---------- */}
-    {!!counties.length && <TableContainer component={Paper} {...frozenTableProps} sx={(theme) => ({ ...frozenTableSx(theme), ...wide })}>
-      <Table size="small" aria-label="Exercises by county">
-        <TableHead><TableRow>
-          <TableCell>County</TableCell><TableCell>Finished</TableCell><TableCell>Planned</TableCell><TableCell>Members</TableCell><TableCell>Messages</TableCell>
-        </TableRow></TableHead>
-        <TableBody>{counties.map((county, index) => <TableRow key={index} sx={(theme) => ({
-          '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
-        })}>
-          <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, overflowWrap: 'anywhere' }}>{name(county)}</TableCell>
-          {county.status === 'shared'
-            ? <><TableCell>{figure(county.finished)}</TableCell><TableCell>{figure(county.planned)}</TableCell>
-              <TableCell>{figure(county.took_part)}</TableCell><TableCell>{figure(county.messages_passed)}</TableCell></>
-            : <TableCell colSpan={4} sx={{ color: 'text.secondary' }}>{countyStatus[county.status]}</TableCell>}
-        </TableRow>)}</TableBody>
-      </Table>
-    </TableContainer>}
-    {/* ---------- Phones ---------- */}
-    {!!counties.length && <Paper sx={{ ...phone, px: 2 }}><Stack component="ul" sx={(theme) => ({ ...stripedRows(theme), m: 0, p: 0, listStyle: 'none' })}>
-      {counties.map((county, index) => <Box component="li" key={index} sx={{ py: 1, overflowWrap: 'anywhere' }}>
-        {name(county)}
-        <Typography variant="body2" color="text.secondary">{countyText(county)}</Typography>
-      </Box>)}
-    </Stack></Paper>}
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Members who took part in a finished exercise are counted once.</Typography>
-  </Box>;
+  return (
+    <Box component="section" aria-labelledby="exercise-counties">
+      <Typography id="exercise-counties" variant="h6" component="h2" sx={{ mb: 1 }}>Counties</Typography>
+      {!counties.length && <Alert severity="info">Add counties from Counties.</Alert>}
+      {/* ---------- Wide screens ---------- */}
+      {!!counties.length && <TableContainer component={Paper} {...frozenTableProps} sx={(theme) => ({ ...frozenTableSx(theme), ...wide })}>
+        <Table size="small" aria-label="Exercises by county">
+          <TableHead><TableRow>
+            <TableCell>County</TableCell><TableCell>Finished</TableCell><TableCell>Planned</TableCell><TableCell>Members</TableCell><TableCell>Messages</TableCell>
+          </TableRow></TableHead>
+          <TableBody>{counties.map((county, index) => <TableRow key={index} sx={(theme) => ({
+            '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover, ...frozenCellTint(theme.palette.action.hover) },
+          })}>
+            <TableCell scope="row" role="rowheader" sx={{ minWidth: 190, overflowWrap: 'anywhere' }}>{name(county)}</TableCell>
+            {county.status === 'shared'
+              ? <><TableCell>{figure(county.finished)}</TableCell><TableCell>{figure(county.planned)}</TableCell>
+                <TableCell>{figure(county.took_part)}</TableCell><TableCell>{figure(county.messages_passed)}</TableCell></>
+              : <TableCell colSpan={4} sx={{ color: 'text.secondary' }}>{countyStatus[county.status]}</TableCell>}
+          </TableRow>)}</TableBody>
+        </Table>
+      </TableContainer>}
+      {/* ---------- Phones ---------- */}
+      {!!counties.length && <Paper sx={{ ...phone, px: 2 }}><Stack component="ul" sx={(theme) => ({ ...stripedRows(theme), m: 0, p: 0, listStyle: 'none' })}>
+        {counties.map((county, index) => <Box component="li" key={index} sx={{ py: 1, overflowWrap: 'anywhere' }}>
+          {name(county)}
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{countyText(county)}</Typography>
+        </Box>)}
+      </Stack></Paper>}
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mt: 1
+        }}>Members who took part in a finished exercise are counted once.</Typography>
+    </Box>
+  );
 }
 
 const countyText = (county: ExerciseCounty) => county.status !== 'shared' ? countyStatus[county.status] : [
@@ -154,13 +171,17 @@ const countyText = (county: ExerciseCounty) => county.status !== 'shared' ? coun
 ].filter(Boolean).join(' · ');
 
 function CountyLines({ lines }: { lines: ExerciseLine[] }) {
-  return <Stack spacing={1.5} component="ul" sx={{ listStyle: 'none', p: 0, m: 0, overflowWrap: 'anywhere' }}>
-    {lines.map((line, index) => <Box component="li" key={index}>
-      <Typography>{line.name}</Typography>
-      <Typography variant="body2" color="text.secondary">{recordDate(line.date)}</Typography>
-      <Typography variant="body2">{exerciseSummary(line)}</Typography>
-    </Box>)}
-  </Stack>;
+  return (
+    <Stack spacing={1.5} component="ul" sx={{ listStyle: 'none', p: 0, m: 0, overflowWrap: 'anywhere' }}>
+      {lines.map((line, index) => <Box component="li" key={index}>
+        <Typography>{line.name}</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{recordDate(line.date)}</Typography>
+        <Typography variant="body2">{exerciseSummary(line)}</Typography>
+      </Box>)}
+    </Stack>
+  );
 }
 
 // ========== PDF COPY OF A SECTION'S YEAR ==========
@@ -211,67 +232,74 @@ function ExercisesPage({ teamId }: { teamId: number }) {
   const held = data?.exercises.filter((line) => line.status !== 'planned') ?? [];
   const lineProps = { edit: setEditing, open: setPeople };
 
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}>
-    <Stack spacing={2}>
-      <ReportHeader title="Exercises" back={hasBar ? undefined : { to: `/teams/${teamId}`, label: 'Back to the team' }}
-        ready={Boolean(data?.counties)} printing={Boolean(printing)} onPdf={print}
-        onCsv={() => void download(() => exercises.csv(String(year)), `exercises-${year}.csv`)} />
-      {loadError && <Alert severity="error">{loadError}</Alert>}
-      {!data && !loadError && <CircularProgress aria-label="Loading exercises" />}
-      {error && <Alert severity="error" onClose={clearError}>{error}</Alert>}
-      {data && <>
-        {/* ========== THE YEAR, AND PROGRESS ========== */}
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 3, rowGap: 1 }}>
-          {/* Next year too, for what is already planned. */}
-          <TextField select size="small" label="Year" value={data.year} sx={{ minWidth: 100 }} onChange={(event) => setParams({ year: event.target.value })}>
-            {yearChoices(data.current_year + 1, data.year).map((choice) => <MenuItem key={choice} value={choice}>{choice}</MenuItem>)}
-          </TextField>
-          <Typography>Finished: <strong>{progressText(data.finished, data.goal)}</strong></Typography>
-          {data.own && <Typography>You took part in: <strong>{progressText(data.own.count, data.own.goal)}</strong></Typography>}
-        </Box>
-        {!data.exercises.length && <Alert severity="info">
-          No exercises in {data.year}. Drills, activities with the Exercise purpose, and team nets with a drill plan are listed here.
-        </Alert>}
-        {/* ========== COMING UP ========== */}
-        {!!coming.length && <Box component="section" aria-labelledby="exercises-coming">
-          <Typography id="exercises-coming" variant="h6" component="h2" sx={{ mb: 1 }}>Coming up</Typography>
-          <Stack spacing={1}>{coming.map((line) => <Card key={`${line.kind}-${line.id}`} line={line} {...lineProps} />)}</Stack>
-        </Box>}
-        {!!held.length && <Box component="section" aria-labelledby="exercises-held">
-          <Typography id="exercises-held" variant="h6" component="h2" sx={{ mb: 1 }}>Held</Typography>
-          <Held lines={held} {...lineProps} />
-        </Box>}
-        {/* ========== A SECTION'S COUNTIES ========== */}
-        {data.counties && <Counties counties={data.counties} open={setCounty} />}
-        {/* ========== COUNTS BY MEMBER ========== */}
-        {/* Shows for whoever may read everyone's hours. */}
-        {data.members && <Paper component="section" aria-labelledby="exercise-members" sx={panel}>
-          <Typography id="exercise-members" variant="h6" component="h2">Members</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Finished exercises each member took part in.</Typography>
-          <ManagementList items={data.members} label="members" empty="No members."
-            matches={(person, query) => personLabel(person).toLocaleLowerCase().includes(query)}
-            render={(person) => <Box component="li" key={person.membership_id} sx={{ ...managementRow, flexWrap: 'nowrap' }}>
-              <Link component={RouterLink} to={`/teams/${teamId}/members/${person.membership_id}`} sx={{ minWidth: 0 }}>{personLabel(person)}</Link>
-              <Typography component="span" sx={{ whiteSpace: 'nowrap' }}>{progressText(person.count, data.member_goal)}</Typography>
-            </Box>} />
-        </Paper>}
+  return (
+    <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12, px: { xs: 1, sm: 3 } }}>
+      <Stack spacing={2}>
+        <ReportHeader title="Exercises" back={hasBar ? undefined : { to: `/teams/${teamId}`, label: 'Back to the team' }}
+          ready={Boolean(data?.counties)} printing={Boolean(printing)} onPdf={print}
+          onCsv={() => void download(() => exercises.csv(String(year)), `exercises-${year}.csv`)} />
+        {loadError && <Alert severity="error">{loadError}</Alert>}
+        {!data && !loadError && <CircularProgress aria-label="Loading exercises" />}
+        {error && <Alert severity="error" onClose={clearError}>{error}</Alert>}
+        {data && <>
+          {/* ========== THE YEAR, AND PROGRESS ========== */}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 3, rowGap: 1 }}>
+            {/* Next year too, for what is already planned. */}
+            <TextField select size="small" label="Year" value={data.year} sx={{ minWidth: 100 }} onChange={(event) => setParams({ year: event.target.value })}>
+              {yearChoices(data.current_year + 1, data.year).map((choice) => <MenuItem key={choice} value={choice}>{choice}</MenuItem>)}
+            </TextField>
+            <Typography>Finished: <strong>{progressText(data.finished, data.goal)}</strong></Typography>
+            {data.own && <Typography>You took part in: <strong>{progressText(data.own.count, data.own.goal)}</strong></Typography>}
+          </Box>
+          {!data.exercises.length && <Alert severity="info">
+            No exercises in {data.year}. Drills, activities with the Exercise purpose, and team nets with a drill plan are listed here.
+          </Alert>}
+          {/* ========== COMING UP ========== */}
+          {!!coming.length && <Box component="section" aria-labelledby="exercises-coming">
+            <Typography id="exercises-coming" variant="h6" component="h2" sx={{ mb: 1 }}>Coming up</Typography>
+            <Stack spacing={1}>{coming.map((line) => <Card key={`${line.kind}-${line.id}`} line={line} {...lineProps} />)}</Stack>
+          </Box>}
+          {!!held.length && <Box component="section" aria-labelledby="exercises-held">
+            <Typography id="exercises-held" variant="h6" component="h2" sx={{ mb: 1 }}>Held</Typography>
+            <Held lines={held} {...lineProps} />
+          </Box>}
+          {/* ========== A SECTION'S COUNTIES ========== */}
+          {data.counties && <Counties counties={data.counties} open={setCounty} />}
+          {/* ========== COUNTS BY MEMBER ========== */}
+          {/* Shows for whoever may read everyone's hours. */}
+          {data.members && <Paper component="section" aria-labelledby="exercise-members" sx={panel}>
+            <Typography id="exercise-members" variant="h6" component="h2">Members</Typography>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 1
+              }}>Finished exercises each member took part in.</Typography>
+            <ManagementList items={data.members} label="members" empty="No members."
+              matches={(person, query) => personLabel(person).toLocaleLowerCase().includes(query)}
+              render={(person) => <Box component="li" key={person.membership_id} sx={{ ...managementRow, flexWrap: 'nowrap' }}>
+                <Link component={RouterLink} to={`/teams/${teamId}/members/${person.membership_id}`} sx={{ minWidth: 0 }}>{personLabel(person)}</Link>
+                <Typography component="span" sx={{ whiteSpace: 'nowrap' }}>{progressText(person.count, data.member_goal)}</Typography>
+              </Box>} />
+          </Paper>}
 
-        {/* ========== DIALOGS ========== */}
-        {editing && <ExerciseDialog team={teamId} kind={editing.kind} id={editing.id} name={editing.name} dismiss={() => setEditing(undefined)}
-          done={() => { setEditing(undefined); void send(() => exercises.get(String(data.year)), 'Could not load the exercises.'); }} />}
-        {(people || county) && <Dialog open fullWidth maxWidth="xs" aria-labelledby="exercise-detail-title"
-          onClose={() => { setPeople(undefined); setCounty(undefined); }}>
-          <DialogTitle id="exercise-detail-title" sx={{ overflowWrap: 'anywhere' }}>{people?.name ?? county?.name}</DialogTitle>
-          <DialogContent>
-            {people?.people && <Stack component="ul" spacing={0.5} sx={{ pl: 2.5, m: 0 }}>
-              {people.people.map((person) => <li key={person.membership_id}>{personLabel(person)}</li>)}
-            </Stack>}
-            {county && <CountyLines lines={county.exercises} />}
-          </DialogContent>
-          <DialogActions><Button sx={{ minHeight: 44 }} onClick={() => { setPeople(undefined); setCounty(undefined); }}>Close</Button></DialogActions>
-        </Dialog>}
-        {printing && <PrintView data={data} printing={printing} />}
-      </>}
-    </Stack>
-  </Container>;
+          {/* ========== DIALOGS ========== */}
+          {editing && <ExerciseDialog team={teamId} kind={editing.kind} id={editing.id} name={editing.name} dismiss={() => setEditing(undefined)}
+            done={() => { setEditing(undefined); void send(() => exercises.get(String(data.year)), 'Could not load the exercises.'); }} />}
+          {(people || county) && <Dialog open fullWidth maxWidth="xs" aria-labelledby="exercise-detail-title"
+            onClose={() => { setPeople(undefined); setCounty(undefined); }}>
+            <DialogTitle id="exercise-detail-title" sx={{ overflowWrap: 'anywhere' }}>{people?.name ?? county?.name}</DialogTitle>
+            <DialogContent>
+              {people?.people && <Stack component="ul" spacing={0.5} sx={{ pl: 2.5, m: 0 }}>
+                {people.people.map((person) => <li key={person.membership_id}>{personLabel(person)}</li>)}
+              </Stack>}
+              {county && <CountyLines lines={county.exercises} />}
+            </DialogContent>
+            <DialogActions><Button sx={{ minHeight: 44 }} onClick={() => { setPeople(undefined); setCounty(undefined); }}>Close</Button></DialogActions>
+          </Dialog>}
+          {printing && <PrintView data={data} printing={printing} />}
+        </>}
+      </Stack>
+    </Container>
+  );
 }

@@ -125,7 +125,12 @@ const BackupEmailsSection: React.FC<BackupEmailsSectionProps> = ({ onPrimaryChan
       <Typography variant="h6" gutterBottom>
         Backup emails
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         These also sign you in, so losing one mailbox doesn't lock you out. Email from us still goes to your
         sign-in email. You can have up to {maxBackups}.
       </Typography>

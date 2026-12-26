@@ -75,22 +75,26 @@ function EndDialog({ request, what, onClose, onSaved }: { request: AdminRequest;
 // place "top": the request waiting for an answer, for everyone who may see it.
 // place "bottom": the way to ask, for a member who isn't an administrator.
 export function AdminRequestView({ request, onAct }: { request: AdminRequest; onAct: (what: 'approve' | 'decline' | 'withdraw') => void }) {
-  return <Paper component="section" aria-labelledby="admin-request" sx={{ p: { xs: 2, sm: 3 }, border: 2, borderColor: 'warning.main', overflowWrap: 'anywhere' }}>
-    <Stack spacing={1}>
-      <Typography id="admin-request" variant="h6" component="h2">Request for a new administrator</Typography>
-      <Typography>{request.requested_by ?? 'A member'} asked for {nameOf(request.person)} on {recordDate(request.requested_at)}.</Typography>
-      <Typography sx={{ whiteSpace: 'pre-wrap' }}>{request.reason}</Typography>
-      <Typography variant="body2" color="text.secondary">
-        {request.waits_until ? `The team's administrators have until ${recordDate(request.waits_until)} to answer. After that a site administrator can approve it.`
-          : 'This team has no administrator who can sign in, so a site administrator can approve it now.'}
-      </Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        {request.may_withdraw && <Button variant="outlined" color="inherit" sx={touch} onClick={() => onAct('withdraw')}>Withdraw</Button>}
-        {request.may_decline && <Button variant="outlined" color="error" sx={touch} onClick={() => onAct('decline')}>Decline</Button>}
-        {request.may_approve && <Button variant="contained" sx={touch} onClick={() => onAct('approve')}>Approve</Button>}
-      </Box>
-    </Stack>
-  </Paper>;
+  return (
+    <Paper component="section" aria-labelledby="admin-request" sx={{ p: { xs: 2, sm: 3 }, border: 2, borderColor: 'warning.main', overflowWrap: 'anywhere' }}>
+      <Stack spacing={1}>
+        <Typography id="admin-request" variant="h6" component="h2">Request for a new administrator</Typography>
+        <Typography>{request.requested_by ?? 'A member'} asked for {nameOf(request.person)} on {recordDate(request.requested_at)}.</Typography>
+        <Typography sx={{ whiteSpace: 'pre-wrap' }}>{request.reason}</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          {request.waits_until ? `The team's administrators have until ${recordDate(request.waits_until)} to answer. After that a site administrator can approve it.`
+            : 'This team has no administrator who can sign in, so a site administrator can approve it now.'}
+        </Typography>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {request.may_withdraw && <Button variant="outlined" color="inherit" sx={touch} onClick={() => onAct('withdraw')}>Withdraw</Button>}
+          {request.may_decline && <Button variant="outlined" color="error" sx={touch} onClick={() => onAct('decline')}>Decline</Button>}
+          {request.may_approve && <Button variant="contained" sx={touch} onClick={() => onAct('approve')}>Approve</Button>}
+        </Box>
+      </Stack>
+    </Paper>
+  );
 }
 
 export default function AdminRequestPanel({ teamId, state, place, onChanged }: { teamId: number; state: AdminRequestState | undefined; place: 'top' | 'bottom'; onChanged: () => void }) {

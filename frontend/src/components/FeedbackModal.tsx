@@ -168,7 +168,9 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
             <Box>
-              <Typography variant="body2" color="text.secondary" gutterBottom>
+              <Typography variant="body2" gutterBottom sx={{
+                color: "text.secondary"
+              }}>
                 Feedback type
               </Typography>
               <ToggleButtonGroup
@@ -220,7 +222,14 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ open, onClose }) => {
                 }
                 label="Include diagnostics (browser, screen size, recent errors)"
               />
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 4, mt: -0.5 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: 'block',
+                  ml: 4,
+                  mt: -0.5
+                }}>
                 No callsigns, names, locations, or net activity — environment details only.
               </Typography>
             </Box>

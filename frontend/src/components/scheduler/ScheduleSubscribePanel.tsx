@@ -66,7 +66,12 @@ const ScheduleSubscribePanel: React.FC<ScheduleSubscribePanelProps> = ({ schedul
       {/* Shows to a signed-out visitor */}
       {schedule.is_active && !isAuthenticated && (
         <>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Subscribers are emailed when this net starts. Sign in or create an
             account with your email address, and you will come back to this page.
           </Typography>
@@ -85,7 +90,12 @@ const ScheduleSubscribePanel: React.FC<ScheduleSubscribePanelProps> = ({ schedul
       {/* Shows to a signed-in visitor who is not subscribed yet */}
       {schedule.is_active && isAuthenticated && !schedule.is_subscribed && (
         <>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Subscribers are emailed when this net starts.
           </Typography>
           <Button

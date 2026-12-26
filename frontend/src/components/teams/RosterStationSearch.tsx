@@ -102,7 +102,12 @@ export default function RosterStationSearch({ search, onChange, offerTraining, o
 
   return (
     <Box role="group" aria-label="Station search" sx={{ mt: 1 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 1
+        }}>
         Each line is something one station must do. Leave a part on Any when it does not matter.
       </Typography>
       {/* ========== REQUIREMENT LINES ========== */}
@@ -181,7 +186,12 @@ export default function RosterStationSearch({ search, onChange, offerTraining, o
       </Box>
       {/* Active members are always searched; these add reserve and trainee records. Former records never are. */}
       <Stack direction="row" spacing={1} aria-label="Also search" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, mt: 1, alignItems: 'center' }}>
-        <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>Also search:</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            flexShrink: 0
+          }}>Also search:</Typography>
         {(['reserve', 'trainee'] as const).map((stage) => {
           const on = search.include.includes(stage);
           return <Chip key={stage} size="small" clickable color={on ? 'primary' : 'default'} variant={on ? 'filled' : 'outlined'}

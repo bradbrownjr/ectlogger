@@ -182,10 +182,21 @@ const NCSStaffRosterTab: React.FC<NCSStaffRosterTabProps> = ({
   if (isScheduleContext) {
     return (
       <Box>
-        <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography
+          variant="subtitle2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>
           Authorized Net Control Stations
         </Typography>
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 2
+          }}>
           Any of these operators can start and run nets from this schedule.
         </Typography>
 
@@ -281,86 +292,88 @@ const NCSStaffRosterTab: React.FC<NCSStaffRosterTabProps> = ({
           {staff.filter((s: StaffMember) => s.user_id !== (localOwner?.id ?? schedule?.owner_id)).map((s: StaffMember) => {
             const hasAccount = s.user_id != null;
             return (
-            <ListItem
-              key={s.id}
-              sx={{
-                py: 0.5,
-                bgcolor: s.is_active ? undefined : 'action.disabledBackground',
-                borderRadius: 1,
-                mb: 0.5,
-                // Room for the extra Link/Edit buttons a callsign-only row has.
-                pr: canEdit ? (hasAccount ? 16 : 20) : undefined,
-              }}
-            >
-              {/* No profile to open for a callsign with no account */}
-              <Box
-                onClick={() => { if (s.user_id != null) setProfileUserId(s.user_id); }}
-                sx={{ cursor: hasAccount ? 'pointer' : 'default', display: 'inline-flex', mr: 1 }}
+              <ListItem
+                key={s.id}
+                sx={{
+                  py: 0.5,
+                  bgcolor: s.is_active ? undefined : 'action.disabledBackground',
+                  borderRadius: 1,
+                  mb: 0.5,
+                  // Room for the extra Link/Edit buttons a callsign-only row has.
+                  pr: canEdit ? (hasAccount ? 16 : 20) : undefined,
+                }}
               >
-                <UserAvatar
-                  avatarUrl={s.avatar_url}
-                  callsign={s.user_callsign}
-                  name={s.user_name}
-                  size={32}
-                  hasProfile={hasAccount}
+                {/* No profile to open for a callsign with no account */}
+                <Box
+                  onClick={() => { if (s.user_id != null) setProfileUserId(s.user_id); }}
+                  sx={{ cursor: hasAccount ? 'pointer' : 'default', display: 'inline-flex', mr: 1 }}
+                >
+                  <UserAvatar
+                    avatarUrl={s.avatar_url}
+                    callsign={s.user_callsign}
+                    name={s.user_name}
+                    size={32}
+                    hasProfile={hasAccount}
+                  />
+                </Box>
+                <ListItemText
+                  primary={
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <Typography variant="body2">
+                        {s.user_callsign}
+                        {s.user_name && ` (${s.user_name})`}
+                      </Typography>
+                      {s.is_co_manager && (
+                        <Chip label="Co-Manager" size="small" color="primary" variant="outlined" />
+                      )}
+                      {!s.is_active && (
+                        <Chip label="Inactive" size="small" variant="outlined" />
+                      )}
+                      {/* Callsign-only operator: on the list, but no access until they sign up */}
+                      {/* Signed-in viewers only: who has an account isn't shown to guests */}
+                      {!hasAccount && isAuthenticated && <PlaceholderChips invited={s.invited} accountAvailable={s.account_available} />}
+                    </Box>
+                  }
                 />
-              </Box>
-              <ListItemText
-                primary={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                    <Typography variant="body2">
-                      {s.user_callsign}
-                      {s.user_name && ` (${s.user_name})`}
-                    </Typography>
-                    {s.is_co_manager && (
-                      <Chip label="Co-Manager" size="small" color="primary" variant="outlined" />
+                {/* Edit controls - owners/admins/co-managers only */}
+                {canEdit && (
+                  <ListItemSecondaryAction>
+                    {!hasAccount && s.account_available && (
+                      <Tooltip title={`Link to the account that now has ${s.user_callsign}`}>
+                        <IconButton size="small" color="primary" onClick={() => handleLinkStaff(s)}>
+                          <LinkIcon sx={{
+                            fontSize: "small"
+                          }} />
+                        </IconButton>
+                      </Tooltip>
                     )}
-                    {!s.is_active && (
-                      <Chip label="Inactive" size="small" variant="outlined" />
+                    {!hasAccount && (
+                      <Tooltip title="Fix the callsign or send an invite">
+                        <IconButton size="small" onClick={() => setEditingPlaceholder(s)}>
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                     )}
-                    {/* Callsign-only operator: on the list, but no access until they sign up */}
-                    {/* Signed-in viewers only: who has an account isn't shown to guests */}
-                    {!hasAccount && isAuthenticated && <PlaceholderChips invited={s.invited} accountAvailable={s.account_available} />}
-                  </Box>
-                }
-              />
-              {/* Edit controls - owners/admins/co-managers only */}
-              {canEdit && (
-                <ListItemSecondaryAction>
-                  {!hasAccount && s.account_available && (
-                    <Tooltip title={`Link to the account that now has ${s.user_callsign}`}>
-                      <IconButton size="small" color="primary" onClick={() => handleLinkStaff(s)}>
-                        <LinkIcon fontSize="small" />
+                    <Tooltip title={!hasAccount ? 'They need an account before they can be a co-manager' : s.is_co_manager ? 'Remove co-manager role' : 'Promote to co-manager'}>
+                      <span>
+                        <IconButton size="small" onClick={() => handleToggleCoManager(s)} disabled={!hasAccount}>
+                          {s.is_co_manager
+                            ? <StarIcon fontSize="small" color="primary" />
+                            : <StarBorderIcon fontSize="small" />}
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Tooltip title={s.is_active ? 'Mark inactive' : 'Mark active'}>
+                      <IconButton size="small" onClick={() => handleToggleStaffActive(s)}>
+                        <BlockIcon fontSize="small" color={s.is_active ? 'action' : 'error'} />
                       </IconButton>
                     </Tooltip>
-                  )}
-                  {!hasAccount && (
-                    <Tooltip title="Fix the callsign or send an invite">
-                      <IconButton size="small" onClick={() => setEditingPlaceholder(s)}>
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  <Tooltip title={!hasAccount ? 'They need an account before they can be a co-manager' : s.is_co_manager ? 'Remove co-manager role' : 'Promote to co-manager'}>
-                    <span>
-                      <IconButton size="small" onClick={() => handleToggleCoManager(s)} disabled={!hasAccount}>
-                        {s.is_co_manager
-                          ? <StarIcon fontSize="small" color="primary" />
-                          : <StarBorderIcon fontSize="small" />}
-                      </IconButton>
-                    </span>
-                  </Tooltip>
-                  <Tooltip title={s.is_active ? 'Mark inactive' : 'Mark active'}>
-                    <IconButton size="small" onClick={() => handleToggleStaffActive(s)}>
-                      <BlockIcon fontSize="small" color={s.is_active ? 'action' : 'error'} />
+                    <IconButton size="small" color="error" onClick={() => handleRemoveStaff(s.id)}>
+                      <DeleteIcon fontSize="small" />
                     </IconButton>
-                  </Tooltip>
-                  <IconButton size="small" color="error" onClick={() => handleRemoveStaff(s.id)}>
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </ListItemSecondaryAction>
-              )}
-            </ListItem>
+                  </ListItemSecondaryAction>
+                )}
+              </ListItem>
             );
           })}
         </List>
@@ -376,7 +389,13 @@ const NCSStaffRosterTab: React.FC<NCSStaffRosterTabProps> = ({
         />
 
         {staff.length === 0 && !canEdit && (
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              mt: 1,
+              display: 'block'
+            }}>
             No additional NCS assigned. Only the owner can start nets.
           </Typography>
         )}
@@ -403,7 +422,12 @@ const NCSStaffRosterTab: React.FC<NCSStaffRosterTabProps> = ({
 
       return (
         <Box>
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="subtitle2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             NCS Rotation ({activeRotationMembers.length} members)
           </Typography>
 
@@ -515,7 +539,12 @@ const NCSStaffRosterTab: React.FC<NCSStaffRosterTabProps> = ({
     // No rotation — show assigned NCS roles (or owner if none assigned)
     return (
       <Box>
-        <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography
+          variant="subtitle2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>
           {ncsRoles.length > 0
             ? `Assigned Net Control Stations (${ncsRoles.length})`
             : 'Net Control Station'}
@@ -607,7 +636,13 @@ const NCSStaffRosterTab: React.FC<NCSStaffRosterTabProps> = ({
         </List>
 
         {ncsRoles.length === 0 && (
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              mt: 1,
+              display: 'block'
+            }}>
             No additional NCS assigned. The manager serves as NCS.
           </Typography>
         )}

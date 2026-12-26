@@ -163,100 +163,142 @@ function BinderPage({ teamId }: { teamId: number }) {
   };
 
   const changed = binder && choice && !sameChoice(choice, choiceOf(binder));
-  return <Stack spacing={2}>
-    {/* ========== TITLE ROW: back to the team ========== */}
-    <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
-      Binder
-      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-    </Typography>
-    <Typography>The team's records in one PDF, to print or to keep on a computer for when there's no internet.</Typography>
-    {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-    {!binder && !error && <CircularProgress aria-label="Loading the binder" />}
+  return (
+    <Stack spacing={2}>
+      {/* ========== TITLE ROW: back to the team ========== */}
+      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+        Binder
+        {!hasBar && team && <Typography
+          component="span"
+          variant="subtitle1"
+          sx={{
+            color: "text.secondary",
+            minWidth: 0
+          }}>{team.name}</Typography>}
+      </Typography>
+      <Typography>The team's records in one PDF, to print or to keep on a computer for when there's no internet.</Typography>
+      {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+      {!binder && !error && <CircularProgress aria-label="Loading the binder" />}
 
-    {binder && choice && <>
-      {/* ========== WHOSE COPY: only for someone who reads more than a teammate ========== */}
-      {binder.leader && binder.may_print && <Paper component="section" sx={panelPadding}>
-        <FormControl disabled={Boolean(busy)}>
-          <FormLabel id="binder-copy">Who will read it?</FormLabel>
-          <RadioGroup aria-labelledby="binder-copy" value={kind} onChange={(_, value) => setKind(value as BinderKind)}>
-            <FormControlLabel value="team" sx={{ alignItems: 'flex-start', mt: 1 }} control={<Radio />} label={<Box sx={{ pt: 1 }}>
-              Anyone on the team<Typography variant="body2" color="text.secondary">Only what every teammate can see. Make this one to hand out, or for a kit or trailer.</Typography></Box>} />
-            <FormControlLabel value="own" sx={{ alignItems: 'flex-start', mt: 1 }} control={<Radio />} label={<Box sx={{ pt: 1 }}>
-              Your own copy<Typography variant="body2" color="text.secondary">Can include your stations, your training, and details you can see as a leader. Keep it with your other private records.</Typography></Box>} />
-          </RadioGroup>
-        </FormControl>
-      </Paper>}
+      {binder && choice && <>
+        {/* ========== WHOSE COPY: only for someone who reads more than a teammate ========== */}
+        {binder.leader && binder.may_print && <Paper component="section" sx={panelPadding}>
+          <FormControl disabled={Boolean(busy)}>
+            <FormLabel id="binder-copy">Who will read it?</FormLabel>
+            <RadioGroup aria-labelledby="binder-copy" value={kind} onChange={(_, value) => setKind(value as BinderKind)}>
+              <FormControlLabel value="team" sx={{ alignItems: 'flex-start', mt: 1 }} control={<Radio />} label={<Box sx={{ pt: 1 }}>
+                Anyone on the team<Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Only what every teammate can see. Make this one to hand out, or for a kit or trailer.</Typography></Box>} />
+              <FormControlLabel value="own" sx={{ alignItems: 'flex-start', mt: 1 }} control={<Radio />} label={<Box sx={{ pt: 1 }}>
+                Your own copy<Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Can include your stations, your training, and details you can see as a leader. Keep it with your other private records.</Typography></Box>} />
+            </RadioGroup>
+          </FormControl>
+        </Paper>}
 
-      {/* ========== THE LAST COPY, AND WHAT CHANGED ========== */}
-      {copy && changes && <Paper component="section" aria-labelledby="last-copy" sx={panelPadding}><Stack spacing={1.5} alignItems="flex-start">
-        <Typography id="last-copy" variant="h6" component="h2">Your last copy</Typography>
-        <Typography title={formatDateTime(copy.made_at, Boolean(user?.prefer_utc))}>
-          Made {formatShortDateTime(copy.made_at, Boolean(user?.prefer_utc))}. {anyChange(changes) ? 'Since then:' : 'Everything in it is still current.'}
-        </Typography>
-        {anyChange(changes) && <>
-          <Changed changes={changes} />
-          <Button variant="contained" startIcon={<PictureAsPdfIcon />} disabled={Boolean(busy)} onClick={() => void make(true)} sx={{ minHeight: 44 }}>Print what changed</Button>
-        </>}
-      </Stack></Paper>}
+        {/* ========== THE LAST COPY, AND WHAT CHANGED ========== */}
+        {copy && changes && <Paper component="section" aria-labelledby="last-copy" sx={panelPadding}><Stack spacing={1.5} sx={{
+          alignItems: "flex-start"
+        }}>
+          <Typography id="last-copy" variant="h6" component="h2">Your last copy</Typography>
+          <Typography title={formatDateTime(copy.made_at, Boolean(user?.prefer_utc))}>
+            Made {formatShortDateTime(copy.made_at, Boolean(user?.prefer_utc))}. {anyChange(changes) ? 'Since then:' : 'Everything in it is still current.'}
+          </Typography>
+          {anyChange(changes) && <>
+            <Changed changes={changes} />
+            <Button variant="contained" startIcon={<PictureAsPdfIcon />} disabled={Boolean(busy)} onClick={() => void make(true)} sx={{ minHeight: 44 }}>Print what changed</Button>
+          </>}
+        </Stack></Paper>}
 
-      {/* Shows the uploads that went on the separate sheet in the last copy. */}
-      {omittedPdfs.length > 0 && <Alert severity="warning">
-        These PDFs went on the Print these separately sheet.
-        <Box component="ul" sx={{ m: 0, pl: 2.5, overflowWrap: 'anywhere' }}>
-          {omittedPdfs.map(({ key, title, reason }) => <li key={key}>{title} ({PDF_FALLBACK_TEXT[reason]})</li>)}
-        </Box>
-      </Alert>}
+        {/* Shows the uploads that went on the separate sheet in the last copy. */}
+        {omittedPdfs.length > 0 && <Alert severity="warning">
+          These PDFs went on the Print these separately sheet.
+          <Box component="ul" sx={{ m: 0, pl: 2.5, overflowWrap: 'anywhere' }}>
+            {omittedPdfs.map(({ key, title, reason }) => <li key={key}>{title} ({PDF_FALLBACK_TEXT[reason]})</li>)}
+          </Box>
+        </Alert>}
 
-      {/* ========== WHAT GOES IN IT ========== */}
-      <Paper component="section" aria-labelledby="binder-contents" sx={panelPadding}>
-        <Typography id="binder-contents" variant="h6" component="h2">What goes in it</Typography>
-        {!ready && !error && <CircularProgress size={28} aria-label="Loading the team's records" sx={{ mt: 1 }} />}
-        {ready && <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-          {BINDER_SECTIONS.map(({ id, label, empty }) => {
-            // These pages are offered only in your own copy, under each record's read rule.
-            if (id === 'my_pages' && (kind !== 'own' || !(binder.may_read_own_stations || binder.may_read_own_training))) return null;
-            if (id === 'for_leaders' && (kind !== 'own' || !(binder.may_read_antenna_systems || binder.may_read_training_status))) return null;
-            const inside = all.filter((part) => part.section === id);
-            const singles = inside.filter(separable);
-            const on = choice.sections.includes(id);
-            return <Box component="li" key={id} sx={{ py: 0.5, borderBottom: 1, borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <FormControlLabel disabled={!inside.length || Boolean(busy)} sx={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, mr: 0 }}
-                  control={<Checkbox checked={on && inside.length > 0} onChange={() => toggleSection(id)} />}
-                  label={<Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{label}
-                    <Typography variant="body2" color="text.secondary">{inside.length ? sectionText(id, inside) : empty}</Typography></Box>} />
-                {/* A library page or a radio plan can be left out by itself. */}
-                {singles.length > 0 && on && <Button size="small" sx={{ minHeight: 44, flexShrink: 0 }} aria-expanded={open === id} aria-label={`Choose from ${label}`}
-                  endIcon={open === id ? <ExpandLessIcon /> : <ExpandMoreIcon />} onClick={() => setOpen(open === id ? undefined : id)}>Choose</Button>}
-              </Box>
-              <Collapse in={open === id && on} unmountOnExit><Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, pl: { xs: 2, sm: 4 } }}>
-                {singles.map((part) => <li key={part.key}><FormControlLabel disabled={Boolean(busy)} sx={{ minHeight: 44, mr: 0 }}
-                  control={<Checkbox checked={!choice.leftOut.includes(part.key)} onChange={() => togglePart(part.key)} />}
-                  label={<Box sx={{ overflowWrap: 'anywhere' }}>{part.title}</Box>} /></li>)}
-              </Box></Collapse>
-            </Box>;
-          })}
-        </Box>}
-        {/* ---------- Leaders keep the choice for the team ---------- */}
-        {binder.updated_at && !changed && <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-          Chosen for the team{binder.updated_by ? ` by ${binder.updated_by}` : ''}, {formatShortDateTime(binder.updated_at, Boolean(user?.prefer_utc))}.</Typography>}
-        {changed && !binder.may_change && <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Your change is for this copy only.</Typography>}
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} sx={{ mt: 2 }}>
-          {binder.may_print && <Button variant={copy && changes && anyChange(changes) ? 'outlined' : 'contained'} startIcon={<PictureAsPdfIcon />}
-            disabled={!parts.length || Boolean(busy)} onClick={() => void make(false)} sx={{ minHeight: 44 }}>Make the PDF</Button>}
-          {binder.may_change && changed && <Button variant="outlined" disabled={!choice.sections.length || Boolean(busy)} onClick={() => void save()} sx={{ minHeight: 44 }}>Save for the team</Button>}
-        </Stack>
-        {binder.may_print && <Box sx={{ mt: 2 }}>
-          <Button variant="outlined" startIcon={<PictureAsPdfIcon />} disabled={!team || Boolean(busy)}
-            onClick={() => void notebook()} sx={{ minHeight: 44 }}>Pocket notebook</Button>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Print at actual size. Cut along the dashed lines and stack the numbered pages.</Typography>
-        </Box>}
-        {busy && <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5 }}><CircularProgress size={20} aria-hidden /><Typography>{busy}</Typography></Box>}
-      </Paper>
-      <Typography variant="body2" color="text.secondary">Uploaded PDFs from the <Link component={RouterLink} to={`/teams/${teamId}/library`}>library</Link> can go in the binder. Other files and links are listed on the Print these separately sheet.</Typography>
-    </>}
-  </Stack>;
+        {/* ========== WHAT GOES IN IT ========== */}
+        <Paper component="section" aria-labelledby="binder-contents" sx={panelPadding}>
+          <Typography id="binder-contents" variant="h6" component="h2">What goes in it</Typography>
+          {!ready && !error && <CircularProgress size={28} aria-label="Loading the team's records" sx={{ mt: 1 }} />}
+          {ready && <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+            {BINDER_SECTIONS.map(({ id, label, empty }) => {
+              // These pages are offered only in your own copy, under each record's read rule.
+              if (id === 'my_pages' && (kind !== 'own' || !(binder.may_read_own_stations || binder.may_read_own_training))) return null;
+              if (id === 'for_leaders' && (kind !== 'own' || !(binder.may_read_antenna_systems || binder.may_read_training_status))) return null;
+              const inside = all.filter((part) => part.section === id);
+              const singles = inside.filter(separable);
+              const on = choice.sections.includes(id);
+              return (
+                <Box component="li" key={id} sx={{ py: 0.5, borderBottom: 1, borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <FormControlLabel disabled={!inside.length || Boolean(busy)} sx={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, mr: 0 }}
+                      control={<Checkbox checked={on && inside.length > 0} onChange={() => toggleSection(id)} />}
+                      label={<Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{label}
+                        <Typography variant="body2" sx={{
+                          color: "text.secondary"
+                        }}>{inside.length ? sectionText(id, inside) : empty}</Typography></Box>} />
+                    {/* A library page or a radio plan can be left out by itself. */}
+                    {singles.length > 0 && on && <Button size="small" sx={{ minHeight: 44, flexShrink: 0 }} aria-expanded={open === id} aria-label={`Choose from ${label}`}
+                      endIcon={open === id ? <ExpandLessIcon /> : <ExpandMoreIcon />} onClick={() => setOpen(open === id ? undefined : id)}>Choose</Button>}
+                  </Box>
+                  <Collapse in={open === id && on} unmountOnExit><Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, pl: { xs: 2, sm: 4 } }}>
+                    {singles.map((part) => <li key={part.key}><FormControlLabel disabled={Boolean(busy)} sx={{ minHeight: 44, mr: 0 }}
+                      control={<Checkbox checked={!choice.leftOut.includes(part.key)} onChange={() => togglePart(part.key)} />}
+                      label={<Box sx={{ overflowWrap: 'anywhere' }}>{part.title}</Box>} /></li>)}
+                  </Box></Collapse>
+                </Box>
+              );
+            })}
+          </Box>}
+          {/* ---------- Leaders keep the choice for the team ---------- */}
+          {binder.updated_at && !changed && <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 1.5
+            }}>
+            Chosen for the team{binder.updated_by ? ` by ${binder.updated_by}` : ''}, {formatShortDateTime(binder.updated_at, Boolean(user?.prefer_utc))}.</Typography>}
+          {changed && !binder.may_change && <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 1.5
+            }}>Your change is for this copy only.</Typography>}
+          <Stack
+            direction="row"
+            useFlexGap
+            spacing={1}
+            sx={{
+              flexWrap: "wrap",
+              mt: 2
+            }}>
+            {binder.may_print && <Button variant={copy && changes && anyChange(changes) ? 'outlined' : 'contained'} startIcon={<PictureAsPdfIcon />}
+              disabled={!parts.length || Boolean(busy)} onClick={() => void make(false)} sx={{ minHeight: 44 }}>Make the PDF</Button>}
+            {binder.may_change && changed && <Button variant="outlined" disabled={!choice.sections.length || Boolean(busy)} onClick={() => void save()} sx={{ minHeight: 44 }}>Save for the team</Button>}
+          </Stack>
+          {binder.may_print && <Box sx={{ mt: 2 }}>
+            <Button variant="outlined" startIcon={<PictureAsPdfIcon />} disabled={!team || Boolean(busy)}
+              onClick={() => void notebook()} sx={{ minHeight: 44 }}>Pocket notebook</Button>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 0.5
+              }}>Print at actual size. Cut along the dashed lines and stack the numbered pages.</Typography>
+          </Box>}
+          {busy && <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5 }}><CircularProgress size={20} aria-hidden /><Typography>{busy}</Typography></Box>}
+        </Paper>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Uploaded PDFs from the <Link component={RouterLink} to={`/teams/${teamId}/library`}>library</Link> can go in the binder. Other files and links are listed on the Print these separately sheet.</Typography>
+      </>}
+    </Stack>
+  );
 }
 
 export default function TeamBinder() {

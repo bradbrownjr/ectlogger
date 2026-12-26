@@ -46,7 +46,9 @@ export default function MatchSitesDialog({ teamId, nets, locations, onClose, onS
         <TextField select label="Net" value={net.id} onChange={(e) => pick(Number(e.target.value))} fullWidth>
           {nets.map((n) => <MenuItem key={n.id} value={n.id}>{n.name}, {coverageDay(n.date)}</MenuItem>)}
         </TextField>
-        <Typography variant="body2" color="text.secondary">Choose which of the team&apos;s locations each site is. The net itself stays as it is.</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Choose which of the team&apos;s locations each site is. The net itself stays as it is.</Typography>
         {blank.length > 1 && <Box><Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => setChoices((c) => ({ ...c, ...Object.fromEntries(blank.map((s) => [s.id, 'add'])) }))}>
           Add {blank.length} as new locations</Button></Box>}
         {net.sites.map((site) => <TextField

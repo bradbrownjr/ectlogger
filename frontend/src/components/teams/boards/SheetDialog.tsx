@@ -106,7 +106,9 @@ export default function SheetDialog({ team, board, names = [], dismiss }: Props)
               <Checkbox checked={selected} sx={{ mr: 1 }} />{personLabel(person)}
             </li>}
             renderInput={params => <TextField {...params} label="Expected people" />} />
-          {options.last_date && <Typography variant="body2" color="text.secondary">
+          {options.last_date && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Starts with everyone on the {sheetDate(options.last_date)} activity of the same name.
           </Typography>}
         </>}

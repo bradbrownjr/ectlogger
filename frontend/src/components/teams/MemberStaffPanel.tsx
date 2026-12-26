@@ -78,12 +78,16 @@ function EndTitleDialog({ item, version, teamId, memberId, busy, error, submit, 
 }) {
   const [ends, setEnds] = useState(localDate());
   const early = Boolean(item.starts_on && ends < item.starts_on);
-  return <MemberDialog title={`End title: ${item.title}`} action="End title" busy={busy} error={error} onReload={onReload} disabled={!ends || early} onClose={onClose}
-    onSubmit={() => submit(() => teamApi.endAppointment(teamId, memberId, item.id, { version, ends_on: ends }), 'Could not end the title.')}>
-    <Typography variant="body2" color="text.secondary">The title stays in the member&apos;s history.</Typography>
-    <MemberDateField label="End date" required value={ends} disabled={busy} error={early}
-      helperText={early ? 'The end date is before the start date.' : undefined} onChange={(event) => setEnds(event.target.value)} />
-  </MemberDialog>;
+  return (
+    <MemberDialog title={`End title: ${item.title}`} action="End title" busy={busy} error={error} onReload={onReload} disabled={!ends || early} onClose={onClose}
+      onSubmit={() => submit(() => teamApi.endAppointment(teamId, memberId, item.id, { version, ends_on: ends }), 'Could not end the title.')}>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>The title stays in the member&apos;s history.</Typography>
+      <MemberDateField label="End date" required value={ends} disabled={busy} error={early}
+        helperText={early ? 'The end date is before the start date.' : undefined} onChange={(event) => setEnds(event.target.value)} />
+    </MemberDialog>
+  );
 }
 
 function UnitDialog({ units, version, teamId, memberId, busy, error, submit, onClose, onReload }: {
@@ -252,7 +256,9 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
         {/* ========== UNIT NUMBER ========== */}
         <Section title="Unit number">
           <Typography>{member.unit_number ?? 'None'}</Typography>
-          <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+          <Stack direction="row" useFlexGap spacing={1} sx={{
+            flexWrap: "wrap"
+          }}>
             <Button {...action} onClick={() => submit(() => teamApi.issueNumber(teamId, member.id, { version, number: null }), 'Could not issue a number.')}>Issue next</Button>
             <Button {...action} onClick={() => open({ kind: 'number' })}>Enter a number</Button>
             {/* Clearing keeps the number in the team's ledger; it is not reused. */}
@@ -263,38 +269,77 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
 
         {/* ========== UNITS ========== */}
         <Section title="Units">
-          {assignments.length ? assignments.map((item) => <Stack key={Number(item.id)} direction="row" alignItems="center" justifyContent="space-between" spacing={1} useFlexGap flexWrap="wrap">
+          {assignments.length ? assignments.map((item) => <Stack
+            key={Number(item.id)}
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap"
+            }}>
             <Typography sx={{ overflowWrap: 'anywhere' }}>{unitName(Number(item.unit_id))}{item.is_primary ? ' (primary)' : ''}</Typography>
-            <Stack direction="row" spacing={1} flexShrink={0}>
+            <Stack direction="row" spacing={1} sx={{
+              flexShrink: 0
+            }}>
               {/* Setting one primary clears the member's other primary unit. */}
               {!item.is_primary && <Button {...action}
                 onClick={() => submit(() => teamApi.updateAssignment(teamId, member.id, Number(item.id), { version, is_primary: true }), 'Could not make the unit primary.')}>Make primary</Button>}
               <Button {...action} color="error"
                 onClick={() => open({ kind: 'removeUnit', id: Number(item.id), name: unitName(Number(item.unit_id)) })}>Remove</Button>
             </Stack>
-          </Stack>) : <Typography color="text.secondary">Not in a unit.</Typography>}
+          </Stack>) : <Typography sx={{
+            color: "text.secondary"
+          }}>Not in a unit.</Typography>}
           <Box><Button {...action} disabled={busy || !addable.length} onClick={() => open({ kind: 'unit' })}>Add to a unit</Button></Box>
         </Section>
 
         {/* ========== TITLES ========== */}
         <Section title="Titles">
-          {current.length ? current.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1} useFlexGap flexWrap="wrap">
+          {current.length ? current.map((item) => <Stack
+            key={item.id}
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap"
+            }}>
             <Box sx={{ overflowWrap: 'anywhere' }}>
               <Typography>{item.title}{item.unit_id != null ? `, ${unitName(item.unit_id)}` : ''}</Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {[item.appointed_by && `Appointed by ${item.appointed_by}`, item.starts_on && `from ${recordDate(item.starts_on)}`].filter(Boolean).join(' · ') || 'No details'}
               </Typography>
             </Box>
             <Button {...action} sx={{ minHeight: 44, flexShrink: 0 }} onClick={() => open({ kind: 'endTitle', item })}>End title</Button>
-          </Stack>) : <Typography color="text.secondary">No current titles.</Typography>}
+          </Stack>) : <Typography sx={{
+            color: "text.secondary"
+          }}>No current titles.</Typography>}
           {/* Titles an import added wait here until a team administrator approves or declines them.
               Until then they are not titles anywhere else: not on the roster, the section share or exports. */}
-          {pending.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1} useFlexGap flexWrap="wrap">
+          {pending.map((item) => <Stack
+            key={item.id}
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap"
+            }}>
             <Box sx={{ overflowWrap: 'anywhere' }}>
               <Typography>{item.title}{item.unit_id != null ? `, ${unitName(item.unit_id)}` : ''}</Typography>
-              <Typography variant="body2" color="text.secondary">Pending review · added by import</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Pending review · added by import</Typography>
             </Box>
-            {mayReview && <Stack direction="row" spacing={1} flexShrink={0}>
+            {mayReview && <Stack direction="row" spacing={1} sx={{
+              flexShrink: 0
+            }}>
               <Button {...action} color="error"
                 onClick={() => submit(() => teamApi.declineAppointment(teamId, member.id, item.id, { version }), 'Could not decline the title.')}>Decline</Button>
               <Button {...action}
@@ -303,7 +348,9 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
           </Stack>)}
           {/* Past titles stay on the record; nothing deletes them. */}
           {past.length > 0 && <Box>
-            <Typography variant="body2" color="text.secondary">Past titles</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>Past titles</Typography>
             {past.map((item) => <Typography key={item.id} variant="body2" sx={{ overflowWrap: 'anywhere' }}>
               {item.title}{item.unit_id != null ? `, ${unitName(item.unit_id)}` : ''} · ended {recordDate(item.ends_on)}
             </Typography>)}
@@ -326,11 +373,17 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
         {/* ========== FOLLOW-UPS (5.11) ========== */}
         {/* Phone, paper and in-person checks of the record, newest first. Sent only to staff over it. */}
         {member.follow_ups !== undefined && <Section title="Follow-ups">
-          {member.last_review_reminder_at && <Typography variant="body2" color="text.secondary">Review reminder emailed {recordDate(member.last_review_reminder_at)}</Typography>}
+          {member.last_review_reminder_at && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Review reminder emailed {recordDate(member.last_review_reminder_at)}</Typography>}
           {member.follow_ups?.length ? member.follow_ups.map((item) => <Box key={item.id} sx={{ overflowWrap: 'anywhere' }}>
             <Typography>{recordDate(item.contacted_on)} · {memberLabel(FOLLOW_UP_METHOD_LABELS, item.method)} · {memberLabel(FOLLOW_UP_OUTCOME_LABELS, item.outcome)}</Typography>
-            <Typography variant="body2" color="text.secondary">{[item.recorded_by && `Recorded by ${item.recorded_by}`, item.note].filter(Boolean).join(' · ')}</Typography>
-          </Box>) : <Typography color="text.secondary">No follow-ups recorded.</Typography>}
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{[item.recorded_by && `Recorded by ${item.recorded_by}`, item.note].filter(Boolean).join(' · ')}</Typography>
+          </Box>) : <Typography sx={{
+            color: "text.secondary"
+          }}>No follow-ups recorded.</Typography>}
           {member.actions.follow_up && <Box><Button {...action} onClick={() => open({ kind: 'followUp' })}>Record a follow-up</Button></Box>}
         </Section>}
 
@@ -360,12 +413,16 @@ export default function MemberStaffPanel({ teamId, member, own = false, units, f
         {member.actions.delete_training && <FormControlLabel sx={{ minHeight: 44 }} label="Also delete their training records and certificates"
           control={<Checkbox checked={dialog.deleteTraining} disabled={busy}
             onChange={(event) => setDialog({ kind: 'clearContact', deleteTraining: event.target.checked })} />} />}
-        {dialog.deleteTraining && <Typography variant="body2" color="text.secondary">Only when the member asks. This deletes every training record, level sign-off and certificate file on this record, and can&apos;t be undone.</Typography>}
+        {dialog.deleteTraining && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Only when the member asks. This deletes every training record, level sign-off and certificate file on this record, and can&apos;t be undone.</Typography>}
       </MemberDialog>}
       {dialog?.kind === 'deleteTraining' && <MemberDialog title="Delete their training records?" action="Delete" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
         onSubmit={() => submit(() => teamApi.clearContact(teamId, member.id, { version, delete_training: true }), 'Could not delete the training records.')}>
         <Typography>This deletes {member.name ?? 'this member'}&apos;s training records, level sign-offs and certificate files from the team&apos;s record.</Typography>
-        <Typography variant="body2" color="text.secondary">Only when the member asks. This can&apos;t be undone.</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Only when the member asks. This can&apos;t be undone.</Typography>
       </MemberDialog>}
       {dialog?.kind === 'removeUnit' && <MemberDialog title="Remove from unit?" action="Remove" color="error" busy={busy} error={error} onReload={reloadRecord} onClose={close}
         onSubmit={() => submit(() => teamApi.removeAssignment(teamId, member.id, dialog.id, { version }), 'Could not remove the unit.')}>

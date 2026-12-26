@@ -74,65 +74,77 @@ function AgenciesPage({ teamId }: { teamId: number }) {
     load();
   });
 
-  return <Stack spacing={2}>
-    {/* ========== TITLE ROW: back to the team; Show archived on the right ========== */}
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
-        Agencies
-        {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-      </Typography>
-      {/* Shows when the team has archived any agency. */}
-      {Boolean(list?.archived_count) && <Chip size="small" clickable color={showArchived ? 'primary' : 'default'} variant={showArchived ? 'filled' : 'outlined'}
-        label={`Show archived (${list?.archived_count})`} aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)} />}
-    </Box>
-    {error && <Alert severity="error">{error}</Alert>}
-    {/* Restore errors show here; the others stay in their dialog. */}
-    {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
-    {!list && !error && <CircularProgress aria-label="Loading the agencies" />}
-    {team?.archived && <Alert severity="info">This team is archived. Its agencies can be read but not changed.</Alert>}
+  return (
+    <Stack spacing={2}>
+      {/* ========== TITLE ROW: back to the team; Show archived on the right ========== */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+          {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+          Agencies
+          {!hasBar && team && <Typography
+            component="span"
+            variant="subtitle1"
+            sx={{
+              color: "text.secondary",
+              minWidth: 0
+            }}>{team.name}</Typography>}
+        </Typography>
+        {/* Shows when the team has archived any agency. */}
+        {Boolean(list?.archived_count) && <Chip size="small" clickable color={showArchived ? 'primary' : 'default'} variant={showArchived ? 'filled' : 'outlined'}
+          label={`Show archived (${list?.archived_count})`} aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)} />}
+      </Box>
+      {error && <Alert severity="error">{error}</Alert>}
+      {/* Restore errors show here; the others stay in their dialog. */}
+      {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
+      {!list && !error && <CircularProgress aria-label="Loading the agencies" />}
+      {team?.archived && <Alert severity="info">This team is archived. Its agencies can be read but not changed.</Alert>}
 
-    {/* ========== EMPTY STATE ========== */}
-    {list && !agencies.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}>
-      {manage ? <Stack spacing={1.5} alignItems="flex-start">
-        <Typography>Record your county EMA and any other agency the team works for, with the people members may need to call.</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={() => open({ type: 'agency' })}>Add an agency</Button>
-      </Stack> : <Typography color="text.secondary">No agencies recorded yet.</Typography>}
-    </Paper>}
+      {/* ========== EMPTY STATE ========== */}
+      {list && !agencies.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+        {manage ? <Stack spacing={1.5} sx={{
+          alignItems: "flex-start"
+        }}>
+          <Typography>Record your county EMA and any other agency the team works for, with the people members may need to call.</Typography>
+          <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }} onClick={() => open({ type: 'agency' })}>Add an agency</Button>
+        </Stack> : <Typography sx={{
+          color: "text.secondary"
+        }}>No agencies recorded yet.</Typography>}
+      </Paper>}
 
-    {/* ========== AGENCY CARDS (DESIGN.md "Card Grids") ========== */}
-    {agencies.length > 0 && <Box sx={{
-      display: 'grid', gap: { xs: 2, sm: 3 },
-      gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(300px, calc(100% / 6 - 20px)), 1fr))' },
-    }}>
-      {agencies.map((agency) => <Box key={agency.id} sx={{ display: 'flex', minWidth: 0 }}>
-        <AgencyCard agency={agency} manage={manage}
-          onEdit={() => open({ type: 'agency', agency })}
-          onArchive={() => open({ type: 'archive', agency })}
-          onRestore={() => restore(agency)}
-          onAddContact={() => open({ type: 'contact', agency })}
-          onEditContact={(contact) => open({ type: 'contact', agency, contact })} />
-      </Box>)}
-    </Box>}
+      {/* ========== AGENCY CARDS (DESIGN.md "Card Grids") ========== */}
+      {agencies.length > 0 && <Box sx={{
+        display: 'grid', gap: { xs: 2, sm: 3 },
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(300px, calc(100% / 6 - 20px)), 1fr))' },
+      }}>
+        {agencies.map((agency) => <Box key={agency.id} sx={{ display: 'flex', minWidth: 0 }}>
+          <AgencyCard agency={agency} manage={manage}
+            onEdit={() => open({ type: 'agency', agency })}
+            onArchive={() => open({ type: 'archive', agency })}
+            onRestore={() => restore(agency)}
+            onAddContact={() => open({ type: 'contact', agency })}
+            onEditContact={(contact) => open({ type: 'contact', agency, contact })} />
+        </Box>)}
+      </Box>}
 
-    {/* ========== FLOATING ACTION BUTTON: agency staff add an agency ========== */}
-    {manage && <Tooltip title="Add an agency"><Fab color="primary" aria-label="Add an agency" sx={{ position: 'fixed', bottom: 16, right: 16 }}
-      onClick={() => open({ type: 'agency' })}><AddIcon /></Fab></Tooltip>}
+      {/* ========== FLOATING ACTION BUTTON: agency staff add an agency ========== */}
+      {manage && <Tooltip title="Add an agency"><Fab color="primary" aria-label="Add an agency" sx={{ position: 'fixed', bottom: 16, right: 16 }}
+        onClick={() => open({ type: 'agency' })}><AddIcon /></Fab></Tooltip>}
 
-    {/* ========== DIALOGS ========== */}
-    {dialog?.type === 'agency' && <AgencyDialog teamId={teamId} agency={dialog.agency} withNotes={withNotes} onClose={closeDialog} onSaved={load} />}
-    {dialog?.type === 'contact' && <ContactDialog teamId={teamId} agency={dialog.agency} contact={dialog.contact} withNotes={withNotes}
-      onRemove={() => { if (dialog.contact) open({ type: 'remove', agency: dialog.agency, contact: dialog.contact }); }}
-      onClose={closeDialog} onSaved={load} />}
-    {dialog?.type === 'archive' && <MemberDialog title={`Archive ${dialog.agency.name}?`} action="Archive" color="error" busy={Boolean(action.busy)}
-      error={action.error} onClose={closeDialog} onSubmit={() => archive(dialog.agency)} onReload={() => { closeDialog(); load(); }}>
-      <Typography>It leaves the list and keeps its contacts. You can restore it from Show archived.</Typography>
-    </MemberDialog>}
-    {dialog?.type === 'remove' && <MemberDialog title={`Remove ${dialog.contact.name}?`} action="Remove" color="error" busy={Boolean(action.busy)}
-      error={action.error} onClose={closeDialog} onSubmit={() => remove(dialog.agency, dialog.contact)} onReload={() => { closeDialog(); load(); }}>
-      <Typography>Their name and contact details are deleted from {dialog.agency.name}.</Typography>
-    </MemberDialog>}
-  </Stack>;
+      {/* ========== DIALOGS ========== */}
+      {dialog?.type === 'agency' && <AgencyDialog teamId={teamId} agency={dialog.agency} withNotes={withNotes} onClose={closeDialog} onSaved={load} />}
+      {dialog?.type === 'contact' && <ContactDialog teamId={teamId} agency={dialog.agency} contact={dialog.contact} withNotes={withNotes}
+        onRemove={() => { if (dialog.contact) open({ type: 'remove', agency: dialog.agency, contact: dialog.contact }); }}
+        onClose={closeDialog} onSaved={load} />}
+      {dialog?.type === 'archive' && <MemberDialog title={`Archive ${dialog.agency.name}?`} action="Archive" color="error" busy={Boolean(action.busy)}
+        error={action.error} onClose={closeDialog} onSubmit={() => archive(dialog.agency)} onReload={() => { closeDialog(); load(); }}>
+        <Typography>It leaves the list and keeps its contacts. You can restore it from Show archived.</Typography>
+      </MemberDialog>}
+      {dialog?.type === 'remove' && <MemberDialog title={`Remove ${dialog.contact.name}?`} action="Remove" color="error" busy={Boolean(action.busy)}
+        error={action.error} onClose={closeDialog} onSubmit={() => remove(dialog.agency, dialog.contact)} onReload={() => { closeDialog(); load(); }}>
+        <Typography>Their name and contact details are deleted from {dialog.agency.name}.</Typography>
+      </MemberDialog>}
+    </Stack>
+  );
 }
 
 export default function TeamAgencies() {

@@ -63,7 +63,9 @@ export default function QuickStartDialog({ teamId, onClose }: { teamId: number; 
             <ListItemText primary={agency.name} />
           </MenuItem>)}
         </TextField>
-        : <Typography color="text.secondary">No agencies are recorded yet, so that part is left blank.</Typography>)}
+        : <Typography sx={{
+        color: "text.secondary"
+      }}>No agencies are recorded yet, so that part is left blank.</Typography>)}
       {records && (records.plans.length > 0
         ? <TextField
         select
@@ -79,7 +81,9 @@ export default function QuickStartDialog({ teamId, onClose }: { teamId: number; 
           <MenuItem value="">None</MenuItem>
           {records.plans.map((plan) => <MenuItem key={plan.id} value={plan.id}>{plan.name}</MenuItem>)}
         </TextField>
-        : <Typography color="text.secondary">No radio plan is adopted yet, so the frequencies are left blank.</Typography>)}
+        : <Typography sx={{
+        color: "text.secondary"
+      }}>No radio plan is adopted yet, so the frequencies are left blank.</Typography>)}
     </MemberDialog>
   );
 }

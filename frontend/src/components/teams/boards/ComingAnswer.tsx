@@ -33,14 +33,21 @@ export function ComingAnswer({ team, plan, done }: { team: number; plan: Planned
 
 // ========== WHO'S COMING, on the activity's page ==========
 export function WhosComing({ plan }: { plan: PlannedDetail }) {
-  return <Paper component="section" aria-labelledby="whos-coming" sx={{ p: { xs: 2, sm: 3 } }}>
-    <Typography id="whos-coming" component="h2" variant="h6" gutterBottom>Who&apos;s coming</Typography>
-    <Stack component="ul" spacing={0.5} sx={stripedRows}>
-      {answerGroups(plan.people).map(group => <Box component="li" key={group.key} sx={{ overflowWrap: 'anywhere' }}>
-        <Typography component="h3" variant="subtitle2">{group.label} ({group.people.length})</Typography>
-        <Typography variant="body2">{group.people.map(personLabel).join(', ')}</Typography>
-      </Box>)}
-    </Stack>
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>No answer yet: {plan.unanswered}</Typography>
-  </Paper>;
+  return (
+    <Paper component="section" aria-labelledby="whos-coming" sx={{ p: { xs: 2, sm: 3 } }}>
+      <Typography id="whos-coming" component="h2" variant="h6" gutterBottom>Who&apos;s coming</Typography>
+      <Stack component="ul" spacing={0.5} sx={stripedRows}>
+        {answerGroups(plan.people).map(group => <Box component="li" key={group.key} sx={{ overflowWrap: 'anywhere' }}>
+          <Typography component="h3" variant="subtitle2">{group.label} ({group.people.length})</Typography>
+          <Typography variant="body2">{group.people.map(personLabel).join(', ')}</Typography>
+        </Box>)}
+      </Stack>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mt: 1
+        }}>No answer yet: {plan.unanswered}</Typography>
+    </Paper>
+  );
 }

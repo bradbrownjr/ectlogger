@@ -43,9 +43,10 @@ const ChannelPlanEditor: React.FC<Props> = ({ plan, setPlan, frequencies }) => {
 
   if (entries.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary">
-        Select frequencies above to add them to the plan.
-      </Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Select frequencies above to add them to the plan.
+              </Typography>
     );
   }
 
@@ -85,18 +86,35 @@ const ChannelPlanEditor: React.FC<Props> = ({ plan, setPlan, frequencies }) => {
                 <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{label}</Typography>
                 {/* Shows when the frequency has an offset, tone or N/W, kept on one line */}
                 {details && (
-                  <Typography variant="caption" color="text.secondary" display="block" sx={{ whiteSpace: 'nowrap' }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      display: "block",
+                      whiteSpace: 'nowrap'
+                    }}>
                     {details}
                   </Typography>
                 )}
                 {f.description && (
-                  <Typography variant="caption" color="text.secondary" display="block" sx={{ overflowWrap: 'anywhere' }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      display: "block",
+                      overflowWrap: 'anywhere'
+                    }}>
                     {f.description}
                   </Typography>
                 )}
                 {/* Shows for an analog channel that looks like a repeater but has no offset or tone */}
                 {looksLikeRepeater(f) && (
-                  <Typography variant="caption" color="warning.main" display="block">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "warning.main",
+                      display: "block"
+                    }}>
                     No offset or tone. If this is a repeater, add them with the pencil in the frequency list.
                   </Typography>
                 )}

@@ -37,19 +37,27 @@ function ActivitiesPage({ teamId, activityId, plannedId }: { teamId: number; act
 
   // An activity draws its own title row, with its name in it.
   const allowed = team?.actions.see_tag_boards;
-  return <Stack spacing={2}>
-    {!(one && allowed) && <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-      {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
-      Activities
-      {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-    </Typography>}
-    {error && <Alert severity="error">{error}</Alert>}
-    {!team && !error && <Box><CircularProgress aria-label="Loading team" /></Box>}
-    {team && !allowed && <Alert severity="info">Only this team's members can see its activities.</Alert>}
-    {allowed && (plannedId ? <PlannedActivity key={plannedId} team={teamId} id={plannedId} locations={locations} />
-      : activityId ? <OneActivity key={activityId} team={teamId} id={activityId} locations={locations} />
-      : <ActivitiesList team={teamId} locations={locations} />)}
-  </Stack>;
+  return (
+    <Stack spacing={2}>
+      {!(one && allowed) && <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+        Activities
+        {!hasBar && team && <Typography
+          component="span"
+          variant="subtitle1"
+          sx={{
+            color: "text.secondary",
+            minWidth: 0
+          }}>{team.name}</Typography>}
+      </Typography>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {!team && !error && <Box><CircularProgress aria-label="Loading team" /></Box>}
+      {team && !allowed && <Alert severity="info">Only this team's members can see its activities.</Alert>}
+      {allowed && (plannedId ? <PlannedActivity key={plannedId} team={teamId} id={plannedId} locations={locations} />
+        : activityId ? <OneActivity key={activityId} team={teamId} id={activityId} locations={locations} />
+        : <ActivitiesList team={teamId} locations={locations} />)}
+    </Stack>
+  );
 }
 
 export default function TeamActivities() {

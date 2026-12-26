@@ -237,7 +237,9 @@ const MarkdownDocPanel: React.FC<MarkdownDocPanelProps> = ({
                 {allowHighlight && (
                   <Tooltip title="Highlight"><IconButton size="small" onClick={() => insertMarkdown('==', '==', 'highlighted text')}><HighlightIcon fontSize="small" /></IconButton></Tooltip>
                 )}
-                <Tooltip title="Link"><IconButton size="small" onClick={insertLink}><LinkIcon fontSize="small" /></IconButton></Tooltip>
+                <Tooltip title="Link"><IconButton size="small" onClick={insertLink}><LinkIcon sx={{
+                  fontSize: "small"
+                }} /></IconButton></Tooltip>
                 <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
                 <Tooltip title="Bullet list"><IconButton size="small" onClick={() => insertMarkdown('- ', '', 'List item', true)}><FormatListBulletedIcon fontSize="small" /></IconButton></Tooltip>
                 <Tooltip title="Numbered list"><IconButton size="small" onClick={() => insertMarkdown('1. ', '', 'List item', true)}><FormatListNumberedIcon fontSize="small" /></IconButton></Tooltip>
@@ -333,7 +335,9 @@ const MarkdownDocPanel: React.FC<MarkdownDocPanelProps> = ({
     return (
       <Box sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1.5, py: 0.5, backgroundColor: 'background.default', borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
-          <Typography variant="subtitle2" fontWeight="bold">{title}</Typography>
+          <Typography variant="subtitle2" sx={{
+            fontWeight: "bold"
+          }}>{title}</Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             {renderEditControls({ color: 'inherit' })}
             {!editing && (onDockedMinimize || onDockedRestore) && (
@@ -392,7 +396,9 @@ const MarkdownDocPanel: React.FC<MarkdownDocPanelProps> = ({
           className="drag-handle"
           sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1, bgcolor: 'primary.main', color: 'primary.contrastText', cursor: 'move', flexShrink: 0 }}
         >
-          <Typography variant="subtitle1" fontWeight="bold">{title}</Typography>
+          <Typography variant="subtitle1" sx={{
+            fontWeight: "bold"
+          }}>{title}</Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             {renderEditControls({ color: 'inherit' })}
             {!editing && onPopOut && (

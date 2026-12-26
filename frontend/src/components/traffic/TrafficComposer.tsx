@@ -375,7 +375,12 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
     return (
       <Box>
         {contextLabel && (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             {contextLabel}
           </Typography>
         )}
@@ -387,7 +392,9 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
                 <CardContent>
                   <Typography variant="subtitle1">{option.title}</Typography>
                   {option.description && (
-                    <Typography variant="body2" color="text.secondary">{option.description}</Typography>
+                    <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>{option.description}</Typography>
                   )}
                 </CardContent>
               </CardActionArea>
@@ -463,7 +470,12 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
       )}
       <Typography variant="h6" sx={{ mb: 2 }}>{selected.title}</Typography>
       {contextLabel && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           {contextLabel}
         </Typography>
       )}
@@ -478,12 +490,26 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
         <ToggleButton value="demo" sx={{ minHeight: 44 }}>Demo</ToggleButton>
       </ToggleButtonGroup>
       {testCategory === 'drill' && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2, mt: -1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 2,
+            mt: -1
+          }}>
           Simulates a real incident — logged and reported the same as real traffic, just labeled for after-action review.
         </Typography>
       )}
       {testCategory === 'demo' && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2, mt: -1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 2,
+            mt: -1
+          }}>
           Throwaway test data — you (or an admin) can delete it later, and it's excluded from reminders and reports.
         </Typography>
       )}
@@ -496,7 +522,13 @@ const TrafficComposer: React.FC<TrafficComposerProps> = ({
     return (
       <Box>
         {header}
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 2
+          }}>
           Field names come from the originating strip set for this net.
         </Typography>
         <TextField

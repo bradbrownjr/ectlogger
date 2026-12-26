@@ -24,7 +24,9 @@ export default function NewFrequencyDialog({ onClose, onAdded }: { onClose: () =
   return (
     <MemberDialog title="New frequency" action="Add" maxWidth="sm" busy={Boolean(action.busy)} error={action.error}
       disabled={!draft.frequency.trim() && !draft.network.trim()} onClose={onClose} onSubmit={add}>
-      <Typography variant="body2" color="text.secondary">It goes in the site's shared list, which every net can use.</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>It goes in the site's shared list, which every net can use.</Typography>
       <TextField select label="Mode" value={draft.mode} fullWidth onChange={(e) => set({ mode: e.target.value })}>
         {FREQUENCY_MODES.map((mode) => <MenuItem key={mode.value} value={mode.value}>{mode.label}</MenuItem>)}
       </TextField>

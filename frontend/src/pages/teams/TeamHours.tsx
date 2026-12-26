@@ -87,50 +87,56 @@ function TeamHoursPage() {
   const today = new Date().toLocaleDateString('en-CA');
   const shown = data ?? { first_day: today, last_day: today };
 
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
-    {/* ========== PAGE HEADER ========== */}
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-      <Typography variant="h4" component="h1" sx={titleSx}>
-        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={teamName ? `Back to ${teamName}` : 'Back to the team'} />}Hours
-        {!hasBar && teamName && <Typography component="span" variant="subtitle1" color="text.secondary">{teamName}</Typography>}
-      </Typography>
-      {/* Shows when the API lets this viewer download the file (team staff). */}
-      {data?.actions.export_csv && <Tooltip title="Download as CSV">
-        <span><IconButton aria-label="Download as CSV" disabled={downloading} onClick={() => void download()}
-          sx={{ minWidth: 44, minHeight: 44 }}>
-          {downloading ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon fontSize="small" />}
-        </IconButton></span>
-      </Tooltip>}
-    </Box>
+  return (
+    <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}><Stack spacing={2}>
+      {/* ========== PAGE HEADER ========== */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+        <Typography variant="h4" component="h1" sx={titleSx}>
+          {!hasBar && <BackArrow to={`/teams/${teamId}`} label={teamName ? `Back to ${teamName}` : 'Back to the team'} />}Hours
+          {!hasBar && teamName && <Typography component="span" variant="subtitle1" sx={{
+            color: "text.secondary"
+          }}>{teamName}</Typography>}
+        </Typography>
+        {/* Shows when the API lets this viewer download the file (team staff). */}
+        {data?.actions.export_csv && <Tooltip title="Download as CSV">
+          <span><IconButton aria-label="Download as CSV" disabled={downloading} onClick={() => void download()}
+            sx={{ minWidth: 44, minHeight: 44 }}>
+            {downloading ? <CircularProgress size={20} /> : <FileDownloadOutlinedIcon fontSize="small" />}
+          </IconButton></span>
+        </Tooltip>}
+      </Box>
 
-    {/* ========== PERIOD ========== */}
-    {!refused && <Paper sx={{ p: 2 }}><Stack spacing={1}>
-      <PeriodPicker period={period} shown={shown} thisYear={Number((data?.as_of ?? today).slice(0, 4))}
-        onChange={(next) => setParams(next ? { period: next } : {})} />
-      {data && <Typography variant="body2" color="text.secondary">
-        {recordDate(data.first_day)} to {recordDate(data.last_day)} · {zoneName(data.timezone)}
-      </Typography>}
-      {data && (data.actions.log_time || data.actions.monthly_report) && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        {/* Shows for anyone on the team: time they put in on their own. */}
-        {data.actions.log_time && <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }}
-          onClick={() => setDialog({ kind: 'log' })}>Log time</Button>}
-        {/* Shows when the API lets this viewer read the report (team staff). A chosen month carries over. */}
-        {data.actions.monthly_report && <Button component={RouterLink} variant="outlined" startIcon={<DescriptionOutlinedIcon />} sx={{ minHeight: 44 }}
-          to={`/teams/${teamId}/report${periodMode(period) === 'month' || period === 'last-month' ? `?month=${data.period}` : ''}`}>
-          Monthly report
-        </Button>}
-      </Box>}
-    </Stack></Paper>}
+      {/* ========== PERIOD ========== */}
+      {!refused && <Paper sx={{ p: 2 }}><Stack spacing={1}>
+        <PeriodPicker period={period} shown={shown} thisYear={Number((data?.as_of ?? today).slice(0, 4))}
+          onChange={(next) => setParams(next ? { period: next } : {})} />
+        {data && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          {recordDate(data.first_day)} to {recordDate(data.last_day)} · {zoneName(data.timezone)}
+        </Typography>}
+        {data && (data.actions.log_time || data.actions.monthly_report) && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {/* Shows for anyone on the team: time they put in on their own. */}
+          {data.actions.log_time && <Button variant="contained" startIcon={<AddIcon />} sx={{ minHeight: 44 }}
+            onClick={() => setDialog({ kind: 'log' })}>Log time</Button>}
+          {/* Shows when the API lets this viewer read the report (team staff). A chosen month carries over. */}
+          {data.actions.monthly_report && <Button component={RouterLink} variant="outlined" startIcon={<DescriptionOutlinedIcon />} sx={{ minHeight: 44 }}
+            to={`/teams/${teamId}/report${periodMode(period) === 'month' || period === 'last-month' ? `?month=${data.period}` : ''}`}>
+            Monthly report
+          </Button>}
+        </Box>}
+      </Stack></Paper>}
 
-    {downloadError && <Alert severity="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}
-    {current?.error && <Alert severity="error">{current.error}</Alert>}
-    {!current && <CircularProgress aria-label="Loading hours" />}
-    {data && <HoursReport key={data.period} teamId={id} data={data} actions={{
-      onEdit: (entry) => setDialog({ kind: 'log', entry }), onRemove: (entry) => setDialog({ kind: 'remove', entry }),
-    }} />}
-    {data && dialog?.kind === 'log' && <TimeEntryDialog teamId={id} zone={data.timezone} today={data.as_of.slice(0, 10)} entry={dialog.entry}
-      onClose={() => setDialog(undefined)} onSaved={saved} />}
-    {dialog?.kind === 'remove' && dialog.entry && <RemoveEntryDialog teamId={id} entry={dialog.entry}
-      onClose={() => setDialog(undefined)} onSaved={saved} />}
-  </Stack></Container>;
+      {downloadError && <Alert severity="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}
+      {current?.error && <Alert severity="error">{current.error}</Alert>}
+      {!current && <CircularProgress aria-label="Loading hours" />}
+      {data && <HoursReport key={data.period} teamId={id} data={data} actions={{
+        onEdit: (entry) => setDialog({ kind: 'log', entry }), onRemove: (entry) => setDialog({ kind: 'remove', entry }),
+      }} />}
+      {data && dialog?.kind === 'log' && <TimeEntryDialog teamId={id} zone={data.timezone} today={data.as_of.slice(0, 10)} entry={dialog.entry}
+        onClose={() => setDialog(undefined)} onSaved={saved} />}
+      {dialog?.kind === 'remove' && dialog.entry && <RemoveEntryDialog teamId={id} entry={dialog.entry}
+        onClose={() => setDialog(undefined)} onSaved={saved} />}
+    </Stack></Container>
+  );
 }

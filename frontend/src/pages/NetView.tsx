@@ -2193,7 +2193,9 @@ const NetView: React.FC = () => {
                             <Box key={idx} sx={{ mb: 1 }}>
                               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                                 <Typography variant="body2">{result.response}</Typography>
-                                <Typography variant="body2" color="text.secondary">{result.count} ({percentage.toFixed(0)}%)</Typography>
+                                <Typography variant="body2" sx={{
+                                  color: "text.secondary"
+                                }}>{result.count} ({percentage.toFixed(0)}%)</Typography>
                               </Box>
                               <Box sx={{ width: '100%', backgroundColor: 'action.hover', borderRadius: 1, height: 8 }}>
                                 <Box sx={{ width: `${percentage}%`, backgroundColor: 'primary.main', borderRadius: 1, height: '100%' }} />

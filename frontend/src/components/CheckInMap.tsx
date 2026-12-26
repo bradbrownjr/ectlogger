@@ -511,7 +511,9 @@ const CheckInMap: React.FC<CheckInMapProps> = ({ open, onClose, checkIns, netNam
           gap: 2
         }}>
           <CircularProgress />
-          <Typography color="text.secondary">
+          <Typography sx={{
+            color: "text.secondary"
+          }}>
             Parsing locations and geocoding addresses...
           </Typography>
         </Box>
@@ -525,10 +527,17 @@ const CheckInMap: React.FC<CheckInMapProps> = ({ open, onClose, checkIns, netNam
           gap: 2,
           p: 2,
         }}>
-          <Typography variant="h6" color="text.secondary">
+          <Typography variant="h6" sx={{
+            color: "text.secondary"
+          }}>
             No mappable locations found
           </Typography>
-          <Typography color="text.secondary" sx={{ maxWidth: 400, textAlign: 'center' }}>
+          <Typography
+            sx={{
+              color: "text.secondary",
+              maxWidth: 400,
+              textAlign: 'center'
+            }}>
             Check-ins need a location in one of these formats: GPS coordinates,
             Maidenhead grid square, UTM, MGRS, or City/State address.
           </Typography>
@@ -585,10 +594,17 @@ const CheckInMap: React.FC<CheckInMapProps> = ({ open, onClose, checkIns, netNam
                       {checkIn.name && (
                         <Typography variant="body2">{checkIn.name}</Typography>
                       )}
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>
                         {checkIn.location}
                       </Typography>
-                      <Typography variant="caption" display="block" color="text.secondary">
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          display: "block",
+                          color: "text.secondary"
+                        }}>
                         ({parsedLocation.type})
                       </Typography>
                     </Box>

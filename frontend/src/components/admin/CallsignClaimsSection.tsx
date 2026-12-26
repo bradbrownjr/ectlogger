@@ -53,14 +53,24 @@ const CallsignClaimsSection: React.FC<{ userId: number }> = ({ userId }) => {
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Teams joined by callsign</Typography>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 1
+        }}>
         Spots on net staff lists and rotations this account took over by its callsign, or is waiting for a schedule's manager to confirm.
       </Typography>
       {error && <Typography variant="body2" color="error">{error}</Typography>}
       {claims.map((claim) => (
         <Box key={claim.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 0.5 }}>
-          <Typography variant="body2" fontWeight="bold">{claim.callsign}</Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            fontWeight: "bold"
+          }}>{claim.callsign}</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             {claim.schedule_name || 'Deleted schedule'}
             {claim.status === 'linked' && `, ${claim.entries} ${claim.entries === 1 ? 'entry' : 'entries'}`}
             {`, ${new Date(claim.claimed_at).toLocaleDateString()}`}

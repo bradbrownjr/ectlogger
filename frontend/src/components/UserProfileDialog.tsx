@@ -101,7 +101,11 @@ const UserProfileDialog: React.FC<UserProfileDialogProps> = ({ userId, callsign,
         )}
 
         {!loading && !popup && (userId || callsign) && (
-          <Typography color="text.secondary" sx={{ py: 2 }}>
+          <Typography
+            sx={{
+              color: "text.secondary",
+              py: 2
+            }}>
             Could not load profile.
           </Typography>
         )}
@@ -128,7 +132,9 @@ const UserProfileDialog: React.FC<UserProfileDialogProps> = ({ userId, callsign,
                   {popup.callsign}
                 </Typography>
                 {popup.name && (
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>
                     {popup.name}
                   </Typography>
                 )}
@@ -173,11 +179,15 @@ const UserProfileDialog: React.FC<UserProfileDialogProps> = ({ userId, callsign,
             <Box sx={{ display: 'flex', gap: 3, mb: 2 }}>
               <Box sx={{ textAlign: 'center' }}>
                 <Typography variant="h6" sx={{ lineHeight: 1 }}>{popup.total_check_ins}</Typography>
-                <Typography variant="caption" color="text.secondary">Check-ins</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Check-ins</Typography>
               </Box>
               <Box sx={{ textAlign: 'center' }}>
                 <Typography variant="h6" sx={{ lineHeight: 1 }}>{popup.unique_nets}</Typography>
-                <Typography variant="caption" color="text.secondary">Nets</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Nets</Typography>
               </Box>
             </Box>
 
@@ -191,7 +201,12 @@ const UserProfileDialog: React.FC<UserProfileDialogProps> = ({ userId, callsign,
                       <Typography variant="body2" noWrap sx={{ flex: 1, mr: 2 }}>
                         {n.net_name}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          flexShrink: 0
+                        }}>
                         {formatDate(n.date)}
                       </Typography>
                     </Box>
@@ -210,7 +225,12 @@ const UserProfileDialog: React.FC<UserProfileDialogProps> = ({ userId, callsign,
                       <Typography variant="body2" noWrap sx={{ flex: 1, mr: 2 }}>
                         {n.net_name}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          flexShrink: 0
+                        }}>
                         {n.check_in_count}x
                       </Typography>
                     </Box>

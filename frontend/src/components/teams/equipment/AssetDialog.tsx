@@ -120,7 +120,9 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
           }} />
         </Stack>}
       </>}
-      {asset && <Typography variant="body2" color="text.secondary">To change the owner, open the item and use Transfer ownership.</Typography>}
+      {asset && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>To change the owner, open the item and use Transfer ownership.</Typography>}
 
       {/* ---------- Its state ---------- */}
       <TextField select label="Condition" value={draft.condition} onChange={(e) => set('condition', e.target.value as AssetDraft['condition'])} fullWidth>
@@ -143,7 +145,9 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
       {/* Shows for Other place: anything that is not on the team's list. */}
       {placeValue === 'other' && field('usual_location', 'Other place', { inputProps: { maxLength: 200 } })}
       {/* Adding a loose item: who has it now, if anyone. An item in a kit is held with the kit. */}
-      {!asset && (inKit ? <Typography variant="body2" color="text.secondary">An item inside a kit is held with the kit.</Typography> : <>
+      {!asset && (inKit ? <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>An item inside a kit is held with the kit.</Typography> : <>
         <TextField select label="With a member now" value={draft.held_by_membership_id ?? ''} fullWidth
           onChange={(e) => set('held_by_membership_id', e.target.value === '' ? null : Number(e.target.value))}>
           <MenuItem value="">No one</MenuItem>
@@ -158,7 +162,9 @@ export default function AssetDialog({ teamId, asset, parentId, register, onClose
         </Stack>}
       </>)}
       {/* Editing: where it is and who has it are on the item's page. */}
-      {asset && <Typography variant="body2" color="text.secondary">To change where it is or who has it, open the item and use Check out, Transfer or Return.</Typography>}
+      {asset && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>To change where it is or who has it, open the item and use Check out, Transfer or Return.</Typography>}
       {details && field('notes', 'Notes', { multiline: true, minRows: 2, inputProps: { maxLength: 20000 } })}
     </MemberDialog>
   );

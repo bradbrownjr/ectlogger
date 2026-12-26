@@ -22,7 +22,9 @@ export const SiteGroups: React.FC<{ groups: BoardGroup[]; dense?: boolean }> = (
         {i > 0 && <Divider sx={{ mb: dense ? 0.5 : 1 }} />}
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="subtitle2" component="h3">{group.label}</Typography>
-          {group.detail && <Typography variant="caption" color="text.secondary">{group.detail}</Typography>}
+          {group.detail && <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>{group.detail}</Typography>}
           <Typography variant="caption" color={group.stations.length ? 'text.secondary' : 'warning.main'} sx={{ ml: 'auto' }}>
             {group.stations.length ? `${group.stations.length} station${group.stations.length === 1 ? '' : 's'}` : 'Nobody here'}
           </Typography>

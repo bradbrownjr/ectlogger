@@ -132,7 +132,13 @@ const AnnouncementsPanel: React.FC<AnnouncementsPanelProps> = ({
             sx={{ '& .MuiInputBase-root': { fontFamily: 'monospace' } }}
           />
 
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              mt: 1,
+              display: 'block'
+            }}>
             {footerCaption ?? `${announcements.length} characters • Supports Markdown formatting`}
           </Typography>
         </>

@@ -44,7 +44,9 @@ function ActivityPlace({ teamId, data, activity, busy, save }: {
           </TextField>
           : <Typography variant="body2">{rowLabel(activity.row, data.categories)}</Typography>}
         {/* Why it is where it is, or why it was left off. */}
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {activity.row === 'off' ? `Left off: ${activity.reason ?? ''}`
             : activity.moved ? `Moved here. ECTLogger would use ${rowLabel(activity.default_row, data.categories)}.`
               : activity.why}
@@ -70,13 +72,20 @@ export default function ReportActivities({ teamId, data, busy, save }: {
   busy: boolean;
   save: Save;
 }) {
-  return <Paper component="section" aria-label="Activities" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
-    <Typography variant="h6" component="h2">Activities</Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-      Choose where each one is counted. A net and the activity linked to it are one line.
-    </Typography>
-    <ManagementList items={data.activities} label="activities" empty="No nets or activities in this month."
-      matches={(activity, query) => `${activity.name} ${activity.date} ${recordDate(activity.date)}`.toLocaleLowerCase().includes(query)}
-      render={(activity) => <ActivityPlace key={activity.key} teamId={teamId} data={data} activity={activity} busy={busy} save={save} />} />
-  </Paper>;
+  return (
+    <Paper component="section" aria-label="Activities" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+      <Typography variant="h6" component="h2">Activities</Typography>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 1
+        }}>
+        Choose where each one is counted. A net and the activity linked to it are one line.
+      </Typography>
+      <ManagementList items={data.activities} label="activities" empty="No nets or activities in this month."
+        matches={(activity, query) => `${activity.name} ${activity.date} ${recordDate(activity.date)}`.toLocaleLowerCase().includes(query)}
+        render={(activity) => <ActivityPlace key={activity.key} teamId={teamId} data={data} activity={activity} busy={busy} save={save} />} />
+    </Paper>
+  );
 }

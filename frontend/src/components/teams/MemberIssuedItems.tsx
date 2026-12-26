@@ -25,10 +25,14 @@ const line = (item: TeamIssuedItem) => issuedItemLine(item, recordDate);
 // ========== ONE ITEM'S TEXT ==========
 // The one line, and under it the staff note when the API sent one (staff over the record only).
 function ItemText({ item, onOpen }: { item: TeamIssuedItem; onOpen?: () => void }) {
-  return <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-    <Typography color={item.returned_on ? 'text.secondary' : undefined}><TitleLink onClick={onOpen}>{line(item)}</TitleLink></Typography>
-    {item.note && <Typography variant="body2" color="text.secondary">{item.note}</Typography>}
-  </Box>;
+  return (
+    <Box sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
+      <Typography color={item.returned_on ? 'text.secondary' : undefined}><TitleLink onClick={onOpen}>{line(item)}</TitleLink></Typography>
+      {item.note && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{item.note}</Typography>}
+    </Box>
+  );
 }
 
 // ========== READ-ONLY LIST ==========
@@ -146,33 +150,48 @@ export default function MemberIssuedItems({ teamId, member, onChanged }: {
   // One line per item, its actions as icon buttons at the end of the line (as on the equipment list).
   const iconAction = (item: TeamIssuedItem, label: string, icon: JSX.Element, onClick: () => void, color?: 'error') =>
     <Tooltip title={label}><span><IconButton aria-label={`${label}: ${line(item)}`} color={color} disabled={busy} onClick={onClick}>{icon}</IconButton></span></Tooltip>;
-  return <Stack spacing={1}>
-    {items.length ? items.map((item) => <Stack key={item.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-      <ItemText item={item} onOpen={() => open({ kind: 'edit', item })} />
-      <Stack direction="row" flexShrink={0}>
-        {iconAction(item, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', item }))}
-        {/* Only an item still out can be marked returned. */}
-        {!item.returned_on && iconAction(item, 'Mark returned', <AssignmentReturnOutlinedIcon />, () => open({ kind: 'return', item }))}
-        {iconAction(item, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', item }), 'error')}
-      </Stack>
-    </Stack>) : <Typography color="text.secondary">No items recorded.</Typography>}
-    <Box><Button {...action} onClick={() => open({ kind: 'add' })}>Add an item</Button></Box>
+  return (
+    <Stack spacing={1}>
+      {items.length ? items.map((item) => <Stack
+        key={item.id}
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between"
+        }}>
+        <ItemText item={item} onOpen={() => open({ kind: 'edit', item })} />
+        <Stack direction="row" sx={{
+          flexShrink: 0
+        }}>
+          {iconAction(item, 'Edit', <EditOutlinedIcon />, () => open({ kind: 'edit', item }))}
+          {/* Only an item still out can be marked returned. */}
+          {!item.returned_on && iconAction(item, 'Mark returned', <AssignmentReturnOutlinedIcon />, () => open({ kind: 'return', item }))}
+          {iconAction(item, 'Remove', <DeleteOutlineIcon />, () => open({ kind: 'remove', item }), 'error')}
+        </Stack>
+      </Stack>) : <Typography sx={{
+        color: "text.secondary"
+      }}>No items recorded.</Typography>}
+      <Box><Button {...action} onClick={() => open({ kind: 'add' })}>Add an item</Button></Box>
 
-    {dialog?.kind === 'add' && <ItemDialog {...dialogProps}
-      onSubmit={(draft) => submit(() => teamApi.addIssuedItem(teamId, member.id, {
-        version, kind: draft.kind as TeamIssuedItemKind, ...issuedItemBody(draft),
-      }), 'Could not add the item.')} />}
-    {dialog?.kind === 'edit' && <ItemDialog item={dialog.item} {...dialogProps}
-      onSubmit={(draft) => submit(() => teamApi.updateIssuedItem(teamId, member.id, dialog.item.id, { version, ...issuedItemBody(draft) }),
-        'Could not save the item.')} />}
-    {dialog?.kind === 'return' && <ReturnDialog item={dialog.item} {...dialogProps}
-      onSubmit={(on) => submit(() => teamApi.returnIssuedItem(teamId, member.id, dialog.item.id, { version, returned_on: on }),
-        'Could not mark the item returned.')} />}
-    {dialog?.kind === 'remove' && <MemberDialog title="Remove this item?" action="Remove" color="error" {...dialogProps}
-      onSubmit={() => submit(() => teamApi.removeIssuedItem(teamId, member.id, dialog.item.id, version), 'Could not remove the item.')}>
-      <Typography>{line(dialog.item)}</Typography>
-      <Typography variant="body2" color="text.secondary">Remove an item recorded by mistake. When an item comes back, mark it returned instead.</Typography>
-    </MemberDialog>}
-    {error && !dialog && <TeamError message={error} onReload={reload} />}
-  </Stack>;
+      {dialog?.kind === 'add' && <ItemDialog {...dialogProps}
+        onSubmit={(draft) => submit(() => teamApi.addIssuedItem(teamId, member.id, {
+          version, kind: draft.kind as TeamIssuedItemKind, ...issuedItemBody(draft),
+        }), 'Could not add the item.')} />}
+      {dialog?.kind === 'edit' && <ItemDialog item={dialog.item} {...dialogProps}
+        onSubmit={(draft) => submit(() => teamApi.updateIssuedItem(teamId, member.id, dialog.item.id, { version, ...issuedItemBody(draft) }),
+          'Could not save the item.')} />}
+      {dialog?.kind === 'return' && <ReturnDialog item={dialog.item} {...dialogProps}
+        onSubmit={(on) => submit(() => teamApi.returnIssuedItem(teamId, member.id, dialog.item.id, { version, returned_on: on }),
+          'Could not mark the item returned.')} />}
+      {dialog?.kind === 'remove' && <MemberDialog title="Remove this item?" action="Remove" color="error" {...dialogProps}
+        onSubmit={() => submit(() => teamApi.removeIssuedItem(teamId, member.id, dialog.item.id, version), 'Could not remove the item.')}>
+        <Typography>{line(dialog.item)}</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Remove an item recorded by mistake. When an item comes back, mark it returned instead.</Typography>
+      </MemberDialog>}
+      {error && !dialog && <TeamError message={error} onReload={reload} />}
+    </Stack>
+  );
 }

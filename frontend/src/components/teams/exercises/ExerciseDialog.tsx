@@ -83,7 +83,9 @@ export default function ExerciseDialog({ team, kind, id, name, dismiss, done }: 
         </Box>
         {/* A suggestion from its net. Nothing is filled in until it is chosen. */}
         {!!data.filed_messages && <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1 }}>
-          <Typography variant="body2" color="text.secondary">Drill messages logged on the net: {data.filed_messages}</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Drill messages logged on the net: {data.filed_messages}</Typography>
           <Button size="small" disabled={busy || passed === String(data.filed_messages)} sx={{ minHeight: 44 }}
             onClick={() => setPassed(String(data.filed_messages))}>Use {data.filed_messages}</Button>
         </Box>}

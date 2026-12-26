@@ -32,7 +32,9 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
 
   return (
     <Stack spacing={3}>
-      <Typography color="text.secondary">Choose what each column of your file holds. Columns set to "Don't import" are left out.</Typography>
+      <Typography sx={{
+        color: "text.secondary"
+      }}>Choose what each column of your file holds. Columns set to "Don't import" are left out.</Typography>
 
       {/* ========== KEY COLUMN ========== */}
       {/* Capabilities are found by their station, radio plans by their name. */}
@@ -46,9 +48,15 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
       {/* ========== COLUMNS ========== */}
       <Stack spacing={1} component="ul" aria-label="Columns in the file" sx={{ listStyle: 'none', p: 0, m: 0 }}>
         <Box component="li" aria-hidden sx={{ display: { xs: 'none', md: 'grid' }, gridTemplateColumns: rowSx.gridTemplateColumns, gap: 2, px: 1.5 }}>
-          <Typography variant="body2" color="text.secondary">Column in your file</Typography>
-          <Typography variant="body2" color="text.secondary">First values</Typography>
-          <Typography variant="body2" color="text.secondary">Holds</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Column in your file</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>First values</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Holds</Typography>
         </Box>
         {detail.headers.map((header) => {
           const samples = columnSamples(detail.headers, detail.sample_rows, header);
@@ -56,7 +64,12 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
           return (
             <Box component="li" key={header} sx={rowSx}>
               <Typography sx={{ overflowWrap: 'anywhere', fontWeight: 500 }}>{header}</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  overflowWrap: 'anywhere'
+                }}>
                 {samples.length
                   ? samples.map((sample, i) => <span key={i}>{i > 0 && ' | '}<SensitiveText text={sample} /></span>)
                   : 'No values in the first rows'}
@@ -85,7 +98,9 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
           onChange={(event) => onDateFormat(event.target.value as TeamImportMapping['date_format'])}>
           {DATE_FORMATS.map((item) => <FormControlLabel key={item.value} value={item.value} control={<Radio />} label={item.label} />)}
         </RadioGroup>
-        <Typography variant="body2" color="text.secondary">How the dates in your file are written.</Typography>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>How the dates in your file are written.</Typography>
       </FormControl>}
 
       {/* ========== UPDATE POLICY ========== */}
@@ -96,7 +111,9 @@ export default function ColumnsStep({ detail, columns, dateFormat, updatePolicy,
           onChange={(event) => onUpdatePolicy(event.target.value as TeamImportMapping['update_policy'])}>
           {UPDATE_POLICIES.map((item) => <FormControlLabel key={item.value} value={item.value} control={<Radio />}
             label={<><Typography component="span">{item.label}</Typography>
-              <Typography variant="body2" color="text.secondary">{item.caption}</Typography></>} />)}
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{item.caption}</Typography></>} />)}
         </RadioGroup>
       </FormControl>}
     </Stack>

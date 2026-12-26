@@ -132,7 +132,12 @@ function Editor({ teamId, planId }: { teamId: number; planId?: number }) {
           {/* ---------- Listening windows ---------- */}
           <Box role="group" aria-label="Listening windows">
             <Typography variant="subtitle2">Listening windows</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Times are {zoneName(timeZone)}, from the team's settings.</Typography>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 1
+              }}>Times are {zoneName(timeZone)}, from the team's settings.</Typography>
             <Stack spacing={1.5}>
               {draft.windows.map((window, index) => <Box key={index} sx={{ display: 'grid', gap: 1, alignItems: 'center', gridTemplateColumns: { xs: '1fr 1fr 44px', sm: '1fr 150px 150px 44px' } }}>
                 <TextField label="When" value={window.when ?? ''} placeholder="First ten minutes of each hour" sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} onChange={(e) => setWindow(index, { when: e.target.value })} slotProps={{
@@ -162,22 +167,28 @@ function Editor({ teamId, planId }: { teamId: number; planId?: number }) {
         <SharedNotes entries={draft.entries} />
         {PLAN_ROLES.map(({ value: role, label }) => {
           const lines = draft.entries.filter((entry) => entry.role === role);
-          return <Paper key={role} component="section" aria-label={label} sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={1.5} alignItems="stretch">
-            <Typography variant="h6" component="h2">{label}</Typography>
-            {lines.map((entry, index) => <PlanEntryFields key={entry.key} entry={entry} label={`${label} ${index + 1}`} frequencies={frequencies}
-              known={draft.entries.flatMap((other) => other.depends_on)} first={index === 0} last={index === lines.length - 1}
-              onChange={(change) => setLine(entry.key, change)} onMove={(delta) => moveLine(role, index, delta)}
-              onRemove={() => set({ entries: draft.entries.filter((other) => other.key !== entry.key) })}
-              onNewFrequency={() => setAdding(entry.key)} />)}
-            {/* Hidden at the limit that keeps the card on one page. */}
-            {draft.entries.length < PLAN_LIMITS.entries && <Button startIcon={<AddIcon />} sx={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => addLine(role)}>Add {label.toLowerCase()}</Button>}
-          </Stack></Paper>;
+          return (
+            <Paper key={role} component="section" aria-label={label} sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={1.5} sx={{
+              alignItems: "stretch"
+            }}>
+              <Typography variant="h6" component="h2">{label}</Typography>
+              {lines.map((entry, index) => <PlanEntryFields key={entry.key} entry={entry} label={`${label} ${index + 1}`} frequencies={frequencies}
+                known={draft.entries.flatMap((other) => other.depends_on)} first={index === 0} last={index === lines.length - 1}
+                onChange={(change) => setLine(entry.key, change)} onMove={(delta) => moveLine(role, index, delta)}
+                onRemove={() => set({ entries: draft.entries.filter((other) => other.key !== entry.key) })}
+                onNewFrequency={() => setAdding(entry.key)} />)}
+              {/* Hidden at the limit that keeps the card on one page. */}
+              {draft.entries.length < PLAN_LIMITS.entries && <Button startIcon={<AddIcon />} sx={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => addLine(role)}>Add {label.toLowerCase()}</Button>}
+            </Stack></Paper>
+          );
         })}
 
         {/* ========== SAVE ========== */}
         {problem && <Alert severity="error">{problem}</Alert>}
         {action.error && <TeamError message={action.error} onReload={() => window.location.reload()} />}
-        <Stack direction="row" spacing={1} justifyContent="flex-end">
+        <Stack direction="row" spacing={1} sx={{
+          justifyContent: "flex-end"
+        }}>
           <Button component={RouterLink} to={back} variant="outlined" color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
           <Button type="submit" variant="contained" disabled={Boolean(action.busy)} sx={{ minHeight: 44 }}>Save draft</Button>
         </Stack>

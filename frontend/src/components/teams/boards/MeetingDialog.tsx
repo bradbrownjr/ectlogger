@@ -200,7 +200,9 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
                 inputLabel: { shrink: true }
               }} />)}
           </Box>
-          <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>
           {/* Shows as soon as the end typed is later than now, before anyone fills in the rest. */}
           {notOver(window, zone) && <Alert severity="warning" action={startInstead && <Button color="inherit"
             onClick={() => startInstead({ kind, name, place, purposes: chosen, training_session: session })}>Start it now</Button>}>
@@ -229,7 +231,9 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
           <Button variant="outlined" onClick={() => setPeople(current => [...current, ...returning])}>
             Everyone who came last time ({returning.length})
           </Button>
-          <Typography variant="body2" color="text.secondary">From the {sheetDate(last.date)} activity of this name.</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>From the {sheetDate(last.date)} activity of this name.</Typography>
         </Box>}
         <Autocomplete multiple disableCloseOnSelect options={choices} value={people} onChange={(_, value) => setPeople(value)}
           getOptionLabel={personLabel} getOptionKey={person => person.membership_id} renderValue={() => null}
@@ -237,7 +241,9 @@ export default function MeetingDialog({ team, mode, board, locations, names = []
           renderOption={({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key?: React.Key }, person, { selected }) =>
             <li key={key} {...props}><Checkbox checked={selected} sx={{ mr: 1 }} />{personLabel(person)}</li>}
           renderInput={params => <TextField {...params} label="Add people by name or callsign" />} />
-        {!!(people.length + guests.length) && <Typography variant="body2" color="text.secondary">
+        {!!(people.length + guests.length) && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           Leave a time blank to use the activity's. Travel is round trip, in minutes.
         </Typography>}
         <Stack component="ul" sx={stripedRows}>

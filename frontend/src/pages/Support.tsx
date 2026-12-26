@@ -39,49 +39,58 @@ function Figures({ about }: { about: Extract<SupportPublic, { open: true }> }) {
   const show = (cents: number) => money(cents, about.currency);
   const year = totalYearCents(about.costs);
   const soFar = yearSoFar(about.donations);
-  return <>
-    {about.message && <Typography sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{about.message}</Typography>}
-    <Box>
-      <Button variant="contained" href={kofiAddress(about.kofi_name)} target="_blank" rel="noopener noreferrer" sx={{ minHeight: 44 }}>Donate on Ko-fi</Button>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>You can give once or monthly, any amount you like.</Typography>
-    </Box>
+  return (
+    <>
+      {about.message && <Typography sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{about.message}</Typography>}
+      <Box>
+        <Button variant="contained" href={kofiAddress(about.kofi_name)} target="_blank" rel="noopener noreferrer" sx={{ minHeight: 44 }}>Donate on Ko-fi</Button>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 1
+          }}>You can give once or monthly, any amount you like.</Typography>
+      </Box>
 
-    {/* ---------- What it costs: a yearly cost shows its twelfth, and a monthly one its year ---------- */}
-    {about.costs.length > 0 && <Box component="section" aria-labelledby="support-costs">
-      <Typography variant="h6" component="h2" id="support-costs">What it costs</Typography>
-      <TableContainer>
-        <Table size="small" aria-labelledby="support-costs" sx={CELLS}>
-          <TableHead><TableRow><TableCell>For</TableCell><TableCell align="right">A month</TableCell><TableCell align="right">A year</TableCell></TableRow></TableHead>
-          <TableBody>{about.costs.map((cost, i) => <TableRow key={i}>
-            <TableCell component="th" scope="row" sx={{ overflowWrap: 'anywhere' }}>
-              {cost.name}
-              {cost.note && <Typography variant="body2" color="text.secondary">{cost.note}</Typography>}
-            </TableCell>
-            <TableCell align="right">{show(yearCents(cost) / 12)}</TableCell>
-            <TableCell align="right">{show(yearCents(cost))}</TableCell>
-          </TableRow>)}</TableBody>
-          <TableFooter><TableRow sx={{ '& .MuiTableCell-root': { color: 'text.primary', fontSize: '0.875rem', fontWeight: 600 } }}>
-            <TableCell component="th" scope="row">Total</TableCell>
-            <TableCell align="right">{show(year / 12)}</TableCell>
-            <TableCell align="right">{show(year)}</TableCell>
-          </TableRow></TableFooter>
-        </Table>
-      </TableContainer>
-    </Box>}
+      {/* ---------- What it costs: a yearly cost shows its twelfth, and a monthly one its year ---------- */}
+      {about.costs.length > 0 && <Box component="section" aria-labelledby="support-costs">
+        <Typography variant="h6" component="h2" id="support-costs">What it costs</Typography>
+        <TableContainer>
+          <Table size="small" aria-labelledby="support-costs" sx={CELLS}>
+            <TableHead><TableRow><TableCell>For</TableCell><TableCell align="right">A month</TableCell><TableCell align="right">A year</TableCell></TableRow></TableHead>
+            <TableBody>{about.costs.map((cost, i) => <TableRow key={i}>
+              <TableCell component="th" scope="row" sx={{ overflowWrap: 'anywhere' }}>
+                {cost.name}
+                {cost.note && <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>{cost.note}</Typography>}
+              </TableCell>
+              <TableCell align="right">{show(yearCents(cost) / 12)}</TableCell>
+              <TableCell align="right">{show(yearCents(cost))}</TableCell>
+            </TableRow>)}</TableBody>
+            <TableFooter><TableRow sx={{ '& .MuiTableCell-root': { color: 'text.primary', fontSize: '0.875rem', fontWeight: 600 } }}>
+              <TableCell component="th" scope="row">Total</TableCell>
+              <TableCell align="right">{show(year / 12)}</TableCell>
+              <TableCell align="right">{show(year)}</TableCell>
+            </TableRow></TableFooter>
+          </Table>
+        </TableContainer>
+      </Box>}
 
-    {/* ---------- Donations: only the months somebody entered, since a blank isn't zero ---------- */}
-    {about.donations.length > 0 && <Box component="section" aria-labelledby="support-donations">
-      <Typography variant="h6" component="h2" id="support-donations">Donations</Typography>
-      {soFar !== null && <Typography sx={{ mb: 1 }}>{show(soFar)} so far in {new Date().getFullYear()}.</Typography>}
-      <TableContainer>
-        <Table size="small" aria-labelledby="support-donations" sx={CELLS}>
-          <TableHead><TableRow><TableCell>Month</TableCell><TableCell align="right">Received</TableCell></TableRow></TableHead>
-          <TableBody>{about.donations.map(({ month, amount_cents }) => <TableRow key={month}>
-            <TableCell component="th" scope="row">{monthName(month)}</TableCell>
-            <TableCell align="right">{show(amount_cents)}</TableCell>
-          </TableRow>)}</TableBody>
-        </Table>
-      </TableContainer>
-    </Box>}
-  </>;
+      {/* ---------- Donations: only the months somebody entered, since a blank isn't zero ---------- */}
+      {about.donations.length > 0 && <Box component="section" aria-labelledby="support-donations">
+        <Typography variant="h6" component="h2" id="support-donations">Donations</Typography>
+        {soFar !== null && <Typography sx={{ mb: 1 }}>{show(soFar)} so far in {new Date().getFullYear()}.</Typography>}
+        <TableContainer>
+          <Table size="small" aria-labelledby="support-donations" sx={CELLS}>
+            <TableHead><TableRow><TableCell>Month</TableCell><TableCell align="right">Received</TableCell></TableRow></TableHead>
+            <TableBody>{about.donations.map(({ month, amount_cents }) => <TableRow key={month}>
+              <TableCell component="th" scope="row">{monthName(month)}</TableCell>
+              <TableCell align="right">{show(amount_cents)}</TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
+        </TableContainer>
+      </Box>}
+    </>
+  );
 }

@@ -46,50 +46,75 @@ export default function ApplicationsPanel({ teamId, members, preferUtc, onChange
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
 
-  return <Stack spacing={2}>
-    {/* Shows while the queue is loading or if the request fails. */}
-    {error && <Alert severity="error"><SensitiveText text={error} /></Alert>}
-    {!applications && !error && <CircularProgress aria-label="Loading applications" size={24} />}
-    {applications?.length === 0 && <Typography color="text.secondary">No pending applications.</Typography>}
-    {/* ========== SEARCH AND APPLICATION SUMMARIES ========== */}
-    {!!applications?.length && <>
-      <AdminFilterBar value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Search applications" />
-      {!filtered.length && <Typography align="center" color="text.secondary">No applications match “{query}”.</Typography>}
-      <Stack spacing={1.5} divider={<Divider />}>
-        {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((item) => <Stack key={item.id} spacing={1}>
-          <Stack direction="row" alignItems="baseline" spacing={{ xs: 1, sm: 2 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ width: { xs: 86, sm: 100 }, flexShrink: 0 }}>
-              {item.submitted_at ? formatDate(item.submitted_at, preferUtc) : 'Unknown date'}
-            </Typography>
-            <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography fontWeight={500}><TitleLink onClick={() => setSelected(item)}>{item.name || 'Applicant'}</TitleLink></Typography>
-              {item.interests && <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{item.interests}</Typography>}
-            </Box>
-          </Stack>
-          <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap">
-            {applicationSectionChips(item.sections).map(({ id, label, state }) =>
-              <Chip key={id} size="small" label={label} variant={state === 'answered' ? 'filled' : 'outlined'}
-                color={state === 'answered' ? 'success' : 'default'} />)}
-          </Stack>
-          <Box><Button color="inherit" variant="outlined" sx={touchTarget} aria-label={`Review application from ${item.name || 'applicant'}`}
-            onClick={() => setSelected(item)}>Review</Button></Box>
-        </Stack>)}
-      </Stack>
-      {pageCount > 1
-        ? <Pagination count={pageCount} page={currentPage} onChange={(_, value) => setPage(value)} size="small" color="primary" />
-        : filtered.length > 0 && <Typography variant="body2" color="text.secondary">
-          {filtered.length} {filtered.length === 1 ? 'application' : 'applications'}
-        </Typography>}
-    </>}
-    {/* The dialog mounts for the selected applicant and fetches their answers. */}
-    {selected && <ApplicationReviewDialog teamId={teamId} item={selected} members={members}
-      onClose={() => setSelected(undefined)} onDecided={() => {
-        setSelected(undefined);
-        setApplications(undefined);
-        setRefresh((value) => value + 1);
-        onChanged();
-      }} />}
-  </Stack>;
+  return (
+    <Stack spacing={2}>
+      {/* Shows while the queue is loading or if the request fails. */}
+      {error && <Alert severity="error"><SensitiveText text={error} /></Alert>}
+      {!applications && !error && <CircularProgress aria-label="Loading applications" size={24} />}
+      {applications?.length === 0 && <Typography sx={{
+        color: "text.secondary"
+      }}>No pending applications.</Typography>}
+      {/* ========== SEARCH AND APPLICATION SUMMARIES ========== */}
+      {!!applications?.length && <>
+        <AdminFilterBar value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Search applications" />
+        {!filtered.length && <Typography align="center" sx={{
+          color: "text.secondary"
+        }}>No applications match “{query}”.</Typography>}
+        <Stack spacing={1.5} divider={<Divider />}>
+          {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((item) => <Stack key={item.id} spacing={1}>
+            <Stack direction="row" spacing={{ xs: 1, sm: 2 }} sx={{
+              alignItems: "baseline"
+            }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  width: { xs: 86, sm: 100 },
+                  flexShrink: 0
+                }}>
+                {item.submitted_at ? formatDate(item.submitted_at, preferUtc) : 'Unknown date'}
+              </Typography>
+              <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                <Typography sx={{
+                  fontWeight: 500
+                }}><TitleLink onClick={() => setSelected(item)}>{item.name || 'Applicant'}</TitleLink></Typography>
+                {item.interests && <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    whiteSpace: 'pre-wrap'
+                  }}>{item.interests}</Typography>}
+              </Box>
+            </Stack>
+            <Stack direction="row" spacing={0.5} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
+              {applicationSectionChips(item.sections).map(({ id, label, state }) =>
+                <Chip key={id} size="small" label={label} variant={state === 'answered' ? 'filled' : 'outlined'}
+                  color={state === 'answered' ? 'success' : 'default'} />)}
+            </Stack>
+            <Box><Button color="inherit" variant="outlined" sx={touchTarget} aria-label={`Review application from ${item.name || 'applicant'}`}
+              onClick={() => setSelected(item)}>Review</Button></Box>
+          </Stack>)}
+        </Stack>
+        {pageCount > 1
+          ? <Pagination count={pageCount} page={currentPage} onChange={(_, value) => setPage(value)} size="small" color="primary" />
+          : filtered.length > 0 && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+            {filtered.length} {filtered.length === 1 ? 'application' : 'applications'}
+          </Typography>}
+      </>}
+      {/* The dialog mounts for the selected applicant and fetches their answers. */}
+      {selected && <ApplicationReviewDialog teamId={teamId} item={selected} members={members}
+        onClose={() => setSelected(undefined)} onDecided={() => {
+          setSelected(undefined);
+          setApplications(undefined);
+          setRefresh((value) => value + 1);
+          onChanged();
+        }} />}
+    </Stack>
+  );
 }
 
 // ========== APPLICATION REVIEW DIALOG ==========

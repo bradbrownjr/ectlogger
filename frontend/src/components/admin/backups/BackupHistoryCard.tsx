@@ -128,7 +128,9 @@ const BackupHistoryCard: React.FC<Props> = ({ runs, onChanged, showSnackbar }) =
 
         {/* ========== BACKUP HISTORY TABLE ========== */}
         {runs.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">No backups have been made yet.</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>No backups have been made yet.</Typography>
         ) : (
           <TableContainer sx={{ overflowX: 'auto' }}>
             <Table size="small">
@@ -199,7 +201,9 @@ const BackupHistoryCard: React.FC<Props> = ({ runs, onChanged, showSnackbar }) =
                             </Tooltip>
                           </>
                         ) : run.filename ? (
-                          <Typography variant="caption" color="text.secondary">Removed by retention</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>Removed by retention</Typography>
                         ) : null}
                       </TableCell>
                     </TableRow>
@@ -215,7 +219,12 @@ const BackupHistoryCard: React.FC<Props> = ({ runs, onChanged, showSnackbar }) =
       <Dialog open={!!verifyRun} onClose={closeDialogs} maxWidth="xs" fullWidth>
         <DialogTitle>Check this backup</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Decrypts the backup on the server, checks every file in it against its checksum and the
             database for damage, and confirms the backup can still unlock two-factor sign-in. Nothing is
             changed.
@@ -256,7 +265,12 @@ const BackupHistoryCard: React.FC<Props> = ({ runs, onChanged, showSnackbar }) =
       <Dialog open={!!downloadRun} onClose={closeDialogs} maxWidth="xs" fullWidth>
         <DialogTitle>Download backup</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             The file stays encrypted and opens only with the backup passphrase. Every administrator gets an
             email saying you downloaded it.
           </Typography>

@@ -236,19 +236,25 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
             <Alert severity={status.severity} sx={{ mb: 2 }}>{status.text}</Alert>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <Box>
-                <Typography variant="caption" color="text.secondary">Kept on this server</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Kept on this server</Typography>
                 <Typography variant="body1">
                   {overview.local_count} backup{overview.local_count === 1 ? '' : 's'}, {formatBytes(overview.local_bytes) || '0 B'}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="caption" color="text.secondary">Scheduler last checked in</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Scheduler last checked in</Typography>
                 <Typography variant="body1">
                   {overview.scheduler_mode === 'off' ? 'Turned off on this server' : formatWhen(overview.last_scheduler_check_at)}
                 </Typography>
               </Box>
               <Box sx={{ gridColumn: { sm: '1 / -1' }, minWidth: 0 }}>
-                <Typography variant="caption" color="text.secondary">Folder</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Folder</Typography>
                 <Typography variant="body2" sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
                   {overview.backup_dir}
                 </Typography>
@@ -264,7 +270,12 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
               <KeyIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
               Encryption
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Every backup is encrypted. Restoring one takes the backup passphrase, which this server does not
               keep. Keep it, and a copy of the key file, somewhere other than this server.
             </Typography>
@@ -297,7 +308,9 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
                 <Box>
                   <Typography variant="body1">Scheduled backups</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     {hasKey ? 'Makes a backup automatically on the schedule below.' : 'Set a passphrase first.'}
                   </Typography>
                 </Box>
@@ -349,7 +362,13 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
 
               <Box>
                 <Typography variant="body1" gutterBottom>Keep on this server</Typography>
-                <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1.5 }}>
+                <Typography
+                  variant="caption"
+                  component="div"
+                  sx={{
+                    color: "text.secondary",
+                    mb: 1.5
+                  }}>
                   The newest backup of each day, week and month, up to these counts. Older ones are deleted
                   after each backup. The newest backup is always kept.
                 </Typography>
@@ -363,7 +382,9 @@ const AdminBackupsTab: React.FC<Props> = ({ showSnackbar }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
                 <Box>
                   <Typography variant="body1">Email administrators when a backup fails</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     Also sent once if no backup has succeeded for a day and a half (or one and a half of your intervals).
                   </Typography>
                 </Box>

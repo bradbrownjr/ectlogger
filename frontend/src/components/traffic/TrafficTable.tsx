@@ -70,7 +70,9 @@ const TrafficTable: React.FC<TrafficTableProps> = ({ items, currentUserId, onRow
   if (items.length === 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 4 }}>
-        <Typography color="text.secondary">No traffic to show.</Typography>
+        <Typography sx={{
+          color: "text.secondary"
+        }}>No traffic to show.</Typography>
       </Box>
     );
   }

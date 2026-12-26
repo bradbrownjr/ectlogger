@@ -193,7 +193,13 @@ const SkipDatesSection: React.FC<{ templateId: number }> = ({ templateId }) => {
   return (
     <Box sx={{ mt: 3 }}>
       <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>Skip dates</Typography>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 1.5
+        }}>
         Dates this net doesn't meet, such as holidays. On a skipped date no net is created and no
         reminders go out. Staff &gt; Rotation sets what it does to the NCS rotation. Changes here are
         saved right away.
@@ -206,15 +212,24 @@ const SkipDatesSection: React.FC<{ templateId: number }> = ({ templateId }) => {
       {loading ? (
         <CircularProgress size={24} />
       ) : skipDates.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>No skip dates.</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1.5
+          }}>No skip dates.</Typography>
       ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 1.5 }}>
           {skipDates.map((rule) => (
             <Paper key={rule.id} variant="outlined" sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, pl: 1.5 }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 500, wordBreak: 'break-word' }}>{rule.label}</Typography>
-                <Typography variant="body2" color="text.secondary">{describeSkipRule(rule)}</Typography>
-                <Typography variant="caption" color="text.secondary">{nextSkipLine(rule, today)}</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>{describeSkipRule(rule)}</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>{nextSkipLine(rule, today)}</Typography>
               </Box>
               <Tooltip title="Edit">
                 <IconButton onClick={() => openEdit(rule)} aria-label={`Edit ${rule.label}`}>
@@ -321,7 +336,12 @@ const SkipDatesSection: React.FC<{ templateId: number }> = ({ templateId }) => {
 
           {/* The rule as it will read in the list */}
           {!skipDateProblem({ ...form, label: form.label || 'x' }) && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 1
+              }}>
               {describeSkipRule(form)}
             </Typography>
           )}
@@ -346,7 +366,12 @@ const SkipDatesSection: React.FC<{ templateId: number }> = ({ templateId }) => {
         <DialogTitle>Copy skip dates</DialogTitle>
         <DialogContent>
           {copyOptions.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 1
+              }}>
               You have no other repeating schedule to copy from.
             </Typography>
           ) : (
@@ -357,7 +382,13 @@ const SkipDatesSection: React.FC<{ templateId: number }> = ({ templateId }) => {
               </Select>
             </FormControl>
           )}
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mt: 1
+            }}>
             Dates this schedule already has are left out.
           </Typography>
         </DialogContent>

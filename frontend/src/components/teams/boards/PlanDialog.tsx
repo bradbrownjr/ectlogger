@@ -110,7 +110,9 @@ export default function PlanDialog({ team, plan, mayShare, locations, names = []
             inputLabel: { shrink: true }
           }} />)}
       </Box>
-      {zone && <Typography variant="body2" color="text.secondary">Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>}
+      {zone && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Times are in {zoneName(zone)}.{nextDay && ' It ends the next day.'}</Typography>}
       {!patterned && <TextField
         select
         label="Repeats"

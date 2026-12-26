@@ -185,7 +185,9 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
           {draft.audience === 'people' && <PeoplePicker label="People" people={options.people} value={draft.people} onChange={(people) => set({ people })} />}
           {chosen && <Typography variant="body2">{chosen.length === 1 ? '1 person' : `${chosen.length} people`}. The list is set when you save; someone who joins later is not added.</Typography>}
           {/* Whoever a callout never goes to, so the number above can be checked against the roster. */}
-          {draft.audience === 'team' && leftOutText(options.left_out) && <Typography variant="body2" color="text.secondary">Not included: {leftOutText(options.left_out)}.</Typography>}
+          {draft.audience === 'team' && leftOutText(options.left_out) && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Not included: {leftOutText(options.left_out)}.</Typography>}
         </Stack></Paper>
 
         {/* ========== WHEN ========== */}
@@ -193,7 +195,9 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' } }}>
             {time('answer_by', 'Answer by')}{time('valid_until', 'Valid until')}{time('next_update_at', 'Next update')}
           </Box>
-          <Typography variant="body2" color="text.secondary">{zoneNote(options.timezone)} All optional.</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{zoneNote(options.timezone)} All optional.</Typography>
         </Paper>
 
         {/* ========== WHAT GOES WITH IT ========== */}
@@ -219,8 +223,12 @@ function Editor({ teamId, calloutId }: { teamId: number; calloutId?: number }) {
         {/* ========== SAVE ========== */}
         {tried && problem && <Alert severity="error">{problem}</Alert>}
         {saveError && <TeamError message={saveError} onReload={() => window.location.reload()} />}
-        {!editing && <Typography variant="body2" color="text.secondary">Opening it emails the people you chose who have an account and take these emails. You get a list of who to call.</Typography>}
-        <Stack direction="row" spacing={1} justifyContent="flex-end">
+        {!editing && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Opening it emails the people you chose who have an account and take these emails. You get a list of who to call.</Typography>}
+        <Stack direction="row" spacing={1} sx={{
+          justifyContent: "flex-end"
+        }}>
           <Button component={RouterLink} to={back} variant="outlined" color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
           <ManagementButton type="submit" variant="contained" busy={Boolean(busy)}>{!editing ? 'Open deployment' : callout?.closed_at ? 'Reopen' : 'Save'}</ManagementButton>
         </Stack>

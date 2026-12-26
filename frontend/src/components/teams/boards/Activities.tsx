@@ -150,61 +150,65 @@ export function ActivitiesList({ team, locations }: Props) {
     </ListItemButton>
   </li>;
 
-  return <Stack spacing={2}>
-    {/* The start button is here rather than a FAB: DESIGN.md "List Page Header". */}
-    {/* Each shows for those who may start one, make a blank sheet, or set up its layouts. */}
-    {(list.actions.open || list.actions.sheet || list.actions.manage_templates) && <Box sx={wrap}>
-      {list.actions.open && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialog('start')}>Start an activity</Button>}
-      {plans.actions.plan && <Button variant="outlined" startIcon={<EventIcon />} onClick={() => setDialog('plan')}>Plan an activity</Button>}
-      <MoreMenu items={[
-        list.actions.sheet && { label: 'Sign-in sheet', onClick: () => setDialog('sheet') },
-        list.actions.manage_templates && { label: 'Sheet layouts', onClick: () => setDialog('layouts') },
-      ]} />
-    </Box>}
-    {error && <Alert severity="error">{error}</Alert>}
-    {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
-    {/* ---------- Open now ---------- */}
-    <Paper component="section" sx={panelPadding}>
-      <Typography id={activitySections.open} tabIndex={-1} component="h2" variant="h6" gutterBottom>Open now</Typography>
-      {open.length ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{open.map(row)}</Stack>
-        : <Typography color="text.secondary">Nothing is open.</Typography>}
-    </Paper>
-    <ComingUp team={team} plans={plans.planned} empty="Nothing is planned." start={setStarting} record={setRecording} answered={() => void load()} />
-    {/* ---------- The last one of each kind ---------- */}
-    {/* With only a few, the past list just below shows them all already. */}
-    {closed.length > FEW && <Paper component="section" sx={panelPadding}>
-      <Typography component="h2" variant="h6" gutterBottom>Last of each kind</Typography>
-      <Stack component="ul" spacing={0.5} sx={stripedRows}>{last.map(row)}</Stack>
-    </Paper>}
-    {/* ---------- Past activities ---------- */}
-    <Paper component="section" sx={panelPadding}>
-      <Box sx={{ ...wrap, justifyContent: 'space-between', mb: 1 }}>
-        <Typography id={activitySections.past} tabIndex={-1} component="h2" variant="h6">Past activities</Typography>
-        <Box sx={wrap}>
-          {/* Here, and not beside Start an activity, so it isn't taken for the way to start one. */}
-          {list.actions.log_meeting && <Button variant="outlined" onClick={() => setDialog('log')}>Add a past activity</Button>}
-          <ToggleButtonGroup exclusive size="small" value={sort} onChange={(_, next) => next && setSort(next)}>
-            <Tooltip title="Newest first"><ToggleButton value="recent" aria-label="Newest first"><History fontSize="small" /></ToggleButton></Tooltip>
-            <Tooltip title="Sort alphabetically"><ToggleButton value="name" aria-label="Sort alphabetically"><SortByAlpha fontSize="small" /></ToggleButton></Tooltip>
-          </ToggleButtonGroup>
-        </Box>
-      </Box>
-      {counts.length > 1 && <Box role="group" aria-label="Kind" sx={{ display: 'flex', gap: 1, overflowX: 'auto', mb: 1 }}>
-        {counts.map(item => <Chip key={item.kind} size="small" clickable label={`${item.label} (${item.count})`} aria-pressed={chosen === item.kind} sx={{ flexShrink: 0 }}
-          color={chosen === item.kind ? 'primary' : 'default'} variant={chosen === item.kind ? 'filled' : 'outlined'}
-          onClick={() => setKind(chosen === item.kind ? undefined : item.kind)} />)}
+  return (
+    <Stack spacing={2}>
+      {/* The start button is here rather than a FAB: DESIGN.md "List Page Header". */}
+      {/* Each shows for those who may start one, make a blank sheet, or set up its layouts. */}
+      {(list.actions.open || list.actions.sheet || list.actions.manage_templates) && <Box sx={wrap}>
+        {list.actions.open && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialog('start')}>Start an activity</Button>}
+        {plans.actions.plan && <Button variant="outlined" startIcon={<EventIcon />} onClick={() => setDialog('plan')}>Plan an activity</Button>}
+        <MoreMenu items={[
+          list.actions.sheet && { label: 'Sign-in sheet', onClick: () => setDialog('sheet') },
+          list.actions.manage_templates && { label: 'Sheet layouts', onClick: () => setDialog('layouts') },
+        ]} />
       </Box>}
-      <ManagementList items={past} label="past activities" empty="No past activities."
-        matches={(item, query) => `${item.name} ${kindLabel(item.kind)}`.toLowerCase().includes(query)} render={row} />
-    </Paper>
-    {/* ---------- Dialogs ---------- */}
-    {dialog === 'start' && <StartActivity team={team} open={open} checkMinutes={list.check_minutes} locations={locations} names={names} draft={draft} dismiss={dismiss} go={go} />}
-    {dialog === 'plan' && <PlanDialog team={team} mayShare={plans.actions.share_on_section_calendar} locations={locations} names={names} dismiss={dismiss} done={plan => navigate(plannedPath(team, plan.id))} />}
-    {starting && <StartPlanned team={team} plan={starting} dismiss={dismiss} go={go} />}
-    {recording && <MeetingDialog team={team} mode="log" planned={recording} locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)} />}
-    {dialog === 'log' && <MeetingDialog team={team} mode="log" locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)}
-      startInstead={list.actions.open ? typed => { setDraft(typed); setDialog('start'); } : undefined} />}
-    {dialog === 'sheet' && <SheetDialog team={team} names={names} dismiss={dismiss} />}
-    {dialog === 'layouts' && <RosterLayoutsDialog team={team} dismiss={dismiss} />}
-  </Stack>;
+      {error && <Alert severity="error">{error}</Alert>}
+      {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
+      {/* ---------- Open now ---------- */}
+      <Paper component="section" sx={panelPadding}>
+        <Typography id={activitySections.open} tabIndex={-1} component="h2" variant="h6" gutterBottom>Open now</Typography>
+        {open.length ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{open.map(row)}</Stack>
+          : <Typography sx={{
+          color: "text.secondary"
+        }}>Nothing is open.</Typography>}
+      </Paper>
+      <ComingUp team={team} plans={plans.planned} empty="Nothing is planned." start={setStarting} record={setRecording} answered={() => void load()} />
+      {/* ---------- The last one of each kind ---------- */}
+      {/* With only a few, the past list just below shows them all already. */}
+      {closed.length > FEW && <Paper component="section" sx={panelPadding}>
+        <Typography component="h2" variant="h6" gutterBottom>Last of each kind</Typography>
+        <Stack component="ul" spacing={0.5} sx={stripedRows}>{last.map(row)}</Stack>
+      </Paper>}
+      {/* ---------- Past activities ---------- */}
+      <Paper component="section" sx={panelPadding}>
+        <Box sx={{ ...wrap, justifyContent: 'space-between', mb: 1 }}>
+          <Typography id={activitySections.past} tabIndex={-1} component="h2" variant="h6">Past activities</Typography>
+          <Box sx={wrap}>
+            {/* Here, and not beside Start an activity, so it isn't taken for the way to start one. */}
+            {list.actions.log_meeting && <Button variant="outlined" onClick={() => setDialog('log')}>Add a past activity</Button>}
+            <ToggleButtonGroup exclusive size="small" value={sort} onChange={(_, next) => next && setSort(next)}>
+              <Tooltip title="Newest first"><ToggleButton value="recent" aria-label="Newest first"><History fontSize="small" /></ToggleButton></Tooltip>
+              <Tooltip title="Sort alphabetically"><ToggleButton value="name" aria-label="Sort alphabetically"><SortByAlpha fontSize="small" /></ToggleButton></Tooltip>
+            </ToggleButtonGroup>
+          </Box>
+        </Box>
+        {counts.length > 1 && <Box role="group" aria-label="Kind" sx={{ display: 'flex', gap: 1, overflowX: 'auto', mb: 1 }}>
+          {counts.map(item => <Chip key={item.kind} size="small" clickable label={`${item.label} (${item.count})`} aria-pressed={chosen === item.kind} sx={{ flexShrink: 0 }}
+            color={chosen === item.kind ? 'primary' : 'default'} variant={chosen === item.kind ? 'filled' : 'outlined'}
+            onClick={() => setKind(chosen === item.kind ? undefined : item.kind)} />)}
+        </Box>}
+        <ManagementList items={past} label="past activities" empty="No past activities."
+          matches={(item, query) => `${item.name} ${kindLabel(item.kind)}`.toLowerCase().includes(query)} render={row} />
+      </Paper>
+      {/* ---------- Dialogs ---------- */}
+      {dialog === 'start' && <StartActivity team={team} open={open} checkMinutes={list.check_minutes} locations={locations} names={names} draft={draft} dismiss={dismiss} go={go} />}
+      {dialog === 'plan' && <PlanDialog team={team} mayShare={plans.actions.share_on_section_calendar} locations={locations} names={names} dismiss={dismiss} done={plan => navigate(plannedPath(team, plan.id))} />}
+      {starting && <StartPlanned team={team} plan={starting} dismiss={dismiss} go={go} />}
+      {recording && <MeetingDialog team={team} mode="log" planned={recording} locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)} />}
+      {dialog === 'log' && <MeetingDialog team={team} mode="log" locations={locations} names={names} dismiss={dismiss} done={result => go(result.id)}
+        startInstead={list.actions.open ? typed => { setDraft(typed); setDialog('start'); } : undefined} />}
+      {dialog === 'sheet' && <SheetDialog team={team} names={names} dismiss={dismiss} />}
+      {dialog === 'layouts' && <RosterLayoutsDialog team={team} dismiss={dismiss} />}
+    </Stack>
+  );
 }

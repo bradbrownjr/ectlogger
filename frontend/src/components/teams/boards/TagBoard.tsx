@@ -198,219 +198,243 @@ export default function TagBoard({ team, locations, initial }: Props) {
     Handed over by {item.recorded_by} · {when(item.at)}<Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>
   </Alert>;
 
-  return <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
-    {/* ========== TITLE ROW: back to the activities ========== */}
-    <Box sx={wrap}>
-      {/* One unit, so on a phone a long name wraps beside the arrow and never below it. */}
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-        <BackArrow to={activityPath(team)} label="Back to activities" />{view.name}
-      </Typography>
-      {closed && <Chip size="small" label="Closed" />}
-    </Box>
-    {notice && <Alert onClose={() => setNotice('')} severity="info">{notice}</Alert>}
-    {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
-    {error && <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert>}
-    {failure && <Alert severity="error" onClose={() => setFailure('')}>{failure}</Alert>}
-    {/* Shows when whoever ran it has left the team, or their account is gone. Hand over is in More for those who may. */}
-    {!closed && !view.keeper && <Alert severity="warning">No one is running this activity.</Alert>}
-    {/* Shows while anyone is overdue on an open board. */}
-    {!closed && !!late.length && <Alert severity="warning">Overdue: {late.map(personLabel).join(', ')}</Alert>}
-    {/* ========== THE VIEWER: in, on the way, or not here yet ========== */}
-    {/* First, because it is what somebody who scanned the code came for. Scanning only opens this page: the
-        button here is what tags them in, so it says plainly when they already are. */}
-    {!closed && mine && <Alert severity={mine.state === 'in' ? 'success' : 'info'} sx={{ alignItems: 'center', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
-      action={mine.actions.tag_out ? <Button color="inherit" variant="outlined" onClick={() => setCommand({ row: mine, kind: 'out', self: true })}>Tag me out</Button>
-        : mine.actions.tag_in && <Button variant="contained" onClick={() => setCommand({ row: mine, kind: 'in', self: true })}>Tag me in</Button>}>
-      {mine.state === 'in' ? "You're tagged in" : "You're en route"}{mine.place && ` ${mine.state === 'in' ? 'at' : 'to'} ${mine.place}`} since {when(mine.in_at ?? mine.en_route_at)}
-    </Alert>}
-    {(actions.tag_in || actions.claim || (actions.en_route && !quietEnRoute)) && <Box sx={wrap}>
-      {actions.tag_in && <Button variant="contained" size="large" busy={acting} onClick={tagMeIn}>Tag me in</Button>}
-      {actions.claim && <Button variant="contained" size="large" onClick={() => setCommand({ kind: 'claim' })}>I was there</Button>}
-      {actions.en_route && !quietEnRoute && <Button variant="outlined" size="large" onClick={() => setCommand({ kind: 'en_route', self: true })}>I'm en route</Button>}
-    </Box>}
-    {/* ========== ROLL CALL ========== */}
-    {/* Shows while a roll call is open, above everything else on the board. */}
-    {detail && view.roll_call_started_at && <Paper component="section" aria-label="Roll call" sx={{ ...panel, border: 1, borderColor: 'warning.main' }}>
-      <Box sx={{ ...wrap, justifyContent: 'space-between' }}>
-        <Typography component="h2" variant="h6">Roll call · {unanswered.length} not answered</Typography>
-        {/* Cancel is for one started by mistake. Ending writes to the history of whoever is still listed. */}
-        {actions.end_roll_call && <Box sx={wrap}>
-          <Button busy={acting} onClick={() => act(() => api.cancelRollCall(view.id))}>Cancel roll call</Button>
-          <Button variant="outlined" busy={acting} onClick={() => act(() => api.endRollCall(view.id))}>End roll call</Button>
-        </Box>}
+  return (
+    <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
+      {/* ========== TITLE ROW: back to the activities ========== */}
+      <Box sx={wrap}>
+        {/* One unit, so on a phone a long name wraps beside the arrow and never below it. */}
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          <BackArrow to={activityPath(team)} label="Back to activities" />{view.name}
+        </Typography>
+        {closed && <Chip size="small" label="Closed" />}
       </Box>
-      <Typography variant="body2" color="text.secondary">Started {when(view.roll_call_started_at)}</Typography>
-      {actions.end_roll_call && !!unanswered.length && <Typography variant="body2" color="text.secondary">
-        Ending it adds "no answer recorded" to the history of everyone still listed. Cancelling adds nothing.
-      </Typography>}
-      {!unanswered.length && <Typography>Everyone has answered.</Typography>}
-      <Stack component="ul" sx={stripedRows}>
-        {unanswered.map(row => <Box component="li" key={row.id} sx={{ ...wrap, justifyContent: 'space-between' }}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography>{personLabel(row)}{row.place && ` · ${row.place}`}</Typography>
-            <LastHeard row={row} when={when} />
-          </Box>
-          <HeardButtons row={row} acting={acting} imOk={imOk} run={setCommand} />
-        </Box>)}
-      </Stack>
-    </Paper>}
-    {/* ========== SIGN-IN TABLETS ========== */}
-    {/* With several meetings open, shows for whoever may choose which one the tablets are for. */}
-    {(view.tablets === 'choose' || view.tablets === 'elsewhere') && <Alert severity={view.tablets === 'choose' ? 'warning' : 'info'}
-      action={<Button color="inherit" busy={acting} onClick={() => act(() => api.showOnTablets(view.id))}>Show this one</Button>}>
-      {view.tablets === 'choose' ? 'More than one meeting is open, so the sign-in tablets are waiting for someone to choose one.'
-        : 'The sign-in tablets show another meeting.'}
-    </Alert>}
-    {/* ========== "I WAS THERE" ========== */}
-    {/* The viewer's own entry on a closed board, until it is confirmed. */}
-    {view.my_claim && <Alert severity={view.my_claim.status === 'waiting' ? 'info' : 'warning'}>
-      {view.my_claim.status === 'waiting' ? 'Waiting to be confirmed' : 'Your entry was declined'}: {span(view.my_claim.in_at, view.my_claim.out_at, view.timezone)}
-    </Alert>}
-
-    {/* ========== WHAT IT IS, AND WHAT TO DO ========== */}
-    <Paper component="section" aria-label="About this activity" sx={panel}>
-      {/* The code takes the card's full height on the right, with the toolbar beside it under the details. */}
-      <Box sx={{ display: 'flex', gap: 3 }}>
-        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 2 }}>
-        <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-          <Typography>{[kindLabel(view.kind), view.place, view.keeper && `Run by ${view.keeper}`].filter(Boolean).join(' · ')}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {view.logged ? `Added by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)}`
-              : `Started ${when(view.opened_at)}${view.opened_by && view.opened_by !== view.keeper ? ` by ${view.opened_by}` : ''}${view.closed_at ? ` · Closed ${when(view.closed_at)}` : ''}`} {zoneName(view.timezone)}
-          </Typography>
-          {/* For those who may see its people. */}
-          {!!view.purposes?.length && <Typography variant="body2" color="text.secondary">{view.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
-          {/* Limited headers omit operational details. */}
-          {authority && <Typography variant="body2">Authorized by {authority}</Typography>}
-          {view.incident_label && <Typography variant="body2">Reference {view.incident_label}</Typography>}
-          {view.net_id && <Typography variant="body2"><Link component={RouterLink} to={`/nets/${view.net_id}`}>Net #{view.net_id}</Link></Typography>}
-          {view.tablets === 'here' && <Typography variant="body2" color="text.secondary">The sign-in tablets show this meeting.</Typography>}
-          {!closed && actions.see_people && !!view.check_minutes && <Typography variant="body2" color="text.secondary">
-            Overdue after {view.check_minutes} min without contact
-          </Typography>}
-          {/* Written when it was planned. */}
-          {view.agenda && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 0.5 }}>{view.agenda}</Typography>}
-        </Stack>
-          <PageToolbar label="Activity actions" items={tools} />
+      {notice && <Alert onClose={() => setNotice('')} severity="info">{notice}</Alert>}
+      {offline && <Alert severity="warning">Live updates paused. Reconnecting…</Alert>}
+      {error && <Alert severity="error" action={<Button onClick={reload}>Retry</Button>}>{error}</Alert>}
+      {failure && <Alert severity="error" onClose={() => setFailure('')}>{failure}</Alert>}
+      {/* Shows when whoever ran it has left the team, or their account is gone. Hand over is in More for those who may. */}
+      {!closed && !view.keeper && <Alert severity="warning">No one is running this activity.</Alert>}
+      {/* Shows while anyone is overdue on an open board. */}
+      {!closed && !!late.length && <Alert severity="warning">Overdue: {late.map(personLabel).join(', ')}</Alert>}
+      {/* ========== THE VIEWER: in, on the way, or not here yet ========== */}
+      {/* First, because it is what somebody who scanned the code came for. Scanning only opens this page: the
+          button here is what tags them in, so it says plainly when they already are. */}
+      {!closed && mine && <Alert severity={mine.state === 'in' ? 'success' : 'info'} sx={{ alignItems: 'center', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
+        action={mine.actions.tag_out ? <Button color="inherit" variant="outlined" onClick={() => setCommand({ row: mine, kind: 'out', self: true })}>Tag me out</Button>
+          : mine.actions.tag_in && <Button variant="contained" onClick={() => setCommand({ row: mine, kind: 'in', self: true })}>Tag me in</Button>}>
+        {mine.state === 'in' ? "You're tagged in" : "You're en route"}{mine.place && ` ${mine.state === 'in' ? 'at' : 'to'} ${mine.place}`} since {when(mine.in_at ?? mine.en_route_at)}
+      </Alert>}
+      {(actions.tag_in || actions.claim || (actions.en_route && !quietEnRoute)) && <Box sx={wrap}>
+        {actions.tag_in && <Button variant="contained" size="large" busy={acting} onClick={tagMeIn}>Tag me in</Button>}
+        {actions.claim && <Button variant="contained" size="large" onClick={() => setCommand({ kind: 'claim' })}>I was there</Button>}
+        {actions.en_route && !quietEnRoute && <Button variant="outlined" size="large" onClick={() => setCommand({ kind: 'en_route', self: true })}>I'm en route</Button>}
+      </Box>}
+      {/* ========== ROLL CALL ========== */}
+      {/* Shows while a roll call is open, above everything else on the board. */}
+      {detail && view.roll_call_started_at && <Paper component="section" aria-label="Roll call" sx={{ ...panel, border: 1, borderColor: 'warning.main' }}>
+        <Box sx={{ ...wrap, justifyContent: 'space-between' }}>
+          <Typography component="h2" variant="h6">Roll call · {unanswered.length} not answered</Typography>
+          {/* Cancel is for one started by mistake. Ending writes to the history of whoever is still listed. */}
+          {actions.end_roll_call && <Box sx={wrap}>
+            <Button busy={acting} onClick={() => act(() => api.cancelRollCall(view.id))}>Cancel roll call</Button>
+            <Button variant="outlined" busy={acting} onClick={() => act(() => api.endRollCall(view.id))}>End roll call</Button>
+          </Box>}
         </Box>
-        {codeOnPage && <Box sx={{ flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
-      </Box>
-      {actions.code && !codeOnPage && <BoardCode {...code} onBoard={false} asked={showCode} onClose={() => setShowCode(false)} />}
-    </Paper>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Started {when(view.roll_call_started_at)}</Typography>
+        {actions.end_roll_call && !!unanswered.length && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
+          Ending it adds "no answer recorded" to the history of everyone still listed. Cancelling adds nothing.
+        </Typography>}
+        {!unanswered.length && <Typography>Everyone has answered.</Typography>}
+        <Stack component="ul" sx={stripedRows}>
+          {unanswered.map(row => <Box component="li" key={row.id} sx={{ ...wrap, justifyContent: 'space-between' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography>{personLabel(row)}{row.place && ` · ${row.place}`}</Typography>
+              <LastHeard row={row} when={when} />
+            </Box>
+            <HeardButtons row={row} acting={acting} imOk={imOk} run={setCommand} />
+          </Box>)}
+        </Stack>
+      </Paper>}
+      {/* ========== SIGN-IN TABLETS ========== */}
+      {/* With several meetings open, shows for whoever may choose which one the tablets are for. */}
+      {(view.tablets === 'choose' || view.tablets === 'elsewhere') && <Alert severity={view.tablets === 'choose' ? 'warning' : 'info'}
+        action={<Button color="inherit" busy={acting} onClick={() => act(() => api.showOnTablets(view.id))}>Show this one</Button>}>
+        {view.tablets === 'choose' ? 'More than one meeting is open, so the sign-in tablets are waiting for someone to choose one.'
+          : 'The sign-in tablets show another meeting.'}
+      </Alert>}
+      {/* ========== "I WAS THERE" ========== */}
+      {/* The viewer's own entry on a closed board, until it is confirmed. */}
+      {view.my_claim && <Alert severity={view.my_claim.status === 'waiting' ? 'info' : 'warning'}>
+        {view.my_claim.status === 'waiting' ? 'Waiting to be confirmed' : 'Your entry was declined'}: {span(view.my_claim.in_at, view.my_claim.out_at, view.timezone)}
+      </Alert>}
 
-    {newestHandover && handover(newestHandover)}
-    {!!earlierHandovers.length && <Box component="details">
-      <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary', py: 1 }}>Earlier handovers ({earlierHandovers.length})</Typography>
-      <Stack spacing={1}>{earlierHandovers.map(handover)}</Stack>
-    </Box>}
+      {/* ========== WHAT IT IS, AND WHAT TO DO ========== */}
+      <Paper component="section" aria-label="About this activity" sx={panel}>
+        {/* The code takes the card's full height on the right, with the toolbar beside it under the details. */}
+        <Box sx={{ display: 'flex', gap: 3 }}>
+          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 2 }}>
+          <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+            <Typography>{[kindLabel(view.kind), view.place, view.keeper && `Run by ${view.keeper}`].filter(Boolean).join(' · ')}</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
+              {view.logged ? `Added by ${view.opened_by} · ${span(view.opened_at, view.closed_at, view.timezone)}`
+                : `Started ${when(view.opened_at)}${view.opened_by && view.opened_by !== view.keeper ? ` by ${view.opened_by}` : ''}${view.closed_at ? ` · Closed ${when(view.closed_at)}` : ''}`} {zoneName(view.timezone)}
+            </Typography>
+            {/* For those who may see its people. */}
+            {!!view.purposes?.length && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{view.purposes.map(item => purposeLabels[item]).join(', ')}</Typography>}
+            {/* Limited headers omit operational details. */}
+            {authority && <Typography variant="body2">Authorized by {authority}</Typography>}
+            {view.incident_label && <Typography variant="body2">Reference {view.incident_label}</Typography>}
+            {view.net_id && <Typography variant="body2"><Link component={RouterLink} to={`/nets/${view.net_id}`}>Net #{view.net_id}</Link></Typography>}
+            {view.tablets === 'here' && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>The sign-in tablets show this meeting.</Typography>}
+            {!closed && actions.see_people && !!view.check_minutes && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
+              Overdue after {view.check_minutes} min without contact
+            </Typography>}
+            {/* Written when it was planned. */}
+            {view.agenda && <Typography sx={{ whiteSpace: 'pre-wrap', pt: 0.5 }}>{view.agenda}</Typography>}
+          </Stack>
+            <PageToolbar label="Activity actions" items={tools} />
+          </Box>
+          {codeOnPage && <Box sx={{ flexShrink: 0 }}><BoardCode {...code} onBoard /></Box>}
+        </Box>
+        {actions.code && !codeOnPage && <BoardCode {...code} onBoard={false} asked={showCode} onClose={() => setShowCode(false)} />}
+      </Paper>
 
-    {/* ========== NOTES AND AFTER-ACTION REPORT: first on a past activity, below the people on an open one ========== */}
-    {closed && record}
-    {/* ========== TRAINING CREDIT ========== */}
-    {(view.training_session || view.training_credit || actions.give_training_credit) &&
-      <Paper component="section" aria-label="Training" sx={panel}>
-        <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-          <Typography component="h2" variant="h6">Training</Typography>
-          <SessionDetails session={view.training_session} />
-          {view.training_credit && <Typography variant="body2">
-            {view.training_credit.count} {view.training_credit.count === 1 ? 'person has' : 'people have'} training credit
-            {view.training_credit.people.length > 0 && `: ${view.training_credit.people.map(personLabel).join(', ')}`}
-          </Typography>}
-          {actions.give_training_credit && <Box>
-            <Button onClick={() => setCreditOpen(true)}>Give training credit</Button>
+      {newestHandover && handover(newestHandover)}
+      {!!earlierHandovers.length && <Box component="details">
+        <Typography component="summary" variant="body2" sx={{ cursor: 'pointer', color: 'text.secondary', py: 1 }}>Earlier handovers ({earlierHandovers.length})</Typography>
+        <Stack spacing={1}>{earlierHandovers.map(handover)}</Stack>
+      </Box>}
+
+      {/* ========== NOTES AND AFTER-ACTION REPORT: first on a past activity, below the people on an open one ========== */}
+      {closed && record}
+      {/* ========== TRAINING CREDIT ========== */}
+      {(view.training_session || view.training_credit || actions.give_training_credit) &&
+        <Paper component="section" aria-label="Training" sx={panel}>
+          <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
+            <Typography component="h2" variant="h6">Training</Typography>
+            <SessionDetails session={view.training_session} />
+            {view.training_credit && <Typography variant="body2">
+              {view.training_credit.count} {view.training_credit.count === 1 ? 'person has' : 'people have'} training credit
+              {view.training_credit.people.length > 0 && `: ${view.training_credit.people.map(personLabel).join(', ')}`}
+            </Typography>}
+            {actions.give_training_credit && <Box>
+              <Button onClick={() => setCreditOpen(true)}>Give training credit</Button>
+            </Box>}
+          </Stack>
+        </Paper>}
+      {editing === 'exercise' && <ExerciseDialog team={team} kind="board" id={view.id} name={view.name}
+        dismiss={() => setEditing(undefined)} done={() => { setEditing(undefined); setNotice('Exercise details saved.'); }} />}
+      {creditOpen && <GiveTrainingCredit team={team} board={view.id} close={() => setCreditOpen(false)}
+        done={() => { setCreditOpen(false); void refresh(false); }} />}
+      {/* ========== WHO IS HERE ========== */}
+      {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
+      {!detail && attendance(view) && <Typography>{attendance(view)}</Typography>}
+      {detail && <Paper component="section" aria-label="People" sx={panel}>
+        <Box sx={{ ...wrap, mb: 1 }}>
+          <Typography component="h2" variant="h6">People</Typography>
+          {attendance(view) && <Chip size="small" label={attendance(view)} color="primary" />}
+          {/* A meeting closed with someone still in says so beside its attendance. */}
+          {closed && view.is_meeting && view.attended_count != null && !!view.in_count && <Chip size="small" label={`${view.in_count} still in`} color="warning" />}
+          {!(closed && view.is_meeting) && <>
+            {!!view.en_route_count && <Chip size="small" label={`${view.en_route_count} en route`} />}
+            {!!view.overdue_count && <Chip size="small" label={`${view.overdue_count} overdue`} color="warning" />}
+          </>}
+        </Box>
+        <Stack spacing={2}>
+          {!detail.tags.length && <Typography sx={{
+            color: "text.secondary"
+          }}>{closed ? 'No one is listed.' : 'No one has tagged in yet.'}</Typography>}
+          {/* Shows on a closed board to whoever may confirm these entries, and to their authors. */}
+          {!!waiting.length && <Box component="section">
+            <Typography component="h3" variant="subtitle1" sx={{
+              fontWeight: "bold"
+            }}>To confirm ({waiting.length})</Typography>
+            <Stack component="ul" sx={stripedRows}>
+              {waiting.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
+            </Stack>
+          </Box>}
+          {byPlace(detail.tags).map(([place, rows], _, places) => <Box component="section" key={place}>
+            {/* A meeting has one place, already named above. */}
+            {(!view.is_meeting || places.length > 1 || place !== view.place) && <Typography component="h3" variant="subtitle1" sx={{
+              fontWeight: "bold"
+            }}>{place} ({rows.length})</Typography>}
+            <Stack component="ul" sx={stripedRows}>
+              {rows.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
+            </Stack>
+          </Box>)}
+          {/* Shows once anyone has left or a visit was voided; open on a closed board, where it is the record. */}
+          {!!departed.length && <Box component="details" open={closed}>
+            <Typography component="summary" variant="subtitle1" sx={{ fontWeight: 'bold', cursor: 'pointer', py: 1 }}>{view.logged ? 'Attendees' : `Left (${departed.length})`}</Typography>
+            <Stack component="ul" sx={stripedRows}>
+              {departed.map(row => <VisitRow key={row.id} {...rowProps} row={row} showPlace />)}
+            </Stack>
           </Box>}
         </Stack>
       </Paper>}
-    {editing === 'exercise' && <ExerciseDialog team={team} kind="board" id={view.id} name={view.name}
-      dismiss={() => setEditing(undefined)} done={() => { setEditing(undefined); setNotice('Exercise details saved.'); }} />}
-    {creditOpen && <GiveTrainingCredit team={team} board={view.id} close={() => setCreditOpen(false)}
-      done={() => { setCreditOpen(false); void refresh(false); }} />}
-    {/* ========== WHO IS HERE ========== */}
-    {actions.see_people && !detail && !error && <CircularProgress aria-label="Loading people" />}
-    {!detail && attendance(view) && <Typography>{attendance(view)}</Typography>}
-    {detail && <Paper component="section" aria-label="People" sx={panel}>
-      <Box sx={{ ...wrap, mb: 1 }}>
-        <Typography component="h2" variant="h6">People</Typography>
-        {attendance(view) && <Chip size="small" label={attendance(view)} color="primary" />}
-        {/* A meeting closed with someone still in says so beside its attendance. */}
-        {closed && view.is_meeting && view.attended_count != null && !!view.in_count && <Chip size="small" label={`${view.in_count} still in`} color="warning" />}
-        {!(closed && view.is_meeting) && <>
-          {!!view.en_route_count && <Chip size="small" label={`${view.en_route_count} en route`} />}
-          {!!view.overdue_count && <Chip size="small" label={`${view.overdue_count} overdue`} color="warning" />}
-        </>}
-      </Box>
-      <Stack spacing={2}>
-        {!detail.tags.length && <Typography color="text.secondary">{closed ? 'No one is listed.' : 'No one has tagged in yet.'}</Typography>}
-        {/* Shows on a closed board to whoever may confirm these entries, and to their authors. */}
-        {!!waiting.length && <Box component="section">
-          <Typography component="h3" variant="subtitle1" fontWeight="bold">To confirm ({waiting.length})</Typography>
-          <Stack component="ul" sx={stripedRows}>
-            {waiting.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
-          </Stack>
-        </Box>}
-        {byPlace(detail.tags).map(([place, rows], _, places) => <Box component="section" key={place}>
-          {/* A meeting has one place, already named above. */}
-          {(!view.is_meeting || places.length > 1 || place !== view.place) && <Typography component="h3" variant="subtitle1" fontWeight="bold">{place} ({rows.length})</Typography>}
-          <Stack component="ul" sx={stripedRows}>
-            {rows.map(row => <VisitRow key={row.id} {...rowProps} row={row} />)}
-          </Stack>
-        </Box>)}
-        {/* Shows once anyone has left or a visit was voided; open on a closed board, where it is the record. */}
-        {!!departed.length && <Box component="details" open={closed}>
-          <Typography component="summary" variant="subtitle1" sx={{ fontWeight: 'bold', cursor: 'pointer', py: 1 }}>{view.logged ? 'Attendees' : `Left (${departed.length})`}</Typography>
-          <Stack component="ul" sx={stripedRows}>
-            {departed.map(row => <VisitRow key={row.id} {...rowProps} row={row} showPlace />)}
-          </Stack>
-        </Box>}
-      </Stack>
-    </Paper>}
-    {!closed && record}
-    {/* ========== WHO ASKED FOR THE TEAM ========== */}
-    {/* Shows on a drill or activation once it is recorded, and to whoever may record it. */}
-    {detail && (detail.request || actions.record_request) && <ServiceRequestCard teamId={team} request={detail.request} zone={view.timezone} authority={authority} onReload={reload}
-      save={actions.record_request ? async (data) => { await api.recordRequest(view.id, data); await refresh(false); } : undefined} />}
-    {move.prompt}
-    {sheet && <SheetDialog team={team} board={view} dismiss={() => setSheet(false)} />}
-    {editing === 'kind' && <ChangeKindDialog team={team} board={view} locations={locations} dismiss={() => setEditing(undefined)}
-      done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
-    {editing === 'details' && <MeetingDetailsDialog team={team} board={view} dismiss={() => setEditing(undefined)}
-      done={result => { setEditing(undefined); saved(result); }} />}
-    {writing && <RecordDialog team={team} board={view} section={writing} dismiss={() => setWriting(undefined)}
-      done={result => { setWriting(undefined); saved(result); }} />}
-    {editing === 'attendees' && detail && <MeetingDialog team={team} mode="add" board={detail} locations={locations}
-      dismiss={() => setEditing(undefined)}
-      done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
-    {command && <BoardDialog key={command.kind} team={team} board={view} locations={locations} command={command} dismiss={dismiss} reload={reload}
-      tagIn={person => void assist('in', person)}
-      done={result => {
-        dismiss();
-        if ('state' in result && 'after_void' in result) {
-          const effect = result.after_void as AfterVoid;
-          const position = afterVoidText(effect, personLabel(result), true);
-          const credit = effect.training_credit && !effect.training_credit.may_remove
-            ? 'Training credit stayed. Team staff who manage this member’s training records can remove it.' : '';
-          const outcome = [position, credit].filter(Boolean).join(' ');
-          if (outcome) setNotice(outcome);
-        }
-        if ('opened_at' in result || 'state' in result) {
-          saved(result);
-          // Many rows changed, and the socket may be down.
-          if (command.kind === 'everyone_out' || command.kind === 'void') void refresh(false);
-        }
-        else {
-          guestAdded();
-          setNotice(`${personLabel(result)} added.${actions.tag_others ? ' Choose Tag someone in to record their arrival.' : ''}`);
-        }
-      }} />}
-  </Stack>;
+      {!closed && record}
+      {/* ========== WHO ASKED FOR THE TEAM ========== */}
+      {/* Shows on a drill or activation once it is recorded, and to whoever may record it. */}
+      {detail && (detail.request || actions.record_request) && <ServiceRequestCard teamId={team} request={detail.request} zone={view.timezone} authority={authority} onReload={reload}
+        save={actions.record_request ? async (data) => { await api.recordRequest(view.id, data); await refresh(false); } : undefined} />}
+      {move.prompt}
+      {sheet && <SheetDialog team={team} board={view} dismiss={() => setSheet(false)} />}
+      {editing === 'kind' && <ChangeKindDialog team={team} board={view} locations={locations} dismiss={() => setEditing(undefined)}
+        done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
+      {editing === 'details' && <MeetingDetailsDialog team={team} board={view} dismiss={() => setEditing(undefined)}
+        done={result => { setEditing(undefined); saved(result); }} />}
+      {writing && <RecordDialog team={team} board={view} section={writing} dismiss={() => setWriting(undefined)}
+        done={result => { setWriting(undefined); saved(result); }} />}
+      {editing === 'attendees' && detail && <MeetingDialog team={team} mode="add" board={detail} locations={locations}
+        dismiss={() => setEditing(undefined)}
+        done={result => { setEditing(undefined); saved(result); void refresh(false); }} />}
+      {command && <BoardDialog key={command.kind} team={team} board={view} locations={locations} command={command} dismiss={dismiss} reload={reload}
+        tagIn={person => void assist('in', person)}
+        done={result => {
+          dismiss();
+          if ('state' in result && 'after_void' in result) {
+            const effect = result.after_void as AfterVoid;
+            const position = afterVoidText(effect, personLabel(result), true);
+            const credit = effect.training_credit && !effect.training_credit.may_remove
+              ? 'Training credit stayed. Team staff who manage this member’s training records can remove it.' : '';
+            const outcome = [position, credit].filter(Boolean).join(' ');
+            if (outcome) setNotice(outcome);
+          }
+          if ('opened_at' in result || 'state' in result) {
+            saved(result);
+            // Many rows changed, and the socket may be down.
+            if (command.kind === 'everyone_out' || command.kind === 'void') void refresh(false);
+          }
+          else {
+            guestAdded();
+            setNotice(`${personLabel(result)} added.${actions.tag_others ? ' Choose Tag someone in to record their arrival.' : ''}`);
+          }
+        }} />}
+    </Stack>
+  );
 }
 
 // ========== LAST HEARD ==========
 function LastHeard({ row, when }: { row: Visit; when: (time: string | null) => string }) {
   if (!row.last_heard_at) return null;
-  return <Typography variant="body2" color="text.secondary">
-    Last heard {when(row.last_heard_at)}{row.last_heard_source && ` · ${heardSources[row.last_heard_source]}`}
-  </Typography>;
+  return (
+    <Typography variant="body2" sx={{
+      color: "text.secondary"
+    }}>
+      Last heard {when(row.last_heard_at)}{row.last_heard_source && ` · ${heardSources[row.last_heard_source]}`}
+    </Typography>
+  );
 }
 
 // ========== ONE PERSON'S VISIT ==========
@@ -426,48 +450,56 @@ function VisitRow({ row, when, run, acting, imOk, confirm, meeting, zone, showPl
   const whole = (meeting || row.pending) && row.in_at && row.out_at;
   // The heading above already says who is in and who has left.
   const state = row.voided_at ? (row.pending ? 'Declined' : 'Void') : row.pending ? 'Not confirmed' : row.state === 'en_route' ? states.en_route : undefined;
-  return <Box component="li">
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <Box sx={{ ...wrap, flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Box sx={wrap}>
-            <Typography component="h4" variant="subtitle1" sx={{ textDecoration: row.voided_at ? 'line-through' : undefined }}>{personLabel(row)}</Typography>
-            {state && <Chip size="small" color={isWaiting(row) ? 'warning' : 'default'} label={state} />}
-            {isOverdue(row) && <Chip size="small" color="warning"
-              label={row.past_arrival ? 'Overdue: past expected arrival' : row.not_heard ? 'Overdue: not heard from' : 'Overdue'} />}
-            {row.unanswered && <Chip size="small" variant="outlined" color="warning" label="Not answered" />}
-            {row.open_at_close && <Chip size="small" variant="outlined" label="Open at close" />}
+  return (
+    <Box component="li">
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ ...wrap, flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Box sx={wrap}>
+              <Typography component="h4" variant="subtitle1" sx={{ textDecoration: row.voided_at ? 'line-through' : undefined }}>{personLabel(row)}</Typography>
+              {state && <Chip size="small" color={isWaiting(row) ? 'warning' : 'default'} label={state} />}
+              {isOverdue(row) && <Chip size="small" color="warning"
+                label={row.past_arrival ? 'Overdue: past expected arrival' : row.not_heard ? 'Overdue: not heard from' : 'Overdue'} />}
+              {row.unanswered && <Chip size="small" variant="outlined" color="warning" label="Not answered" />}
+              {row.open_at_close && <Chip size="small" variant="outlined" label="Open at close" />}
+            </Box>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
+              {whole ? span(row.in_at!, row.out_at, zone) : `Since ${when(row.out_at ?? row.in_at ?? row.en_route_at)}`}{showPlace && row.place && ` · ${row.place}`}{row.task_label && ` · ${row.task_label}`}
+              {row.expected_in_at && ` · Expected ${when(row.expected_in_at)}`}
+              {row.expected_out_at && ` · Expected out ${when(row.expected_out_at)}`}
+            </Typography>
           </Box>
-          <Typography variant="body2" color="text.secondary">
-            {whole ? span(row.in_at!, row.out_at, zone) : `Since ${when(row.out_at ?? row.in_at ?? row.en_route_at)}`}{showPlace && row.place && ` · ${row.place}`}{row.task_label && ` · ${row.task_label}`}
-            {row.expected_in_at && ` · Expected ${when(row.expected_in_at)}`}
-            {row.expected_out_at && ` · Expected out ${when(row.expected_out_at)}`}
-          </Typography>
+          <VisitButtons row={row} acting={acting} imOk={imOk} run={run} confirm={confirm} />
         </Box>
-        <VisitButtons row={row} acting={acting} imOk={imOk} run={run} confirm={confirm} />
+        <Tooltip title={open ? 'Hide details' : 'Show details'}>
+          <IconButton aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details for ${personLabel(row)}`} onClick={() => setOpen(!open)}
+            sx={{ minWidth: 44, minHeight: 44, flexShrink: 0, transform: open ? 'rotate(180deg)' : undefined }}><ExpandMoreIcon /></IconButton>
+        </Tooltip>
       </Box>
-      <Tooltip title={open ? 'Hide details' : 'Show details'}>
-        <IconButton aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details for ${personLabel(row)}`} onClick={() => setOpen(!open)}
-          sx={{ minWidth: 44, minHeight: 44, flexShrink: 0, transform: open ? 'rotate(180deg)' : undefined }}><ExpandMoreIcon /></IconButton>
-      </Tooltip>
+      {/* The server supplies both the list and the warning independently. The warning is never folded away. */}
+      {row.equipment_note && <Alert severity="warning" sx={{ my: 0.5 }}>{row.equipment_note}</Alert>}
+      <Collapse in={open} unmountOnExit>
+        <Stack spacing={1} sx={{ py: 1 }}>
+          <LastHeard row={row} when={when} />
+          {!!row.held_equipment.length && <Typography variant="body2">Holding {row.held_equipment.join(', ')}</Typography>}
+          {row.travel_minutes != null && <Typography variant="body2">Round trip {row.travel_minutes} min</Typography>}
+          <VisitMoreButtons row={row} run={run} />
+          {!!row.events.length && <Box>
+            <Typography component="h5" variant="body2" sx={{
+              fontWeight: "bold"
+            }}>History</Typography>
+            {row.events.map(item => <Box key={item.id} sx={{ my: 0.75 }}>
+              <Typography variant="body2">{events[item.kind]} · {when(item.at)}{item.channel !== 'board' && ` · ${entryChannels[item.channel]}`}</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Recorded {item.recorded_at_device ? 'at' : 'by'} {item.recorded_by} · {when(item.recorded_at)}</Typography>
+              {item.note && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>}
+            </Box>)}
+          </Box>}
+        </Stack>
+      </Collapse>
     </Box>
-    {/* The server supplies both the list and the warning independently. The warning is never folded away. */}
-    {row.equipment_note && <Alert severity="warning" sx={{ my: 0.5 }}>{row.equipment_note}</Alert>}
-    <Collapse in={open} unmountOnExit>
-      <Stack spacing={1} sx={{ py: 1 }}>
-        <LastHeard row={row} when={when} />
-        {!!row.held_equipment.length && <Typography variant="body2">Holding {row.held_equipment.join(', ')}</Typography>}
-        {row.travel_minutes != null && <Typography variant="body2">Round trip {row.travel_minutes} min</Typography>}
-        <VisitMoreButtons row={row} run={run} />
-        {!!row.events.length && <Box>
-          <Typography component="h5" variant="body2" fontWeight="bold">History</Typography>
-          {row.events.map(item => <Box key={item.id} sx={{ my: 0.75 }}>
-            <Typography variant="body2">{events[item.kind]} · {when(item.at)}{item.channel !== 'board' && ` · ${entryChannels[item.channel]}`}</Typography>
-            <Typography variant="body2" color="text.secondary">Recorded {item.recorded_at_device ? 'at' : 'by'} {item.recorded_by} · {when(item.recorded_at)}</Typography>
-            {item.note && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.note}</Typography>}
-          </Box>)}
-        </Box>}
-      </Stack>
-    </Collapse>
-  </Box>;
+  );
 }

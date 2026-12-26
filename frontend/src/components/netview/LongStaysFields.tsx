@@ -99,7 +99,9 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
         <Box key={person.callsign} sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
           <Typography component="h3" variant="body1" sx={{ fontWeight: 600 }}>
             {person.callsign}
-            {person.name && <Typography component="span" variant="body2" color="text.secondary"> {person.name}</Typography>}
+            {person.name && <Typography component="span" variant="body2" sx={{
+              color: "text.secondary"
+            }}> {person.name}</Typography>}
           </Typography>
           {person.stays.map((stay) => {
             const key = stayKey(stay);
@@ -110,7 +112,9 @@ const LongStaysFields: React.FC<LongStaysFieldsProps> = ({ form, closing, isDemo
                 <Typography variant="body2">
                   {stayLength(stay.seconds)}, from {stayTime(stay.started_at, preferUtc)}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   Last heard {stayTime(stay.last_heard_at, preferUtc)}
                   {stay.last_heard_in === 'chat' ? ', in chat' : ', checking in'}
                 </Typography>

@@ -42,7 +42,9 @@ const EarlyStartDialog: React.FC<EarlyStartDialogProps> = ({
         <strong>{scheduledStartTime ? formatDateTime(scheduledStartTime, preferUtc) : 'a later time'}</strong>.
         Starting it now begins the net.
       </Typography>
-      <Typography color="text.secondary">
+      <Typography sx={{
+        color: "text.secondary"
+      }}>
         Open the lobby instead to let stations check in and chat until the scheduled start.
       </Typography>
     </DialogContent>

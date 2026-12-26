@@ -67,12 +67,21 @@ function MeetingTitle({ sectionId, meeting }: { sectionId: number; meeting: Atte
 
 // A column heading is the date alone when every meeting has the same name.
 function MeetingHeading({ sectionId, meeting, named }: { sectionId: number; meeting: AttendanceMeeting; named: boolean }) {
-  return <TableCell sx={{ px: 1, whiteSpace: 'nowrap' }} title={meetingLabel(meeting)}>
-    <TitleLink to={meeting.may_open ? `/teams/${sectionId}/activities/${meeting.id}` : undefined}>{shortDate(meeting)}</TitleLink>
-    {(named || meeting.open) && <Typography variant="caption" color="text.secondary" display="block" noWrap sx={{ maxWidth: 110 }}>
-      {meeting.open ? 'In progress' : meeting.name}
-    </Typography>}
-  </TableCell>;
+  return (
+    <TableCell sx={{ px: 1, whiteSpace: 'nowrap' }} title={meetingLabel(meeting)}>
+      <TitleLink to={meeting.may_open ? `/teams/${sectionId}/activities/${meeting.id}` : undefined}>{shortDate(meeting)}</TitleLink>
+      {(named || meeting.open) && <Typography
+        variant="caption"
+        noWrap
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          maxWidth: 110
+        }}>
+        {meeting.open ? 'In progress' : meeting.name}
+      </Typography>}
+    </TableCell>
+  );
 }
 
 function CellDetails({ cell }: { cell: AttendanceCell }) {
@@ -156,7 +165,11 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
           {/* ========== DESKTOP GRID ========== */}
           {/* The meetings' one name is given once, not over every column. */}
           {data.meetings.length > 0 && data.counties.length > 0 && sameName &&
-            <Typography color="text.secondary" sx={{ display: { xs: 'none', md: 'block' } }}>{data.meetings[0].name}</Typography>}
+            <Typography
+              sx={{
+                color: "text.secondary",
+                display: { xs: 'none', md: 'block' }
+              }}>{data.meetings[0].name}</Typography>}
           {data.meetings.length > 0 && data.counties.length > 0 &&
             <TableContainer component={Paper} {...frozenTableProps}
               sx={(theme) => ({ ...frozenTableSx(theme), display: { xs: 'none', md: 'block' } })}>
@@ -181,23 +194,27 @@ function AttendancePage({ sectionId }: { sectionId: number }) {
           {data.meetings.length > 0 && <Box sx={{ display: { xs: 'block', md: 'none' } }}>
             {data.counties.map((county) => {
               const last = data.meetings[county.cells.findIndex((cell) => cell.status === 'present')];
-              return <Accordion key={countyKey(county)} disableGutters>
-                <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 44, overflowWrap: 'anywhere' }}>
-                  <Stack>
-                    <Typography>{county.name}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {county.counted ? `Attended ${count(county)}${last ? `, last ${recordDate(last.date)}` : ''}` : attendanceLabels[county.cells[0].status]}
-                    </Typography>
-                  </Stack>
-                </AccordionSummary>
-                <AccordionDetails><Stack spacing={1}>
-                  {data.meetings.map((meeting, index) => <Box key={meeting.id} sx={{ display: 'grid', alignItems: 'center', gap: 1,
-                    gridTemplateColumns: 'minmax(0, 1fr) auto', justifyItems: 'start' }}>
-                    <MeetingTitle sectionId={sectionId} meeting={meeting} />
-                    {cellButton(county, meeting, county.cells[index])}
-                  </Box>)}
-                </Stack></AccordionDetails>
-              </Accordion>;
+              return (
+                <Accordion key={countyKey(county)} disableGutters>
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 44, overflowWrap: 'anywhere' }}>
+                    <Stack>
+                      <Typography>{county.name}</Typography>
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
+                        {county.counted ? `Attended ${count(county)}${last ? `, last ${recordDate(last.date)}` : ''}` : attendanceLabels[county.cells[0].status]}
+                      </Typography>
+                    </Stack>
+                  </AccordionSummary>
+                  <AccordionDetails><Stack spacing={1}>
+                    {data.meetings.map((meeting, index) => <Box key={meeting.id} sx={{ display: 'grid', alignItems: 'center', gap: 1,
+                      gridTemplateColumns: 'minmax(0, 1fr) auto', justifyItems: 'start' }}>
+                      <MeetingTitle sectionId={sectionId} meeting={meeting} />
+                      {cellButton(county, meeting, county.cells[index])}
+                    </Box>)}
+                  </Stack></AccordionDetails>
+                </Accordion>
+              );
             })}
           </Box>}
 

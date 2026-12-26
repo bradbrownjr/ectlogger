@@ -111,10 +111,18 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
         {/* Previous callsigns — read-only, auto-populated when primary callsign changes */}
         {user?.previous_callsigns && user.previous_callsigns.length > 0 && (
           <Box sx={{ mt: 0.5, mb: 1 }}>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               Previous callsigns (your check-in history is retained for these):
             </Typography>
-            <Stack direction="row" spacing={0.5} flexWrap="wrap" sx={{ mt: 0.5 }}>
+            <Stack
+              direction="row"
+              spacing={0.5}
+              sx={{
+                flexWrap: "wrap",
+                mt: 0.5
+              }}>
               {user.previous_callsigns.map((cs) => (
                 <Chip key={cs} label={cs} size="small" variant="outlined" sx={{ fontFamily: 'monospace' }} />
               ))}
@@ -177,7 +185,12 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           <Typography variant="subtitle1" gutterBottom>
             Additional Callsigns
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             {isLocked('callsigns')
               ? `${LOCKED_HELP}.`
               : 'Add other callsigns you use (Amateur Radio, GMRS, tactical, etc.)'}
@@ -221,7 +234,9 @@ const ProfileTab: React.FC<ProfileTabProps> = ({
           )}
 
           {formData.callsigns.length > 0 && (
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {formData.callsigns.map((cs) => (
                 <Chip
                   key={cs}

@@ -196,7 +196,12 @@ const AdminBrandingTab: React.FC<Props> = ({ showSnackbar }) => {
         <BrandingWatermarkIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
         Branding
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 3
+        }}>
         Customize how this instance looks: the default color theme and light/dark
         appearance for visitors, an optional fully custom theme, and the app's logo.
       </Typography>
@@ -206,7 +211,12 @@ const AdminBrandingTab: React.FC<Props> = ({ showSnackbar }) => {
         <Card variant="outlined">
           <CardContent>
             <Typography variant="subtitle1" gutterBottom>Default Theme</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Users who haven't picked a personal theme (Profile → Settings) follow this
               default; changing it takes effect for them immediately.
             </Typography>
@@ -230,7 +240,12 @@ const AdminBrandingTab: React.FC<Props> = ({ showSnackbar }) => {
         <Card variant="outlined">
           <CardContent>
             <Typography variant="subtitle1" gutterBottom>Default Appearance</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Light or dark mode for a visitor's very first visit, before they've made a
               choice of their own. Once someone toggles light/dark, their own browser
               remembers that choice from then on — this only affects brand-new visitors.
@@ -261,7 +276,12 @@ const AdminBrandingTab: React.FC<Props> = ({ showSnackbar }) => {
         <Card variant="outlined">
           <CardContent>
             <Typography variant="subtitle1" gutterBottom>Custom Theme</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Define your own light/dark color pair instead of picking from the curated
               set above. Once saved, it appears as an extra "{customName || 'Custom'}" swatch
               in both this page and Profile → Settings.
@@ -275,7 +295,13 @@ const AdminBrandingTab: React.FC<Props> = ({ showSnackbar }) => {
             />
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
               <Box>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>Light</Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    display: "block",
+                    mb: 1
+                  }}>Light</Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <ColorField label="Primary" value={customLight.primary} onChange={(v) => setCustomLight({ ...customLight, primary: v })} />
                   <ColorField label="Secondary" value={customLight.secondary} onChange={(v) => setCustomLight({ ...customLight, secondary: v })} />
@@ -285,7 +311,13 @@ const AdminBrandingTab: React.FC<Props> = ({ showSnackbar }) => {
               </Box>
               <Divider orientation="vertical" flexItem />
               <Box>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>Dark</Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    display: "block",
+                    mb: 1
+                  }}>Dark</Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <ColorField label="Primary" value={customDark.primary} onChange={(v) => setCustomDark({ ...customDark, primary: v })} />
                   <ColorField label="Secondary" value={customDark.secondary} onChange={(v) => setCustomDark({ ...customDark, secondary: v })} />
@@ -316,7 +348,12 @@ const AdminBrandingTab: React.FC<Props> = ({ showSnackbar }) => {
         <Card variant="outlined">
           <CardContent>
             <Typography variant="subtitle1" gutterBottom>Logo</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Replace the built-in ECTLogger mark with your own. PNG, JPEG, WebP, or SVG,
               up to 2 MB. Applies everywhere the logo appears: the login page, the
               navigation bar, the About dialog, and the printed net report.

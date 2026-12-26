@@ -123,7 +123,13 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
   return (
     <Box>
       <Typography variant="subtitle2">Sites</Typography>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 1
+        }}>
         The places stations deploy to, such as shelters, offices or aid stations. Net control picks one in the
         Site box when checking a station in, and the Sites board shows who is at each.
         {coverage && ' For coverage logging, also add the repeaters and nodes teams try, and star the offices every other site should reach.'}
@@ -171,7 +177,13 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
         )}
       </Box>
       {named.length > 0 && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 1
+          }}>
           {named.length} {named.length === 1 ? 'site' : 'sites'}, {supportedCount} supported
           {filtering && `; ${matching.filter((s) => s.line.trim()).length} match`}
         </Typography>
@@ -321,7 +333,9 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
                 <Box component="dl" sx={{ m: 0, mt: 1, pl: { sm: 2 }, display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', columnGap: 1.5, rowGap: 0.25 }}>
                   {Object.entries(site.details).map(([label, value]) => (
                     <React.Fragment key={label}>
-                      <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
+                      <Typography component="dt" variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>{label}</Typography>
                       <Typography component="dd" variant="caption" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
                     </React.Fragment>
                   ))}
@@ -338,7 +352,12 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
         </Button>
       )}
       {filtering && matching.length === 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>No sites match.</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>No sites match.</Typography>
       )}
       <Button
         startIcon={<AddIcon />}

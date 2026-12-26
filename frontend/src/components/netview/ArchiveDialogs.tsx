@@ -147,7 +147,9 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
           <DeleteNetWarning logDue={logDue} />
           {/* Shows only for a closed net, the one status Archive accepts */}
           {netStatus === 'closed' && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               If you only want to hide this net from the active list while keeping the log, choose
               <strong> Archive Instead</strong>. Archived nets stay searchable in the Archived Nets
               list and can be restored at any time.

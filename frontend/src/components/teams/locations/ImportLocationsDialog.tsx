@@ -144,7 +144,12 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
         <input ref={fileInput} type="file" hidden accept=".xlsx,.csv,text/csv" onChange={pickFile} />
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
           <Button variant="outlined" startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }} onClick={() => fileInput.current?.click()} disabled={loading || saving}>Choose file</Button>
-          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{loading ? 'Reading…' : file ? file.name : 'No file chosen'}</Typography>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              overflowWrap: 'anywhere'
+            }}>{loading ? 'Reading…' : file ? file.name : 'No file chosen'}</Typography>
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
           <TemplateButtons label="Locations" disabled={downloading || saving} onDownload={downloadTemplate} />
@@ -193,7 +198,13 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
               htmlInput: { maxLength: 20 }
             }} />}
           </Box>
-          <Typography variant="body2" color="text.secondary" display="block" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 2
+            }}>
             The address, town and state become the location's address. Latitude and longitude, when the list has them,
             become its coordinates. A row is marked supported only when the Supported column says yes.
           </Typography>
@@ -204,7 +215,13 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
               {LOCATION_TYPES.map((t) => <MenuItem key={t} value={t}>{LOCATION_TYPE_LABELS[t]}</MenuItem>)}
             </Select>
           </FormControl>
-          <Typography variant="body2" color="text.secondary" display="block" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 2
+            }}>
             For an agency's full list, leave Supported unmatched and mark the locations you staff afterward. Locations the team
             does not support, and every address and note, are shown only to team staff.
           </Typography>
@@ -234,7 +251,9 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
                   </TableRow>)}</TableBody>
                 </Table>
               </Box>}
-              {read.items.length > PREVIEW_ROWS && <Typography variant="body2" color="text.secondary">and {read.items.length - PREVIEW_ROWS} more</Typography>}
+              {read.items.length > PREVIEW_ROWS && <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>and {read.items.length - PREVIEW_ROWS} more</Typography>}
             </>}
         </>}
       </DialogContent>

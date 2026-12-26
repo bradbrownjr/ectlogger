@@ -499,16 +499,31 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
           {getDisplayText(freq)}
           {/* A repeater's offset, tones and N/W, in the chips' wording */}
           {frequencyDetails(freq) && (
-            <Typography variant="caption" color="text.secondary" display="block">
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block"
+              }}>
               {frequencyDetails(freq)}
             </Typography>
           )}
           {/* A channel in the team's plan: its role and the plan, and whether the entry has changed since */}
           {planned && (
-            <Typography variant="caption" color="text.secondary" display="block">{planUses(planned)}</Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block"
+              }}>{planUses(planned)}</Typography>
           )}
           {planned?.changed && (
-            <Typography variant="caption" color="warning.main" display="block">Changed since the plan was adopted</Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "warning.main",
+                display: "block"
+              }}>Changed since the plan was adopted</Typography>
           )}
         </TableCell>
         <TableCell>{hasTalkgroup && freq.talkgroup ? freq.talkgroup : '-'}</TableCell>
@@ -558,7 +573,12 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
 
   return (
     <>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         Check the boxes to select frequencies. Press Enter in any field to add a new frequency. You can edit or delete a frequency you added until another net uses it.
       </Typography>
 
@@ -586,10 +606,20 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
           label="Selected only"
           sx={{ mr: 0, whiteSpace: 'nowrap' }}
         />
-        <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            whiteSpace: 'nowrap'
+          }}>
           {filteredFrequencies.length} of {frequencies.length}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            whiteSpace: 'nowrap'
+          }}>
           {selectedFrequencyIds.length} selected
         </Typography>
       </Box>
@@ -648,7 +678,13 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
             control={<Switch checked={ics205.enabled} onChange={(e) => ics205.setEnabled(e.target.checked)} />}
             label="Build an ICS-205"
           />
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 1
+            }}>
             Gives each channel a role and an ICS function, and adds the ICS-205 radio plan to the net's Reports menu.
           </Typography>
           {/* Edit Net, with the switch on: the net's ICS-205 page */}
@@ -661,7 +697,13 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
           {ics205.enabled && (
             <>
               <Typography variant="subtitle2" sx={{ mt: 1 }}>ICS-205 channel plan</Typography>
-              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mb: 1
+                }}>
                 The selected frequencies, in the order they print as channels 1, 2, 3.
               </Typography>
               <ChannelPlanEditor plan={ics205.plan} setPlan={ics205.setPlan} frequencies={frequencies} />
@@ -714,7 +756,13 @@ const CommunicationPlanPanel: React.FC<CommunicationPlanPanelProps> = ({
       {coverageExcludedFrequencyIds && setCoverageExcludedFrequencyIds && selectedFrequencyIds.length > 0 && (
         <Box sx={{ mt: 3 }}>
           <Typography variant="subtitle2">Coverage reports</Typography>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 1
+            }}>
             Untick repeaters and talkgroups. Everyone hears everyone through them, so only direct (simplex) frequencies
             say who can reach whom. To record whether a site could get into a repeater, add it as a site of type
             Repeater or node instead.

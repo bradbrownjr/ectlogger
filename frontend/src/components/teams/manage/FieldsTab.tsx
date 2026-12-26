@@ -57,11 +57,15 @@ function FieldForm({ draft, setDraft, field, busy }: {
 
       {/* ========== CHOICES (choice fields only) ========== */}
       {draft.kind === 'choice' && <Stack spacing={1} component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
-        <Typography component="legend" variant="body2" color="text.secondary">Choices</Typography>
+        <Typography component="legend" variant="body2" sx={{
+          color: "text.secondary"
+        }}>Choices</Typography>
         {draft.choices.map((choice, index) => {
           const saved = Boolean(choice.code && field?.choices.some(({ code }) => code === choice.code));
           return (
-            <Stack key={choice.code ?? `new-${index}`} direction="row" spacing={1} alignItems="center">
+            <Stack key={choice.code ?? `new-${index}`} direction="row" spacing={1} sx={{
+              alignItems: "center"
+            }}>
               <TextField size="small" fullWidth label={`Choice ${index + 1}`} value={choice.label} disabled={busy}
                 onChange={(event) => set('choices', draft.choices.map((item, i) => (i === index ? { ...item, label: event.target.value } : item)))}
                 slotProps={{
@@ -92,7 +96,9 @@ function FieldForm({ draft, setDraft, field, busy }: {
           {Object.entries(FIELD_EDITOR_LABELS).map(([value, label]) => <FormControlLabel key={value} value={value} control={<Radio />} label={label}
             disabled={value === 'member' && draft.audience === 'staff'} />)}
         </RadioGroup>
-        {draft.audience === 'staff' && <Typography variant="body2" color="text.secondary">Only staff change a field only staff see.</Typography>}
+        {draft.audience === 'staff' && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Only staff change a field only staff see.</Typography>}
       </FormControl>
       <FormControlLabel label="Include in exports" control={<Checkbox checked={draft.exportable} disabled={busy}
         onChange={(event) => set('exportable', event.target.checked)} />} />
@@ -154,83 +160,104 @@ export default function FieldsTab({ teamId }: { teamId: number }) {
   };
 
   function fieldRow(field: TeamCustomField, index: number) {
-    return <Box component="li" key={field.id} sx={managementRow}>
-      <Box sx={{ flex: '1 1 200px', minWidth: 0 }}>
-        <Typography><TitleLink onClick={field.archived ? undefined : () => openEdit(field)}>{field.label}</TitleLink></Typography>
-        <Typography variant="body2" color="text.secondary">{fieldSummary(field)}</Typography>
-        {(field.contact_detail || field.exportable === false) && <Typography variant="body2" color="text.secondary">
-          {[field.contact_detail && 'Contact detail', field.exportable === false && 'Not in exports'].filter(Boolean).join(' · ')}
-        </Typography>}
+    return (
+      <Box component="li" key={field.id} sx={managementRow}>
+        <Box sx={{ flex: '1 1 200px', minWidth: 0 }}>
+          <Typography><TitleLink onClick={field.archived ? undefined : () => openEdit(field)}>{field.label}</TitleLink></Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{fieldSummary(field)}</Typography>
+          {(field.contact_detail || field.exportable === false) && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
+            {[field.contact_detail && 'Contact detail', field.exportable === false && 'Not in exports'].filter(Boolean).join(' · ')}
+          </Typography>}
+        </Box>
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          sx={{
+            flexWrap: "wrap",
+            alignItems: "center"
+          }}>
+          {/* ---------- Order: active fields only ---------- */}
+          {!field.archived && <>
+            <IconButton aria-label={`Move ${field.label} up`} disabled={Boolean(busy) || index === 0}
+              sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(index, -1)}><ArrowUpwardIcon /></IconButton>
+            <IconButton aria-label={`Move ${field.label} down`} disabled={Boolean(busy) || index === active.length - 1}
+              sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(index, 1)}><ArrowDownwardIcon /></IconButton>
+            <ManagementButton variant="outlined" aria-label={`Edit ${field.label}`} onClick={() => openEdit(field)}>Edit</ManagementButton>
+            <ManagementButton variant="outlined" aria-label={`Archive ${field.label}`}
+              onClick={() => setDialog({ kind: 'archive', field })}>Archive</ManagementButton>
+          </>}
+          {field.archived && <ManagementButton variant="outlined" aria-label={`Restore ${field.label}`}
+            disabled={active.length >= MAX_FIELDS} onClick={() => setDialog({ kind: 'restore', field })}>Restore</ManagementButton>}
+          {/* An archived field with saved values stays archived: there is nothing else to offer. */}
+          {!(field.archived && field.in_use) && <ManagementButton variant="outlined" color="error" aria-label={`Remove ${field.label}`}
+            onClick={() => setDialog({ kind: 'remove', field })}>Remove</ManagementButton>}
+        </Stack>
       </Box>
-      <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">
-        {/* ---------- Order: active fields only ---------- */}
-        {!field.archived && <>
-          <IconButton aria-label={`Move ${field.label} up`} disabled={Boolean(busy) || index === 0}
-            sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(index, -1)}><ArrowUpwardIcon /></IconButton>
-          <IconButton aria-label={`Move ${field.label} down`} disabled={Boolean(busy) || index === active.length - 1}
-            sx={{ minWidth: 44, minHeight: 44 }} onClick={() => move(index, 1)}><ArrowDownwardIcon /></IconButton>
-          <ManagementButton variant="outlined" aria-label={`Edit ${field.label}`} onClick={() => openEdit(field)}>Edit</ManagementButton>
-          <ManagementButton variant="outlined" aria-label={`Archive ${field.label}`}
-            onClick={() => setDialog({ kind: 'archive', field })}>Archive</ManagementButton>
-        </>}
-        {field.archived && <ManagementButton variant="outlined" aria-label={`Restore ${field.label}`}
-          disabled={active.length >= MAX_FIELDS} onClick={() => setDialog({ kind: 'restore', field })}>Restore</ManagementButton>}
-        {/* An archived field with saved values stays archived: there is nothing else to offer. */}
-        {!(field.archived && field.in_use) && <ManagementButton variant="outlined" color="error" aria-label={`Remove ${field.label}`}
-          onClick={() => setDialog({ kind: 'remove', field })}>Remove</ManagementButton>}
-      </Stack>
-    </Box>;
+    );
   }
 
-  return <Stack spacing={2}>
-    <Typography color="text.secondary">
-      Built in already: contact details, stations, issued items. Add a field here only for something they
-      don&apos;t cover. A team can have up to {MAX_FIELDS} fields in use.
-    </Typography>
-    {/* A failed reorder has no dialog to show its message in. */}
-    {!dialog && error && <Typography color="error" role="alert">{error}</Typography>}
-    <Box><ManagementButton variant="contained" disabled={active.length >= MAX_FIELDS} onClick={() => openEdit()}>Add field</ManagementButton></Box>
-    {active.length
-      ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{active.map(fieldRow)}</Stack>
-      : <Typography color="text.secondary">No team fields.</Typography>}
-    {/* Archived fields keep their values for staff and start collapsed. */}
-    {archived.length > 0 && <Accordion disableGutters variant="outlined">
-      <AccordionSummary expandIcon={<ExpandMoreIcon />} id="archived-fields" aria-controls="archived-fields-list">
-        Archived fields ({archived.length})
-      </AccordionSummary>
-      <AccordionDetails id="archived-fields-list">
-        <Stack component="ul" spacing={0.5} sx={stripedRows}>{archived.map(fieldRow)}</Stack>
-      </AccordionDetails>
-    </Accordion>}
+  return (
+    <Stack spacing={2}>
+      <Typography sx={{
+        color: "text.secondary"
+      }}>
+        Built in already: contact details, stations, issued items. Add a field here only for something they
+        don&apos;t cover. A team can have up to {MAX_FIELDS} fields in use.
+      </Typography>
+      {/* A failed reorder has no dialog to show its message in. */}
+      {!dialog && error && <Typography color="error" role="alert">{error}</Typography>}
+      <Box><ManagementButton variant="contained" disabled={active.length >= MAX_FIELDS} onClick={() => openEdit()}>Add field</ManagementButton></Box>
+      {active.length
+        ? <Stack component="ul" spacing={0.5} sx={stripedRows}>{active.map(fieldRow)}</Stack>
+        : <Typography sx={{
+        color: "text.secondary"
+      }}>No team fields.</Typography>}
+      {/* Archived fields keep their values for staff and start collapsed. */}
+      {archived.length > 0 && <Accordion disableGutters variant="outlined">
+        <AccordionSummary expandIcon={<ExpandMoreIcon />} id="archived-fields" aria-controls="archived-fields-list">
+          Archived fields ({archived.length})
+        </AccordionSummary>
+        <AccordionDetails id="archived-fields-list">
+          <Stack component="ul" spacing={0.5} sx={stripedRows}>{archived.map(fieldRow)}</Stack>
+        </AccordionDetails>
+      </Accordion>}
 
-    {/* ========== ADD OR EDIT ========== */}
-    {dialog?.kind === 'edit' && <MemberDialog title={dialog.field ? 'Edit field' : 'Add field'} action="Save" maxWidth="sm"
-      busy={Boolean(busy)} disabled={issues.length > 0} error={error}
-      onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
-      <FieldForm draft={draft} setDraft={setDraft} field={dialog.field} busy={Boolean(busy)} />
-      {issues.length > 0 && draft.label.trim() && <Typography variant="body2" color="text.secondary">{issues.join(' ')}</Typography>}
-    </MemberDialog>}
+      {/* ========== ADD OR EDIT ========== */}
+      {dialog?.kind === 'edit' && <MemberDialog title={dialog.field ? 'Edit field' : 'Add field'} action="Save" maxWidth="sm"
+        busy={Boolean(busy)} disabled={issues.length > 0} error={error}
+        onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
+        <FieldForm draft={draft} setDraft={setDraft} field={dialog.field} busy={Boolean(busy)} />
+        {issues.length > 0 && draft.label.trim() && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{issues.join(' ')}</Typography>}
+      </MemberDialog>}
 
-    {/* ========== ARCHIVE, RESTORE OR REMOVE ========== */}
-    {dialog?.kind === 'archive' && <MemberDialog title="Archive field" action="Archive" color="warning"
-      busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
-      <Typography>Archive {dialog.field.label}? It leaves members&apos; records, forms and imports. Staff can still read
-        and export the values already saved, and you can restore it later.</Typography>
-    </MemberDialog>}
-    {dialog?.kind === 'restore' && <MemberDialog title="Restore field" action="Restore"
-      busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
-      <Typography>Restore {dialog.field.label}? It goes back on records at the end of the list.</Typography>
-    </MemberDialog>}
-    {/* A field with saved values can't be removed; the dialog offers Archive instead. */}
-    {dialog?.kind === 'remove' && (dialog.field.in_use
-      ? <MemberDialog title="Remove field" action="Archive instead" color="warning"
+      {/* ========== ARCHIVE, RESTORE OR REMOVE ========== */}
+      {dialog?.kind === 'archive' && <MemberDialog title="Archive field" action="Archive" color="warning"
         busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
-        <Typography>Records hold values for {dialog.field.label}, so it can&apos;t be removed. Archive it instead: it
-          leaves records and forms, and staff can still read and export its values.</Typography>
-      </MemberDialog>
-      : <MemberDialog title="Remove field" action="Remove" color="error"
+        <Typography>Archive {dialog.field.label}? It leaves members&apos; records, forms and imports. Staff can still read
+          and export the values already saved, and you can restore it later.</Typography>
+      </MemberDialog>}
+      {dialog?.kind === 'restore' && <MemberDialog title="Restore field" action="Restore"
         busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
-        <Typography>Remove {dialog.field.label}? No record holds a value for it. This can&apos;t be undone.</Typography>
-      </MemberDialog>)}
-  </Stack>;
+        <Typography>Restore {dialog.field.label}? It goes back on records at the end of the list.</Typography>
+      </MemberDialog>}
+      {/* A field with saved values can't be removed; the dialog offers Archive instead. */}
+      {dialog?.kind === 'remove' && (dialog.field.in_use
+        ? <MemberDialog title="Remove field" action="Archive instead" color="warning"
+          busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
+          <Typography>Records hold values for {dialog.field.label}, so it can&apos;t be removed. Archive it instead: it
+            leaves records and forms, and staff can still read and export its values.</Typography>
+        </MemberDialog>
+        : <MemberDialog title="Remove field" action="Remove" color="error"
+          busy={Boolean(busy)} error={error} onReload={() => { close(); reload(); }} onClose={close} onSubmit={submit}>
+          <Typography>Remove {dialog.field.label}? No record holds a value for it. This can&apos;t be undone.</Typography>
+        </MemberDialog>)}
+    </Stack>
+  );
 }

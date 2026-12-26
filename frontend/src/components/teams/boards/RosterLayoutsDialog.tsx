@@ -85,7 +85,9 @@ function LayoutForm({ team, layout, agencies, dismiss, saved }: {
       <Box>
         <FormControlLabel label="Published" sx={{ minHeight: 44 }}
           control={<Switch checked={published} onChange={(_, on) => setPublished(on)} />} />
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           Publishing needs a source, and a revision date if there is footer text.
         </Typography>
       </Box>
@@ -135,39 +137,47 @@ export default function RosterLayoutsDialog({ team, dismiss }: { team: number; d
     }
   };
 
-  return <Dialog open fullWidth maxWidth="sm" onClose={dismiss} aria-labelledby="roster-layouts-title">
-    <DialogTitle id="roster-layouts-title">Sign-in sheet layouts</DialogTitle>
-    <DialogContent>
-      <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
-        <Typography variant="body2" color="text.secondary">
-          An agency's own title, column headings and footer. Choose the team's usual one under Manage, Settings, Activities.
-        </Typography>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!layouts && !error && <CircularProgress aria-label="Loading layouts" />}
-        {layouts && !layouts.length && <Typography color="text.secondary">No layouts yet. The sheet has plain headings.</Typography>}
-        {!!layouts?.length && <Stack component="ul" sx={stripedRows}>
-          {layouts.map(item => <Box component="li" key={item.id}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-              <Typography>{item.title}</Typography>
-              <Chip size="small" label={item.published ? 'Published' : 'Draft'} />
-              {item.is_default && <Chip size="small" color="primary" label="Default" />}
-            </Box>
-            <Typography variant="body2" color="text.secondary">{item.agency ?? 'Whole team'}</Typography>
-            <Button onClick={() => setEditing({ layout: item })} sx={{ minHeight: 44 }}>Edit</Button>
-            <Button color="error" onClick={() => setRemoving(item)} sx={{ minHeight: 44 }}>Remove</Button>
-          </Box>)}
-        </Stack>}
-      </Stack>
-    </DialogContent>
-    <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
-      <Button variant="outlined" color="inherit" onClick={dismiss} sx={{ minHeight: 44 }}>Close</Button>
-      <Button variant="contained" onClick={() => setEditing({})} sx={{ minHeight: 44 }}>Add layout</Button>
-    </DialogActions>
-    {editing && <LayoutForm team={team} layout={editing.layout} agencies={agencies} dismiss={() => setEditing(undefined)}
-      saved={() => { setEditing(undefined); load(); }} />}
-    {removing && <MemberDialog title="Remove layout" action="Remove" color="error" busy={busy}
-      onClose={() => setRemoving(undefined)} onSubmit={remove}>
-      <Typography>Remove {removing.title}?</Typography>
-    </MemberDialog>}
-  </Dialog>;
+  return (
+    <Dialog open fullWidth maxWidth="sm" onClose={dismiss} aria-labelledby="roster-layouts-title">
+      <DialogTitle id="roster-layouts-title">Sign-in sheet layouts</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
+            An agency's own title, column headings and footer. Choose the team's usual one under Manage, Settings, Activities.
+          </Typography>
+          {error && <Alert severity="error">{error}</Alert>}
+          {!layouts && !error && <CircularProgress aria-label="Loading layouts" />}
+          {layouts && !layouts.length && <Typography sx={{
+            color: "text.secondary"
+          }}>No layouts yet. The sheet has plain headings.</Typography>}
+          {!!layouts?.length && <Stack component="ul" sx={stripedRows}>
+            {layouts.map(item => <Box component="li" key={item.id}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                <Typography>{item.title}</Typography>
+                <Chip size="small" label={item.published ? 'Published' : 'Draft'} />
+                {item.is_default && <Chip size="small" color="primary" label="Default" />}
+              </Box>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{item.agency ?? 'Whole team'}</Typography>
+              <Button onClick={() => setEditing({ layout: item })} sx={{ minHeight: 44 }}>Edit</Button>
+              <Button color="error" onClick={() => setRemoving(item)} sx={{ minHeight: 44 }}>Remove</Button>
+            </Box>)}
+          </Stack>}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <Button variant="outlined" color="inherit" onClick={dismiss} sx={{ minHeight: 44 }}>Close</Button>
+        <Button variant="contained" onClick={() => setEditing({})} sx={{ minHeight: 44 }}>Add layout</Button>
+      </DialogActions>
+      {editing && <LayoutForm team={team} layout={editing.layout} agencies={agencies} dismiss={() => setEditing(undefined)}
+        saved={() => { setEditing(undefined); load(); }} />}
+      {removing && <MemberDialog title="Remove layout" action="Remove" color="error" busy={busy}
+        onClose={() => setRemoving(undefined)} onSubmit={remove}>
+        <Typography>Remove {removing.title}?</Typography>
+      </MemberDialog>}
+    </Dialog>
+  );
 }

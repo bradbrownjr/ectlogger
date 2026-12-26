@@ -35,7 +35,9 @@ function HeaderRow({ name, item, label, data, busy, save }: Omit<Shared, 'teamId
     if (await save({ header: { [name]: typedText(text, entry.drafted)?.trim() || null } })) setOpen(false);
   };
   const shown = <>
-    <Typography variant="body2" color="text.secondary">{label}</Typography>
+    <Typography variant="body2" sx={{
+      color: "text.secondary"
+    }}>{label}</Typography>
     <Typography sx={{ overflowWrap: 'anywhere' }} color={entry.value ? 'text.primary' : 'text.secondary'}>
       {entry.value || 'Not filled in'}
     </Typography>
@@ -95,9 +97,18 @@ function typedNote(data: MonthlyReportData, key: ReportValueKey, name: string) {
   const entry = data.values[key];
   if (entry.typed === null) return null;
   const counted = entry.computed === null ? 'Typed in' : `Typed over ${formatValue(key, entry.computed)}`;
-  return <Typography key={key} variant="body2" color="warning.main" component="span" sx={{ display: 'block' }}>
-    {name ? `${name}: ${counted.toLowerCase()}` : counted}
-  </Typography>;
+  return (
+    <Typography
+      key={key}
+      variant="body2"
+      component="span"
+      sx={{
+        color: "warning.main",
+        display: 'block'
+      }}>
+      {name ? `${name}: ${counted.toLowerCase()}` : counted}
+    </Typography>
+  );
 }
 
 // ========== ONE NUMBERED LINE ==========
@@ -147,8 +158,21 @@ export default function ReportForm({ teamId, data, busy, save }: Shared) {
       <Box sx={{ ...columns, ...rowSx, py: 1 }}>
         <Box />
         <Typography component="h3" variant="subtitle2">Events this month</Typography>
-        <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px' }}>Events</Typography>
-        <Typography variant="body2" color="text.secondary" textAlign="right" sx={{ pr: '44px', whiteSpace: 'nowrap' }}>Hours</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            textAlign: "right",
+            pr: '44px'
+          }}>Events</Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            textAlign: "right",
+            pr: '44px',
+            whiteSpace: 'nowrap'
+          }}>Hours</Typography>
       </Box>
       {categoryRows(data.categories).map((row) => <FigureRow key={row} item={row} {...shared}
         label={data.categories[row].replace(/ events$/, '')} keys={[`count_${row}`, `hours_${row}`]} />)}

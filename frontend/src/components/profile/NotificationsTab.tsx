@@ -48,7 +48,12 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
         <Typography variant="h6" gutterBottom>
           Email Notifications
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Control which email notifications you receive for nets you're subscribed to.
         </Typography>
 
@@ -62,7 +67,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
             }
             label="Enable email notifications"
           />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              ml: 4,
+              mb: 2
+            }}>
             Master switch for all email notifications (except login links)
           </Typography>
 
@@ -77,7 +88,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               }
               label="Net start notifications"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                ml: 4,
+                mb: 1
+              }}>
               Receive an email when a subscribed net goes active
             </Typography>
 
@@ -91,7 +108,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               }
               label="Net close notifications (with log)"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                ml: 4,
+                mb: 1
+              }}>
               Receive the net log when a subscribed net closes
             </Typography>
 
@@ -108,7 +131,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
                 }
                 label="Use ICS-309 format"
               />
-              <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  ml: 4,
+                  mb: 1
+                }}>
                 Get net logs as an ICS-309 Communications Log, even from nets that don't use it
               </Typography>
             </Box>
@@ -123,7 +152,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               }
               label="Net reminder (1 hour before)"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                ml: 4,
+                mb: 1
+              }}>
               Receive a reminder email 1 hour before scheduled nets start
             </Typography>
 
@@ -141,7 +176,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               }
               label="Traffic reminders"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                ml: 4,
+                mb: 1
+              }}>
               Reminders about formal traffic you're still holding, and the weekly list of stale traffic for schedules you manage
             </Typography>
 
@@ -158,7 +199,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               }
               label="Planned team activities"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                ml: 4,
+                mb: 1
+              }}>
               Before a meeting, drill or other activity your team planned, and if it moves or is cancelled
             </Typography>
 
@@ -175,7 +222,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               }
               label="Team deployments"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                ml: 4,
+                mb: 1
+              }}>
               When your team asks for help and you're on the list, and when that changes or is over
             </Typography>
 
@@ -192,7 +245,13 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               }
               label="What's New emails"
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                ml: 4,
+                mb: 1
+              }}>
               Get a daily 8 AM digest of new ECTLogger features and fixes (sent only on days with updates)
             </Typography>
           </Box>

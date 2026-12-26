@@ -79,7 +79,12 @@ const CheckInFieldsPanel: React.FC<CheckInFieldsPanelProps> = ({
                   {field.label}
                   {/* Relayed By also shows on its own once a station is marked Relay (utils/checkInFields.ts) */}
                   {field.name === 'relayed_by' && (
-                    <Typography variant="caption" color="text.secondary" display="block">
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "text.secondary",
+                        display: "block"
+                      }}>
                       Also shown when a station is marked Relay
                     </Typography>
                   )}
@@ -106,7 +111,9 @@ const CheckInFieldsPanel: React.FC<CheckInFieldsPanelProps> = ({
             <TableRow>
               <TableCell>
                 <Typography>Poll Response</Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>
                   Responses to the poll question configured on the first tab
                 </Typography>
               </TableCell>
@@ -127,7 +134,9 @@ const CheckInFieldsPanel: React.FC<CheckInFieldsPanelProps> = ({
             <TableRow>
               <TableCell>
                 <Typography>Topic of the Week Response</Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>
                   Responses to the topic of the week configured on the first tab
                 </Typography>
               </TableCell>

@@ -136,7 +136,12 @@ const ArlMessagePicker: React.FC<ArlMessagePickerProps> = ({ open, onClose, onIn
             {/* ========== STEP 1: CATEGORY ========== */}
             {step === 'group' && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mb: 1
+                  }}>
                   Choose a message category.
                 </Typography>
                 {groups.map((g) => (
@@ -177,7 +182,12 @@ const ArlMessagePicker: React.FC<ArlMessagePickerProps> = ({ open, onClose, onIn
                 <Typography variant="subtitle2" sx={{ mb: 1 }}>
                   ARL {selected.num} — {selected.word}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mb: 2
+                  }}>
                   {selected.text}
                 </Typography>
                 {selected.blanks.map((label, i) => (
@@ -195,7 +205,9 @@ const ArlMessagePicker: React.FC<ArlMessagePickerProps> = ({ open, onClose, onIn
                   />
                 ))}
                 <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
-                  <Typography variant="caption" color="text.secondary" component="div">Message text</Typography>
+                  <Typography variant="caption" component="div" sx={{
+                    color: "text.secondary"
+                  }}>Message text</Typography>
                   <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>{assembled}</Typography>
                 </Box>
               </Box>

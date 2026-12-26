@@ -112,99 +112,136 @@ function EquipmentPage({ teamId }: { teamId: number }) {
   });
   const closeDialog = () => { setDialog(undefined); action.clearError(); };
 
-  return <Stack spacing={2}>
-    {/* ========== TITLE ROW: back to the team ========== */}
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
-        Equipment
-        {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-      </Typography>
-      <Stack direction="row" gap={1} flexWrap="wrap">
-        {/* Only offer imports the team response allows. */}
-        {team?.may_import_kinds?.some((kind) => kind === 'assets' || kind === 'sweeps') &&
-          <Button component={RouterLink} to={`/teams/${teamId}/roster/import`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Imports</Button>}
-        {/* Shows when the server allows the team maintenance queue. */}
-        {register?.may_see_maintenance && <Button component={RouterLink} to={`/teams/${teamId}/equipment/maintenance`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Maintenance</Button>}
-        {/* Every teammate can open the list of owners. */}
-        <Button component={RouterLink} to={`/teams/${teamId}/equipment/owners`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Owners</Button>
-      </Stack>
-    </Box>
-    {error && <Alert severity="error">{error}</Alert>}
-    {/* Restore errors show here; retire errors stay in their dialog. */}
-    {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
-    {!register && !error && <CircularProgress aria-label="Loading the equipment" />}
-    {team?.archived && <Alert severity="info">This team is archived. Its equipment can be read but not changed.</Alert>}
-
-    {/* ========== EQUIPMENT I HOLD: shows when the viewer holds something ========== */}
-    {mine.length > 0 && <Paper component="section" aria-labelledby="equipment-i-hold" sx={panelPadding}>
-      <Typography id="equipment-i-hold" variant="h6" component="h2" gutterBottom>Equipment I hold</Typography>
-      <Box component="ul" sx={stripedRows}>
-        {mine.map((asset) => <Box component="li" key={asset.id}>
-          <Stack direction="row" justifyContent="space-between" useFlexGap flexWrap="wrap" columnGap={1} alignItems="center">
-            <TitleLink to={`/teams/${teamId}/equipment/${asset.id}`} fontWeight="medium">{asset.name}</TitleLink>
-            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.5} alignItems="center">
-              {dueText(asset.custody) && <Typography variant="body2" color={asset.custody?.overdue_since ? 'error' : 'text.secondary'}>{dueText(asset.custody)}</Typography>}
-              {asset.custody?.overdue_since && <Chip size="small" color="error" label="Overdue" />}
-              {asset.actions.acknowledge && <Chip size="small" color="warning" label="Acknowledge" clickable component={RouterLink}
-                to={`/teams/${teamId}/equipment/${asset.id}`} />}
-            </Stack>
-          </Stack>
-          {asset.content_count > 0 && <Typography variant="body2" color="text.secondary">{assetAssignmentText(asset)}, {asset.content_count} inside</Typography>}
-        </Box>)}
+  return (
+    <Stack spacing={2}>
+      {/* ========== TITLE ROW: back to the team ========== */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+          {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+          Equipment
+          {!hasBar && team && <Typography
+            component="span"
+            variant="subtitle1"
+            sx={{
+              color: "text.secondary",
+              minWidth: 0
+            }}>{team.name}</Typography>}
+        </Typography>
+        <Stack
+          direction="row"
+          sx={{
+            gap: 1,
+            flexWrap: "wrap"
+          }}>
+          {/* Only offer imports the team response allows. */}
+          {team?.may_import_kinds?.some((kind) => kind === 'assets' || kind === 'sweeps') &&
+            <Button component={RouterLink} to={`/teams/${teamId}/roster/import`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Imports</Button>}
+          {/* Shows when the server allows the team maintenance queue. */}
+          {register?.may_see_maintenance && <Button component={RouterLink} to={`/teams/${teamId}/equipment/maintenance`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Maintenance</Button>}
+          {/* Every teammate can open the list of owners. */}
+          <Button component={RouterLink} to={`/teams/${teamId}/equipment/owners`} variant="outlined" size="small" sx={{ minHeight: 44 }}>Owners</Button>
+        </Stack>
       </Box>
-    </Paper>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {/* Restore errors show here; retire errors stay in their dialog. */}
+      {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
+      {!register && !error && <CircularProgress aria-label="Loading the equipment" />}
+      {team?.archived && <Alert severity="info">This team is archived. Its equipment can be read but not changed.</Alert>}
 
-    {register && <Paper component="section" aria-label="Equipment" sx={panelPadding}>
-      {/* ========== SEARCH AND FILTERS ========== */}
-      <AdminFilterBar value={query} onChange={setQuery} placeholder="Search equipment…">
-        <TextField select size="small" label="Category" value={category} onChange={(e) => setCategory(e.target.value)} sx={{ minWidth: 160 }}>
-          <MenuItem value="">All categories</MenuItem>
-          {CATEGORIES.map((c) => <MenuItem key={c} value={c}>{CATEGORY_LABELS[c]}</MenuItem>)}
-        </TextField>
-      </AdminFilterBar>
-      <Stack direction="row" spacing={1} role="group" aria-label="Filter the equipment" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, mb: 1.5, scrollbarWidth: 'thin' }}>
-        {chips.map((c) => {
-          const n = count(c);
-          return <Chip key={c} size="small" clickable sx={{ flexShrink: 0 }} color={chip === c ? 'primary' : 'default'} variant={chip === c ? 'filled' : 'outlined'}
-            label={n === undefined ? CHIP_LABELS[c] : `${CHIP_LABELS[c]} (${n})`} onClick={() => setChip(c)} aria-pressed={chip === c} />;
-        })}
-        {/* Shows the two maintenance filters to equipment staff on the live register. */}
-        {register.may_see_maintenance && !retiredView && (['not_reviewed', 'maintenance_due'] as const).map(key =>
-          <Chip key={key} size="small" clickable sx={{ flexShrink: 0 }} label={key === 'not_reviewed' ? 'Not reviewed' : 'Maintenance due'}
-            color={chip === key ? 'primary' : 'default'} variant={chip === key ? 'filled' : 'outlined'}
-            onClick={() => setChip(key)} aria-pressed={chip === key} />)}
-      </Stack>
-      {/* Shows under a chip whose name needs saying what it counts. */}
-      {!maintenanceFilter && CHIP_CAPTIONS[chip] && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{CHIP_CAPTIONS[chip]}</Typography>}
+      {/* ========== EQUIPMENT I HOLD: shows when the viewer holds something ========== */}
+      {mine.length > 0 && <Paper component="section" aria-labelledby="equipment-i-hold" sx={panelPadding}>
+        <Typography id="equipment-i-hold" variant="h6" component="h2" gutterBottom>Equipment I hold</Typography>
+        <Box component="ul" sx={stripedRows}>
+          {mine.map((asset) => <Box component="li" key={asset.id}>
+            <Stack
+              direction="row"
+              useFlexGap
+              sx={{
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                columnGap: 1,
+                alignItems: "center"
+              }}>
+              <TitleLink to={`/teams/${teamId}/equipment/${asset.id}`} fontWeight="medium">{asset.name}</TitleLink>
+              <Stack
+                direction="row"
+                useFlexGap
+                spacing={0.5}
+                sx={{
+                  flexWrap: "wrap",
+                  alignItems: "center"
+                }}>
+                {dueText(asset.custody) && <Typography variant="body2" color={asset.custody?.overdue_since ? 'error' : 'text.secondary'}>{dueText(asset.custody)}</Typography>}
+                {asset.custody?.overdue_since && <Chip size="small" color="error" label="Overdue" />}
+                {asset.actions.acknowledge && <Chip size="small" color="warning" label="Acknowledge" clickable component={RouterLink}
+                  to={`/teams/${teamId}/equipment/${asset.id}`} />}
+              </Stack>
+            </Stack>
+            {asset.content_count > 0 && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{assetAssignmentText(asset)}, {asset.content_count} inside</Typography>}
+          </Box>)}
+        </Box>
+      </Paper>}
 
-      {/* ========== THE REGISTER: kits with their contents nested, then loose items ========== */}
-      {tree.length === 0 && <Typography color="text.secondary">
-        {items.length ? 'Nothing matches.' : retiredView ? 'No retired equipment.'
-          : mayEdit ? 'No equipment yet. Use the Add button to register the first item.' : 'No equipment yet.'}
-      </Typography>}
-      <EquipmentList teamId={teamId} rows={rows} showDetails={register.may_see_details} onToggleKit={toggleKit}
-        onEdit={(asset) => { action.clearError(); setDialog({ type: 'edit', asset }); }}
-        onAddInside={(asset) => { action.clearError(); setDialog({ type: 'add', parentId: asset.id }); }}
-        onRetire={(asset) => { action.clearError(); setDialog({ type: 'retire', asset }); }}
-        onRestore={restore} />
-    </Paper>}
+      {register && <Paper component="section" aria-label="Equipment" sx={panelPadding}>
+        {/* ========== SEARCH AND FILTERS ========== */}
+        <AdminFilterBar value={query} onChange={setQuery} placeholder="Search equipment…">
+          <TextField select size="small" label="Category" value={category} onChange={(e) => setCategory(e.target.value)} sx={{ minWidth: 160 }}>
+            <MenuItem value="">All categories</MenuItem>
+            {CATEGORIES.map((c) => <MenuItem key={c} value={c}>{CATEGORY_LABELS[c]}</MenuItem>)}
+          </TextField>
+        </AdminFilterBar>
+        <Stack direction="row" spacing={1} role="group" aria-label="Filter the equipment" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, mb: 1.5, scrollbarWidth: 'thin' }}>
+          {chips.map((c) => {
+            const n = count(c);
+            return <Chip key={c} size="small" clickable sx={{ flexShrink: 0 }} color={chip === c ? 'primary' : 'default'} variant={chip === c ? 'filled' : 'outlined'}
+              label={n === undefined ? CHIP_LABELS[c] : `${CHIP_LABELS[c]} (${n})`} onClick={() => setChip(c)} aria-pressed={chip === c} />;
+          })}
+          {/* Shows the two maintenance filters to equipment staff on the live register. */}
+          {register.may_see_maintenance && !retiredView && (['not_reviewed', 'maintenance_due'] as const).map(key =>
+            <Chip key={key} size="small" clickable sx={{ flexShrink: 0 }} label={key === 'not_reviewed' ? 'Not reviewed' : 'Maintenance due'}
+              color={chip === key ? 'primary' : 'default'} variant={chip === key ? 'filled' : 'outlined'}
+              onClick={() => setChip(key)} aria-pressed={chip === key} />)}
+        </Stack>
+        {/* Shows under a chip whose name needs saying what it counts. */}
+        {!maintenanceFilter && CHIP_CAPTIONS[chip] && <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1.5
+          }}>{CHIP_CAPTIONS[chip]}</Typography>}
 
-    {/* ========== ANTENNA SYSTEMS: independent of the equipment filters ========== */}
-    {register && !retiredView && <AntennaSection team={teamId} register={register} />}
+        {/* ========== THE REGISTER: kits with their contents nested, then loose items ========== */}
+        {tree.length === 0 && <Typography sx={{
+          color: "text.secondary"
+        }}>
+          {items.length ? 'Nothing matches.' : retiredView ? 'No retired equipment.'
+            : mayEdit ? 'No equipment yet. Use the Add button to register the first item.' : 'No equipment yet.'}
+        </Typography>}
+        <EquipmentList teamId={teamId} rows={rows} showDetails={register.may_see_details} onToggleKit={toggleKit}
+          onEdit={(asset) => { action.clearError(); setDialog({ type: 'edit', asset }); }}
+          onAddInside={(asset) => { action.clearError(); setDialog({ type: 'add', parentId: asset.id }); }}
+          onRetire={(asset) => { action.clearError(); setDialog({ type: 'retire', asset }); }}
+          onRestore={restore} />
+      </Paper>}
 
-    {/* ========== FLOATING ACTION BUTTON: editors register an item ========== */}
-    {mayEdit && <Tooltip title="Add equipment"><Fab color="primary" aria-label="Add equipment" sx={{ position: 'fixed', bottom: 16, right: 16 }}
-      onClick={() => { action.clearError(); setDialog({ type: 'add', parentId: null }); }}><AddIcon /></Fab></Tooltip>}
+      {/* ========== ANTENNA SYSTEMS: independent of the equipment filters ========== */}
+      {register && !retiredView && <AntennaSection team={teamId} register={register} />}
 
-    {/* ========== DIALOGS ========== */}
-    {register && dialog?.type === 'add' && <AssetDialog teamId={teamId} parentId={dialog.parentId} register={register} onClose={closeDialog} onSaved={load} />}
-    {register && dialog?.type === 'edit' && <AssetDialog teamId={teamId} asset={dialog.asset} register={register} onClose={closeDialog} onSaved={load} />}
-    {dialog?.type === 'retire' && <MemberDialog title={`Retire ${dialog.asset.name}?`} action="Retire" color="error" busy={Boolean(action.busy)} error={action.error}
-      onClose={closeDialog} onSubmit={() => retire(dialog.asset)} onReload={() => { closeDialog(); load(); }}>
-      <Typography>It leaves the equipment list and is kept with its history. You can restore it from Retired.</Typography>
-    </MemberDialog>}
-  </Stack>;
+      {/* ========== FLOATING ACTION BUTTON: editors register an item ========== */}
+      {mayEdit && <Tooltip title="Add equipment"><Fab color="primary" aria-label="Add equipment" sx={{ position: 'fixed', bottom: 16, right: 16 }}
+        onClick={() => { action.clearError(); setDialog({ type: 'add', parentId: null }); }}><AddIcon /></Fab></Tooltip>}
+
+      {/* ========== DIALOGS ========== */}
+      {register && dialog?.type === 'add' && <AssetDialog teamId={teamId} parentId={dialog.parentId} register={register} onClose={closeDialog} onSaved={load} />}
+      {register && dialog?.type === 'edit' && <AssetDialog teamId={teamId} asset={dialog.asset} register={register} onClose={closeDialog} onSaved={load} />}
+      {dialog?.type === 'retire' && <MemberDialog title={`Retire ${dialog.asset.name}?`} action="Retire" color="error" busy={Boolean(action.busy)} error={action.error}
+        onClose={closeDialog} onSubmit={() => retire(dialog.asset)} onReload={() => { closeDialog(); load(); }}>
+        <Typography>It leaves the equipment list and is kept with its history. You can restore it from Retired.</Typography>
+      </MemberDialog>}
+    </Stack>
+  );
 }
 
 export default function TeamEquipment() {

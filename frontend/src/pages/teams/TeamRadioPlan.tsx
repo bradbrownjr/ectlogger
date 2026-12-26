@@ -113,8 +113,12 @@ function PlanPage({ teamId, planId }: { teamId: number; planId: number }) {
       {plan && version && <>
         {/* ========== WHICH VERSION THIS IS ========== */}
         <Box>
-          <Typography color="text.secondary">{versionLine(version, version.timezone)}</Typography>
-          {!isDraft && <Typography color="text.secondary">{approvalLine(version)}{version.adopted_by ? `. Adopted by ${version.adopted_by}.` : '.'}</Typography>}
+          <Typography sx={{
+            color: "text.secondary"
+          }}>{versionLine(version, version.timezone)}</Typography>
+          {!isDraft && <Typography sx={{
+            color: "text.secondary"
+          }}>{approvalLine(version)}{version.adopted_by ? `. Adopted by ${version.adopted_by}.` : '.'}</Typography>}
         </Box>
         {plan.archived && <Alert severity="info">This plan is archived. Members can't see it.</Alert>}
         {/* The draft: it is not what the team uses yet. */}
@@ -131,7 +135,9 @@ function PlanPage({ teamId, planId }: { teamId: number; planId: number }) {
         </Alert>}
 
         {/* ========== ACTIONS ========== */}
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+        <Stack direction="row" useFlexGap spacing={1} sx={{
+          flexWrap: "wrap"
+        }}>
           {/* No card for an earlier version: a printed one would pass for the plan in force. */}
           {!isEarlier && !plan.archived && <Button variant={isDraft ? 'outlined' : 'contained'} startIcon={<PictureAsPdfIcon />} disabled={printing} onClick={() => void print()} sx={button}>
             {isDraft ? 'Draft card' : 'Print card'}

@@ -304,7 +304,16 @@ const OccurrenceEntry: React.FC<{
         {o.name}
       </Typography>
       {(o.ncs_callsign || summary) && (
-        <Typography variant="caption" component="div" color="text.secondary" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 0.5 }}>
+        <Typography
+          variant="caption"
+          component="div"
+          sx={{
+            color: "text.secondary",
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: 0.5
+          }}>
           {o.ncs_callsign && !o.is_cancelled && <span>NCS {o.ncs_callsign}</span>}
           {(o.is_override || o.is_fifth_week) && !o.is_cancelled && (
             <Tooltip title={o.is_override ? 'NCS swapped for this date' : 'Fifth-week NCS'}>
@@ -344,7 +353,9 @@ const OccurrenceDetails: React.FC<{
     <Box>
       {/* ---- This date ---- */}
       <Box sx={{ p: 2, pb: 1 }}>
-        <Typography variant="subtitle2" color="text.secondary">{formatFullDate(o.start)}</Typography>
+        <Typography variant="subtitle2" sx={{
+          color: "text.secondary"
+        }}>{formatFullDate(o.start)}</Typography>
         {(!schedule || o.name !== schedule.name) && (
           <Typography variant="h6" component="p" sx={{ textDecoration: o.is_cancelled ? 'line-through' : 'none' }}>
             {o.name}
@@ -370,7 +381,12 @@ const OccurrenceDetails: React.FC<{
         </Box>
         {/* A skipped date's name is already on the chip above */}
         {o.is_cancelled && !o.is_skipped && o.cancel_reason && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 0.75
+            }}>
             {o.cancel_reason}
           </Typography>
         )}
@@ -409,12 +425,16 @@ const OccurrenceDetails: React.FC<{
           {o.frequencies.length > 0 && (
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
               <RadioIcon fontSize="small" color="action" sx={{ mt: 0.25 }} />
-              <Typography variant="body2" color="text.secondary">{formatFrequencyList(o.frequencies)}</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{formatFrequencyList(o.frequencies)}</Typography>
             </Box>
           )}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <PersonIcon fontSize="small" color="action" />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               <strong>Net Manager:</strong> {o.owner_callsign || 'Unknown'}
             </Typography>
           </Box>

@@ -183,7 +183,9 @@ const RadiogramAssist: React.FC<RadiogramAssistProps> = ({ definition, values, o
           </Box>
           {normalized && (
             <Box sx={{ mt: 1, p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
-              <Typography variant="caption" color="text.secondary" component="div">
+              <Typography variant="caption" component="div" sx={{
+                color: "text.secondary"
+              }}>
                 NTS-normalized preview
               </Typography>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>

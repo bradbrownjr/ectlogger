@@ -22,30 +22,46 @@ interface Handlers {
 // coordinates, note and extra columns. Shared by the list rows and the cards.
 function LocationFacts({ location, staff, onOpen }: { location: TeamLocation; staff: boolean; onOpen?: () => void }) {
   const details = [...radioFacts(location), ...Object.entries(location.details ?? {})];
-  return <>
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-      <Typography variant="h6" component="h2" sx={{ fontSize: '1rem', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
-        <TitleLink onClick={onOpen}>{location.name}</TitleLink>
-      </Typography>
-      <Chip size="small" label={locationTypeLabel(location.location_type)} />
-      {/* Staff see every location, so they need to tell the ones the team staffs from the rest. */}
-      {staff && location.is_supported && <Chip size="small" color="primary" variant="outlined" label="Supported" />}
-      {location.archived && <Chip size="small" variant="outlined" label="Archived" />}
-    </Box>
-    {/* Everybody who sees the location: they may be sent there. Nothing shows when nothing is stated. */}
-    {location.radio_capabilities.length > 0 && <Box sx={{ typography: 'body2' }}><SiteRadioLines lines={location.radio_capabilities} /></Box>}
-    {location.shares_station && <Typography variant="body2" color="text.secondary">Takes part in SHARES</Typography>}
-    {/* Staff only: the server sends these to team staff alone. */}
-    {location.address && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}><Sensitive kind="address" value={location.address} /></Typography>}
-    {location.coordinates && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{location.coordinates}</Typography>}
-    {location.notes && <Typography variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{location.notes}</Typography>}
-    {details.length > 0 && <Stack component="dl" spacing={0} sx={{ m: 0 }}>
-      {details.map(([label, value]) => <Box key={label} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
-        <Typography component="dt" variant="body2" color="text.secondary">{label}:</Typography>
-        <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
-      </Box>)}
-    </Stack>}
-  </>;
+  return (
+    <>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Typography variant="h6" component="h2" sx={{ fontSize: '1rem', minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
+          <TitleLink onClick={onOpen}>{location.name}</TitleLink>
+        </Typography>
+        <Chip size="small" label={locationTypeLabel(location.location_type)} />
+        {/* Staff see every location, so they need to tell the ones the team staffs from the rest. */}
+        {staff && location.is_supported && <Chip size="small" color="primary" variant="outlined" label="Supported" />}
+        {location.archived && <Chip size="small" variant="outlined" label="Archived" />}
+      </Box>
+      {/* Everybody who sees the location: they may be sent there. Nothing shows when nothing is stated. */}
+      {location.radio_capabilities.length > 0 && <Box sx={{ typography: 'body2' }}><SiteRadioLines lines={location.radio_capabilities} /></Box>}
+      {location.shares_station && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Takes part in SHARES</Typography>}
+      {/* Staff only: the server sends these to team staff alone. */}
+      {location.address && <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          overflowWrap: 'anywhere'
+        }}><Sensitive kind="address" value={location.address} /></Typography>}
+      {location.coordinates && <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          overflowWrap: 'anywhere'
+        }}>{location.coordinates}</Typography>}
+      {location.notes && <Typography variant="body2" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{location.notes}</Typography>}
+      {details.length > 0 && <Stack component="dl" spacing={0} sx={{ m: 0 }}>
+        {details.map(([label, value]) => <Box key={label} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
+          <Typography component="dt" variant="body2" sx={{
+            color: "text.secondary"
+          }}>{label}:</Typography>
+          <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
+        </Box>)}
+      </Stack>}
+    </>
+  );
 }
 
 // The name opens the location for whoever has its Edit button.

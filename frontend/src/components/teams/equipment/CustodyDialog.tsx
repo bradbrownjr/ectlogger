@@ -235,7 +235,15 @@ export default function CustodyDialog({ teamId, asset, register, items, mode, co
       {mode === 'return' && contents.length > 0 && <>
         <Typography variant="subtitle2">What came back</Typography>
         <FormGroup>
-          {contents.map((item) => <Stack key={item.id} direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ pl: item.parent?.id === asset.id ? 0 : 3 }}>
+          {contents.map((item) => <Stack
+            key={item.id}
+            direction="row"
+            useFlexGap
+            sx={{
+              alignItems: "center",
+              flexWrap: "wrap",
+              pl: item.parent?.id === asset.id ? 0 : 3
+            }}>
             <FormControlLabel label={item.name} control={<Checkbox checked={cameBack.has(item.id)}
               onChange={() => setCameBack(toggleCameBack(contents, cameBack, item.id))} />} sx={{ minHeight: 44, mr: 1 }} />
             {/* Shows once it came back: only something that came back can be damaged. */}
@@ -245,7 +253,9 @@ export default function CustodyDialog({ teamId, asset, register, items, mode, co
         </FormGroup>
         {/* Shows when something did not come back: it is recorded missing, last seen with the holder. */}
         {notBack.length > 0 && <>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             {notBack.length === 1 ? `${notBack[0].name} will be recorded missing.` : `${notBack.length} items will be recorded missing.`} The kit is not recorded as ready.
           </Typography>
           <MemberSelect label="Following it up" value={memberId} onChange={setMemberId} register={register} helperText="Leave blank to follow it up yourself" />

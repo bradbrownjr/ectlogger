@@ -71,7 +71,13 @@ function ManagementPage({ teamId }: { teamId: number }) {
         {section ? <BackArrow to={`/teams/${teamId}/manage`} label="Back to Manage team" />
           : !hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
         {section?.label ?? 'Manage team'}
-        {!hasBar && team && !section && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
+        {!hasBar && team && !section && <Typography
+          component="span"
+          variant="subtitle1"
+          sx={{
+            color: "text.secondary",
+            minWidth: 0
+          }}>{team.name}</Typography>}
       </Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {!team && !error && <CircularProgress aria-label="Loading team" />}

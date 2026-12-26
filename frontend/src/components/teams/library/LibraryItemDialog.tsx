@@ -207,7 +207,9 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
             select: { renderValue: (value) => VISIBILITY_CHOICES.find((choice) => choice.value === value)?.label }
           }}>
           {VISIBILITY_CHOICES.map(({ value, label, help }) => <MenuItem key={value} value={value} sx={{ whiteSpace: 'normal' }}>
-            <Box><Typography>{label}</Typography><Typography variant="body2" color="text.secondary">{help}</Typography></Box>
+            <Box><Typography>{label}</Typography><Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{help}</Typography></Box>
           </MenuItem>)}
         </TextField>
 
@@ -226,11 +228,15 @@ export default function LibraryItemDialog({ teamId, kind, item, items, reference
           {earlierFiles.length ? earlierFiles.map((row) => <Box key={row.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
             <Box sx={{ minWidth: 0 }}>
               <Typography sx={{ overflowWrap: 'anywhere' }}>{row.file_name}</Typography>
-              <Typography variant="body2" color="text.secondary">{[formatDate(row.uploaded_at, user?.prefer_utc), row.uploaded_by, formatFileSize(row.size)].filter(Boolean).join(' · ')}</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{[formatDate(row.uploaded_at, user?.prefer_utc), row.uploaded_by, formatFileSize(row.size)].filter(Boolean).join(' · ')}</Typography>
             </Box>
             <Button variant="outlined" color="inherit" disabled={files.busyId !== null} onClick={() => void files.download(item.id, row)} sx={{ minHeight: 44 }}
               startIcon={files.busyId === row.id ? <CircularProgress size={20} /> : undefined}>Download</Button>
-          </Box>) : <Typography color="text.secondary">No earlier files.</Typography>}
+          </Box>) : <Typography sx={{
+            color: "text.secondary"
+          }}>No earlier files.</Typography>}
         </Stack>}
       </>}
     </MemberDialog>

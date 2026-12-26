@@ -174,9 +174,12 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
           </IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          <Typography variant="body2" color="text.secondary" sx={{
-            marginBottom: "16px"
-          }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              marginBottom: "16px"
+            }}>
             Training materials and videos are still being developed.
           </Typography>
 
@@ -210,7 +213,9 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
 
           {/* ========== UPCOMING SESSIONS ========== */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
-            <Typography variant="subtitle1" fontWeight="bold">Upcoming sessions</Typography>
+            <Typography variant="subtitle1" sx={{
+              fontWeight: "bold"
+            }}>Upcoming sessions</Typography>
             {/* Admin only: post a session */}
             {isAdmin && !draft && (
               <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDraft(emptyDraft())} sx={{ minHeight: 44 }}>
@@ -313,7 +318,9 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
           )}
 
           {sessions !== null && sessions.length === 0 && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               No training sessions are scheduled.
             </Typography>
           )}
@@ -324,8 +331,15 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
               <Paper key={s.id} variant="outlined" sx={{ p: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="subtitle1" fontWeight="bold" sx={{ overflowWrap: 'anywhere' }}>{s.title}</Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography
+                      variant="subtitle1"
+                      sx={{
+                        fontWeight: "bold",
+                        overflowWrap: 'anywhere'
+                      }}>{s.title}</Typography>
+                    <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>
                       {formatSessionRange(s.starts_at, s.ends_at)}
                     </Typography>
                   </Box>
@@ -374,7 +388,12 @@ const TrainingDialog: React.FC<TrainingDialogProps> = ({ open, onClose }) => {
                   </Button>
                 )}
                 {!s.online_url && s.has_online_link && (
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      mt: 1.5
+                    }}>
                     Sign in to see the online meeting link.
                   </Typography>
                 )}

@@ -43,7 +43,9 @@ class ErrorBoundary extends React.Component<Props, State> {
             textAlign: 'center',
           }}
         >
-          <Typography variant="h6" color="text.secondary">
+          <Typography variant="h6" sx={{
+            color: "text.secondary"
+          }}>
             {message}
           </Typography>
           <Button

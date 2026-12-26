@@ -171,9 +171,12 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
 
   if (!hasTemplateContext) {
     return (
-      <Typography color="text.secondary" sx={{ py: 2 }}>
-        This net is not linked to a schedule.
-      </Typography>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          py: 2
+        }}>This net is not linked to a schedule.
+              </Typography>
     );
   }
 
@@ -183,7 +186,13 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
         Schedule
       </Typography>
       {templateSummary && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 2
+          }}>
           {templateSummary.name}
           {templateSummary.schedule_type ? ` • ${templateSummary.schedule_type}` : ''}
         </Typography>
@@ -208,7 +217,12 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
                     {entry.is_skipped ? (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                         <Chip icon={<EventBusyIcon />} label="Skipped" size="small" variant="outlined" />
-                        <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: "text.secondary",
+                            wordBreak: 'break-word'
+                          }}>
                           {entry.skip_label}
                         </Typography>
                       </Box>
@@ -249,7 +263,11 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
           </Table>
         </TableContainer>
       ) : (
-        <Typography color="text.secondary" sx={{ py: 2 }}>
+        <Typography
+          sx={{
+            color: "text.secondary",
+            py: 2
+          }}>
           No upcoming schedule entries.
         </Typography>
       )}
@@ -279,7 +297,9 @@ const NCSStaffScheduleTab: React.FC<NCSStaffScheduleTabProps> = ({
             >
               Cancel this net
             </Button>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               (no replacement)
             </Typography>
           </Box>

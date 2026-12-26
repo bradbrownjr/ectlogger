@@ -82,7 +82,12 @@ const ProfileSetupDialog: React.FC = () => {
     }}>
       <DialogTitle>{reason === 'spammy_name' ? "Let's Fix Your Name" : 'Complete Your Profile'}</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 3
+          }}>
           {reason === 'spammy_name'
             ? "Your Name field has an email address or a link in it. That's shown to everyone on the check-in list, and a long link there can force Net Control to scroll sideways to read it. Please enter your first name below — and if you'd like to share a link, there's a new Website field for that instead."
             : 'Welcome! Please provide your name and call sign to continue. This information will be displayed to other users during net operations.'}

@@ -45,7 +45,9 @@ export function SaveViewDialog({ mode, initialName, others, definition, onSubmit
               slotProps={{
                 htmlInput: { maxLength: SAVED_VIEW_NAME_MAX + 20 }
               }} />
-            {definition && <Typography variant="body2" color="text.secondary">{mode === 'save' ? 'Saves: ' : 'Holds: '}{definition}</Typography>}
+            {definition && <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>{mode === 'save' ? 'Saves: ' : 'Holds: '}{definition}</Typography>}
           </Stack>
         </DialogContent>
         <DialogActions sx={{ flexWrap: 'wrap' }}>

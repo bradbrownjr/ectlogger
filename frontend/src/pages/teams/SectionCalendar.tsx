@@ -80,34 +80,44 @@ function SectionCalendarPage({ section }: { section: number }) {
   const emptyMonth = !(entries ?? []).some(entry => new Date(entry.start).getMonth() === month);
   const renderDay = (key: string) => grouped.get(key)?.map((entry, index) =>
     <Entry key={index} entry={entry} />);
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
-    <Stack spacing={2}>
-      {/* ========== PAGE HEADER ========== */}
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        {!hasBar && <BackArrow to={`/teams/${section}`} label={name ? `Back to ${name}` : 'Back to the section'} />}
-        Section calendar
-        {!hasBar && name && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{name}</Typography>}
-      </Typography>
-      {entries && <PageToolbar label="Section calendar actions" items={[
-        { label: 'Download', icon: <DownloadIcon />, onClick: () => void download() },
-        (feed.enabled || mayManage) && { label: 'Calendar link', icon: <LinkIcon />, onClick: () => setShowLink(true) },
-      ]} />}
-      <CalendarMonthNavigation year={year} month={month} today={today} setMonth={setMonth} loading={loading} />
-      {error && <Alert severity="error">{error}</Alert>}
+  return (
+    <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+      <Stack spacing={2}>
+        {/* ========== PAGE HEADER ========== */}
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+          {!hasBar && <BackArrow to={`/teams/${section}`} label={name ? `Back to ${name}` : 'Back to the section'} />}
+          Section calendar
+          {!hasBar && name && <Typography
+            component="span"
+            variant="subtitle1"
+            sx={{
+              color: "text.secondary",
+              minWidth: 0
+            }}>{name}</Typography>}
+        </Typography>
+        {entries && <PageToolbar label="Section calendar actions" items={[
+          { label: 'Download', icon: <DownloadIcon />, onClick: () => void download() },
+          (feed.enabled || mayManage) && { label: 'Calendar link', icon: <LinkIcon />, onClick: () => setShowLink(true) },
+        ]} />}
+        <CalendarMonthNavigation year={year} month={month} today={today} setMonth={setMonth} loading={loading} />
+        {error && <Alert severity="error">{error}</Alert>}
 
-      {/* ========== DATES ========== */}
-      {entries && (compact
-        ? <CalendarAgenda days={days.filter(day => day.getMonth() === month)} todayKey={todayKey}
-          hasEntries={key => grouped.has(key)} renderDay={renderDay} empty={EMPTY} />
-        : <>
-          {emptyMonth && <Typography color="text.secondary">{EMPTY}</Typography>}
-          <CalendarMonthGrid days={days} month={month} todayKey={todayKey} renderDay={renderDay} />
-        </>)}
-    </Stack>
-    {/* A member can copy an existing link. Only the managers can change it. */}
-    {showLink && <FeedDialog section={section} feed={feed} mayManage={mayManage} changed={setFeed}
-      close={() => setShowLink(false)} />}
-  </Container>;
+        {/* ========== DATES ========== */}
+        {entries && (compact
+          ? <CalendarAgenda days={days.filter(day => day.getMonth() === month)} todayKey={todayKey}
+            hasEntries={key => grouped.has(key)} renderDay={renderDay} empty={EMPTY} />
+          : <>
+            {emptyMonth && <Typography sx={{
+              color: "text.secondary"
+            }}>{EMPTY}</Typography>}
+            <CalendarMonthGrid days={days} month={month} todayKey={todayKey} renderDay={renderDay} />
+          </>)}
+      </Stack>
+      {/* A member can copy an existing link. Only the managers can change it. */}
+      {showLink && <FeedDialog section={section} feed={feed} mayManage={mayManage} changed={setFeed}
+        close={() => setShowLink(false)} />}
+    </Container>
+  );
 }
 
 function Entry({ entry }: { entry: SectionCalendarEntry }) {
@@ -117,15 +127,21 @@ function Entry({ entry }: { entry: SectionCalendarEntry }) {
   const time = entry.kind === 'net' ? when(start) : `${when(start)} – ${localDayKey(start) === localDayKey(end)
     ? when(end)
     : end.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
-  return <Box sx={{ px: 0.75, py: 0.5, borderLeft: 3, borderColor: entry.cancelled ? 'divider' : 'primary.main', overflowWrap: 'anywhere' }}>
-    <Typography component="div" variant="caption" sx={{ textDecoration: entry.cancelled ? 'line-through' : 'none' }}>
-      {entry.path ? <Link component={RouterLink} to={entry.path} underline="hover">{entry.name}</Link> : entry.name}
-    </Typography>
-    <Typography component="div" variant="caption" color="text.secondary">
-      {entry.team && `${entry.team} · `}{entry.kind === 'net' ? 'Net' : kindLabels[entry.kind]}
-    </Typography>
-    <Typography component="div" variant="caption" color="text.secondary">{time}{entry.cancelled && ' · Cancelled'}</Typography>
-  </Box>;
+  return (
+    <Box sx={{ px: 0.75, py: 0.5, borderLeft: 3, borderColor: entry.cancelled ? 'divider' : 'primary.main', overflowWrap: 'anywhere' }}>
+      <Typography component="div" variant="caption" sx={{ textDecoration: entry.cancelled ? 'line-through' : 'none' }}>
+        {entry.path ? <Link component={RouterLink} to={entry.path} underline="hover">{entry.name}</Link> : entry.name}
+      </Typography>
+      <Typography component="div" variant="caption" sx={{
+        color: "text.secondary"
+      }}>
+        {entry.team && `${entry.team} · `}{entry.kind === 'net' ? 'Net' : kindLabels[entry.kind]}
+      </Typography>
+      <Typography component="div" variant="caption" sx={{
+        color: "text.secondary"
+      }}>{time}{entry.cancelled && ' · Cancelled'}</Typography>
+    </Box>
+  );
 }
 
 // ========== PUBLIC SUBSCRIPTION LINK ==========

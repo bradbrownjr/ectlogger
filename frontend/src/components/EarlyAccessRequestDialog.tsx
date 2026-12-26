@@ -75,18 +75,24 @@ const EarlyAccessRequestDialog: React.FC<EarlyAccessRequestDialogProps> = ({ ope
             <Typography variant="h6" gutterBottom>
               {creating === 'team' ? 'Cannot Create Team Yet' : 'Cannot Create Schedule Yet'}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{
-              marginBottom: "16px"
-            }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                marginBottom: "16px"
+              }}>
               {message}
             </Typography>
 
             {/* Before sending: explain the option and collect an optional note */}
             {!sent && (
               <>
-                <Typography variant="body1" color="text.secondary" sx={{
-                  marginBottom: "16px"
-                }}>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    color: "text.secondary",
+                    marginBottom: "16px"
+                  }}>
                   An administrator can give you early access. Send them a request below, and you will get an email when it is granted.
                 </Typography>
                 <TextField

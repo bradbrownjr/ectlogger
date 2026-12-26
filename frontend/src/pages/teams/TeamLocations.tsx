@@ -109,88 +109,102 @@ function LocationsPage({ teamId }: { teamId: number }) {
   const handlers = { manage, onEdit: (location: TeamLocation) => open({ type: 'edit', location }),
     onArchive: (location: TeamLocation) => open({ type: 'archive', location }), onRestore: restore };
 
-  return <Stack spacing={2}>
-    {/* ========== LIST PAGE HEADER: title on the left, import, sort and view on the right (DESIGN.md) ========== */}
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-      <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-        {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
-        Locations
-        {!hasBar && team && <Typography component="span" variant="subtitle1" color="text.secondary" sx={{ minWidth: 0 }}>{team.name}</Typography>}
-      </Typography>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        {/* Team administrators only. */}
-        {manage && <Button color="inherit" startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }} onClick={() => open({ type: 'import' })}>Import</Button>}
-        <ToggleButtonGroup size="small" exclusive value={sort} aria-label="Sort the locations" onChange={(_, next: LocationSort | null) => { if (next) setSort(next); }}>
-          <ToggleButton value="name" aria-label="Sort alphabetically"><Tooltip title="Sort alphabetically"><SortByAlphaIcon fontSize="small" /></Tooltip></ToggleButton>
-          <ToggleButton value="type" aria-label="Sort by type"><Tooltip title="Sort by type"><CategoryOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>
-        </ToggleButtonGroup>
-        <ToggleButtonGroup size="small" exclusive value={view} aria-label="View the locations" onChange={changeView}>
-          <ToggleButton value="list" aria-label="List view"><Tooltip title="List view"><ViewListIcon fontSize="small" /></Tooltip></ToggleButton>
-          <ToggleButton value="cards" aria-label="Card view"><Tooltip title="Card view"><ViewModuleIcon fontSize="small" /></Tooltip></ToggleButton>
-        </ToggleButtonGroup>
+  return (
+    <Stack spacing={2}>
+      {/* ========== LIST PAGE HEADER: title on the left, import, sort and view on the right (DESIGN.md) ========== */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+          {!hasBar && <BackArrow to={`/teams/${teamId}`} label={team ? `Back to ${team.name}` : 'Back to the team'} />}
+          Locations
+          {!hasBar && team && <Typography
+            component="span"
+            variant="subtitle1"
+            sx={{
+              color: "text.secondary",
+              minWidth: 0
+            }}>{team.name}</Typography>}
+        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {/* Team administrators only. */}
+          {manage && <Button color="inherit" startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }} onClick={() => open({ type: 'import' })}>Import</Button>}
+          <ToggleButtonGroup size="small" exclusive value={sort} aria-label="Sort the locations" onChange={(_, next: LocationSort | null) => { if (next) setSort(next); }}>
+            <ToggleButton value="name" aria-label="Sort alphabetically"><Tooltip title="Sort alphabetically"><SortByAlphaIcon fontSize="small" /></Tooltip></ToggleButton>
+            <ToggleButton value="type" aria-label="Sort by type"><Tooltip title="Sort by type"><CategoryOutlinedIcon fontSize="small" /></Tooltip></ToggleButton>
+          </ToggleButtonGroup>
+          <ToggleButtonGroup size="small" exclusive value={view} aria-label="View the locations" onChange={changeView}>
+            <ToggleButton value="list" aria-label="List view"><Tooltip title="List view"><ViewListIcon fontSize="small" /></Tooltip></ToggleButton>
+            <ToggleButton value="cards" aria-label="Card view"><Tooltip title="Card view"><ViewModuleIcon fontSize="small" /></Tooltip></ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
       </Box>
-    </Box>
-    {error && <Alert severity="error">{error}</Alert>}
-    {/* Restore errors show here; the others stay in their dialog. */}
-    {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
-    {imported && <Alert severity="success" onClose={() => setImported(undefined)}>
-      {imported.added === 0 ? 'No new locations were added.' : `Added ${imported.added} ${imported.added === 1 ? 'location' : 'locations'}.`}
-      {imported.already_on_list > 0 && ` ${imported.already_on_list} already on the list ${imported.already_on_list === 1 ? 'was' : 'were'} left as ${imported.already_on_list === 1 ? 'it is' : 'they are'}.`}
-      {imported.repeated > 0 && ` ${imported.repeated} repeated in the file ${imported.repeated === 1 ? 'was' : 'were'} skipped.`}
-    </Alert>}
-    {!list && !error && <CircularProgress aria-label="Loading the locations" />}
-    {team?.archived && <Alert severity="info">This team is archived. Its locations can be read but not changed.</Alert>}
-    {/* Shows to team staff: why a member's list is shorter. */}
-    {staff && <Typography variant="body2" color="text.secondary">Members see only the locations marked supported: the name, type and what works by radio. Addresses, coordinates and notes are for team staff.</Typography>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {/* Restore errors show here; the others stay in their dialog. */}
+      {action.error && !dialog && <Alert severity="error" onClose={action.clearError}>{action.error}</Alert>}
+      {imported && <Alert severity="success" onClose={() => setImported(undefined)}>
+        {imported.added === 0 ? 'No new locations were added.' : `Added ${imported.added} ${imported.added === 1 ? 'location' : 'locations'}.`}
+        {imported.already_on_list > 0 && ` ${imported.already_on_list} already on the list ${imported.already_on_list === 1 ? 'was' : 'were'} left as ${imported.already_on_list === 1 ? 'it is' : 'they are'}.`}
+        {imported.repeated > 0 && ` ${imported.repeated} repeated in the file ${imported.repeated === 1 ? 'was' : 'were'} skipped.`}
+      </Alert>}
+      {!list && !error && <CircularProgress aria-label="Loading the locations" />}
+      {team?.archived && <Alert severity="info">This team is archived. Its locations can be read but not changed.</Alert>}
+      {/* Shows to team staff: why a member's list is shorter. */}
+      {staff && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Members see only the locations marked supported: the name, type and what works by radio. Addresses, coordinates and notes are for team staff.</Typography>}
 
-    {list && <Paper component="section" aria-label="Locations" sx={panelPadding}>
-      {/* ========== SEARCH AND FILTERS ========== */}
-      {all.length > 0 && <>
-        <AdminFilterBar value={query} onChange={setQuery} placeholder="Search locations…" />
-        <Stack direction="row" spacing={1} role="group" aria-label="Filter the locations" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, mb: 1.5, scrollbarWidth: 'thin' }}>
-          {/* Status chips: staff see every status; a member is sent only supported locations, so there is nothing to split. */}
-          {staff && chips.map((c) => <Chip key={c} size="small" clickable sx={{ flexShrink: 0 }} color={chip === c ? 'primary' : 'default'}
-            variant={chip === c ? 'filled' : 'outlined'} label={`${LOCATION_CHIP_LABELS[c]} (${count(c)})`} aria-pressed={chip === c}
-            onClick={() => { setChip(c); setType(''); }} />)}
-          {/* Type chips: only the types in the list, so a short list is not a wall of chips. */}
-          {types.length > 1 && types.map((t) => <Chip key={t} size="small" clickable sx={{ flexShrink: 0 }} color={type === t ? 'primary' : 'default'}
-            variant={type === t ? 'filled' : 'outlined'} label={locationTypeLabel(t)} aria-pressed={type === t}
-            onClick={() => setType(type === t ? '' : t)} />)}
-        </Stack>
-      </>}
+      {list && <Paper component="section" aria-label="Locations" sx={panelPadding}>
+        {/* ========== SEARCH AND FILTERS ========== */}
+        {all.length > 0 && <>
+          <AdminFilterBar value={query} onChange={setQuery} placeholder="Search locations…" />
+          <Stack direction="row" spacing={1} role="group" aria-label="Filter the locations" sx={{ flexWrap: 'nowrap', overflowX: 'auto', pb: 0.5, mb: 1.5, scrollbarWidth: 'thin' }}>
+            {/* Status chips: staff see every status; a member is sent only supported locations, so there is nothing to split. */}
+            {staff && chips.map((c) => <Chip key={c} size="small" clickable sx={{ flexShrink: 0 }} color={chip === c ? 'primary' : 'default'}
+              variant={chip === c ? 'filled' : 'outlined'} label={`${LOCATION_CHIP_LABELS[c]} (${count(c)})`} aria-pressed={chip === c}
+              onClick={() => { setChip(c); setType(''); }} />)}
+            {/* Type chips: only the types in the list, so a short list is not a wall of chips. */}
+            {types.length > 1 && types.map((t) => <Chip key={t} size="small" clickable sx={{ flexShrink: 0 }} color={type === t ? 'primary' : 'default'}
+              variant={type === t ? 'filled' : 'outlined'} label={locationTypeLabel(t)} aria-pressed={type === t}
+              onClick={() => setType(type === t ? '' : t)} />)}
+          </Stack>
+        </>}
 
-      {/* ========== EMPTY STATES ========== */}
-      {all.length === 0 && (manage
-        ? <Typography>No locations yet. Use the Add button to record the first one, or import an agency's site list.</Typography>
-        : <Typography color="text.secondary">{staff ? 'No locations recorded yet.' : 'No supported locations have been listed yet.'}</Typography>)}
-      {all.length > 0 && shown.length === 0 && <Typography color="text.secondary">Nothing matches.</Typography>}
+        {/* ========== EMPTY STATES ========== */}
+        {all.length === 0 && (manage
+          ? <Typography>No locations yet. Use the Add button to record the first one, or import an agency's site list.</Typography>
+          : <Typography sx={{
+          color: "text.secondary"
+        }}>{staff ? 'No locations recorded yet.' : 'No supported locations have been listed yet.'}</Typography>)}
+        {all.length > 0 && shown.length === 0 && <Typography sx={{
+          color: "text.secondary"
+        }}>Nothing matches.</Typography>}
 
-      {/* ========== LOCATIONS 1: striped list ========== */}
-      {shown.length > 0 && view === 'list' && <Stack component="ul" spacing={0.5} sx={stripedRows}>
-        {shown.map((location) => <LocationListRow key={location.id} location={location} staff={staff} {...handlers} />)}
-      </Stack>}
+        {/* ========== LOCATIONS 1: striped list ========== */}
+        {shown.length > 0 && view === 'list' && <Stack component="ul" spacing={0.5} sx={stripedRows}>
+          {shown.map((location) => <LocationListRow key={location.id} location={location} staff={staff} {...handlers} />)}
+        </Stack>}
 
-      {/* ========== LOCATIONS 2: cards (DESIGN.md "Card Grids") ========== */}
-      {shown.length > 0 && view === 'cards' && <Box sx={{
-        display: 'grid', gap: { xs: 2, sm: 3 },
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(280px, calc(100% / 6 - 20px)), 1fr))' },
-      }}>
-        {shown.map((location) => <Box key={location.id} sx={{ display: 'flex', minWidth: 0 }}><LocationCard location={location} staff={staff} {...handlers} /></Box>)}
-      </Box>}
-    </Paper>}
+        {/* ========== LOCATIONS 2: cards (DESIGN.md "Card Grids") ========== */}
+        {shown.length > 0 && view === 'cards' && <Box sx={{
+          display: 'grid', gap: { xs: 2, sm: 3 },
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(max(280px, calc(100% / 6 - 20px)), 1fr))' },
+        }}>
+          {shown.map((location) => <Box key={location.id} sx={{ display: 'flex', minWidth: 0 }}><LocationCard location={location} staff={staff} {...handlers} /></Box>)}
+        </Box>}
+      </Paper>}
 
-    {/* ========== FLOATING ACTION BUTTON: team administrators add a location ========== */}
-    {manage && <Tooltip title="Add a location"><Fab color="primary" aria-label="Add a location" sx={{ position: 'fixed', bottom: 16, right: 16 }}
-      onClick={() => open({ type: 'edit' })}><AddIcon /></Fab></Tooltip>}
+      {/* ========== FLOATING ACTION BUTTON: team administrators add a location ========== */}
+      {manage && <Tooltip title="Add a location"><Fab color="primary" aria-label="Add a location" sx={{ position: 'fixed', bottom: 16, right: 16 }}
+        onClick={() => open({ type: 'edit' })}><AddIcon /></Fab></Tooltip>}
 
-    {/* ========== DIALOGS ========== */}
-    {dialog?.type === 'edit' && <LocationDialog teamId={teamId} location={dialog.location} onClose={closeDialog} onSaved={load} />}
-    {dialog?.type === 'import' && <ImportLocationsDialog teamId={teamId} onClose={closeDialog} onImported={(result) => { setImported(result); load(); }} />}
-    {dialog?.type === 'archive' && <MemberDialog title={`Archive ${dialog.location.name}?`} action="Archive" color="error" busy={Boolean(action.busy)}
-      error={action.error} onClose={closeDialog} onSubmit={() => archive(dialog.location)} onReload={() => { closeDialog(); load(); }}>
-      <Typography>It leaves the list and is kept. Equipment kept there still shows it. You can restore it from Archived.</Typography>
-    </MemberDialog>}
-  </Stack>;
+      {/* ========== DIALOGS ========== */}
+      {dialog?.type === 'edit' && <LocationDialog teamId={teamId} location={dialog.location} onClose={closeDialog} onSaved={load} />}
+      {dialog?.type === 'import' && <ImportLocationsDialog teamId={teamId} onClose={closeDialog} onImported={(result) => { setImported(result); load(); }} />}
+      {dialog?.type === 'archive' && <MemberDialog title={`Archive ${dialog.location.name}?`} action="Archive" color="error" busy={Boolean(action.busy)}
+        error={action.error} onClose={closeDialog} onSubmit={() => archive(dialog.location)} onReload={() => { closeDialog(); load(); }}>
+        <Typography>It leaves the list and is kept. Equipment kept there still shows it. You can restore it from Archived.</Typography>
+      </MemberDialog>}
+    </Stack>
+  );
 }
 
 export default function TeamLocations() {

@@ -132,7 +132,12 @@ const WalkthroughModal: React.FC<WalkthroughModalProps> = ({ open, onClose, star
       <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth fullScreen={fullScreen}>
         <DialogTitle>ECTLogger Walkthrough</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Which describes you? You can switch to the other at the end.
           </Typography>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -142,8 +147,12 @@ const WalkthroughModal: React.FC<WalkthroughModalProps> = ({ open, onClose, star
               sx={{ minHeight: 72, justifyContent: 'flex-start', textAlign: 'left', textTransform: 'none', p: 2 }}
             >
               <Box>
-                <Typography variant="subtitle1" fontWeight="bold">I check into nets</Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="subtitle1" sx={{
+                  fontWeight: "bold"
+                }}>I check into nets</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   Find a net, check in, chat and file traffic.
                 </Typography>
               </Box>
@@ -154,8 +163,12 @@ const WalkthroughModal: React.FC<WalkthroughModalProps> = ({ open, onClose, star
               sx={{ minHeight: 72, justifyContent: 'flex-start', textAlign: 'left', textTransform: 'none', p: 2 }}
             >
               <Box>
-                <Typography variant="subtitle1" fontWeight="bold">I run or manage nets</Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="subtitle1" sx={{
+                  fontWeight: "bold"
+                }}>I run or manage nets</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   Create nets, work as net control, close out and report.
                 </Typography>
               </Box>
@@ -185,7 +198,9 @@ const WalkthroughModal: React.FC<WalkthroughModalProps> = ({ open, onClose, star
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth fullScreen={fullScreen}>
       <DialogTitle sx={{ pb: 0 }}>
         ECTLogger Walkthrough
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {PATH_LABEL[path]}: {step + 1} of {steps.length}
         </Typography>
       </DialogTitle>
@@ -201,15 +216,31 @@ const WalkthroughModal: React.FC<WalkthroughModalProps> = ({ open, onClose, star
           }}
         >
           <Icon sx={{ fontSize: 48, color: 'primary.main' }} />
-          <Typography variant="h6" component="h2" textAlign="center" fontWeight="bold">
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{
+              textAlign: "center",
+              fontWeight: "bold"
+            }}>
             {current.title}
           </Typography>
-          <Typography variant="body2" color="text.secondary" textAlign="center">
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              textAlign: "center"
+            }}>
             {current.body}
           </Typography>
           {/* Shows on the Create a net card for anyone the instance's limits apply to */}
           {limitsNote && (
-            <Typography variant="body2" color="text.secondary" textAlign="center">
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                textAlign: "center"
+              }}>
               {limitsNote}
             </Typography>
           )}

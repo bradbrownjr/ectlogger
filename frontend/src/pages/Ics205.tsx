@@ -32,7 +32,12 @@ import ICS205PrintView, { Ics205Header } from '../components/ics205/ICS205PrintV
 
 const Block: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <Box>
-    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{label}</Typography>
+    <Typography
+      variant="caption"
+      sx={{
+        color: "text.secondary",
+        fontWeight: 600
+      }}>{label}</Typography>
     <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap' }}>{children}</Typography>
   </Box>
 );
@@ -96,7 +101,9 @@ const Ics205Page: React.FC = () => {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h5" component="h1">ICS-205 Radio Plan</Typography>
-          <Typography color="text.secondary">
+          <Typography sx={{
+            color: "text.secondary"
+          }}>
             Built from the net's Communication Plan tab.
           </Typography>
         </Box>
@@ -192,7 +199,9 @@ const Ics205Page: React.FC = () => {
                 {rows.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={ICS205_COLUMNS.length}>
-                      <Typography variant="body2" color="text.secondary">No channels. Add frequencies on the Communication Plan tab.</Typography>
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>No channels. Add frequencies on the Communication Plan tab.</Typography>
                     </TableCell>
                   </TableRow>
                 )}

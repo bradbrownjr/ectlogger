@@ -866,7 +866,9 @@ const NetReport: React.FC = () => {
         onBack={() => navigate(-1)}
         title="Net Report"
         subtitle={
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Comprehensive report for {net.name}{selectedRevision && ` - Revision ${selectedRevision.number}`}
           </Typography>
         }
@@ -952,8 +954,8 @@ const NetReport: React.FC = () => {
         {net.description && (
           <Typography
             variant="body1"
-            color="text.secondary"
             sx={{
+              color: "text.secondary",
               whiteSpace: 'pre-line',
               marginBottom: "16px"
             }}>
@@ -964,7 +966,9 @@ const NetReport: React.FC = () => {
         {/* NCS Operators */}
         {ncsLine && (
           <Box sx={{ mb: 2 }}>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+            <Typography variant="subtitle2" gutterBottom sx={{
+              color: "text.secondary"
+            }}>
               Net Control Station(s):
             </Typography>
             <Typography variant="body2">{ncsLine}</Typography>
@@ -974,7 +978,9 @@ const NetReport: React.FC = () => {
         {/* Frequencies */}
         {net.frequencies.length > 0 && (
           <Box sx={{ mb: 3 }}>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+            <Typography variant="subtitle2" gutterBottom sx={{
+              color: "text.secondary"
+            }}>
               Frequencies:
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -1010,7 +1016,9 @@ const NetReport: React.FC = () => {
               }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="subtitle1" fontWeight="medium">Check-in Status</Typography>
+                  <Typography variant="subtitle1" sx={{
+                    fontWeight: "medium"
+                  }}>Check-in Status</Typography>
                   {!exporting && !pngExportingId && (
                     <Tooltip title="Expand">
                       <IconButton size="small" onClick={() => setExpandedCard('status')} sx={{ ml: 'auto' }}>
@@ -1055,7 +1063,9 @@ const NetReport: React.FC = () => {
               }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                  <Typography variant="subtitle1" fontWeight="medium">Check-in Activity</Typography>
+                  <Typography variant="subtitle1" sx={{
+                    fontWeight: "medium"
+                  }}>Check-in Activity</Typography>
                   {!exporting && !pngExportingId && (
                     <Tooltip title="Expand">
                       <IconButton size="small" onClick={() => setExpandedCard('activity')} sx={{ ml: 'auto' }}>
@@ -1064,7 +1074,13 @@ const NetReport: React.FC = () => {
                     </Tooltip>
                   )}
                 </Box>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    display: "block",
+                    mb: 1
+                  }}>
                   Check-ins per {binSize}-min window
                 </Typography>
                 <ResponsiveContainer width="100%" height={170}>
@@ -1113,7 +1129,9 @@ const NetReport: React.FC = () => {
               }}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="subtitle1" fontWeight="medium">Check-ins by Frequency</Typography>
+                  <Typography variant="subtitle1" sx={{
+                    fontWeight: "medium"
+                  }}>Check-ins by Frequency</Typography>
                   {!exporting && !pngExportingId && (
                     <Tooltip title="Expand">
                       <IconButton size="small" onClick={() => setExpandedCard('frequency')} sx={{ ml: 'auto' }}>
@@ -1187,7 +1205,9 @@ const NetReport: React.FC = () => {
               sx={{ mb: 2, ...(isMapPngExport && { mt: 0, flexShrink: 0 }) }}
               action={<>
               {dualMapData && (
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>
                   {/* The panes stack for the PNG export, so "left/right" would
                       be wrong in the exported image. */}
                   {isMapPngExport
@@ -1231,7 +1251,9 @@ const NetReport: React.FC = () => {
                   }}>
                   <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                     <Box sx={{ p: 1, borderBottom: `1px solid ${theme.palette.divider}` }}>
-                      <Typography variant="caption" fontWeight="medium">
+                      <Typography variant="caption" sx={{
+                        fontWeight: "medium"
+                      }}>
                         📍 Cluster Detail ({dualMapData.clusterPositions.length} stations)
                       </Typography>
                     </Box>
@@ -1239,7 +1261,9 @@ const NetReport: React.FC = () => {
                       {!mapTilesReady && (
                         <Box sx={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: 'background.paper' }}>
                           <CircularProgress size={16} />
-                          <Typography variant="body2" color="text.secondary">Loading map...</Typography>
+                          <Typography variant="body2" sx={{
+                            color: "text.secondary"
+                          }}>Loading map...</Typography>
                         </Box>
                       )}
                       <MapContainer
@@ -1262,9 +1286,13 @@ const NetReport: React.FC = () => {
                           >
                             <Popup>
                               <Box sx={{ minWidth: 150 }}>
-                                <Typography variant="subtitle2" fontWeight="bold">{mapped.checkIn.callsign}</Typography>
+                                <Typography variant="subtitle2" sx={{
+                                  fontWeight: "bold"
+                                }}>{mapped.checkIn.callsign}</Typography>
                                 {mapped.checkIn.name && <Typography variant="body2">{mapped.checkIn.name}</Typography>}
-                                <Typography variant="body2" color="text.secondary">{mapped.checkIn.location}</Typography>
+                                <Typography variant="body2" sx={{
+                                  color: "text.secondary"
+                                }}>{mapped.checkIn.location}</Typography>
                                 <Box sx={{ mt: 0.5 }}><StatusBadge status={mapped.checkIn.status} /></Box>
                               </Box>
                             </Popup>
@@ -1283,7 +1311,9 @@ const NetReport: React.FC = () => {
                   }}>
                   <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                     <Box sx={{ p: 1, borderBottom: `1px solid ${theme.palette.divider}` }}>
-                      <Typography variant="caption" fontWeight="medium">
+                      <Typography variant="caption" sx={{
+                        fontWeight: "medium"
+                      }}>
                         🌐 Full Overview ({dualMapData.allPositions.length} stations)
                       </Typography>
                     </Box>
@@ -1291,7 +1321,9 @@ const NetReport: React.FC = () => {
                       {!mapTilesReady && (
                         <Box sx={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: 'background.paper' }}>
                           <CircularProgress size={16} />
-                          <Typography variant="body2" color="text.secondary">Loading map...</Typography>
+                          <Typography variant="body2" sx={{
+                            color: "text.secondary"
+                          }}>Loading map...</Typography>
                         </Box>
                       )}
                       <MapContainer
@@ -1314,9 +1346,13 @@ const NetReport: React.FC = () => {
                           >
                             <Popup>
                               <Box sx={{ minWidth: 150 }}>
-                                <Typography variant="subtitle2" fontWeight="bold">{mapped.checkIn.callsign}</Typography>
+                                <Typography variant="subtitle2" sx={{
+                                  fontWeight: "bold"
+                                }}>{mapped.checkIn.callsign}</Typography>
                                 {mapped.checkIn.name && <Typography variant="body2">{mapped.checkIn.name}</Typography>}
-                                <Typography variant="body2" color="text.secondary">{mapped.checkIn.location}</Typography>
+                                <Typography variant="body2" sx={{
+                                  color: "text.secondary"
+                                }}>{mapped.checkIn.location}</Typography>
                                 <Box sx={{ mt: 0.5 }}><StatusBadge status={mapped.checkIn.status} /></Box>
                               </Box>
                             </Popup>
@@ -1348,7 +1384,9 @@ const NetReport: React.FC = () => {
                   {!mapTilesReady && (
                     <Box sx={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: 'background.paper' }}>
                       <CircularProgress size={16} />
-                      <Typography variant="body2" color="text.secondary">Loading map...</Typography>
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>Loading map...</Typography>
                     </Box>
                   )}
                   <MapContainer
@@ -1374,9 +1412,13 @@ const NetReport: React.FC = () => {
                       >
                         <Popup>
                           <Box sx={{ minWidth: 150 }}>
-                            <Typography variant="subtitle2" fontWeight="bold">{mapped.checkIn.callsign}</Typography>
+                            <Typography variant="subtitle2" sx={{
+                              fontWeight: "bold"
+                            }}>{mapped.checkIn.callsign}</Typography>
                             {mapped.checkIn.name && <Typography variant="body2">{mapped.checkIn.name}</Typography>}
-                            <Typography variant="body2" color="text.secondary">{mapped.checkIn.location}</Typography>
+                            <Typography variant="body2" sx={{
+                              color: "text.secondary"
+                            }}>{mapped.checkIn.location}</Typography>
                             <Box sx={{ mt: 0.5 }}><StatusBadge status={mapped.checkIn.status} /></Box>
                           </Box>
                         </Popup>
@@ -1401,7 +1443,9 @@ const NetReport: React.FC = () => {
         {allowed('map') && mapLoading && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <CircularProgress size={16} />
-            <Typography variant="body2" color="text.secondary">Loading map locations...</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>Loading map locations...</Typography>
           </Box>
         )}
 
@@ -1411,7 +1455,12 @@ const NetReport: React.FC = () => {
             from the map with no explanation. */}
         {allowed('map') && !mapLoading && unmappedCheckIns.length > 0 && (
           <Box sx={{ mb: 3 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                fontStyle: 'italic'
+              }}>
               Not mapped due to insufficient location information: {unmappedCheckIns.map((c) => c.callsign).join(', ')}
             </Typography>
           </Box>
@@ -1494,7 +1543,12 @@ const NetReport: React.FC = () => {
                 so they survive the html2canvas PDF snapshot. */}
             {includeCoverageMaps && stationCoverageMaps.length > 0 && (
               <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle1" fontWeight="medium" sx={{ mb: 1 }}>
+                <Typography
+                  variant="subtitle1"
+                  sx={{
+                    fontWeight: "medium",
+                    mb: 1
+                  }}>
                   Per-Station Coverage Maps
                 </Typography>
                 <Grid container spacing={2}>
@@ -1516,13 +1570,17 @@ const NetReport: React.FC = () => {
                             otherwise print as two useless half-map images. */}
                         <Paper variant="outlined" sx={{ overflow: 'hidden' }} data-pdf-avoid-break="true">
                           <Box sx={{ p: 1, borderBottom: `1px solid ${theme.palette.divider}` }}>
-                            <Typography variant="caption" fontWeight="medium">
+                            <Typography variant="caption" sx={{
+                              fontWeight: "medium"
+                            }}>
                               {station.reporterCallsign} heard {station.heard.length} station{station.heard.length !== 1 ? 's' : ''}
                             </Typography>
                           </Box>
                           {!station.reporterPosition || positions.length < 2 ? (
                             <Box sx={{ p: 2 }}>
-                              <Typography variant="body2" color="text.secondary">
+                              <Typography variant="body2" sx={{
+                                color: "text.secondary"
+                              }}>
                                 Not enough location data to plot this station's coverage.
                               </Typography>
                             </Box>
@@ -1608,56 +1666,62 @@ const NetReport: React.FC = () => {
                 const first = group.rows[0];
                 const place = placeChoice(checkIn);
                 return (
-                <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, ...(checkIn.deleted ? { '& td, & td *': { textDecoration: 'line-through' } } : {}), pageBreakInside: 'avoid', breakInside: 'avoid' }}>
-                  <TableCell>{stationLogNumbers[index] ?? ''}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
-                    <RevisionProjected row={first} enabled project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false))} />{checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
-                    {/* More than one check-in here: how many, and the last */}
-                    {group.rows.length > 1 && (
-                      <Typography component="div" variant="caption" color="text.secondary">
-                        {group.rows.length} check-ins, last {checkInTimeText(checkIn, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" fontWeight="medium"><RevisionOriginal row={checkIn} path={['callsign']} enabled />{checkIn.callsign}</Typography><EarlierCorrections group={group} preferUtc={user?.prefer_utc || false} enabled site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={getFrequencyById} />
-                  </TableCell>
-                  <TableCell><RevisionOriginal row={checkIn} path={['name']} enabled />{checkIn.name || '—'}</TableCell>
-                  <TableCell sx={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    <RevisionProjected row={checkIn} enabled project={(row) => { const choice = placeChoice(row as any); return choice?.startsWith('site:') ? placeChoiceLabel(choice, sites) : (row.location || (choice ? placeChoiceLabel(choice, sites) : '—')); }} />{place && place.startsWith('site:') ? placeChoiceLabel(place, sites) : (checkIn.location || (place ? placeChoiceLabel(place, sites) : '—'))}
-                  </TableCell>
-                  <TableCell>
-                    <RevisionOriginal row={checkIn} path={['status']} enabled /><StatusBadge status={checkIn.status} />
-                  </TableCell>
-                  {/* Checked in on: plain. Listed, not worked: in brackets. Offline: struck through. */}
-                  <TableCell sx={{ fontSize: '0.75rem' }}>
-                    {!checkIn.deleted && removedChannels(group.rows).map((id) => <div key={`old-${id}`}><del>{getFrequencyById(id)}</del></div>)}
-                    {group.worked.length + group.listed.length === 0 ? '—' : (
-                      [...group.worked.map((fid) => ({ fid, worked: true })), ...group.listed.map((fid) => ({ fid, worked: false }))].map(({ fid, worked }) => (
-                        <div key={fid} style={group.offline[fid] ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>
-                          {worked ? getFrequencyById(fid) : `(${getFrequencyById(fid)})`}
-                        </div>
-                      ))
-                    )}
-                  </TableCell>
-                  {logFields.length > 0 && (
-                    <TableCell sx={{ minWidth: 180, maxWidth: 320, fontSize: '0.75rem', overflowWrap: 'anywhere' }}>
-                      {logFields.map((column) => { const row = [...group.rows].reverse().find((r) => logColumnValue(r, column) || (r.original_values && logColumnValue(r.original_values, column))); return { column, row, value: row ? logColumnValue(row, column) : '' }; })
-                        .filter(({ row }) => row)
-                        .map(({ column, row, value }) => (
-                          <div key={column.name}>
-                            <strong>{column.label}:</strong> <RevisionOriginal row={row} path={column.custom ? ['custom_fields', column.name] : [column.name]} enabled format={(v) => column.checkbox ? (String(v).toLowerCase() === 'true' ? 'Yes' : '') : String(v)} />{value}
-                          </div>
-                        ))}
+                  <TableRow key={group.key} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover }, ...(checkIn.deleted ? { '& td, & td *': { textDecoration: 'line-through' } } : {}), pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+                    <TableCell>{stationLogNumbers[index] ?? ''}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
+                      <RevisionProjected row={first} enabled project={(row) => checkInTimeText(row as any, (at) => formatTimeWithDate(at, user?.prefer_utc || false))} />{checkInTimeText(first, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
+                      {/* More than one check-in here: how many, and the last */}
+                      {group.rows.length > 1 && (
+                        <Typography component="div" variant="caption" sx={{
+                          color: "text.secondary"
+                        }}>
+                          {group.rows.length} check-ins, last {checkInTimeText(checkIn, (at) => formatTimeWithDate(at, user?.prefer_utc || false))}
+                        </Typography>
+                      )}
                     </TableCell>
-                  )}
-                </TableRow>
+                    <TableCell>
+                      <Typography variant="body2" sx={{
+                        fontWeight: "medium"
+                      }}><RevisionOriginal row={checkIn} path={['callsign']} enabled />{checkIn.callsign}</Typography><EarlierCorrections group={group} preferUtc={user?.prefer_utc || false} enabled site={(id) => placeChoiceLabel(`site:${id}`, sites)} frequency={getFrequencyById} />
+                    </TableCell>
+                    <TableCell><RevisionOriginal row={checkIn} path={['name']} enabled />{checkIn.name || '—'}</TableCell>
+                    <TableCell sx={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <RevisionProjected row={checkIn} enabled project={(row) => { const choice = placeChoice(row as any); return choice?.startsWith('site:') ? placeChoiceLabel(choice, sites) : (row.location || (choice ? placeChoiceLabel(choice, sites) : '—')); }} />{place && place.startsWith('site:') ? placeChoiceLabel(place, sites) : (checkIn.location || (place ? placeChoiceLabel(place, sites) : '—'))}
+                    </TableCell>
+                    <TableCell>
+                      <RevisionOriginal row={checkIn} path={['status']} enabled /><StatusBadge status={checkIn.status} />
+                    </TableCell>
+                    {/* Checked in on: plain. Listed, not worked: in brackets. Offline: struck through. */}
+                    <TableCell sx={{ fontSize: '0.75rem' }}>
+                      {!checkIn.deleted && removedChannels(group.rows).map((id) => <div key={`old-${id}`}><del>{getFrequencyById(id)}</del></div>)}
+                      {group.worked.length + group.listed.length === 0 ? '—' : (
+                        [...group.worked.map((fid) => ({ fid, worked: true })), ...group.listed.map((fid) => ({ fid, worked: false }))].map(({ fid, worked }) => (
+                          <div key={fid} style={group.offline[fid] ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>
+                            {worked ? getFrequencyById(fid) : `(${getFrequencyById(fid)})`}
+                          </div>
+                        ))
+                      )}
+                    </TableCell>
+                    {logFields.length > 0 && (
+                      <TableCell sx={{ minWidth: 180, maxWidth: 320, fontSize: '0.75rem', overflowWrap: 'anywhere' }}>
+                        {logFields.map((column) => { const row = [...group.rows].reverse().find((r) => logColumnValue(r, column) || (r.original_values && logColumnValue(r.original_values, column))); return { column, row, value: row ? logColumnValue(row, column) : '' }; })
+                          .filter(({ row }) => row)
+                          .map(({ column, row, value }) => (
+                            <div key={column.name}>
+                              <strong>{column.label}:</strong> <RevisionOriginal row={row} path={column.custom ? ['custom_fields', column.name] : [column.name]} enabled format={(v) => column.checkbox ? (String(v).toLowerCase() === 'true' ? 'Yes' : '') : String(v)} />{value}
+                            </div>
+                          ))}
+                      </TableCell>
+                    )}
+                  </TableRow>
                 );
               })}
               {checkIns.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={logFields.length > 0 ? 8 : 7} align="center">
-                    <Typography color="text.secondary">No check-ins recorded</Typography>
+                    <Typography sx={{
+                      color: "text.secondary"
+                    }}>No check-ins recorded</Typography>
                   </TableCell>
                 </TableRow>
               )}
@@ -1666,7 +1730,14 @@ const NetReport: React.FC = () => {
         </TableContainer>
         {/* What the brackets and strikes in Channels mean, when any appear */}
         {stationLog.some((g) => g.listed.length > 0 || Object.keys(g.offline).length > 0) && (
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -2, mb: 3 }}>
+          <Typography
+            variant="caption"
+            component="p"
+            sx={{
+              color: "text.secondary",
+              mt: -2,
+              mb: 3
+            }}>
             Channels in brackets were listed as reachable but not checked in on. Struck-through channels were marked offline.
           </Typography>
         )}
@@ -1684,14 +1755,18 @@ const NetReport: React.FC = () => {
               {/* Shows when the schedule has announcements */}
               {scheduleAnnouncements.trim() && (
                 <Box sx={{ mb: netNotes ? 3 : 0 }}>
-                  <Typography variant="subtitle1" fontWeight="medium" gutterBottom>Schedule announcements</Typography>
+                  <Typography variant="subtitle1" gutterBottom sx={{
+                    fontWeight: "medium"
+                  }}>Schedule announcements</Typography>
                   <MarkdownRender content={scheduleAnnouncements} emptyText="" variant="bordered" />
                 </Box>
               )}
               {/* Shows when this net has notes of its own */}
               {netNotes && (
                 <Box>
-                  <Typography variant="subtitle1" fontWeight="medium" gutterBottom>Notes</Typography>
+                  <Typography variant="subtitle1" gutterBottom sx={{
+                    fontWeight: "medium"
+                  }}>Notes</Typography>
                   <MarkdownRender content={netNotes} emptyText="" variant="bordered" />
                 </Box>
               )}
@@ -1708,7 +1783,9 @@ const NetReport: React.FC = () => {
             </ReportSectionTitle>
 
             <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-              <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
+              <Typography variant="subtitle1" gutterBottom sx={{
+                fontWeight: "medium"
+              }}>
                 {topicPrompt}
               </Typography>
               {topicResponses.length > 0 ? (
@@ -1724,7 +1801,9 @@ const NetReport: React.FC = () => {
                     <TableBody>
                       {topicResponses.map((r: TopicResponse, i: number) => (
                         <TableRow key={i} sx={{ '&:nth-of-type(odd)': { backgroundColor: theme.palette.action.hover } }}>
-                          <TableCell><Typography variant="body2" fontWeight="medium">{r.callsign}</Typography></TableCell>
+                          <TableCell><Typography variant="body2" sx={{
+                            fontWeight: "medium"
+                          }}>{r.callsign}</Typography></TableCell>
                           <TableCell>{r.name || '—'}</TableCell>
                           <TableCell>{r.response}</TableCell>
                         </TableRow>
@@ -1733,7 +1812,9 @@ const NetReport: React.FC = () => {
                   </Table>
                 </TableContainer>
               ) : (
-                <Typography variant="body2" color="text.secondary">No responses recorded.</Typography>
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>No responses recorded.</Typography>
               )}
             </Paper>
           </>
@@ -1748,7 +1829,9 @@ const NetReport: React.FC = () => {
             </ReportSectionTitle>
 
             <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-              <Typography variant="subtitle1" fontWeight="medium" gutterBottom>
+              <Typography variant="subtitle1" gutterBottom sx={{
+                fontWeight: "medium"
+              }}>
                 {pollQuestion}
               </Typography>
               <ResponsiveContainer width="100%" height={Math.max(160, pollResults.length * 48)}>
@@ -1815,7 +1898,9 @@ const NetReport: React.FC = () => {
                         {formatTimeWithDate(msg.created_at, user?.prefer_utc || false)}
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2" fontWeight="medium">
+                        <Typography variant="body2" sx={{
+                          fontWeight: "medium"
+                        }}>
                           {msg.callsign || 'Unknown'}
                         </Typography>
                       </TableCell>
@@ -2023,9 +2108,13 @@ const NetReport: React.FC = () => {
                           icon={createStationMarkerIcon(getCheckInMarkerColor(mapped.checkIn, markerRoles))}>
                           <Popup>
                             <Box sx={{ minWidth: 150 }}>
-                              <Typography variant="subtitle2" fontWeight="bold">{mapped.checkIn.callsign}</Typography>
+                              <Typography variant="subtitle2" sx={{
+                                fontWeight: "bold"
+                              }}>{mapped.checkIn.callsign}</Typography>
                               {mapped.checkIn.name && <Typography variant="body2">{mapped.checkIn.name}</Typography>}
-                              <Typography variant="body2" color="text.secondary">{mapped.checkIn.location}</Typography>
+                              <Typography variant="body2" sx={{
+                                color: "text.secondary"
+                              }}>{mapped.checkIn.location}</Typography>
                               <Box sx={{ mt: 0.5 }}><StatusBadge status={mapped.checkIn.status} /></Box>
                             </Box>
                           </Popup>
@@ -2050,9 +2139,13 @@ const NetReport: React.FC = () => {
                           icon={createStationMarkerIcon(getCheckInMarkerColor(mapped.checkIn, markerRoles))}>
                           <Popup>
                             <Box sx={{ minWidth: 150 }}>
-                              <Typography variant="subtitle2" fontWeight="bold">{mapped.checkIn.callsign}</Typography>
+                              <Typography variant="subtitle2" sx={{
+                                fontWeight: "bold"
+                              }}>{mapped.checkIn.callsign}</Typography>
                               {mapped.checkIn.name && <Typography variant="body2">{mapped.checkIn.name}</Typography>}
-                              <Typography variant="body2" color="text.secondary">{mapped.checkIn.location}</Typography>
+                              <Typography variant="body2" sx={{
+                                color: "text.secondary"
+                              }}>{mapped.checkIn.location}</Typography>
                               <Box sx={{ mt: 0.5 }}><StatusBadge status={mapped.checkIn.status} /></Box>
                             </Box>
                           </Popup>
@@ -2074,9 +2167,13 @@ const NetReport: React.FC = () => {
                       icon={createStationMarkerIcon(getCheckInMarkerColor(mapped.checkIn, markerRoles))}>
                       <Popup>
                         <Box sx={{ minWidth: 150 }}>
-                          <Typography variant="subtitle2" fontWeight="bold">{mapped.checkIn.callsign}</Typography>
+                          <Typography variant="subtitle2" sx={{
+                            fontWeight: "bold"
+                          }}>{mapped.checkIn.callsign}</Typography>
                           {mapped.checkIn.name && <Typography variant="body2">{mapped.checkIn.name}</Typography>}
-                          <Typography variant="body2" color="text.secondary">{mapped.checkIn.location}</Typography>
+                          <Typography variant="body2" sx={{
+                            color: "text.secondary"
+                          }}>{mapped.checkIn.location}</Typography>
                           <Box sx={{ mt: 0.5 }}><StatusBadge status={mapped.checkIn.status} /></Box>
                         </Box>
                       </Popup>

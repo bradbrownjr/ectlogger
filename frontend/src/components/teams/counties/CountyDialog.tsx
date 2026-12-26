@@ -88,7 +88,9 @@ export default function CountyDialog({ sectionId, row, rows, links, onClose, onS
       </>}
       {!covered && keepsOwn && <Alert severity="info">Save, then edit the county again to fill in its sheet.</Alert>}
       {/* Removing the county takes the section's typed figures with it (section_report.py). */}
-      {listed && row.typed_months > 0 && <Typography variant="body2" color="text.secondary">
+      {listed && row.typed_months > 0 && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         Removing it also deletes the figures typed in for {plural(row.typed_months, 'month', 'months')} on the Section report. Months already submitted keep them.
       </Typography>}
       {listed && <Button color="error" sx={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={Boolean(busy)} onClick={remove}>Remove from the list</Button>}

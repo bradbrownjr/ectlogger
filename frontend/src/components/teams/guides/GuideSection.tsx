@@ -163,12 +163,25 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
       component="section"
       sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere', '& .MuiButton-root': { minHeight: 44 } }}
     >
-      <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1} mb={1}>
-        <Typography variant="h6" mr="auto">
+      <Stack
+        direction="row"
+        sx={{
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 1,
+          mb: 1
+        }}>
+        <Typography variant="h6" sx={{
+          mr: "auto"
+        }}>
           Operating guides
         </Typography>
         {/* Creation and linking have separate permissions. The two wrap together on a phone. */}
-        <Box display="flex" gap={1}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1
+          }}>
           {list.actions.link && (
             <Button disabled={busy} onClick={link}>
               Link a guide
@@ -189,14 +202,26 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
         />
       )}
       {!rows.length && (
-        <Typography color="text.secondary">{query ? 'No matching guides.' : 'No operating guides yet.'}</Typography>
+        <Typography sx={{
+          color: "text.secondary"
+        }}>{query ? 'No matching guides.' : 'No operating guides yet.'}</Typography>
       )}
       <Stack component="ul" sx={stripedRows}>
         {rows.slice((page - 1) * 10, page * 10).map((g) => (
           <Stack key={g.id} component="li" spacing={0.5}>
-            <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
+            <Stack
+              direction="row"
+              sx={{
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 1
+              }}>
               {/* The title does what Open does: a page is a link, a file downloads. */}
-              <Typography fontWeight={600} mr="auto">
+              <Typography
+                sx={{
+                  fontWeight: 600,
+                  mr: "auto"
+                }}>
                 <TitleLink
                   to={g.actions.open && g.item.kind === 'page' ? path(g.item.id) : undefined}
                   onClick={g.actions.open && g.item.kind !== 'page' && g.item.file
@@ -210,7 +235,9 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
             <Typography variant="body2">{reviewed(g)}</Typography>
             {/* The server computes all outstanding reasons, including manifest changes. */}
             {g.needs_review && (
-              <Typography color="warning.main" variant="body2">
+              <Typography variant="body2" sx={{
+                color: "warning.main"
+              }}>
                 Needs review{g.reasons.filter((r) => r !== reviewed(g)).map((reason) => ' · ' + reason)}
               </Typography>
             )}
@@ -221,7 +248,12 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
                 Check for private details before sharing. Possible credentials: {g.possible_secrets.join(', ')}
               </Alert>
             )}
-            <Stack direction="row" flexWrap="wrap" alignItems="center">
+            <Stack
+              direction="row"
+              sx={{
+                flexWrap: "wrap",
+                alignItems: "center"
+              }}>
               {g.actions.list_reports ? (
                 <Button
                   disabled={busy}
@@ -257,7 +289,9 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
               )}
             </Stack>
             {/* Staff actions remain visible regardless of review status. */}
-            <Stack direction="row" flexWrap="wrap">
+            <Stack direction="row" sx={{
+              flexWrap: "wrap"
+            }}>
               {g.actions.review && (
                 <Button onClick={() => setDialog({ kind: 'Mark reviewed', guide: g })}>Mark reviewed</Button>
               )}
@@ -292,7 +326,12 @@ export default function GuideSection({ team, kit }: { team: number; kit: number 
         >
           <DialogTitle>{dialog.kind}</DialogTitle>
           <DialogContent dividers>
-            <Stack spacing={2} mt={1} sx={{ overflowWrap: 'anywhere' }}>
+            <Stack
+              spacing={2}
+              sx={{
+                mt: 1,
+                overflowWrap: 'anywhere'
+              }}>
               {'guide' in dialog && <Typography>{dialog.guide.item.title}</Typography>}
               {dialog.kind === 'Write a guide' && (
                 <TextField

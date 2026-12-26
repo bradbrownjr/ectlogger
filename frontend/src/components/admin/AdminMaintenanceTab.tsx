@@ -82,7 +82,12 @@ const AdminMaintenanceTab: React.FC<Props> = ({ showSnackbar }) => {
         <Card variant="outlined">
           <CardContent>
             <Typography variant="h6" gutterBottom>Banner Settings</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 3
+              }}>
               When active, a sitewide warning banner is shown to all visitors — including logged-out users.
               The banner re-checks its state every 10 seconds, so scheduled start/end times take effect
               without requiring a page reload. All times are UTC.
@@ -93,7 +98,9 @@ const AdminMaintenanceTab: React.FC<Props> = ({ showSnackbar }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body1">Enable banner</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     When on, the banner is visible immediately (subject to scheduled window if set).
                   </Typography>
                 </Box>
@@ -121,7 +128,9 @@ const AdminMaintenanceTab: React.FC<Props> = ({ showSnackbar }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box>
                   <Typography variant="body1">Dismissible</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     When on, users can close the banner. When off, the banner persists until it is disabled.
                   </Typography>
                 </Box>
@@ -175,7 +184,12 @@ const AdminMaintenanceTab: React.FC<Props> = ({ showSnackbar }) => {
         <Card variant="outlined">
           <CardContent>
             <Typography variant="h6" gutterBottom>Server-Side Maintenance Page</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               For full outages (app down, database unavailable), use the server-side maintenance page
               via SSH. The banner above cannot help when the app itself is not running.
             </Typography>

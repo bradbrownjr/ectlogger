@@ -146,7 +146,12 @@ const LeaderboardTable: React.FC<{
 }> = ({ columns, rows, emptyMessage }) => {
   if (rows.length === 0) {
     return (
-      <Typography color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          py: 2,
+          textAlign: 'center'
+        }}>
         {emptyMessage}
       </Typography>
     );
@@ -167,7 +172,9 @@ const LeaderboardTable: React.FC<{
               {row.cells.map((cell, cidx) => (
                 <TableCell key={cidx} align={cidx === 0 ? 'left' : 'right'}>
                   {cidx === 0 ? (
-                    <Typography component="span" fontWeight={idx < 3 ? 'bold' : 'normal'}>
+                    <Typography component="span" sx={{
+                      fontWeight: idx < 3 ? 'bold' : 'normal'
+                    }}>
                       {idx < 3 ? MEDALS[idx] + ' ' : ''}{cell}
                     </Typography>
                   ) : (
@@ -441,7 +448,9 @@ const ScheduleStatistics: React.FC = () => {
         title={stats.template_name}
         mb={2}
         subtitle={
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Historical statistics for this scheduled net series
           </Typography>
         }
@@ -616,13 +625,17 @@ const ScheduleStatistics: React.FC = () => {
             {exporting && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, '& .MuiTableContainer-root': { maxHeight: 'none' } }}>
                 <Box>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                  <Typography variant="subtitle1" gutterBottom sx={{
+                    fontWeight: "bold"
+                  }}>
                     Check-in Leaderboard
                   </Typography>
                   <CheckInLeaderboard data={stats.check_in_leaderboard ?? stats.regular_operators} />
                 </Box>
                 <Box>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                  <Typography variant="subtitle1" gutterBottom sx={{
+                    fontWeight: "bold"
+                  }}>
                     NCS Leaderboard
                   </Typography>
                   <RoleLeaderboard
@@ -632,7 +645,9 @@ const ScheduleStatistics: React.FC = () => {
                   />
                 </Box>
                 <Box>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                  <Typography variant="subtitle1" gutterBottom sx={{
+                    fontWeight: "bold"
+                  }}>
                     Logger Leaderboard
                   </Typography>
                   <RoleLeaderboard
@@ -642,7 +657,9 @@ const ScheduleStatistics: React.FC = () => {
                   />
                 </Box>
                 <Box>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                  <Typography variant="subtitle1" gutterBottom sx={{
+                    fontWeight: "bold"
+                  }}>
                     Relay Leaderboard
                   </Typography>
                   <RelayLeaderboard data={stats.relay_leaderboard ?? []} />
@@ -715,7 +732,11 @@ const ScheduleStatistics: React.FC = () => {
                   {stats.instances.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={exporting ? 4 : 5} align="center">
-                        <Typography color="text.secondary" sx={{ py: 2 }}>
+                        <Typography
+                          sx={{
+                            color: "text.secondary",
+                            py: 2
+                          }}>
                           No nets in the selected time window.
                         </Typography>
                       </TableCell>
@@ -744,7 +765,12 @@ const ScheduleStatistics: React.FC = () => {
       >
         <DialogTitle>Link Existing Net to {stats.template_name}</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Attach a net that was started outside this schedule (for example an
             ad-hoc net) so its check-ins count toward this schedule's statistics.
           </Typography>
@@ -782,7 +808,9 @@ const ScheduleStatistics: React.FC = () => {
                       <Typography variant="body2">
                         #{n.id} — {n.name}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>
                         {dateLabel} · {n.status || 'unknown'} · {detached}
                       </Typography>
                     </Box>

@@ -32,7 +32,9 @@ export function TimeEntryDialog({ teamId, zone, today, entry, onClose, onSaved }
         else await teamHoursApi.logTime(teamId, fields);
         onSaved();
       })}>
-      {!entry && <Typography variant="body2" color="text.secondary">
+      {!entry && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         For time you put in on your own. Time on the team&apos;s nets and activities is already in the hours.
       </Typography>}
       <TextField label="What you did" required autoFocus value={draft.what} disabled={Boolean(busy)} placeholder="Returned a radio to the EMA"
@@ -55,11 +57,18 @@ export function TimeEntryDialog({ teamId, zone, today, entry, onClose, onSaved }
             inputLabel: { shrink: true }
           }} />)}
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 0.5
+          }}>
           {zoneName(zone)}{draft.start && draft.end && draft.end < draft.start && ' · Ends the next day'}
         </Typography>
       </Box> : <Box sx={pair}>{number('hours', 'Hours')}{number('minutes', 'Minutes')}</Box>}
-      <Typography variant="body2" color="text.secondary">Travel, not in the hours (optional)</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Travel, not in the hours (optional)</Typography>
       <Box sx={pair}>{number('travelHours', 'Travel hours')}{number('travelMinutes', 'Travel minutes')}</Box>
     </MemberDialog>
   );

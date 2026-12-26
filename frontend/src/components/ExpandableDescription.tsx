@@ -28,14 +28,14 @@ const ExpandableDescription: React.FC<Props> = ({ text, sx }) => {
       <Typography
         ref={ref as React.Ref<HTMLElement>}
         variant="body2"
-        color="text.secondary"
-        sx={expanded ? undefined : {
+        sx={[{
+          color: "text.secondary"
+        }, expanded ? undefined : {
           display: '-webkit-box',
           WebkitLineClamp: LINE_CLAMP,
           WebkitBoxOrient: 'vertical',
           overflow: 'hidden',
-        }}
-      >
+        }]}>
         {description}
       </Typography>
       {overflows && (

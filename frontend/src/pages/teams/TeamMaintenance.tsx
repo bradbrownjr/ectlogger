@@ -189,7 +189,15 @@ function Queue({ team }: { team: number }) {
     <Container maxWidth="lg" sx={{ my: { xs: 2, sm: 4 }, pb: 10 }}>
       <TeamTrail />
       <Stack spacing={2}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" useFlexGap flexWrap="wrap" gap={1}>
+        <Stack
+          direction="row"
+          useFlexGap
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 1
+          }}>
           <Typography
             variant="h4"
             component="h1"
@@ -270,7 +278,13 @@ function Queue({ team }: { team: number }) {
                   />
                 ))}
               </AdminFilterBar>
-              <Stack direction="row" gap={1} sx={{ overflowX: 'auto', pb: 1 }}>
+              <Stack
+                direction="row"
+                sx={{
+                  gap: 1,
+                  overflowX: 'auto',
+                  pb: 1
+                }}>
                 {Object.entries(quick).map(([key, value]) => (
                   <Chip
                     key={key}
@@ -296,13 +310,24 @@ function Queue({ team }: { team: number }) {
           ) : tab === 'queue' ? (
             <>
               {/* Shows when no task meets the selected filters. */}
-              {!shown.length && <Typography color="text.secondary">No tasks match.</Typography>}
+              {!shown.length && <Typography sx={{
+                color: "text.secondary"
+              }}>No tasks match.</Typography>}
               <Box component="ul" sx={stripedRows}>
                 {shown.slice(start, start + pageSize).map((row) => (
                   <Box component="li" key={row.task_id}>
-                    <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} alignItems="center">
+                    <Stack
+                      direction="row"
+                      useFlexGap
+                      sx={{
+                        flexWrap: "wrap",
+                        gap: 1,
+                        alignItems: "center"
+                      }}>
                       <TitleLink to={`/teams/${team}/equipment/${row.asset_id}#maintenance`}>{row.asset_name}</TitleLink>
-                      <Typography fontWeight="medium">{row.name}</Typography>
+                      <Typography sx={{
+                        fontWeight: "medium"
+                      }}>{row.name}</Typography>
                       <StatusChip status={row.status} />
                     </Stack>
                     <Typography variant="body2">
@@ -324,7 +349,9 @@ function Queue({ team }: { team: number }) {
               {matchingTemplates.slice(start, start + pageSize).map((template) => (
                 <Box component="li" key={template.id}>
                   {/* The team’s own templates open for editing. */}
-                  <Typography fontWeight="medium">
+                  <Typography sx={{
+                    fontWeight: "medium"
+                  }}>
                     <TitleLink onClick={template.id > 0 && register?.may_edit ? () => setDialog(template) : undefined}>
                       {template.name}
                     </TitleLink>
@@ -402,7 +429,9 @@ function Queue({ team }: { team: number }) {
               <ReportSectionTitle>Maintenance work list</ReportSectionTitle>
               {printRows.map((row) => (
                 <Box key={row.task_id} sx={{ py: 1, borderBottom: 1, borderColor: 'divider', breakInside: 'avoid' }}>
-                  <Typography fontWeight="bold">
+                  <Typography sx={{
+                    fontWeight: "bold"
+                  }}>
                     {row.asset_name}: {row.name}
                   </Typography>
                   <Typography variant="body2">

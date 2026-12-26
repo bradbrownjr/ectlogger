@@ -94,12 +94,24 @@ const WatchersChip: React.FC<WatchersChipProps> = ({
           </Box>
         )}
         {failed && !data && (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1.5 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              px: 2,
+              pb: 1.5
+            }}>
             Could not load the list.
           </Typography>
         )}
         {data && !hasWatchers(data) && (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1.5 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              px: 2,
+              pb: 1.5
+            }}>
             Nobody is watching without checking in.
           </Typography>
         )}
@@ -125,7 +137,9 @@ const WatchersChip: React.FC<WatchersChipProps> = ({
         {data && watcherCountLines(data).length > 0 && (
           <Box sx={{ px: 2, pt: 0.5, pb: 1.5 }}>
             {watcherCountLines(data).map((line) => (
-              <Typography key={line} variant="body2" color="text.secondary">{line}</Typography>
+              <Typography key={line} variant="body2" sx={{
+                color: "text.secondary"
+              }}>{line}</Typography>
             ))}
           </Box>
         )}

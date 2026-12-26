@@ -96,7 +96,9 @@ const StatisticsSocialImage: React.FC<StatisticsSocialImageProps> = ({
               />
             </AreaChart>
           ) : (
-            <Typography variant="body2" color="text.secondary">No nets in this period.</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>No nets in this period.</Typography>
           )}
         </Box>
       </Box>

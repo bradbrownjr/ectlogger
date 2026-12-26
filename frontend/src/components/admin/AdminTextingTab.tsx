@@ -80,7 +80,9 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
     <Stack spacing={3} sx={{ p: { xs: 2, sm: 3 } }}>
       <Box>
         <Typography variant="h6" component="h2">Text messages</Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           One Twilio account sends texts for every team. <Link href={DOCS_URL} target="_blank" rel="noopener noreferrer">Setup steps</Link>
         </Typography>
       </Box>
@@ -127,8 +129,12 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
       {/* ========== TEAMS ========== */}
       <Box>
         <Typography variant="subtitle1" component="h3">Teams that can use texts</Typography>
-        <Typography variant="body2" color="text.secondary">Sent and Limit count deployment texts this month.</Typography>
-        {!saved.teams.length ? <Typography color="text.secondary">No teams yet.</Typography> : <TableContainer>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>Sent and Limit count deployment texts this month.</Typography>
+        {!saved.teams.length ? <Typography sx={{
+          color: "text.secondary"
+        }}>No teams yet.</Typography> : <TableContainer>
           <Table size="small" sx={{ '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } } }}>
             <TableHead><TableRow><TableCell>Team</TableCell><TableCell align="right">Texting</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Sent</TableCell><TableCell align="right">Signed up</TableCell></TableRow></TableHead>
             <TableBody>{saved.teams.map((team) => <TableRow key={team.id}>

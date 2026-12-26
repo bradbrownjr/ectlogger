@@ -116,7 +116,9 @@ const Login: React.FC = () => {
           <Typography variant="h4" component="h1" gutterBottom align="center" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5 }}>
             <AppLogo size={48} /><AppWordmark height={34} />
           </Typography>
-          <Typography variant="body1" gutterBottom align="center" color="text.secondary">
+          <Typography variant="body1" gutterBottom align="center" sx={{
+            color: "text.secondary"
+          }}>
             Emergency Communications Team Net Logger
           </Typography>
 
@@ -151,15 +153,34 @@ const Login: React.FC = () => {
                 {magicLoading ? <CircularProgress size={24} /> : 'Send Magic Link'}
               </Button>
 
-              <Typography variant="body2" sx={{ mt: 2 }} color="text.secondary">
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mt: 2
+                }}>
                 We'll send you a secure link to sign in.
               </Typography>
 
-              <Typography variant="caption" display="block" sx={{ mt: 1 }} color="text.secondary" align="center">
+              <Typography
+                variant="caption"
+                align="center"
+                sx={{
+                  display: "block",
+                  color: "text.secondary",
+                  mt: 1
+                }}>
                 Magic links are valid for 30 days, keeping you connected during extended emergency events.
               </Typography>
 
-              <Typography variant="caption" display="block" sx={{ mt: 1 }} color="text.secondary" align="center">
+              <Typography
+                variant="caption"
+                align="center"
+                sx={{
+                  display: "block",
+                  color: "text.secondary",
+                  mt: 1
+                }}>
                 Getting logged out sooner than expected? Bookmark the link from your email instead of retyping your address here &mdash; it stays valid for the full 30 days and signs you back in, even if your browser clears cookies or you switch devices.
               </Typography>
 

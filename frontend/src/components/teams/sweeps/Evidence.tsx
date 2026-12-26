@@ -125,9 +125,11 @@ export default function Evidence({
                     <Typography
                       component="dt"
                       variant="body2"
-                      color="text.secondary"
-                      sx={{ gridColumn: '1/-1', mt: 0.5 }}
-                    >
+                      sx={{
+                        color: "text.secondary",
+                        gridColumn: '1/-1',
+                        mt: 0.5
+                      }}>
                       {key}
                     </Typography>
                     <Typography component="dd" variant="body2">

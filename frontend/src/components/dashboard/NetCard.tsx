@@ -224,7 +224,9 @@ const NetCard: React.FC<NetCardProps> = ({
           {/* Time based on status */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <AccessTimeIcon fontSize="small" color="action" />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {net.status === 'closed' && net.closed_at && (
                 <>Closed: {formatDateTime(net.closed_at, preferUtc)}{isLogHeld(net) && ', log not sent yet'}</>
               )}
@@ -247,7 +249,9 @@ const NetCard: React.FC<NetCardProps> = ({
           {demoDeleteLine(net, { preferUtc }) && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <DeleteOutlineIcon fontSize="small" color="action" />
-              <Typography variant="body2" color="text.secondary">{demoDeleteLine(net, { preferUtc })}</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>{demoDeleteLine(net, { preferUtc })}</Typography>
             </Box>
           )}
 
@@ -255,7 +259,9 @@ const NetCard: React.FC<NetCardProps> = ({
           {net.frequencies.length > 0 && (
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
               <RadioIcon fontSize="small" color="action" sx={{ mt: 0.25 }} />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {formatFrequencyList(net.frequencies)}
               </Typography>
             </Box>
@@ -266,7 +272,9 @@ const NetCard: React.FC<NetCardProps> = ({
           {net.owner_callsign && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonIcon fontSize="small" color="action" />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 <strong>Net Manager:</strong> {net.owner_callsign}
                 {net.owner_name && ` (${net.owner_name})`}
               </Typography>
@@ -283,7 +291,9 @@ const NetCard: React.FC<NetCardProps> = ({
           ) && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonIcon fontSize="small" color="action" />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 <strong>{net.status === 'draft' || net.status === 'scheduled' ? 'Next NCS' : 'NCS'}:</strong> {net.ncs_callsign}
                 {net.ncs_name && ` (${net.ncs_name})`}
               </Typography>

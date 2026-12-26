@@ -82,7 +82,12 @@ const ScheduleTab: React.FC = () => {
 
   return (
     <>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         Choose how often this net runs:
       </Typography>
       <Box component="ul" sx={{ mt: 0, mb: 2, pl: 2, color: 'text.secondary', fontSize: '0.875rem' }}>
@@ -123,13 +128,25 @@ const ScheduleTab: React.FC = () => {
           What a demo schedule does, and, when a demo schedule is being turned
           into a real one, what happens to the nets already run as demos. */}
       {scheduleType === 'demo' && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 1
+          }}>
           Start it by hand. Each net is deleted 24 hours after it closes, with its check-ins, chat and
           reports. Demo nets stay out of statistics and the calendar.
         </Typography>
       )}
       {scheduleType !== 'demo' && originalScheduleType === 'demo' && (
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mb: 1
+          }}>
           Nets already run as demos are still deleted.
         </Typography>
       )}
@@ -288,7 +305,12 @@ const ScheduleTab: React.FC = () => {
         ) : (
           <Box sx={{ mt: 3 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>Skip dates</Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block"
+              }}>
               Save the schedule first, then add the dates it doesn't meet, such as holidays.
             </Typography>
           </Box>
@@ -307,7 +329,13 @@ const ScheduleTab: React.FC = () => {
             control={<Switch checked={autoLobbyEnabled} onChange={(e) => setAutoLobbyEnabled(e.target.checked)} />}
             label="Enable lobby"
           />
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              ml: 4.5
+            }}>
             {scheduleType === 'ad_hoc'
               ? "Ad-hoc nets have no scheduled time, so there's nothing to count down from."
               : scheduleType === 'demo'
@@ -325,7 +353,14 @@ const ScheduleTab: React.FC = () => {
             control={<Switch checked={autoLobbyEnabled} onChange={(e) => setAutoLobbyEnabled(e.target.checked)} />}
             label="Open the lobby automatically before the net"
           />
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5, mb: autoLobbyEnabled ? 1 : 0 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              ml: 4.5,
+              mb: autoLobbyEnabled ? 1 : 0
+            }}>
             Stations can check in and chat ahead of the official start without waiting for Net
             Control to open the net. Net Control can still open the lobby by hand at any time,
             and can turn this off for a single net from that net's settings.
@@ -356,7 +391,14 @@ const ScheduleTab: React.FC = () => {
           control={<Switch checked={autoCloseEnabled} onChange={(e) => setAutoCloseEnabled(e.target.checked)} />}
           label="Close nets automatically after inactivity"
         />
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5, mb: autoCloseEnabled ? 1 : 0 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            ml: 4.5,
+            mb: autoCloseEnabled ? 1 : 0
+          }}>
           If nobody checks in, rechecks, or chats for this long, the net closes itself and the usual closing log still goes out. Off by default — leave off for a SKYWARN/ARES activation that may go hours between check-ins.
         </Typography>
         {autoCloseEnabled && (
@@ -386,7 +428,14 @@ const ScheduleTab: React.FC = () => {
           }
           label="Keep chat open after closing"
         />
-        <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4.5, mb: chatGracePeriodEnabled ? 1 : 0 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            ml: 4.5,
+            mb: chatGracePeriodEnabled ? 1 : 0
+          }}>
           Chat stays open for a set time after the net closes, so participants can finish off-air conversations before it goes read-only.
         </Typography>
         {chatGracePeriodEnabled && (

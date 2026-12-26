@@ -139,7 +139,12 @@ const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days, pngExport }) 
     return (
       <Paper elevation={2} sx={{ p: 3, mt: 3, textAlign: 'center' }}>
         <CircularProgress size={32} />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 1
+          }}>
           Loading check-in map…
         </Typography>
       </Paper>
@@ -157,7 +162,9 @@ const GlobalCheckInMap: React.FC<GlobalCheckInMapProps> = ({ days, pngExport }) 
   if (!data || data.regions.length === 0) {
     return (
       <Paper elevation={2} sx={{ p: 3, mt: 3, textAlign: 'center' }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           No check-in locations in this period.
         </Typography>
       </Paper>
@@ -215,12 +222,22 @@ const CheckInMapCard: React.FC<{ data: MapResponse; pngExport?: CheckInMapExport
         <Typography variant="h6">
           {pngExport ? `Check-In Map, ${pngExport.period}` : 'Check-In Map'}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ ml: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            ml: 2
+          }}>
           {data.regions.length} region{data.regions.length !== 1 ? 's' : ''} · {totalCheckIns.toLocaleString()} check-in{totalCheckIns !== 1 ? 's' : ''}
         </Typography>
       </Box>
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         Approximate regions where check-ins have originated. Individual locations are not shown.
       </Typography>
 

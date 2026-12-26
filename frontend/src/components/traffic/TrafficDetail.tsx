@@ -280,7 +280,9 @@ const TrafficDetail: React.FC<TrafficDetailProps> = ({ formId, onDeleted }) => {
               xs: 12,
               sm: field.field_type === 'textarea' ? 12 : 6
             }}>
-            <Typography variant="caption" color="text.secondary">{field.label}</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>{field.label}</Typography>
             <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
               {form.field_values[field.name] || '—'}
             </Typography>
@@ -290,7 +292,9 @@ const TrafficDetail: React.FC<TrafficDetailProps> = ({ formId, onDeleted }) => {
 
       {rawStripText && (
         <Box sx={{ mb: 2 }}>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             Exported text (as saved to a text file)
           </Typography>
           <Box sx={{ position: 'relative' }}>

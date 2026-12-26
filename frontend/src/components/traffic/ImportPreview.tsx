@@ -240,7 +240,12 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ definitions, onCreated, o
   if (stage === 'paste') {
     return (
       <Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Paste the plaintext of a radiogram, ICS-213 message, or RRI strip (WXOBS, GYX-CAR
           SKYWARN, or any other) as it was copied off the air, or drag a text file onto the box
           below, and the parser will fill in what it can. Anything it doesn't recognize is still
@@ -366,7 +371,9 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ definitions, onCreated, o
                   )}
                 </Tooltip>
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                  <Typography variant="caption" color="text.secondary">{name}</Typography>
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>{name}</Typography>
                   <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                     {field.value === null || field.value === '' ? '(not found)' : String(field.value)}
                   </Typography>
@@ -439,7 +446,12 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ definitions, onCreated, o
         <Button startIcon={<ArrowBackIcon />} onClick={() => setStage('review')} sx={{ mb: 2, minHeight: 44 }}>
           Back to parse review
         </Button>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Name each field below. This becomes a reusable strip type — every station that answers
           it afterward fills in the same fields, and this example becomes its first entry.
         </Typography>
@@ -470,7 +482,9 @@ const ImportPreview: React.FC<ImportPreviewProps> = ({ definitions, onCreated, o
               sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, py: 1, flexWrap: 'wrap' }}
             >
               <Box sx={{ minWidth: 160, maxWidth: 240, pt: 1 }}>
-                <Typography variant="caption" color="text.secondary">Value</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Value</Typography>
                 <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>{token.value}</Typography>
               </Box>
               <TextField

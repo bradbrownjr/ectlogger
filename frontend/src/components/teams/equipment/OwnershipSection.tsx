@@ -91,95 +91,158 @@ export default function OwnershipSection({ teamId, asset, onChanged }: {
   const facts = a ? acquisitionFacts(a) : [];
   const current = ownership?.owner ?? asset.owner;
 
-  return <Paper component="section" aria-label="Ownership and value" sx={panelPadding}>
-    <Stack direction="row" justifyContent="space-between" alignItems="center" useFlexGap flexWrap="wrap" columnGap={1}>
-      <Typography variant="h6" component="h2">Ownership and value</Typography>
-      {a?.inventory_overdue && <Chip size="small" color="warning" label="Inventory due" />}
-    </Stack>
-    {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
-    {action.error && <Alert severity="error" sx={{ mt: 1 }} onClose={action.clearError}>{action.error}</Alert>}
-    {!ownership && !error && <CircularProgress aria-label="Loading the ownership history" size={24} sx={{ mt: 1 }} />}
+  return (
+    <Paper component="section" aria-label="Ownership and value" sx={panelPadding}>
+      <Stack
+        direction="row"
+        useFlexGap
+        sx={{
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          columnGap: 1
+        }}>
+        <Typography variant="h6" component="h2">Ownership and value</Typography>
+        {a?.inventory_overdue && <Chip size="small" color="warning" label="Inventory due" />}
+      </Stack>
+      {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+      {action.error && <Alert severity="error" sx={{ mt: 1 }} onClose={action.clearError}>{action.error}</Alert>}
+      {!ownership && !error && <CircularProgress aria-label="Loading the ownership history" size={24} sx={{ mt: 1 }} />}
 
-    {/* ========== THE FACTS: how it came in, cost, value, insurance, grant details ========== */}
-    {a && facts.length === 0 && <Typography color="text.secondary" sx={{ mt: 1 }}>Nothing recorded about how it came in or what it is worth.</Typography>}
-    {a && facts.length > 0 && <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'max-content 1fr' }, columnGap: 3, rowGap: { xs: 0.5, sm: 0.25 }, m: 0, mt: 1 }}>
-      {facts.map((f) => <Box key={f.label} sx={{ display: 'contents' }}>
-        <Typography component="dt" variant="body2" color="text.secondary" sx={{ mt: { xs: 0.5, sm: 0 } }}>{f.label}</Typography>
-        <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{f.value}</Typography>
-      </Box>)}
-    </Box>}
-    {a?.inventory_overdue && <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
-      {a.last_inventory_on ? `Last counted ${libraryDate(a.last_inventory_on)}.` : 'Never counted.'} {INVENTORY_NOTE}
-    </Typography>}
+      {/* ========== THE FACTS: how it came in, cost, value, insurance, grant details ========== */}
+      {a && facts.length === 0 && <Typography
+        sx={{
+          color: "text.secondary",
+          mt: 1
+        }}>Nothing recorded about how it came in or what it is worth.</Typography>}
+      {a && facts.length > 0 && <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'max-content 1fr' }, columnGap: 3, rowGap: { xs: 0.5, sm: 0.25 }, m: 0, mt: 1 }}>
+        {facts.map((f) => <Box key={f.label} sx={{ display: 'contents' }}>
+          <Typography
+            component="dt"
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: { xs: 0.5, sm: 0 }
+            }}>{f.label}</Typography>
+          <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{f.value}</Typography>
+        </Box>)}
+      </Box>}
+      {a?.inventory_overdue && <Typography
+        variant="body2"
+        sx={{
+          color: "warning.main",
+          mt: 1
+        }}>
+        {a.last_inventory_on ? `Last counted ${libraryDate(a.last_inventory_on)}.` : 'Never counted.'} {INVENTORY_NOTE}
+      </Typography>}
 
-    {/* ========== ACTIONS ========== */}
-    {manage && ownership && <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 2 }}>
-      <Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => setDialog({ type: 'acquisition' })}>Edit details</Button>
-      {/* Shows for an item with no owner row yet. */}
-      <MoreMenu describedAs="More for ownership" items={[
-        !ownership.disposed && !current && { label: 'Set the owner', onClick: () => setDialog({ type: 'ownership', mode: 'acquire' }) },
-        !ownership.disposed && Boolean(current) && { label: 'Transfer ownership', onClick: () => setDialog({ type: 'ownership', mode: 'transfer' }) },
-        !ownership.disposed && { label: 'Record disposal', danger: true, onClick: () => setDialog({ type: 'ownership', mode: 'dispose' }) },
-      ]} />
-    </Stack>}
-    {ownership?.restore_blocked && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{ownership.restore_blocked}</Typography>}
+      {/* ========== ACTIONS ========== */}
+      {manage && ownership && <Stack
+        direction="row"
+        useFlexGap
+        sx={{
+          flexWrap: "wrap",
+          gap: 1,
+          mt: 2
+        }}>
+        <Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => setDialog({ type: 'acquisition' })}>Edit details</Button>
+        {/* Shows for an item with no owner row yet. */}
+        <MoreMenu describedAs="More for ownership" items={[
+          !ownership.disposed && !current && { label: 'Set the owner', onClick: () => setDialog({ type: 'ownership', mode: 'acquire' }) },
+          !ownership.disposed && Boolean(current) && { label: 'Transfer ownership', onClick: () => setDialog({ type: 'ownership', mode: 'transfer' }) },
+          !ownership.disposed && { label: 'Record disposal', danger: true, onClick: () => setDialog({ type: 'ownership', mode: 'dispose' }) },
+        ]} />
+      </Stack>}
+      {ownership?.restore_blocked && <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mt: 1
+        }}>{ownership.restore_blocked}</Typography>}
 
-    {/* ========== OWNERSHIP HISTORY: newest first; a corrected row stays, struck through ========== */}
-    {ownership && <>
-      <Typography variant="subtitle1" component="h3" sx={{ mt: 2 }}>Ownership history</Typography>
-      {ownership.events.length === 0
-        ? <Typography color="text.secondary">No owner recorded yet.</Typography>
-        : <Box component="ul" sx={stripedRows}>
-          {ownership.events.map((event) => <Box component="li" key={event.id}>
-            <Box sx={isReplaced(event) ? { textDecoration: 'line-through', color: 'text.secondary' } : undefined}>
-              <Typography fontWeight="medium" sx={{ overflowWrap: 'anywhere' }}>{eventTitle(event)}</Typography>
-              {eventDetail(event) && <Typography variant="body2" color="text.secondary">{eventDetail(event)}</Typography>}
-              {event.note && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{event.note}</Typography>}
-            </Box>
-            {eventSource(event) && <Typography variant="body2" color="text.secondary" component="p">{eventSource(event)}</Typography>}
+      {/* ========== OWNERSHIP HISTORY: newest first; a corrected row stays, struck through ========== */}
+      {ownership && <>
+        <Typography variant="subtitle1" component="h3" sx={{ mt: 2 }}>Ownership history</Typography>
+        {ownership.events.length === 0
+          ? <Typography sx={{
+          color: "text.secondary"
+        }}>No owner recorded yet.</Typography>
+          : <Box component="ul" sx={stripedRows}>
+            {ownership.events.map((event) => <Box component="li" key={event.id}>
+              <Box sx={isReplaced(event) ? { textDecoration: 'line-through', color: 'text.secondary' } : undefined}>
+                <Typography
+                  sx={{
+                    fontWeight: "medium",
+                    overflowWrap: 'anywhere'
+                  }}>{eventTitle(event)}</Typography>
+                {eventDetail(event) && <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>{eventDetail(event)}</Typography>}
+                {event.note && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{event.note}</Typography>}
+              </Box>
+              {eventSource(event) && <Typography variant="body2" component="p" sx={{
+                color: "text.secondary"
+              }}>{eventSource(event)}</Typography>}
 
-            {/* ---------- The row's document: a transfer memo, a bill of sale ---------- */}
-            {event.document && <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" spacing={1}>
-              <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>Document: {event.document.file_name}</Typography>
-              <Button size="small" sx={{ minHeight: 44 }} disabled={Boolean(action.busy)} onClick={() => openDocument(event)}>Download</Button>
-            </Stack>}
+              {/* ---------- The row's document: a transfer memo, a bill of sale ---------- */}
+              {event.document && <Stack
+                direction="row"
+                useFlexGap
+                spacing={1}
+                sx={{
+                  alignItems: "center",
+                  flexWrap: "wrap"
+                }}>
+                <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>Document: {event.document.file_name}</Typography>
+                <Button size="small" sx={{ minHeight: 44 }} disabled={Boolean(action.busy)} onClick={() => openDocument(event)}>Download</Button>
+              </Stack>}
 
-            {/* ---------- Donation details, with the letter and Form 8282 steps ---------- */}
-            {event.donation && <Box sx={{ mt: 0.5 }}>
-              <Typography variant="body2">
-                Donated by {donorName(event.donation)}, received {libraryDate(event.donation.received_on)}: {event.donation.description}
-              </Typography>
-              {(event.donation.condition || event.donation.stated_value_cents != null) && <Typography variant="body2" color="text.secondary">
-                {[event.donation.condition ? `Condition: ${event.donation.condition}` : '',
-                  event.donation.stated_value_cents != null ? `Donor stated ${moneyText(event.donation.stated_value_cents)}` : ''].filter(Boolean).join(' · ')}
-              </Typography>}
-              {donationStatusLines(event.donation).map((line) => <Typography key={line.text} variant="body2" color={line.warn ? 'warning.main' : 'text.secondary'}>{line.text}</Typography>)}
-            </Box>}
+              {/* ---------- Donation details, with the letter and Form 8282 steps ---------- */}
+              {event.donation && <Box sx={{ mt: 0.5 }}>
+                <Typography variant="body2">
+                  Donated by {donorName(event.donation)}, received {libraryDate(event.donation.received_on)}: {event.donation.description}
+                </Typography>
+                {(event.donation.condition || event.donation.stated_value_cents != null) && <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
+                  {[event.donation.condition ? `Condition: ${event.donation.condition}` : '',
+                    event.donation.stated_value_cents != null ? `Donor stated ${moneyText(event.donation.stated_value_cents)}` : ''].filter(Boolean).join(' · ')}
+                </Typography>}
+                {donationStatusLines(event.donation).map((line) => <Typography key={line.text} variant="body2" color={line.warn ? 'warning.main' : 'text.secondary'}>{line.text}</Typography>)}
+              </Box>}
 
-            {/* ---------- This row's buttons ---------- */}
-            {manage && <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 0.5 }}>
-              <MoreMenu describedAs={`More for this entry, ${eventTitle(event)}`} disabled={Boolean(action.busy)} items={[
-                !event.document && !isReplaced(event) && { label: 'Attach a document', onClick: () => { setAttachTo(event.id); fileInput.current?.click(); } },
-                mayAddDonation(event, a?.acquired_how) && { label: 'Add donation details', onClick: () => setDialog({ type: 'donation', event }) },
-                Boolean(event.donation) && { label: 'Edit donation details', onClick: () => setDialog({ type: 'donation', event }) },
-                Boolean(event.donation?.letter_available) && { label: 'Print acknowledgment letter',
-                  onClick: () => navigate(`/teams/${teamId}/equipment/${asset.id}/ownership/${event.id}/letter`) },
-                Boolean(event.donation?.letter_available && !event.donation.acknowledgment_sent_on) && { label: 'Mark letter sent', onClick: () => mark(event, 'letter') },
-                Boolean(event.donation?.form_8282_due_on && !event.donation.form_8282_filed_on) && { label: 'Mark Form 8282 filed', onClick: () => mark(event, 'form') },
-                !isReplaced(event) && { label: 'Correct', onClick: () => setDialog({ type: 'ownership', mode: 'correct', event }) },
-              ]} />
-            </Stack>}
-          </Box>)}
-        </Box>}
-    </>}
-    <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden
-      onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ''; }} aria-label="Choose a document to attach" />
+              {/* ---------- This row's buttons ---------- */}
+              {manage && <Stack
+                direction="row"
+                useFlexGap
+                sx={{
+                  flexWrap: "wrap",
+                  gap: 1,
+                  mt: 0.5
+                }}>
+                <MoreMenu describedAs={`More for this entry, ${eventTitle(event)}`} disabled={Boolean(action.busy)} items={[
+                  !event.document && !isReplaced(event) && { label: 'Attach a document', onClick: () => { setAttachTo(event.id); fileInput.current?.click(); } },
+                  mayAddDonation(event, a?.acquired_how) && { label: 'Add donation details', onClick: () => setDialog({ type: 'donation', event }) },
+                  Boolean(event.donation) && { label: 'Edit donation details', onClick: () => setDialog({ type: 'donation', event }) },
+                  Boolean(event.donation?.letter_available) && { label: 'Print acknowledgment letter',
+                    onClick: () => navigate(`/teams/${teamId}/equipment/${asset.id}/ownership/${event.id}/letter`) },
+                  Boolean(event.donation?.letter_available && !event.donation.acknowledgment_sent_on) && { label: 'Mark letter sent', onClick: () => mark(event, 'letter') },
+                  Boolean(event.donation?.form_8282_due_on && !event.donation.form_8282_filed_on) && { label: 'Mark Form 8282 filed', onClick: () => mark(event, 'form') },
+                  !isReplaced(event) && { label: 'Correct', onClick: () => setDialog({ type: 'ownership', mode: 'correct', event }) },
+                ]} />
+              </Stack>}
+            </Box>)}
+          </Box>}
+      </>}
+      <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden
+        onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ''; }} aria-label="Choose a document to attach" />
 
-    {/* ========== DIALOGS ========== */}
-    {dialog?.type === 'acquisition' && <AcquisitionDialog teamId={teamId} asset={asset} onClose={closeDialog} onSaved={reloadAll} />}
-    {ownership && dialog?.type === 'ownership' && <OwnershipDialog teamId={teamId} asset={asset} mode={dialog.mode} event={dialog.event}
-      ownerChoices={ownership.owner_choices} currentOwnerId={ownership.owner?.id ?? null} onClose={closeDialog} onSaved={saved} />}
-    {dialog?.type === 'donation' && <DonationDialog teamId={teamId} asset={asset} event={dialog.event} donation={dialog.event.donation ?? undefined}
-      memberChoices={members} onClose={closeDialog} onSaved={reloadAll} />}
-  </Paper>;
+      {/* ========== DIALOGS ========== */}
+      {dialog?.type === 'acquisition' && <AcquisitionDialog teamId={teamId} asset={asset} onClose={closeDialog} onSaved={reloadAll} />}
+      {ownership && dialog?.type === 'ownership' && <OwnershipDialog teamId={teamId} asset={asset} mode={dialog.mode} event={dialog.event}
+        ownerChoices={ownership.owner_choices} currentOwnerId={ownership.owner?.id ?? null} onClose={closeDialog} onSaved={saved} />}
+      {dialog?.type === 'donation' && <DonationDialog teamId={teamId} asset={asset} event={dialog.event} donation={dialog.event.donation ?? undefined}
+        memberChoices={members} onClose={closeDialog} onSaved={reloadAll} />}
+    </Paper>
+  );
 }

@@ -21,7 +21,9 @@ export default function GuidePaper({ guide }: { guide: PrintGuide }) {
         </Typography>
         {/* The reasons tell a field operator which steps may be out of date. */}
         {guide.needs_review && (
-          <Typography fontWeight="bold">
+          <Typography sx={{
+            fontWeight: "bold"
+          }}>
             Needs review{guide.reasons.filter((r) => r !== reviewed(guide)).map((reason) => ' · ' + reason)}
           </Typography>
         )}
@@ -38,7 +40,9 @@ export default function GuidePaper({ guide }: { guide: PrintGuide }) {
         <Typography variant="body2">{runtimeLine(guide)}</Typography>
         {/* File guides travel with a separately printed file. */}
         {guide.kind === 'file' ? (
-          <Typography mt={2}>Print with this guide: {guide.file_name}</Typography>
+          <Typography sx={{
+            mt: 2
+          }}>Print with this guide: {guide.file_name}</Typography>
         ) : (
           <Box
             sx={{
@@ -66,7 +70,9 @@ export default function GuidePaper({ guide }: { guide: PrintGuide }) {
               </Box>
             ))}
           </Box>
-          <Typography mt={1}>Problems found</Typography>
+          <Typography sx={{
+            mt: 1
+          }}>Problems found</Typography>
           {Array.from({ length: 5 }, (_, i) => (
             <Box key={i} sx={{ height: 23, borderBottom: 1 }} />
           ))}

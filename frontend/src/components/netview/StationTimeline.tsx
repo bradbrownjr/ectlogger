@@ -67,7 +67,13 @@ const StationTimeline: React.FC<StationTimelineProps> = ({
     <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {events.map((event, i) => (
         <Box component="li" key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 26 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ minWidth: 72, whiteSpace: 'nowrap' }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              minWidth: 72,
+              whiteSpace: 'nowrap'
+            }}>
             {event.checkIn
               ? checkInTimeText(event.checkIn, (at) => formatTimeWithDate(at, preferUtc, netStartedAt))
               : formatTimeWithDate(event.at, preferUtc, netStartedAt)}

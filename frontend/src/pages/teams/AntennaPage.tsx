@@ -142,7 +142,12 @@ function SystemPage({ team, id }: { team: number; id: number }) {
     <Container maxWidth="lg" sx={{ py: 3, overflowWrap: 'anywhere', '& .MuiButton-root': { minHeight: 44 } }}>
       <TeamTrail />
       <Stack spacing={2}>
-        <Stack direction="row" alignItems="center" gap={1}>
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            gap: 1
+          }}>
           <BackArrow to={back} label={system.kit_id ? 'Back to the kit' : 'Back to the equipment list'} />
           <Typography variant="h5" component="h1">
             {system.name}
@@ -151,7 +156,9 @@ function SystemPage({ team, id }: { team: number; id: number }) {
         {error && <Alert severity="error">{error}</Alert>}
         {/* Summary readers can see the latest result without the private setup. */}
         {!system.actions.read_setup && system.latest_result && (
-          <Stack direction="row" gap={1}>
+          <Stack direction="row" sx={{
+            gap: 1
+          }}>
             <Typography>{libraryDate(system.latest_sweep_date)}</Typography>
             <ResultChip value={system.latest_result} />
           </Stack>
@@ -159,8 +166,16 @@ function SystemPage({ team, id }: { team: number; id: number }) {
         {system.actions.read_setup && (
           <Paper component="section" sx={{ p: 2 }}>
             <Stack spacing={1}>
-              <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
-                <Typography variant="h6" mr="auto">
+              <Stack
+                direction="row"
+                sx={{
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 1
+                }}>
+                <Typography variant="h6" sx={{
+                  mr: "auto"
+                }}>
                   Setup version {system.setup_version}
                 </Typography>
                 {system.actions.edit && <Button onClick={() => setModal({ kind: 'edit' })}>Edit</Button>}
@@ -171,7 +186,9 @@ function SystemPage({ team, id }: { team: number; id: number }) {
                 )}
               </Stack>
               {system.kit_name && (
-                <Typography color="text.secondary">
+                <Typography sx={{
+                  color: "text.secondary"
+                }}>
                   <TitleLink to={system.kit_id ? `/teams/${team}/equipment/${system.kit_id}` : undefined}>{system.kit_name}</TitleLink>
                 </Typography>
               )}
@@ -191,7 +208,9 @@ function SystemPage({ team, id }: { team: number; id: number }) {
                   <Stack component="ul" sx={stripedRows}>
                     {versions.map((v) => (
                       <Stack component="li" key={v.id}>
-                        <Typography fontWeight={600}>
+                        <Typography sx={{
+                          fontWeight: 600
+                        }}>
                           Version {v.number} · {libraryDate(v.changed_at)}
                         </Typography>
                         <Parts team={team} setup={v} />
@@ -207,8 +226,17 @@ function SystemPage({ team, id }: { team: number; id: number }) {
         {/* ========== SWEEPS AND CORRECTIONS ========== */}
         {system.actions.list_sweeps && (
           <Paper component="section" sx={{ p: 2 }}>
-            <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} mb={1}>
-              <Typography variant="h6" mr="auto">
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 1,
+                mb: 1
+              }}>
+              <Typography variant="h6" sx={{
+                mr: "auto"
+              }}>
                 Sweeps
               </Typography>
               {system.actions.record_sweep && (
@@ -231,8 +259,19 @@ function SystemPage({ team, id }: { team: number; id: number }) {
             <Stack component="ul" sx={stripedRows}>
               {filtered.slice((page - 1) * 10, page * 10).map((r) => (
                 <Stack component="li" key={r.id}>
-                  <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} mt={1}>
-                    <Typography fontWeight={600} mr="auto">
+                  <Stack
+                    direction="row"
+                    sx={{
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 1,
+                      mt: 1
+                    }}>
+                    <Typography
+                      sx={{
+                        fontWeight: 600,
+                        mr: "auto"
+                      }}>
                       {/* The name does what Details does. */}
                       <TitleLink onClick={r.actions.read ? () => setModal({ kind: 'details', row: r }) : undefined}>{heading(r)}</TitleLink>
                     </Typography>
@@ -250,7 +289,12 @@ function SystemPage({ team, id }: { team: number; id: number }) {
                       .filter(Boolean)
                       .join(' · ')}
                   </Typography>
-                  <Stack direction="row" flexWrap="wrap" justifyContent="flex-end">
+                  <Stack
+                    direction="row"
+                    sx={{
+                      flexWrap: "wrap",
+                      justifyContent: "flex-end"
+                    }}>
                     {r.actions.read && <Button onClick={() => setModal({ kind: 'details', row: r })}>Details</Button>}
                     {r.actions.review && <Button onClick={() => setModal({ kind: 'review', row: r })}>Review</Button>}
                     {r.actions.correct && (

@@ -14,12 +14,27 @@ interface StayNotConfirmedProps {
 const StayNotConfirmed: React.FC<StayNotConfirmedProps> = ({ onOpen }) => (
   <Tooltip title="A long stay with no check-out recorded" arrow>
     {onOpen ? (
-      <Link component="button" type="button" variant="caption" color="warning.main" sx={{ display: 'block', textAlign: 'left', whiteSpace: 'nowrap' }}
-        onClick={(e: React.MouseEvent) => { e.stopPropagation(); onOpen(); }}>
+      <Link
+        component="button"
+        type="button"
+        variant="caption"
+        onClick={(e: React.MouseEvent) => { e.stopPropagation(); onOpen(); }}
+        sx={{
+          color: "warning.main",
+          display: 'block',
+          textAlign: 'left',
+          whiteSpace: 'nowrap'
+        }}>
         Not confirmed
       </Link>
     ) : (
-      <Typography variant="caption" color="warning.main" sx={{ display: 'block', whiteSpace: 'nowrap' }}>Not confirmed</Typography>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "warning.main",
+          display: 'block',
+          whiteSpace: 'nowrap'
+        }}>Not confirmed</Typography>
     )}
   </Tooltip>
 );

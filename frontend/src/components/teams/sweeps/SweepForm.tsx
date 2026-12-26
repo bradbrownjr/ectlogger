@@ -193,7 +193,9 @@ export default function SweepForm({ team, system, register, original, close, sav
     }}>
       <DialogTitle>{original ? 'Correct sweep' : 'Record sweep'}</DialogTitle>
       <DialogContent dividers>
-        <Stack spacing={2} mt={1}>
+        <Stack spacing={2} sx={{
+          mt: 1
+        }}>
           <Typography>
             {system.name}
             {original ? ' · Version ' + original.version : ''}
@@ -264,9 +266,13 @@ export default function SweepForm({ team, system, register, original, close, sav
           />
           {/* ---------- Readings have stable keys so deleting a row keeps its neighbors intact. ---------- */}
           <Typography variant="h6">Readings</Typography>
-          <Stack direction="row" spacing={1} pr="48px">
+          <Stack direction="row" spacing={1} sx={{
+            pr: "48px"
+          }}>
             {['MHz', 'SWR', 'Upper limit'].map((label) => (
-              <Typography variant="body2" flex={1} key={label}>
+              <Typography variant="body2" key={label} sx={{
+                flex: 1
+              }}>
                 {label}
               </Typography>
             ))}

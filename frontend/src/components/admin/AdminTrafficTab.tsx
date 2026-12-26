@@ -240,7 +240,12 @@ const AdminTrafficTab: React.FC<Props> = ({ showSnackbar }) => {
           <Stack spacing={2} sx={{ pt: 1 }}>
             {editingDefinition?.fields.map((field) => (
               <Box key={field.id} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    fontFamily: 'monospace'
+                  }}>
                   {field.name}
                 </Typography>
                 <TextField

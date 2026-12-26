@@ -206,7 +206,9 @@ const Ics214Page: React.FC = () => {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h5" component="h1">ICS-214 Activity Log</Typography>
-          <Typography color="text.secondary">
+          <Typography sx={{
+            color: "text.secondary"
+          }}>
             Filled in from the net's log. Change what you need, then download it.
           </Typography>
         </Box>
@@ -289,7 +291,12 @@ const Ics214Page: React.FC = () => {
 
           {/* ========== BLOCK 6: RESOURCES ASSIGNED ========== */}
           <Typography variant="h6" component="h2" sx={{ mb: 1 }}>6. Resources assigned</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             Everyone who took part, in person included. Untick anyone who doesn't belong on the form.
           </Typography>
           <TableContainer component={Paper} variant="outlined" sx={{ mb: 3 }}>
@@ -315,7 +322,9 @@ const Ics214Page: React.FC = () => {
                       <TextField size="small" variant="standard" fullWidth value={r.name} placeholder={r.callsign}
                         onChange={(e) => setResource(r.key, { name: e.target.value })}
                         slotProps={{
-                          input: { endAdornment: <Typography variant="caption" color="text.secondary">{r.callsign}</Typography> }
+                          input: { endAdornment: <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{r.callsign}</Typography> }
                         }} />
                     </TableCell>
                     <TableCell sx={{ minWidth: 140 }}>
@@ -334,7 +343,12 @@ const Ics214Page: React.FC = () => {
 
           {/* ========== BLOCK 7: ACTIVITY LOG ========== */}
           <Typography variant="h6" component="h2" sx={{ mb: 1 }}>7. Activity log</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 1
+            }}>
             Each line comes from the net's log. Untick a line to leave it off, or reword it. Add what happened off the air below.
           </Typography>
           <TableContainer component={Paper} variant="outlined" sx={{ mb: 2 }}>
@@ -376,10 +390,20 @@ const Ics214Page: React.FC = () => {
                             {l.text}
                             {/* Shows when a logged line was reworded */}
                             {l.kind !== 'entry' && l.text !== l.default_text && (
-                              <Typography variant="caption" color="text.secondary" display="block">Log: {l.default_text}</Typography>
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  color: "text.secondary",
+                                  display: "block"
+                                }}>Log: {l.default_text}</Typography>
                             )}
                             {l.kind === 'entry' && (
-                              <Typography variant="caption" color="text.secondary" display="block">Added by hand</Typography>
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  color: "text.secondary",
+                                  display: "block"
+                                }}>Added by hand</Typography>
                             )}
                           </>
                         )}
@@ -431,7 +455,9 @@ const Ics214Page: React.FC = () => {
 
           {/* ========== ADD A LINE ========== */}
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-            <Typography variant="subtitle1" fontWeight={600} gutterBottom>Add a line</Typography>
+            <Typography variant="subtitle1" gutterBottom sx={{
+              fontWeight: 600
+            }}>Add a line</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
               <TextField size="small" type="datetime-local" label={`Date and time${timeZoneNote}`} value={newAt}
                 onChange={(e) => setNewAt(e.target.value)} slotProps={{

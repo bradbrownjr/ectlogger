@@ -101,7 +101,9 @@ export default function OwnerDialog({ teamId, owner, list, onClose, onSaved }: {
         slotProps={{
           htmlInput: { maxLength: 2000 }
         }} />}
-      {owner && <Typography variant="body2" color="text.secondary">Changing the name changes it on every item and in the history.</Typography>}
+      {owner && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Changing the name changes it on every item and in the history.</Typography>}
     </MemberDialog>
   );
 }

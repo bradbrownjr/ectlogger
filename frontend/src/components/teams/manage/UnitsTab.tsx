@@ -57,18 +57,24 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
   }
   const matchUnit = ({ unit }: typeof active[number], query: string) => unit.name.toLocaleLowerCase().includes(query);
   function unitRow({ unit, indent }: typeof active[number]) {
-    return <Box component="li" key={unit.id} sx={{ ...managementRow, '&&': { pl: { xs: 1 + indent * 1.25, sm: 1 + indent * 2 } } }}>
-      <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
-        <Typography><TitleLink onClick={unit.archived_at ? undefined : () => openEdit(unit)}>{unit.name}</TitleLink></Typography>
-        <Typography variant="body2" color="text.secondary">{data?.levels[unit.level] ?? `Level ${unit.level + 1}`}</Typography>
+    return (
+      <Box component="li" key={unit.id} sx={{ ...managementRow, '&&': { pl: { xs: 1 + indent * 1.25, sm: 1 + indent * 2 } } }}>
+        <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
+          <Typography><TitleLink onClick={unit.archived_at ? undefined : () => openEdit(unit)}>{unit.name}</TitleLink></Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{data?.levels[unit.level] ?? `Level ${unit.level + 1}`}</Typography>
+        </Box>
+        {/* Archived units have no management actions. */}
+        {!unit.archived_at && <Stack direction="row" spacing={1} useFlexGap sx={{
+          flexWrap: "wrap"
+        }}>
+          <ManagementButton variant="outlined" onClick={() => openEdit(unit)} aria-label={`Edit ${unit.name}`}>Edit</ManagementButton>
+          <ManagementButton variant="outlined" color="error" aria-label={`Archive ${unit.name}`}
+            onClick={() => setDialog({ kind: 'archive', unit })}>Archive</ManagementButton>
+        </Stack>}
       </Box>
-      {/* Archived units have no management actions. */}
-      {!unit.archived_at && <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-        <ManagementButton variant="outlined" onClick={() => openEdit(unit)} aria-label={`Edit ${unit.name}`}>Edit</ManagementButton>
-        <ManagementButton variant="outlined" color="error" aria-label={`Archive ${unit.name}`}
-          onClick={() => setDialog({ kind: 'archive', unit })}>Archive</ManagementButton>
-      </Stack>}
-    </Box>;
+    );
   }
 
   // The level a unit gets is set by where it sits: top level, or one below its parent. Say so up
@@ -77,7 +83,9 @@ export default function UnitsTab({ teamId }: { teamId: number }) {
   const parentLevel = parent === '' ? -1 : (data.units.find((unit) => unit.id === parent)?.level ?? -1);
   return (
     <Stack spacing={2}>
-      <Typography color="text.secondary">
+      <Typography sx={{
+        color: "text.secondary"
+      }}>
         Units are groups inside this team, such as the districts or towns its members belong to. They
         don't change which section this team reports to: that is set under Section.{data.levels.length > 0
           ? ` This team's levels, from the top: ${data.levels.join(', then ')}. A top-level unit is a ${data.levels[0]}; a unit inside it takes the next level. Rename the levels under Settings, "Unit level names".`

@@ -102,7 +102,13 @@ const HxCodeField: React.FC<HxCodeFieldProps> = ({ label, value, onChange, disab
         )}
       </Box>
       {selected && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: 'block',
+            mt: 0.5
+          }}>
           {selected.description}
         </Typography>
       )}

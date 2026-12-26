@@ -71,7 +71,9 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
         <Typography variant="subtitle1" component="span" sx={{ fontWeight: 'bold' }}>
           {title}
         </Typography>
-        <Typography variant="body2" component="span" color="text.secondary">
+        <Typography variant="body2" component="span" sx={{
+          color: "text.secondary"
+        }}>
           {summary ?? `${optionCount} ${optionCount === 1 ? 'option' : 'options'}`}
         </Typography>
         <Typography
@@ -82,7 +84,13 @@ const FoldingFormSection: React.FC<FoldingFormSectionProps> = ({
         >
           {expanded ? 'Hide' : showLabel}
         </Typography>
-        {caption && <Typography variant={captionVariant} component="span" color="text.secondary" sx={{ flexBasis: '100%' }}>
+        {caption && <Typography
+          variant={captionVariant}
+          component="span"
+          sx={{
+            color: "text.secondary",
+            flexBasis: '100%'
+          }}>
           {caption}
         </Typography>}
         {/* Shows when at least one option in the section is on */}

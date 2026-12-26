@@ -27,21 +27,29 @@ export default function FilePicker({
   /** The button before a file is chosen. */
   chooseLabel?: string;
 }) {
-  return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-    {current && <Typography variant="body2" color="text.secondary">Now: {current.file_name} ({formatFileSize(current.size)})</Typography>}
-    <Box>
-      <Button component="label" variant="outlined" color="inherit" disabled={busy} startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }}>
-        {file ? 'Choose a different file' : chooseLabel}
-        <input type="file" hidden accept={accept} onChange={(event) => { onPick(event.target.files?.[0] ?? null); event.target.value = ''; }} />
-      </Button>
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      {current && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Now: {current.file_name} ({formatFileSize(current.size)})</Typography>}
+      <Box>
+        <Button component="label" variant="outlined" color="inherit" disabled={busy} startIcon={<UploadFileIcon />} sx={{ minHeight: 44 }}>
+          {file ? 'Choose a different file' : chooseLabel}
+          <input type="file" hidden accept={accept} onChange={(event) => { onPick(event.target.files?.[0] ?? null); event.target.value = ''; }} />
+        </Button>
+      </Box>
+      {file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.name} ({formatFileSize(file.size)})</Typography>}
+      {problem && <Alert severity="error">{problem}</Alert>}
+      {/* Shown while the file is on its way; at 100% the server is still saving it. */}
+      {busy && progress !== null && <Box aria-live="polite">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{progress < 100 ? `Uploading ${progress}%` : 'Saving'}</Typography>
+        <LinearProgress variant="determinate" value={progress} />
+      </Box>}
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{hint}</Typography>
     </Box>
-    {file && <Typography sx={{ overflowWrap: 'anywhere' }}>{file.name} ({formatFileSize(file.size)})</Typography>}
-    {problem && <Alert severity="error">{problem}</Alert>}
-    {/* Shown while the file is on its way; at 100% the server is still saving it. */}
-    {busy && progress !== null && <Box aria-live="polite">
-      <Typography variant="body2" color="text.secondary">{progress < 100 ? `Uploading ${progress}%` : 'Saving'}</Typography>
-      <LinearProgress variant="determinate" value={progress} />
-    </Box>}
-    <Typography variant="body2" color="text.secondary">{hint}</Typography>
-  </Box>;
+  );
 }

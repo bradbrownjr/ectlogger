@@ -105,7 +105,13 @@ const VerifyMagicLink: React.FC = () => {
             <Typography variant="h5" gutterBottom align="center">
               Two-Factor Verification
             </Typography>
-            <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 3 }}>
+            <Typography
+              variant="body2"
+              align="center"
+              sx={{
+                color: "text.secondary",
+                mb: 3
+              }}>
               Enter the 6-digit code from your authenticator app to finish signing in.
             </Typography>
             {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -136,7 +142,12 @@ const VerifyMagicLink: React.FC = () => {
             <Typography variant="h5" gutterBottom>
               You're already signed in
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 3
+              }}>
               That magic link is no longer valid, but you're still signed in on this device.
             </Typography>
             <Button variant="contained" onClick={() => navigate('/dashboard')}>
@@ -149,7 +160,9 @@ const VerifyMagicLink: React.FC = () => {
             <Typography variant="h5" gutterBottom align="center">
               Check your email
             </Typography>
-            <Typography variant="body1" color="text.secondary" align="center">
+            <Typography variant="body1" align="center" sx={{
+              color: "text.secondary"
+            }}>
               We sent a new sign-in link to <Sensitive kind="email" value={resentTo} />. Open it on this device to sign in.
             </Typography>
           </>
@@ -159,7 +172,13 @@ const VerifyMagicLink: React.FC = () => {
             <Typography variant="h5" gutterBottom align="center">
               This sign-in link has expired
             </Typography>
-            <Typography variant="body1" color="text.secondary" align="center" sx={{ mb: 3 }}>
+            <Typography
+              variant="body1"
+              align="center"
+              sx={{
+                color: "text.secondary",
+                mb: 3
+              }}>
               We can email a new one to the same address.
             </Typography>
             <Button variant="contained" size="large" onClick={handleResend} disabled={resending}>
@@ -171,7 +190,9 @@ const VerifyMagicLink: React.FC = () => {
             <Typography variant="h5" color="error" gutterBottom>
               This sign-in link didn't work
             </Typography>
-            <Typography variant="body1" color="text.secondary">
+            <Typography variant="body1" sx={{
+              color: "text.secondary"
+            }}>
               {error}
             </Typography>
             <Typography variant="body2" sx={{ mt: 2, mb: 3 }}>

@@ -50,7 +50,9 @@ export function SettingSwitch({ setting, checked, disabled, pending, onChange }:
           {/* An immediately saved switch shows progress on the switch itself. */}
           {pending && <CircularProgress size={20} sx={{ position: 'absolute', inset: 0, m: 'auto', pointerEvents: 'none' }} />}
         </Box>} />
-      {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
+      {caption && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{caption}</Typography>}
     </Box>
   );
 }
@@ -183,7 +185,12 @@ export function SettingField({ setting, input, busy, options, onChange }: {
               htmlInput: { maxLength: 60 }
             }} />)}
         </Box>
-        {caption && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{caption}</Typography>}
+        {caption && <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 0.5
+          }}>{caption}</Typography>}
       </Box>
     );
   }
@@ -216,7 +223,15 @@ export function SettingField({ setting, input, busy, options, onChange }: {
             htmlInput: { ...range, step: 1, 'aria-describedby': hint ? hintId : undefined },
             inputLabel: { shrink: true }
           }} />
-        {hint && <Typography id={hintId} variant="body2" color="text.secondary" component="p" sx={{ mt: 0.5, mx: 1.75 }}>{hint}</Typography>}
+        {hint && <Typography
+          id={hintId}
+          variant="body2"
+          component="p"
+          sx={{
+            color: "text.secondary",
+            mt: 0.5,
+            mx: 1.75
+          }}>{hint}</Typography>}
       </Box>
     );
   }
@@ -252,7 +267,9 @@ export function RetentionField({ setting, input, busy, onChange }: {
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.5 }}>
       <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
         <Typography id={labelId}>{setting.label}</Typography>
-        {caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
+        {caption && <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{caption}</Typography>}
       </Box>
       <TextField
         size="small"
@@ -265,7 +282,9 @@ export function RetentionField({ setting, input, busy, onChange }: {
         sx={{ width: 140 }}
         onChange={(event) => onChange(event.target.value)}
         slotProps={{
-          input: { readOnly, endAdornment: keep ? undefined : <Typography variant="body2" color="text.secondary">days</Typography> },
+          input: { readOnly, endAdornment: keep ? undefined : <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>days</Typography> },
           htmlInput: { min: RETENTION_DAYS_MIN, max: RETENTION_DAYS_MAX, step: 1, 'aria-labelledby': labelId }
         }} />
       <FormControlLabel label="Keep" sx={{ minHeight: 44, mr: 0 }}
@@ -377,34 +396,43 @@ export default function SettingsTab({ teamId, hintBasis }: {
   // A short field (a number or a picker) sits beside another; a switch and the unit levels take the row.
   const isNumber = (setting: TeamSettingResponse) => typeof inputFor(setting) !== 'boolean' && !Array.isArray(inputFor(setting));
 
-  return <Box component="form" onSubmit={save}>
-    <Stack spacing={0}>
-      {saveError && <TeamError message={saveError} onReload={reloadSettings} />}
-      {success && <Alert severity="success" onClose={() => setSuccess(false)} sx={{ mb: 1 }}>Changes saved.</Alert>}
-      {ungroupedSettings(settings).map(fieldRow)}
-      {SETTING_SECTIONS.map((section) => {
-        const members = settingsInSection(section.id, all);
-        if (!members.length) return null;
-        const retentionGroup = section.id === 'records';
-        return <FoldingFormSection captionVariant="body2" key={section.id} id={`team-settings-${section.id}`} title={section.title} caption={section.caption}
-          optionCount={members.length} chips={settingChips(section.id, all)} expanded={Boolean(openSections?.[section.id])}
-          onExpandedChange={(next) => setOpenSections((current) => ({ ...current, [section.id]: next }))}>
-          {/* Numbers sit two to a row on a wide screen; switches and text rows take the full width. */}
-          {/* minmax(0, 1fr): a hint's one-line title would otherwise widen the column past a phone's screen. */}
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: retentionGroup ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))' }, columnGap: 3, rowGap: 1.5, alignItems: 'start' }}>
-            {members.map((setting) => retentionGroup ? <Box key={setting.key}>
-              <RetentionField setting={setting} input={inputFor(setting)} busy={Boolean(busy)} onChange={onChange(setting)} />
-              <Stack spacing={1} sx={{ '&:not(:empty)': { mt: 1 } }}>{hintRow(setting)}</Stack>
-              {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
-            </Box> : <Box key={setting.key} sx={{ gridColumn: isNumber(setting) ? undefined : { md: '1 / -1' } }}>{fieldRow(setting)}</Box>)}
-          </Box>
-          {retentionGroup && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Days: {RETENTION_DAYS_MIN} to {RETENTION_DAYS_MAX}. Applies once a day. Team history is always kept.
-          </Typography>}
-        </FoldingFormSection>;
-      })}
-    </Stack>
-    <ManagementFooter dirty={changes.length > 0} busy={Boolean(busy)}
-      onDiscard={() => { setDrafts({}); setReasons({}); setErrors({}); setSuccess(false); }} />
-  </Box>;
+  return (
+    <Box component="form" onSubmit={save}>
+      <Stack spacing={0}>
+        {saveError && <TeamError message={saveError} onReload={reloadSettings} />}
+        {success && <Alert severity="success" onClose={() => setSuccess(false)} sx={{ mb: 1 }}>Changes saved.</Alert>}
+        {ungroupedSettings(settings).map(fieldRow)}
+        {SETTING_SECTIONS.map((section) => {
+          const members = settingsInSection(section.id, all);
+          if (!members.length) return null;
+          const retentionGroup = section.id === 'records';
+          return (
+            <FoldingFormSection captionVariant="body2" key={section.id} id={`team-settings-${section.id}`} title={section.title} caption={section.caption}
+              optionCount={members.length} chips={settingChips(section.id, all)} expanded={Boolean(openSections?.[section.id])}
+              onExpandedChange={(next) => setOpenSections((current) => ({ ...current, [section.id]: next }))}>
+              {/* Numbers sit two to a row on a wide screen; switches and text rows take the full width. */}
+              {/* minmax(0, 1fr): a hint's one-line title would otherwise widen the column past a phone's screen. */}
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: retentionGroup ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))' }, columnGap: 3, rowGap: 1.5, alignItems: 'start' }}>
+                {members.map((setting) => retentionGroup ? <Box key={setting.key}>
+                  <RetentionField setting={setting} input={inputFor(setting)} busy={Boolean(busy)} onChange={onChange(setting)} />
+                  <Stack spacing={1} sx={{ '&:not(:empty)': { mt: 1 } }}>{hintRow(setting)}</Stack>
+                  {errors[setting.key] && <TeamError message={errors[setting.key]} onReload={reloadSettings} />}
+                </Box> : <Box key={setting.key} sx={{ gridColumn: isNumber(setting) ? undefined : { md: '1 / -1' } }}>{fieldRow(setting)}</Box>)}
+              </Box>
+              {retentionGroup && <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mt: 1
+                }}>
+                Days: {RETENTION_DAYS_MIN} to {RETENTION_DAYS_MAX}. Applies once a day. Team history is always kept.
+              </Typography>}
+            </FoldingFormSection>
+          );
+        })}
+      </Stack>
+      <ManagementFooter dirty={changes.length > 0} busy={Boolean(busy)}
+        onDiscard={() => { setDrafts({}); setReasons({}); setErrors({}); setSuccess(false); }} />
+    </Box>
+  );
 }

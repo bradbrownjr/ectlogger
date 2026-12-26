@@ -74,21 +74,27 @@ export default function PermissionsTab({ teamId, refreshTeam }: { teamId: number
   function grantRow(grant: TeamGrantResponse) {
     const unit = data?.units.find(({ id }) => id === grant.unit_id);
     const scope = grant.unit_id == null ? 'Whole team' : unit?.name ?? 'Unknown unit';
-    return <Box key={grant.id} component="li" sx={managementRow}>
-      <Box sx={{ minWidth: 0, flex: '1 1 210px' }}>
-        <Typography><TitleLink to={`/teams/${teamId}/members/${grant.membership_id}`}>{personLabel(grant)}</TitleLink></Typography>
-        <Typography variant="body2" color="text.secondary" component="div">
-          Granted by <SensitiveText text={grant.granted_by ?? 'Unknown'} /> · {recordDate(grant.granted_at)}
-        </Typography>
-        {/* A roster manager may cover the whole team or one unit and its descendants. */}
-        {grant.kind === 'roster_manager' && <Typography variant="body2" color="text.secondary">
-          {scope}{unit?.archived_at && ' (archived)'}
-          {grant.unit_id != null && (grant.include_descendants ? ' · Includes units below' : ' · This unit only')}
-        </Typography>}
+    return (
+      <Box key={grant.id} component="li" sx={managementRow}>
+        <Box sx={{ minWidth: 0, flex: '1 1 210px' }}>
+          <Typography><TitleLink to={`/teams/${teamId}/members/${grant.membership_id}`}>{personLabel(grant)}</TitleLink></Typography>
+          <Typography variant="body2" component="div" sx={{
+            color: "text.secondary"
+          }}>
+            Granted by <SensitiveText text={grant.granted_by ?? 'Unknown'} /> · {recordDate(grant.granted_at)}
+          </Typography>
+          {/* A roster manager may cover the whole team or one unit and its descendants. */}
+          {grant.kind === 'roster_manager' && <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
+            {scope}{unit?.archived_at && ' (archived)'}
+            {grant.unit_id != null && (grant.include_descendants ? ' · Includes units below' : ' · This unit only')}
+          </Typography>}
+        </Box>
+        <ManagementButton variant="outlined" color="error" aria-label={`Remove permission for ${personLabel(grant)}`}
+          onClick={() => setDialog(grant)}>Remove</ManagementButton>
       </Box>
-      <ManagementButton variant="outlined" color="error" aria-label={`Remove permission for ${personLabel(grant)}`}
-        onClick={() => setDialog(grant)}>Remove</ManagementButton>
-    </Box>;
+    );
   }
 
   return <Stack spacing={3}>

@@ -260,7 +260,9 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
   const sectionTitle = (title: string, hint: string) => (
     <>
       <Typography variant="subtitle2">{title}</Typography>
-      <Typography variant="body2" color="text.secondary">{hint}</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{hint}</Typography>
     </>
   );
 
@@ -300,8 +302,12 @@ const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({ source, initial
                 <>
                   <TableRow>
                     <TableCell component="th" scope="row">Account</TableCell>
-                    <TableCell><Typography variant="body2" color="primary.main">Kept</Typography></TableCell>
-                    <TableCell><Typography variant="body2" color="text.secondary">Deleted after the merge</Typography></TableCell>
+                    <TableCell><Typography variant="body2" sx={{
+                      color: "primary.main"
+                    }}>Kept</Typography></TableCell>
+                    <TableCell><Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>Deleted after the merge</Typography></TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell component="th" scope="row">Created</TableCell>

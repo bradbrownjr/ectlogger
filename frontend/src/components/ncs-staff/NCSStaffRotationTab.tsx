@@ -127,9 +127,12 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
 
   if (!hasTemplateContext) {
     return (
-      <Typography color="text.secondary" sx={{ py: 2 }}>
-        This net is not linked to a schedule, so there is no rotation order.
-      </Typography>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          py: 2
+        }}>This net is not linked to a schedule, so there is no rotation order.
+              </Typography>
     );
   }
 
@@ -149,7 +152,13 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
           </Button>
         )}
       </Box>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          mb: 2
+        }}>
         Optional: cycle NCS duty automatically across upcoming scheduled nets. If empty, nets default to the Manager.
       </Typography>
 
@@ -168,7 +177,11 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
       )}
 
       {members.length === 0 ? (
-        <Typography color="text.secondary" sx={{ py: 2 }}>
+        <Typography
+          sx={{
+            color: "text.secondary",
+            py: 2
+          }}>
           No rotation configured — nets default to the Manager.
         </Typography>
       ) : (
@@ -264,14 +277,18 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
                   label={
                     <Box sx={{ pt: 1 }}>
                       <Typography variant="body2">{choice.label}</Typography>
-                      <Typography variant="caption" color="text.secondary">{choice.help}</Typography>
+                      <Typography variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>{choice.help}</Typography>
                     </Box>
                   }
                 />
               ))}
             </RadioGroup>
           ) : (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {SKIP_MODE_CHOICES.find((c) => c.value === (templateSummary?.rotation_skip_mode ?? 'sit_out'))?.label}
             </Typography>
           )}
@@ -283,7 +300,13 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
             Fifth Week Operator
           </Typography>
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              display: "block",
+              mb: 1.5
+            }}>
             On months with a fifth Sunday (or whichever weekday this net falls on), this operator runs the net. The main rotation pauses and resumes the following week.
           </Typography>
 
@@ -320,7 +343,9 @@ const NCSStaffRotationTab: React.FC<NCSStaffRotationTabProps> = ({
               </Button>
             </Box>
           ) : (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {templateSummary.fifth_week_user_callsign
                 ? `${templateSummary.fifth_week_user_callsign}${templateSummary.fifth_week_user_name ? ` (${templateSummary.fifth_week_user_name})` : ''}`
                 : 'Not configured'}

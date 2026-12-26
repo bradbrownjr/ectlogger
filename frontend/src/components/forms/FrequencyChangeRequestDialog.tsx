@@ -91,9 +91,12 @@ const FrequencyChangeRequestDialog: React.FC<FrequencyChangeRequestDialogProps> 
             <Typography variant="h6" gutterBottom>
               {isDelete ? 'Cannot Delete Frequency' : 'Cannot Change Frequency'}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{
-              marginBottom: "16px"
-            }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                marginBottom: "16px"
+              }}>
               {request?.message}
             </Typography>
 
@@ -108,9 +111,12 @@ const FrequencyChangeRequestDialog: React.FC<FrequencyChangeRequestDialogProps> 
             {/* Before sending: explain the option and collect an optional note */}
             {!sent && (
               <>
-                <Typography variant="body1" color="text.secondary" sx={{
-                  marginBottom: "16px"
-                }}>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    color: "text.secondary",
+                    marginBottom: "16px"
+                  }}>
                   {isDelete
                     ? 'You can ask an administrator to delete it.'
                     : 'You can ask an administrator to make this change.'}

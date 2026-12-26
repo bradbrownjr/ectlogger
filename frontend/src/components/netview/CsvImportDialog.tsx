@@ -385,7 +385,9 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
             </Alert>
           )}
 
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             Use the template to match expected columns. Sample template rows are auto-detected and ignored if left in the file.
             Accepted date/time examples: 6/3/2026 2:24 PM, 3/6/2026 14:24, 6/3/26 2:24 PM, 2:24 PM, 2:24, 14:24.
             A row giving only a time of day is placed using the net start and end times below.
@@ -418,7 +420,9 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
             />
           </Box>
 
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             If UTC is checked, untagged timestamps are interpreted as UTC. If unchecked, untagged timestamps use the selected time zone.
             Timestamps with explicit zone markers (Z, UTC, GMT, +HH:MM) always use that explicit zone.
           </Typography>
@@ -429,7 +433,13 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
           {/* Mirrors the "Actual Net Times" block in create-net/BasicInfoTab.tsx. */}
           <Box sx={{ p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 1 }}>
             <Typography variant="subtitle2" gutterBottom>Actual Net Times</Typography>
-            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block",
+                mb: 1
+              }}>
               {isBackfill
                 ? `Required. When the net ran, in ${effectiveZone}.`
                 : `Times in ${effectiveZone}. Adjust only if the recorded times are wrong.`}
@@ -481,7 +491,12 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
                   }
                   label="Close the net at the end time above"
                 />
-                <Typography variant="caption" color="text.secondary" display="block">
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    display: "block"
+                  }}>
                   Records the net as closed using the times above, so it counts toward attendance statistics.
                   The net log is emailed as it would be for any closed net. Nothing is posted to chat.
                 </Typography>
@@ -541,7 +556,12 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
               Click to open or drag and drop a CSV file
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 0.5
+              }}>
               {csvImportFile ? `Selected: ${csvImportFile.name}` : 'No file selected'}
             </Typography>
           </Box>
@@ -559,7 +579,9 @@ const CsvImportDialog: React.FC<CsvImportDialogProps> = ({
           )}
 
           {csvImportErrorsTruncated && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               Showing the first 50 row errors.
             </Typography>
           )}

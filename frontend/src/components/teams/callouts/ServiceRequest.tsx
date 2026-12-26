@@ -64,7 +64,9 @@ export function RequestFields({ teamId, draft, onChange, zone, saved }: {
           htmlInput: { maxLength: 1000 }
         }} /></Full>
       </FieldGrid>
-      <Typography variant="body2" color="text.secondary">{zoneNote(zone)} Leave blank whatever you don't know yet.</Typography>
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{zoneNote(zone)} Leave blank whatever you don't know yet.</Typography>
     </>
   );
 }
@@ -97,19 +99,25 @@ export default function ServiceRequestCard({ teamId, request, zone, authority, s
   onReload: () => void;
 }) {
   const [editing, setEditing] = useState(false);
-  return <Paper component="section" aria-label="Who asked for the team" variant="outlined" sx={{ p: 2 }}>
-    <Box sx={managementRow}>
-      <Typography variant="h6" component="h2">Who asked for the team</Typography>
-      {save && <ManagementButton variant="outlined" onClick={() => setEditing(true)}>{request ? 'Edit' : 'Record'}</ManagementButton>}
-    </Box>
-    <Box component="dl" sx={{ m: 0, mt: 1, display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', columnGap: 1.5, rowGap: 0.5 }}>
-      {requestLines(request, zone, undefined, authority).map(({ label, text }) => <Box key={label} sx={{ display: 'contents' }}>
-        <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-        <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><SensitiveText text={text} /></Typography>
-      </Box>)}
-    </Box>
-    {request?.recorded_by && <Typography variant="body2" color="text.secondary">Recorded by {request.recorded_by}, {teamTime(request.recorded_at, zone)}</Typography>}
-    {editing && <RequestDialog teamId={teamId} request={request} zone={zone} save={save!} onClose={() => setEditing(false)}
-      onReload={() => { setEditing(false); onReload(); }} />}
-  </Paper>;
+  return (
+    <Paper component="section" aria-label="Who asked for the team" variant="outlined" sx={{ p: 2 }}>
+      <Box sx={managementRow}>
+        <Typography variant="h6" component="h2">Who asked for the team</Typography>
+        {save && <ManagementButton variant="outlined" onClick={() => setEditing(true)}>{request ? 'Edit' : 'Record'}</ManagementButton>}
+      </Box>
+      <Box component="dl" sx={{ m: 0, mt: 1, display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', columnGap: 1.5, rowGap: 0.5 }}>
+        {requestLines(request, zone, undefined, authority).map(({ label, text }) => <Box key={label} sx={{ display: 'contents' }}>
+          <Typography component="dt" variant="body2" sx={{
+            color: "text.secondary"
+          }}>{label}</Typography>
+          <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><SensitiveText text={text} /></Typography>
+        </Box>)}
+      </Box>
+      {request?.recorded_by && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Recorded by {request.recorded_by}, {teamTime(request.recorded_at, zone)}</Typography>}
+      {editing && <RequestDialog teamId={teamId} request={request} zone={zone} save={save!} onClose={() => setEditing(false)}
+        onReload={() => { setEditing(false); onReload(); }} />}
+    </Paper>
+  );
 }

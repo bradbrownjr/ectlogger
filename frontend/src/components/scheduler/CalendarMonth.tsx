@@ -53,9 +53,14 @@ export function CalendarMonthGrid({ days, month, todayKey, renderDay }: Days & {
           <Typography
             key={d}
             variant="caption"
-            color="text.secondary"
-            sx={{ py: 0.5, textAlign: 'center', fontWeight: 600, borderBottom: 1, borderColor: 'divider' }}
-          >
+            sx={{
+              color: "text.secondary",
+              py: 0.5,
+              textAlign: 'center',
+              fontWeight: 600,
+              borderBottom: 1,
+              borderColor: 'divider'
+            }}>
             {d}
           </Typography>
         ))}
@@ -109,7 +114,12 @@ export function CalendarAgenda({ days, todayKey, hasEntries, renderDay, empty }:
   const withEntries = days.filter((d) => hasEntries(localDayKey(d)));
   if (!withEntries.length) {
     return !empty ? null : (
-      <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+      <Typography
+        sx={{
+          color: "text.secondary",
+          py: 4,
+          textAlign: 'center'
+        }}>
         {empty}
       </Typography>
     );

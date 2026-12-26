@@ -42,14 +42,18 @@ export function Value({ shown, label }: { shown: string; label: string }) {
 
 // ========== AN ITEM THAT IS ONE TEXT ==========
 export function TextRow({ item, label, value }: { item: string; label: string; value: string }) {
-  return <Box sx={{ ...textColumns, ...rowSx }}>
-    <Typography {...number}>{item}</Typography>
-    <Box>
-      <Typography variant="body2" color="text.secondary">{label}</Typography>
-      <Typography sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>
+  return (
+    <Box sx={{ ...textColumns, ...rowSx }}>
+      <Typography {...number}>{item}</Typography>
+      <Box>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{label}</Typography>
+        <Typography sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>
+      </Box>
+      <CopyButton text={value} label={label.toLowerCase()} />
     </Box>
-    <CopyButton text={value} label={label.toLowerCase()} />
-  </Box>;
+  );
 }
 
 // ========== A BLOCK OF TEXT ==========
@@ -88,7 +92,9 @@ export function TextBlock({ entry, label, edit, busy, maxLength, save }: {
           {entry.value || 'Nothing to list.'}
         </Typography>
         {/* Shows when the text was edited and the records would now draft something else. */}
-        {entry.typed !== null && entry.typed !== entry.drafted && <Typography variant="body2" color="warning.main" component="p">
+        {entry.typed !== null && entry.typed !== entry.drafted && <Typography variant="body2" component="p" sx={{
+          color: "warning.main"
+        }}>
           Edited. The drafted text is {entry.drafted ? 'different' : 'empty'}.
         </Typography>}
         {edit && <ManagementButton sx={{ ml: -1 }} onClick={() => { setText(entry.value); setEditing(true); }}>

@@ -133,7 +133,9 @@ export default function TeamDetailsTab({ team, onUpdate }: {
           <Box>
             <FormControlLabel label="List this team on the Teams page"
               control={<Switch checked={form.discoverable} disabled={Boolean(busy)} onChange={(_, checked) => change('discoverable', checked)} />} />
-            <Typography variant="body2" color="text.secondary">People can find it and apply.</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>People can find it and apply.</Typography>
           </Box>
         </Stack>
         <ManagementFooter busy={busy === 'save'} dirty={dirty && !busy && Boolean(form.name.trim()) && team.version != null}
@@ -142,7 +144,9 @@ export default function TeamDetailsTab({ team, onUpdate }: {
 
       {/* ========== ARCHIVE, RESTORE OR DELETE ========== */}
       {team.delete_after && <Alert severity="warning">This team will be deleted on {formatReportShortDate(team.delete_after)}. Restore it to keep it.</Alert>}
-      <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+      <Stack direction="row" useFlexGap spacing={1} sx={{
+        flexWrap: "wrap"
+      }}>
         {team.archived
           ? <ManagementButton variant="outlined" onClick={() => changeArchive(false)} busy={busy === 'restore'} disabled={Boolean(busy)}>Restore</ManagementButton>
           : <ManagementButton variant="outlined" color="error" disabled={Boolean(busy)}

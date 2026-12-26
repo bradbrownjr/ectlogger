@@ -325,7 +325,9 @@ const NetStatistics: React.FC = () => {
               size="small"
             />
             {stats.started_at && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {formatDateTime(stats.started_at, user?.prefer_utc || false)}
                 {stats.closed_at && ` — ${formatDateTime(stats.closed_at, user?.prefer_utc || false)}`}
               </Typography>
@@ -392,10 +394,14 @@ const NetStatistics: React.FC = () => {
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
               <TrendingUp color="primary" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.total_check_ins}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Total Check-ins
               </Typography>
             </CardContent>
@@ -409,10 +415,14 @@ const NetStatistics: React.FC = () => {
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <People color="info" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.unique_callsigns}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Unique Operators
               </Typography>
             </CardContent>
@@ -426,10 +436,14 @@ const NetStatistics: React.FC = () => {
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <Refresh color="warning" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.rechecks}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Re-checks
               </Typography>
             </CardContent>
@@ -443,10 +457,14 @@ const NetStatistics: React.FC = () => {
           <Card>
             <CardContent sx={{ textAlign: 'center' }}>
               <Timer color="secondary" sx={{ fontSize: 32 }} />
-              <Typography variant="h4" fontWeight="bold">
+              <Typography variant="h4" sx={{
+                fontWeight: "bold"
+              }}>
                 {stats.duration_minutes ? formatDuration(stats.duration_minutes) : '—'}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Duration
               </Typography>
             </CardContent>
@@ -462,10 +480,14 @@ const NetStatistics: React.FC = () => {
             <Card>
               <CardContent sx={{ textAlign: 'center' }}>
                 <MailIcon color="error" sx={{ fontSize: 32 }} />
-                <Typography variant="h4" fontWeight="bold">
+                <Typography variant="h4" sx={{
+                  fontWeight: "bold"
+                }}>
                   {stats.traffic_handled}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                   Traffic Handled
                 </Typography>
               </CardContent>
@@ -551,7 +573,13 @@ const NetStatistics: React.FC = () => {
                     </IconButton>
                   </Tooltip>
               </Box>
-              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mb: 1
+                }}>
                 Check-ins per {binSize}-min window
               </Typography>
               <ResponsiveContainer width="100%" height={262}>
@@ -646,7 +674,9 @@ const NetStatistics: React.FC = () => {
                   Check-in Locations
                 </Typography>
                 {mappedCheckIns.length > 0 && (
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" sx={{
+                    color: "text.secondary"
+                  }}>
                     ({mappedCheckIns.length} plotted)
                     {dualMapData && ' — split view: cluster detail (left) and full overview (right)'}
                   </Typography>
@@ -674,7 +704,9 @@ const NetStatistics: React.FC = () => {
                       }}>
                       <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                         <Box sx={{ p: 1, borderBottom: 1, borderColor: 'divider' }}>
-                          <Typography variant="caption" fontWeight="medium">
+                          <Typography variant="caption" sx={{
+                            fontWeight: "medium"
+                          }}>
                             📍 Cluster Detail ({dualMapData.clusterPositions.length} stations)
                           </Typography>
                         </Box>
@@ -711,7 +743,9 @@ const NetStatistics: React.FC = () => {
                       }}>
                       <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
                         <Box sx={{ p: 1, borderBottom: 1, borderColor: 'divider' }}>
-                          <Typography variant="caption" fontWeight="medium">
+                          <Typography variant="caption" sx={{
+                            fontWeight: "medium"
+                          }}>
                             🌐 Full Overview ({dualMapData.allPositions.length} stations)
                           </Typography>
                         </Box>
@@ -821,7 +855,9 @@ const NetStatistics: React.FC = () => {
                   {stats.top_operators.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={3} align="center">
-                        <Typography color="text.secondary">No check-ins yet</Typography>
+                        <Typography sx={{
+                          color: "text.secondary"
+                        }}>No check-ins yet</Typography>
                       </TableCell>
                     </TableRow>
                   )}

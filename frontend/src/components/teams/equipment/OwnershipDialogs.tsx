@@ -84,7 +84,9 @@ export function OwnershipDialog({ teamId, asset, mode, event, ownerChoices, curr
     <MemberDialog title={mode === 'correct' && event ? `Correct: ${eventTitle(event)}` : TITLES[mode]} action={BUTTONS[mode]}
       color={mode === 'dispose' ? 'error' : 'primary'} busy={Boolean(busy)} error={error} onClose={onClose} onSubmit={submit}
       onReload={() => { onClose(); }} maxWidth="sm">
-      {mode === 'correct' && <Typography variant="body2" color="text.secondary">
+      {mode === 'correct' && <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         The original stays in the history, marked as corrected. Fill in what the row should have said.
       </Typography>}
       {mode === 'dispose' && <Typography variant="body2">

@@ -53,34 +53,40 @@ export default function BoardCode({ team, id, planned = false, name, kind, lines
       setPrinting(false);
     }
   };
-  return <>
-    {onBoard && code && <Stack alignItems="center" spacing={0.5}>
-      <ButtonBase onClick={() => setOpen(true)} aria-label="Enlarge or print the QR code" sx={{ borderRadius: 1, overflow: 'hidden' }}>
-        <Box component="img" src={code.image} alt="QR code that opens this activity" sx={{ width: { xs: 144, md: 200 }, height: 'auto', aspectRatio: '1', display: 'block' }} />
-      </ButtonBase>
-      <Typography variant="body2" color="text.secondary">{planned ? 'Works before and after it starts' : 'Scan, then tap Tag me in'}</Typography>
-    </Stack>}
-    {!onBoard && asked === undefined && <Box><Button variant="outlined" onClick={() => setOpen(true)}>QR code</Button></Box>}
-    {error && <Alert severity="error">{error}</Alert>}
-    {code && <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm" aria-labelledby="board-code-title">
-      <DialogTitle id="board-code-title" sx={{ overflowWrap: 'anywhere' }}>{name}</DialogTitle>
-      <DialogContent>
-        <Box component="img" src={code.image} alt="QR code that opens this activity"
-          sx={{ width: '100%', maxWidth: 480, display: 'block', mx: 'auto', borderRadius: 1 }} />
-        <Typography align="center" sx={{ my: 2 }}>
-          {planned ? 'Print it ahead for the door. People can tag in with it once someone starts the activity.' : 'Scan, sign in, then tap Tag me in.'}
-        </Typography>
-        <ShareLinkField link={code.url} label="Link" copiedMessage="Link copied." />
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={() => setOpen(false)}>Close</Button>
-        <Button variant="contained" busy={printing} onClick={() => setPrinting(true)}>Download PDF</Button>
-      </DialogActions>
-    </Dialog>}
-    {printing && code && <Portal>
-      <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0 }}>
-        <CodeSign id={SIGN_ID} sign={{ name, kind, lines, ...code }} onReady={() => void download()} />
-      </div>
-    </Portal>}
-  </>;
+  return (
+    <>
+      {onBoard && code && <Stack spacing={0.5} sx={{
+        alignItems: "center"
+      }}>
+        <ButtonBase onClick={() => setOpen(true)} aria-label="Enlarge or print the QR code" sx={{ borderRadius: 1, overflow: 'hidden' }}>
+          <Box component="img" src={code.image} alt="QR code that opens this activity" sx={{ width: { xs: 144, md: 200 }, height: 'auto', aspectRatio: '1', display: 'block' }} />
+        </ButtonBase>
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>{planned ? 'Works before and after it starts' : 'Scan, then tap Tag me in'}</Typography>
+      </Stack>}
+      {!onBoard && asked === undefined && <Box><Button variant="outlined" onClick={() => setOpen(true)}>QR code</Button></Box>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {code && <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm" aria-labelledby="board-code-title">
+        <DialogTitle id="board-code-title" sx={{ overflowWrap: 'anywhere' }}>{name}</DialogTitle>
+        <DialogContent>
+          <Box component="img" src={code.image} alt="QR code that opens this activity"
+            sx={{ width: '100%', maxWidth: 480, display: 'block', mx: 'auto', borderRadius: 1 }} />
+          <Typography align="center" sx={{ my: 2 }}>
+            {planned ? 'Print it ahead for the door. People can tag in with it once someone starts the activity.' : 'Scan, sign in, then tap Tag me in.'}
+          </Typography>
+          <ShareLinkField link={code.url} label="Link" copiedMessage="Link copied." />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)}>Close</Button>
+          <Button variant="contained" busy={printing} onClick={() => setPrinting(true)}>Download PDF</Button>
+        </DialogActions>
+      </Dialog>}
+      {printing && code && <Portal>
+        <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0 }}>
+          <CodeSign id={SIGN_ID} sign={{ name, kind, lines, ...code }} onReady={() => void download()} />
+        </div>
+      </Portal>}
+    </>
+  );
 }

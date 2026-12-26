@@ -56,25 +56,31 @@ function MemberSummary({ teamId, member, own, onChanged }: { teamId: number; mem
   };
   const review = reviewText(member);
   const facts = headerFacts(member, recordDate);
-  return <Stack spacing={1}>
-    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, overflowWrap: 'anywhere' }}>
-      {member.callsign && <Typography sx={{ fontWeight: 500 }}>{member.callsign}</Typography>}
-      {member.stage !== undefined && <MemberBadges member={member} participation={false} />}
-      {facts.map((fact) => <Typography key={fact} color="text.secondary">{fact}</Typography>)}
-      {/* ========== CONFIRM RECORD ========== */}
-      {/* Shows when the API lets this viewer confirm the record. Overdue reads in the error colour. */}
-      {member.actions.confirm && <>
-        <Typography variant="body2" color="text.secondary">{confirmedText(member)}</Typography>
-        {review && <Typography variant="body2" color={member.review_status === 'overdue' ? 'error' : 'text.secondary'}>{review}</Typography>}
-        <Tooltip title={own ? 'If everything on your record is still right, choose Confirm record.' : 'Confirm the record is correct, on the member\u2019s behalf.'}>
-          <span><Button size="small" variant="outlined" disabled={busy} onClick={confirm} sx={{ minHeight: { xs: 44, sm: 32 } }}>
-            Confirm record
-          </Button></span>
-        </Tooltip>
-      </>}
-    </Box>
-    {error && <TeamError message={error} onReload={onChanged} />}
-  </Stack>;
+  return (
+    <Stack spacing={1}>
+      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, overflowWrap: 'anywhere' }}>
+        {member.callsign && <Typography sx={{ fontWeight: 500 }}>{member.callsign}</Typography>}
+        {member.stage !== undefined && <MemberBadges member={member} participation={false} />}
+        {facts.map((fact) => <Typography key={fact} sx={{
+          color: "text.secondary"
+        }}>{fact}</Typography>)}
+        {/* ========== CONFIRM RECORD ========== */}
+        {/* Shows when the API lets this viewer confirm the record. Overdue reads in the error colour. */}
+        {member.actions.confirm && <>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>{confirmedText(member)}</Typography>
+          {review && <Typography variant="body2" color={member.review_status === 'overdue' ? 'error' : 'text.secondary'}>{review}</Typography>}
+          <Tooltip title={own ? 'If everything on your record is still right, choose Confirm record.' : 'Confirm the record is correct, on the member\u2019s behalf.'}>
+            <span><Button size="small" variant="outlined" disabled={busy} onClick={confirm} sx={{ minHeight: { xs: 44, sm: 32 } }}>
+              Confirm record
+            </Button></span>
+          </Tooltip>
+        </>}
+      </Box>
+      {error && <TeamError message={error} onReload={onChanged} />}
+    </Stack>
+  );
 }
 
 // ========== MEMBER PROFILE ==========
@@ -268,60 +274,64 @@ function MemberProfilePage() {
   const own = member != null && ownMembershipId === member.id;
 
   // Wide (lg, as the roster): the tabs lay short fields two to a row from md up.
-  return <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
-    <TeamTrail />
-    <Stack spacing={2}>
-    {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />Member unavailable</Typography></Paper>}
-    {error && <Alert severity="error">{error}</Alert>}
-    {!member && !error && !unavailable && <CircularProgress aria-label="Loading member" />}
-    {member && form && <>
-      {/* ========== HEADER: NAME AND DOWNLOAD, THEN ONE SUMMARY LINE ========== */}
-      <Stack spacing={1}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-          <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
-            <BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />{heading}
-          </Typography>
-          {/* ========== OWN-RECORD DOWNLOAD ========== */}
-          {/* Shows only on the viewer's own record, including after they have left the team. */}
-          {own && <DownloadMyRecord teamId={tid} onError={setDownloadError} />}
-        </Box>
-        <MemberSummary teamId={tid} member={member} own={own} onChanged={reload} />
-      </Stack>
-      {downloadError && <Alert severity="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}
-      {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
-      {saveError && <TeamError message={saveError} onReload={() => { clearDrafts(); setSaveError(''); reload(); }} />}
-      {!tabs.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography color="text.secondary">No details are shared with you.</Typography></Paper>}
-      {tabId && <TeamTabs label="Member sections" tabs={tabs} value={tabId} onChange={setTab}>
-        {/* ========== ABOUT ========== */}
-        {tabId === 'about' && <AboutTab form={form}>
-          {/* What the team issued, read-only, for whoever reads it here but can't change it (the member
-              on their own record). Staff over the record change items on the Staff tab. */}
-          {!member.actions.issued_items && member.issued_items && <IssuedItemsList items={member.issued_items} />}
-          {/* The member's own training: they add courses (as reported) and change them until staff check them. */}
-          {own && !member.actions.manage && <MemberTraining teamId={tid} memberId={member.id} />}
-          <MemberRequests teamId={tid} member={member} onChanged={reload} />
-        </AboutTab>}
-        {/* ========== CONTACT AND SHARING ========== */}
-        {tabId === 'contact' && <ContactTab form={form} teamId={tid} own={own} onBackgroundSent={(data) => { setMember(data); setSaved(true); }} />}
-        {/* ========== PARTICIPATION ========== */}
-        {tabId === 'participation' && <ParticipationTab form={form} />}
-        {/* ========== STATIONS ========== */}
-        {/* Each station is added, changed or removed in its own dialog; the footer's Save covers the other tabs. */}
-        {tabId === 'stations' && <MemberStations teamId={tid} member={member} onChanged={reload} />}
-        {/* ========== STAFF ========== */}
-        {/* Shown when the API says the viewer manages this record (memberTabs). */}
-        {tabId === 'staff' && staffFields && <MemberStaffPanel teamId={tid} member={member} own={own} units={units} fields={staffFields} onChanged={(invite) => {
-          if (invite) setMember((current) => current?.id === mid ? { ...current, invite } : current);
-          reload();
-        }} />}
-        {/* ========== TABBED FORM FOOTER ========== */}
-        {/* Only people who may change something here get a Save button. */}
-        {editable && <FormWizardFooter cancelLabel="Discard" onCancel={discard}
-          onPrevious={tabIndex > 0 ? () => setTab(tabs[tabIndex - 1].id) : undefined}
-          onNext={tabIndex < tabs.length - 1 ? () => setTab(tabs[tabIndex + 1].id) : undefined}>
-          <Button variant="contained" color="primary" disabled={!canSave || saving} onClick={save} sx={{ minHeight: 44 }}>Save changes</Button>
-        </FormWizardFooter>}
-      </TeamTabs>}
-    </>}
-  </Stack></Container>;
+  return (
+    <Container maxWidth="lg" sx={{ mt: { xs: 2, sm: 4 }, mb: 4, pb: 12 }}>
+      <TeamTrail />
+      <Stack spacing={2}>
+      {unavailable && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography variant="h5" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />Member unavailable</Typography></Paper>}
+      {error && <Alert severity="error">{error}</Alert>}
+      {!member && !error && !unavailable && <CircularProgress aria-label="Loading member" />}
+      {member && form && <>
+        {/* ========== HEADER: NAME AND DOWNLOAD, THEN ONE SUMMARY LINE ========== */}
+        <Stack spacing={1}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+            <Typography variant="h4" component="h1" sx={{ typography: { xs: 'h5', sm: 'h4' }, display: 'flex', alignItems: 'center', gap: 1, overflowWrap: 'anywhere', minWidth: 0 }}>
+              <BackArrow to={`/teams/${teamId}/roster`} label="Back to the roster" />{heading}
+            </Typography>
+            {/* ========== OWN-RECORD DOWNLOAD ========== */}
+            {/* Shows only on the viewer's own record, including after they have left the team. */}
+            {own && <DownloadMyRecord teamId={tid} onError={setDownloadError} />}
+          </Box>
+          <MemberSummary teamId={tid} member={member} own={own} onChanged={reload} />
+        </Stack>
+        {downloadError && <Alert severity="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}
+        {saved && <Alert severity="success" onClose={() => setSaved(false)}>Changes saved.</Alert>}
+        {saveError && <TeamError message={saveError} onReload={() => { clearDrafts(); setSaveError(''); reload(); }} />}
+        {!tabs.length && <Paper sx={{ p: { xs: 2, sm: 3 } }}><Typography sx={{
+          color: "text.secondary"
+        }}>No details are shared with you.</Typography></Paper>}
+        {tabId && <TeamTabs label="Member sections" tabs={tabs} value={tabId} onChange={setTab}>
+          {/* ========== ABOUT ========== */}
+          {tabId === 'about' && <AboutTab form={form}>
+            {/* What the team issued, read-only, for whoever reads it here but can't change it (the member
+                on their own record). Staff over the record change items on the Staff tab. */}
+            {!member.actions.issued_items && member.issued_items && <IssuedItemsList items={member.issued_items} />}
+            {/* The member's own training: they add courses (as reported) and change them until staff check them. */}
+            {own && !member.actions.manage && <MemberTraining teamId={tid} memberId={member.id} />}
+            <MemberRequests teamId={tid} member={member} onChanged={reload} />
+          </AboutTab>}
+          {/* ========== CONTACT AND SHARING ========== */}
+          {tabId === 'contact' && <ContactTab form={form} teamId={tid} own={own} onBackgroundSent={(data) => { setMember(data); setSaved(true); }} />}
+          {/* ========== PARTICIPATION ========== */}
+          {tabId === 'participation' && <ParticipationTab form={form} />}
+          {/* ========== STATIONS ========== */}
+          {/* Each station is added, changed or removed in its own dialog; the footer's Save covers the other tabs. */}
+          {tabId === 'stations' && <MemberStations teamId={tid} member={member} onChanged={reload} />}
+          {/* ========== STAFF ========== */}
+          {/* Shown when the API says the viewer manages this record (memberTabs). */}
+          {tabId === 'staff' && staffFields && <MemberStaffPanel teamId={tid} member={member} own={own} units={units} fields={staffFields} onChanged={(invite) => {
+            if (invite) setMember((current) => current?.id === mid ? { ...current, invite } : current);
+            reload();
+          }} />}
+          {/* ========== TABBED FORM FOOTER ========== */}
+          {/* Only people who may change something here get a Save button. */}
+          {editable && <FormWizardFooter cancelLabel="Discard" onCancel={discard}
+            onPrevious={tabIndex > 0 ? () => setTab(tabs[tabIndex - 1].id) : undefined}
+            onNext={tabIndex < tabs.length - 1 ? () => setTab(tabs[tabIndex + 1].id) : undefined}>
+            <Button variant="contained" color="primary" disabled={!canSave || saving} onClick={save} sx={{ minHeight: 44 }}>Save changes</Button>
+          </FormWizardFooter>}
+        </TeamTabs>}
+      </>}
+    </Stack></Container>
+  );
 }

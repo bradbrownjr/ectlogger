@@ -48,7 +48,9 @@ export default function CountyFiguresDialog({ sectionId, data, county, onClose, 
   return (
     <MemberDialog title={`${county.name}, ${monthLabel(data.month)}`} action="Save" maxWidth="sm" busy={Boolean(busy)} error={error}
       disabled={wrong.length > 0 || Object.keys(values).length === 0} onReload={() => { onSaved(); onClose(); }} onClose={onClose} onSubmit={save}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         Copy the county&apos;s Form 2. Leave a box empty when the county gave no figure, and type 0 only when it reported 0.
         {county.team_id !== null && ' If its team submits this month here, that report is used instead.'}
       </Typography>

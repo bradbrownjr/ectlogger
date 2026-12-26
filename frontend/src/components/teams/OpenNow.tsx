@@ -77,62 +77,74 @@ function OpenActivity({ teamId, initial, locations, reload }: {
     confirm: () => void act(async () => changed((await api.confirm(view.id, row.id, row.version)).data)),
   });
 
-  return <Paper variant="outlined" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-    <Box sx={dashboardHeading}>
-      <HowToRegOutlinedIcon color="primary" fontSize="small" />
-      <Typography component="h2" variant="subtitle1" sx={{ flex: 1 }}>
-        <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Open now · </Box>
-        <TitleLink to={link}>{view.name}</TitleLink>
-      </Typography>
-      {!!counts.overdue_count && <Chip size="small" color="warning" label={`${counts.overdue_count} overdue`} />}
-      <Chip size="small" color="success" variant="outlined" label={`${counts.in_count} in`} />
-    </Box>
-    {(failure || error) && <Alert severity="error">{failure || error}</Alert>}
-    {!!people.length && <Table size="small" aria-label={`People in ${view.name}`} sx={{ tableLayout: 'fixed',
-      '& td, & th': { px: 1, verticalAlign: 'top' }, '& tbody tr:nth-of-type(even)': { bgcolor: 'action.hover' },
-    }}>
-      <TableHead sx={{ display: { xs: 'none', lg: 'table-header-group' } }}><TableRow>
-        <TableCell sx={{ width: '19%' }}>Callsign / Name</TableCell>
-        <TableCell>Place</TableCell><TableCell>Task</TableCell><TableCell>In since</TableCell><TableCell>Last heard</TableCell>
-        <TableCell sx={{ width: '28%' }}>Actions</TableCell>
-      </TableRow></TableHead>
-      <TableBody>{people.map((row) => <TableRow key={row.id}>
-        <TableCell sx={desktop}>
-          <Typography variant="body2" fontWeight="bold">{row.callsign}</Typography>
-          <Typography variant="body2">{row.name ?? (!row.callsign && personLabel(row))}</Typography>
-        </TableCell>
-        <TableCell sx={desktop}>{row.place}</TableCell>
-        <TableCell sx={desktop}>{row.task_label}</TableCell>
-        <TableCell sx={desktop}>{when(row.in_at)}</TableCell>
-        <TableCell sx={desktop}><LastHeard row={row} when={when} /></TableCell>
-        <TableCell colSpan={6} sx={phone}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 0.5 }}>
-            <Typography variant="body2"><strong>{row.callsign}</strong>{row.callsign && row.name && ' '}{row.name ?? (!row.callsign && personLabel(row))}</Typography>
-            {row.last_heard_at && <Box sx={{ color: 'text.secondary' }}><LastHeard row={row} when={when} /></Box>}
-          </Box>
-          <Typography variant="body2" color="text.secondary">
-            {[row.place, row.task_label, row.in_at && `In since ${when(row.in_at)}`].filter(Boolean).join(' · ')}
-          </Typography>
-          <AttendanceActions {...actions(row)} />
-        </TableCell>
-        <TableCell sx={desktop}><AttendanceActions {...actions(row)} /></TableCell>
-      </TableRow>)}</TableBody>
-    </Table>}
-    {/* An activity with private attendance still shows the count and its offered actions. */}
-    {!people.length && board && <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, pt: 1 }}>
-      {view.place || (!board.in_count && 'No one in yet.')}
-    </Typography>}
-    <Box sx={{ ...rowActions, p: 1 }}>
-      {view.actions.tag_in && <Button variant="contained" busy={acting} onClick={tagIn}>Tag me in</Button>}
-      {board?.actions.start_roll_call && <Button variant="outlined" busy={acting}
-        onClick={() => void act(async () => changed((await api.startRollCall(view.id)).data))}>Roll call</Button>}
-      <LinkButton component={RouterLink} to={link} variant="outlined" sx={{ minHeight: 44 }}>{everyone.length > SHOWN ? `Open activity, all ${everyone.length} in` : 'Open activity'}</LinkButton>
-    </Box>
-    {move.prompt}
-    {command && <BoardDialog key={command.kind} team={teamId} board={view} locations={locations} command={command}
-      dismiss={() => setCommand(undefined)} reload={() => { setCommand(undefined); void refresh(false, true); reload(); }}
-      done={(result) => { setCommand(undefined); if ('state' in result || 'opened_at' in result) changed(result); }} />}
-  </Paper>;
+  return (
+    <Paper variant="outlined" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+      <Box sx={dashboardHeading}>
+        <HowToRegOutlinedIcon color="primary" fontSize="small" />
+        <Typography component="h2" variant="subtitle1" sx={{ flex: 1 }}>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Open now · </Box>
+          <TitleLink to={link}>{view.name}</TitleLink>
+        </Typography>
+        {!!counts.overdue_count && <Chip size="small" color="warning" label={`${counts.overdue_count} overdue`} />}
+        <Chip size="small" color="success" variant="outlined" label={`${counts.in_count} in`} />
+      </Box>
+      {(failure || error) && <Alert severity="error">{failure || error}</Alert>}
+      {!!people.length && <Table size="small" aria-label={`People in ${view.name}`} sx={{ tableLayout: 'fixed',
+        '& td, & th': { px: 1, verticalAlign: 'top' }, '& tbody tr:nth-of-type(even)': { bgcolor: 'action.hover' },
+      }}>
+        <TableHead sx={{ display: { xs: 'none', lg: 'table-header-group' } }}><TableRow>
+          <TableCell sx={{ width: '19%' }}>Callsign / Name</TableCell>
+          <TableCell>Place</TableCell><TableCell>Task</TableCell><TableCell>In since</TableCell><TableCell>Last heard</TableCell>
+          <TableCell sx={{ width: '28%' }}>Actions</TableCell>
+        </TableRow></TableHead>
+        <TableBody>{people.map((row) => <TableRow key={row.id}>
+          <TableCell sx={desktop}>
+            <Typography variant="body2" sx={{
+              fontWeight: "bold"
+            }}>{row.callsign}</Typography>
+            <Typography variant="body2">{row.name ?? (!row.callsign && personLabel(row))}</Typography>
+          </TableCell>
+          <TableCell sx={desktop}>{row.place}</TableCell>
+          <TableCell sx={desktop}>{row.task_label}</TableCell>
+          <TableCell sx={desktop}>{when(row.in_at)}</TableCell>
+          <TableCell sx={desktop}><LastHeard row={row} when={when} /></TableCell>
+          <TableCell colSpan={6} sx={phone}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 0.5 }}>
+              <Typography variant="body2"><strong>{row.callsign}</strong>{row.callsign && row.name && ' '}{row.name ?? (!row.callsign && personLabel(row))}</Typography>
+              {row.last_heard_at && <Box sx={{ color: 'text.secondary' }}><LastHeard row={row} when={when} /></Box>}
+            </Box>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
+              {[row.place, row.task_label, row.in_at && `In since ${when(row.in_at)}`].filter(Boolean).join(' · ')}
+            </Typography>
+            <AttendanceActions {...actions(row)} />
+          </TableCell>
+          <TableCell sx={desktop}><AttendanceActions {...actions(row)} /></TableCell>
+        </TableRow>)}</TableBody>
+      </Table>}
+      {/* An activity with private attendance still shows the count and its offered actions. */}
+      {!people.length && board && <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          px: 1.5,
+          pt: 1
+        }}>
+        {view.place || (!board.in_count && 'No one in yet.')}
+      </Typography>}
+      <Box sx={{ ...rowActions, p: 1 }}>
+        {view.actions.tag_in && <Button variant="contained" busy={acting} onClick={tagIn}>Tag me in</Button>}
+        {board?.actions.start_roll_call && <Button variant="outlined" busy={acting}
+          onClick={() => void act(async () => changed((await api.startRollCall(view.id)).data))}>Roll call</Button>}
+        <LinkButton component={RouterLink} to={link} variant="outlined" sx={{ minHeight: 44 }}>{everyone.length > SHOWN ? `Open activity, all ${everyone.length} in` : 'Open activity'}</LinkButton>
+      </Box>
+      {move.prompt}
+      {command && <BoardDialog key={command.kind} team={teamId} board={view} locations={locations} command={command}
+        dismiss={() => setCommand(undefined)} reload={() => { setCommand(undefined); void refresh(false, true); reload(); }}
+        done={(result) => { setCommand(undefined); if ('state' in result || 'opened_at' in result) changed(result); }} />}
+    </Paper>
+  );
 }
 
 function LastHeard({ row, when }: { row: Visit; when: (time: string | null) => string }) {
