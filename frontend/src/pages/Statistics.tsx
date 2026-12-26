@@ -34,7 +34,7 @@ import {
   People,
   Radio,
   Event,
-  PlayCircleOutline,
+  PlayCircleOutlineOutlined as PlayCircleOutline,
   PictureAsPdf,
   Image as ImageIcon,
   Mail as MailIcon,

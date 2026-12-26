@@ -1,6 +1,6 @@
 import { Box, Button, Checkbox, FormHelperText, IconButton, ListItemText, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { stripedRows } from './manage/ManagementControls';
 import type { SiteRadioLine, TeamStationFunction, TeamStationPath, TeamStationTestResult } from '../../services/api';
 import { addPicked, canAdd, siteLineText, siteRadioProblem, type SiteRadioAdding, type SiteRadioDraft } from '../../utils/siteRadio';

@@ -1,5 +1,5 @@
 import { Box, Button, Chip, Stack, Typography } from '@mui/material';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import type { SetupStepKey, SetupStepStatus } from '../../../services/teamSetup';
 import { SETUP_STEPS } from '../../../utils/teamSetup';
 import { stripedRows } from '../manage/ManagementControls';

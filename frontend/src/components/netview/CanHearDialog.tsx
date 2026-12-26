@@ -24,7 +24,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { canHearApi, coverageSiteApi } from '../../services/api';
 import { CoverageAccess, CoverageContact, CoverageSite, coverageFrequencies, infrastructureSites, reportingSites, stationSiteName } from '../../utils/coverageSites';
 import RadioFields from '../shared/RadioFields';
@@ -523,7 +523,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
         {!gridMode && netFrequencies.length > 0 && (
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel id="can-hear-frequency-label">Frequency</InputLabel>
-            <Select
+            <Select<number | ''>
               labelId="can-hear-frequency-label"
               label="Frequency"
               value={selectedFrequencyId ?? ''}
@@ -563,7 +563,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
             {gridMode && (
               <FormControl size="small" sx={{ flex: '1 1 200px' }}>
                 <InputLabel id="can-hear-column-filter">Show frequencies</InputLabel>
-                <Select
+                <Select<number | ''>
                   labelId="can-hear-column-filter"
                   label="Show frequencies"
                   value={columnFilter}
@@ -794,7 +794,7 @@ const CanHearDialog: React.FC<CanHearDialogProps> = ({
               {netFrequencies.length > 0 && (
                 <FormControl size="small" sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' } }}>
                   <InputLabel id={`contact-frequency-${index}`}>Frequency</InputLabel>
-                  <Select
+                  <Select<number | ''>
                     labelId={`contact-frequency-${index}`}
                     label="Frequency"
                     value={contact.frequency_id ?? ''}

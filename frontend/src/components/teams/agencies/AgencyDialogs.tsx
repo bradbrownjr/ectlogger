@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import MemberDialog from '../MemberDialog';
 import { MemberDateField } from '../MemberFields';
 import PeoplePicker from '../callouts/PeoplePicker';

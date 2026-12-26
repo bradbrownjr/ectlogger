@@ -3,8 +3,8 @@ import {
   Autocomplete, Box, Button, Chip, FormControlLabel, IconButton, Radio, RadioGroup, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import {
   teamApi, type TeamMemberTraining, type TeamTrainingCertificate, type TeamTrainingCourse, type TeamTrainingLevelOutcome,

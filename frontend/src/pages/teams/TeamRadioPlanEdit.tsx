@@ -3,7 +3,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Alert, Box, Button, CircularProgress, Container, IconButton, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import BackArrow from '../../components/teams/BackArrow';
 import TeamTrail from '../../components/teams/TeamTrail';
 import TeamError from '../../components/teams/TeamError';

@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import ArchiveIcon from '@mui/icons-material/Archive';
 import DeleteIcon from '@mui/icons-material/Delete';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import type { UseDialogResult } from '../../hooks/useDialog';
 import DeleteNetWarning from '../DeleteNetWarning';
 

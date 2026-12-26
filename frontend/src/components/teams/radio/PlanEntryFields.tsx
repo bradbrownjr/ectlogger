@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Autocomplete, Box, Button, Chip, createFilterOptions, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { FieldGrid, Full, MemberDateField } from '../MemberFields';
 import { SensitiveTextField } from '../../shared/Sensitive';
 import type { FrequencyItem } from '../../forms/CommunicationPlanPanel';

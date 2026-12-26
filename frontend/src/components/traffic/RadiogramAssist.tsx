@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Button, Chip, IconButton, Popover, TextField, Typography } from '@mui/material';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import FormRenderer from './FormRenderer';
 import ArlMessagePicker from './ArlMessagePicker';

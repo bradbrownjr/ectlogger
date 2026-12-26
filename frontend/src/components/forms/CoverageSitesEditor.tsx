@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import SearchIcon from '@mui/icons-material/Search';
@@ -240,7 +240,7 @@ const CoverageSitesEditor: React.FC<CoverageSitesEditorProps> = ({ sites, setSit
               {infrastructure ? (
                 <FormControl size="small" sx={{ minWidth: { xs: 110, sm: 140 } }}>
                   <InputLabel id={`site-freq-${site.key}`}>Frequency</InputLabel>
-                  <Select
+                  <Select<number | ''>
                     labelId={`site-freq-${site.key}`}
                     label="Frequency"
                     value={site.frequency_id ?? ''}

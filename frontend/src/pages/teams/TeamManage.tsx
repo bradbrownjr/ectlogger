@@ -92,7 +92,7 @@ function ManagementPage({ teamId }: { teamId: number }) {
             .map((row, index, rows) => <ListItem key={row.id} disablePadding divider={index < rows.length - 1}>
               <ListItemButton component={RouterLink} to={row.to} sx={{ minHeight: 64, px: { xs: 2, sm: 3 }, gap: 1 }}>
                 <ListItemText primary={row.label} secondary={row.about} slotProps={{
-                  primary: { fontWeight: 'bold' }
+                  primary: { sx: { fontWeight: 'bold' } }
                 }} />
                 <ChevronRightIcon color="action" />
               </ListItemButton>

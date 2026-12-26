@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Chip, Collapse, IconButton, Link, ListItemButton, Paper, Stack, Tooltip, Typography } from '@mui/material';

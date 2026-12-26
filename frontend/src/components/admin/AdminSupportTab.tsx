@@ -171,7 +171,7 @@ const AdminSupportTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
           onSubmit={(event: React.FormEvent) => { event.preventDefault(); if (!badAmount(received)) void saveMonth(); }}>
           <TextField select size="small" label="Month" value={month} disabled={busy} sx={{ width: { xs: '100%', sm: 200 } }} onChange={(event) => setMonth(event.target.value)}
             slotProps={{
-              select: { MenuProps: { PaperProps: { sx: { maxHeight: 320 } } } }
+              select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } } }
             }}>
             {recentMonths().map((each) => <MenuItem key={each} value={each}>{monthName(each)}</MenuItem>)}
           </TextField>

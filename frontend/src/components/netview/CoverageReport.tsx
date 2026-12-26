@@ -365,7 +365,7 @@ const CoverageReport: React.FC<CoverageReportProps> = ({
                 {showFrequencyColumn && (
                   <TableCell>
                     {netFrequencyOptions && netFrequencyOptions.length > 0 && onFrequencyChange && canEditFrequency?.(r) ? (
-                      <Select
+                      <Select<number | ''>
                         size="small"
                         variant="standard"
                         value={r.frequency_id ?? ''}

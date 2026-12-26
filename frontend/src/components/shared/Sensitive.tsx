@@ -83,11 +83,13 @@ type SensitiveTextFieldProps = TextFieldProps & {
   mask?: boolean;
 };
 
-function PublicTextField({ kind, mask = true, value, onChange, onBlur, InputProps, inputProps, ...props }: SensitiveTextFieldProps) {
+function PublicTextField({ kind, mask = true, value, onChange, onBlur, slotProps, ...props }: SensitiveTextFieldProps) {
   const { revealed, reveal, hide } = useReveal();
   const input = useRef<HTMLInputElement>(null);
   const focusOnReveal = useRef(false);
   const hidden = mask && !!value && !revealed;
+  // Every caller gives the slot as an object, never as a function.
+  const readOnly = Boolean((slotProps?.input as { readOnly?: boolean } | undefined)?.readOnly);
   useEffect(() => {
     if (revealed && focusOnReveal.current) {
       focusOnReveal.current = false;
@@ -109,19 +111,19 @@ function PublicTextField({ kind, mask = true, value, onChange, onBlur, InputProp
         hide();
         onBlur?.(event);
       }}
-      slotProps={{
-        input: hidden ? {
-          ...InputProps,
+      slotProps={hidden ? {
+        ...slotProps,
+        input: {
+          ...slotProps?.input,
           readOnly: true,
           startAdornment: <RevealBar kind={kind} onClick={() => {
-            focusOnReveal.current = !props.disabled && !InputProps?.readOnly;
+            focusOnReveal.current = !props.disabled && !readOnly;
             reveal();
           }} />,
-        } : InputProps,
-
-        htmlInput: hidden ? { ...inputProps, tabIndex: -1, 'aria-hidden': true, autoComplete: 'off' } : inputProps,
-        inputLabel: hidden ? { ...props.InputLabelProps, shrink: true } : props.InputLabelProps
-      }} />
+        },
+        htmlInput: { ...slotProps?.htmlInput, tabIndex: -1, 'aria-hidden': true, autoComplete: 'off' },
+        inputLabel: { ...slotProps?.inputLabel, shrink: true },
+      } : slotProps} />
   );
 }
 

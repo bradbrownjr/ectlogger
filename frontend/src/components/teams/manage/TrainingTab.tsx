@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';

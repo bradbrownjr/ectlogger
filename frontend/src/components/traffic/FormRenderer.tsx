@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Grid, MenuItem, TextField, Tooltip, IconButton } from '@mui/material';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import { FormDefinition, FormDefinitionField } from '../../hooks/useFormDefinitions';
 
 // ========== FormRenderer ==========

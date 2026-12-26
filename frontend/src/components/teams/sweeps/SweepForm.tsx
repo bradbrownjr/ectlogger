@@ -14,7 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import RemoveCircleOutline from '@mui/icons-material/RemoveCircleOutline';
+import RemoveCircleOutline from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import {
   teamApi,
   teamLibraryApi,

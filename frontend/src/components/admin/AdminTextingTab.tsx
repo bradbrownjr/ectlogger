@@ -97,14 +97,14 @@ const AdminTextingTab: React.FC<{ showSnackbar: (message: string, severity: 'suc
           </RadioGroup>
         </FormControl>
         <Box sx={grid}>
-          {field('operator_name', 'Run by', { helperText: 'Your name, or your organization\u2019s. Shown to people before they agree.', inputProps: { maxLength: 120 } })}
+          {field('operator_name', 'Run by', { helperText: 'Your name, or your organization\u2019s. Shown to people before they agree.', slotProps: { htmlInput: { maxLength: 120 } } })}
           {contact('support_email', 'Help email', 'email', 'Shown on the public pages about texts.')}
           {field('account_sid', 'Account SID', { helperText: 'Starts with AC.' })}
           {secret('auth_token', 'Auth token', saved.has_auth_token)}
           {field('api_key_sid', 'API key SID', { helperText: 'Starts with SK.' })}
           {secret('api_key_secret', 'API key secret', saved.has_api_key_secret)}
           {contact('from_number', 'Phone number', 'phone', 'The Twilio number texts come from.')}
-          {field('monthly_limit', 'Most texts a month', { type: 'number', inputProps: { min: 0, max: 100000 }, helperText: `${saved.sent_this_month} sent this month, codes included.` })}
+          {field('monthly_limit', 'Most texts a month', { type: 'number', slotProps: { htmlInput: { min: 0, max: 100000 } }, helperText: `${saved.sent_this_month} sent this month, codes included.` })}
         </Box>
         {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
         {problems && (problems.length ? <Alert severity="warning">{problems.join(' ')}</Alert>

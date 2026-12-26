@@ -26,7 +26,7 @@ import HistoryIcon from '@mui/icons-material/History';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import DownloadIcon from '@mui/icons-material/Download';
 import VerifiedIcon from '@mui/icons-material/Verified';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import { backupApi } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/apiErrors';
 import { BackupRun, formatBytes, formatWhen } from './types';

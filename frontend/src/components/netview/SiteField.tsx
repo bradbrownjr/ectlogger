@@ -86,7 +86,7 @@ function SiteField<T extends { coverage_site_id?: number | null; operating_posit
           {...params}
           slotProps={{
             ...params.slotProps,
-            htmlInput: { ...params.slotProps.htmlInput, ...(textFieldProps?.inputProps || {}) }
+            htmlInput: { ...params.slotProps.htmlInput, ...textFieldProps?.slotProps?.htmlInput }
           }}
         />
       )}

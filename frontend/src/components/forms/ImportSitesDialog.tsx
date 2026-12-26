@@ -182,7 +182,7 @@ const ImportSitesDialog: React.FC<ImportSitesDialogProps> = ({ open, onClose, ne
               {IMPORT_FIELDS.map(({ field, label }) => (
                 <FormControl key={field} size="small" required={field === 'name'}>
                   <InputLabel id={`import-col-${field}`}>{label}</InputLabel>
-                  <Select labelId={`import-col-${field}`} label={label} value={columns[field] ?? ''}
+                  <Select<number | ''> labelId={`import-col-${field}`} label={label} value={columns[field] ?? ''}
                     onChange={(e) => setColumn(field, e.target.value === '' ? null : Number(e.target.value))}>
                     <MenuItem value=""><em>None</em></MenuItem>
                     {headers.map((h, i) => (

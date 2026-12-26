@@ -7,7 +7,7 @@ import { keyframes } from '@mui/system';
 import CheckIcon from '@mui/icons-material/Check';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { useAuth } from '../../contexts/AuthContext';
 import type { TopicPollAction } from './NetControlDialogs';

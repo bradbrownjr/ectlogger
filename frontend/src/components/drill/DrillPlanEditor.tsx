@@ -17,7 +17,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { CoverageSite, formatSiteLine } from '../../utils/coverageSites';
 import {
   DrillEvent, DrillMessage, DrillObjective, DrillPlan, OBJECTIVE_RATING_LABELS, ObjectiveRating, newMessage,
@@ -244,7 +244,7 @@ const DrillPlanEditor: React.FC<DrillPlanEditorProps> = ({ draft, setDraft, site
                 }} />
                 <FormControl size="small">
                   <InputLabel id={`site-${i}`}>Site</InputLabel>
-                  <Select labelId={`site-${i}`} label="Site" value={e.site_id ?? ''}
+                  <Select<number | ''> labelId={`site-${i}`} label="Site" value={e.site_id ?? ''}
                     onChange={(ev) => setEvent(i, { site_id: ev.target.value === '' ? null : Number(ev.target.value) })}>
                     <MenuItem value=""><em>Every site</em></MenuItem>
                     {/* The sites the net uses; an imported list's other sites stay out of the way. */}

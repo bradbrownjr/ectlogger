@@ -32,7 +32,7 @@ import EmailIcon from '@mui/icons-material/Email';
 import ParticipantsOnlyChip from '../netview/ParticipantsOnlyChip';
 import TeamOnlyChip from '../netview/TeamOnlyChip';
 import DemoChip from '../DemoChip';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { demoDeleteLine, isDemoNet } from '../../utils/demoNet';
 import Avatar from '@mui/material/Avatar';
 import ExpandableDescription from '../ExpandableDescription';

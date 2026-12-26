@@ -792,7 +792,7 @@ const ScheduleStatistics: React.FC = () => {
               value={selectedNetId}
               onChange={(e) => setSelectedNetId(Number(e.target.value))}
               slotProps={{
-                select: { MenuProps: { PaperProps: { sx: { maxHeight: 400 } } } }
+                select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 400 } } } } }
               }}
             >
               {linkableNets.map((n) => {

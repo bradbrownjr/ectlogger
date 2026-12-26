@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import AssignmentReturnOutlinedIcon from '@mui/icons-material/AssignmentReturnOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { teamApi, type TeamIssuedItem, type TeamIssuedItemKind, type TeamMemberResponse } from '../../services/api';
 import {
   emptyIssuedItemDraft, ISSUED_KIND_LABELS, issuedItemBody, issuedItemDraft, issuedItemLine, issuedItemProblem, NUMBERED_KINDS,

@@ -178,7 +178,7 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }, gap: 1.5, mb: 1 }}>
             {IMPORT_FIELDS.map(({ field, label }) => <FormControl key={field} size="small" required={field === 'name'}>
               <InputLabel id={`import-location-col-${field}`}>{label}</InputLabel>
-              <Select labelId={`import-location-col-${field}`} label={label} value={columns[field] ?? ''}
+              <Select<number | ''> labelId={`import-location-col-${field}`} label={label} value={columns[field] ?? ''}
                 onChange={(e) => setColumn(field, e.target.value === '' ? null : Number(e.target.value))}>
                 <MenuItem value=""><em>None</em></MenuItem>
                 {headers.map((h, i) => <MenuItem key={i} value={i}>{columnLetter(i)}{h.trim() ? `: ${h.trim()}` : ''}</MenuItem>)}
@@ -186,7 +186,7 @@ export default function ImportLocationsDialog({ teamId, onClose, onImported }: {
             </FormControl>)}
             <FormControl size="small">
               <InputLabel id="import-location-col-supported">Supported</InputLabel>
-              <Select labelId="import-location-col-supported" label="Supported" value={supportedColumn ?? ''}
+              <Select<number | ''> labelId="import-location-col-supported" label="Supported" value={supportedColumn ?? ''}
                 onChange={(e) => setSupportedColumn(e.target.value === '' ? null : Number(e.target.value))}>
                 <MenuItem value=""><em>None</em></MenuItem>
                 {headers.map((h, i) => <MenuItem key={i} value={i}>{columnLetter(i)}{h.trim() ? `: ${h.trim()}` : ''}</MenuItem>)}
