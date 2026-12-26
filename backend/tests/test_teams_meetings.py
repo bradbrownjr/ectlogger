@@ -20,7 +20,7 @@ from tests.test_teams_tag_exports import exported
 
 pytestmark = pytest.mark.asyncio
 ROOM = {"place_text": "Fire station"}
-MEETING = {"is_meeting": True, "place": ROOM, "purposes": ["business_meeting", "training"], "name": "Monthly"}
+MEETING = {"kind": "meeting", "place": ROOM, "purposes": ["business_meeting", "training"], "name": "Monthly"}
 # 7 to 9 PM Eastern on 8 January 2026, after every synthetic record was made.
 STARTS, ENDS = "2026-01-09T00:00:00Z", "2026-01-09T02:00:00Z"
 
@@ -81,7 +81,7 @@ async def test_ordinary_board_keeps_its_timer_and_needs_a_place(client, db, owne
     root = f"/{team.id}/tag-boards"
     for extra in ({"place": ROOM}, {"purposes": ["training"]}, {"notes": "Agenda"}):
         await request(client, "POST", root, owner, {"name": "Storm", **extra}, 422)
-    await request(client, "POST", root, owner, {"name": "Monthly", "is_meeting": True}, 422)
+    await request(client, "POST", root, owner, {"name": "Monthly", "kind": "meeting"}, 422)
     await request(client, "POST", root, owner, {**MEETING, "purposes": ["party"]}, 422)
     await request(client, "POST", root, owner, {**MEETING, "place": {"location_id": 999}}, 422)
     path, board = await opened(client, team, owner)

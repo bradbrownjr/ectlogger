@@ -1,11 +1,10 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link as RouterLink, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { Link as RouterLink, Outlet, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Box, Button, Chip, CircularProgress, Link, Stack, Typography } from '@mui/material';
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi, type TeamDetail } from '../../services/api';
-import { movedActivityPath } from '../../utils/activities';
 import { activitiesTileText } from '../../utils/teamHome';
 import PageToolbar from '../shared/PageToolbar';
 import { ProgramChips } from './TeamIdentity';
@@ -17,10 +16,7 @@ export default function TeamWorkspace() {
   const { teamId } = useParams();
   const { user, isAuthenticated, adminModeOpen } = useAuth();
   const { pathname, search, hash } = useLocation();
-  // Old activity addresses are still in emails and on QR codes.
   const current = teamAreaAt(pathname, search, hash);
-  const moved = current === '' && movedActivityPath(teamId, new URLSearchParams(search));
-  if (moved) return <Navigate replace to={moved} />;
   // A new user or support session gets a fresh cache before anything is painted.
   return <Workspace key={`${teamId}:${user?.id}:${isAuthenticated}:${adminModeOpen}`} id={Number(teamId)}
     current={current} segment={pathname.split('/')[3] ?? ''} authenticated={isAuthenticated} adminModeOpen={adminModeOpen} />;

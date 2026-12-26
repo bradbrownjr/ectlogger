@@ -1389,7 +1389,8 @@ instead, so no extra flag is needed. The viewer's own check-in never
 triggers the highlight (no point flashing "you checked in" back at
 yourself), and the very first population of the check-in list (page load,
 reconnect, net switch) never flashes either — only genuinely new arrivals
-after a baseline is established do.
+after a baseline is established do. A row whose status leaves Away for anything
+but Checked out flashes too, except to the station itself (`rowsToFlash`).
 
 **The list follows new check-ins only from its end** (`useFollowArrivals`, GitHub
 #28), as chat does. Scrolled anywhere else it stays put and the arrow points the

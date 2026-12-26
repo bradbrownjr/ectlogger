@@ -1432,7 +1432,8 @@ class ChatImage(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     net_id = Column(Integer, ForeignKey("nets.id", ondelete="CASCADE"), nullable=False)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    # Null once the account is deleted: the photo is part of the net's record.
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     message_id = Column(Integer, ForeignKey("chat_messages.id", ondelete="SET NULL"), nullable=True)
     image_path = Column(String(500), nullable=False)
     thumb_path = Column(String(500), nullable=False)
@@ -3555,9 +3556,8 @@ class TeamAsset(Base):
     """One item in a team's equipment register (TEAM-ASSETS-CUSTODY.md 5.13,
     M3A-2: registration, ownership, containment, condition).
 
-    team_id is the managing team. legal_owner is who owns it, as typed
-    ("County EMA", "the team", a member's name), never inferred; null means
-    not recorded. parent_id puts the item inside a kit of the same team
+    team_id is the managing team. owner_id is who owns it, never inferred;
+    null means not recorded. parent_id puts the item inside a kit of the same team
     (category "kit"); a kit's contents are its children. No cycles, no
     cross-team parent, and an item inside a kit has no holder of its own: it
     is held with the kit. All checked in app/teams/assets.py, since SQLite
@@ -3566,8 +3566,7 @@ class TeamAsset(Base):
     held_by_membership_id, held_since, parent_id and status are the
     current-state cache of the item's custody history
     (TeamAssetCustodyEvent): only teams/custody.py::apply writes them, in the
-    same transaction as the event. held_note is no longer written (the note is
-    on the event). condition starts "unknown". archived_at is
+    same transaction as the event. condition starts "unknown". archived_at is
     retired: hidden from the main list, kept with its history.
     """
     __tablename__ = "team_assets"
@@ -3580,15 +3579,11 @@ class TeamAsset(Base):
     model = Column(String(100), nullable=True)
     serial_number = Column(String(100), nullable=True)
     asset_tag = Column(String(100), nullable=True)
-    legal_owner = Column(String(200), nullable=True)
     parent_id = Column(Integer, ForeignKey("team_assets.id", ondelete="SET NULL"), nullable=True, index=True)
     condition = Column(String(20), nullable=False, default="unknown")  # constants.ASSET_CONDITIONS
     status = Column(String(20), nullable=False, default="in_service")  # constants.ASSET_STATUSES
     held_by_membership_id = Column(Integer, ForeignKey("team_memberships.id", ondelete="SET NULL"), nullable=True)
     held_since = Column(Date, nullable=True)
-    # Nothing writes this any more: the handoff note is on TeamAssetCustodyEvent.note (encrypted), and
-    # migration 0023 cleared it. Kept until the column is dropped (STALE.md).
-    held_note = Column(String(500), nullable=True)
     usual_location = Column(String(200), nullable=True)
     # A place on the team's list (TeamLocation), instead of the free text above.
     # One or the other: teams/locations.py::settle_usual_place keeps them apart.
@@ -3597,7 +3592,6 @@ class TeamAsset(Base):
     # Owners, acquisition and value (TEAM-ASSETS-CUSTODY.md 5.13 "Owners, Acquisition, Donations and
     # Disposal"; app/teams/ownership.py). owner_id is a cache of the newest effective ownership event
     # (TeamAssetOwnershipEvent), written only by ownership.apply, like the custody columns above.
-    # legal_owner (above) is no longer written: migration 0024 turned each value into an owner (STALE.md).
     # Everything below is for team administrators and equipment managers only
     # (access.may_see_ownership_records). Money is whole cents.
     owner_id = Column(Integer, ForeignKey("team_asset_owners.id", ondelete="SET NULL"), nullable=True, index=True)

@@ -17,6 +17,9 @@ import { ListOrder } from '../../hooks/useCheckInListData';
 // to the viewer) -- there's no point flashing "you checked in" back at the
 // person who just did it. A row the viewer typed in for someone else does
 // flash for them, since that is exactly the case where the sort moves it.
+//
+// A station back from Away flashes too (Brad, 2026-12-26), so net control sees
+// who can be called again.
 
 export const SNEAK_IN_HIGHLIGHT_MS = 2500;
 
@@ -36,42 +39,37 @@ const isOwnSelfCheckIn = (checkIn: any, viewerUserId: number | undefined) =>
   checkIn.user_id === viewerUserId &&
   checkIn.checked_in_by_id === viewerUserId;
 
-// Returns the set of check-in ids currently mid-flash. Diffs each new
-// `checkIns` array against the previously-seen id set to find rows that are
-// brand new and not the viewer's own self check-in; each id clears itself after
-// SNEAK_IN_HIGHLIGHT_MS. The very first population of `checkIns` (page load,
-// reconnect, or a net switch) is deliberately never flashed -- otherwise
-// every already-checked-in station would flash at once on every reload,
-// which is exactly the noisy, un-"inobtrusive" behavior this feature is
-// supposed to avoid.
+// Which rows to flash, given each row's status from last time (null before the
+// first load): one that wasn't there, and one back from Away. The first load
+// is never flashed, or every station would flash on each reload. Somebody who
+// steps back in themselves doesn't need to be shown; everybody else is, net
+// control included, since the sort moves the row as its status changes.
+export function rowsToFlash(
+  before: Map<number, string> | null, checkIns: any[], viewerUserId: number | undefined,
+): number[] {
+  if (!before?.size) return [];
+  return checkIns.filter((checkIn) => {
+    if (!before.has(checkIn.id)) return !isOwnSelfCheckIn(checkIn, viewerUserId);
+    return before.get(checkIn.id) === 'away' && !['away', 'checked_out'].includes(checkIn.status)
+      && (viewerUserId == null || checkIn.user_id !== viewerUserId);
+  }).map((checkIn) => checkIn.id);
+}
+
+// The check-in ids currently mid-flash; each clears itself after
+// SNEAK_IN_HIGHLIGHT_MS.
 export function useSneakInHighlight(checkIns: any[], viewerUserId: number | undefined): Set<number> {
   const [highlightedIds, setHighlightedIds] = useState<Set<number>>(new Set());
-  const knownIds = useRef<Set<number>>(new Set());
+  const statuses = useRef<Map<number, string> | null>(null);
   const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
   useEffect(() => {
-    const previouslyKnown = knownIds.current;
-    const hadBaseline = previouslyKnown.size > 0;
-    const nextKnown = new Set<number>();
-    const newlyArrived: number[] = [];
+    const flashing = rowsToFlash(statuses.current, checkIns, viewerUserId);
+    statuses.current = new Map(checkIns.map((checkIn) => [checkIn.id, checkIn.status]));
+    if (flashing.length === 0) return;
 
-    for (const checkIn of checkIns) {
-      nextKnown.add(checkIn.id);
-      if (hadBaseline && !previouslyKnown.has(checkIn.id) && !isOwnSelfCheckIn(checkIn, viewerUserId)) {
-        newlyArrived.push(checkIn.id);
-      }
-    }
-    knownIds.current = nextKnown;
+    setHighlightedIds((prev) => new Set([...prev, ...flashing]));
 
-    if (newlyArrived.length === 0) return;
-
-    setHighlightedIds((prev) => {
-      const next = new Set(prev);
-      newlyArrived.forEach((id) => next.add(id));
-      return next;
-    });
-
-    newlyArrived.forEach((id) => {
+    flashing.forEach((id) => {
       const existingTimer = timers.current.get(id);
       if (existingTimer) clearTimeout(existingTimer);
       const timer = setTimeout(() => {
@@ -124,7 +122,7 @@ export interface OffscreenArrivalIndicator {
   onClick: () => void;
 }
 
-// Drives the small floating button that says "a new check-in just landed
+// Drives the small floating button that says "a station just landed
 // outside the visible area of this table". Deliberately does NOT reuse
 // `highlightedCheckInIds`'s own lifetime for the indicator's visibility --
 // that set expires each id on its own independent timer (see
@@ -159,13 +157,10 @@ export function useOffscreenArrivalIndicator<T extends HTMLElement>(
   useEffect(() => {
     const container = containerRef.current;
     const current = highlightedCheckInIds ?? new Set<number>();
-    const justArrived: number[] = [];
-    current.forEach((id) => {
-      if (!seenRef.current.has(id)) {
-        seenRef.current.add(id);
-        justArrived.push(id);
-      }
-    });
+    const justArrived = [...current].filter((id) => !seenRef.current.has(id));
+    // Only what is flashing now: a station that checked in earlier is
+    // announced again when it returns from Away.
+    seenRef.current = new Set(current);
     if (!container || justArrived.length === 0) return;
 
     if (!observerRef.current) {
@@ -185,6 +180,7 @@ export function useOffscreenArrivalIndicator<T extends HTMLElement>(
     }
 
     justArrived.forEach((id) => {
+      dismiss(id); // one still announced from a moment ago starts over
       const rowEl = rowElRefs.current.get(id);
       const direction = rowEl ? getOffscreenDirection(container, rowEl) : 'below';
       if (!direction) return; // already visible -- nothing to announce

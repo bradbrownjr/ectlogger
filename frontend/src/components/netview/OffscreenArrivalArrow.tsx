@@ -9,8 +9,8 @@ interface OffscreenArrivalArrowProps {
   onClick: () => void;
 }
 
-// Floating button announcing "a self check-in just landed outside the
-// visible area of this table" -- click scrolls it into view. Shared by
+// Floating button announcing "a station just checked in, or came back,
+// outside the visible area of this table" -- click scrolls it into view. Shared by
 // CheckInTable.tsx and CheckInMobileList.tsx (previously two near-verbatim
 // copies that had all three of the same bugs). Must be rendered inside a
 // non-scrolling `position: relative` wrapper placed AROUND the table's own
@@ -23,7 +23,7 @@ interface OffscreenArrivalArrowProps {
 const OffscreenArrivalArrow: React.FC<OffscreenArrivalArrowProps> = ({ visible, direction, onClick }) => (
   <IconButton
     onClick={onClick}
-    aria-label={`Scroll to new check-in ${direction === 'above' ? 'above' : 'below'} the visible area`}
+    aria-label={`Scroll to the station ${direction === 'above' ? 'above' : 'below'} the visible area`}
     sx={{
       position: 'absolute',
       [direction === 'above' ? 'top' : 'bottom']: 6,

@@ -526,7 +526,7 @@ async def test_migration_makes_one_initial_row_per_item_from_the_register(tmp_pa
                                      "usual_location FROM team_assets")).mappings():
             before[row["id"]] = dict(row)
     with engine.begin() as conn:
-        command.upgrade(alembic_config(conn), "head")
+        command.upgrade(alembic_config(conn), "0067")  # 0068 drops held_note
     with engine.connect() as conn:
         made = conn.execute(text("SELECT asset_id, kind, to_kind, to_membership_id, to_location_id, to_place, "
                                  "to_kit_id, from_kind, from_membership_id, from_register, note, happened_at "
@@ -789,8 +789,7 @@ async def test_a_typed_place_is_hidden_from_teammates_but_marked_recorded(client
     assert mate["assignment"]["place_hidden"] is False
 
 
-async def test_no_handoff_writes_the_plain_held_note(client, db):
-    """The note goes on the event (encrypted), never into team_assets.held_note."""
+async def test_the_newest_handoffs_note_is_read_from_its_event(client, db):
     w = await build(db)
     radio = await add(client, w, name="Radio", held_by_membership_id=w.m["holder"], held_note=SECRET_NOTE)
     kit = await add(client, w, name="Kit", category="kit", usual_location="EMA office")
@@ -800,9 +799,6 @@ async def test_no_handoff_writes_the_plain_held_note(client, db):
     assert r.status_code == 201, r.text
     r = await post(client, w, kit, "transfer", to={"kind": "member", "membership_id": w.m["other"]}, note=SECRET_NOTE)
     assert r.status_code == 201, r.text
-    stored = (await db.execute(text("SELECT held_note FROM team_assets"))).scalars().all()
-    assert stored and all(value is None for value in stored)
-    # Staff still read the newest handoff's note, from the event.
     assert (await get(client, w, radio))["held_note"] == SECRET_NOTE
     assert (await get(client, w, radio, who="other"))["held_note"] is None
     await consistent(db)

@@ -53,11 +53,13 @@ This covers check-ins, one at a time or from [Speed entry](/docs/net-control/spe
 
 A new check-in flashes its row gold for a couple of seconds when it arrives, whether the station checked itself in from the app or you or another logger typed it in. The list's sort can put a new row somewhere you weren't looking, such as a mobile station at the top, and the flash shows where it went. Your own check-in doesn't flash.
 
-If the new row lands outside the part of the list you can see, a round arrow button appears at the top or bottom edge of the list, pointing toward it. Click it to scroll the station into view; it goes away once you've seen the row.
+A station's row flashes the same way when it returns from **Away**, so you can see who to call again.
+
+If the row lands outside the part of the list you can see, a round arrow button appears at the top or bottom edge of the list, pointing toward it. Click it to scroll the station into view; it goes away once you've seen the row.
 
 If the list is scrolled to its end, it scrolls by itself to keep the newest station in view. Scroll up and it stays where you put it; scroll back to the end and it follows again. It waits while you're editing a row or moving the mouse over the list, so a row doesn't move as you click it.
 
-Every viewer sees the flash, and nothing flashes when you open or reload the net.
+Every viewer sees the flash, and rows don't flash when you open or reload the net.
 
 ## Sorting the list
 

@@ -93,7 +93,7 @@ def person_label(person):
 
 
 def _handoff_note(event):
-    """The note of the handoff that put an item with a member, as the cache's held_note used to hold it."""
+    """The note of the handoff that put an item with a member."""
     return event.note if event is not None and event.to_kind == "member" else None
 
 
@@ -285,7 +285,7 @@ async def _responses(db, team_id, access, assets, items, model=S.TeamAssetRespon
             usual_location_id=place_id if place_name is not None else None,
             usual_location_name=place_name, usual_location_archived=place_archived,
             serial_number=item.serial_number if details else None,
-            # The newest handoff's note, read from its (encrypted) event; team_assets.held_note is no longer written.
+            # The newest handoff's note, read from its (encrypted) event.
             held_note=_handoff_note(events.get(item.id)) if details else None,
             notes=item.notes if details else None,
             created_at=item.created_at, updated_at=item.updated_at, version=item.version,

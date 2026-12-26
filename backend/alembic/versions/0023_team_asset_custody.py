@@ -122,6 +122,9 @@ def upgrade() -> None:
             batch_op.create_index(batch_op.f('ix_team_asset_custody_events_team_id'), ['team_id'], unique=False)
             batch_op.create_index(batch_op.f('ix_team_asset_custody_events_to_membership_id'), ['to_membership_id'], unique=False)
 
+    # A database built from the models is past 0068, which drops the note: it has no register to read.
+    if "held_note" not in {c["name"] for c in sa.inspect(bind).get_columns("team_assets")}:
+        return
     _initial_rows(bind)
     # The handoff note now lives only on the event, encrypted; the plain copy on the asset goes.
     bind.execute(sa.text("UPDATE team_assets SET held_note = NULL"))

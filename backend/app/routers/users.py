@@ -23,6 +23,7 @@ from app.logger import logger
 from app.utils import AVATAR_DIR, user_callsigns
 from app.services.live_location import live_location_display
 from app.services import account_merge
+from app.services.account_delete import forget_account
 from app.services.account_duplicates import find_possible_duplicates
 from app.services.callsign_people import claim_and_queue_notices, find_user_by_callsign, revert_all_claims, revert_callsign_claim
 from app.band_utils import band_from_frequency_string
@@ -1139,36 +1140,19 @@ async def delete_user(
     # doesn't enforce the foreign keys, so they would otherwise keep pointing
     # at a user id that no longer exists.
     template_ids = await revert_all_claims(db, user, current_user)
-    # And drop its claim records: SQLite reuses the id, and a later account
-    # given it would inherit them (a reverted claim blocks taking over).
-    from app.models import CallsignClaim
-    await db.execute(sql_delete(CallsignClaim).where(CallsignClaim.user_id == user.id))
-    # SQLite doesn't enforce the CASCADE either, and a backup address left
-    # behind would keep signing in to whatever account reuses the id.
-    await db.execute(sql_delete(UserEmail).where(UserEmail.user_id == user.id))
-    # Same for a linked Google/Microsoft sign-in, and any unused sign-in code.
-    from app.models import ProviderSignInCode, UserIdentity
-    await db.execute(sql_delete(UserIdentity).where(UserIdentity.user_id == user.id))
-    await db.execute(sql_delete(ProviderSignInCode).where(ProviderSignInCode.user_id == user.id))
-    # Its starred schedules too, or the account that reuses the id has them.
-    from app.models import ScheduleFavorite
-    await db.execute(sql_delete(ScheduleFavorite).where(ScheduleFavorite.user_id == user.id))
-    # And its closed training banners, for the same reason.
-    from app.models import TrainingBannerDismissal
-    await db.execute(sql_delete(TrainingBannerDismissal).where(TrainingBannerDismissal.user_id == user.id))
-    # Its number for texts, and what it agreed to.
-    from app.teams.texting import forget_account
-    await forget_account(db, user.id)
     # Its team memberships stay on their rosters as records with no account
     # (app/teams/accounts.py), or the account that reuses the id joins them.
     from app.teams.accounts import unlink_deleted_account
     await unlink_deleted_account(db, user, current_user)
-    await db.flush()
+    # Then everything else that names it, found from the models.
+    template_ids |= await forget_account(db, user)
     await forget_user(db, user.id)
     record_event(db, "user.deleted", current_user, target_type="user", target_label=user_label(user),
                  details={"email": user.email, "callsign": user.callsign or user.banned_callsign})
     await db.delete(user)
     await db.commit()
+    # Its profile picture, saved under the id the next account may get.
+    (AVATAR_DIR / f"{user_id}.jpg").unlink(missing_ok=True)
     await _resync_after_revert(db, template_ids)
     return None
 

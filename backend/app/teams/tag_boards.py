@@ -59,8 +59,7 @@ async def get_board(db, team_id, board_id):
 
 
 def activity_url(team_id, board_id):
-    """The one spelling for a link sent out of the app. The app still opens
-    the earlier ?tab=activities and ?tab=board (utils/activities.ts)."""
+    """The one spelling for a link sent out of the app."""
     return f"{settings.frontend_url.rstrip('/')}/teams/{team_id}/activities/{board_id}"
 
 
@@ -559,6 +558,7 @@ async def open_board(db, access, user, data, *, plan=None):
         if linked is None:
             raise HTTPException(422, "Choose a net linked to this team.")
     fields = data.model_dump(exclude={"place", "purposes", "notes", "seen_open_ids", "training_session"})
+    fields["is_meeting"] = data.is_meeting
     if data.check_minutes is None:
         # People sitting in a room are never overdue.
         fields["check_minutes"] = 0 if data.is_meeting else access.tag_board_check_minutes

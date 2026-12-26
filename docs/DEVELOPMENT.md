@@ -2040,6 +2040,18 @@ shared `auth.signed_in` IP. The rule was set from production's accounts on
 /suffix alone flagged the WS1EC station accounts; with the rule above it finds 5
 pairs, all real. Fetched with the users list but not on its 30 s background poll.
 
+**Deleting an account** (`services/account_delete.py::forget_account`, after
+`teams/accounts.py::unlink_deleted_account`) reads the same foreign keys. A row whose
+account column can't be null, or is declared `ON DELETE CASCADE`, goes; any other
+column is set to null. So a new column naming an account needs a foreign key, and its
+`nullable`/`ondelete` decide what a delete does. Net roles on a net that ended become
+a `NetCallsignRole` (credit only), rotations are re-anchored, and a swap to the
+account is deleted, because a swap with no replacement means a cancelled night.
+Until 2026-12-26 the route listed tables by hand and missed net roles, staff,
+rotations and admin sessions, which the next account given the id could have had.
+Deleting 160 accounts from a copy of production's database left nothing behind.
+Tests: `tests/test_account_delete.py`.
+
 **Account ids can be reused, so every token that names one is dated.** `users`
 has no `AUTOINCREMENT`, so SQLite gives the next new account the highest id again
 once that account is deleted or merged away. A sign-in token carries only `sub`
@@ -3065,8 +3077,7 @@ work session, and "tag board" for the live view inside it. In code both are a
 - `may_log_meeting` (**Add a past activity**, any kind) is for team administrators
   and whole-team roster managers, whatever `tag_board.who_may_open` says.
 - `tag_boards.activity_url` and `utils/activities.ts::activityPath` spell the
-  address, `/teams/{id}/activities/{board}`. The older `?tab=activities&activity=` and
-  `?tab=board&board=` still open (`movedActivityPath`), for links and QR codes already out.
+  address, `/teams/{id}/activities/{board}`.
 
 Tests: `backend/tests/test_teams_activities.py`, `frontend/src/utils/activities.test.ts`.
 `backend/tests/test_teams_presence_gate.py` attacks all of it. Its `problems()`
