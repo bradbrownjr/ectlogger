@@ -536,6 +536,8 @@ What keeps it that way:
 - `useNetData` keeps the object of every check-in the server sent back unchanged (`utils/reuseUnchanged.ts`), so one new station redraws one row.
 - Only the list for the current width is drawn.
 
+A heading's sort happens in the same hook (`checkInListSort.ts::sortStationRows`), after the search box and filters, so every list and its row numbers agree. It reads what each cell shows: a new column sorts by its field name with no change, unless its cell shows something other than the stored value, as Status, Site and Time do.
+
 ## Stations, rechecks and logged contacts
 
 Every check-in, recheck included, is its own `CheckIn` row, because each is a

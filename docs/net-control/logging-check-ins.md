@@ -1,10 +1,10 @@
 ---
 title: Logging check-ins
-summary: Adding a station, editing a row in place, fixing a misheard callsign or a missed frequency, marking a channel offline, checking someone in in person, removing and blocking a station that shouldn't be on the net, and logging a station with no account.
+summary: Adding a station, sorting the list, editing a row in place, fixing a misheard callsign or a missed frequency, marking a channel offline, checking someone in in person, removing and blocking a station that shouldn't be on the net, and logging a station with no account.
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-10-23
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/logging-check-ins/
@@ -40,7 +40,17 @@ A new check-in flashes its row gold for a couple of seconds when it arrives, whe
 
 If the new row lands outside the part of the list you can see, a round arrow button appears at the top or bottom edge of the list, pointing toward it. Click it to scroll the station into view; it goes away once you've seen the row.
 
+If the list is scrolled to its end, it scrolls by itself to keep the newest station in view. Scroll up and it stays where you put it; scroll back to the end and it follows again. It waits while you're editing a row or moving the mouse over the list, so a row doesn't move as you click it.
+
 Every viewer sees the flash, and nothing flashes when you open or reload the net.
+
+## Sorting the list
+
+The list opens in the net's order: net control first, then everyone else in the order they checked in. Click a column heading to sort by it, and again to reverse it. A third click goes back to the net's order, and so does a click on **#**.
+
+**Callsign** sorts by the whole callsign first, and the second click sorts by suffix, so KC1JMH is under J. That helps when the suffix is all you copied.
+
+Only your own view changes. Each station keeps its number from the net's order, stations with nothing in that column go last, and the report and exports aren't affected. The list doesn't follow new check-ins while it's sorted, but the arrow still points to them. Reloading the page goes back to the net's order.
 
 ### Who's online
 

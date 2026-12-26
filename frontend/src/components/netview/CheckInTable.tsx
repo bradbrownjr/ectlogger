@@ -1,10 +1,11 @@
-import { liveRowNumbers } from '../../utils/logRevision';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fieldLabel, shownDetailFields } from '../../utils/checkInFields';
 import { Box, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip } from '@mui/material';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PictureInPictureAltIcon from '@mui/icons-material/PictureInPictureAlt';
-import { useOffscreenArrivalIndicator } from './sneakInHighlight';
+import { useFollowArrivals, useOffscreenArrivalIndicator } from './sneakInHighlight';
+import CheckInHeading, { RowNumberHeading } from './CheckInHeading';
+import { ListOrder } from '../../hooks/useCheckInListData';
 import OffscreenArrivalArrow from './OffscreenArrivalArrow';
 import { netHasSites } from './SiteField';
 import { StationRow } from '../../utils/stationRows';
@@ -28,6 +29,7 @@ interface CheckInTableProps extends CheckInRowSharedProps {
   // One row per station per place (utils/stationRows.ts), filtered and
   // sorted by the page. Each row's own check-ins are its timeline.
   stationRows: StationRow<any>[];
+  listOrder: ListOrder;
   onlineUserIds: number[];
   activeSpeakerId: number | null;
   // When true, render for the popped-out floating window: no mobile-hide media
@@ -51,6 +53,7 @@ interface CheckInTableProps extends CheckInRowSharedProps {
 const CheckInTable: React.FC<CheckInTableProps> = ({
   net,
   stationRows,
+  listOrder,
   netRoles,
   ncsRoles,
   user,
@@ -121,7 +124,6 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
     net, user, canManage, canReportCanHear, canEditOwn: !!onEditOwnCheckIn,
   })[slot])).join(' ');
   const tableSlots = useMemo(() => slotNames.split(' ').filter(Boolean) as ActionSlot[], [slotNames]);
-  const rowNumbers = useMemo(() => liveRowNumbers(stationRows), [stationRows]);
 
   // Which stations have their timeline open, by station key.
   const [openTimelines, setOpenTimelines] = useState<Set<string>>(new Set());
@@ -157,6 +159,7 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
     else rowElRefs.current.delete(checkInId);
   }, []);
   const offscreenArrival = useOffscreenArrivalIndicator(containerRef, rowElRefs, highlightedCheckInIds);
+  useFollowArrivals(containerRef, { stationRows, listOrder, paused: inlineEditingId !== null });
 
   // Outer container styling differs by placement. Attached: hidden on mobile
   // (CheckInMobileList shows instead) with a fully-rounded border. Detached:
@@ -211,38 +214,38 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                 <Table size="small" sx={{ borderCollapse: 'collapse' }}>
                   <TableHead sx={{ position: 'sticky', top: 0, backgroundColor: 'background.default', zIndex: 1 }}>
                     <TableRow>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>#</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>Status</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>Callsign *</TableCell>
-                      {net?.field_config?.name?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, 'name')} {net.field_config.name.required && '*'}</TableCell>}
-                      {showSite && <TableCell sx={{ whiteSpace: 'nowrap' }}>Site</TableCell>}
-                      {net?.field_config?.location?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, 'location')} {net.field_config.location.required && '*'}</TableCell>}
+                      <RowNumberHeading listOrder={listOrder} />
+                      <CheckInHeading field="status" listOrder={listOrder}>Status</CheckInHeading>
+                      <CheckInHeading field="callsign" listOrder={listOrder}>Callsign *</CheckInHeading>
+                      {net?.field_config?.name?.enabled && <CheckInHeading field="name" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'name')} {net.field_config.name.required && '*'}</CheckInHeading>}
+                      {showSite && <CheckInHeading field="site" listOrder={listOrder}>Site</CheckInHeading>}
+                      {net?.field_config?.location?.enabled && <CheckInHeading field="location" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'location')} {net.field_config.location.required && '*'}</CheckInHeading>}
                       {/* Spotter # through Notes, as the net has them on (utils/checkInFields.ts) */}
                       {detailFields.map((field) => (
-                        <TableCell key={field} sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, field)} {isFieldRequired(field) && '*'}</TableCell>
+                        <CheckInHeading key={field} field={field} listOrder={listOrder}>{fieldLabel(fieldDefinitions, field)} {isFieldRequired(field) && '*'}</CheckInHeading>
                       ))}
                       {/* Custom fields */}
                       {getEnabledCustomFields().map((field) => (
-                        <TableCell key={field.name} sx={{ whiteSpace: 'nowrap' }}>
+                        <CheckInHeading key={field.name} field={`custom_${field.name}`} listOrder={listOrder}>
                           {field.label} {isFieldRequired(field.name) && '*'}
-                        </TableCell>
+                        </CheckInHeading>
                       ))}
                       {net?.topic_of_week_enabled && (
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <CheckInHeading field="topic_response" listOrder={listOrder}>
                           <Tooltip title={net.topic_of_week_prompt ? `Topic of the Week: ${net.topic_of_week_prompt}` : 'No topic set yet'}>
                             <span>Topic</span>
                           </Tooltip>
-                        </TableCell>
+                        </CheckInHeading>
                       )}
                       {net?.poll_enabled && (
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <CheckInHeading field="poll_response" listOrder={listOrder}>
                           <Tooltip title={net.poll_question ? `Poll: ${net.poll_question}` : 'No poll set yet'}>
                             <span>Poll</span>
                           </Tooltip>
-                        </TableCell>
+                        </CheckInHeading>
                       )}
-                      {showRelayedBy && <TableCell sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, 'relayed_by')}</TableCell>}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>Time</TableCell>
+                      {showRelayedBy && <CheckInHeading field="relayed_by" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'relayed_by')}</CheckInHeading>}
+                      <CheckInHeading field="time" listOrder={listOrder}>Time</CheckInHeading>
                       <TableCell
                         sx={{
                           whiteSpace: 'nowrap',
@@ -286,11 +289,11 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                   </TableHead>
                   <TableBody>
                   {/* Existing check-ins: one row per station per place */}
-                  {stationRows.map((group, index) => (
+                  {stationRows.map((group) => (
                     <CheckInTableRow
                       key={group.key}
                       group={group}
-                      rowNumber={rowNumbers[index]}
+                      rowNumber={listOrder.numbers.get(group.key) ?? null}
                       isActiveSpeaker={group.row.id === activeSpeakerId}
                       isOnline={!!group.row.user_id && onlineUserIds.includes(group.row.user_id)}
                       hasHeardReports={group.rows.some((r) => canHearReporterCheckInIds.includes(r.id))}

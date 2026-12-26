@@ -204,9 +204,10 @@ const NetPaneWindow: React.FC = () => {
   const {
     stationRoles, ncsRoles,
     getStatusIcon, getStatusTooltip, getStatusLabel, getNcsIcon,
-    getNcsColor, getNcsColorForFrequency, getEnabledCustomFields, isFieldRequired, showRelayedBy, stationRows,
+    getNcsColor, getNcsColorForFrequency, getEnabledCustomFields, isFieldRequired, showRelayedBy, stationRows, listOrder,
   } = useCheckInListData({
     net, checkIns, channelMarks, netRoles, callsignRoles, fieldDefinitions, frequencyIds: filteredFrequencyIds,
+    sites: siteCoverage.sites,
   });
   const keepIdentity = useLatestHandlers<CheckInActions>();
 
@@ -426,6 +427,7 @@ const NetPaneWindow: React.FC = () => {
         detached
         net={net}
         stationRows={stationRows}
+        listOrder={listOrder}
         netRoles={stationRoles}
         ncsRoles={ncsRoles}
         user={user}

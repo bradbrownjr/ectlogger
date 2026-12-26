@@ -1544,9 +1544,10 @@ const NetView: React.FC = () => {
   const {
     stationRoles, ncsRoles, staffRoleRank,
     getStatusIcon, getStatusTooltip, getStatusLabel, getNcsIcon,
-    getNcsColor, getNcsColorForFrequency, getEnabledCustomFields, isFieldRequired, showRelayedBy, stationRows,
+    getNcsColor, getNcsColorForFrequency, getEnabledCustomFields, isFieldRequired, showRelayedBy, stationRows, listOrder,
   } = useCheckInListData({
     net, checkIns, channelMarks, netRoles, callsignRoles, fieldDefinitions, searchQuery, frequencyIds: filteredFrequencyIds,
+    sites: siteCoverage.sites,
   });
   // Row handlers that keep one identity, so the list isn't redrawn with the page
   const keepIdentity = useLatestHandlers<CheckInActions & Record<
@@ -2023,6 +2024,7 @@ const NetView: React.FC = () => {
               {isMdUp && <CheckInTable
                 net={net}
                 stationRows={stationRows}
+                listOrder={listOrder}
                 netRoles={stationRoles}
                 ncsRoles={ncsRoles}
                 user={user}
@@ -2075,6 +2077,7 @@ const NetView: React.FC = () => {
               sites={siteCoverage.sites}
               net={net}
               stationRows={stationRows}
+              listOrder={listOrder}
               netRoles={stationRoles}
               ncsRoles={ncsRoles}
               user={user}
@@ -2757,6 +2760,7 @@ const NetView: React.FC = () => {
                 detached
                 net={net}
                 stationRows={stationRows}
+                listOrder={listOrder}
                 netRoles={stationRoles}
                 ncsRoles={ncsRoles}
                 user={user}

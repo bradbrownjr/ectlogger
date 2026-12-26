@@ -1,5 +1,6 @@
 import { keyframes } from '@mui/system';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ListOrder } from '../../hooks/useCheckInListData';
 
 // ========== SNEAK-IN HIGHLIGHT ==========
 // Draws a brief attention flash on a check-in row when it arrives, so
@@ -177,7 +178,9 @@ export function useOffscreenArrivalIndicator<T extends HTMLElement>(
             if (!Number.isNaN(id)) dismiss(id);
           });
         },
-        { root: container, threshold: 0.95 },
+        // Seen means seen top to bottom. The side margin keeps a table wider
+        // than its container from counting: such a row is never 95% in view.
+        { root: container, rootMargin: '0px 10000px', threshold: 0.95 },
       );
     }
 
@@ -217,4 +220,95 @@ export function useOffscreenArrivalIndicator<T extends HTMLElement>(
       dismiss(latest.id);
     },
   };
+}
+
+// ========== FOLLOWING NEW CHECK-INS ==========
+// Keeps a list that is scrolled to its end at its end as stations check in,
+// the way chat does, so nobody has to keep scrolling to see the newest one
+// (GitHub #28, realkinetix). Scrolled anywhere else, the list stays put and
+// the arrow above says where the new station went; scrolling back to the end
+// picks it up again. A list short enough to need no scrolling is at its end,
+// so a net followed from the start stays followed.
+//
+// It never moves the list while a row is being edited, while a menu opened
+// from a row is up, or just after the pointer moved over the list, since the
+// row about to be clicked would slide out from under it. It does nothing in
+// a list sorted by a heading, where the newest station isn't at the end.
+
+// Within about a row of the end counts as the end.
+const END_MARGIN_PX = 40;
+const POINTER_QUIET_MS = 1500;
+
+export const isAtEnd = (el: { scrollHeight: number; scrollTop: number; clientHeight: number }): boolean =>
+  el.scrollHeight - el.scrollTop - el.clientHeight <= END_MARGIN_PX;
+
+export function useFollowArrivals(
+  containerRef: React.RefObject<HTMLElement>,
+  { stationRows, listOrder, paused }: { stationRows: unknown[]; listOrder: ListOrder; paused: boolean },
+): void {
+  const { newestCheckInId } = listOrder;
+  const sorted = listOrder.sort !== null;
+  // Whether the viewer was at the end before the list last grew, and how far
+  // down that was.
+  const atEnd = useRef(false);
+  const endTop = useRef(0);
+  // An arrival that wasn't followed for one of the reasons above. The viewer
+  // didn't scroll away, so the next one is still followed.
+  const held = useRef(false);
+  const newestSeen = useRef(0);
+  const rowsSeen = useRef(stationRows);
+  const pointerMovedAt = useRef(-Infinity);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (isAtEnd(el)) {
+        atEnd.current = true;
+        endTop.current = el.scrollTop;
+        held.current = false;
+      } else if (el.scrollTop < endTop.current - END_MARGIN_PX) {
+        // More than a row back up is the viewer leaving the end. Less is the
+        // browser making room for a row being edited.
+        atEnd.current = false;
+        held.current = false;
+      }
+    };
+    const onPointer = () => { pointerMovedAt.current = performance.now(); };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('pointermove', onPointer, { passive: true });
+    el.addEventListener('pointerdown', onPointer, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('pointermove', onPointer);
+      el.removeEventListener('pointerdown', onPointer);
+    };
+  }, [containerRef]);
+
+  // Before the browser paints, so the new row is never seen below the edge
+  // and the arrow has nothing to announce.
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    // The first load isn't an arrival: a net opens at the top of its list.
+    const arrived = newestSeen.current > 0 && newestCheckInId > newestSeen.current;
+    newestSeen.current = newestCheckInId;
+    const rowsChanged = rowsSeen.current !== stationRows;
+    rowsSeen.current = stationRows;
+    if (!arrived || sorted) {
+      // Other rows now, from a search or a filter: look again. Not while a
+      // row is being edited: its editor makes the list longer, and the viewer
+      // hasn't moved.
+      if (sorted || (rowsChanged && !paused && !held.current)) {
+        atEnd.current = isAtEnd(el);
+        endTop.current = el.scrollTop;
+        held.current = false;
+      }
+      return;
+    }
+    if (!atEnd.current) return;
+    held.current = paused || performance.now() - pointerMovedAt.current < POINTER_QUIET_MS
+      || el.querySelector('[aria-expanded="true"]') !== null;
+    if (!held.current) el.scrollTop = el.scrollHeight;
+  }, [containerRef, stationRows, newestCheckInId, sorted, paused]);
 }

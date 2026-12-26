@@ -1391,6 +1391,25 @@ yourself), and the very first population of the check-in list (page load,
 reconnect, net switch) never flashes either — only genuinely new arrivals
 after a baseline is established do.
 
+**The list follows new check-ins only from its end** (`useFollowArrivals`, GitHub
+#28), as chat does. Scrolled anywhere else it stays put and the arrow points the
+way. It never moves while a row is being edited, a row's menu is open, or the
+pointer has just moved over the list. There is no setting for it.
+
+## Sorting the Check-In List by a Heading
+
+Every heading but Actions sorts the viewer's own list (`CheckInHeading.tsx`,
+GitHub #29), on the desktop, phone and popped-out lists alike:
+
+- A heading's clicks go through its orders and then back to the net's own order,
+  because the net's order (net control first) is not a column. A click on # goes
+  straight back.
+- The arrow is drawn on the sorted column only (`hideSortIcon`). MUI otherwise
+  holds an empty arrow's width in every column, and this table is wide already.
+- A row's number stays its number in the net's order.
+- The order isn't saved, so a reload never opens a live net in an order that
+  hides who just checked in.
+
 ---
 
 ## What's New / Changelog (`frontend/src/changelog.json`)

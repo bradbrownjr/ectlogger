@@ -1,8 +1,9 @@
-import { liveRowNumbers } from '../../utils/logRevision';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, shownDetailFields } from '../../utils/checkInFields';
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import { useOffscreenArrivalIndicator } from './sneakInHighlight';
+import { useFollowArrivals, useOffscreenArrivalIndicator } from './sneakInHighlight';
+import CheckInHeading, { RowNumberHeading } from './CheckInHeading';
+import { ListOrder } from '../../hooks/useCheckInListData';
 import OffscreenArrivalArrow from './OffscreenArrivalArrow';
 import { StationRow } from '../../utils/stationRows';
 import CheckInMobileRow, { MobileRowSharedProps } from './CheckInMobileRow';
@@ -20,6 +21,7 @@ interface CheckInMobileListProps extends MobileRowSharedProps {
   fieldDefinitions?: { name: string; label?: string | null }[];
   // One row per station per place (utils/stationRows.ts), same as the desktop table.
   stationRows: StationRow<any>[];
+  listOrder: ListOrder;
   onlineUserIds: number[];
   activeSpeakerId: number | null;
   isFieldRequired: (fieldName: string) => boolean;
@@ -36,6 +38,7 @@ interface CheckInMobileListProps extends MobileRowSharedProps {
 const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
   net,
   stationRows,
+  listOrder,
   netRoles,
   ncsRoles,
   user,
@@ -83,7 +86,6 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
     + (net?.topic_of_week_enabled ? 1 : 0) + (net?.poll_enabled ? 1 : 0) + (showRelayedBy ? 1 : 0) + (showActions ? 1 : 0);
   // Which stations have their timeline open, by station key.
   const [openTimelines, setOpenTimelines] = useState<Set<string>>(new Set());
-  const rowNumbers = useMemo(() => liveRowNumbers(stationRows), [stationRows]);
   const toggleTimeline = useCallback((key: string) => setOpenTimelines((prev) => {
     const next = new Set(prev);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -123,6 +125,7 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
     else rowElRefs.current.delete(checkInId);
   }, []);
   const offscreenArrival = useOffscreenArrivalIndicator(containerRef, rowElRefs, highlightedCheckInIds);
+  useFollowArrivals(containerRef, { stationRows, listOrder, paused: false });
 
   return (
     <Box sx={{ position: 'relative', display: { xs: 'block', md: 'none' }, maxHeight: 400 }}>
@@ -158,24 +161,24 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
       <Table size="small">
         <TableHead sx={{ position: 'sticky', top: 0, backgroundColor: 'background.default', zIndex: 1 }}>
           <TableRow>
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>#</TableCell>
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>Status</TableCell>
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>Callsign *</TableCell>
-            {net?.field_config?.name?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, 'name')} {net.field_config.name.required && '*'}</TableCell>}
-            {net?.field_config?.location?.enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, 'location')} {net.field_config.location.required && '*'}</TableCell>}
+            <RowNumberHeading listOrder={listOrder} />
+            <CheckInHeading field="status" listOrder={listOrder}>Status</CheckInHeading>
+            <CheckInHeading field="callsign" listOrder={listOrder}>Callsign *</CheckInHeading>
+            {net?.field_config?.name?.enabled && <CheckInHeading field="name" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'name')} {net.field_config.name.required && '*'}</CheckInHeading>}
+            {net?.field_config?.location?.enabled && <CheckInHeading field="location" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'location')} {net.field_config.location.required && '*'}</CheckInHeading>}
             {/* Spotter # through Notes, as the net has them on (utils/checkInFields.ts) */}
             {shownDetailFields(net?.field_config).map((field) => (
-              <TableCell key={field} sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, field)} {isFieldRequired(field) && '*'}</TableCell>
+              <CheckInHeading key={field} field={field} listOrder={listOrder}>{fieldLabel(fieldDefinitions, field)} {isFieldRequired(field) && '*'}</CheckInHeading>
             ))}
             {getEnabledCustomFields().map((field) => (
-              <TableCell key={field.name} sx={{ whiteSpace: 'nowrap' }}>
+              <CheckInHeading key={field.name} field={`custom_${field.name}`} listOrder={listOrder}>
                 {field.label} {isFieldRequired(field.name) && '*'}
-              </TableCell>
+              </CheckInHeading>
             ))}
-            {net?.topic_of_week_enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>Topic</TableCell>}
-            {net?.poll_enabled && <TableCell sx={{ whiteSpace: 'nowrap' }}>Poll</TableCell>}
-            {showRelayedBy && <TableCell sx={{ whiteSpace: 'nowrap' }}>{fieldLabel(fieldDefinitions, 'relayed_by')}</TableCell>}
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>Time</TableCell>
+            {net?.topic_of_week_enabled && <CheckInHeading field="topic_response" listOrder={listOrder}>Topic</CheckInHeading>}
+            {net?.poll_enabled && <CheckInHeading field="poll_response" listOrder={listOrder}>Poll</CheckInHeading>}
+            {showRelayedBy && <CheckInHeading field="relayed_by" listOrder={listOrder}>{fieldLabel(fieldDefinitions, 'relayed_by')}</CheckInHeading>}
+            <CheckInHeading field="time" listOrder={listOrder}>Time</CheckInHeading>
             {/* Actions column: staff only (see showActions) */}
             {showActions && (
               <TableCell
@@ -194,11 +197,11 @@ const CheckInMobileList: React.FC<CheckInMobileListProps> = ({
           </TableRow>
         </TableHead>
         <TableBody>
-          {stationRows.map((group, index) => (
+          {stationRows.map((group) => (
             <CheckInMobileRow
               key={group.key}
               group={group}
-              rowNumber={rowNumbers[index]}
+              rowNumber={listOrder.numbers.get(group.key) ?? null}
               isActiveSpeaker={group.row.id === activeSpeakerId}
               isOnline={!!group.row.user_id && onlineUserIds.includes(group.row.user_id)}
               hasHeardReports={group.rows.some((r) => canHearReporterCheckInIds.includes(r.id))}

@@ -1,8 +1,11 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { ListSort, nextListSort, sortStationRows } from '../components/netview/checkInListSort';
 import { buildStaffRoleRank, compareCheckInsByRole } from '../components/netview/checkInSort';
 import { getCheckInStatusHelpers, isPrimaryNcsCheckedIn } from '../components/netview/checkInStatusHelpers';
 import { ncsColorFor, ncsColorForFrequency } from '../components/netview/ncsColors';
 import { isRelayedByShown } from '../utils/checkInFields';
+import { CoverageSite } from '../utils/coverageSites';
+import { liveRowNumbers } from '../utils/logRevision';
 import { ChannelMark, visibleStationRows } from '../utils/stationRows';
 import { activeNcsRoles, CallsignRole, mergeStationRoles, roleMatchesCheckIn } from '../utils/stationRoles';
 
@@ -19,6 +22,20 @@ interface FieldDefinition {
   is_builtin: boolean;
   is_archived: boolean;
   sort_order: number;
+}
+
+// The order the viewer has the list in, and what goes with it.
+export interface ListOrder {
+  // Null while the list is in the net's own order.
+  sort: ListSort | null;
+  // A click on a heading; null goes back to the net's order.
+  onSort: (field: string | null) => void;
+  // Each station's number, by station key. Counted in the net's order
+  // whichever way the list is sorted; null on a deleted row.
+  numbers: Map<string, number | null>;
+  // The newest check-in's id, 0 with none. It goes up when a station checks
+  // in, whatever the search box and filters show (sneakInHighlight.ts).
+  newestCheckInId: number;
 }
 
 // ========== WHAT THE CHECK-IN LIST DRAWS ==========
@@ -41,10 +58,11 @@ interface CheckInListInput {
   searchQuery?: string;
   // The toolbar's frequency filter; empty shows every station.
   frequencyIds: number[];
+  sites: CoverageSite[];
 }
 
 export function useCheckInListData({
-  net, checkIns, channelMarks, netRoles, callsignRoles, fieldDefinitions, searchQuery = '', frequencyIds,
+  net, checkIns, channelMarks, netRoles, callsignRoles, fieldDefinitions, searchQuery = '', frequencyIds, sites,
 }: CheckInListInput) {
   const fieldConfig = net?.field_config;
   const mobileFirst = net?.mobile_priority_sort !== false;
@@ -100,15 +118,30 @@ export function useCheckInListData({
   // channels and its check-ins as a timeline (utils/stationRows.ts). It
   // replaced the "Hide duplicate rows" toggle, which kept only the newest
   // row per callsign and with it only the newest row's channel.
-  const stationRows = useMemo(() => visibleStationRows(checkIns, channelMarks, {
+  const netOrderRows = useMemo(() => visibleStationRows(checkIns, channelMarks, {
     searchQuery,
     frequencyIds,
     alwaysShow: (row) => ncsRoles.some((r) => roleMatchesCheckIn(r, row)),
     compare: (a, b) => compareCheckInsByRole(a as any, b as any, staffRoleRank, mobileFirst),
   }), [checkIns, channelMarks, searchQuery, frequencyIds, ncsRoles, staffRoleRank, mobileFirst]);
 
+  // The viewer's own order, by a heading they clicked (checkInListSort.ts).
+  const [sort, setSort] = useState<ListSort | null>(null);
+  const onSort = useCallback(
+    (field: string | null) => setSort((current) => (field === null ? null : nextListSort(current, field))), [],
+  );
+  const stationRows = useMemo(
+    () => sortStationRows(netOrderRows, sort, { sites, stationRoles }),
+    [netOrderRows, sort, sites, stationRoles],
+  );
+  const newestCheckInId = useMemo(() => checkIns.reduce((newest, row) => Math.max(newest, row.id), 0), [checkIns]);
+  const listOrder: ListOrder = useMemo(() => {
+    const numbers = liveRowNumbers(netOrderRows);
+    return { sort, onSort, newestCheckInId, numbers: new Map(netOrderRows.map((group, i) => [group.key, numbers[i]])) };
+  }, [netOrderRows, sort, onSort, newestCheckInId]);
+
   return {
     stationRoles, ncsRoles, staffRoleRank, ...statusHelpers, getNcsColor, getNcsColorForFrequency,
-    getEnabledCustomFields, isFieldRequired, showRelayedBy, stationRows,
+    getEnabledCustomFields, isFieldRequired, showRelayedBy, stationRows, listOrder,
   };
 }
