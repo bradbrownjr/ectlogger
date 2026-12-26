@@ -13,7 +13,7 @@ permalink: /docs/ROADMAP/
 # Roadmap
 
 *Last updated: 2026-12-26*  
-*Compiled from user feedback: AA1GM, KC1UIX, W1BKW, W1MTW, N1GSK, N1KWG, NA1T, KC1JMH*
+*Compiled from user feedback; see [Feedback Attribution](#feedback-attribution)*
 
 ## At a glance
 
@@ -900,7 +900,12 @@ its own rather than bundled into this.
 | KC1UIX — David Lounsbury | YCECT multi-repeater SKYWARN |
 | W1BKW — Brian Wall | Regular participant, ham.live nets |
 | W1MTW — Mark Carlson | Net participant (mobile user) |
-| N1GSK | Net participant (mobile user), Maine Dirigo Net |
+| N1GSK — George Kaczowka | Net participant (mobile user), Maine Dirigo Net |
 | N1KWG — Ken Geddes | NH ARES Assistant SEC (SKYWARN), Greater Manchester ARES |
 | NA1T — Steve | Emergency Coordinator, Greater Nashua ARES |
+| KC1HBM — Peter | Net control and feedback |
+| KD1OM — Steve Jordan | WSSM, accounts and schedules |
+| W1WNS — Wayne Maxwell | Net staff, WSSM |
+| WO1J — Peter Fulton | GYX SKYWARN |
+| realkinetix (GitHub) | Runs ECTLogger on their own server |
 | KC1JMH — Brad Brown | Developer / net manager / WSSM Club Secretary / Cumberland County ARES EC |

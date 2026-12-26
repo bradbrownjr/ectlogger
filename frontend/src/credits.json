@@ -1,8 +1,16 @@
 {
   "honorable_mentions": [
     { "callsign": "AA1GM", "name": "Joel Huntress" },
+    { "callsign": "KC1HBM", "name": "Peter" },
     { "callsign": "KC1UIX", "name": "David Lounsbury" },
+    { "callsign": "KD1OM", "name": "Steve Jordan" },
+    { "callsign": "N1GSK", "name": "George Kaczowka" },
+    { "callsign": "N1KWG", "name": "Ken Geddes" },
+    { "callsign": "NA1T", "name": "Steve" },
     { "callsign": "W1BKW", "name": "Brian Wall" },
-    { "callsign": "W1MTW", "name": "Mark Carlson" }
+    { "callsign": "W1MTW", "name": "Mark Carlson" },
+    { "callsign": "W1WNS", "name": "Wayne Maxwell" },
+    { "callsign": "WO1J", "name": "Peter Fulton" },
+    { "callsign": "realkinetix", "name": "on GitHub" }
   ]
 }
