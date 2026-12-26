@@ -1249,7 +1249,7 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
               <Typography variant="subtitle2" sx={{ mt: 2 }}>Muted for everyone</Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
                 {canManageCheckIns
-                  ? "Hides a station's messages live for every viewer in this net. Net control, logger, the net's owner, and admins can apply one — it doesn't carry over to the net's next occurrence."
+                  ? "Hides a station's messages live for every viewer in this net. Net control, logger, the net's manager, and admins can apply one. It doesn't carry over to the next net."
                   : "Hidden from every viewer in this net by staff."}
               </Typography>
               {netMutes.size === 0 ? (

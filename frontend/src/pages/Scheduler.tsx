@@ -951,7 +951,7 @@ const Scheduler: React.FC = () => {
                   <Typography variant="subtitle2" color="warning.main" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <WarningAmberIcon fontSize="small" /> Settings that differ (source values will be lost):
                   </Typography>
-                  <Box sx={{ bgcolor: 'warning.light', borderRadius: 1, p: 1.5, mb: 2, opacity: 0.9 }}>
+                  <Box sx={{ border: 1, borderColor: 'warning.main', borderRadius: 1, p: 1.5, mb: 2 }}>
                     {mergeConflictRows.map((c, i) => (
                       <Box key={i} sx={{ mb: i < mergeConflictRows.length - 1 ? 1 : 0 }}>
                         <Typography variant="body2" fontWeight="medium">
