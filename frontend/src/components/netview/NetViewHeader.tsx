@@ -46,6 +46,7 @@ import ImageLightbox from '../ImageLightbox';
 import { NetActions } from '../../utils/netActions';
 import type { TopicPollAction } from './NetControlDialogs';
 import { formatHeaderFrequencyChip, frequencyChipTooltip } from '../../utils/frequencyList';
+import { isLogDue } from '../../utils/netLog';
 import WatchersChip from './WatchersChip';
 import NetToolbarBar from './NetToolbarBar';
 import { getNetToolbarItems } from './netToolbarItems';
@@ -276,8 +277,9 @@ const NetViewHeader: React.FC<NetViewHeaderProps> = ({
       ...((net.log_revision || 0) > 0 ? [{ key: 'revisions', label: 'Revisions', Icon: HistoryIcon, onClick: () => setRevisionsOpen(true) }] : []),
       { key: 'csv', label: 'Check-ins CSV', Icon: DownloadIcon, onClick: onExportCSV },
       ...(onFixCheckOuts ? [{ key: 'check-out-times', label: 'Check-out times', Icon: MoreTimeIcon, onClick: onFixCheckOuts }] : []),
-      // Net control, once the log has gone out (a held log uses Send log)
-      ...(actions.close && !net.log_held_since ? [
+      // Net control, once the log has gone out (a held log uses Send log, one
+      // about to go Send now)
+      ...(actions.close && !net.log_held_since && !isLogDue(net) ? [
         { key: 'resend-log', label: 'Email log again', Icon: ForwardToInboxIcon, onClick: onResendLog },
       ] : []),
     ] : [],

@@ -7,7 +7,12 @@ import { Box, Typography } from '@mui/material';
 // archive reminder. One copy so the three can't drift apart. Callers add
 // their own title, the alternative they offer (Archive, Close & Archive),
 // and the buttons.
-const DeleteNetWarning: React.FC = () => (
+interface DeleteNetWarningProps {
+  // Closed a few minutes ago (utils/netLog.ts::isLogDue): its log hasn't gone out
+  logDue?: boolean;
+}
+
+const DeleteNetWarning: React.FC<DeleteNetWarningProps> = ({ logDue = false }) => (
   <>
     <Typography sx={{ mb: 2 }}>
       Deleting this net <strong>permanently destroys</strong> everything tied to it:
@@ -22,6 +27,7 @@ const DeleteNetWarning: React.FC = () => (
         </Typography>
       </li>
       <li><Typography variant="body2">Its report and ICS-309, which can't be produced again</Typography></li>
+      {logDue && <li><Typography variant="body2">Its log, which hasn't been emailed yet and won't be</Typography></li>}
     </Box>
     <Typography color="error" sx={{ mb: 2, fontWeight: 'bold' }}>
       This cannot be undone, not even by an admin.

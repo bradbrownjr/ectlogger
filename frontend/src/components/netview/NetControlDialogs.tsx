@@ -140,7 +140,8 @@ const NetControlDialogs: React.FC<NetControlDialogsProps> = ({
           ) : (
             <>
               <Typography sx={{ mt: 1.5 }}>
-                <strong>Close and send the log</strong> emails the log to subscribers and net control now.
+                <strong>Close and send the log</strong> emails the log to subscribers and net control after
+                5 minutes. Until then you can undo the close.
               </Typography>
               <Typography sx={{ mt: 1 }}>
                 <strong>Finish the log later</strong> holds the email while you add offline logs and fix entries.

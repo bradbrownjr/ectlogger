@@ -3,7 +3,7 @@ import io
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,8 +51,9 @@ from app.services.ics309_log import (
 from app.services.demo_nets import delete_after_from
 from app.services.log_corrections import lock_sent_log, record_check_in_changes
 from app.services.long_stays import RowChanges, load_rows, move_check_outs_to_end
-from app.services.net_claim import claim_net, claim_or_409
+from app.services.net_claim import NET_CHANGED, claim_net, claim_or_409
 from app.services.net_closure import close_net_and_notify
+from app.services.net_log_due import email_released_log, release_due_log
 from app.services.net_purge import purge_net
 from app.traffic.formatters import format_form
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
@@ -791,10 +792,12 @@ async def restore_net(
 @router.post("/{net_id}/archive", response_model=NetResponse)
 async def archive_net(
     net_id: int,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Archive a closed net"""
+    """Archive a closed net. A log still waiting to go out after the close
+    (services/net_log_due.py) goes now: whoever archives it is done."""
     result = await db.execute(
         select(Net).options(selectinload(Net.frequencies)).where(Net.id == net_id)
     )
@@ -813,8 +816,13 @@ async def archive_net(
     if net.log_held_since is not None:
         raise HTTPException(status_code=400, detail="Send this net's log before archiving it")
     
-    await claim_or_409(db, net)
-    net.status = NetStatus.ARCHIVED
+    waiting, closer_id = net.log_due_at is not None, net.log_due_user_id
+    if waiting:
+        if not await release_due_log(db, net, status=NetStatus.ARCHIVED):
+            raise HTTPException(status_code=409, detail=NET_CHANGED)
+    else:
+        await claim_or_409(db, net)
+        net.status = NetStatus.ARCHIVED
     record_net_event(db, "net.archived", current_user, net)
     await db.commit()
     await db.refresh(net, ['frequencies'])
@@ -830,6 +838,8 @@ async def archive_net(
             "status": "archived",
         }
     }, net_id)
+    if waiting:
+        background_tasks.add_task(email_released_log, db.bind, net_id, closer_id, net.close_recorded_at)
 
     return NetResponse.from_orm(net, signed_in=True)
 

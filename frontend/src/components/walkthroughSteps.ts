@@ -178,8 +178,8 @@ export const NET_CONTROL_STEPS: WalkthroughStep[] = [
     icon: 'close',
     title: 'Close the net',
     body:
-      'Close net ends check-ins and chat. Choose Close and send the log to email it now, or Finish the log later to ' +
-      'add offline logs first and send it when it is ready.',
+      'Close net ends check-ins and chat. Choose Close and send the log to email it after 5 minutes, in which you can ' +
+      'click Undo, or Finish the log later to add offline logs first and send it when it is ready.',
     learnMore: '/docs/net-control/closing-the-net/',
   },
   {

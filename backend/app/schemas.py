@@ -934,6 +934,12 @@ class CloseNetRequest(BaseModel):
     long_stays: List[LongStayAnswer] = Field(default_factory=list, max_length=1000)
 
 
+class ReopenNetRequest(BaseModel):
+    """POST /nets/{id}/reopen. undo: only if the closing log hasn't gone out
+    yet, so nobody was told the net closed (services/net_log_due.py)."""
+    undo: bool = False
+
+
 class SendLogRequest(BaseModel):
     """POST /nets/{id}/send-log. Same ncs_check_in_id as CloseNetRequest."""
     ncs_check_in_id: Optional[int] = None
@@ -1034,6 +1040,9 @@ class NetResponse(NetBase):
     # The app marks the report a draft and holds archive until it's cleared.
     log_held_since: Optional[datetime] = None
     log_sent_at: Optional[datetime] = None
+    # Closed a few minutes ago: when its log goes out, and until when the close
+    # can be undone with nobody emailed (services/net_log_due.py)
+    log_due_at: Optional[datetime] = None
     # Until when a closed net can be reopened (services/net_reopen.py)
     reopen_until: Optional[datetime] = None
     # Reopened after closing (services/net_reopen.py), and when the log this one replaces was sent
@@ -1154,6 +1163,7 @@ class NetResponse(NetBase):
             'closed_at': net.closed_at,
             'log_held_since': net.log_held_since,
             'log_sent_at': net.log_sent_at,
+            'log_due_at': net.log_due_at,
             'reopen_until': reopen_until(net),
             'reopened_at': net.reopened_at,
             'log_replaces_sent_at': net.log_replaces_sent_at,

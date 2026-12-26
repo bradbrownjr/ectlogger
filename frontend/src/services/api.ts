@@ -374,7 +374,8 @@ export const netApi = {
       ...(longStays?.endedAt ? { ended_at: longStays.endedAt } : {}),
     }),
   // Back on the air within 24 hours of closing (backend services/net_reopen.py).
-  reopen: (id: number) => api.post(`/nets/${id}/reopen`),
+  // undo: only while the closing log hasn't gone out, so nobody was told.
+  reopen: (id: number, undo = false) => api.post(`/nets/${id}/reopen`, { undo }),
   // Long stays nobody ended (backend routers/long_stays.py). endedAt reads the
   // list as if the net had ended then; answering is for a closed net.
   getLongStays: (id: number, endedAt?: string | null, background = false) =>

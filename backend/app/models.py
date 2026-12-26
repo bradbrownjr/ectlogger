@@ -334,6 +334,10 @@ class Net(Base):
     # time the log goes out anyway, with "NCS: Not recorded". A hold net
     # control chose never sends itself.
     log_hold_send_at = Column(DateTime(timezone=True), nullable=True)
+    # Closed a few minutes ago: when its log goes out by itself, and who closed
+    # it. Until then the close can be undone (services/net_log_due.py).
+    log_due_at = Column(DateTime(timezone=True), nullable=True)
+    log_due_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     # Reopened after closing by mistake (services/net_reopen.py): when, when
     # the log its next one replaces went out, and until it closes again, how
     # that log stood (JSON).

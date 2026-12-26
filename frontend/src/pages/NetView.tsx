@@ -25,6 +25,7 @@ import EarlyStartDialog from '../components/EarlyStartDialog';
 import NetViewHeader, { NetDocKind } from '../components/netview/NetViewHeader';
 import AutoCloseWarningBanner from '../components/netview/AutoCloseWarningBanner';
 import DraftLogBanner from '../components/netview/DraftLogBanner';
+import LogDueBanner from '../components/netview/LogDueBanner';
 import DemoNetBanner from '../components/netview/DemoNetBanner';
 import { DEMO_NET_DELETED_NOTICE, deletedNetDestination, isDemoNet } from '../utils/demoNet';
 import { showFlashNotice } from '../utils/flashNotice';
@@ -115,7 +116,7 @@ import FileTrafficDialog from '../components/netview/FileTrafficDialog';
 import { watchZoomAwarePopovers } from '../utils/zoomAwarePopovers';
 import { getNetActions } from '../utils/netActions';
 import { canOpenLobby, isBeforeScheduledStart } from '../utils/netStart';
-import { canArchiveNet, isLogHeld, isLogOpen, NCS_NEEDED_DETAIL, canReopenNet, closedAsBefore } from '../utils/netLog';
+import { canArchiveNet, isLogDue, isLogHeld, isLogOpen, NCS_NEEDED_DETAIL, canReopenNet, closedAsBefore } from '../utils/netLog';
 import HeldLogTimeField from '../components/netview/HeldLogTimeField';
 import { coverageFrequencyLabels } from '../utils/coverageFrequencies';
 import { signInPath } from '../utils/redirectPath';
@@ -1485,6 +1486,33 @@ const NetView: React.FC = () => {
     }
   };
 
+  // Undo on the banner after closing (LogDueBanner): the same action, in one
+  // click, while nobody has been emailed. Refused if the log has just gone.
+  const handleUndoClose = async () => {
+    try {
+      await netApi.reopen(Number(netId), true);
+      setToastMessage('The net is open again. Nobody was emailed.');
+    } catch (error) {
+      console.error('Failed to undo closing the net:', error);
+      setToastMessage(getErrorMessage(error, 'Failed to undo closing the net'));
+    } finally {
+      await fetchNet();
+    }
+  };
+
+  // Send now on that banner. The archive reminder is already up from the close.
+  const handleSendLogNow = async () => {
+    try {
+      await netApi.sendLog(Number(netId));
+      setToastMessage('Net log sent.');
+    } catch (error) {
+      console.error('Failed to send net log:', error);
+      setToastMessage(getErrorMessage(error, 'Failed to send the net log'));
+    } finally {
+      await fetchNet();
+    }
+  };
+
   const handleUnarchive = async () => {
     try {
       await api.post(`/nets/${netId}/unarchive`);
@@ -1865,6 +1893,16 @@ const NetView: React.FC = () => {
           checkNcsNeeded={checkNcsNeeded}
           onFixCheckOuts={openCheckOutTimes}
           checkIns={checkIns}
+        />
+      )}
+      {/* Shows to whoever may close the net, for the few minutes before its log goes out */}
+      {isLogDue(net) && actions.close && (
+        <LogDueBanner
+          dueAt={net.log_due_at!}
+          preferUtc={user?.prefer_utc || false}
+          onUndo={handleUndoClose}
+          onSendNow={handleSendLogNow}
+          onElapsed={fetchNet}
         />
       )}
       <NetViewHeader
@@ -3247,6 +3285,7 @@ const NetView: React.FC = () => {
 
       <ArchiveDialogs
         netStatus={net?.status}
+        logDue={isLogDue(net)}
         netName={net?.name}
         // Held back while Check-out times is open: on a phone it covers the buttons
         archiveReminder={checkOutTimesOpen ? { ...archiveReminder, open: false } : archiveReminder}

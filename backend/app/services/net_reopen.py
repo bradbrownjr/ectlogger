@@ -5,6 +5,10 @@ The net carries on: same start time, check-ins, chat and roles, and no second
 "net is starting" email. Never do this through start_net, which works out a
 new start time (tests/test_net_start_terminal_status.py).
 
+Within a few minutes of the close its log hasn't gone out yet
+(net_log_due.py), so nobody was told: the app calls that Undo, and it isn't
+one of the day's reopenings.
+
 If its log had gone out, the next one replaces it. Net.log_replaces_sent_at
 keeps when that was, and the email, the ICS-309 and the report say so. If
 nothing in the log changed before the net closed again, no second log is sent
@@ -117,8 +121,9 @@ async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> 
     """Put *net* (from claim_reopen) back on the air. Leaves the commit to the caller."""
     now = now or datetime.now(timezone.utc)
     sent_at = net.log_sent_at
-    # log_sent_at is stamped as the net closes, before any email goes. One
-    # reopened that quickly reached nobody, so there is nothing to replace.
+    # log_sent_at is empty while the log waits to go, and is stamped just
+    # before the first email. One reopened that quickly reached nobody, so
+    # there is nothing to replace.
     if sent_at is not None and net.log_emailed_at is not None:
         # What the email said, not what the log says now: it may have been
         # edited since. A correction to a check-in clears it
@@ -145,6 +150,7 @@ async def reopen(db: AsyncSession, net: Net, now: Optional[datetime] = None) -> 
     net.delete_after = None  # a demo net's clock starts again when it closes
     net.log_sent_at = net.log_revision = net.log_emailed_at = net.log_emailed_digest = None
     net.log_held_since = net.log_held_by_user_id = net.log_hold_reminded_at = net.log_hold_send_at = None
+    net.log_due_at = net.log_due_user_id = None
     net.reopened_at = now
 
 

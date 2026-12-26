@@ -85,7 +85,7 @@ import { canOpenLobby, isBeforeScheduledStart } from '../utils/netStart';
 import EarlyStartDialog from '../components/EarlyStartDialog';
 import DeleteNetWarning from '../components/DeleteNetWarning';
 import { formatFrequencyList } from '../utils/frequencyList';
-import { canArchiveNet, NCS_NEEDED_DETAIL, ncsCreditLine } from '../utils/netLog';
+import { canArchiveNet, isLogDue, NCS_NEEDED_DETAIL, ncsCreditLine } from '../utils/netLog';
 
 const Dashboard: React.FC = () => {
   const [nets, setNets] = useState<Net[]>([]);
@@ -1238,7 +1238,7 @@ const Dashboard: React.FC = () => {
           <>
             <DialogTitle>Delete "{netToDelete?.name}"?</DialogTitle>
             <DialogContent>
-              <DeleteNetWarning />
+              <DeleteNetWarning logDue={isLogDue(netToDelete)} />
               {netToDelete?.status === 'closed' ? (
                 <Typography variant="body2" color="text.secondary">
                   If you only want to clear this net out of the active list while keeping

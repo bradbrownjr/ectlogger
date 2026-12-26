@@ -47,6 +47,7 @@ from app.schemas import (
     CloseNetRequest,
     ResendLogRequest,
     ResendLogResponse,
+    ReopenNetRequest,
     SendLogRequest,
     NetCreate,
     NetResponse,
@@ -61,6 +62,7 @@ from app.services.long_stays import (
 )
 from app.services.net_claim import NET_CHANGED, claim_or_409, reload_net
 from app.services.net_closure import close_net_and_notify, compute_auto_close_at, release_held_log, schedule_net_log
+from app.services.net_log_due import email_released_log, release_due_log
 from app.services.net_purge import purge_net
 from app.teams.activity import change_activity_team, visible_activity_team
 from app.services.team_nets import check_team_only, may_take_part, net_outsiders, on_net_list
@@ -79,6 +81,9 @@ NET_LOGO_ALLOWED_MIME = {"image/png", "image/jpeg", "image/webp"}
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+# Undo was clicked as the log went out.
+LOG_HAS_GONE = "The log has just gone out, so this can't be undone. You can still reopen the net."
 
 
 @router.get("/{net_id}/revisions")
@@ -646,6 +651,9 @@ async def resend_log(
         raise HTTPException(status_code=400, detail="The log can be sent again once the net is closed")
     if net.log_held_since is not None:
         raise HTTPException(status_code=400, detail="This net's log hasn't been sent yet. Use Send log.")
+    if net.log_due_at is not None and body.to != "me":
+        # Or they'd get it twice within a few minutes
+        raise HTTPException(status_code=400, detail="This net's log hasn't been sent yet. Use Send now.")
     if body.to == "list" and (not net.distribution_list or net.is_demo):
         # A demo net never mails the list (services/demo_nets.py).
         raise HTTPException(status_code=400, detail="This net has no distribution list")
@@ -1122,7 +1130,8 @@ async def close_net(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Close a net and email its log. With hold_log, close it without the
+    """Close a net and email its log after a few minutes, in which the close
+    can be undone (services/net_log_due.py). With hold_log, close it without the
     email: net control finishes the log and sends it with send_held_log.
     Refused with NCS_NEEDED_DETAIL until ncs_check_in_id says who ran it, when
     nobody would otherwise be credited as NCS (GET /nets/{id}/ncs-needed).
@@ -1205,7 +1214,8 @@ async def close_net(
     await close_net_and_notify(db, net, current_user, hold_log=hold_log, ended_at=ended_at,
                                background_tasks=background_tasks)
     try:
-        await ask_about_long_stays(db, [net], closer=current_user, background_tasks=background_tasks)
+        if net.log_due_at is None:  # else asked as the log goes out
+            await ask_about_long_stays(db, [net], closer=current_user, background_tasks=background_tasks)
     except Exception:
         # The net has closed and its log is on its way; the list still opens
         # from the net's page.
@@ -1217,13 +1227,16 @@ async def close_net(
 @router.post("/{net_id}/reopen", response_model=NetResponse)
 async def reopen_net(
     net_id: int,
+    body: Optional[ReopenNetRequest] = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """Put a net closed within the last 24 hours back on the air, for one
     closed by mistake or by the inactivity timer (services/net_reopen.py).
     Same people as Close net (may_close_net). Nobody is emailed; its chat says
-    who reopened it, and that message restarts the inactivity timer."""
+    who reopened it, and that message restarts the inactivity timer.
+
+    With undo, 409 when the log has gone out since the page offered it."""
     from app.services.net_reopen import can_reopen, claim_reopen, reopen, reopened_too_often
     net = (await db.execute(
         select(Net).options(
@@ -1243,17 +1256,26 @@ async def reopen_net(
         raise HTTPException(status_code=400, detail=refusal)
     if not can_reopen(net):
         raise HTTPException(status_code=400, detail="A net can be reopened for 24 hours after it closes.")
-    if await reopened_too_often(db, net):
+    undo = bool(body and body.undo)
+    if undo and net.log_due_at is None:
+        raise HTTPException(status_code=409, detail=LOG_HAS_GONE)
+    # Nobody has been emailed yet, so there is nothing to limit
+    if net.log_due_at is None and await reopened_too_often(db, net):
         raise HTTPException(status_code=429, detail="This net has been reopened 5 times in the last day. You can still correct its log.")
 
     net = await claim_reopen(db, net)
     if net is None:
         raise HTTPException(status_code=409, detail=NET_CHANGED)
+    nobody_told = net.log_due_at is not None
+    if undo and not nobody_told:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail=LOG_HAS_GONE)
     await reopen(db, net)
     # Its NCS may have checked out by now, which pauses a running net
     from app.net_pause import broadcast_pause, ncs_is_away, set_paused
     pause_changed = set_paused(net, await ncs_is_away(db, net_id))
-    record_net_event(db, "net.reopened", current_user, net)
+    # Two actions, so that undoing a close isn't one of the day's reopenings
+    record_net_event(db, "net.close_undone" if nobody_told else "net.reopened", current_user, net)
     await db.commit()
     if pause_changed:
         await broadcast_pause(net)
@@ -1279,8 +1301,9 @@ async def send_held_log(
     db: AsyncSession = Depends(get_db)
 ):
     """Email the log of a net closed with hold_log, built from the log as it
-    stands now, and release the hold so the net can be archived. Same people
-    as Close net (may_close_net)."""
+    stands now, and release the hold so the net can be archived. Or send the
+    log of a net closed a few minutes ago without waiting any longer
+    (services/net_log_due.py). Same people as Close net (may_close_net)."""
     result = await db.execute(
         select(Net).options(
             selectinload(Net.frequencies),
@@ -1292,11 +1315,14 @@ async def send_held_log(
         raise HTTPException(status_code=404, detail="Net not found")
     if not may_close_net(await net_access(db, net, current_user)):
         raise HTTPException(status_code=403, detail="Not authorized to send this net's log")
-    if net.status != NetStatus.CLOSED or net.log_held_since is None:
+    waiting = net.log_due_at is not None
+    if net.status != NetStatus.CLOSED or net.log_held_since is None and not waiting:
         raise HTTPException(status_code=400, detail="This net's log has already been sent")
-    await _settle_ncs(db, net, body.ncs_check_in_id if body else None, current_user)
+    if not waiting:  # who ran it was settled as it closed
+        await _settle_ncs(db, net, body.ncs_check_in_id if body else None, current_user)
 
-    if not await release_held_log(db, net):
+    closer_id = net.log_due_user_id
+    if not await (release_due_log if waiting else release_held_log)(db, net):
         raise HTTPException(status_code=409, detail="This net's log was sent, or the net reopened, a moment ago. Refresh the page.")
     record_net_event(db, "net.log_sent", current_user, net)
     await db.commit()
@@ -1306,8 +1332,12 @@ async def send_held_log(
         "type": "net_status_change",
         "data": {"net_id": net_id, "status": "closed", "log_held": False},
     }, net_id)
-    # user_id: a demo net's log goes to whoever sends it (closing_log_recipients).
-    schedule_net_log(background_tasks, db, net_id, user_id=current_user.id, closing=net.close_recorded_at)
+    if waiting:
+        background_tasks.add_task(email_released_log, db.bind, net_id, closer_id or current_user.id,
+                                  net.close_recorded_at)
+    else:
+        # user_id: a demo net's log goes to whoever sends it (closing_log_recipients).
+        schedule_net_log(background_tasks, db, net_id, user_id=current_user.id, closing=net.close_recorded_at)
 
     await db.refresh(net, ['frequencies'])
     return NetResponse.from_orm(net, signed_in=True)

@@ -9,11 +9,30 @@ import { parseUtc } from './dateUtils';
 interface NetLogState {
   status?: string;
   log_held_since?: string | null;
+  log_due_at?: string | null;
 }
 
 /** Closed, with its log still waiting to be sent. */
 export const isLogHeld = (net: NetLogState | null | undefined): boolean =>
   net?.status === 'closed' && !!net?.log_held_since;
+
+/**
+ * Closed a few minutes ago, its log not emailed yet (backend
+ * services/net_log_due.py): the close can be undone with nobody told. Unlike a
+ * held log nothing else is different, and archiving the net sends it.
+ */
+export const isLogDue = (net: NetLogState | null | undefined): boolean =>
+  net?.status === 'closed' && !!net?.log_due_at;
+
+/** "10:45 PM EST", when the log goes out. */
+export const logDueTime = (dueAt: string, preferUtc = false): string =>
+  parseUtc(dueAt).toLocaleTimeString(undefined, {
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short', ...(preferUtc && { timeZone: 'UTC' }),
+  });
+
+/** How long after now to look at the net again: the server sends within 15 seconds of the time. */
+export const logDueRecheckDelay = (dueAt: string, now = new Date()): number =>
+  Math.max(0, parseUtc(dueAt).getTime() - now.getTime()) + 20_000;
 
 /**
  * Net control can still work on the log: the net is running, or it closed to
@@ -35,9 +54,13 @@ export const canRecordHeard = (net: NetLogState | null | undefined, status: stri
 export const canArchiveNet = (net: NetLogState | null | undefined): boolean =>
   net?.status === 'closed' && !net?.log_held_since;
 
-/** Reopen is offered for 24 hours after a net closes (backend services/net_reopen.py::reopen_until). */
+/**
+ * Reopen is offered for 24 hours after a net closes (backend
+ * services/net_reopen.py::reopen_until), once its log has gone. Until then the
+ * banner's Undo does the same thing in one click.
+ */
 export const canReopenNet = (net: (NetLogState & { reopen_until?: string | null }) | null | undefined, now = new Date()): boolean =>
-  net?.status === 'closed' && !!net.reopen_until && now <= parseUtc(net.reopen_until);
+  net?.status === 'closed' && !isLogDue(net) && !!net.reopen_until && now <= parseUtc(net.reopen_until);
 
 /** What to say once a net has closed: a reopened net whose log didn't change sends no second one. */
 export const closedAsBefore = (net: { reopened_at?: string | null; log_sent_at?: string | null } | null | undefined): boolean =>

@@ -39,6 +39,7 @@ from app.services.check_in_columns import (
 from app.services.ics309_log import build_ics309_rows, get_accepted_off_net_entries
 from app.services.net_figures import net_figures
 from app.services.net_claim import claim_net, reload_net
+from app.services.net_log_due import wait_for_undo
 from app.services.net_reopen import log_digest, settle_reclose
 from app.services.report_sections import is_legacy, sections_for_recipient
 from app.traffic.ics309 import get_ics309_muted_user_ids, get_net_traffic_log_entries
@@ -163,9 +164,12 @@ async def close_net_and_notify(
         False closes without emailing the log at all and without holding
         it: a demo net closed with Close and delete, which is purged next.
     background_tasks
-        A request's background tasks. When given, the log is emailed after
-        the response goes out (schedule_net_log), so the person closing the
-        net isn't left waiting while every copy is sent.
+        A request's background tasks. When given, a log that goes at once is
+        emailed after the response goes out (schedule_net_log), so the person
+        closing the net isn't left waiting while every copy is sent.
+
+    The log waits CLOSE_LOG_WAIT first, so the close can be undone
+    (services/net_log_due.py). A backfill's (closed_at) goes at once.
 
     A demo net (services/demo_nets.py) gets its delete_after moved to 24
     hours after the close, and its log goes to *actor* only
@@ -180,6 +184,7 @@ async def close_net_and_notify(
     # net closed by mistake just now (net_reopen.py).
     net.close_recorded_at = closed_at or datetime.now(timezone.utc)
     net.log_emailed_at = net.log_emailed_digest = None
+    net.log_due_at = net.log_due_user_id = None
     if net.is_demo:
         net.delete_after = delete_after_from(closed_on)
     if hold_log:
@@ -201,7 +206,8 @@ async def close_net_and_notify(
                 net.started_at = min(times)
 
     as_sent = await settle_reclose(db, net, keep_as_sent=send_log and not hold_log and ended_at is None)
-    if send_log and not hold_log and net.log_sent_at is None:
+    waits = send_log and not hold_log and not as_sent and closed_at is None and wait_for_undo(net, actor)
+    if send_log and not hold_log and not waits and net.log_sent_at is None:
         net.log_sent_at = datetime.now(timezone.utc)
         net.log_revision = 0
 
@@ -241,7 +247,7 @@ async def close_net_and_notify(
         await post_system_message(net_id, chat_message or f"Net has been closed by {display_callsign(actor)}", db)
 
     # as_sent: reopened, and closed again with nothing in its log changed
-    if hold_log or not send_log or as_sent:
+    if hold_log or not send_log or as_sent or waits:
         return
     user_id = actor.id if actor else None
     if background_tasks is not None:
@@ -339,7 +345,8 @@ async def _take_net_log(db: AsyncSession, net: Net, *, first: bool) -> Optional[
         net.log_emailed_digest = log_digest(log)
     # Direct callers that send a held log also establish the first revision.
     # The normal close and held-log endpoints stamp this before scheduling.
-    if net.status == NetStatus.CLOSED and net.log_sent_at is None:
+    # Somebody's own copy while the log waits to go (net_log_due.py) isn't it.
+    if net.status == NetStatus.CLOSED and net.log_sent_at is None and net.log_due_at is None:
         net.log_sent_at = datetime.now(timezone.utc)
         net.log_revision = 0
     return log

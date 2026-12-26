@@ -1109,8 +1109,9 @@ class NCSReminderService:
                         f"Net automatically closed after {hours_label} of inactivity."))
                     if hold:
                         await ask_who_ran(db, full_net)
-                    from app.services.long_stays import ask_about_long_stays
-                    await ask_about_long_stays(db, [full_net])
+                    if full_net.log_due_at is None:  # else asked as the log goes out
+                        from app.services.long_stays import ask_about_long_stays
+                        await ask_about_long_stays(db, [full_net])
 
                     closed += 1
                     logger.info(

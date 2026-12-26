@@ -29,6 +29,8 @@ interface ArchiveDialogsProps {
   // archive action accepts. The toolbar's Delete also opens this dialog for
   // draft and archived nets.
   netStatus: string | undefined;
+  // Its closing log hasn't gone out yet (utils/netLog.ts::isLogDue)
+  logDue?: boolean;
   archiveReminder: UseDialogResult;
   archiveHelp: UseDialogResult;
   archiveDeleteConfirm: UseDialogResult;
@@ -40,6 +42,7 @@ interface ArchiveDialogsProps {
 
 const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
   netStatus,
+  logDue,
   netName,
   archiveReminder,
   archiveHelp,
@@ -137,7 +140,7 @@ const ArchiveDialogs: React.FC<ArchiveDialogsProps> = ({
           </Box>
         </DialogTitle>
         <DialogContent>
-          <DeleteNetWarning />
+          <DeleteNetWarning logDue={logDue} />
           {/* Shows only for a closed net, the one status Archive accepts */}
           {netStatus === 'closed' && (
             <Typography variant="body2" color="text.secondary">

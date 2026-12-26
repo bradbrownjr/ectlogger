@@ -2181,8 +2181,31 @@ again never counts its edits as corrections. Never reopen through `start_net`.
   sets it and reads the whole log in one transaction, committed before the first
   email, so nothing from a later closing gets in and a log that couldn't be read
   doesn't count as sent; it is tried again after 5 and 30 seconds. A check-in
-  correction clears `log_emailed_digest`. `log_sent_at` is stamped earlier, as the net closes. A
-  net reopened between the two reached nobody, so its next close always sends.
+  correction clears `log_emailed_digest`. `log_sent_at` is stamped just before, as the wait
+  below ends. A net reopened between the two reached nobody, so its next close always sends.
+
+### Undo: the wait before the log goes out
+
+`services/net_log_due.py`, revision `0066`. A close sets `Net.log_due_at`
+`CLOSE_LOG_WAIT` (5 minutes) ahead instead of emailing the log.
+
+- The log goes out once, by whichever is first: `LogDueService` (its own loop,
+  every 15 seconds, on the primary process), `POST /nets/{id}/send-log`, or
+  archiving the net. Each calls `release_due_log`, a conditional UPDATE, then
+  `email_released_log`. A new way to send it does the same.
+- Undo is `POST /nets/{id}/reopen` with `{"undo": true}`, refused with 409 once
+  the log has gone. It is logged as `net.close_undone`, not `net.reopened`, so
+  it isn't one of the five reopenings a day.
+- `log_sent_at` stays empty in the wait, so a correction isn't numbered. Anything
+  that reads it as "the net has closed" is wrong for those minutes.
+- It is not a held log. The report isn't a draft, chat keeps its grace window and
+  the net can be archived. Never set `log_held_since` for it.
+- The question about long stays goes with the log: a net is asked once, and an
+  undone close must not use that up.
+- `Net.log_due_user_id` is who closed it: a demo net's log goes to them alone.
+- No wait: a held log, a CSV backfill (`closed_at`), a reclose with nothing
+  changed, Email log again. Tests set the wait to zero in `conftest.py`;
+  `test_net_log_due.py` puts it back.
 - `PUT /nets/{id}` refuses a changed `status`, an empty end on a net that has
   ended, and an end on one that is running.
 - `release_held_log` ends a hold for both the Send log button and the scheduler,

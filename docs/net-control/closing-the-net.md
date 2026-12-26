@@ -4,7 +4,7 @@ summary: What closing generates, who receives it, how to finish the log before i
 kind: How-to
 audience: NCS, Logger, and Relay operators
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-12-05
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-control/closing-the-net/
@@ -24,7 +24,7 @@ Closing a net ends the live session, generates the log, and notifies subscribers
   <figcaption>If you close a net by mistake, you can reopen it. See the end of this page.</figcaption>
 </figure>
 
-- **Close and send the log** (green) closes the net and emails its log. The dialog closes as soon as the net does, and the email follows a moment later.
+- **Close and send the log** (green) closes the net and emails its log. The email goes out 5 minutes later, and until then you can [undo the close](#if-you-closed-one-by-mistake).
 - **Finish the log later** (orange) closes the net but holds the email. Use it when you still have work to do on the log, such as importing a station's paper log after a drill. See [Finishing the log later](#finishing-the-log-later).
 
 Either way, the net's status moves to Closed immediately for every viewer, stations can no longer check in, and chat closes.
@@ -60,7 +60,7 @@ If you leave any blank, or the net [closes on its own](/docs/net-managers/lobby-
 ## What happens the moment it closes
 
 - A system message posts to the net's chat noting it closed.
-- Unless you chose **Finish the log later**, a log email goes out to the net's manager (if they've opted in), anyone explicitly subscribed to this schedule, and every active NCS, Logger, and Relay who worked this occurrence and hasn't opted out. Running a net is enough to get a copy of its log, without a separate subscription. A net with a [distribution list](/docs/net-managers/distribution-list/) also sends it to that group address.
+- Unless you chose **Finish the log later**, a log email goes out after 5 minutes to the net's manager (if they've opted in), anyone explicitly subscribed to this schedule, and every active NCS, Logger, and Relay who worked this occurrence and hasn't opted out. Running a net is enough to get a copy of its log, without a separate subscription. A net with a [distribution list](/docs/net-managers/distribution-list/) also sends it to that group address.
 - If the net has **ICS-309** turned on, that email uses the formal ICS-309 log format and folds in any traffic logged on the net as metadata rows (never the message text itself), plus the net's accepted off-net log entries; otherwise it's a plain net-log email, which lists one row per station per place with how many times it checked in there, and attaches a spreadsheet of every check-in. A recipient with their own preference for ICS-309 gets that format regardless of the net's own setting.
 - Formal traffic filed on the net isn't touched by closing it. Forms keep whatever disposition their own chain of custody says, and you can keep logging handoffs against them after the net closes. See [Handling traffic](/docs/net-control/handling-traffic/).
 
@@ -119,7 +119,7 @@ Net control can email a closed net's log again from the **Reports** menu: choose
 - **Subscribers** sends it to everyone who gets it at close.
 - **Distribution list** shows when the net has one, and sends it to that group.
 
-**Subscribers** and **Distribution list** can each be sent once every 10 minutes. A log held with **Finish the log later** isn't in this menu until you send it with **Send the log**.
+**Subscribers** and **Distribution list** can each be sent once every 10 minutes. **Email log again** isn't in the menu until the log has gone out.
 
 **Archive** and **Delete** are in the toolbar's **Net** menu, for staff only. Right after closing, or after you send a held log, a reminder appears offering to archive the net. Archiving hides it from the active dashboard and keeps every check-in, chat message, statistic, and report, searchable in the Archived Nets list; Unarchive undoes it. Deleting is permanent: it removes the net and everything in it, including its statistics. The net drops out of the schedule's statistics and leaderboards and out of every operator's activity history, and its report and ICS-309 can't be produced again. Nobody can bring it back, not even an admin, and the confirmation says so before anything happens. The net's manager, an admin, an active NCS, and the schedule's manager or co-managers can delete a draft, closed, or archived net.
 
@@ -127,12 +127,25 @@ The check-in list and role assignments both stay editable after closing, so a wr
 
 ## If you closed one by mistake
 
-Whoever can close the net can reopen it for 24 hours. This also helps when a quiet net [closes on its own](/docs/net-managers/lobby-and-auto-close/#auto-close-on-inactivity) while it's still running.
+Whoever can close the net can put it back on the air. This also helps when a quiet net [closes on its own](/docs/net-managers/lobby-and-auto-close/#auto-close-on-inactivity) while it's still running.
 
-1. Click **Reopen** on the net's toolbar, or on the notice that appears right after closing.
+### In the first 5 minutes
+
+The log hasn't been emailed yet. A banner at the top of the net says when it goes out:
+
+- **Undo** puts the net back on the air. Nobody is emailed.
+- **Send now** sends the log without waiting.
+
+Changes you make to the log in those 5 minutes are in the email, and don't count as [corrections](#correcting-a-sent-log). Archiving the net sends the log at once. If you delete the net first, its log isn't sent.
+
+### After the log has gone out
+
+You can reopen the net for 24 hours after it closed.
+
+1. Click **Reopen** on the net's toolbar.
 2. Click **Reopen net** to confirm.
 
-The net carries on with the same start time, check-ins, roles and chat, and stations can check in again. The activity log says who reopened it. Subscribers aren't emailed that it's starting. If the net closes itself when it's quiet, that countdown starts over.
+Either way, the net carries on with the same start time, check-ins, roles and chat, and stations can check in again. The activity log says who reopened it. Subscribers aren't emailed that it's starting. If the net closes itself when it's quiet, that countdown starts over.
 
 If its log had already gone out, closing the net again works like this:
 

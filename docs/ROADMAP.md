@@ -28,7 +28,6 @@ This page lists what may come to ECTLogger next. It is a list of intentions, not
 | [Optional supporter page (Ko-fi)](#supporter--funding-integration) | A hosted instance can show a Support page and credit the people who help pay for it. | Planned | — |
 | [Listen to a net](#net-audio) | Listen to a net's audio from its page, or follow a link to where it's streamed. | Designing | — |
 | [Net View usability](#net-view-usability) | Tell "stepped away" apart from "did not answer when called", and see a row flash when a station returns. | Planned | — |
-| [Undo right after closing](#undo-right-after-closing) | A few minutes to undo closing a net before its log is emailed to anyone. | Planned | — |
 | [QRZ callsign lookup](#qrz-callsign-lookup) | Fill in a station's name and location from QRZ.com when it checks in, on nets that turn it on. | Designing | — |
 | [Net Report Builder and coverage statistics](#net-report-builder-and-coverage-statistics) | One report per net, with sections you can switch on or off, and a count of how well a drill covered each location and channel. | On hold | — |
 | [Participation scoring](#participation-scoring) | Earn a point for each way you take part in a net, such as voice and digital, and see the totals across a schedule's nets. | Designing | — |
@@ -524,20 +523,6 @@ flash: the app should have exactly one "something just happened in this row" ani
 - [ ] Whichever it is, give the flash timer its own lifetime. The sneak-in arrival arrow
       (fixed 2026-09-08, see the changelog) got stuck on screen because its timer's lifetime was
       borrowed from another component's state
-
-### Undo Right After Closing
-
-**✨ A few minutes to undo a close before its log is emailed** *(KC1JMH, 2026-10-29)*
-**Model:** Sonnet.
-**Think:** think hard. Every net's closing email would go through the wait.
-**Docs:** net-control (closing the net), reference (when the closing email goes out).
-
-A closed net can be reopened for 24 hours, and its next log says which one it replaces. This would go one step further, so a misclick costs nothing and nobody gets a log at all.
-
-- [ ] A close waits a few minutes before the log goes out, and the net shows **Undo** for that long
-- [ ] Reuse the held-log columns: `Net.log_hold_send_at` already sends a held log at a set time. The scheduler runs every few minutes, so check that it is often enough
-- [ ] The draft mark, the archive rule and the daily reminder must not apply during the wait
-- [ ] Undo is the same action as Reopen (`services/net_reopen.py`), with no log to replace
 
 ### QRZ Callsign Lookup
 

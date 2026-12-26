@@ -4,7 +4,7 @@ summary: Opening the lobby early so stations can arrive before Net Control, and 
 kind: How-to
 audience: Net owners, schedule owners, and co-managers
 owner: KC1JMH
-revised: 2026-12-24
+revised: 2026-12-25
 review_by: 2027-09-19
 applies_to: ECTLogger, hosted and self-hosted
 permalink: /docs/net-managers/lobby-and-auto-close/
@@ -51,7 +51,7 @@ If the schedule has a rotation and it shows nobody on duty for that occurrence (
 
 ## Auto-close on inactivity
 
-Turn this on and an **active** net that's gone quiet for a set number of hours (1, 2, 3, or 4) closes itself, as if Net Control had clicked Close. The closing log goes out as it would for a manual close; the only difference is a system chat message noting it closed automatically. This never applies to a net still sitting in **Lobby**, only to an active one.
+Turn this on and an **active** net that's gone quiet for a set number of hours (1, 2, 3, or 4) closes itself, as if Net Control had clicked Close. The closing log goes out 5 minutes later, as it would for a manual close; the only difference is a system chat message noting it closed automatically. This never applies to a net still sitting in **Lobby**, only to an active one.
 
 "Quiet" means no check-in, no recheck, and no chat message. Any one of those resets the clock, so a long SKYWARN or ARES activation that goes hours between check-ins while people are watching and chatting is not closed out from under them. It's off by default because a net manager has to decide their net is the kind that is finished once it's quiet, not the kind that goes quiet in the middle of real work.
 
@@ -59,7 +59,7 @@ If nobody is recorded as NCS when it closes itself (see [Who ran this net?](/doc
 
 If a station has more than 12 hours on the net and its check-out wasn't recorded, the net's manager and the schedule's manager get one email about it. The log goes out with the times as they are, and either of them can [fix the check-out times](/docs/net-control/closing-the-net/#fixing-check-out-times-later) afterward.
 
-When a net is within 15 minutes of its computed auto-close time, anyone viewing it sees a dismissible warning banner first. Check in or send a chat message to keep it open. If it closes anyway and the net is still running, net control can [reopen it](/docs/net-control/closing-the-net/#if-you-closed-one-by-mistake) for 24 hours.
+When a net is within 15 minutes of its computed auto-close time, anyone viewing it sees a dismissible warning banner first. Check in or send a chat message to keep it open. If it closes anyway and the net is still running, net control can click **Undo** before the log goes out, or [reopen it](/docs/net-control/closing-the-net/#if-you-closed-one-by-mistake) for 24 hours.
 
 ## Related
 

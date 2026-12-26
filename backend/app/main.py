@@ -19,6 +19,7 @@ from app.backup.monitor import backup_monitor_service
 from app.audit import audit_prune_service, set_request_origin
 from app.teams.retention import team_retention_service
 from app.teams.planned_emails import planned_email_service
+from app.services.net_log_due import log_due_service
 from app.teams.review import team_review_reminder_service
 from app.teams.tag_digest import tag_digest_service
 from app.traffic.definitions import upsert_form_definitions
@@ -98,6 +99,7 @@ async def lifespan(_app: FastAPI):
         await team_review_reminder_service.start()
         await tag_digest_service.start()
         await planned_email_service.start()
+        await log_due_service.start()
     else:
         print("Secondary process (port 9999): background services skipped.")
     yield
@@ -110,6 +112,7 @@ async def lifespan(_app: FastAPI):
     await team_review_reminder_service.stop()
     await tag_digest_service.stop()
     await planned_email_service.stop()
+    await log_due_service.stop()
 
 
 # Uvicorn includes the request path in both access and ASGI trace records.

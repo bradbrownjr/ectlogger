@@ -67,6 +67,18 @@ async def engine(_schema_file):
     await eng.dispose()
 
 
+@pytest.fixture(autouse=True)
+def close_log_wait(monkeypatch):
+    """A closing log goes out at once, as most tests want to see it. The wait
+    before it (app/services/net_log_due.py) has tests/test_net_log_due.py,
+    which sets it back."""
+    from datetime import timedelta
+    from app.services import net_log_due
+    production = net_log_due.CLOSE_LOG_WAIT
+    monkeypatch.setattr(net_log_due, "CLOSE_LOG_WAIT", timedelta(0))
+    return production
+
+
 @pytest_asyncio.fixture()
 async def db(engine):
     """A session for test setup (creating users, nets, etc.)."""
