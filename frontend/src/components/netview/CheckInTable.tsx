@@ -212,7 +212,8 @@ const CheckInTable: React.FC<CheckInTableProps> = ({
                 {/* ========== CHECK-IN LIST TABLE 1: Desktop Inline (attached) ========== */}
                 {/* This table displays when check-in list is NOT detached, on medium+ screens */}
                 <Table size="small" sx={{ borderCollapse: 'collapse' }}>
-                  <TableHead sx={{ position: 'sticky', top: 0, backgroundColor: 'background.default', zIndex: 1 }}>
+                  {/* Above the rows' pinned Actions cells (zIndex 1), which would otherwise be drawn over it */}
+                  <TableHead sx={{ position: 'sticky', top: 0, backgroundColor: 'background.default', zIndex: 2 }}>
                     <TableRow>
                       <RowNumberHeading listOrder={listOrder} />
                       <CheckInHeading field="status" listOrder={listOrder}>Status</CheckInHeading>
