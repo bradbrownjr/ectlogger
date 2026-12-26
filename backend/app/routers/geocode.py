@@ -151,9 +151,9 @@ async def geocode_address(
         return None
 
     if response.status_code == 429:
-        # Rate limited - cache as None temporarily
+        # Not cached: saved as "nothing found", the place would stay off every
+        # map until the server restarts
         logger.warning(f"Nominatim rate limited for query: {q}")
-        _geocode_cache[cache_key] = None
         return None
 
     if response.status_code != 200:
