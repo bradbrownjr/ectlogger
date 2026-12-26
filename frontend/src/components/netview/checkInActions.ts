@@ -7,7 +7,7 @@ import { DETAIL_FIELDS, isFieldShown, withOnlyShownFields } from '../../utils/ch
 import { keepsSavedLocation, placeChoice } from '../../utils/stationPlace';
 import { withCheckIn } from '../../utils/checkInList';
 import { heldLogTimeToIso, isLogHeld } from '../../utils/netLog';
-import { sendOrQueue } from '../../utils/checkInQueue';
+import { sendOrQueue, waitingCheckIns } from '../../utils/checkInQueue';
 
 // ========== CHECK-IN ACTIONS ==========
 // The check-in row action handlers: create/edit/delete a check-in, change
@@ -241,7 +241,11 @@ export function getCheckInActions(deps: CheckInActionsDeps): CheckInActions {
       // checked_in_at, so the newest row always belongs at the end. The
       // server's own broadcast may already have put it there (withCheckIn).
       if (result.queued) {
-        setToastMessage('No connection. The check-in is saved on this device and sends itself when the connection returns.');
+        // Once per outage: the toast covers the entry row, and the chip in the
+        // title row (WaitingCheckInsChip) keeps count from here.
+        if (waitingCheckIns(user?.id, Number(netId)).length === 1) {
+          setToastMessage('No connection. Saved on this device to send later.');
+        }
       } else {
         setCheckIns((prev: any[]) => withCheckIn(prev, result.checkIn));
       }
