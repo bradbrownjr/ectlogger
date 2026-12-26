@@ -35,6 +35,7 @@ import changelogData from '../changelog.json';
 import { DOCS_ORIGIN } from '../utils/docsLinks';
 import { majorToAnnounce } from '../utils/changelogRelease';
 import MajorReleaseNotice, { shimmer } from './MajorReleaseNotice';
+import { attention } from '../utils/motion';
 
 // Pulse animation for the changelog badge
 const pulseAnimation = keyframes`
@@ -646,7 +647,7 @@ const ChangelogNotification: React.FC = () => {
             '& .MuiBadge-badge': {
               right: -3,
               top: -3,
-              animation: hasUnread ? `${pulseAnimation} 1.5s ease-in-out infinite` : 'none',
+              ...(hasUnread && attention(`${pulseAnimation} 1.5s ease-in-out infinite`, {})),
             },
           }}
         >
@@ -861,9 +862,7 @@ const ChangelogNotification: React.FC = () => {
                       <AutoAwesomeIcon
                         fontSize="small"
                         sx={{
-                          animation: !subscribed
-                            ? `${sparkleAnimation} 2s ease-in-out infinite`
-                            : 'none',
+                          ...(!subscribed && attention(`${sparkleAnimation} 2s ease-in-out infinite`, {})),
                         }}
                       />
                     }

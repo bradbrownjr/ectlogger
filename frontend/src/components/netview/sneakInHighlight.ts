@@ -1,6 +1,7 @@
 import { keyframes } from '@mui/system';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ListOrder } from '../../hooks/useCheckInListData';
+import { scrollBehavior } from '../../utils/motion';
 
 // ========== SNEAK-IN HIGHLIGHT ==========
 // Draws a brief attention flash on a check-in row when it arrives, so
@@ -212,7 +213,7 @@ export function useOffscreenArrivalIndicator<T extends HTMLElement>(
     direction: latest?.direction ?? 'below',
     onClick: () => {
       if (!latest) return;
-      rowElRefs.current.get(latest.id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      rowElRefs.current.get(latest.id)?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
       dismiss(latest.id);
     },
   };

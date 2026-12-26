@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { setScheduleSubscription } from '../../utils/scheduleSubscription';
 import { scheduleSubscribeTarget } from '../../utils/scheduleLinks';
 import { signInPath } from '../../utils/redirectPath';
+import { scrollBehavior } from '../../utils/motion';
 
 interface ScheduleSubscribePanelProps {
   schedule: Schedule;
@@ -31,7 +32,7 @@ const ScheduleSubscribePanel: React.FC<ScheduleSubscribePanelProps> = ({ schedul
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (highlighted) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (highlighted) panelRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
   }, [highlighted]);
 
   const handleSetSubscribed = async (subscribe: boolean) => {

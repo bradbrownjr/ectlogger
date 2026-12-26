@@ -44,6 +44,7 @@ import { sneakInFade, SNEAK_IN_HIGHLIGHT_MS } from './netview/sneakInHighlight';
 import UserAvatar from './UserAvatar';
 import ImageLightbox from './ImageLightbox';
 import { TEAM_ONLY_NO_CHAT } from './netview/TeamOnlyChip';
+import { scrollBehavior } from '../utils/motion';
 
 interface ChatProps {
   netId: number;
@@ -507,7 +508,7 @@ const Chat: React.FC<ChatProps> = ({ netId, netStartedAt, netStatus, searchQuery
   const scrollToMessage = (messageId: number) => {
     const node = messageRefs.current.get(messageId);
     if (!node) return;
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    node.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
     flashMessage(messageId);
   };
 

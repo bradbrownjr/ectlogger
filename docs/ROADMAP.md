@@ -906,5 +906,4 @@ its own rather than bundled into this.
 | KD1OM — Steve Jordan | WSSM, accounts and schedules |
 | W1WNS — Wayne Maxwell | Net staff, Strafford County (NH) ARES net |
 | WO1J — Peter Fulton | GYX SKYWARN |
-| realkinetix (GitHub) | Runs ECTLogger on their own server |
 | KC1JMH — Brad Brown | Developer / net manager / WSSM Club Secretary / Cumberland County ARES EC |

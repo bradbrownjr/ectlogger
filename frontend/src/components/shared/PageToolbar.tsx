@@ -32,6 +32,8 @@ const look = (danger?: boolean) => (({
   flexShrink: 0,
   whiteSpace: 'nowrap',
   textTransform: 'none',
+  // Inside the button: the bar is only as tall as its buttons and would cut the outline off
+  '&.Mui-focusVisible': { outlineOffset: '-2px' },
   fontWeight: danger ? 500 : 400,
   fontSize: '0.875rem',
   color: danger ? 'error.main' : 'text.primary',

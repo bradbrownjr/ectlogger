@@ -735,6 +735,7 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
             table columns stay aligned even on a row where neither canManage
             nor "own check-in" applies; the cell is simply empty then. */}
         <TableCell
+          data-pinned
           sx={{
             position: 'sticky',
             right: 0,
@@ -851,7 +852,7 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
               />
             </Box>
           </TableCell>
-          <TableCell sx={{ position: 'sticky', right: 0, zIndex: 1, ...stickyCellSx, boxShadow: stickyShadow, pt: 0, pb: 0.5, borderBottom: 1, borderColor: 'divider' }} />
+          <TableCell data-pinned sx={{ position: 'sticky', right: 0, zIndex: 1, ...stickyCellSx, boxShadow: stickyShadow, pt: 0, pb: 0.5, borderBottom: 1, borderColor: 'divider' }} />
         </TableRow>
       )}
       {/* Frequency chips row - only show if net has multiple frequencies */}
@@ -876,7 +877,7 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
               exactly like the cell above. One cell stretched over both rows
               was drawn in two shades on a faded row: the faded chips row is
               its own layer and painted over the stretched cell's lower half. */}
-          <TableCell sx={{ position: 'sticky', right: 0, zIndex: 1, ...stickyCellSx, boxShadow: stickyShadow, pt: 0, pb: 0.5, ...(timelineOpen ? { border: 0 } : { borderBottom: 1, borderColor: 'divider' }) }} />
+          <TableCell data-pinned sx={{ position: 'sticky', right: 0, zIndex: 1, ...stickyCellSx, boxShadow: stickyShadow, pt: 0, pb: 0.5, ...(timelineOpen ? { border: 0 } : { borderBottom: 1, borderColor: 'divider' }) }} />
         </TableRow>
       )}
       {/* ========== STATION TIMELINE: every check-in here, when opened ========== */}
@@ -896,7 +897,7 @@ const CheckInTableRow: React.FC<CheckInTableRowProps> = ({
               />
             </Box>
           </TableCell>
-          <TableCell sx={{ position: 'sticky', right: 0, zIndex: 1, ...stickyCellSx, boxShadow: stickyShadow, pt: 0, pb: 0.5, borderBottom: 1, borderColor: 'divider' }} />
+          <TableCell data-pinned sx={{ position: 'sticky', right: 0, zIndex: 1, ...stickyCellSx, boxShadow: stickyShadow, pt: 0, pb: 0.5, borderBottom: 1, borderColor: 'divider' }} />
         </TableRow>
       )}
     </>

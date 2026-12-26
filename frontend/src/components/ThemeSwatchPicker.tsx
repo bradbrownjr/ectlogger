@@ -40,6 +40,7 @@ const SwatchButton: React.FC<{
       borderRadius: 2,
       border: '2px solid',
       borderColor: selected ? 'primary.main' : 'divider',
+      '@media (forced-colors: active)': { borderColor: selected ? 'Highlight' : 'ButtonBorder' },
     }}
   >
     <Box
@@ -53,6 +54,8 @@ const SwatchButton: React.FC<{
         alignItems: 'center',
         justifyContent: 'center',
         color: 'text.secondary',
+        // The colors are what is being chosen, so Windows High Contrast must not replace them
+        ...(colors && { forcedColorAdjust: 'none' }),
       }}
     >
       {!colors && <BrightnessAutoIcon fontSize="small" />}

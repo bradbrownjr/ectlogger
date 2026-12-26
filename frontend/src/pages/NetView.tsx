@@ -2238,11 +2238,19 @@ const NetView: React.FC = () => {
             {/* New check-in form - desktop only */}
             {isLogOpen(net) && canManageCheckIns && (
               <Paper sx={{ border: 1, borderColor: 'divider', borderTop: 0, borderRadius: '0 0 4px 4px', p: 1, flexShrink: 0, display: { xs: 'none', md: 'block' } }}>
-                <Table size="small">
-                  <TableBody>
+                <Table size="small" sx={{ display: 'block' }}>
+                  <TableBody sx={{ display: 'block' }}>
                   {/* Tight cell padding: MUI's default 16px per side spent most of
-                      the row on gaps, leaving the inputs too narrow to read */}
-                  <TableRow sx={{ '& .MuiTableCell-root': { border: 0, py: 0.25, px: 0.5 } }}>
+                      the row on gaps, leaving the inputs too narrow to read.
+                      The boxes keep a width that can be read and wrap onto a second
+                      line when the column is narrow. The row number, status and
+                      buttons keep their own size. */}
+                  <TableRow sx={{
+                    display: 'flex', flexWrap: 'wrap', alignItems: 'center',
+                    '& .MuiTableCell-root': { border: 0, py: 0.25, px: 0.5, flex: '1 1 92px' },
+                    '& .MuiTableCell-root:first-of-type, & .MuiTableCell-root:nth-last-of-type(-n+2)': { flex: '0 0 auto' },
+                    '& .MuiTableCell-root:last-of-type': { ml: 'auto' },
+                  }}>
                     <TableCell>{checkIns.length + 1}</TableCell>
                     {/* Time from a paper log, while the log is being finished after the net */}
                     {isLogHeld(net) && (
@@ -2496,7 +2504,7 @@ const NetView: React.FC = () => {
                             }
                           }}
                           placeholder={labelOf('relayed_by')}
-                          sx={{ width: 70 }}
+                          fullWidth
                           slotProps={{
                             htmlInput: { style: { textTransform: 'uppercase', fontSize: '0.75rem' } }
                           }}

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider, createTheme, enhanceHighContrast } from '@mui/material/styles';
 type PaletteMode = 'light' | 'dark';
 import { CssBaseline, Box, CircularProgress } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
@@ -108,6 +108,10 @@ const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: Theme
   const source = (themeKey === 'custom' && customTheme) ? customTheme : (THEMES[themeKey] ?? THEMES[DEFAULT_THEME_KEY]);
   const variant = source[mode];
   return {
+  // A 2 px outline on the button reached with the keyboard. MUI recolors it on the top bar and alerts.
+  focusVisible: true,
+  // Nothing slides or fades for someone whose device asks for less motion.
+  motion: { reducedMotion: 'system' as const },
   palette: {
     mode,
     primary: {
@@ -126,8 +130,12 @@ const getDesignTokens = (mode: PaletteMode, themeKey: string, customTheme: Theme
     ...(mode === 'light' && { warning: { main: LIGHT_WARNING }, info: { main: LIGHT_INFO } }),
   },
   components: {
+    // Drawn inside the heading, since the folded section under it would cut the outline off
+    MuiAccordionSummary: { styleOverrides: { root: { '&.Mui-focusVisible': { outlineOffset: -2 } } } },
     MuiCssBaseline: {
       styleOverrides: {
+        // Browsers leave an icon's own color alone in Windows High Contrast, so a grey one can vanish into the page
+        '@media (forced-colors: active)': { '.MuiSvgIcon-root': { forcedColorAdjust: 'auto' } },
         // The browser draws the calendar and clock icons in these boxes, in black unless told the page is dark.
         'input[type="date"], input[type="time"], input[type="datetime-local"]': { colorScheme: mode },
         body: {
@@ -460,6 +468,10 @@ const AppRoutes: React.FC = () => {
 // theme preference; falls back to the system default (fetched once from
 // the public /settings/theme endpoint) for guests and users who haven't
 // picked one.
+/** The app's theme. High contrast goes last: it adds to the finished theme for Windows' forced colors. */
+const buildTheme = (mode: PaletteMode, themeKey: string, customTheme: ThemeDefinition | null) =>
+  enhanceHighContrast(createTheme(getDesignTokens(mode, themeKey, customTheme)));
+
 const ThemedApp: React.FC = () => {
   const { user } = useAuth();
   // Captured once at construction time (before the persist-effect below ever
@@ -511,7 +523,7 @@ const ThemedApp: React.FC = () => {
 
   const themeKey = previewThemeKey !== undefined ? (previewThemeKey || systemDefaultTheme) : (user?.theme || systemDefaultTheme);
 
-  const theme = useMemo(() => createTheme(getDesignTokens(mode, themeKey, customTheme)), [mode, themeKey, customTheme]);
+  const theme = useMemo(() => buildTheme(mode, themeKey, customTheme), [mode, themeKey, customTheme]);
 
   return (
     <ThemeContext.Provider value={{ mode, toggleColorMode, systemDefaultTheme, setSystemDefaultTheme, customTheme, setCustomTheme, customLogoUrl, setCustomLogoUrl, previewThemeKey, setPreviewThemeKey }}>
@@ -537,7 +549,7 @@ const App: React.FC = () => {
   // The sign-in tablet is outside the app: no account, no top bar, no routes
   // to leave by, and none of the requests those make.
   if (isTabletPath(window.location.pathname)) {
-    return <Tablet makeTheme={(mode, key, custom) => createTheme(getDesignTokens(mode, key, custom))} />;
+    return <Tablet makeTheme={buildTheme} />;
   }
   return (
     <Router>

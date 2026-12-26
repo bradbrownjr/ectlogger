@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import type { TopicPollAction } from './NetControlDialogs';
 import { arrangeNetToolbar, computeToolbarLayout } from './netToolbarLayout';
 import type { ToolbarItem, ToolbarItemDef, ToolbarMenuEntry } from './netToolbarLayout';
+import { attention } from '../../utils/motion';
 
 const shimmerYellow = keyframes`
   0% { background-color: rgba(255, 193, 7, 0.3); }
@@ -193,7 +194,7 @@ export default function NetToolbarBar({
         aria-label="Set the topic or poll question"
         onClick={sample ? undefined : () => onOpenTopicPollConfig(item.key === 'go-live' ? 'go-live' : 'start')}
         sx={{ p: 0.5, minWidth: touch ? 44 / fit.scale : 0, minHeight: touch ? 44 / fit.scale : 0,
-          animation: `${shimmerYellow} 2s ease-in-out infinite` }}
+          ...attention(`${shimmerYellow} 2s ease-in-out infinite`, { backgroundColor: 'rgba(255, 193, 7, 0.5)' }) }}
       >
         <HelpOutlineIcon fontSize="small" sx={{ color: 'warning.dark' }} />
       </IconButton>
