@@ -110,9 +110,8 @@ const PNG_EXPORT_WIDTH_PX = SOCIAL_PAGE_WIDTH_PX;
 const PNG_EXPORT_MAP_ASPECT = '4 / 3';
 // Dual-map nets stack their two panes, and are sized by giving each pane a
 // fixed height rather than by pinning the block's aspect ratio. The flex
-// approach above cannot reach through the panes: they are MUI Grid items, whose
-// own `MuiGrid-grid-xs-*` class sets `flex-basis: 100%; flex-grow: 0` and wins
-// over an `sx` override, which collapsed both panes to 16px. The panes are
+// approach above cannot reach through the panes: they are MUI Grid items, which
+// size themselves and don't grow, and that collapsed both panes to 16px. The panes are
 // sized so the whole image stays within 4:5 like the summary images: with the
 // compact masthead, headings and legend, 600px panes came out at 1:1.56
 // (net 15, 2026-09-26); 420px panes land near 1:1.2.

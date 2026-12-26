@@ -1730,13 +1730,19 @@ Upgraded 2026-12-01 to clear `npm audit` (jsPDF advisories, GitHub #17): Vite 8,
   config keeps `build.reportCompressedSize: false` and the `write-version-file`
   plugin, both unchanged. A build took about 5 s instead of about 35 s on beta's
   host, with peak memory down from about 1.6 GB to 1.1 GB.
-- **MUI icon alias.** `vite.config.ts` points `@mui/icons-material/<Name>` at
-  `@mui/icons-material/esm/<Name>`. In MUI v5 the per-icon file is CommonJS, and
-  since Vite 8 a default import of CommonJS from a `"type": "module"` package is the
-  whole `module.exports` object (Vite 8 migration guide, "Consistent CommonJS
-  Interop"), so every icon rendered as an object and React threw error #130 on the
-  first page. Remove the alias when moving to an MUI release whose icons package has
-  an `exports` map.
+- **MUI 9** (2026-12-26, from 5). `react-is` is pinned to 18 in `package.json` `overrides`
+  until React itself moves to 19 (MUI's own advice for React 18). Things that fail with no error:
+  - `Typography` ignores a dotted color (`warning.main`, `text.secondary`). Use `warning`,
+    `textSecondary` or `sx`. A lint rule catches a literal one.
+  - `inputProps`, `InputProps` and `InputLabelProps` are gone from `TextField`: use `slotProps`
+    (`htmlInput`, `input`, `inputLabel`). The typecheck misses them inside an object that is
+    spread in. A component that sets `slotProps` itself must spread its caller's first.
+  - `Autocomplete`'s `renderInput` params carry `slotProps`: spread `params.slotProps`, and
+    `params.slotProps.htmlInput` when adding to it.
+  - Icons have no `data-testid`, and joined class names such as `MuiChip-outlinedPrimary` are two
+    classes now. Figure requests find a button by its label.
+  MUI 9 supports Safari 17, Chrome 117 and Firefox 121 or later. The newest feature found in its
+  code is `color-mix` (Safari 16.2), so 16.6 should still work; not tested there.
 - **One Vite process per project.** Since Vite 8.4, a second `vite preview` (or
   `vite`, or `vite build`) for the same checkout and mode exits with "Found another
   Vite preview process for this project". Beta's service already runs `vite preview`
